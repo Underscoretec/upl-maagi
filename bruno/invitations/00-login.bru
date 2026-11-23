@@ -1,0 +1,43 @@
+meta {
+  name: SCENARIO invitations — login + per-run marker
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    read
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{process.env.MAAGI_TEST_EMAIL}}",
+    "password": "{{process.env.MAAGI_TEST_PASSWORD}}"
+  }
+}
+
+script:post-response {
+  const token = res.body?.data?.access_token;
+  if (!token) {
+    throw new Error("login: data.access_token missing from response");
+  }
+  bru.setVar("token", token);
+  // Per-run marker keeps generated emails unique so re-runs don't collide with
+  // an already-pending invitation for the same address.
+  bru.setVar("invRun", String(Date.now()));
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.access_token: isDefined
+}

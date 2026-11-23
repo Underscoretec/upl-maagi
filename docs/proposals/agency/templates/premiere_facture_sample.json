@@ -1,0 +1,90 @@
+{
+  "invoiceNumber": "",
+  "invoiceDate": "17 décembre 2025",
+  "currency": "FCFA",
+  "reason": "Location studio Abobo Plateau Dokui",
+
+  "agency": {
+    "name": "AGIRE Group",
+    "city": "Abidjan",
+    "legalInfo": "Sarl au capital de 2 000 000 FCFA • Siège social : Cocody II-Plateaux, Cité les Vallons, Immeuble Sirocco, 1er étage, Porte 345, 22 BP 278 Abidjan 22 — Std : (225) 27 22 41 00 16 / 07 09 024 024 • RCCM: CI-ABJ-03-2023-M-46768 • CC : 0532236X • Bridge Bank CI131 01003 015015820007 60",
+    "website": "www.agiregroup.com"
+  },
+
+  "correspondent": {
+    "name": "Duvale N'TAYE",
+    "phone": "07 09 00 49 49 / 27 22 41 00 16"
+  },
+
+  "tenant": {
+    "civility": "M.",
+    "name": "SOW Alassane",
+    "phone": "07 07 26 92 94",
+    "email": "sowalessaneh20@gmail.com"
+  },
+
+  "property": {
+    "location": "Cocody Abobo Plateau Dokui",
+    "type": "studio",
+    "rooms": "01 pièce"
+  },
+
+  "lease": {
+    "type": "Habitation",
+    "duration": "1 an",
+    "startDate": "1er janvier 2026",
+    "rentAmount": "40 000",
+    "chargesAmount": "",
+    "paymentFrequency": "Mensuel"
+  },
+
+  "lineItems": [
+    {
+      "designation": "Dépôt de garantie",
+      "quantity": "2",
+      "unitPrice": "40 000",
+      "amount": "80 000"
+    },
+    {
+      "designation": "Avance de loyers",
+      "quantity": "2",
+      "unitPrice": "40 000",
+      "amount": "80 000"
+    },
+    {
+      "designation": "Honoraires Agence",
+      "quantity": "1",
+      "unitPrice": "40 000",
+      "amount": "40 000"
+    },
+    {
+      "designation": "Frais de dossiers",
+      "quantity": "10%",
+      "unitPrice": "40 000",
+      "amount": "4 000"
+    },
+    {
+      "designation": "Frais de timbres",
+      "quantity": "-",
+      "unitPrice": "5 000",
+      "amount": "5 000"
+    },
+    {
+      "designation": "Honoraires de renouvellement du bail (1 an)",
+      "quantity": "1,5%",
+      "unitPrice": "-",
+      "amount": "-"
+    }
+  ],
+
+  "totalAmount": "209 000",
+  "totalAmountInWords": "DEUX CENT NEUF MILLE FRANCS CFA",
+
+  "notes": "En cas de désistement, les frais de dossiers et les honoraires d'Agence ne sont pas remboursés. Les autres frais de location seront remboursés après relocation du bien.",
+
+  "signatory": {
+    "name": "René KOUAME",
+    "title": "Gérant",
+    "stampUrl": ""
+  }
+}

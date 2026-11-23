@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO renter maintenance — agency: a request outside the renter scope
+  type: http
+  seq: 10
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/maintenance/requests?page_size=100
+  body: none
+}
+
+script:post-response {
+  const all = res.body?.data?.items ?? res.body?.data?.requests ?? [];
+  const ids = new Set([bru.getVar("sc_rms_userId"), bru.getVar("sc_rms_profileId")]);
+  const units = new Set(JSON.parse(bru.getVar("sc_rms_units") || "[]"));
+  const foreign = all.find((r) => !(ids.has(r.requestor_id) || (r.unit_id && units.has(r.unit_id))));
+  // No foreign request in this environment: fall back to a random id (still must be 404).
+  bru.setVar("sc_rms_foreignId", foreign ? foreign.id : "00000000-0000-0000-0000-0000000000bb");
+}
+
+assert {
+  res.status: eq 200
+}

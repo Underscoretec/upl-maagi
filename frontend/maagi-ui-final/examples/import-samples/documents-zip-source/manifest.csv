@@ -1,0 +1,4 @@
+file_name,entity_type,entity_id,category,description,security_classification
+documents/invoice_001.pdf,property,a30baa3a-4664-416f-b3d0-cba13d28d90a,invoice,Test invoice for First PROPERTY,internal
+documents/contract_002.pdf,lease,550e8400-e29b-41d4-a716-446655440500,contract,Test contract for LEASE-2024-001,confidential
+documents/photo_003.jpg,owner,11111111-2222-3333-4444-555555555555,identity,Test ID for Amadou Test Owner,confidential

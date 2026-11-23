@@ -1,0 +1,108 @@
+# Traefik v3.6 Static Configuration
+# MAAGI Deployment — runs BOTH TLS resolvers concurrently. Each router
+# picks its resolver via `tls.certResolver=<name>` on its labels; SNI on
+# the incoming hostname routes to the matching router → matching cert.
+#
+# Per-environment usage:
+#
+#   PRODUCTION (Hetzner VPS, .env has TLS_CERT_RESOLVER=letsencrypt):
+#     - Let's Encrypt  → api / ws / frontend, public via
+#                        app1.maagi.foo.com + app2.maagi.foo.com (dynamic/
+#                        routing.yml generated from routing.yml.tpl by
+#                        deploy-blue-green.sh, using TLS_CERT_RESOLVER).
+#                        ACME HTTP-01 over :80; certs persisted in /acme.
+#                        Requires ports 80/443 open and DNS A records
+#                        pointing at the VPS.
+#     - Tailscale      → Traefik admin dashboard at /traefik, Wave 4's
+#                        Grafana at /grafana, and Wave 5's Temporal UI at
+#                        /temporal once it ships. Cert files generated on
+#                        the host via `sudo tailscale cert <hostname>` and
+#                        mounted at /certs (see dynamic/tls.yml). Valid
+#                        only for the VPS's *.ts.net magicDNS name, so
+#                        public-IP probes fail on SNI mismatch → these
+#                        routes are Tailnet-gated by construction.
+#
+#   STAGING (Pi 5 ARM, deploy-vps*.yml hardcodes certResolver=tailscale on
+#   every route): everything is Tailscale-only. No public exposure.
+
+api:
+  dashboard: true
+  insecure: false
+
+# Entry points
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    address: ":443"
+    http3:
+      advertisedPort: 443
+
+# Providers
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+    # External network (no compose project prefix)
+    network: maagi-network
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+# Certificate resolvers
+# Both resolvers are declared and run concurrently — see header for the
+# routing model. Each router selects by `tls.certResolver=<name>` on its
+# labels (compose or dynamic/routing.yml). SNI on the request hostname
+# steers Traefik to the matching router → matching cert.
+certificatesResolvers:
+  # Let's Encrypt — for production with public custom domains
+  # DNS A records must point to this server's public IP
+  letsencrypt:
+    acme:
+      # ACME_EMAIL is set via Traefik environment variable (see docker-compose)
+      storage: /acme/acme.json
+      httpChallenge:
+        entryPoint: web
+
+  # Tailscale — for dev/staging with *.ts.net hostnames
+  tailscale:
+    tailscale: {}
+
+# Logging
+log:
+  level: INFO
+  format: json
+
+accessLog:
+  format: json
+  filters:
+    statusCodes:
+      - "400-599"
+  fields:
+    headers:
+      names:
+        User-Agent: keep
+        X-Forwarded-For: keep
+
+# Metrics for observability (connects to LGTM stack)
+metrics:
+  prometheus:
+    addEntryPointsLabels: true
+    addServicesLabels: true
+    addRoutersLabels: true
+
+# Tracing (connects to LGTM stack via OTLP)
+tracing:
+  otlp:
+    http:
+      endpoint: "http://observability:4318/v1/traces"
+
+# Ping endpoint for health checks
+ping:
+  entryPoint: web

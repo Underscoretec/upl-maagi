@@ -1,0 +1,5 @@
+# Legacy-migrate fixtures are byte-for-byte replicas of real legacy exports (often CRLF from
+# Excel). Keep them verbatim so a fresh checkout matches exactly what was tested — no line-ending
+# normalization, and treat them as non-diffable data.
+*.csv -text
+*.csv binary

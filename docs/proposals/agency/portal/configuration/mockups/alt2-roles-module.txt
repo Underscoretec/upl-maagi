@@ -1,0 +1,63 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 2: ROLES & PERMISSIONS MODULE (references alt1-custom-roles.txt)    │
+│ Module Detail View - Similar to Alternative 1 but accessed from module card    │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Configuration > Roles & Permissions                        [← Back to Dashboard]
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 🔐 Roles & Permissions                                          ⚠️ Warning  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Module Health: ██████████░░ 85% (1 role needs review)                      │
+│                                                                             │
+│ ✅ 7 System Roles  •  ✅ 2 Custom Roles  •  ⚠️ 1 Needs Review               │
+│ Quick Actions: [+ Create Custom Role] [Copy Existing] [Export Roles]       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+Tab Navigation: [System Roles] [Custom Roles] [Assignments] [Activity]
+
+See alt1-custom-roles.txt for detailed role list interface, permission builder,
+and role details view. Alternative 2 uses the same interface but:
+
+1. Accessed from module card click on dashboard
+2. Has breadcrumb navigation back to dashboard
+3. Module health indicator at top
+4. Tab-based organization instead of sidebar sections
+5. Right sidebar with role statistics
+
+Module Statistics (Right Sidebar):
+┌───────────────────────────────────────────┐
+│ Role Statistics                           │
+├───────────────────────────────────────────┤
+│ Total Roles: 9                            │
+│ • System: 7 (read-only)                   │
+│ • Custom: 2 (editable)                    │
+│                                           │
+│ Permission Distribution:                  │
+│ • Full access (80-87): 1 role             │
+│ • High access (50-79): 3 roles            │
+│ • Medium access (20-49): 4 roles          │
+│ • Limited access (1-19): 1 role           │
+│                                           │
+│ Users by Role:                            │
+│ • Agency Admin: 1 user                    │
+│ • Property Manager: 4 users               │
+│ • Finance Manager: 2 users                │
+│ • Agent: 3 users                          │
+│ • Custom roles: 2 users                   │
+│                                           │
+│ Recommendations:                          │
+│ ⚠️ Marketing Coordinator role has         │
+│    unusual permission combo - review      │
+│                                           │
+└───────────────────────────────────────────┘
+
+Alerts Panel:
+┌─────────────────────────────────────────────────────────────────┐
+│ ⚠️ Action Required                                              │
+├─────────────────────────────────────────────────────────────────┤
+│ • Marketing Coordinator role grants property editing but not    │
+│   viewing - this may be an error                                │
+│                                                                 │
+│   [Review Role] [Dismiss]                                       │
+└─────────────────────────────────────────────────────────────────┘

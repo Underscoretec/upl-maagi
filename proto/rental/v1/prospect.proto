@@ -1,0 +1,215 @@
+syntax = "proto3";
+
+package rental.v1;
+
+option go_package = "maagi/internal/grpc/generated/rental/v1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/common/v1/common.proto";
+
+// ProspectStatus represents the lifecycle stage of a prospect
+enum ProspectStatus {
+  PROSPECT_STATUS_UNSPECIFIED = 0;
+  PROSPECT_STATUS_PROSPECT = 1;      // Initial interest expression
+  PROSPECT_STATUS_APPLICANT = 2;     // Formal application submitted
+  PROSPECT_STATUS_IN_VETTING = 3;    // Currently undergoing vetting process
+  PROSPECT_STATUS_APPROVED = 4;      // Passed all vetting checks
+  PROSPECT_STATUS_RENTER = 5;        // Active lease holder
+  PROSPECT_STATUS_FORMER_RENTER = 6; // Lease ended
+  PROSPECT_STATUS_REJECTED = 7;      // Failed vetting process
+}
+
+// Prospect represents a potential renter in the prospect-to-renter lifecycle
+message Prospect {
+  // Basic Information
+  common.v1.ID id = 1;
+  common.v1.ID tenant_id = 2;
+  string email = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string phone_number = 6;
+  
+  // Lifecycle Management
+  ProspectStatus status = 7;
+  repeated StatusTransition status_history = 8;
+  
+  // Interest and Preferences
+  repeated common.v1.ID interested_property_ids = 9;
+  google.protobuf.Timestamp desired_move_date = 10;
+  MoneyRange budget_range = 11;
+  
+  // Source Tracking
+  string source = 12; // website, agent, referral, walk_in
+  map<string, string> source_details = 13;
+  common.v1.ID referrer_id = 14;
+  
+  // Application Data (populated when becomes applicant)
+  PersonalInformation personal_info = 15;
+  EmploymentInformation employment_info = 16;
+  repeated Reference references = 17;
+  repeated Document documents = 18;
+  
+  // Consent and Legal
+  bool consent_credit_check = 19;
+  google.protobuf.Timestamp consent_given_at = 20;
+  
+  // Lifecycle Timestamps
+  google.protobuf.Timestamp application_submitted_at = 21;
+  google.protobuf.Timestamp vetting_started_at = 22;
+  google.protobuf.Timestamp approved_at = 23;
+  google.protobuf.Timestamp converted_to_renter_at = 24;
+  google.protobuf.Timestamp rejected_at = 25;
+  
+  // Relations
+  common.v1.ID renter_profile_id = 26;
+  
+  // Metadata and Notes
+  string notes = 27;
+  repeated string tags = 28;
+  map<string, string> metadata = 29;
+  
+  // Audit fields
+  common.v1.ID created_by = 30;
+  common.v1.ID updated_by = 31;
+  google.protobuf.Timestamp created_at = 32;
+  google.protobuf.Timestamp updated_at = 33;
+}
+
+// StatusTransition represents a status change in the prospect lifecycle
+message StatusTransition {
+  ProspectStatus from_status = 1;
+  ProspectStatus to_status = 2;
+  google.protobuf.Timestamp transition_at = 3;
+  common.v1.ID transition_by = 4;
+  string reason = 5;
+  map<string, string> metadata = 6;
+}
+
+// MoneyRange represents a budget range for prospects
+message MoneyRange {
+  common.v1.Money min_amount = 1;
+  common.v1.Money max_amount = 2;
+  string currency = 3;
+}
+
+// PersonalInformation represents detailed personal information collected during application
+message PersonalInformation {
+  google.protobuf.Timestamp date_of_birth = 1;
+  string nationality = 2;
+  string id_type = 3;          // passport, national_id, driver_license
+  string id_number = 4;
+  google.protobuf.Timestamp id_expiry_date = 5;
+  string marital_status = 6;   // single, married, divorced, widowed
+  int32 number_of_children = 7;
+  Address previous_address = 8;
+  Contact emergency_contact = 9;
+}
+
+// EmploymentInformation represents employment details
+message EmploymentInformation {
+  string employment_status = 1; // employed, self_employed, unemployed, student, retired
+  string employer_name = 2;
+  string job_title = 3;
+  string employment_type = 4;   // full_time, part_time, contract
+  google.protobuf.Timestamp start_date = 5;
+  Contact employer_contact = 6;
+  common.v1.Money monthly_income = 7;
+  bool income_verified = 8;
+  int32 years_employed = 9;
+}
+
+// FinancialInformation represents financial details for renter profiles
+message FinancialInformation {
+  common.v1.Money monthly_income = 1;
+  int32 credit_score = 2;
+  BankInfo bank_info = 3;
+  repeated FinancialDocument financial_documents = 4;
+}
+
+// Address represents a physical address
+message Address {
+  string street = 1;
+  string city = 2;
+  string state = 3;
+  string postal_code = 4;
+  string country = 5;
+  string country_code = 6;
+}
+
+// Contact represents contact information
+message Contact {
+  string name = 1;
+  string phone_number = 2;
+  string email = 3;
+  string relationship = 4;
+}
+
+// Reference represents a character reference
+message Reference {
+  common.v1.ID id = 1;
+  string name = 2;
+  string relationship = 3;
+  string phone_number = 4;
+  string email = 5;
+  int32 years_known = 6;
+  bool contacted = 7;
+  google.protobuf.Timestamp contacted_at = 8;
+  string notes = 9;
+  double rating = 10; // 0-5 rating scale
+}
+
+// Document represents an uploaded document
+message Document {
+  common.v1.ID id = 1;
+  string type = 2;        // identity, income_proof, employment_letter, etc.
+  string url = 3;
+  string file_name = 4;
+  int64 file_size = 5;
+  string mime_type = 6;
+  google.protobuf.Timestamp uploaded_at = 7;
+  common.v1.ID uploaded_by = 8;
+  bool verified = 9;
+  google.protobuf.Timestamp verified_at = 10;
+  common.v1.ID verified_by = 11;
+  string verification_notes = 12;
+}
+
+// BankInfo represents banking information
+message BankInfo {
+  string bank_name = 1;
+  string account_number = 2; // Encrypted/masked
+  string account_type = 3;   // checking, savings
+  string routing_number = 4;
+  string swift_code = 5;
+}
+
+// FinancialDocument represents financial documentation
+message FinancialDocument {
+  common.v1.ID id = 1;
+  string document_type = 2; // bank_statement, pay_stub, tax_return, etc.
+  string url = 3;
+  string file_name = 4;
+  google.protobuf.Timestamp uploaded_at = 5;
+  bool verified = 6;
+  google.protobuf.Timestamp verified_at = 7;
+  common.v1.ID verified_by = 8;
+}
+
+// ProspectSearchCriteria for advanced search operations
+message ProspectSearchCriteria {
+  common.v1.ID tenant_id = 1;
+  repeated ProspectStatus status_filter = 2;
+  repeated string source_filter = 3;
+  google.protobuf.Timestamp created_after = 4;
+  google.protobuf.Timestamp created_before = 5;
+  MoneyRange budget_range_filter = 6;
+  repeated common.v1.ID property_filter = 7;
+  string text_search = 8; // search in name, email, phone
+  repeated string tags_filter = 9;
+  bool has_documents = 10;
+  bool consent_given = 11;
+  int32 offset = 12;
+  int32 limit = 13;
+  string sort_by = 14;    // created_at, updated_at, name, status
+  string sort_order = 15; // asc, desc
+}

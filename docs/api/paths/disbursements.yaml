@@ -1,0 +1,297 @@
+/disbursements:
+  post:
+    summary: Create disbursement (draft)
+    description: |
+      Create a draft disbursement for any payee type (owner, vendor, renter, tax_authority, other) and any method.
+      Returns the disbursement with status='draft'. Use PATCH /disbursements/{id} to transition through the lifecycle.
+
+      **Access**: Agency staff only. Operators with the `disbursements:write` permission.
+
+      Spec source of truth: `docs/proposals/agency/payments/payment-center-disbursements.md` + `internal/modules/financial/domain/disbursement.go`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [payee_type, payee_id, amount, method]
+            properties:
+              payee_type:
+                type: string
+                enum: [owner, vendor, renter, tax_authority, other]
+              payee_id:
+                type: string
+                format: uuid
+              amount:
+                type: object
+                required: [amount, currency]
+                properties:
+                  amount: {type: integer, format: int64, description: "Minor units (e.g. centimes for XOF=0-decimal currency means whole francs)"}
+                  currency: {type: string, example: XOF}
+              method:
+                type: string
+                description: "Disbursement method. `mobile_money` is one value; the specific provider (Wave/Orange/MTN/Moov/…) lives on the destination's `details.provider`."
+                enum: [bank_transfer, mobile_money, cash, check, wire_swift, other]
+              destination_id:
+                type: [string, "null"]
+                format: uuid
+              reference_period_start: {type: [string, "null"], format: date}
+              reference_period_end: {type: [string, "null"], format: date}
+              linked_artefact_type: {type: [string, "null"], enum: [statement, expense, tax_notice, lease_close, overpayment, none, ""]}
+              linked_artefact_id: {type: [string, "null"], format: uuid}
+              notes: {type: string}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Validation failed — INVALID_PAYEE_TYPE / INVALID_METHOD / AMOUNT_INVALID / CURRENCY_MISMATCH / DESTINATION_PAYEE_MISMATCH"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "DESTINATION_NOT_FOUND"}
+    tags:
+    - Disbursements
+
+  get:
+    summary: List disbursements
+    description: "Filter by payee_type, payee_id, status, method, date range, amount range, q (notes substring). Paginated (page_size capped at 100)."
+    parameters:
+    - {name: payee_type, in: query, schema: {type: string, enum: [owner, vendor, renter, tax_authority, other]}}
+    - {name: payee_id, in: query, schema: {type: string, format: uuid}}
+    - {name: status, in: query, schema: {type: string, enum: [draft, pending_signature, deposited, confirmed, validated, cancelled, failed]}}
+    - {name: method, in: query, schema: {type: string}}
+    - {name: date_from, in: query, schema: {type: string, format: date}}
+    - {name: date_to, in: query, schema: {type: string, format: date}}
+    - {name: amount_min, in: query, schema: {type: integer, format: int64}}
+    - {name: amount_max, in: query, schema: {type: integer, format: int64}}
+    - {name: q, in: query, schema: {type: string}}
+    - {name: page, in: query, schema: {type: integer, default: 1, minimum: 1}}
+    - {name: page_size, in: query, schema: {type: integer, default: 25, maximum: 100}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+    tags:
+    - Disbursements
+
+/disbursements/{id}:
+  get:
+    summary: Get disbursement
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404': {description: "DISBURSEMENT_NOT_FOUND"}
+    tags:
+    - Disbursements
+
+  patch:
+    summary: Update disbursement (transition OR edit)
+    description: |
+      Single endpoint switches behaviour by body shape:
+
+      **Transition body** — when `action` is present:
+      ```
+      { "action": "request_signature" }
+      { "action": "mark_deposited",      "deposit_document_id": "<uuid>" }
+      { "action": "confirm",             "confirmation_document_id": "<uuid>" }
+      { "action": "validate" }
+      { "action": "cancel", "reason": "free text" }
+      { "action": "fail",   "reason": "free text" }
+      ```
+
+      **Draft-edit body** — when `action` is absent (only allowed when `status='draft'`):
+      ```
+      { "amount": { "amount": 540000, "currency": "XOF" }, "notes": "Updated" }
+      ```
+
+      A body that mixes `action` with `amount`/`notes`/`destination_id` returns `400 BODY_MIXES_TRANSITION_AND_EDIT`.
+
+      The `mark_deposited` transition emits exactly one `financial.transactions` row (category derived from `payee_type`: owner→`owner_period_payout`, vendor→`vendor_payment`, renter→`renter_refund`, tax_authority→`tax_payment`, other→`manual_adjustment`).
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - type: object
+              required: [action]
+              properties:
+                action: {type: string, enum: [request_signature, mark_deposited, confirm, validate, cancel, fail]}
+                deposit_document_id: {type: string, format: uuid}
+                confirmation_document_id: {type: string, format: uuid}
+                reason: {type: string}
+            - type: object
+              properties:
+                amount:
+                  type: object
+                  properties:
+                    amount: {type: integer, format: int64}
+                    currency: {type: string}
+                notes: {type: string}
+                destination_id: {type: string, format: uuid}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "MISSING_DEPOSIT_DOCUMENT / MISSING_CONFIRMATION_DOCUMENT / BODY_MIXES_TRANSITION_AND_EDIT"}
+      '409': {description: "INVALID_TRANSITION / EDIT_NOT_ALLOWED_AFTER_DRAFT"}
+      '404': {description: "DISBURSEMENT_NOT_FOUND"}
+    tags:
+    - Disbursements
+
+/disbursements/kpis:
+  get:
+    summary: Disbursement action-oriented KPIs
+    description: "Counters + totals for à-signer / à-déposer / à-confirmer / à-valider / échéances-7j. Powers the Payment Center action strip."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+    tags:
+    - Disbursements
+
+/payment-destinations:
+  post:
+    summary: Create payment destination
+    description: "Polymorphic by destination_kind (bank_account / mobile_money / cash_pickup / check_to_payee / wire_swift / other). One payee can have N destinations of mixed kinds; one primary per payee enforced at the service layer."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [payee_type, payee_id, destination_kind, display_label, details]
+            properties:
+              payee_type: {type: string, enum: [owner, vendor, renter, tax_authority, other]}
+              payee_id: {type: string, format: uuid}
+              destination_kind: {type: string, enum: [bank_account, mobile_money, cash_pickup, check_to_payee, wire_swift, other]}
+              display_label: {type: string}
+              is_primary: {type: boolean, default: false}
+              details:
+                type: object
+                description: "Kind-specific JSON. bank_account: {bank_name, account_holder, account_number, swift, iban, bank_branch_code}. mobile_money: {provider, phone_number, registered_name}. cash_pickup: {location, contact_name}. check_to_payee: {payee_name_on_check}. wire_swift: {intermediary_bank, charges_party}. other: {free_form}."
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "INVALID_DESTINATION_KIND / MISSING_KIND_REQUIRED_FIELD"}
+    tags:
+    - Payment Destinations
+
+  get:
+    summary: List destinations for a payee
+    parameters:
+    - {name: payee_type, in: query, required: true, schema: {type: string, enum: [owner, vendor, renter, tax_authority, other]}}
+    - {name: payee_id, in: query, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+    tags:
+    - Payment Destinations
+
+/payment-destinations/{id}:
+  get:
+    summary: Get destination
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404': {description: "DESTINATION_NOT_FOUND"}
+    tags:
+    - Payment Destinations
+
+  patch:
+    summary: Update destination
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              display_label: {type: string}
+              is_primary: {type: boolean}
+              details: {type: object}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+    tags:
+    - Payment Destinations
+
+  delete:
+    summary: Soft-delete destination
+    description: "Sets active=false. Historical disbursements linked to this destination keep their frozen destination_snapshot."
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '204': {description: No Content}
+      '404': {description: "DESTINATION_NOT_FOUND"}
+    tags:
+    - Payment Destinations
+
+/payment-destinations/{id}/verify:
+  post:
+    summary: Mark destination as verified
+    description: "RESTful: verification is a stateful event, not a field edit. Body carries `method` (e.g. micro_deposit, manual_review)."
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [method]
+            properties:
+              method: {type: string}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404': {description: "DESTINATION_NOT_FOUND"}
+    tags:
+    - Payment Destinations

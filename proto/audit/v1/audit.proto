@@ -1,0 +1,395 @@
+syntax = "proto3";
+
+package audit.v1;
+
+option go_package = "maagi/internal/grpc/generated/proto/audit/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/any.proto";
+
+// AuditService provides comprehensive audit logging and retrieval capabilities
+service AuditService {
+  // Record a single audit event
+  rpc RecordEvent(RecordEventRequest) returns (RecordEventResponse);
+  
+  // Record multiple audit events in batch
+  rpc RecordEvents(RecordEventsRequest) returns (RecordEventsResponse);
+  
+  // Query audit events with filtering and pagination
+  rpc QueryEvents(QueryEventsRequest) returns (QueryEventsResponse);
+  
+  // Get audit trail for a specific resource
+  rpc GetAuditTrail(GetAuditTrailRequest) returns (GetAuditTrailResponse);
+  
+  // Stream real-time audit events
+  rpc StreamEvents(StreamEventsRequest) returns (stream AuditEvent);
+  
+  // Get audit statistics and analytics
+  rpc GetAuditStats(GetAuditStatsRequest) returns (GetAuditStatsResponse);
+}
+
+// Core audit event message
+message AuditEvent {
+  // Unique event identifier
+  string event_id = 1;
+  
+  // Correlation ID for tracking related events
+  string correlation_id = 2;
+  
+  // Event timestamp
+  google.protobuf.Timestamp timestamp = 3;
+  
+  // Event type and classification
+  AuditEventType event_type = 4;
+  string category = 5;
+  string subcategory = 6;
+  
+  // Service context
+  ServiceContext service_context = 7;
+  
+  // User and tenant context
+  UserContext user_context = 8;
+  
+  // Request and response details
+  RequestContext request_context = 9;
+  ResponseContext response_context = 10;
+  
+  // Performance metrics
+  PerformanceMetrics performance = 11;
+  
+  // Security context
+  SecurityContext security_context = 12;
+  
+  // Resource context (what was accessed/modified)
+  ResourceContext resource_context = 13;
+  
+  // Additional metadata
+  map<string, string> metadata = 14;
+  repeated string tags = 15;
+  
+  // Event severity level
+  AuditSeverity severity = 16;
+  
+  // Optional error information
+  ErrorContext error_context = 17;
+}
+
+// Event type enumeration
+enum AuditEventType {
+  AUDIT_EVENT_TYPE_UNSPECIFIED = 0;
+  AUDIT_EVENT_TYPE_API_CALL = 1;
+  AUDIT_EVENT_TYPE_AUTHENTICATION = 2;
+  AUDIT_EVENT_TYPE_AUTHORIZATION = 3;
+  AUDIT_EVENT_TYPE_DATA_ACCESS = 4;
+  AUDIT_EVENT_TYPE_DATA_MODIFICATION = 5;
+  AUDIT_EVENT_TYPE_SYSTEM_EVENT = 6;
+  AUDIT_EVENT_TYPE_SECURITY_EVENT = 7;
+  AUDIT_EVENT_TYPE_BUSINESS_EVENT = 8;
+  AUDIT_EVENT_TYPE_COMPLIANCE_EVENT = 9;
+}
+
+// Event severity levels
+enum AuditSeverity {
+  AUDIT_SEVERITY_UNSPECIFIED = 0;
+  AUDIT_SEVERITY_INFO = 1;
+  AUDIT_SEVERITY_LOW = 2;
+  AUDIT_SEVERITY_MEDIUM = 3;
+  AUDIT_SEVERITY_HIGH = 4;
+  AUDIT_SEVERITY_CRITICAL = 5;
+}
+
+// Service context information
+message ServiceContext {
+  string service_name = 1;
+  string method_name = 2;
+  string version = 3;
+  string protocol = 4;  // "grpc", "rest", "graphql", etc.
+  string endpoint = 5;
+  string instance_id = 6;
+  string deployment_environment = 7;  // "dev", "staging", "prod"
+}
+
+// User context information
+message UserContext {
+  string user_id = 1;
+  string tenant_id = 2;
+  string session_id = 3;
+  string role_id = 4;
+  repeated string permissions = 5;
+  string department_id = 6;
+  string organization_id = 7;
+  string impersonated_user_id = 8;  // For admin impersonation scenarios
+}
+
+// Request context
+message RequestContext {
+  string request_id = 1;
+  string method = 2;  // HTTP method or gRPC method
+  string path = 3;
+  map<string, string> headers = 4;
+  map<string, string> query_parameters = 5;
+  int64 content_length = 6;
+  string content_type = 7;
+  string user_agent = 8;
+  string client_ip = 9;
+  string client_id = 10;
+  
+  // Request payload (sanitized/masked as needed)
+  google.protobuf.Any request_payload = 11;
+  
+  // Client geolocation
+  GeoLocation client_location = 12;
+}
+
+// Response context
+message ResponseContext {
+  int32 status_code = 1;
+  string status_message = 2;
+  map<string, string> headers = 3;
+  int64 content_length = 4;
+  string content_type = 5;
+  
+  // Response payload (sanitized/masked as needed)
+  google.protobuf.Any response_payload = 6;
+  
+  // Number of records returned (for list operations)
+  int32 record_count = 7;
+}
+
+// Performance metrics
+message PerformanceMetrics {
+  int64 duration_ms = 1;
+  int64 request_size_bytes = 2;
+  int64 response_size_bytes = 3;
+  int64 database_queries_count = 4;
+  int64 database_query_duration_ms = 5;
+  int64 cache_hits = 6;
+  int64 cache_misses = 7;
+  int64 external_api_calls = 8;
+  int64 external_api_duration_ms = 9;
+  
+  // Resource utilization
+  double cpu_usage_percent = 10;
+  int64 memory_usage_bytes = 11;
+}
+
+// Security context
+message SecurityContext {
+  string authentication_method = 1;  // "jwt", "oauth", "apikey", etc.
+  string authorization_result = 2;   // "granted", "denied", "partial"
+  repeated string failed_permissions = 3;
+  string mfa_status = 4;  // "required", "completed", "bypassed"
+  
+  // Security flags
+  bool suspicious_activity = 5;
+  bool rate_limited = 6;
+  bool blocked_by_firewall = 7;
+  
+  // Risk assessment
+  RiskLevel risk_level = 8;
+  repeated string risk_factors = 9;
+}
+
+// Resource context (what was accessed/modified)
+message ResourceContext {
+  string resource_type = 1;  // "user", "property", "lease", etc.
+  string resource_id = 2;
+  string parent_resource_type = 3;
+  string parent_resource_id = 4;
+  repeated string affected_fields = 5;
+  string operation_type = 6;  // "create", "read", "update", "delete"
+  
+  // Before/after values for modifications
+  google.protobuf.Struct before_values = 7;
+  google.protobuf.Struct after_values = 8;
+  
+  // Bulk operation details
+  int32 bulk_operation_count = 9;
+  repeated string bulk_resource_ids = 10;
+}
+
+// Error context
+message ErrorContext {
+  string error_code = 1;
+  string error_message = 2;
+  string error_type = 3;
+  repeated string stack_trace = 4;
+  string root_cause = 5;
+  map<string, string> error_details = 6;
+  bool is_retryable = 7;
+  int32 retry_count = 8;
+}
+
+// Geolocation information
+message GeoLocation {
+  double latitude = 1;
+  double longitude = 2;
+  string country = 3;
+  string region = 4;
+  string city = 5;
+  string timezone = 6;
+  string isp = 7;
+}
+
+// Risk level enumeration
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  RISK_LEVEL_LOW = 1;
+  RISK_LEVEL_MEDIUM = 2;
+  RISK_LEVEL_HIGH = 3;
+  RISK_LEVEL_CRITICAL = 4;
+}
+
+// Request/Response messages for service methods
+
+message RecordEventRequest {
+  AuditEvent event = 1;
+  bool async = 2;  // Whether to process asynchronously
+}
+
+message RecordEventResponse {
+  bool success = 1;
+  string message = 2;
+  string event_id = 3;
+}
+
+message RecordEventsRequest {
+  repeated AuditEvent events = 1;
+  bool async = 2;
+}
+
+message RecordEventsResponse {
+  bool success = 1;
+  string message = 2;
+  int32 recorded_count = 3;
+  int32 failed_count = 4;
+  repeated string event_ids = 5;
+}
+
+message QueryEventsRequest {
+  // Filter criteria
+  AuditEventFilter filter = 1;
+  
+  // Pagination
+  int32 page_size = 2;
+  string page_token = 3;
+  
+  // Sorting
+  repeated SortField sort_fields = 4;
+  
+  // Include/exclude fields
+  repeated string include_fields = 5;
+  repeated string exclude_fields = 6;
+}
+
+message QueryEventsResponse {
+  repeated AuditEvent events = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+  bool has_more = 4;
+}
+
+message AuditEventFilter {
+  // Time range
+  google.protobuf.Timestamp start_time = 1;
+  google.protobuf.Timestamp end_time = 2;
+  
+  // Context filters
+  repeated string user_ids = 3;
+  repeated string tenant_ids = 4;
+  repeated string service_names = 5;
+  repeated string method_names = 6;
+  repeated AuditEventType event_types = 7;
+  repeated string categories = 8;
+  repeated AuditSeverity severities = 9;
+  
+  // Status filters
+  repeated int32 status_codes = 10;
+  bool errors_only = 11;
+  
+  // Performance filters
+  int64 min_duration_ms = 12;
+  int64 max_duration_ms = 13;
+  
+  // Security filters
+  repeated RiskLevel risk_levels = 14;
+  bool suspicious_only = 15;
+  
+  // Resource filters
+  repeated string resource_types = 16;
+  repeated string resource_ids = 17;
+  
+  // Text search
+  string search_query = 18;
+  
+  // Custom metadata filters
+  map<string, string> metadata_filters = 19;
+}
+
+message SortField {
+  string field = 1;
+  bool ascending = 2;
+}
+
+message GetAuditTrailRequest {
+  string resource_type = 1;
+  string resource_id = 2;
+  string tenant_id = 3;
+  google.protobuf.Timestamp start_time = 4;
+  google.protobuf.Timestamp end_time = 5;
+  int32 limit = 6;
+}
+
+message GetAuditTrailResponse {
+  repeated AuditEvent events = 1;
+  int64 total_count = 2;
+  string resource_type = 3;
+  string resource_id = 4;
+}
+
+message StreamEventsRequest {
+  AuditEventFilter filter = 1;
+  bool include_historical = 2;  // Whether to include past events
+}
+
+message GetAuditStatsRequest {
+  string tenant_id = 1;
+  google.protobuf.Timestamp start_time = 2;
+  google.protobuf.Timestamp end_time = 3;
+  string granularity = 4;  // "hour", "day", "week", "month"
+}
+
+message GetAuditStatsResponse {
+  AuditStatistics stats = 1;
+}
+
+message AuditStatistics {
+  int64 total_events = 1;
+  int64 unique_users = 2;
+  int64 unique_services = 3;
+  int64 error_count = 4;
+  double error_rate = 5;
+  double average_response_time_ms = 6;
+  
+  // Time series data
+  repeated TimeSeriesPoint time_series = 7;
+  
+  // Top entities
+  repeated TopEntity top_users = 8;
+  repeated TopEntity top_services = 9;
+  repeated TopEntity top_methods = 10;
+  repeated TopEntity top_errors = 11;
+}
+
+message TimeSeriesPoint {
+  google.protobuf.Timestamp timestamp = 1;
+  int64 count = 2;
+  double value = 3;
+}
+
+message TopEntity {
+  string name = 1;
+  int64 count = 2;
+  double percentage = 3;
+}

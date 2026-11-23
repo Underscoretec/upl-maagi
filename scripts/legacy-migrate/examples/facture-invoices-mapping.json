@@ -1,0 +1,36 @@
+{
+  "_comment": "Ready-to-run mapping for the AE Facture export (avis d'échéance / appel de loyer) → standalone Invoices import (transform.py --type invoices). The Facture CSV has 3 header lines: (1) blank, (2) friendly English names, (3) legacy DB column names — run with --skip-rows 2 so the legacy names (idap, numappel, ...) become the header. NOTE ON RENTER RESOLUTION: iddem is mapped verbatim to renter_code below so the example runs standalone and produces output (line_items). FOR A REAL RE-IMPORT change iddem's mapping to {\"target\":\"renter_code\",\"lookup\":\"renters\"} and populate entity_map.renters.mappings (or use the bundle flow) so iddem resolves to the MAAGI renter_code assigned during the renter import. Rows with a blank iddem or non-positive total_du are routed to rejected-invoices.csv for the operator to fix.",
+  "customer": { "name": "AE Agency", "cutoff_date": null },
+  "entity_map": {
+    "renters": {
+      "_note": "For a real re-import, fill iddem → MAAGI renter_code here (or use the bundle flow) and switch iddem's column mapping to lookup:renters.",
+      "mappings": {}
+    }
+  },
+  "value_maps": {},
+  "invoices": {
+    "columns": {
+      "numappel":     { "target": "legacy_invoice_id" },
+      "iddem":[        
+	{ "target": "legacy_renter_id" },
+        { "target": "renter_code", "lookup":"renters" }
+      ],
+      "datedb": [
+        { "target": "issue_date",   "date_format": "YYYY-MM-DD" },
+        { "target": "period_start", "date_format": "YYYY-MM-DD" }
+      ],
+      "dateappel":    { "target": "due_date",   "date_format": "YYYY-MM-DD" },
+      "datefin":      { "target": "period_end", "date_format": "YYYY-MM-DD", "derive": "month_end" },
+      "mnt_total_du": { "target": "total_amount" }
+    },
+    "defaults": { "currency": "XOF", "billing_role": "recurring" },
+    "line_items_assembly": {
+      "always": true,
+      "components": [
+        { "source": "mntloyer",  "code": "rent",    "label": "Loyer",    "kind": "rent" },
+        { "source": "mntcharge", "code": "charge",  "label": "Charges",  "kind": "fee" },
+        { "source": "penalite",  "code": "penalty", "label": "Penalite", "kind": "penalty" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,551 @@
+/notifications/webhooks/email/{provider}:
+  post:
+    summary: Email delivery status webhook
+    description: Receive email delivery status callbacks from an email provider
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Webhooks
+/notifications/webhooks/sms/{provider}:
+  post:
+    summary: SMS delivery status webhook
+    description: Receive SMS delivery status callbacks from an SMS provider
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Webhooks
+/notifications/webhooks/push/{provider}:
+  post:
+    summary: Push delivery status webhook
+    description: Receive push notification delivery status callbacks from a push provider
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Webhooks
+/notifications:
+  post:
+    summary: Send notification
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notifications
+  get:
+    summary: Get notifications
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Notifications
+/notifications/unread-count:
+  get:
+    summary: Get unread count
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Notifications
+/notifications/{id}/read:
+  put:
+    summary: Mark as read
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notifications
+/notifications/preferences:
+  get:
+    summary: Get preferences
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Notification Preferences
+  put:
+    summary: Update preferences
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Preferences
+/notifications/health:
+  get:
+    summary: Health check
+    description: Notification module health check endpoint
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+    tags:
+    - Notifications
+/notifications/bulk:
+  post:
+    summary: Send bulk notifications
+    description: Send multiple notifications at once
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notifications
+/notifications/{id}:
+  get:
+    summary: Get notification by ID
+    description: Retrieve a specific notification
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Notifications
+/notifications/bulk-read:
+  put:
+    summary: Bulk mark as read
+    description: Mark multiple notifications as read
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notifications
+/notifications/stats:
+  get:
+    summary: Get notification statistics
+    description: Retrieve notification statistics and metrics (admin/manager only)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Notifications
+/notifications/preferences/channels:
+  put:
+    summary: Update channel preferences
+    description: Update notification channel preferences (email, SMS, in-app)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Preferences
+/notifications/preferences/types:
+  put:
+    summary: Update type preferences
+    description: Update notification type preferences
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Preferences
+/notifications/preferences/reset:
+  post:
+    summary: Reset preferences to defaults
+    description: Reset all notification preferences to default values
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Notification Preferences
+/notifications/templates:
+  get:
+    summary: List notification templates (admin only)
+    description: Retrieve all notification templates
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Notification Templates
+  post:
+    summary: Create notification template (admin only)
+    description: Create a new notification template
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Templates
+/notifications/templates/{id}:
+  get:
+    summary: Get notification template (admin only)
+    description: Retrieve a specific notification template
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Notification Templates
+  put:
+    summary: Update notification template (admin only)
+    description: Update an existing notification template
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Notification Templates
+  delete:
+    summary: Delete notification template (admin only)
+    description: Delete a notification template
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Notification Templates

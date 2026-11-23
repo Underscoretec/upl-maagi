@@ -1,0 +1,34 @@
+{
+  "title": "Accounting Settings",
+  "subtitle": "Configure how payments are attributed in owner statements.",
+  "renterPolicy": {
+    "title": "Renter payment policy",
+    "subtitle": "Controls how renters can pay their balance from the portal. Both are allowed by default.",
+    "allowPartial": "Allow partial payments",
+    "allowPartialHelp": "Renters can pay less than the full balance; the remainder stays owed.",
+    "allowOverpay": "Allow overpayment",
+    "allowOverpayHelp": "Renters can pay more than they owe; the extra is kept as account credit."
+  },
+  "attributionMode": {
+    "label": "Attribution mode",
+    "options": {
+      "clearance": "Clearance",
+      "deposit": "Deposit"
+    },
+    "help": {
+      "clearance": "A payment is counted in the period it clears the bank (cash-basis; conservative).",
+      "deposit": "A payment is counted in the period it was deposited or recorded (accrual-ish; matches bank-statement dates)."
+    }
+  },
+  "save": "Save",
+  "saving": "Saving…",
+  "saveSuccess": "Accounting settings saved successfully.",
+  "saveError": "Failed to save accounting settings. Please try again.",
+  "errors": {
+    "TENANT_INVALID_ATTRIBUTION_MODE": "The selected attribution mode is not valid. Please choose Clearance or Deposit."
+  },
+  "card": {
+    "description": "Define how payments are counted in owner statements — by clearance date (cash-basis) or deposit date (accrual-ish).",
+    "configure": "Configure Accounting"
+  }
+}

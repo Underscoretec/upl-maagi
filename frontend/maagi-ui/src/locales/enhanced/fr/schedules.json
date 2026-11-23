@@ -1,0 +1,323 @@
+{
+  "title": "Horaires",
+  "subtitle": "Gérer les horaires automatisés et les notifications pour votre agence",
+  "description": "Gérer les notifications automatisées et les tâches récurrentes",
+
+  "types": {
+    "calendar_close_date": "Date de Clôture",
+    "calendar_contract_signing": "Signature de Contrat",
+    "calendar_deadline": "Rappel d'Échéance",
+    "calendar_follow_up": "Tâche de Suivi",
+    "calendar_meeting": "Réunion Générale",
+    "calendar_interview": "Entretien",
+    "calendar_inspection": "Inspection de Bien",
+    "calendar_viewing": "Visite de Bien",
+    "lease_expiry_notice": "Avis d'Expiration de Bail",
+    "maintenance_update": "Notifications de Mise à Jour de Maintenance",
+    "monthly_financial_report": "Rapports Financiers Mensuels",
+    "monthly_owner_statements": "Relevés Mensuels des Propriétaires",
+    "monthly_rental_invoices": "Factures Locatives Mensuelles",
+    "payment_confirmation": "Notifications de Confirmation de Paiement",
+    "invoice_generation": "Génération de Factures Récurrentes",
+    "rent_reminder": "Rappels de Paiement de Loyer",
+    "tax_due_reminder": "Rappels d'Échéance Fiscale",
+    "tax_escalation": "Escalade Fiscale",
+    "tax_overdue_reminder": "Rappels de Retard Fiscal"
+  },
+
+  "stats": {
+    "total": "Total des Horaires",
+    "active": "Actifs",
+    "paused": "En Pause",
+    "withFailures": "Avec Échecs"
+  },
+
+  "list": {
+    "title": "Horaires",
+    "subtitle": "Gérer les notifications automatisées et les tâches récurrentes",
+    "createButton": "Créer un Horaire",
+    "searchPlaceholder": "Rechercher des horaires par nom ou type...",
+    "noSchedules": "Aucun horaire trouvé",
+    "getStarted": "Commencez en créant votre premier horaire",
+
+    "filters": {
+      "all": "Tous les Horaires",
+      "active": "Actifs",
+      "paused": "En Pause"
+    },
+
+    "table": {
+      "name": "Nom de l'Horaire",
+      "type": "Type",
+      "frequency": "Fréquence",
+      "nextRun": "Prochaine Exécution",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+
+    "actions": {
+      "pause": "Mettre en Pause",
+      "resume": "Reprendre",
+      "edit": "Modifier",
+      "test": "Tester",
+      "delete": "Supprimer",
+      "viewDetails": "Voir les Détails"
+    },
+
+    "bulkActions": {
+      "title": "Actions en Masse",
+      "pause": "Mettre en Pause les Sélectionnés",
+      "resume": "Reprendre les Sélectionnés",
+      "delete": "Supprimer les Sélectionnés",
+      "selected": "{count} sélectionné(s)"
+    }
+  },
+
+  "form": {
+    "createTitle": "Créer un Nouvel Horaire",
+    "editTitle": "Modifier l'Horaire",
+    "cancel": "Annuler",
+    "save": "Créer l'Horaire",
+    "update": "Mettre à Jour l'Horaire",
+    "saving": "Enregistrement...",
+
+    "fields": {
+      "scheduleType": "Type d'Horaire",
+      "scheduleTypePlaceholder": "Sélectionnez un type d'horaire...",
+      "name": "Nom de l'Horaire",
+      "namePlaceholder": "ex., Rappel de Loyer Mensuel",
+      "description": "Description",
+      "descriptionPlaceholder": "Description optionnelle pour cet horaire",
+      "frequency": "Fréquence de l'Horaire",
+      "timezone": "Fuseau Horaire",
+      "startDate": "Date de Début (Optionnelle)",
+      "endDate": "Date de Fin (Optionnelle)",
+      "configuration": "Configuration de l'Horaire",
+      "selectField": "Sélectionnez {field}..."
+    },
+
+    "occurrence": {
+      "recurring": "Récurrent",
+      "recurringHint": "S'exécute selon l'horaire",
+      "recurringDescription": "L'horaire s'exécutera de manière répétée selon l'expression cron",
+      "oneTime": "Unique",
+      "oneTimeHint": "S'exécute une fois",
+      "oneTimeDescription": "L'horaire s'exécutera une seule fois à une date et heure précises",
+      "eventStart": "Date et Heure de Début de l'Événement",
+      "eventEnd": "Date et Heure de Fin de l'Événement",
+      "eventStartRequired": "La date et l'heure de début sont requises pour les événements uniques",
+      "eventStartHelp": "Quand cet événement unique doit-il commencer?",
+      "eventEndHelp": "Optionnel: Quand cet événement doit-il se terminer?"
+    },
+
+    "cron": {
+      "title": "Fréquence de l'Horaire",
+      "usePreset": "Utiliser un Préréglage",
+      "useCustom": "Utiliser une Expression Personnalisée",
+      "customPlaceholder": "0 9 * * 1-5",
+      "customHelp": "Entrez une expression cron valide",
+      "invalidExpression": "Expression cron invalide. Veuillez vérifier le format.",
+
+      "presets": {
+        "hourly": "Toutes les Heures",
+        "daily": "Quotidien à 9h",
+        "weekly": "Hebdomadaire (Lundi 9h)",
+        "monthly": "Mensuel (1er à 9h)",
+        "weekdays": "Jours de Semaine à 9h",
+        "every15min": "Toutes les 15 Minutes"
+      },
+
+      "descriptions": {
+        "hourly": "S'exécute au début de chaque heure",
+        "daily": "S'exécute une fois par jour à 9h00",
+        "weekly": "S'exécute chaque lundi à 9h00",
+        "monthly": "S'exécute le 1er de chaque mois à 9h00",
+        "weekdays": "S'exécute du lundi au vendredi à 9h00",
+        "every15min": "S'exécute toutes les 15 minutes"
+      },
+
+      "format": {
+        "title": "Format d'Expression Cron",
+        "minute": "minute",
+        "hour": "heure",
+        "day": "jour",
+        "month": "mois",
+        "weekday": "jour de semaine",
+        "examples": "Exemples d'expressions cron courantes",
+        "everyHour": "Toutes les heures",
+        "dailyMidnight": "Quotidien à minuit",
+        "weekdaysAt9": "Jours de semaine à 9h",
+        "firstDayOfMonth": "Premier jour du mois",
+        "every15Minutes": "Toutes les 15 minutes",
+        "everySunday": "Chaque dimanche",
+        "anyValue": "toute valeur",
+        "list": "liste (ex., 1,3,5)",
+        "range": "plage (ex., 1-5)",
+        "step": "pas (ex., */15 = toutes les 15 unités)"
+      },
+      "cronExpression": "Expression Cron:",
+      "scheduleWillRun": "L'horaire s'exécutera:"
+    },
+
+    "validation": {
+      "required": "Ce champ est obligatoire",
+      "invalidCron": "Expression cron invalide",
+      "invalidDateRange": "La date de fin doit être après la date de début",
+      "fixErrors": "Veuillez corriger les erreurs suivantes:"
+    }
+  },
+
+  "detail": {
+    "title": "Détails de l'Horaire",
+    "backToList": "Retour aux Horaires",
+    "metrics": "Configuration de l'Horaire",
+
+    "actions": {
+      "pause": "Mettre en Pause",
+      "resume": "Reprendre",
+      "runNow": "Exécuter Maintenant",
+      "edit": "Modifier",
+      "delete": "Supprimer"
+    },
+
+    "metadata": {
+      "scheduleType": "Type d'Horaire",
+      "frequency": "Fréquence",
+      "timezone": "Fuseau Horaire",
+      "nextRun": "Prochaine Exécution",
+      "notScheduled": "Non planifié"
+    },
+
+    "stats": {
+      "totalRuns": "Total des Exécutions",
+      "successRate": "Taux de Réussite",
+      "successful": "Réussies",
+      "failed": "Échouées",
+      "consecutiveFailures": "{count} échecs consécutifs"
+    },
+
+    "configuration": {
+      "title": "Configuration",
+      "cronExpression": "Expression Cron",
+      "dateRange": "Plage de Dates",
+      "from": "De",
+      "to": "À"
+    },
+
+    "lastError": {
+      "title": "Dernière Erreur d'Exécution",
+      "lastRun": "Dernière exécution: {date}"
+    },
+
+    "executionHistory": {
+      "title": "Exécutions Récentes",
+      "refresh": "Actualiser"
+    },
+
+    "audit": {
+      "created": "Créé",
+      "lastUpdated": "Dernière Mise à Jour",
+      "lastRun": "Dernière Exécution",
+      "nextRun": "Prochaine Exécution"
+    },
+
+    "deleteConfirm": "Êtes-vous sûr de vouloir supprimer l'horaire \"{name}\"? Cette action ne peut pas être annulée."
+  },
+
+  "executionHistory": {
+    "title": "Historique des Exécutions",
+    "loading": "Chargement de l'historique des exécutions...",
+    "empty": "Aucun historique d'exécution disponible",
+    "noExecutions": "Cet horaire n'a pas encore été exécuté",
+
+    "table": {
+      "executionTime": "Heure d'Exécution",
+      "status": "Statut",
+      "duration": "Durée",
+      "items": "Éléments",
+      "details": "Détails"
+    },
+
+    "status": {
+      "triggered": "Déclenché",
+      "processing": "En Traitement",
+      "completed": "Terminé",
+      "failed": "Échoué"
+    },
+
+    "details": {
+      "title": "Détails de l'Exécution",
+      "executionTime": "Heure d'Exécution",
+      "duration": "Durée",
+      "itemsProcessed": "Éléments Traités",
+      "errorMessage": "Message d'Erreur",
+      "detailedErrors": "Erreurs Détaillées ({count})",
+      "eventId": "ID de l'Événement",
+      "metadata": "Métadonnées",
+      "close": "Fermer"
+    },
+
+    "loadMore": "Charger Plus",
+    "showing": "Affichage de {count} sur {total} exécutions"
+  },
+
+  "status": {
+    "active": "Actif",
+    "paused": "En Pause",
+    "completed": "Terminé",
+    "cancelled": "Annulé"
+  },
+
+  "messages": {
+    "createSuccess": "Horaire créé avec succès",
+    "updateSuccess": "Horaire mis à jour avec succès",
+    "deleteSuccess": "Horaire supprimé avec succès",
+    "pauseSuccess": "Horaire mis en pause avec succès",
+    "resumeSuccess": "Horaire repris avec succès",
+    "triggerSuccess": "Horaire déclenché avec succès",
+    "createError": "Échec de la création de l'horaire",
+    "updateError": "Échec de la mise à jour de l'horaire",
+    "deleteError": "Échec de la suppression de l'horaire",
+    "pauseError": "Échec de la mise en pause de l'horaire",
+    "resumeError": "Échec de la reprise de l'horaire",
+    "triggerError": "Échec du déclenchement de l'horaire",
+    "loadError": "Échec du chargement des horaires"
+  },
+
+  "table": {
+    "name": "Nom",
+    "type": "Type",
+    "schedule": "Horaire",
+    "status": "Statut",
+    "nextRun": "Prochaine Exécution",
+    "successRate": "Taux de Réussite",
+    "actions": "Actions",
+    "custom": "Personnalisé",
+    "notScheduled": "Non planifié",
+    "overdue": "En retard"
+  },
+
+  "pagination": {
+    "showing": "Affichage de {from} à {to} sur {total} horaires",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {current} sur {total}"
+  },
+
+  "loading": "Chargement des horaires...",
+
+  "bulkDelete": {
+    "confirm": "Êtes-vous sûr de vouloir supprimer {count} horaire(s)?"
+  },
+
+  "filter": {
+    "failed": "Échoués ({count})",
+    "active": "Actifs ({count})",
+    "paused": "En Pause ({count})"
+  },
+
+  "selection": {
+    "selected": "{count} sélectionné(s)",
+    "clear": "Effacer"
+  }
+}

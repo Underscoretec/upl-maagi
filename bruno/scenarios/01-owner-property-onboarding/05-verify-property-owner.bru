@@ -1,0 +1,19 @@
+meta {
+  name: SCENARIO onboarding — verify property linked to owner
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/properties/{{sc_onb_propertyId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.property.owner_id: eq {{sc_onb_ownerId}}
+}

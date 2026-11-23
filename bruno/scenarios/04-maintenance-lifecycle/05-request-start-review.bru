@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO maintenance — request start_review (/transition)
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/maintenance/requests/{{sc_mnt_requestId}}/transition
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "start_review" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq reviewing
+}

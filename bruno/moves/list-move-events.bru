@@ -1,0 +1,17 @@
+meta {
+  name: GET /move-events
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/move-events
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

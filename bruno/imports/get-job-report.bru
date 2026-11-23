@@ -1,0 +1,24 @@
+meta {
+  name: GET /imports/jobs/{id}/report
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/imports/jobs/{{importJobId}}/report
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.job_id: isDefined
+}
+
+docs {
+  The job error report reads `import.import_skipped_rows` (+ `import.import_jobs`)
+  — the one import table the existing list/get coverage did not touch. Added with
+  the import_management→import rename so `make api-test` covers both renamed tables.
+}

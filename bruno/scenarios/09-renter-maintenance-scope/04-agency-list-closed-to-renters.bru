@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO renter maintenance — agency maintenance list is closed to renters -> 403
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/maintenance/requests
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq PERSONA_ROUTE_FORBIDDEN
+}

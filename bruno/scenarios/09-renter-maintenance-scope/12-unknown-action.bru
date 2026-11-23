@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO renter maintenance — unknown action -> 400
+  type: http
+  seq: 12
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/renters/me/maintenance/{{sc_rms_requestId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+body:json {
+  { "action": "approve" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq MAINTENANCE_UNKNOWN_ACTION
+}

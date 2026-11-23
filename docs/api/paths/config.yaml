@@ -1,0 +1,564 @@
+# Unified configuration endpoints (config-endpoints consolidation).
+#
+# One registry-driven surface, two auth tiers:
+#   - Self  (/config/*)        — tenant from the JWT, never a param.
+#   - Admin (/admin/config/*)  — SystemAdminOnly, addresses a tenant via ?tenant_id=.
+#
+# The knob registry (internal/shared/customizations) is the single contract: it
+# powers schema discovery, the effective read, write validation, and versioning.
+# Composite/collection config (fee catalog, numbering, payment gateways) keeps its
+# own typed endpoints — see docs/proposals/api-simplification/config-endpoints-consolidation.md.
+
+/settings/config/schema:
+  get:
+    tags: [Config]
+    summary: Config knob registry (schema discovery)
+    description: |
+      Returns the typed knob registry — every configurable knob's type, group,
+      default, validation bounds, blast-radius impact, and the role required to
+      change it. Drives schema-generated Settings forms (render from `type`,
+      disable editors above the caller's `min_role`).
+    responses:
+      '200':
+        description: Config schema
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    knobs:
+                      type: array
+                      items: { $ref: '../components/schemas/config.yaml#/ConfigKnobDef' }
+
+/settings/config/effective:
+  get:
+    tags: [Config]
+    summary: Effective config for the calling tenant (optionally through an entity, L3)
+    description: |
+      Resolves every registry knob for the calling tenant across the layers and
+      returns each knob's value, the winning `level`
+      (`platform` L0 → `country` L1 → `tenant` L2 → `entity` L3), and `origin`
+      (`inherited` for L0/L1, `custom` for L2/L3), plus `tenant_id`, `country`,
+      and `count` metadata.
+
+      The response also carries a `composites` array for non-scalar config — today
+      `billing.fee_catalog`: each fee's rule (`code`/`kind`/`amount`/`base`/
+      `applies_when`) with its own `level` provenance and `in_first_payment` /
+      `in_renewal` selection flags. Rent-free (rules, not computed amounts).
+
+      Pass `entity_type` + `entity_id` (both or neither) to resolve through the
+      entity layer (L3) for a specific entity — the entity's own override map wins
+      per key and is tagged `entity`. The entity must belong to the caller's tenant
+      (foreign/absent → 404). Today the only supported kind is `lease`.
+    parameters:
+      - name: entity_type
+        in: query
+        required: false
+        description: Entity kind for an L3-scoped read (e.g. `lease`). Requires `entity_id`.
+        schema: { type: string, enum: [lease] }
+      - name: entity_id
+        in: query
+        required: false
+        description: Entity id for an L3-scoped read. Requires `entity_type`.
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: Effective configuration
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data: { $ref: '../components/schemas/config.yaml#/EffectiveConfig' }
+      '400': { description: 'Only one of entity_type/entity_id supplied, or unknown entity_type/invalid id' }
+      '404': { description: Entity not found in this tenant }
+      '501': { description: Entity-scoped config not available }
+
+/settings/config:
+  patch:
+    tags: [Config]
+    summary: Set config knobs — tenant (L2) by default, or an entity (L3) via query
+    description: |
+      Generic registry-driven write. Accepts EITHER a single knob
+      (`{key, value, reason}`) OR a batch (`{reason, items:[{key,value},…]}`).
+      A batch is applied as ONE transaction and ONE version snapshot; it is
+      atomic — any unknown/invalid/duplicate key rejects the whole request.
+
+      Each value is validated against its `ConfigDef` (type / enum / range) and the
+      **override-scope model**: a key is rejected (403 `CONFIG_LAYER_NOT_ALLOWED`)
+      when it is not overridable at the target layer — e.g. `limits.users.max_count`
+      is plan-derived (L0-only) and cannot be set at L2. Platform-admin-only knobs
+      are rejected on this self endpoint. A `null` value clears an override
+      (re-inherit). The write is recorded in version history.
+
+      **Layer selection:** without query params the write targets the tenant layer
+      (L2). Pass `entity_type` + `entity_id` to write the **entity layer (L3)** —
+      the override is stored per-entity (keyed by tenant+kind+id) and version-
+      historied in the entity store; the entity must belong to the caller's tenant
+      and the key must be entity-overridable for that kind.
+    parameters:
+      - name: entity_type
+        in: query
+        required: false
+        description: Entity kind for an L3 write (e.g. `lease`). Requires `entity_id`.
+        schema: { type: string, enum: [lease] }
+      - name: entity_id
+        in: query
+        required: false
+        description: Entity id for an L3 write. Requires `entity_type`.
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '../components/schemas/config.yaml#/ConfigWriteSingle'
+              - $ref: '../components/schemas/config.yaml#/ConfigWriteBatch'
+    responses:
+      '200':
+        description: Config updated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  description: '`{keys:[…]}` for the L2 write; `{entity_type,entity_id,applied}` for the L3 write.'
+      '400':
+        description: Unknown key, invalid value, duplicate key, malformed body, or bad entity params
+      '403':
+        description: Knob requires platform-admin, or not overridable at the target layer (CONFIG_LAYER_NOT_ALLOWED)
+      '404':
+        description: Entity not found in this tenant (L3 write)
+
+/settings/config/history:
+  get:
+    tags: [Config]
+    summary: Tenant settings version history
+    description: |
+      Append-only version history of the calling tenant's settings — one row per
+      write (`set`), plus `rollback` and the initial `backfill`. Newest first.
+    responses:
+      '200':
+        description: Settings history
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: '../components/schemas/config.yaml#/SettingsVersion' }
+
+/settings/config/rollback:
+  post:
+    tags: [Config]
+    summary: Roll back settings to a prior version
+    description: |
+      Restores the calling tenant's settings to the snapshot at `to_version` and
+      appends a new `rollback` version (history is never mutated).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [to_version]
+            properties:
+              to_version: { type: integer, minimum: 1 }
+              reason: { type: string }
+    responses:
+      '200': { description: Settings rolled back }
+      '400': { description: to_version missing or < 1 }
+      '404': { description: Target version not found }
+
+/admin/config/schema:
+  get:
+    tags: [Config, Admin]
+    summary: Config knob registry (platform-admin view)
+    description: Same registry as `/config/schema`; SystemAdminOnly.
+    responses:
+      '200':
+        description: Config schema
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data:
+                  type: object
+                  properties:
+                    knobs:
+                      type: array
+                      items: { $ref: '../components/schemas/config.yaml#/ConfigKnobDef' }
+
+/admin/config/effective:
+  get:
+    tags: [Config, Admin]
+    summary: Effective config for any tenant (cross-tenant)
+    description: |
+      The same effective dump as `/config/effective`, for the tenant named by
+      `tenant_id`. SystemAdminOnly — the operator addresses other tenants
+      explicitly (never an optional param on the self endpoint; IDOR footgun).
+    parameters:
+      - name: tenant_id
+        in: query
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: Effective configuration
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: '../components/schemas/config.yaml#/EffectiveConfig' }
+      '400': { description: tenant_id missing or invalid }
+
+/numbering/{documentType}:
+  parameters:
+    - name: documentType
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [invoice, renter_statement, receipt, lease]
+      description: |
+        The document type whose numbering scheme is managed. `lease` was added by
+        consolidation Phase 0 — lease numbering now lives in this generic
+        framework (the legacy `/tenants/current/lease-numbering*` endpoints are
+        deprecated in favour of `/numbering/lease`).
+  get:
+    tags: [Numbering]
+    summary: Active numbering scheme for a document type
+    responses:
+      '200':
+        description: Active scheme (or the built-in default when none configured)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: '../components/schemas/config.yaml#/NumberingScheme' }
+  put:
+    tags: [Numbering]
+    summary: Replace the numbering scheme for a document type
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../components/schemas/config.yaml#/NumberingScheme' }
+    responses:
+      '200': { description: Scheme saved }
+      '400': { description: Invalid scheme (template/padding/reset-mode) }
+
+/numbering/{documentType}/history:
+  get:
+    tags: [Numbering]
+    summary: Numbering scheme history for a document type
+    description: Append-only history of numbering schemes for the document type, newest first.
+    parameters:
+    - name: documentType
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [invoice, renter_statement, receipt, lease]
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+
+/numbering/{documentType}/preview:
+  post:
+    tags: [Numbering]
+    summary: Preview sample numbers for a candidate numbering scheme
+    description: Dry-run a candidate scheme and return sample generated numbers without persisting it.
+    parameters:
+    - name: documentType
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [invoice, renter_statement, receipt, lease]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+
+/numbering/{documentType}/confirm:
+  post:
+    tags: [Numbering]
+    summary: Confirm the active numbering scheme for a document type
+    description: Marks the document type's current numbering scheme as confirmed.
+    parameters:
+    - name: documentType
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [invoice, renter_statement, receipt, lease]
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+
+/settings/config/first-invoice:
+  get:
+    tags: [Config]
+    summary: First-invoice simulator (composed rules + optional computed preview)
+    description: |
+      Read-only first-invoice simulator. Resolves the tenant's effective first-invoice
+      config (payment profile + fee catalog, L0→L2; L0→L3 in lease mode) and returns the
+      RULES — each fee's `kind`/`amount`/`applies_when`, whether it applied and why — plus
+      per-field + per-fee `level` provenance.
+
+      `rent` is OPTIONAL: omit it for the rent-free rules-only view (`rules_only:true`);
+      supply a positive rent (minor units) for the computed composition (lines + totals).
+      `lease_id` switches to LEASE MODE: the lease's real rent/type + its L3 overrides are
+      used (ignores `rent`/`lease_type`), with `scope:"lease"` and `entity` provenance.
+      Read-gated by `financial:read`.
+    parameters:
+      - { name: rent, in: query, required: false, schema: { type: integer, minimum: 1 }, description: Monthly rent in minor units. Omit → rules-only. Ignored in lease mode. }
+      - { name: currency, in: query, required: false, schema: { type: string, default: XOF } }
+      - { name: lease_type, in: query, required: false, schema: { type: string, default: residential, enum: [residential, commercial] } }
+      - { name: composition_choice, in: query, required: false, schema: { type: string }, description: Optional first-payment composition choice (drives applies_when). }
+      - { name: lease_id, in: query, required: false, schema: { type: string, format: uuid }, description: Lease mode — resolve L0→L3 for this lease (its real rent/type). }
+    responses:
+      '200':
+        description: First-invoice preview (rules [+ computed] + provenance)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: '../components/schemas/config.yaml#/FirstInvoicePreview' }
+      '400': { description: 'rent, when provided, must be a positive integer' }
+      '501': { description: Simulator not available }
+
+/settings/config/renewal:
+  get:
+    tags: [Config]
+    summary: Renewal simulator (billing.renewal.* composed rules + optional computed preview)
+    description: |
+      Read-only renewal simulator — same contract as `/config/first-invoice` but
+      `billing_role=renewal`: composes from `billing.renewal.*` (recollect_deposit /
+      advance_rent_months / fee_codes) resolved entity > tenant > platform. `rent`
+      optional (rules-only ⇄ computed); `lease_id` for lease mode. `financial:read`.
+    parameters:
+      - { name: rent, in: query, required: false, schema: { type: integer, minimum: 1 } }
+      - { name: currency, in: query, required: false, schema: { type: string, default: XOF } }
+      - { name: lease_type, in: query, required: false, schema: { type: string, default: residential, enum: [residential, commercial] } }
+      - { name: composition_choice, in: query, required: false, schema: { type: string } }
+      - { name: lease_id, in: query, required: false, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: Renewal preview
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: '../components/schemas/config.yaml#/FirstInvoicePreview' }
+      '400': { description: 'rent, when provided, must be a positive integer' }
+      '501': { description: Simulator not available }
+
+/admin/config/platform:
+  get:
+    tags: [Config, Admin]
+    summary: Platform (L0) config layer in isolation
+    description: |
+      The L0 layer: every registry knob at its default-of-record, with any live admin
+      override (CFG.6) overlaid (overridden knobs are tagged `origin:override`), plus the
+      L0 fee catalog, each tagged `level:platform`. Tenant-independent. SystemAdminOnly.
+      Also carries the Go-baseline version header (`baseline_version`,
+      `baseline_fingerprint`, `baseline_matches_recorded`).
+    responses:
+      '200':
+        description: Platform (L0) configuration
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: '../components/schemas/config.yaml#/ConfigLayer' }
+  patch:
+    tags: [Config, Admin]
+    summary: Set or clear a platform (L0) override (CFG.6)
+    description: |
+      Sets or clears an explicit L0 override in `config.platform_configs`. SystemAdminOnly.
+      The table is an OVERRIDE layer on top of the registry defaults — an absent/empty table
+      resolves to the resolver's Go floor, so this never auto-seeds defaults. Provide `value`
+      to set; omit it (or send JSON `null`) to clear a key back to the floor. Scalar knobs are
+      validated against the config registry (type/enum/bounds, unknown key → 400); struct-prefix
+      knobs (e.g. `billing.payment_schedule`, overridden as a whole struct) against a
+      domain-registered validator. Every change is versioned (`set`/`rollback`).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../components/schemas/config.yaml#/PlatformOverrideWrite' }
+    responses:
+      '200':
+        description: Override set or cleared
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    key: { type: string }
+                    cleared: { type: boolean, description: present on a clear; true if a row was removed }
+      '400':
+        description: Invalid body / unknown key / invalid value
+      '403':
+        description: Not a platform admin
+
+/admin/config/platform/baselines:
+  get:
+    tags: [Config, Admin]
+    summary: Go-baseline version history (L0)
+    description: |
+      The recorded versions of the Go registry defaults-of-record (the L0 floor lives in code,
+      so a deploy can change it). A new version is recorded at startup whenever the registry
+      fingerprint changes; each version keeps the full snapshot for diff / rollback (re-pin prior
+      values via PATCH /admin/config/platform). SystemAdminOnly.
+    responses:
+      '200':
+        description: Baseline versions (newest first)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data:
+                  type: object
+                  properties:
+                    current_fingerprint: { type: string }
+                    count: { type: integer }
+                    versions:
+                      type: array
+                      items: { $ref: '../components/schemas/config.yaml#/BaselineVersion' }
+
+/admin/config/countries:
+  get:
+    tags: [Config, Admin]
+    summary: Country (L1) packs — list
+    description: |
+      Lists the L1 country packs (regulatory profiles): `profile_id`, `name`, `region`,
+      `countries[]`, `is_active`, and `sets` (which config sections each pack defines).
+      SystemAdminOnly.
+    responses:
+      '200':
+        description: Country packs
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data:
+                  type: object
+                  properties:
+                    count: { type: integer }
+                    countries:
+                      type: array
+                      items: { $ref: '../components/schemas/config.yaml#/CountryPackSummary' }
+
+/admin/config/countries/{code}:
+  get:
+    tags: [Config, Admin]
+    summary: Country (L1) pack for one country — config-shaped
+    description: |
+      One country pack's L1 contribution, config-shaped: the knobs it defines (payment
+      schedule / first payment / currency / tax line / dial code) each tagged
+      `level:country`, plus its fee-catalog composite. Most-specific pack wins. SystemAdminOnly.
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string }, description: 'ISO country code (e.g. CI, FR).' }
+    responses:
+      '200':
+        description: Country pack (L1)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: '../components/schemas/config.yaml#/ConfigLayer' }
+      '404': { description: No country pack covers this code }

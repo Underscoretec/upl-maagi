@@ -1,0 +1,51 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 3: WIZARD STEP 4 - ROLES & PERMISSIONS                              │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Progress: Step 4 of 8 - Roles          ████████████████░░░░░░ 50%
+
+● ─ ● ─ ● ─ ● ─ ○ ─ ○ ─ ○ ─ ○
+1   2   3   4   5   6   7   8
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 🔐 Configure roles and permissions                                       │
+│ Review system roles and create custom ones if needed                     │
+└───────────────────────────────────────────────────────────────────────────┘
+
+SYSTEM ROLES (Pre-configured)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ ✅ 7 System Roles Ready                                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│ • Agency Administrator - Full access (You)                              │
+│ • Property Manager - Property operations                                │
+│ • Finance Manager - Financial management                                │
+│ • Agent - Limited property access                                       │
+│ • Vendor - Maintenance work orders                                      │
+│ • Property Owner - Owner portal access                                  │
+│ • Tenant - Renter portal access                                         │
+│                                                                         │
+│ [View Details] [Learn about roles →]                                   │
+└─────────────────────────────────────────────────────────────────────────┘
+
+CUSTOM ROLES (Optional)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Do you need custom roles with specific permissions?                     │
+│                                                                         │
+│ (•) No - System roles are sufficient for now                            │
+│ ( ) Yes - I need to create custom roles                                 │
+│                                                                         │
+│ Common custom role examples:                                            │
+│ • Senior Property Analyst (view/report only)                            │
+│ • Maintenance Coordinator (work orders only)                            │
+│ • Marketing Specialist (listings only)                                  │
+│                                                                         │
+│ You can create custom roles later from Settings.                        │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────┬───────────────────┬──────────────────────────────┐
+│ [← Previous]       │ [Skip This Step]  │ [Continue to Notifications →]│
+└────────────────────┴───────────────────┴──────────────────────────────┘
+
+ℹ️ Recommended: Skip for now, create later if needed   Estimated: 5-15 min
+
+See alt1-custom-roles.txt for detailed permission builder interface.

@@ -1,0 +1,23 @@
+meta {
+  name: GET /documents/automation-settings
+  type: http
+  seq: 6
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/documents/automation-settings
+}
+
+docs {
+  Reads documents.document_automation_settings. Validates the
+  documents_management->documents rename (step 4) on the automation-settings
+  read path.
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

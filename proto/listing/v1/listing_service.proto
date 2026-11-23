@@ -1,0 +1,455 @@
+syntax = "proto3";
+
+package listing.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+option go_package = "maagi/proto/listing/v1";
+
+// ListingService handles property listing operations
+service ListingService {
+    // Sales Listing operations
+    rpc CreateSalesListing(CreateSalesListingRequest) returns (CreateSalesListingResponse);
+    rpc GetSalesListing(GetSalesListingRequest) returns (GetSalesListingResponse);
+    rpc UpdateSalesListing(UpdateSalesListingRequest) returns (UpdateSalesListingResponse);
+    rpc ListActiveSalesListings(ListActiveSalesListingsRequest) returns (ListActiveSalesListingsResponse);
+    rpc SearchSalesListings(SearchSalesListingsRequest) returns (SearchSalesListingsResponse);
+    
+    // Rental Listing operations
+    rpc CreateRentalListing(CreateRentalListingRequest) returns (CreateRentalListingResponse);
+    rpc GetRentalListing(GetRentalListingRequest) returns (GetRentalListingResponse);
+    rpc UpdateRentalListing(UpdateRentalListingRequest) returns (UpdateRentalListingResponse);
+    rpc ListActiveRentalListings(ListActiveRentalListingsRequest) returns (ListActiveRentalListingsResponse);
+    rpc SearchRentalListings(SearchRentalListingsRequest) returns (SearchRentalListingsResponse);
+    
+    // Property Viewing operations
+    rpc ScheduleViewing(ScheduleViewingRequest) returns (ScheduleViewingResponse);
+    rpc GetViewing(GetViewingRequest) returns (GetViewingResponse);
+    rpc ConfirmViewing(ConfirmViewingRequest) returns (ConfirmViewingResponse);
+    rpc CompleteViewing(CompleteViewingRequest) returns (CompleteViewingResponse);
+    rpc CancelViewing(CancelViewingRequest) returns (CancelViewingResponse);
+    rpc ListViewingsByListing(ListViewingsByListingRequest) returns (ListViewingsByListingResponse);
+}
+
+// Enums
+enum ListingType {
+    LISTING_TYPE_UNSPECIFIED = 0;
+    LISTING_TYPE_SALE = 1;
+    LISTING_TYPE_RENTAL = 2;
+}
+
+enum ListingStatus {
+    LISTING_STATUS_UNSPECIFIED = 0;
+    LISTING_STATUS_DRAFT = 1;
+    LISTING_STATUS_ACTIVE = 2;
+    LISTING_STATUS_PAUSED = 3;
+    LISTING_STATUS_SOLD = 4;
+    LISTING_STATUS_RENTED = 5;
+    LISTING_STATUS_EXPIRED = 6;
+    LISTING_STATUS_WITHDRAWN = 7;
+}
+
+enum ViewingStatus {
+    VIEWING_STATUS_UNSPECIFIED = 0;
+    VIEWING_STATUS_SCHEDULED = 1;
+    VIEWING_STATUS_CONFIRMED = 2;
+    VIEWING_STATUS_COMPLETED = 3;
+    VIEWING_STATUS_CANCELLED = 4;
+    VIEWING_STATUS_NO_SHOW = 5;
+}
+
+enum ViewingType {
+    VIEWING_TYPE_UNSPECIFIED = 0;
+    VIEWING_TYPE_IN_PERSON = 1;
+    VIEWING_TYPE_VIRTUAL = 2;
+    VIEWING_TYPE_SELF_GUIDED = 3;
+}
+
+// Common data structures
+message Money {
+    string currency = 1;
+    int64 amount = 2; // Amount in minor units (cents)
+}
+
+message Phone {
+    string country_code = 1;
+    string number = 2;
+}
+
+message Email {
+    string address = 1;
+}
+
+message ContactInfo {
+    string contact_name = 1;
+    Phone phone = 2;
+    Email email = 3;
+    string whatsapp = 4;
+    string preferred_contact = 5; // phone, email, whatsapp
+}
+
+message ViewingRules {
+    string viewing_days = 1;
+    string viewing_start_time = 2;
+    string viewing_end_time = 3;
+    int32 notice_required = 4; // hours
+    int32 max_group_size = 5;
+    bool requires_approval = 6;
+    string special_notes = 7;
+}
+
+// Sales Listing
+message SalesListing {
+    string id = 1;
+    string tenant_id = 2;
+    string property_id = 3;
+    ListingType listing_type = 4;
+    ListingStatus status = 5;
+    Money price = 6;
+    string description = 7;
+    bool is_exclusive = 8;
+    string listed_by = 9;
+    google.protobuf.Timestamp listed_at = 10;
+    google.protobuf.Timestamp expires_at = 11;
+    double commission_rate = 12;
+    Money minimum_offer = 13;
+    ContactInfo contact_info = 14;
+    ViewingRules viewing_rules = 15;
+    repeated string marketing_channels = 16;
+    google.protobuf.Timestamp featured_until = 17;
+    int32 view_count = 18;
+    int32 inquiry_count = 19;
+    int32 viewing_count = 20;
+    google.protobuf.Timestamp created_at = 21;
+    google.protobuf.Timestamp updated_at = 22;
+    int64 version = 23;
+}
+
+// Rental Listing
+message RentalListing {
+    string id = 1;
+    string tenant_id = 2;
+    string property_id = 3;
+    ListingType listing_type = 4;
+    ListingStatus status = 5;
+    Money monthly_rent = 6;
+    string description = 7;
+    int32 min_lease_term = 8; // months
+    int32 max_lease_term = 9; // months
+    Money security_deposit = 10;
+    repeated string utilities_included = 11;
+    bool pets_allowed = 12;
+    bool smoking_allowed = 13;
+    string listed_by = 14;
+    google.protobuf.Timestamp listed_at = 15;
+    google.protobuf.Timestamp expires_at = 16;
+    ContactInfo contact_info = 17;
+    ViewingRules viewing_rules = 18;
+    repeated string marketing_channels = 19;
+    google.protobuf.Timestamp featured_until = 20;
+    int32 view_count = 21;
+    int32 inquiry_count = 22;
+    int32 viewing_count = 23;
+    google.protobuf.Timestamp created_at = 24;
+    google.protobuf.Timestamp updated_at = 25;
+    int64 version = 26;
+}
+
+// Property Viewing
+message PropertyViewing {
+    string id = 1;
+    string tenant_id = 2;
+    string listing_id = 3;
+    string viewer_id = 4;
+    google.protobuf.Timestamp scheduled_at = 5;
+    int32 duration = 6; // minutes
+    ViewingStatus status = 7;
+    ViewingType viewing_type = 8;
+    string viewer_name = 9;
+    Phone viewer_phone = 10;
+    Email viewer_email = 11;
+    int32 group_size = 12;
+    google.protobuf.Timestamp requested_at = 13;
+    google.protobuf.Timestamp confirmed_at = 14;
+    google.protobuf.Timestamp completed_at = 15;
+    google.protobuf.Timestamp cancelled_at = 16;
+    string cancellation_reason = 17;
+    string special_requests = 18;
+    string viewing_notes = 19;
+    google.protobuf.Int32Value rating = 20; // 1-5
+    string feedback = 21;
+    google.protobuf.Timestamp created_at = 22;
+    google.protobuf.Timestamp updated_at = 23;
+}
+
+// Sales Listing Requests/Responses
+
+message CreateSalesListingRequest {
+    string tenant_id = 1;
+    string property_id = 2;
+    ListingType listing_type = 3;
+    Money price = 4;
+    string description = 5;
+    bool is_exclusive = 6;
+    double commission_rate = 7;
+    Money minimum_offer = 8;
+    ContactInfo contact_info = 9;
+    ViewingRules viewing_rules = 10;
+    repeated string marketing_channels = 11;
+    google.protobuf.Timestamp featured_until = 12;
+    google.protobuf.Timestamp expires_at = 13;
+    string listed_by = 14;
+}
+
+message CreateSalesListingResponse {
+    SalesListing listing = 1;
+    string message = 2;
+}
+
+message GetSalesListingRequest {
+    string listing_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+}
+
+message GetSalesListingResponse {
+    SalesListing listing = 1;
+}
+
+message UpdateSalesListingRequest {
+    string listing_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+    ListingStatus status = 4;
+    Money price = 5;
+    google.protobuf.StringValue description = 6;
+    google.protobuf.BoolValue is_exclusive = 7;
+    google.protobuf.DoubleValue commission_rate = 8;
+    Money minimum_offer = 9;
+    ContactInfo contact_info = 10;
+    ViewingRules viewing_rules = 11;
+    repeated string marketing_channels = 12;
+    google.protobuf.Timestamp featured_until = 13;
+    google.protobuf.Timestamp expires_at = 14;
+}
+
+message UpdateSalesListingResponse {
+    SalesListing listing = 1;
+    string message = 2;
+}
+
+message ListActiveSalesListingsRequest {
+    string tenant_id = 1;
+    int32 limit = 2;
+    int32 offset = 3;
+}
+
+message ListActiveSalesListingsResponse {
+    repeated SalesListing listings = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}
+
+message SearchSalesListingsRequest {
+    string tenant_id = 1;
+    string search_text = 2;
+    ListingStatus status = 3;
+    double min_price = 4;
+    double max_price = 5;
+    string property_type = 6;
+    string city = 7;
+    string region = 8;
+    repeated string features = 9;
+    int32 limit = 10;
+    int32 offset = 11;
+}
+
+message SearchSalesListingsResponse {
+    repeated SalesListing listings = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}
+
+// Rental Listing Requests/Responses
+
+message CreateRentalListingRequest {
+    string tenant_id = 1;
+    string property_id = 2;
+    ListingType listing_type = 3;
+    Money monthly_rent = 4;
+    string description = 5;
+    int32 min_lease_term = 6;
+    int32 max_lease_term = 7;
+    Money security_deposit = 8;
+    repeated string utilities_included = 9;
+    bool pets_allowed = 10;
+    bool smoking_allowed = 11;
+    ContactInfo contact_info = 12;
+    ViewingRules viewing_rules = 13;
+    repeated string marketing_channels = 14;
+    google.protobuf.Timestamp featured_until = 15;
+    google.protobuf.Timestamp expires_at = 16;
+    string listed_by = 17;
+}
+
+message CreateRentalListingResponse {
+    RentalListing listing = 1;
+    string message = 2;
+}
+
+message GetRentalListingRequest {
+    string listing_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+}
+
+message GetRentalListingResponse {
+    RentalListing listing = 1;
+}
+
+message UpdateRentalListingRequest {
+    string listing_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+    ListingStatus status = 4;
+    Money monthly_rent = 5;
+    google.protobuf.StringValue description = 6;
+    google.protobuf.Int32Value min_lease_term = 7;
+    google.protobuf.Int32Value max_lease_term = 8;
+    Money security_deposit = 9;
+    repeated string utilities_included = 10;
+    google.protobuf.BoolValue pets_allowed = 11;
+    google.protobuf.BoolValue smoking_allowed = 12;
+    ContactInfo contact_info = 13;
+    ViewingRules viewing_rules = 14;
+    repeated string marketing_channels = 15;
+    google.protobuf.Timestamp featured_until = 16;
+    google.protobuf.Timestamp expires_at = 17;
+}
+
+message UpdateRentalListingResponse {
+    RentalListing listing = 1;
+    string message = 2;
+}
+
+message ListActiveRentalListingsRequest {
+    string tenant_id = 1;
+    int32 limit = 2;
+    int32 offset = 3;
+}
+
+message ListActiveRentalListingsResponse {
+    repeated RentalListing listings = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}
+
+message SearchRentalListingsRequest {
+    string tenant_id = 1;
+    string search_text = 2;
+    ListingStatus status = 3;
+    double min_rent = 4;
+    double max_rent = 5;
+    int32 min_lease_term = 6;
+    int32 max_lease_term = 7;
+    bool pets_allowed = 8;
+    bool smoking_allowed = 9;
+    string property_type = 10;
+    string city = 11;
+    string region = 12;
+    repeated string features = 13;
+    int32 limit = 14;
+    int32 offset = 15;
+}
+
+message SearchRentalListingsResponse {
+    repeated RentalListing listings = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}
+
+// Property Viewing Requests/Responses
+
+message ScheduleViewingRequest {
+    string tenant_id = 1;
+    string listing_id = 2;
+    string viewer_name = 3;
+    Phone viewer_phone = 4;
+    Email viewer_email = 5;
+    google.protobuf.Timestamp scheduled_at = 6;
+    int32 duration = 7; // minutes
+    ViewingType viewing_type = 8;
+    int32 group_size = 9;
+    string special_requests = 10;
+    string scheduled_by = 11;
+}
+
+message ScheduleViewingResponse {
+    PropertyViewing viewing = 1;
+    string message = 2;
+}
+
+message GetViewingRequest {
+    string viewing_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+}
+
+message GetViewingResponse {
+    PropertyViewing viewing = 1;
+}
+
+message ConfirmViewingRequest {
+    string viewing_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+}
+
+message ConfirmViewingResponse {
+    PropertyViewing viewing = 1;
+    string message = 2;
+}
+
+message CompleteViewingRequest {
+    string viewing_id = 1;
+    google.protobuf.Int32Value rating = 2; // 1-5
+    string feedback = 3;
+    string user_id = 4;
+    string tenant_id = 5;
+}
+
+message CompleteViewingResponse {
+    PropertyViewing viewing = 1;
+    string message = 2;
+}
+
+message CancelViewingRequest {
+    string viewing_id = 1;
+    string reason = 2;
+    string user_id = 3;
+    string tenant_id = 4;
+}
+
+message CancelViewingResponse {
+    PropertyViewing viewing = 1;
+    string message = 2;
+}
+
+message ListViewingsByListingRequest {
+    string listing_id = 1;
+    string tenant_id = 2;
+    int32 limit = 3;
+    int32 offset = 4;
+}
+
+message ListViewingsByListingResponse {
+    repeated PropertyViewing viewings = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}

@@ -1,0 +1,221 @@
+{
+  "info": {
+    "name": "Maagi - Payments",
+    "_postman_id": "maagi-payments-collection",
+    "description": "Postman collection for Maagi payment endpoints: documents pay, payments, and webhook receiver (Stripe).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "tenant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "document_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "stripe_signature",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create Document (test)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{auth_token}}",
+            "disabled": false
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Test Invoice\",\n  \"amount\": 1000,\n  \"currency\": \"XOF\",\n  \"client_id\": \"client-test-1\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/documents",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api","v1","documents"
+          ]
+        },
+        "description": "Create a simple document (invoice) to use with the pay endpoint. Save the returned `id` into `document_id` variable."
+      }
+    },
+    {
+      "name": "Documents: Pay (POST /api/v1/documents/:id/pay)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{auth_token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 1000,\n  \"currency\": \"XOF\",\n  \"provider\": \"stripe\",\n  \"payment_method\": \"card\",\n  \"payer_email\": \"test@example.com\",\n  \"payer_phone\": \"+22990000000\",\n  \"return_url\": \"https://example.com/return\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/documents/{{document_id}}/pay",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api","v1","documents","{{document_id}}","pay"
+          ]
+        },
+        "description": "Initiate a payment for a document. Response should contain `redirect_url`, `external_reference`, `payment_id`, and possibly `payment_data`."
+      }
+    },
+    {
+      "name": "Initiate Payment (POST /api/v1/payments)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{auth_token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 1000,\n  \"currency\": \"XOF\",\n  \"description\": \"Test payment\",\n  \"payment_method\": \"card\",\n  \"provider\": \"stripe\",\n  \"payment_type\": \"other\",\n  \"payer\": {\n    \"name\": \"Test User\",\n    \"email\": \"test@example.com\",\n    \"phone\": \"+22990000000\"\n  },\n  \"return_url\": \"https://example.com/return\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/payments",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api","v1","payments"
+          ]
+        },
+        "description": "Generic initiate payment endpoint. Use when you need to create a standalone payment."
+      }
+    },
+    {
+      "name": "Get Payment (GET /api/v1/payments/:id)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{auth_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/payments/{{payment_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api","v1","payments","{{payment_id}}"
+          ]
+        },
+        "description": "Retrieve a payment by id. Useful to check status after webhook processing."
+      }
+    },
+    {
+      "name": "List Payments (GET /api/v1/payments)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{auth_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/payments",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api","v1","payments"
+          ]
+        },
+        "description": "List payments. Supports query params `status`, `provider`, `page`, `page_size`."
+      }
+    },
+    {
+      "name": "Webhook: Stripe (POST /api/v1/payments/webhooks/stripe)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Stripe-Signature",
+            "value": "{{stripe_signature}}",
+            "description": "If you use Stripe CLI, it will sign forwarded requests. Otherwise leave empty to bypass validation if your gateway allows it."
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"evt_test_1\",\n  \"type\": \"payment_intent.succeeded\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"pi_test_12345\"\n    }\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/payments/webhooks/stripe",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api","v1","payments","webhooks","stripe"
+          ]
+        },
+        "description": "A generic Stripe-like webhook sample. Use Stripe CLI `stripe listen --forward-to` to forward real signed events."
+      }
+    }
+  ]
+}

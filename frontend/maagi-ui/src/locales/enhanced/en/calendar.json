@@ -1,0 +1,157 @@
+{
+  "title": "Calendar",
+  "subtitle": "View and manage all scheduled events",
+  "createEvent": "New Event",
+  "eventCreated": "Event created successfully",
+  "createFailed": "Failed to create event",
+  "allTypes": "All Event Types",
+  "eventTitle": "Title",
+  "eventType": "Type",
+  "date": "Date",
+  "allDay": "All day",
+  "startTime": "Start",
+  "endTime": "End",
+  "location": "Location",
+  "locationPlaceholder": "Property address or meeting point",
+  "description": "Description",
+  "create": "Create",
+  "types": {
+    "viewing": "Visit",
+    "interview": "Interview",
+    "inspection": "Inspection",
+    "deadline": "Deadline",
+    "meeting": "Meeting",
+    "follow_up": "Follow-up",
+    "contract_signing": "Contract Signing",
+    "delivery": "Delivery"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "agencyCalendar": "Agency Calendar",
+    "myCalendar": "My Calendar",
+    "todayButton": "Today",
+    "monthView": "Month",
+    "weekView": "Week",
+    "dayView": "Day",
+    "agendaView": "Agenda",
+    "createEvent": "Create Event",
+    "editEvent": "Edit Event",
+    "deleteEvent": "Delete Event",
+    "eventDetails": "Event Details",
+    "event": {
+      "interview": "Interview",
+      "viewing": "Property Viewing",
+      "followUp": "Follow-up",
+      "contractSigning": "Contract Signing",
+      "inspection": "Property Inspection",
+      "deadline": "Deadline",
+      "closeDate": "Close Date",
+      "meeting": "Meeting"
+    },
+    "eventDescription": {
+      "interview": "Schedule and track interviews with prospective tenants or vendors",
+      "viewing": "Schedule property viewings with prospective tenants",
+      "followUp": "Schedule follow-up calls or meetings with prospects, tenants, or owners",
+      "contractSigning": "Schedule lease or contract signing appointments",
+      "inspection": "Schedule routine or move-in/move-out property inspections",
+      "deadline": "Track important deadlines (lease renewal, payment due, report submission)",
+      "closeDate": "Track property sale or lease close dates",
+      "meeting": "Schedule team meetings, client meetings, or general appointments"
+    },
+    "fields": {
+      "title": "Event Title",
+      "description": "Description",
+      "startDate": "Start Date",
+      "startTime": "Start Time",
+      "endDate": "End Date",
+      "endTime": "End Time",
+      "location": "Location",
+      "attendees": "Attendees",
+      "reminder": "Reminder",
+      "allDay": "All Day Event",
+      "eventType": "Event Type",
+      "property": "Property",
+      "prospect": "Prospect",
+      "tenant": "Tenant",
+      "owner": "Owner"
+    },
+    "reminder": {
+      "none": "No Reminder",
+      "atEventTime": "At event time",
+      "5min": "5 minutes before",
+      "15min": "15 minutes before",
+      "30min": "30 minutes before",
+      "1hour": "1 hour before",
+      "2hours": "2 hours before",
+      "1day": "1 day before",
+      "2days": "2 days before",
+      "1week": "1 week before"
+    },
+    "actions": {
+      "save": "Save Event",
+      "cancel": "Cancel",
+      "delete": "Delete Event",
+      "addAttendee": "Add Attendee",
+      "removeAttendee": "Remove Attendee",
+      "viewDetails": "View Details",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "exportToCalendar": "Export to Calendar"
+    },
+    "filters": {
+      "allEvents": "All Events",
+      "myEvents": "My Events",
+      "filterByType": "Filter by Type",
+      "filterByAttendee": "Filter by Attendee",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "today": "Today",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month"
+    },
+    "notifications": {
+      "eventCreated": "Event created successfully",
+      "eventUpdated": "Event updated successfully",
+      "eventDeleted": "Event deleted successfully",
+      "reminderSent": "Reminder sent",
+      "invitationSent": "Invitation sent to {count} attendee(s)",
+      "conflictDetected": "This event conflicts with another event",
+      "pastDateWarning": "You are scheduling an event in the past"
+    },
+    "errors": {
+      "titleRequired": "Event title is required",
+      "startDateRequired": "Start date is required",
+      "endBeforeStart": "End date cannot be before start date",
+      "invalidLocation": "Please provide a valid location",
+      "attendeeRequired": "At least one attendee is required",
+      "failedToCreate": "Failed to create event",
+      "failedToUpdate": "Failed to update event",
+      "failedToDelete": "Failed to delete event"
+    },
+    "empty": {
+      "noEvents": "No events scheduled",
+      "noEventsThisWeek": "No events this week",
+      "noEventsToday": "No events today",
+      "createFirstEvent": "Create your first calendar event"
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "rescheduled": "Rescheduled",
+      "confirmed": "Confirmed",
+      "pending": "Pending Confirmation"
+    }
+  },
+  "upcoming": {
+    "title": "Upcoming (Next 30 days)",
+    "empty": "Nothing due in the next 30 days.",
+    "allClearTitle": "All caught up",
+    "kinds": {
+      "expiring": "Lease expiring",
+      "renewal": "Renewal",
+      "start": "Lease start",
+      "event": "Event"
+    }
+  }
+}

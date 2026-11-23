@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAAGI Real-time Property Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #dc3545;
+        }
+        
+        .status-indicator.connected {
+            background-color: #28a745;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .card h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .metric {
+            font-size: 2em;
+            font-weight: bold;
+            color: #007bff;
+            margin: 10px 0;
+        }
+        
+        .events-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+        }
+        
+        .event-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+        
+        .event-item:last-child {
+            border-bottom: none;
+        }
+        
+        .event-time {
+            color: #666;
+            font-size: 0.8em;
+        }
+        
+        .event-type {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        .event-type.created { color: #28a745; }
+        .event-type.updated { color: #ffc107; }
+        .event-type.deleted { color: #dc3545; }
+        .event-type.sold { color: #17a2b8; }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input, select, button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: #28a745;
+            color: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background: #dc3545;
+        }
+        
+        .notification.warning {
+            background: #ffc107;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>MAAGI Real-time Property Dashboard</h1>
+            <div class="status">
+                <div class="status-indicator" id="connectionStatus"></div>
+                <span id="connectionText">Disconnected</span>
+                <span id="connectionStats" style="margin-left: auto; font-size: 0.9em; color: #666;"></span>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h3>Live Property Metrics</h3>
+                <div>Total Properties: <span class="metric" id="totalProperties">0</span></div>
+                <div>Active Listings: <span class="metric" id="activeListings">0</span></div>
+                <div>Recent Updates: <span class="metric" id="recentUpdates">0</span></div>
+            </div>
+
+            <div class="card">
+                <h3>Real-time Events</h3>
+                <div class="events-list" id="eventsList">
+                    <div class="event-item">Waiting for events...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <h3>Demo Controls</h3>
+            
+            <div class="control-group">
+                <label for="serverUrl">WebSocket Server URL:</label>
+                <input type="text" id="serverUrl" value="ws://localhost:8080/api/v1/ws">
+            </div>
+            
+            <div class="control-group">
+                <label for="authToken">JWT Token:</label>
+                <input type="text" id="authToken" placeholder="Enter your JWT token">
+            </div>
+            
+            <div class="control-group">
+                <button id="connectBtn" onclick="toggleConnection()">Connect</button>
+                <button id="clearEvents" onclick="clearEvents()">Clear Events</button>
+                <button id="simulateEvent" onclick="simulateEvent()" disabled>Simulate Event</button>
+            </div>
+            
+            <div class="control-group">
+                <label for="topicSelect">Subscribe to Topic:</label>
+                <select id="topicSelect">
+                    <option value="property.*">All Property Events</option>
+                    <option value="listing.*">All Listing Events</option>
+                    <option value="maintenance.*">All Maintenance Events</option>
+                    <option value="notification.*">All Notifications</option>
+                    <option value="property.created">Property Created</option>
+                    <option value="property.updated">Property Updated</option>
+                    <option value="listing.sold">Listing Sold</option>
+                </select>
+                <button onclick="subscribeToTopic()" id="subscribeBtn" disabled>Subscribe</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <span id="notificationText"></span>
+    </div>
+
+    <script>
+        // Real-time client implementation
+        class MAAGIRealtimeDemo {
+            constructor() {
+                this.ws = null;
+                this.connected = false;
+                this.subscriptions = new Set();
+                this.metrics = {
+                    totalProperties: 0,
+                    activeListings: 0,
+                    recentUpdates: 0,
+                    messagesSent: 0,
+                    messagesReceived: 0
+                };
+                this.events = [];
+                this.reconnectAttempts = 0;
+                this.maxReconnectAttempts = 5;
+            }
+
+            connect(url, token) {
+                if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                    this.showNotification('Already connected', 'warning');
+                    return;
+                }
+
+                if (!token.trim()) {
+                    this.showNotification('JWT token is required', 'error');
+                    return;
+                }
+
+                const wsUrl = `${url}?token=${encodeURIComponent(token)}`;
+                
+                try {
+                    this.ws = new WebSocket(wsUrl);
+                    this.setupEventHandlers();
+                    this.showNotification('Connecting...', 'info');
+                } catch (error) {
+                    console.error('Connection failed:', error);
+                    this.showNotification('Connection failed: ' + error.message, 'error');
+                }
+            }
+
+            setupEventHandlers() {
+                this.ws.onopen = () => {
+                    console.log('Connected to MAAGI Real-time');
+                    this.connected = true;
+                    this.reconnectAttempts = 0;
+                    this.updateConnectionStatus();
+                    this.showNotification('Connected successfully!');
+                    
+                    // Auto-subscribe to property events
+                    this.subscribe('property.*');
+                    this.subscribe('listing.*');
+                };
+
+                this.ws.onmessage = (event) => {
+                    try {
+                        const message = JSON.parse(event.data);
+                        this.handleMessage(message);
+                        this.metrics.messagesReceived++;
+                        this.updateStats();
+                    } catch (error) {
+                        console.error('Failed to parse message:', error);
+                    }
+                };
+
+                this.ws.onclose = (event) => {
+                    console.log('Connection closed:', event.code, event.reason);
+                    this.connected = false;
+                    this.updateConnectionStatus();
+                    
+                    if (event.code !== 1000 && this.reconnectAttempts < this.maxReconnectAttempts) {
+                        this.scheduleReconnect();
+                    } else {
+                        this.showNotification('Disconnected from server', 'warning');
+                    }
+                };
+
+                this.ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    this.showNotification('Connection error occurred', 'error');
+                };
+            }
+
+            handleMessage(message) {
+                console.log('Received message:', message);
+
+                switch (message.type) {
+                    case 'connected':
+                        this.showNotification('Welcome! Client ID: ' + message.data.client_id);
+                        break;
+
+                    case 'event':
+                        this.handleEvent(message);
+                        break;
+
+                    case 'notification':
+                        this.handleNotification(message);
+                        break;
+
+                    case 'ack':
+                        console.log('Acknowledgment:', message);
+                        break;
+
+                    case 'error':
+                        this.showNotification('Server error: ' + message.data.error, 'error');
+                        break;
+
+                    case 'pong':
+                        console.log('Pong received');
+                        break;
+
+                    default:
+                        console.log('Unknown message type:', message.type);
+                }
+            }
+
+            handleEvent(message) {
+                this.addEvent(message);
+                
+                // Update metrics based on event
+                switch (message.topic) {
+                    case 'property.created':
+                        this.metrics.totalProperties++;
+                        this.metrics.recentUpdates++;
+                        break;
+                    case 'listing.created':
+                        this.metrics.activeListings++;
+                        this.metrics.recentUpdates++;
+                        break;
+                    case 'listing.sold':
+                        this.metrics.activeListings = Math.max(0, this.metrics.activeListings - 1);
+                        this.metrics.recentUpdates++;
+                        break;
+                    default:
+                        this.metrics.recentUpdates++;
+                }
+                
+                this.updateMetrics();
+            }
+
+            handleNotification(message) {
+                this.showNotification(message.data.message || 'New notification');
+                this.addEvent(message);
+            }
+
+            subscribe(topic) {
+                if (!this.connected) {
+                    this.showNotification('Not connected', 'error');
+                    return;
+                }
+
+                if (this.subscriptions.has(topic)) {
+                    this.showNotification(`Already subscribed to ${topic}`, 'warning');
+                    return;
+                }
+
+                const subscribeMsg = {
+                    type: 'subscribe',
+                    topic: topic
+                };
+
+                this.send(subscribeMsg);
+                this.subscriptions.add(topic);
+                this.showNotification(`Subscribed to ${topic}`);
+            }
+
+            send(message) {
+                if (!this.connected || !this.ws) {
+                    console.error('Cannot send message: not connected');
+                    return;
+                }
+
+                try {
+                    this.ws.send(JSON.stringify(message));
+                    this.metrics.messagesSent++;
+                    this.updateStats();
+                } catch (error) {
+                    console.error('Failed to send message:', error);
+                }
+            }
+
+            ping() {
+                this.send({ type: 'ping', topic: '' });
+            }
+
+            scheduleReconnect() {
+                this.reconnectAttempts++;
+                const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts - 1), 30000);
+                
+                this.showNotification(`Reconnecting in ${delay/1000}s (attempt ${this.reconnectAttempts})`, 'warning');
+                
+                setTimeout(() => {
+                    const url = document.getElementById('serverUrl').value;
+                    const token = document.getElementById('authToken').value;
+                    this.connect(url, token);
+                }, delay);
+            }
+
+            disconnect() {
+                if (this.ws) {
+                    this.ws.close(1000, 'User disconnected');
+                    this.ws = null;
+                }
+                this.connected = false;
+                this.subscriptions.clear();
+                this.updateConnectionStatus();
+            }
+
+            updateConnectionStatus() {
+                const indicator = document.getElementById('connectionStatus');
+                const text = document.getElementById('connectionText');
+                const connectBtn = document.getElementById('connectBtn');
+                const simulateBtn = document.getElementById('simulateEvent');
+                const subscribeBtn = document.getElementById('subscribeBtn');
+
+                if (this.connected) {
+                    indicator.classList.add('connected');
+                    text.textContent = 'Connected';
+                    connectBtn.textContent = 'Disconnect';
+                    simulateBtn.disabled = false;
+                    subscribeBtn.disabled = false;
+                } else {
+                    indicator.classList.remove('connected');
+                    text.textContent = 'Disconnected';
+                    connectBtn.textContent = 'Connect';
+                    simulateBtn.disabled = true;
+                    subscribeBtn.disabled = true;
+                }
+            }
+
+            updateStats() {
+                const stats = `Sent: ${this.metrics.messagesSent} | Received: ${this.metrics.messagesReceived}`;
+                document.getElementById('connectionStats').textContent = stats;
+            }
+
+            updateMetrics() {
+                document.getElementById('totalProperties').textContent = this.metrics.totalProperties;
+                document.getElementById('activeListings').textContent = this.metrics.activeListings;
+                document.getElementById('recentUpdates').textContent = this.metrics.recentUpdates;
+            }
+
+            addEvent(message) {
+                const eventItem = {
+                    timestamp: new Date(),
+                    type: message.topic.split('.').pop(),
+                    topic: message.topic,
+                    data: message.data
+                };
+
+                this.events.unshift(eventItem);
+                
+                // Keep only last 50 events
+                if (this.events.length > 50) {
+                    this.events = this.events.slice(0, 50);
+                }
+
+                this.updateEventsList();
+            }
+
+            updateEventsList() {
+                const eventsList = document.getElementById('eventsList');
+                
+                if (this.events.length === 0) {
+                    eventsList.innerHTML = '<div class="event-item">No events yet...</div>';
+                    return;
+                }
+
+                eventsList.innerHTML = this.events.map(event => `
+                    <div class="event-item">
+                        <span class="event-type ${event.type}">${event.type.toUpperCase()}</span>
+                        <span class="event-topic">${event.topic}</span>
+                        <div class="event-time">${event.timestamp.toLocaleTimeString()}</div>
+                        ${event.data ? `<div style="font-size: 0.8em; color: #666; margin-top: 4px;">
+                            ${JSON.stringify(event.data, null, 2).substring(0, 100)}...
+                        </div>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            simulateEvent() {
+                const events = [
+                    {
+                        type: 'publish',
+                        topic: 'property.created',
+                        data: {
+                            id: 'prop_' + Date.now(),
+                            name: 'Demo Property ' + Math.floor(Math.random() * 1000),
+                            address: '123 Demo Street',
+                            price: Math.floor(Math.random() * 1000000) + 100000
+                        }
+                    },
+                    {
+                        type: 'publish',
+                        topic: 'listing.created',
+                        data: {
+                            id: 'list_' + Date.now(),
+                            property_id: 'prop_123',
+                            status: 'active',
+                            list_price: Math.floor(Math.random() * 1000000) + 200000
+                        }
+                    },
+                    {
+                        type: 'publish',
+                        topic: 'listing.sold',
+                        data: {
+                            id: 'list_456',
+                            sale_price: Math.floor(Math.random() * 1000000) + 150000,
+                            sold_date: new Date().toISOString()
+                        }
+                    }
+                ];
+
+                const randomEvent = events[Math.floor(Math.random() * events.length)];
+                this.send(randomEvent);
+            }
+
+            showNotification(message, type = 'success') {
+                const notification = document.getElementById('notification');
+                const text = document.getElementById('notificationText');
+                
+                text.textContent = message;
+                notification.className = `notification ${type} show`;
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+
+            clearEvents() {
+                this.events = [];
+                this.updateEventsList();
+                this.showNotification('Events cleared');
+            }
+        }
+
+        // Global client instance
+        const client = new MAAGIRealtimeDemo();
+
+        // UI event handlers
+        function toggleConnection() {
+            if (client.connected) {
+                client.disconnect();
+            } else {
+                const url = document.getElementById('serverUrl').value;
+                const token = document.getElementById('authToken').value;
+                client.connect(url, token);
+            }
+        }
+
+        function subscribeToTopic() {
+            const topic = document.getElementById('topicSelect').value;
+            client.subscribe(topic);
+        }
+
+        function clearEvents() {
+            client.clearEvents();
+        }
+
+        function simulateEvent() {
+            client.simulateEvent();
+        }
+
+        // Start ping timer
+        setInterval(() => {
+            if (client.connected) {
+                client.ping();
+            }
+        }, 30000);
+
+        // Initialize UI
+        document.addEventListener('DOMContentLoaded', () => {
+            client.updateConnectionStatus();
+            client.updateMetrics();
+            client.updateEventsList();
+            
+            // Set demo token (you should replace this with a real token)
+            document.getElementById('authToken').value = 'demo-token-replace-with-real-jwt';
+        });
+    </script>
+</body>
+</html>

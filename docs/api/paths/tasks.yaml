@@ -1,0 +1,141 @@
+/tasks:
+  get:
+    summary: List tasks
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: offset
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: assignee_user_id
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: category
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: overdue
+      in: query
+      required: false
+      schema:
+        type: boolean
+    - name: unassigned
+      in: query
+      required: false
+      description: 'When true, returns only tasks with assignee_user_id IS NULL —
+        the agency queue (My Work "Agency queue" / "Unassigned" scope). Ignored
+        when assignee_user_id is also set.'
+      schema:
+        type: boolean
+    tags:
+    - Tasks
+  post:
+    summary: Create task
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tasks
+/tasks/{id}:
+  get:
+    summary: Get task
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Tasks
+  patch:
+    summary: Update task
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tasks

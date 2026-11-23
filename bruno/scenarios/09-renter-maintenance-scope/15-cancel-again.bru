@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO renter maintenance — cancel again -> 409
+  type: http
+  seq: 15
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/renters/me/maintenance/{{sc_rms_requestId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+body:json {
+  { "action": "cancel" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq MAINTENANCE_REQUEST_NOT_CANCELLABLE
+}

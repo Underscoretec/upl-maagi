@@ -1,0 +1,43 @@
+{
+  "title": "Calendriers de génération",
+  "subtitle": "Définissez quand le système génère les factures des locataires et les relevés des propriétaires à chaque cycle.",
+  "mode": {
+    "label": "Échéance",
+    "absolute": "Jour fixe du mois",
+    "relative": "Jours avant l’échéance"
+  },
+  "absoluteDay": {
+    "label": "Jour du mois",
+    "help": "Générer ce jour-là chaque mois (1 à 28)."
+  },
+  "leadDays": {
+    "label": "Jours avant l’échéance",
+    "help": "Générer ce nombre de jours avant la date d’échéance (0 à 90)."
+  },
+  "renter": {
+    "title": "Factures des locataires",
+    "help": "Les factures des locataires sont générées pour le cycle à venir."
+  },
+  "owner": {
+    "title": "Relevés des propriétaires",
+    "help": "Les relevés des propriétaires couvrent le cycle en cours (qui se clôture)."
+  },
+  "save": "Enregistrer",
+  "saving": "Enregistrement…",
+  "saveError": "Échec de l’enregistrement des calendriers de génération. Veuillez réessayer.",
+  "forceRun": {
+    "title": "Forcer une génération",
+    "help": "Générer maintenant les factures des locataires pour une période choisie (idempotent — les factures déjà existantes sont ignorées).",
+    "period": "Période",
+    "run": "Lancer",
+    "running": "En cours…",
+    "result": "Terminé — {generated} générée(s), {skipped} déjà existante(s).",
+    "error": "Échec de la génération. Veuillez réessayer."
+  },
+  "errors": {
+    "TENANT_INVALID_GENERATION_SCHEDULE": "Le calendrier n’est pas valide. Le jour du mois doit être entre 1 et 28 ; les jours avant l’échéance entre 0 et 90.",
+    "TENANT_GENERATION_SCHEDULE_EMPTY": "Rien à enregistrer.",
+    "FINANCIAL_INVALID_PERIOD": "La période n’est pas valide. Utilisez le sélecteur de mois.",
+    "FINANCIAL_INVOICE_GENERATION_UNAVAILABLE": "La génération de factures n’est pas activée pour ce déploiement."
+  }
+}

@@ -1,0 +1,35 @@
+# Temporal Dynamic Configuration — Production
+#
+# Conservative throttles, INFO logging, single-node tuning.
+# Suited to the KCRA pilot scale (~50 leases/week → ~5-10 active
+# workflows on average; spikes to ~50 during monthly invoice runs).
+#
+# Format: https://docs.temporal.io/references/dynamic-configuration
+
+# Single-node deployment — keep partition counts low
+matching.numTaskqueueWritePartitions:
+  - value: 1
+matching.numTaskqueueReadPartitions:
+  - value: 1
+
+# Persistence QPS caps — App Server has ~1.0 GB headroom; don't let
+# Temporal saturate Postgres on the DB Server (shared with maagi_db).
+history.persistenceMaxQPS:
+  - value: 2000
+frontend.persistenceMaxQPS:
+  - value: 2000
+
+# Disable archival until month 6 of the pilot (per proposal §4.3).
+# When enabling: point at Garage (existing S3-compatible store).
+system.enableArchivalV2:
+  - value: false
+
+# Workflow size guards — prevent runaway histories from a buggy workflow
+limit.historyCount.error:
+  - value: 50000
+limit.historySize.error:
+  - value: 52428800   # 50 MB
+
+# Reset points: cap at 50 (default 20 is too tight for re-deployable workflows)
+history.historyMaxAutoResetPoints:
+  - value: 50

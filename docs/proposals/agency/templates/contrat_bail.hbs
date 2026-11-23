@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contrat de bail {{data.lease.contractCode}}</title>
+  <!--
+    PLACEHOLDER base lease contract (FR, Côte d'Ivoire). Structure is a reasonable
+    CIV bail à usage habitation/professionnel; refine against a real first-lease
+    sample when available. Shares the data contract with renouvellement_bail.hbs
+    (see TEMPLATES.md ▸ Lease Agreement). document_type: lease.
+  -->
+  <style>
+    @page { size: A4; margin: 16mm 18mm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.5; color: #222; }
+    .agrement { text-align: right; font-style: italic; font-size: 9px; color: #555; margin-bottom: 10px; }
+    .company-logo img { max-height: 48px; max-width: 160px; }
+    .doc-title {
+      text-align: center; font-size: 15px; font-weight: bold; text-transform: uppercase;
+      text-decoration: underline; margin: 14px 0 16px;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+    }
+    p { margin-bottom: 8px; text-align: justify; }
+    .role { text-align: right; font-style: italic; font-weight: bold; }
+    .article-title { font-weight: bold; text-decoration: underline; margin: 10px 0 4px; }
+    ul { margin: 4px 0 8px 22px; }
+    .execution { margin-top: 20px; }
+    .dont-acte { text-align: right; font-style: italic; font-weight: bold; margin-bottom: 8px; }
+    .signatures { display: flex; justify-content: space-between; margin-top: 40px; }
+    .sig { font-weight: bold; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  {{#if branding.logo_url}}<div class="company-logo"><img src="{{branding.logo_url}}" alt="{{data.agency.name}}"></div>{{/if}}
+  {{#if data.agency.agrement}}<p class="agrement">Agent Immobilier agréé par l'État suivant arrêté ministériel {{data.agency.agrement}}</p>{{/if}}
+
+  <h1 class="doc-title">Contrat de bail à usage {{data.lease.usage}}</h1>
+
+  <p>Entre les soussignées :</p>
+
+  <p>
+    L'Agence Immobilière agréée dénommée « <strong>{{data.agency.name}}</strong> », {{data.agency.legalInfo}},
+    ayant son siège social à {{data.agency.registeredOffice}}, immatriculée au Registre de Commerce d'Abidjan
+    sous le n° {{data.agency.rccm}}, {{data.agency.postalBox}}, Tél : {{data.agency.phone}},
+    Email : {{data.agency.email}}, représentée par son Gérant, {{data.agency.representative}}, agissant au nom
+    et comme mandataire de <strong>{{data.owner.name}}</strong>, le propriétaire,
+  </p>
+  <p class="role">Désignée dans tout ce qui suit « LE BAILLEUR ou L'AGENCE », D'UNE PART ;</p>
+
+  <p>Et</p>
+
+  {{#if data.tenant.isCompany}}
+  <p>
+    La Société <strong>{{data.tenant.name}}</strong>, {{data.tenant.legalForm}} au capital social de
+    {{data.tenant.capital}}, dont le siège social est situé à {{data.tenant.registeredOffice}}, immatriculée au
+    Registre du Commerce d'Abidjan sous le numéro {{data.tenant.rccm}}, E-mail : {{data.tenant.email}},
+    représentée par {{data.tenant.representative}},
+  </p>
+  {{else}}
+  <p>
+    <strong>{{data.tenant.civility}} {{data.tenant.name}}</strong>, demeurant à {{data.tenant.registeredOffice}},
+    {{data.tenant.idType}} n° {{data.tenant.idNumber}}, Tél : {{data.tenant.phone}}, Email : {{data.tenant.email}},
+  </p>
+  {{/if}}
+  <p class="role">Désignée dans tout ce qui suit « LE PRENEUR », D'AUTRE PART ;</p>
+
+  <p>Il a été convenu et arrêté ce qui suit :</p>
+
+  <p class="article-title">ARTICLE 1 – OBJET ET DÉSIGNATION :</p>
+  <p>
+    Le BAILLEUR donne à bail à usage {{data.lease.usage}} au PRENEUR qui accepte : {{data.property.description}}
+    ({{data.property.type}}{{#if data.property.rooms}}, {{data.property.rooms}}{{/if}}), sis à
+    {{data.property.location}}.
+  </p>
+
+  <p class="article-title">ARTICLE 2 – DURÉE :</p>
+  <p>
+    Le présent bail est consenti pour une durée de {{data.lease.duration}}, prenant effet le
+    {{data.lease.startDate}} pour se terminer le {{data.lease.endDate}}, {{data.lease.renewalClause}}.
+  </p>
+
+  <p class="article-title">ARTICLE 3 – LOYER :</p>
+  <p>
+    Le loyer mensuel est fixé à <strong>{{data.lease.rentAmountWords}} ({{data.lease.rentAmount}})
+    {{data.lease.currency}}</strong>{{#if data.lease.chargesAmount}}, outre les charges locatives de
+    {{data.lease.chargesAmount}} {{data.lease.currency}}{{/if}}, payable {{data.lease.paymentFrequency}}.
+  </p>
+
+  <p class="article-title">ARTICLE 4 – DÉPÔT DE GARANTIE :</p>
+  <p>
+    À la signature des présentes, le PRENEUR verse un dépôt de garantie de {{data.deposit.amountWords}}
+    ({{data.deposit.amount}}) {{data.lease.currency}}, restituable en fin de bail déduction faite des sommes
+    éventuellement dues.
+  </p>
+
+  <p class="article-title">ARTICLE 5 – ENREGISTREMENT ET FRAIS :</p>
+  <p>L'enregistrement du présent bail est requis, aux frais du {{data.fees.borneBy}}, à savoir :</p>
+  <ul>
+    <li>DROITS D'ENREGISTREMENT = loyer annuel x {{data.fees.registrationRate}} (+ frais de timbres),</li>
+    <li>HONORAIRES D'AGENCE = loyer annuel x {{data.fees.agencyRate}}.</li>
+  </ul>
+
+  <p class="article-title">ARTICLE 6 – OBLIGATIONS DU PRENEUR :</p>
+  <p>
+    Le PRENEUR s'oblige à jouir paisiblement des lieux loués, à les entretenir, à régler le loyer aux échéances
+    convenues, et à affecter les lieux à l'usage {{data.lease.usage}} exclusivement.
+  </p>
+
+  <p class="article-title">ARTICLE 7 – DISPOSITIONS PARTICULIÈRES :</p>
+  <p>{{#if data.lease.specialConditions}}{{data.lease.specialConditions}}{{else}}Néant.{{/if}}</p>
+
+  <p class="article-title">ARTICLE 8 – DISPOSITIONS GÉNÉRALES :</p>
+  <p>
+    Pour tout ce qui n'est pas prévu aux présentes, les PARTIES s'en remettent aux dispositions légales en
+    vigueur en Côte d'Ivoire régissant les baux à usage {{data.lease.usage}}.
+  </p>
+
+  <div class="execution">
+    <p class="dont-acte">DONT ACTE</p>
+    <p>Fait et passé à {{data.execution.place}}</p>
+    <p>En {{data.execution.copies}}</p>
+    <p>Le {{data.execution.date}}</p>
+    <p style="text-align:center; margin-top:8px;">Signature précédée de la mention « {{data.execution.mention}} »</p>
+    <div class="signatures">
+      <span class="sig">LE BAILLEUR</span>
+      <span class="sig">LE PRENEUR</span>
+    </div>
+  </div>
+
+</body>
+</html>

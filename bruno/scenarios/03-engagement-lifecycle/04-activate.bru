@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO engagement — activate
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/engagements/{{sc_eng_engagementId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "activate" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq active
+}

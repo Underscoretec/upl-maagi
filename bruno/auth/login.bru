@@ -1,0 +1,49 @@
+meta {
+  name: POST /auth/login
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{process.env.MAAGI_TEST_EMAIL}}",
+    "password": "{{process.env.MAAGI_TEST_PASSWORD}}"
+  }
+}
+
+script:post-response {
+  // Envelope: { success, message, data: { access_token, ... } } (auth_handler.go).
+  const token = res.body?.data?.access_token;
+  if (!token) {
+    throw new Error("login: data.access_token missing from response");
+  }
+  // setVar = run-scoped, in-memory. NOT setEnvVar — Bruno v4 persists setEnvVar
+  // to disk, which would write the JWT into environments/*.bru.
+  bru.setVar("token", token);
+  // Scenarios that need the acting user's id (e.g. maintenance requestor/assignee)
+  // read {{userId}}.
+  const uid = res.body?.data?.user?.id;
+  if (uid) bru.setVar("userId", uid);
+  // {{tenantId}} = the acting user's tenant (e.g. health tenant-score lookups).
+  const tid = res.body?.data?.user?.tenant_id;
+  if (tid) bru.setVar("tenantId", tid);
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.access_token: isDefined
+}

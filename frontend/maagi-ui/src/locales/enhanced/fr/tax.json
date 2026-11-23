@@ -1,0 +1,135 @@
+{
+  "propertyTaxAccount": {
+    "title": "Comptes de taxe foncière",
+    "subtitle": "Gérer les numéros d'enregistrement fiscal des propriétaires",
+    "singular": "Compte de taxe foncière",
+    "plural": "Comptes de taxe foncière",
+    "noAccounts": "Aucun compte de taxe foncière trouvé",
+    "noAccountsForOwner": "Ce propriétaire n'a aucun compte de taxe foncière",
+    "createFirst": "Créez votre premier compte de taxe foncière",
+    "viewAll": "Voir tous les comptes fiscaux",
+    "fields": {
+      "accountInfo": "Informations du compte",
+      "ownerCode": "Propriétaire",
+      "ownerCodePlaceholder": "ex: OWN-001",
+      "selectOwner": "Sélectionner un propriétaire",
+      "searchOwnerPlaceholder": "Rechercher par nom ou code propriétaire...",
+      "jurisdiction": "Juridiction",
+      "jurisdictionPlaceholder": "Sélectionner une juridiction",
+      "jurisdictionCode": "Code juridiction",
+      "jurisdictionName": "Nom de la juridiction",
+      "taxCenter": "Centre des impôts",
+      "taxCenterPlaceholder": "ex: Centre des Impôts Plateau",
+      "accountingPost": "Poste comptable",
+      "accountingPostPlaceholder": "ex: Poste Comptable 01",
+      "accountNumber": "Numéro de compte fiscal",
+      "accountNumberPlaceholder": "ex: NCC-123456789",
+      "accountNumberMasked": "Numéro de compte fiscal",
+      "registrationDate": "Date d'enregistrement",
+      "managementType": "Type de gestion",
+      "status": "Statut",
+      "createdAt": "Créé le",
+      "updatedAt": "Dernière mise à jour",
+      "createdBy": "Créé par",
+      "updatedBy": "Mis à jour par"
+    },
+    "status": {
+      "active": "Actif",
+      "suspended": "Suspendu",
+      "closed": "Fermé"
+    },
+    "actions": {
+      "create": "Créer un compte fiscal",
+      "addPropertyTax": "Ajouter taxe foncière",
+      "bulkImport": "Importation en masse",
+      "edit": "Modifier le compte fiscal",
+      "view": "Voir les détails",
+      "viewFull": "Voir le numéro complet",
+      "delete": "Supprimer le compte fiscal",
+      "suspend": "Suspendre le compte",
+      "activate": "Activer le compte",
+      "setAccountNumber": "Définir le numéro de compte",
+      "updateAccountNumber": "Mettre à jour le numéro de compte",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saving": "Enregistrement...",
+      "deleting": "Suppression...",
+      "suspending": "Suspension...",
+      "activating": "Activation..."
+    },
+    "messages": {
+      "createSuccess": "Compte de taxe foncière créé avec succès",
+      "updateSuccess": "Compte de taxe foncière mis à jour avec succès",
+      "deleteSuccess": "Compte de taxe foncière supprimé avec succès",
+      "suspendSuccess": "Compte de taxe foncière suspendu avec succès",
+      "activateSuccess": "Compte de taxe foncière activé avec succès",
+      "setAccountNumberSuccess": "Numéro de compte fiscal défini avec succès",
+      "createError": "Échec de la création du compte de taxe foncière",
+      "updateError": "Échec de la mise à jour du compte de taxe foncière",
+      "deleteError": "Échec de la suppression du compte de taxe foncière",
+      "suspendError": "Échec de la suspension du compte de taxe foncière",
+      "activateError": "Échec de l'activation du compte de taxe foncière",
+      "setAccountNumberError": "Échec de la définition du numéro de compte",
+      "loadError": "Échec du chargement des comptes de taxe foncière",
+      "viewFullWarning": "Cette action est auditée. Vous êtes sur le point de consulter des informations fiscales sensibles.",
+      "viewFullConfirm": "Êtes-vous sûr de vouloir voir le numéro de compte fiscal complet?",
+      "deleteConfirm": "Êtes-vous sûr de vouloir supprimer ce compte fiscal?",
+      "deleteWarning": "Cette action ne peut pas être annulée.",
+      "suspendConfirm": "Êtes-vous sûr de vouloir suspendre ce compte fiscal?",
+      "activateConfirm": "Êtes-vous sûr de vouloir activer ce compte fiscal?"
+    },
+    "validation": {
+      "ownerRequired": "Le propriétaire est requis",
+      "jurisdictionRequired": "La juridiction est requise",
+      "accountNumberInvalid": "Format de numéro de compte fiscal invalide",
+      "accountNumberRequired": "Le numéro de compte fiscal est requis",
+      "dateInvalid": "Format de date invalide"
+    },
+    "help": {
+      "accountNumber": "Le numéro officiel d'enregistrement fiscal (ex: NCC pour la Côte d'Ivoire)",
+      "taxCenter": "Le bureau ou centre des impôts où le compte est enregistré",
+      "accountingPost": "Le poste comptable spécifique au sein du centre des impôts",
+      "jurisdiction": "La juridiction fiscale où se trouve la propriété",
+      "managementType": "Qui gère les déclarations fiscales pour ce compte (agence, propriétaire ou autre)",
+      "maskedNumber": "Pour des raisons de sécurité, seuls les 4 derniers chiffres sont affichés. Cliquez sur 'Voir le numéro complet' pour voir le numéro entier.",
+      "auditedAction": "La consultation du numéro de compte complet est enregistrée à des fins de sécurité.",
+      "insufficientPermission": "Vous n'avez pas la permission de voir le numéro de compte complet. Contactez votre administrateur."
+    },
+    "table": {
+      "columns": {
+        "ownerCode": "Propriétaire",
+        "jurisdiction": "Juridiction",
+        "accountNumber": "Numéro de compte",
+        "managedBy": "Géré par",
+        "status": "Statut",
+        "registrationDate": "Enregistrement",
+        "actions": "Actions"
+      }
+    },
+    "managementType": {
+      "agency": "Agence",
+      "self": "Propriétaire",
+      "other": "Autre"
+    },
+    "filter": {
+      "title": "Filtrer les comptes fiscaux",
+      "byStatus": "Par statut",
+      "byJurisdiction": "Par juridiction",
+      "byOwner": "Par propriétaire",
+      "allStatuses": "Tous les statuts",
+      "allJurisdictions": "Toutes les juridictions",
+      "clearFilters": "Effacer les filtres",
+      "apply": "Appliquer les filtres"
+    },
+    "pagination": {
+      "showing": "Affichage de {start} à {end} sur {total} comptes",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "emptyState": {
+      "title": "Aucun compte fiscal",
+      "description": "Aucun compte de taxe foncière ne correspond à vos filtres actuels.",
+      "action": "Créer un compte fiscal"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+meta {
+  name: GET /users
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/users
+}
+
+docs {
+  Lists identity.users. Validates the auth+user_management->identity MERGE
+  (schema-rename track, step 6) on the users read path.
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

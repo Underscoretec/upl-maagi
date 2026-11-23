@@ -1,0 +1,27 @@
+# Temporal Dynamic Configuration — Development
+#
+# Verbose logging, generous throttles, in-memory-style defaults. Suitable
+# for local development against a small workload. See dynamicconfig/prod.yaml
+# for the conservative production counterpart.
+#
+# Format: https://docs.temporal.io/references/dynamic-configuration
+
+# Allow more concurrent task pollers in dev (fast feedback loop)
+matching.numTaskqueueWritePartitions:
+  - value: 1
+matching.numTaskqueueReadPartitions:
+  - value: 1
+
+# Lower batch sizes — easier to step through with the Web UI
+history.persistenceMaxQPS:
+  - value: 3000
+frontend.persistenceMaxQPS:
+  - value: 3000
+
+# Disable archival in dev (no S3 target locally)
+system.enableArchivalV2:
+  - value: false
+
+# More aggressive workflow event reporting for development
+history.historyMaxAutoResetPoints:
+  - value: 50

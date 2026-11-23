@@ -1,0 +1,31 @@
+meta {
+  name: SCENARIO renter maintenance — an active lease of the renter
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters/me/leases?status=active&limit=50
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+script:post-response {
+  const items = res.body?.data?.items ?? [];
+  const lease = items.find((l) => l.unit_id) ?? items[0];
+  if (!lease) throw new Error("rms: the renter has no active lease — point MAAGI_TEST_RENTER_EMAIL at a renter with one");
+  bru.setVar("sc_rms_propertyId", lease.property_id);
+  bru.setVar("sc_rms_unitId", lease.unit_id || "");
+  bru.setVar("sc_rms_units", JSON.stringify(items.map((l) => l.unit_id).filter(Boolean)));
+}
+
+assert {
+  res.status: eq 200
+}

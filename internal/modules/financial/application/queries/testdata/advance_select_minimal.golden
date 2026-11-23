@@ -1,0 +1,27 @@
+-- SQL
+SELECT
+    oa.id::text,
+    'owner_advances'                                     AS source_table,
+    oa.owner_id::text,
+    COALESCE(o.owner_code, '')                           AS owner_code,
+    CASE
+        WHEN o.owner_type = 'individual'
+            THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
+        ELSE COALESCE(o.company_name, '')
+    END                                                  AS owner_name,
+    oa.property_id::text,
+    oa.disbursed_at::text,
+    (oa.principal_amount->>'amount')::bigint             AS amount,
+    COALESCE(oa.principal_amount->>'currency', 'XOF')   AS currency,
+    oa.status,
+    ''                                                   AS entry_type,
+    oa.disbursement_transaction_id::text,
+    'owner_advance'                                      AS source_type,
+    oa.id::text                                          AS source_id,
+    NULL::text                                           AS import_job_id
+FROM financial.owner_advances oa
+JOIN owner.owners o ON o.id = oa.owner_id AND o.tenant_id = oa.tenant_id WHERE oa.tenant_id = $1 AND oa.status = ANY($2::text[])
+ORDER BY o.owner_code, oa.disbursed_at
+-- ARGS
+"11111111-1111-1111-1111-111111111111"
+"{disbursed,fully_recouped}"

@@ -1,0 +1,18 @@
+meta {
+  name: SCENARIO p2r — verify converted renter
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters/{{sc_p2r_renterProfileId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

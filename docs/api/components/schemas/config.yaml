@@ -1,0 +1,288 @@
+# Schemas for the unified configuration endpoints (paths/config.yaml).
+
+ConfigKnobDef:
+  type: object
+  description: One knob in the typed registry.
+  properties:
+    key: {type: string, example: payment_profile.due_day}
+    type:
+      type: string
+      enum: [bool, int, float, string, enum, json]
+    group:
+      type: string
+      description: UI/settings group the knob belongs to.
+      enum: [financial, operations, branding_communication, identity_access, legal_regulatory, approvals]
+      example: financial
+    description: {type: string}
+    impact: {type: string}
+    default: {}
+    enum:
+      type: array
+      items: {type: string}
+    min: {type: number}
+    max: {type: number}
+    secret: {type: boolean}
+    min_role:
+      type: string
+      enum: [agency_admin, platform_admin]
+  required: [key, type, group, min_role]
+
+EffectiveKnob:
+  type: object
+  description: One registry knob resolved for a tenant.
+  properties:
+    key: {type: string}
+    type: {type: string}
+    group: {type: string}
+    value: {}
+    level:
+      type: string
+      enum: [platform, country, tenant, entity]
+      description: Which layer won (entity = L3, only on an entity-scoped read).
+    origin:
+      type: string
+      enum: [inherited, custom]
+      description: inherited = L0/L1, custom = L2 tenant / L3 entity override.
+    impact: {type: string}
+    secret: {type: boolean}
+  required: [key, type, group, level, origin]
+
+EffectiveCompositeEntry:
+  type: object
+  description: One member rule of a composite (e.g. a fee), with its own layer provenance. Rent-free.
+  properties:
+    code: {type: string}
+    label: {type: string}
+    kind: {type: string, description: 'fixed | percent_of_monthly_rent | percent_of_base | fixed_per_unit | operator_input'}
+    amount: {type: string, description: minor units (fixed) or basis points (percent)}
+    base: {type: string}
+    currency: {type: string}
+    applies_when: {type: object, description: raw applies_when predicate (absent = applies unconditionally)}
+    level: {type: string, enum: [platform, country, tenant], description: layer that defined this entry}
+    origin: {type: string, enum: [inherited, custom]}
+    in_first_payment: {type: boolean, description: selected by billing.first_payment.additional_charge_codes}
+    in_renewal: {type: boolean, description: selected by billing.renewal.fee_codes}
+  required: [code, level, origin]
+
+EffectiveComposite:
+  type: object
+  description: A non-scalar config entry (today billing.fee_catalog) resolved for the tenant.
+  properties:
+    key: {type: string}
+    type: {type: string, enum: [composite]}
+    group: {type: string}
+    count: {type: integer}
+    entries:
+      type: array
+      items: {$ref: '#/EffectiveCompositeEntry'}
+
+EffectiveConfig:
+  type: object
+  properties:
+    tenant_id: {type: string, format: uuid}
+    country:
+      type: string
+      description: ISO code of the L1 country pack (omitted when the tenant has none).
+    entity_type: {type: string, description: Set on an entity-scoped read (e.g. lease).}
+    entity_id: {type: string, format: uuid, description: Set on an entity-scoped read.}
+    count: {type: integer}
+    knobs:
+      type: array
+      items: {$ref: '#/EffectiveKnob'}
+    composites:
+      type: array
+      description: Non-scalar config (fee catalog, …), each member rule tagged with its layer.
+      items: {$ref: '#/EffectiveComposite'}
+  required: [tenant_id, count, knobs]
+
+ConfigLayer:
+  type: object
+  description: One layer of the ladder resolved in isolation (platform L0 or a country L1 pack).
+  properties:
+    layer: {type: string, enum: [platform, country]}
+    country: {type: string}
+    profile_id: {type: string}
+    region: {type: string}
+    count: {type: integer}
+    knobs:
+      type: array
+      items: {$ref: '#/EffectiveKnob'}
+    composites:
+      type: array
+      items: {$ref: '#/EffectiveComposite'}
+    baseline_version:
+      type: integer
+      description: (platform layer) recorded version of the Go defaults-of-record baseline.
+    baseline_fingerprint:
+      type: string
+      description: (platform layer) the running build's registry fingerprint.
+    baseline_matches_recorded:
+      type: boolean
+      description: (platform layer) false when the running baseline differs from the recorded one (drift).
+  required: [layer, count, knobs]
+
+PlatformOverrideWrite:
+  type: object
+  description: Set/clear body for PATCH /admin/config/platform (CFG.6).
+  properties:
+    key:
+      type: string
+      description: A scalar registry knob key, or a struct-prefix key (e.g. billing.payment_schedule).
+    value:
+      description: The override value (shape depends on the key); any JSON. Omit or send null to CLEAR the override.
+    reason: {type: string}
+  required: [key]
+
+BaselineVersion:
+  type: object
+  description: One recorded Go-baseline version — a fingerprint of the registry's semantic shape + snapshot.
+  properties:
+    version: {type: integer}
+    fingerprint: {type: string}
+    snapshot:
+      type: array
+      description: The registry defaults-of-record at this version (key/type/default/enum/bounds/min_role).
+      items: {type: object}
+    created_at: {type: string, format: date-time}
+  required: [version, fingerprint]
+
+CountryPackSummary:
+  type: object
+  description: One L1 country pack (regulatory profile) in the list view.
+  properties:
+    profile_id: {type: string}
+    name: {type: string}
+    region: {type: string}
+    countries: {type: array, items: {type: string}}
+    is_active: {type: boolean}
+    sets:
+      type: array
+      items: {type: string}
+      description: Which config.defaults sections the pack defines.
+
+FirstInvoicePreview:
+  type: object
+  description: First-invoice / renewal simulator payload — resolved rules (with provenance) + the computed composition.
+  properties:
+    billing_role: {type: string, enum: [first, renewal]}
+    lease_id: {type: string, format: uuid, description: set in lease mode}
+    scope: {type: string, enum: [sample, lease]}
+    rules_only: {type: boolean, description: 'true when no rent supplied (rules only, no computed amounts)'}
+    lease_type: {type: string}
+    composition_choice: {type: string}
+    monthly_rent_minor: {type: integer}
+    currency: {type: string}
+    deposit_months: {type: integer}
+    prepaid_months: {type: integer}
+    profile_rules:
+      type: array
+      description: Resolved payment-profile fields, each with winning layer.
+      items:
+        type: object
+        properties:
+          name: {type: string}
+          value: {}
+          level: {type: string, enum: [platform, country, tenant, entity]}
+    fee_rules:
+      type: array
+      description: Each catalog fee's rule + whether/why it applied + computed amount.
+      items:
+        type: object
+        properties:
+          code: {type: string}
+          kind: {type: string}
+          amount: {type: string}
+          base: {type: string}
+          applies_when: {type: object}
+          level: {type: string}
+          in_fee_codes: {type: boolean}
+          applied: {type: boolean}
+          reason: {type: string}
+          computed_minor: {type: integer}
+    lines:
+      type: array
+      description: Composed invoice lines (empty in rules-only mode).
+      items:
+        type: object
+        properties:
+          code: {type: string}
+          description: {type: string}
+          kind: {type: string}
+          quantity: {type: number}
+          unit_price_minor: {type: integer}
+          total_minor: {type: integer}
+    total_minor: {type: integer}
+  required: [billing_role, scope, lease_type, currency]
+
+ConfigWriteSingle:
+  type: object
+  description: Single-knob write.
+  required: [key, value]
+  properties:
+    key: {type: string}
+    value:
+      description: The new value; validated against the knob's type/enum/range.
+    reason: {type: string}
+
+ConfigWriteBatch:
+  type: object
+  description: Batch write — applied as one transaction + one version (atomic).
+  required: [items]
+  properties:
+    reason: {type: string}
+    items:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        required: [key, value]
+        properties:
+          key: {type: string}
+          value: {}
+
+SettingsVersion:
+  type: object
+  description: One immutable snapshot in a tenant's settings history.
+  properties:
+    id: {type: string, format: uuid}
+    tenant_id: {type: string, format: uuid}
+    version: {type: integer}
+    settings:
+      type: object
+      description: Full settings snapshot (JSONB).
+    changed_by:
+      type: [string, "null"]
+      format: uuid
+    reason: {type: string}
+    change_kind:
+      type: string
+      enum: [set, rollback, backfill]
+    rolled_back_from:
+      type: [integer, "null"]
+    created_at: {type: string, format: date-time}
+  required: [id, tenant_id, version, change_kind, created_at]
+
+NumberingScheme:
+  type: object
+  description: A tenant's numbering configuration for one document type.
+  properties:
+    id: {type: string, format: uuid}
+    tenant_id: {type: string, format: uuid}
+    document_type:
+      type: string
+      enum: [invoice, renter_statement, receipt, lease]
+    template:
+      type: string
+      example: LSE-{YYYY}{MM}{DD}-{RAND}
+      description: |
+        Tokens — {PREFIX} {YYYY} {YY} {MM} {DD} {RAND} {SEQ} {SEQ:N} plus
+        context tokens ({RENTER_CODE}, {PROP}, {UNIT}, …). Must contain at least
+        one uniqueness token ({SEQ}/{SEQ:N} or {RAND}).
+    prefix: {type: string, maxLength: 20}
+    seq_reset_mode:
+      type: string
+      enum: [yearly, monthly, never]
+    seq_padding: {type: integer, minimum: 1, maximum: 10}
+    confirmed: {type: boolean}
+    effective_from: {type: string, format: date-time}
+  required: [document_type, template]

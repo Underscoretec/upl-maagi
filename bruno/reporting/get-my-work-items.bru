@@ -1,0 +1,48 @@
+meta {
+  name: GET /reporting/my-work/items
+  type: http
+  seq: 11
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/reporting/my-work/items?scope=all
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.items: isDefined
+  res.body.data.counts: isDefined
+}
+
+docs {
+  The My Work unified queue (P1 of the unified-work-queue design): open tasks +
+  non-terminal maintenance cases as one normalized list. scope is mine|all|unassigned
+  (default mine). Counts always reflect the full union, so the scope tabs reconcile
+  with the board. The post-response check guards those invariants so a regression
+  (e.g. maintenance dropping off the board again) fails loudly.
+}
+
+script:post-response {
+  const d = res.body?.data;
+  if (!d) throw new Error("my-work/items: data missing");
+  const c = d.counts || {};
+  // agency is the full open union; mine/unassigned are subsets of it.
+  if (c.mine > c.agency) throw new Error("counts.mine exceeds counts.agency");
+  if (c.unassigned > c.agency) throw new Error("counts.unassigned exceeds counts.agency");
+  // scope=all returns the whole union, so its item count equals counts.agency
+  // (unless truncated by the limit).
+  if (d.scope === "all" && d.items.length < Math.min(c.agency, 100) && d.total !== d.items.length) {
+    throw new Error("scope=all returned fewer items than the agency count");
+  }
+  // is_unassigned must agree with an empty assignee on every row.
+  for (const it of d.items) {
+    const empty = !it.assignee_user_id;
+    if (it.is_unassigned !== empty) {
+      throw new Error("is_unassigned disagrees with assignee on item " + it.id);
+    }
+  }
+}

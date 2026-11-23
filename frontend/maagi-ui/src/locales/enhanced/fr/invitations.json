@@ -1,0 +1,86 @@
+{
+  "hub": {
+    "title": "Invitations",
+    "subtitle": "Invitez et gérez le personnel, les propriétaires, les locataires et les prestataires",
+    "tabsAria": "Catégories d'invitation"
+  },
+  "tabs": {
+    "staff": "Personnel",
+    "owners": "Propriétaires",
+    "renters": "Locataires",
+    "vendors": "Prestataires"
+  },
+  "panel": {
+    "invite": "Inviter",
+    "stats": {
+      "total": "Total des invitations",
+      "pending": "En attente"
+    },
+    "table": {
+      "invitee": "Invité",
+      "role": "Rôle",
+      "status": "Statut",
+      "sent": "Envoyée",
+      "actions": "Actions"
+    },
+    "revoke": "Révoquer",
+    "resend": "Renvoyer",
+    "resetPassword": "Réinitialiser le mot de passe",
+    "deactivate": "Désactiver (bloquer l'accès)",
+    "activate": "Activer",
+    "noActions": "Aucune action disponible",
+    "confirmActivate": "Rétablir l'accès au portail pour {email} ?",
+    "confirmDeactivate": "Bloquer l'accès au portail pour {email} ?",
+    "revoking": "Révocation...",
+    "resending": "Renvoi...",
+    "empty": "Aucune invitation pour le moment",
+    "loading": "Chargement...",
+    "statuses": {
+      "pending": "En attente",
+      "accepted": "Acceptée",
+      "expired": "Expirée",
+      "revoked": "Révoquée",
+      "cancelled": "Annulée",
+      "none": "Aucune"
+    }
+  },
+  "selector": {
+    "title": {
+      "owner": "Inviter des propriétaires",
+      "renter": "Inviter des locataires",
+      "vendor": "Inviter des prestataires"
+    },
+    "subtitle": "Seules les parties actives sans compte sont affichées.",
+    "search": "Rechercher par nom ou e-mail...",
+    "selectAll": "Tout sélectionner",
+    "selected": "{count} sélectionné(s)",
+    "empty": "Aucun enregistrement éligible à inviter",
+    "send": "Envoyer les invitations",
+    "sending": "Envoi...",
+    "cancel": "Annuler",
+    "loading": "Chargement..."
+  },
+  "toasts": {
+    "sentTitle": "Invitation envoyée",
+    "sentMessage": "Invitation envoyée à {email}",
+    "bulkSentTitle": "Invitations envoyées",
+    "bulkSentMessage": "{count} invitation(s) envoyée(s)",
+    "partialTitle": "Certaines invitations ont échoué",
+    "failedTitle": "Échec de l'invitation",
+    "failedMessage": "Impossible d'envoyer l'invitation",
+    "revokedTitle": "Invitation révoquée",
+    "revokedMessage": "Invitation à {email} révoquée",
+    "resentTitle": "Invitation renvoyée",
+    "resentMessage": "Invitation renvoyée à {email}",
+    "resetPasswordUnavailable": "La réinitialisation du mot de passe n'est pas encore disponible pour {email}.",
+    "deactivatedTitle": "Accès bloqué",
+    "deactivatedMessage": "Accès au portail bloqué pour {email}",
+    "activatedTitle": "Accès rétabli",
+    "activatedMessage": "Accès au portail rétabli pour {email}",
+    "actionFailedTitle": "Échec de l'action"
+  },
+  "vendors": {
+    "comingSoonTitle": "Les prestataires ne sont pas encore activés",
+    "comingSoonBody": "Les invitations de prestataires seront disponibles une fois le répertoire des prestataires activé. Le service d'invitation prend déjà en charge le type « prestataire », aucune refonte ne sera nécessaire à l'activation."
+  }
+}

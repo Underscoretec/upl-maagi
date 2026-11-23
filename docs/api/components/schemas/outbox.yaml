@@ -1,0 +1,61 @@
+DeadLetterEvent:
+  type: object
+  description: |
+    A transactional outbox event that has exhausted its retry budget. Once an event
+    reaches this state the outbox processor stops attempting to publish it; the row
+    is retained until DLQ retention expires (7 d dev / 30 d prod) so an operator
+    can inspect the failure and decide whether to requeue or discard.
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Outbox event UUID.
+    tenant_id:
+      type: string
+      format: uuid
+      description: Owning tenant.
+    aggregate_type:
+      type: string
+      description: The DDD aggregate that produced the event (e.g. `payment.aggregate`).
+    aggregate_id:
+      type: string
+      format: uuid
+      description: The aggregate instance that produced the event.
+    event_type:
+      type: string
+      description: Domain event name (e.g. `payment.received`, `transaction.created`).
+    event_version:
+      type: integer
+      description: Schema version of the event payload.
+    status:
+      type: string
+      enum: [pending, published, dead_letter, discarded]
+      description: Current outbox state. The DLQ endpoints only return events with `dead_letter` status.
+    published_attempts:
+      type: integer
+      description: How many publish attempts were made before promotion to `dead_letter`.
+    last_error:
+      type: [string, "null"]
+      description: |
+        The most recent failure message. On requeue this field is appended-to (not
+        overwritten) with an audit note identifying the operator, so the original
+        failure history is preserved.
+    created_at:
+      type: string
+      format: date-time
+      description: When the event was first written to the outbox.
+    dead_lettered_at:
+      type: [string, "null"]
+      format: date-time
+      description: When the event was promoted to `dead_letter` status.
+    discard_reason:
+      type: [string, "null"]
+      description: Operator-provided reason for discard. Only present once `status='discarded'`.
+    discarded_by:
+      type: [string, "null"]
+      format: uuid
+      description: User ID of the operator who discarded the event.
+    discarded_at:
+      type: [string, "null"]
+      format: date-time
+      description: When the event was discarded.

@@ -1,0 +1,120 @@
+{
+  "navLabel": "Control Center",
+  "title": "Financial Control Center",
+  "subtitle": "Monitor the monthly cycle, from receivables to outgoing payments",
+  "restrictedBadge": "Reserved for financial profiles",
+  "lastUpdated": "Last updated {time}",
+  "monthSelector": {
+    "label": "Month",
+    "current": "Current month ({month})"
+  },
+  "pastMonthCaveat": "Showing {month}. Funds in transit, amount to pay, exceptions and upcoming deadlines reflect right now, not that month.",
+  "kpis": {
+    "expectedIncome": "Expected rental income",
+    "expectedIncomeTooltip": "Total rent expected this month from active leases.",
+    "reconciledReceipts": "Reconciled receipts",
+    "reconciledReceiptsTooltip": "Payments received and matched to an invoice this month.",
+    "fundsInTransit": "Funds in transit",
+    "fundsInTransitTooltip": "Payments received but not yet cleared by the bank or mobile money provider.",
+    "amountToPay": "Amount to pay",
+    "amountToPayTooltip": "Payments ready to disburse to owners, vendors and other beneficiaries.",
+    "count": "{count} item(s)",
+    "rate": "{rate}% of expected",
+    "beneficiaries": "{count} beneficiary(ies)"
+  },
+  "cycleStepper": {
+    "title": "Collection-to-disbursement cycle",
+    "done": "Done",
+    "current": "In progress — {count} pending",
+    "attention": "Needs attention — {count} pending",
+    "pending": "{count} pending",
+    "steps": {
+      "invoices_issued": "Invoices issued",
+      "receipts_received": "Receipts received",
+      "funds_cleared": "Funds cleared",
+      "receipts_matched": "Receipts matched",
+      "payables_prepared": "Payables prepared",
+      "payables_paid": "Payables cleared"
+    }
+  },
+  "receivables": {
+    "title": "Receivables to finalize",
+    "toProcess": "To process",
+    "toMatch": "To match",
+    "awaitingReconciliation": "Awaiting reconciliation",
+    "open": "Open Collections"
+  },
+  "payables": {
+    "title": "Payments to prepare",
+    "ownersReady": "Owners ready",
+    "suppliersReady": "Suppliers ready",
+    "batchesAwaitingApproval": "Batches awaiting approval",
+    "blocked": "Blocked",
+    "open": "Open Payment Center"
+  },
+  "statements": {
+    "title": "Statements",
+    "ownerVerified": "Owner statements verified",
+    "ownerToCorrect": "Owner statements to correct",
+    "ownerErrors": "Owner statements with errors",
+    "renterTotal": "Renter statements",
+    "open": "Review statements"
+  },
+  "monthEndClose": {
+    "title": "Monthly close",
+    "percentComplete": "{percent}% complete",
+    "blockingExceptions": "{count} blocking exception(s) to resolve before closing",
+    "auto": "Auto",
+    "doneBy": "Done by {name}",
+    "noTasks": "No close tasks for this month yet.",
+    "tasks": {
+      "receipts_reconciled": "All receipts reconciled",
+      "statements_sent": "Statements sent",
+      "payouts_prepared": "Payouts prepared",
+      "exceptions_cleared": "Exceptions cleared",
+      "invoices_issued": "All invoices issued"
+    }
+  },
+  "deadlines": {
+    "title": "Upcoming deadlines",
+    "empty": "No upcoming deadlines",
+    "kinds": {
+      "invoice": "Invoice",
+      "payment": "Payment",
+      "report": "Report",
+      "close": "Close",
+      "statement": "Statement",
+      "tax": "Tax"
+    }
+  },
+  "goodToKnow": {
+    "title": "Good to know",
+    "note": "The cycle stepper and KPI cards are scoped to the selected month. Exceptions, funds in transit and amount to pay always reflect right now — they are operational queues, not a historical record."
+  },
+  "exceptions": {
+    "title": "Priority exceptions",
+    "count": "{count} exception(s)",
+    "empty": "No exceptions — everything is on track",
+    "emptyHint": "Collections awaiting matching and blocked disbursements will appear here.",
+    "columns": {
+      "type": "Type",
+      "description": "Description",
+      "amount": "Amount",
+      "responsible": "Responsible",
+      "sla": "SLA",
+      "action": "Action"
+    },
+    "types": {
+      "collections_to_match": "Payments awaiting matching",
+      "disbursements_blocked": "Blocked disbursements"
+    },
+    "actions": {
+      "process": "Process",
+      "match": "Match",
+      "resolve": "Resolve",
+      "approve": "Approve",
+      "view": "View"
+    }
+  },
+  "loadFailed": "Failed to load the control center"
+}

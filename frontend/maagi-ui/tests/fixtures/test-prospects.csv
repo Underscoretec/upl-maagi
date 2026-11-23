@@ -1,0 +1,4 @@
+first_name,last_name,email,phone_number,source,notes
+John,Doe,john.doe.e2e@example.com,+15551234567,website,E2E test prospect 1
+Jane,Smith,jane.smith.e2e@example.com,+15559876543,agent,E2E test prospect 2
+Bob,Johnson,bob.johnson.e2e@example.com,+2250333330022,referral,E2E test with international phone

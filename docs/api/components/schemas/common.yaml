@@ -1,0 +1,306 @@
+APIResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      description: Indicates if the request was successful
+    message:
+      type: string
+      description: Human-readable response message
+    data:
+      type: object
+      description: Response payload data
+  required:
+  - success
+Pagination:
+  type: object
+  description: Legacy pagination metadata (use PaginatedData for new endpoints)
+  properties:
+    page:
+      type: integer
+      description: Current page number
+      example: 1
+    page_size:
+      type: integer
+      description: Items per page
+      example: 20
+    total:
+      type: integer
+      description: Total number of items
+      example: 100
+    total_pages:
+      type: integer
+      description: Total number of pages
+      example: 5
+    has_next:
+      type: boolean
+      description: Whether there is a next page
+      example: false
+    has_previous:
+      type: boolean
+      description: Whether there is a previous page
+      example: false
+PaginatedData:
+  type: object
+  description: Standard pagination envelope returned by all list endpoints
+  properties:
+    items:
+      type: array
+      items: {}
+      description: Array of result items
+    total:
+      type: integer
+      format: int64
+      description: Total number of items across all pages
+      example: 100
+    page:
+      type: integer
+      description: Current page number (1-based)
+      example: 1
+    page_size:
+      type: integer
+      description: Number of items per page
+      example: 20
+    total_pages:
+      type: integer
+      description: Total number of pages
+      example: 5
+    has_next:
+      type: boolean
+      description: Whether there is a next page
+      example: true
+    has_previous:
+      type: boolean
+      description: Whether there is a previous page
+      example: false
+ErrorResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: false
+    message:
+      type: string
+      description: Error message
+      example: Resource not found
+    error:
+      type: string
+      description: Error code or type
+      example: NOT_FOUND
+Theme:
+  type: string
+  enum:
+  - light
+  - dark
+  - auto
+  description: UI theme preference
+Language:
+  type: string
+  enum:
+  - fr
+  - en
+  - wo
+  description: Language preference (French, English, Wolof)
+WorkingHours:
+  type: object
+  description: User working hours configuration
+  properties:
+    monday:
+      $ref: ./common.yaml#/DaySchedule
+    tuesday:
+      $ref: ./common.yaml#/DaySchedule
+    wednesday:
+      $ref: ./common.yaml#/DaySchedule
+    thursday:
+      $ref: ./common.yaml#/DaySchedule
+    friday:
+      $ref: ./common.yaml#/DaySchedule
+    saturday:
+      $ref: ./common.yaml#/DaySchedule
+    sunday:
+      $ref: ./common.yaml#/DaySchedule
+    timezone:
+      type: string
+      example: Africa/Dakar
+DaySchedule:
+  type: object
+  properties:
+    start_time:
+      type: string
+      pattern: ^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$
+      example: 09:00
+    end_time:
+      type: string
+      pattern: ^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$
+      example: '18:00'
+    is_working:
+      type: boolean
+    break:
+      type: object
+      properties:
+        start_time:
+          type: string
+          pattern: ^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$
+        end_time:
+          type: string
+          pattern: ^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$
+Direction:
+  type: string
+  enum:
+  - inbound
+  - outbound
+Priority:
+  type: string
+  enum:
+  - low
+  - normal
+  - high
+  - urgent
+FieldChange:
+  type: object
+  properties:
+    field:
+      type: string
+    old_value:
+      oneOf:
+      - type: string
+      - type: number
+      - type: boolean
+      - type: object
+    new_value:
+      oneOf:
+      - type: string
+      - type: number
+      - type: boolean
+      - type: object
+    action:
+      type: string
+      enum:
+      - created
+      - updated
+      - deleted
+UpdateWorkingHoursRequest:
+  type: object
+  required:
+  - working_hours
+  properties:
+    working_hours:
+      $ref: ./common.yaml#/WorkingHours
+SuccessMessage:
+  type: object
+  properties:
+    message:
+      type: string
+      example: Operation completed successfully
+ValidationError:
+  type: object
+  properties:
+    row:
+      type: integer
+      description: Row number with error (1-indexed)
+    column:
+      type: string
+      description: Column name
+    error:
+      type: string
+      description: Error description
+    value:
+      type: string
+      description: Invalid value
+EmploymentInfo:
+  type: object
+  properties:
+    employer_name:
+      type: string
+    job_title:
+      type: string
+    employment_type:
+      type: string
+    start_date:
+      type: string
+      format: date
+    employer_contact:
+      type: string
+    employer_address:
+      type: string
+    years_employed:
+      type: integer
+    is_current_job:
+      type: boolean
+    income_verified:
+      type: boolean
+Money:
+  type: object
+  properties:
+    amount:
+      type: integer
+      description: Amount in minor currency units (e.g., cents)
+    currency:
+      type: string
+      example: XOF
+MoneyInput:
+  type: object
+  description: >-
+    Money request payload used by disbursement/advance DTOs, where `amount` is in
+    MAJOR currency units (float). Distinct from Money (minor units, integer).
+  required: [amount, currency]
+  properties:
+    amount:
+      type: number
+      description: Amount in major currency units
+      example: 50000
+    currency:
+      type: string
+      example: XOF
+MoneyAmount:
+  type: object
+  properties:
+    amount:
+      type: number
+      description: Amount value
+      example: 50000000
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+  required:
+  - amount
+  - currency
+MoneyDTO:
+  type: object
+  description: Monetary value in request bodies (major units, e.g. 1200.50).
+  required:
+  - amount
+  - currency
+  properties:
+    amount:
+      type: number
+      format: double
+      description: Amount in major currency units (e.g. francs).
+      example: 1200.5
+    currency:
+      type: string
+      minLength: 3
+      maxLength: 3
+      example: XOF
+MoneyResponseDTO:
+  type: object
+  description: Monetary value in responses, in both minor and major units.
+  properties:
+    amount:
+      type: integer
+      format: int64
+      description: Amount in minor currency units (e.g. centimes).
+      example: 120050
+    amount_major:
+      type: number
+      format: double
+      description: Amount in major currency units.
+      example: 1200.5
+    currency:
+      type: string
+      example: XOF
+  required:
+  - amount
+  - amount_major
+  - currency

@@ -1,0 +1,5211 @@
+/leases:
+  post:
+    summary: Create lease
+    description: 'Create a new lease agreement between landlord and renter.
+
+      **Access**: Agency staff only (agency_admin, agency_manager, property_manager).
+      Renters must use /rental/renters/me/leases for their own lease data.'
+    operationId: createLease
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/CreateLeaseRequest
+    responses:
+      '201':
+        description: Lease created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Renter or property not found
+      '409':
+        description: Property already leased
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List leases
+    description: Get a paginated list of leases
+    operationId: listLeases
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 10
+        maximum: 100
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - draft
+        - pending
+        - active
+        - terminated
+        - expired
+        - renewed
+        - cancelled
+    - name: property_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: renter_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeasesListResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/leases/{id}:
+  get:
+    summary: Get lease details
+    description: Retrieve a specific lease by ID
+    operationId: getLease
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid lease ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+  put:
+    deprecated: true
+    summary: Update lease (removed)
+    description: Removed — returns 410 Gone. Use PATCH /leases/{id}.
+    operationId: updateLease
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/UpdateLeaseRequest
+    responses:
+      '200':
+        description: Lease updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+  patch:
+    summary: Update lease or perform a lifecycle action
+    description: >-
+      Update mutable lease fields (only provided fields change), OR transition
+      the lease by sending {"action":"sign|activate|terminate|cancel|renew"}
+      (API simplification item 6 — supersedes the POST
+      /leases/{id}/{sign,activate,terminate,cancel,renew} verbs). Omit `action`
+      for a partial field update.
+    operationId: patchLease
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum:
+                - sign
+                - activate
+                - terminate
+                - cancel
+                - renew
+                description: Lifecycle transition to perform. Omit for a partial field
+                  update.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Lease updated or transitioned successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '500':
+        description: Internal Server Error
+/leases/{id}/sign:
+  post:
+    deprecated: true
+    summary: Sign lease agreement (deprecated)
+    description: 'Sign and finalize lease terms. Deprecated (API simplification item
+      6) — use PATCH /leases/{id} with {"action":"sign"}.'
+    operationId: signLease
+    tags:
+    - Lease Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/SignLeaseRequest
+    responses:
+      '200':
+        description: Lease signed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '409':
+        description: Lease already signed
+      '500':
+        description: Internal Server Error
+/leases/{id}/activate:
+  post:
+    deprecated: true
+    summary: Activate lease (deprecated)
+    description: 'Activate signed lease and start rental period. Deprecated (API simplification
+      item 6) — use PATCH /leases/{id} with {"action":"activate"}.'
+    operationId: activateLease
+    tags:
+    - Lease Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    responses:
+      '200':
+        description: Lease activated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '409':
+        description: Lease is not in signed status
+      '500':
+        description: Internal Server Error
+/leases/{id}/terminate:
+  post:
+    deprecated: true
+    summary: Terminate lease (deprecated)
+    description: 'Terminate active lease agreement. Deprecated (API simplification
+      item 6) — use PATCH /leases/{id} with {"action":"terminate"}.'
+    operationId: terminateLease
+    tags:
+    - Lease Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/TerminateLeaseRequest
+    responses:
+      '200':
+        description: Lease terminated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '409':
+        description: Lease already terminated
+      '500':
+        description: Internal Server Error
+/leases/{id}/renew:
+  post:
+    deprecated: true
+    summary: Renew lease (deprecated)
+    description: 'Renew existing lease with new terms. Deprecated (API simplification
+      item 6) — use PATCH /leases/{id} with {"action":"renew"}.'
+    operationId: renewLease
+    tags:
+    - Lease Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RenewLeaseRequest
+    responses:
+      '200':
+        description: Lease renewed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '409':
+        description: Lease not active
+      '500':
+        description: Internal Server Error
+/leases/{id}/cancel:
+  post:
+    deprecated: true
+    summary: Cancel lease (deprecated)
+    description: 'Cancel a draft or pending lease before it becomes active. Deprecated
+      (API simplification item 6) — use PATCH /leases/{id} with {"action":"cancel"}.'
+    operationId: cancelLease
+    tags:
+    - Lease Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/CancelLeaseRequest
+    responses:
+      '200':
+        description: Lease cancelled successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Only draft or pending leases can be cancelled
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/transition:
+  post:
+    summary: Transition a lease (unified state-machine handler)
+    description: Unified lease transition handler driven by the lease state machine.
+    operationId: transitionLease
+    tags:
+    - Lease Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - action
+            properties:
+              action:
+                type: string
+                description: Target transition
+              reason:
+                type: string
+              termination_date:
+                type: string
+                format: date-time
+              notice_days:
+                type: integer
+              new_end_date:
+                type: string
+                format: date-time
+    responses:
+      '200':
+        description: Lease transitioned successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '404':
+        description: Lease not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '409':
+        description: Invalid state transition
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/leases/{id}/validate:
+  post:
+    summary: Validate lease
+    description: Validate lease data and return errors and warnings
+    operationId: validateLease
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    responses:
+      '200':
+        description: Validation completed
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseValidationResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/leases/bulk/status:
+  post:
+    summary: Bulk update lease status
+    description: |
+      Update the status of multiple leases in a single operation. The
+      HTTP status reflects the aggregate outcome:
+
+      | All items succeed | Mixed | All items fail |
+      |---|---|---|
+      | `200 OK` | `207 Multi-Status` | `400 Bad Request` (code `LEASE_BULK_ALL_FAILED`) |
+
+      The body shape (`data.results[]`, `data.success_count`,
+      `data.failure_count`) is identical in all three cases, so callers
+      can render per-item errors regardless of status.
+    operationId: bulkUpdateLeaseStatus
+    tags:
+    - Leases
+    - Bulk Operations
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/BulkUpdateLeaseStatusRequest
+    responses:
+      '200':
+        description: Every item succeeded.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/BulkUpdateLeaseStatusResponse
+      '207':
+        description: Mixed — at least one success and at least one failure. Inspect data.results[].
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/BulkUpdateLeaseStatusResponse
+      '400':
+        description: |
+          Either the request payload was invalid OR every item failed
+          (code `LEASE_BULK_ALL_FAILED`). When the latter, the body still
+          carries the per-item results array.
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/leases/{id}/parties:
+  post:
+    summary: Add party to lease
+    description: Add a renter as a party to a lease (co-renter, guarantor, etc.)
+    operationId: addLeaseParty
+    tags:
+    - Leases
+    - Lease Parties
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/AddLeasePartyRequest
+    responses:
+      '201':
+        description: Party added successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeasePartyResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease or renter not found
+      '409':
+        description: Renter is already a party to this lease
+      '500':
+        description: Internal Server Error
+  get:
+    summary: Get lease parties
+    description: Get all parties associated with a lease
+    operationId: getLeaseParties
+    tags:
+    - Leases
+    - Lease Parties
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeasePartiesResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/parties/{party_id}:
+  patch:
+    summary: Update lease party
+    description: Update a party's details (role, signing status, etc.)
+    operationId: updateLeaseParty
+    tags:
+    - Leases
+    - Lease Parties
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: party_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Party ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/UpdateLeasePartyRequest
+    responses:
+      '200':
+        description: Party updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeasePartyResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease or party not found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Remove lease party
+    description: Remove a party from a lease (soft delete)
+    operationId: removeLeaseParty
+    tags:
+    - Leases
+    - Lease Parties
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: party_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Party ID
+    - name: reason
+      in: query
+      schema:
+        type: string
+      description: Reason for removal
+    responses:
+      '200':
+        description: Party removed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease or party not found
+      '500':
+        description: Internal Server Error
+/leases/active:
+  get:
+    summary: Get active leases
+    description: Retrieve all currently active leases
+    operationId: getActiveLeases
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeasesListResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/leases/expiring:
+  get:
+    summary: Get expiring leases
+    description: Retrieve leases that are expiring soon
+    operationId: getExpiringLeases
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: days
+      in: query
+      schema:
+        type: integer
+        default: 30
+      description: Number of days to look ahead
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeasesListResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/leases/search:
+  post:
+    deprecated: true
+    summary: Search leases (deprecated)
+    description: Search leases with various criteria. Deprecated (API item 9) — use
+      GET with query params.
+    operationId: searchLeases
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/LeaseSearchCriteria
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeasesListResponse
+      '400':
+        description: Invalid search criteria
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/leases/{id}/payments:
+  get:
+    summary: Get payments by lease
+    description: Retrieve all payments for a specific lease
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Rental Payments
+/leases/{id}/payment-summary:
+  get:
+    summary: Get lease payment summary
+    description: |
+      Returns an aggregated payment summary for a specific lease, with optional
+      date range filtering. Powers the inline balance card on the agency's lease
+      detail view.
+    operationId: getLeasePaymentSummary
+    tags:
+    - Rental Payments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: from
+      in: query
+      schema:
+        type: string
+        format: date
+      description: Start of reporting period (defaults to lease start date)
+    - name: to
+      in: query
+      schema:
+        type: string
+        format: date
+      description: End of reporting period (defaults to today)
+    responses:
+      '200':
+        description: Payment summary retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/rental.yaml#/LeasePaymentSummary
+      '400':
+        description: Invalid lease ID or date format
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/invoice-preview:
+  get:
+    summary: Preview monthly invoice
+    description: |
+      Computes a month-specific invoice preview for a lease showing itemized
+      line items: base rent, recurring fees, arrears from overdue payments,
+      and late payment penalties. Does not create an invoice.
+
+      Line items use base rent only (not the combined total). Recurring fees,
+      parking, amenity fees, and maintenance charges are separate line items.
+    operationId: getLeaseInvoicePreview
+    tags:
+    - Rental Invoices
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: month
+      in: query
+      required: true
+      schema:
+        type: string
+        example: '2025-06'
+      description: Billing month (YYYY-MM)
+    responses:
+      '200':
+        description: Invoice preview generated successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/rental.yaml#/LeaseMonthlyInvoicePreview
+      '400':
+        description: Invalid lease ID or month format
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/amendments:
+  post:
+    summary: Create lease amendment
+    description: Create a new amendment to modify lease terms
+    operationId: createLeaseAmendment
+    tags:
+    - Lease Amendments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/CreateAmendmentRequest
+    responses:
+      '201':
+        description: Amendment created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseAmendmentResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List lease amendments
+    description: Get all amendments for a specific lease
+    operationId: listLeaseAmendments
+    tags:
+    - Lease Amendments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseAmendmentListResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/amendments/{amendment_id}:
+  get:
+    summary: Get amendment details
+    description: Retrieve details of a specific lease amendment
+    operationId: getLeaseAmendment
+    tags:
+    - Lease Amendments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: amendment_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Amendment ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseAmendmentResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Amendment not found
+      '500':
+        description: Internal Server Error
+  patch:
+    summary: Update lease amendment
+    description: Update an existing lease amendment in draft status
+    operationId: updateLeaseAmendment
+    tags:
+    - Lease Amendments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: amendment_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Amendment ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/UpdateAmendmentRequest
+    responses:
+      '200':
+        description: Amendment updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseAmendmentResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Amendment not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/amendments/{amendment_id}/approve:
+  post:
+    summary: Approve lease amendment
+    description: Approve a pending lease amendment
+    operationId: approveLeaseAmendment
+    tags:
+    - Lease Amendments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: amendment_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Amendment ID
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/ApproveAmendmentRequest
+    responses:
+      '200':
+        description: Amendment approved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseAmendmentResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Amendment not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/amendments/{amendment_id}/reject:
+  post:
+    summary: Reject lease amendment
+    description: Reject a pending lease amendment
+    operationId: rejectLeaseAmendment
+    tags:
+    - Lease Amendments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: amendment_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Amendment ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RejectAmendmentRequest
+    responses:
+      '200':
+        description: Amendment rejected successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseAmendmentResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Amendment not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/transfers:
+  post:
+    summary: Create lease transfer
+    description: Initiate a lease transfer to a new renter
+    operationId: createLeaseTransfer
+    tags:
+    - Lease Transfers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/CreateTransferRequest
+    responses:
+      '201':
+        description: Transfer created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseTransferResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List lease transfers
+    description: Get all transfers for a specific lease
+    operationId: listLeaseTransfers
+    tags:
+    - Lease Transfers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseTransferListResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/transfers/{transfer_id}:
+  get:
+    summary: Get transfer details
+    description: Retrieve details of a specific lease transfer
+    operationId: getLeaseTransfer
+    tags:
+    - Lease Transfers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: transfer_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Transfer ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseTransferResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Transfer not found
+      '500':
+        description: Internal Server Error
+  patch:
+    summary: Update lease transfer
+    description: Update an existing lease transfer in draft status
+    operationId: updateLeaseTransfer
+    tags:
+    - Lease Transfers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: transfer_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Transfer ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/UpdateTransferRequest
+    responses:
+      '200':
+        description: Transfer updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseTransferResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Transfer not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/transfers/{transfer_id}/approve:
+  post:
+    summary: Approve lease transfer
+    description: Approve a pending lease transfer
+    operationId: approveLeaseTransfer
+    tags:
+    - Lease Transfers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: transfer_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Transfer ID
+    responses:
+      '200':
+        description: Transfer approved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseTransferResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Transfer not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/transfers/{transfer_id}/reject:
+  post:
+    summary: Reject lease transfer
+    description: Reject a pending lease transfer
+    operationId: rejectLeaseTransfer
+    tags:
+    - Lease Transfers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: transfer_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Transfer ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RejectTransferRequest
+    responses:
+      '200':
+        description: Transfer rejected successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseTransferResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Transfer not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/transfers/{transfer_id}/cancel:
+  post:
+    summary: Cancel lease transfer
+    description: Cancel a pending or approved lease transfer
+    operationId: cancelLeaseTransfer
+    tags:
+    - Lease Transfers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    - name: transfer_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Transfer ID
+    responses:
+      '200':
+        description: Transfer cancelled successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/LeaseTransferResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Transfer not found
+      '500':
+        description: Internal Server Error
+/leases/{id}/opt-out-renewal:
+  post:
+    summary: Opt out of auto-renewal
+    description: Opt out of automatic lease renewal
+    operationId: optOutLeaseRenewal
+    tags:
+    - Lease Auto-Renewal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Lease ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/OptOutRenewalRequest
+    responses:
+      '200':
+        description: Successfully opted out of auto-renewal
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Lease not found
+      '500':
+        description: Internal Server Error
+/rent-payments:
+  post:
+    summary: Create rental payment
+    description: 'Record a new rental payment. **Access**: Agency staff only. Renters
+      cannot create payments directly — payments are recorded by agency staff after
+      receiving funds. Renters view their payment history via GET /rental/renters/me/payments.'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Rental Payments
+  get:
+    summary: List rental payments
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Rental Payments
+/rent-payments/{id}:
+  parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      type: string
+      format: uuid
+  get:
+    summary: Get rent payment
+    description: |
+      Returns a single rent payment with all clearance + pending fields.
+      Use `GET /rental/payments/{id}/events` for the per-transition audit log
+      that powers the timeline drawer.
+    tags: [Rental Payments]
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  $ref: ../components/schemas/rental.yaml#/RentPayment
+      '401': { description: Unauthorized }
+      '403': { description: Forbidden }
+      '404': { description: Not Found }
+      '500': { description: Internal Server Error }
+  patch:
+    summary: Transition or edit a rent payment (Wave 2 dispatcher)
+    description: |
+      Single endpoint that dispatches state-transition actions via the `action`
+      field in the payload. Replaces the legacy `POST .../process|refund|late-fee`
+      endpoints (deprecated, sunset 2026-07-31).
+
+      **Five actions supported**:
+        - `clear`           — operator confirms an async payment cleared. Moves
+          `pending_amount` into `amount_paid`, flips `clearance_status` to
+          `cleared`, publishes `PaymentReceivedEvent` (settles invoice + posts
+          ledger). Requires permission `lease:payment:clear`.
+        - `reverse`         — undoes a payment (bounced cheque or operator
+          error). When the reversed payment was included in an issued owner
+          statement, automatically supersedes it with a corrected revision.
+          Requires permission `lease:payment:reverse`.
+        - `process`         — synchronous record of a new payment (cash, mobile
+          money, card, or pre-flag-off cheque). Replaces `POST .../process`.
+        - `apply_late_fee`  — replaces `POST .../late-fee`.
+        - `refund`          — replaces `POST .../refund`.
+
+      Money fields on the body (`amount_paid`, `late_fee_amount`, `refund_amount`)
+      accept either a nested Money object OR a flat int64 minor-units value
+      paired with `currency`. The nested form wins when both are present.
+
+      Field-edit PATCHes (no `action` key) are NOT yet supported — return 400
+      `NOT_IMPLEMENTED`. Mixing `action` with non-action edit fields returns
+      400 `BODY_MIXES_TRANSITION_AND_EDIT`.
+
+      Permission scope:
+        - `lease:payment:clear` + `lease:payment:reverse`: granted to
+          `finance_manager`, `agency_owner`, `agency_admin`.
+        - `process` / `apply_late_fee` / `refund`: existing `financial:write`.
+        - Platform Admin is explicitly EXCLUDED from all of the above.
+    tags: [Rental Payments]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/PatchPaymentRequest
+          examples:
+            clear:
+              summary: Clear a pending cheque
+              value:
+                action: clear
+                clearance_reference: BIAO deposit #2026-04-15
+                notes: Cleared at branch
+            reverse:
+              summary: Reverse a bounced cheque
+              value:
+                action: reverse
+                reason: cheque returned NSF
+            process_cash:
+              summary: Record a cash payment
+              value:
+                action: process
+                amount_paid: { amount: 400000, currency: XOF }
+                payment_method: cash
+                transaction_id: CASH-1779800000
+            process_cheque:
+              summary: Stage a cheque (async clearance)
+              value:
+                action: process
+                amount_paid: { amount: 150000, currency: XOF }
+                payment_method: check
+                transaction_id: CHECK-1779803464297
+                cheque_bank: BHCI
+                cheque_number: '0303'
+                notes: Cheque #2 — partial
+    responses:
+      '200':
+        description: Action completed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    payment:
+                      $ref: ../components/schemas/rental.yaml#/RentPayment
+      '400':
+        description: |
+          Validation error. Codes: `UNKNOWN_ACTION`, `NOT_IMPLEMENTED`,
+          `BODY_MIXES_TRANSITION_AND_EDIT`, `INVALID_PAYMENT_AMOUNT`,
+          `INVALID_PAYMENT_ID`.
+      '401': { description: Unauthorized }
+      '403':
+        description: |
+          Insufficient permission. Code `FORBIDDEN`. Most common when caller
+          lacks `lease:payment:clear` / `:reverse` (e.g. Platform Admin).
+      '404':
+        description: Payment not found (`PAYMENT_NOT_FOUND`).
+      '409':
+        description: |
+          State conflict. Codes: `PAYMENT_NOT_PENDING_CLEARANCE`,
+          `PAYMENT_ALREADY_REVERSED`, `PAYMENT_ALREADY_PAID`,
+          `STATEMENT_ALREADY_SUPERSEDED` (when reverse triggers supersede on a
+          statement already in superseded state).
+      '422':
+        description: Invalid statement transition (`INVALID_STATEMENT_TRANSITION`).
+      '500':
+        description: |
+          Internal server error. Codes: `PROCESS_FAILED`, `CLEARANCE_FAILED`,
+          `REVERSE_FAILED`, `REFUND_FAILED`, `APPLY_LATE_FEE_FAILED`,
+          `EVENTS_FETCH_FAILED`.
+
+/rent-payments/{id}/events:
+  get:
+    summary: Get payment timeline events
+    description: |
+      Returns the chronological per-transition audit log for a rent payment,
+      composed from `rental.rent_payment_events`. One row per real state change
+      (record, pending stage, clear, reverse, refund, late fee). Drives the
+      operator-facing timeline drawer UI.
+
+      Empty array when the event log isn't wired (legacy payments pre-dating
+      Wave 2 audit, or service not configured). The drawer falls back to
+      row-derived events in that case.
+    tags: [Rental Payments]
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Events retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    events:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/rental.yaml#/RentPaymentEvent
+                    total: { type: integer }
+      '400':
+        description: Invalid payment ID (`INVALID_PAYMENT_ID`).
+      '401': { description: Unauthorized }
+      '404':
+        description: Payment not found (`PAYMENT_NOT_FOUND`).
+      '500':
+        description: Fetch failed (`EVENTS_FETCH_FAILED`).
+
+/rent-payments/{id}/process:
+  post:
+    summary: '[DEPRECATED] Process payment'
+    deprecated: true
+    description: |
+      **DEPRECATED — sunset 2026-07-31.** Migrate to
+      `PATCH /rental/payments/{id}` with `{"action":"process", ...}`.
+
+      Responses include RFC 8594 `Deprecation` + `Sunset` + `Link` headers
+      pointing to the successor. Calls increment Prometheus counter
+      `rental_legacy_action_verb_calls_total{action="process"}`.
+    tags: [Rental Payments]
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success (response includes Deprecation + Sunset + Link headers).
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401': { description: Unauthorized }
+      '403': { description: Forbidden }
+      '404': { description: Not Found }
+      '500': { description: Internal Server Error }
+/rent-payments/{id}/late-fee:
+  post:
+    summary: '[DEPRECATED] Apply late fee'
+    deprecated: true
+    description: |
+      **DEPRECATED — sunset 2026-07-31.** Migrate to
+      `PATCH /rental/payments/{id}` with `{"action":"apply_late_fee", ...}`.
+
+      Responses include RFC 8594 deprecation headers.
+    tags: [Rental Payments]
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401': { description: Unauthorized }
+      '403': { description: Forbidden }
+      '404': { description: Not Found }
+      '500': { description: Internal Server Error }
+/rent-payments/{id}/refund:
+  post:
+    summary: '[DEPRECATED] Refund payment'
+    deprecated: true
+    description: |
+      **DEPRECATED — sunset 2026-07-31.** Migrate to
+      `PATCH /rental/payments/{id}` with `{"action":"refund", ...}`.
+
+      Responses include RFC 8594 deprecation headers.
+    tags: [Rental Payments]
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401': { description: Unauthorized }
+      '403': { description: Forbidden }
+      '404': { description: Not Found }
+      '500': { description: Internal Server Error }
+/rent-payments/overdue:
+  get:
+    summary: Get overdue payments
+    description: Retrieve all overdue rental payments
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Rental Payments
+/rent-payments/pending:
+  get:
+    summary: Get pending payments
+    description: Retrieve all pending rental payments
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Rental Payments
+/rent-payments/due-in-range:
+  get:
+    summary: Get payments due in date range
+    description: Retrieve payments due within specified date range
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: start_date
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    - name: end_date
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    tags:
+    - Rental Payments
+/rent-payments/search:
+  post:
+    deprecated: true
+    summary: Search payments (deprecated)
+    description: Search payments with filters. Deprecated (API item 9) — use GET with
+      query params.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Rental Payments
+/rent-payments/financial-summary:
+  get:
+    summary: Get financial summary
+    description: Retrieve financial summary and statistics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Rental Payments
+/rent-payments/process-overdue:
+  post:
+    summary: Process overdue payments
+    description: Batch process all overdue payments
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Rental Payments
+/reminders/process:
+  post:
+    summary: Process rent reminders
+    description: Manually trigger rent due, overdue, and/or lease expiry reminders for the current tenant.
+      Accepts an optional list of reminder types to process. If no types are specified, all three types
+      are processed.
+    operationId: processReminders
+    tags:
+    - Reminders
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              types:
+                type: array
+                items:
+                  type: string
+                  enum:
+                  - rent_due
+                  - overdue
+                  - lease_expiry
+                description: 'Reminder types to process. If empty, all types are processed.'
+                example:
+                - rent_due
+                - overdue
+    responses:
+      '200':
+        description: Reminders processed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    rent_due:
+                      type: string
+                      example: processed
+                    overdue:
+                      type: string
+                      example: processed
+                    lease_expiry:
+                      type: string
+                      example: processed
+      '400':
+        description: Invalid request body
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/renters:
+  post:
+    summary: Create a new renter
+    description: 'Create a new renter in the system. **Access**: Agency staff only.
+      Renters access their own profile via GET /rental/renters/me.'
+    operationId: createRenter
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/CreateRenterRequest
+    responses:
+      '201':
+        description: Renter created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request payload
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '409':
+        description: Conflict - Email, phone, or user already exists
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List renters
+    description: Get a paginated list of renters
+    operationId: listRenters
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+      description: Page number
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 10
+        maximum: 100
+      description: Number of items per page
+    - name: verification_status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - pending
+        - verified
+        - rejected
+      description: Filter by profile verification status
+    - name: id_verification_status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - pending
+        - verified
+        - rejected
+        - expired
+      description: Filter by government ID document verification status
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RentersListResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/renters/{id}:
+  get:
+    summary: Get renter by ID
+    description: Retrieve a specific renter by their ID
+    operationId: getRenter
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid renter ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update renter
+    description: Update basic renter information
+    operationId: updateRenter
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/UpdateRenterRequest
+    responses:
+      '200':
+        description: Renter updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '409':
+        description: Conflict - Email or phone already in use
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete renter
+    description: Delete a renter (soft delete)
+    operationId: deleteRenter
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    responses:
+      '204':
+        description: Renter deleted successfully
+      '400':
+        description: Invalid renter ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '409':
+        description: Renter cannot be deleted (has active leases)
+      '500':
+        description: Internal Server Error
+  patch:
+    summary: Update renter or perform a verification action
+    description: >-
+      Update mutable renter fields (only provided fields change), OR transition
+      verification by sending {"action":"verify|reject"} (API simplification
+      item 6 — supersedes the POST /renters/{id}/{verify,reject} verbs). Omit
+      `action` for a partial field update.
+    operationId: patchRenterProfile
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum:
+                - verify
+                - reject
+                description: Verification transition to perform. Omit for a partial
+                  field update.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Renter updated or transitioned successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '500':
+        description: Internal Server Error
+/renters/by-user/{user_id}:
+  get:
+    summary: Get renter by user ID
+    description: Retrieve renter by associated user ID
+    operationId: getRenterByUserID
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: User ID from user management system
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid user ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/employment:
+  put:
+    summary: Set employment information
+    description: Update renter employment details
+    operationId: setRenterEmployment
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/SetEmploymentInfoRequest
+    responses:
+      '200':
+        description: Employment info updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/financial:
+  put:
+    summary: Set financial information
+    description: Update renter financial details
+    operationId: setRenterFinancial
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/SetFinancialInfoRequest
+    responses:
+      '200':
+        description: Financial info updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/preferences:
+  put:
+    summary: Set rental preferences
+    description: Update renter rental preferences
+    operationId: setRenterPreferences
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/SetRentalPreferencesRequest
+    responses:
+      '200':
+        description: Preferences updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/rental-history:
+  post:
+    summary: Add rental history
+    description: Add rental history entry to renter
+    operationId: addRenterRentalHistory
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/AddRentalHistoryRequest
+    responses:
+      '200':
+        description: Rental history added successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/references:
+  post:
+    summary: Add reference
+    description: Add a character reference to renter
+    operationId: addRenterReference
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/AddReferenceRequest
+    responses:
+      '200':
+        description: Reference added successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/documents:
+  post:
+    summary: Upload document
+    description: Upload a verification document for renter
+    operationId: uploadRenterDocument
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+            - file
+            - document_type
+            properties:
+              file:
+                type: string
+                format: binary
+                description: Document file to upload
+              document_type:
+                type: string
+                description: 'Document type (identity_card, passport, title_deed, land_certificate, tax_document,
+                  contract, invoice, receipt, bank_statement, proof_of_address, other)'
+                enum:
+                - identity_card
+                - passport
+                - title_deed
+                - land_certificate
+                - tax_document
+                - contract
+                - invoice
+                - receipt
+                - bank_statement
+                - proof_of_address
+                - other
+              title:
+                type: string
+                description: Document title (optional)
+    responses:
+      '200':
+        description: Document uploaded successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List renter documents
+    description: Retrieve all documents for the specified renter, optionally filtered by document type
+    operationId: listRenterDocuments
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    - name: document_type
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - identity_card
+        - passport
+        - title_deed
+        - land_certificate
+        - tax_document
+        - contract
+        - invoice
+        - receipt
+        - bank_statement
+        - proof_of_address
+        - other
+      description: Filter by document type
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+      description: Page number (default 1)
+    - name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+      description: Number of items per page (default 20)
+    responses:
+      '200':
+        description: Documents retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          document_type:
+                            type: string
+                            enum:
+                            - identity_card
+                            - passport
+                            - title_deed
+                            - land_certificate
+                            - tax_document
+                            - contract
+                            - invoice
+                            - receipt
+                            - bank_statement
+                            - proof_of_address
+                            - other
+                          title:
+                            type: string
+                          file_name:
+                            type: string
+                          file_size:
+                            type: integer
+                          mime_type:
+                            type: string
+                          source:
+                            type: string
+                          created_at:
+                            type: string
+                            format: date-time
+                    total:
+                      type: integer
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+                    total_pages:
+                      type: integer
+      '400':
+        description: Invalid renter ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/verify:
+  post:
+    deprecated: true
+    summary: Verify renter (deprecated)
+    description: 'Mark renter as verified. Deprecated (API simplification item 6) —
+      use PATCH /renters/{id} with {"action":"verify"}.'
+    operationId: verifyRenter
+    tags:
+    - Renters
+    - Renter Verification
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/VerifyRenterRequest
+    responses:
+      '200':
+        description: Renter verified successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '409':
+        description: Renter already verified
+      '500':
+        description: Internal Server Error
+/renters/{id}/reject:
+  post:
+    deprecated: true
+    summary: Reject renter (deprecated)
+    description: 'Mark renter as rejected. Deprecated (API simplification item 6) —
+      use PATCH /renters/{id} with {"action":"reject"}.'
+    operationId: rejectRenter
+    tags:
+    - Renters
+    - Renter Verification
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RejectRenterRequest
+    responses:
+      '200':
+        description: Renter rejected
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/pending-verification:
+  get:
+    summary: Get pending verification renters
+    description: Retrieve renters pending verification
+    operationId: getPendingVerificationRenters
+    tags:
+    - Renters
+    - Renter Verification
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RentersListResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/renters/verified:
+  get:
+    summary: Get verified renters
+    description: Retrieve all verified renters
+    operationId: getVerifiedRenters
+    tags:
+    - Renters
+    - Renter Verification
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RentersListResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/renters/search:
+  post:
+    deprecated: true
+    summary: Search renters (deprecated)
+    description: Search renters with various criteria. Deprecated (API item 9) — use
+      GET with query params.
+    operationId: searchRenters
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RenterSearchCriteria
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RentersListResponse
+      '400':
+        description: Invalid search criteria
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/renters/{id}/verify-for-lease:
+  get:
+    summary: Verify renter for lease
+    description: Check if renter is qualified for a specific lease amount
+    operationId: verifyRenterForLease
+    tags:
+    - Renters
+    - Renter Verification
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    - name: monthly_rent
+      in: query
+      required: true
+      schema:
+        type: integer
+      description: Monthly rent amount in minor currency units
+    - name: currency
+      in: query
+      schema:
+        type: string
+        default: XOF
+      description: Currency code
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/tenants.yaml#/TenantVerificationResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/export:
+  get:
+    summary: Export renters as CSV
+    description: |
+      Export renter profiles as a CSV file with comprehensive fields for reporting
+      and lease import preparation.
+
+      **CSV columns (20 fields):**
+      `renter_id`, `renter_code`, `renter_type`, `status`, `display_name`,
+      `first_name`, `last_name`, `company_name`, `registration_number`,
+      `contact_person_name`, `email`, `phone`, `secondary_phone`,
+      `id_type`, `id_number`, `employer_name`, `job_title`,
+      `verification_status`, `invitation_status`, `created_at`
+    operationId: exportRenters
+    tags:
+    - Renters
+    - Export
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - active
+        - inactive
+        - suspended
+        - blacklisted
+      description: Filter by status
+    - name: verification_status
+      in: query
+      schema:
+        type: string
+        enum:
+        - pending
+        - verified
+        - rejected
+        - incomplete
+      description: Filter by verification status
+    responses:
+      '200':
+        description: CSV file download
+        content:
+          text/csv:
+            schema:
+              type: string
+              format: binary
+        headers:
+          Content-Disposition:
+            schema:
+              type: string
+              example: 'attachment; filename=renters_export_2026-05-04.csv'
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/renters/{id}/identity:
+  get:
+    summary: Get masked identity
+    description: Get renter identity information with sensitive fields masked
+    operationId: getRenterIdentityMasked
+    tags:
+    - Renters
+    - Renter Identity
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterIdentityResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update identity
+    description: Update renter identity information
+    operationId: updateRenterIdentity
+    tags:
+    - Renters
+    - Renter Identity
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/UpdateRenterIdentityRequest
+    responses:
+      '200':
+        description: Identity updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterIdentityUpdateResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/identity/full:
+  get:
+    summary: Get full identity
+    description: Get full decrypted identity information (requires elevated permissions)
+    operationId: getRenterIdentityFull
+    tags:
+    - Renters
+    - Renter Identity
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    responses:
+      '200':
+        description: Success (access logged for compliance)
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterIdentityFullResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden - Missing renter_identity:read_full permission
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/identity/verify:
+  post:
+    summary: Verify identity
+    description: Mark renter identity as verified after document review
+    operationId: verifyRenterIdentity
+    tags:
+    - Renters
+    - Renter Identity
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/VerifyRenterIdentityRequest
+    responses:
+      '200':
+        description: Identity verified successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterIdentityVerificationResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/{id}/identity/reject:
+  post:
+    summary: Reject identity
+    description: Reject identity verification with reason
+    operationId: rejectRenterIdentity
+    tags:
+    - Renters
+    - Renter Identity
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RejectRenterIdentityRequest
+    responses:
+      '200':
+        description: Identity verification rejected
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/RenterIdentityRejectionResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Renter not found
+      '500':
+        description: Internal Server Error
+/renters/me:
+  get:
+    summary: Get renter profile
+    description: 'Returns the authenticated renter''s own profile. Resolves renter
+      identity from JWT user context. This is the primary endpoint for renter self-service
+      — all /rental/renters/me/* endpoints are user-scoped and are the ONLY rental
+      endpoints accessible to the renter role. Agency-level endpoints (/rental/leases,
+      /rental/payments, /rental/renters) return 403 for renters.'
+    operationId: getRenterProfile
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Renter profile retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/rental.yaml#/RenterProfile
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/home:
+  get:
+    summary: Get renter portal dashboard
+    description: 'Returns aggregated dashboard data for the renter portal landing page.
+
+      Includes active leases with property info, next upcoming payment, recent payment history,
+
+      active maintenance request count, and unread message count.
+
+      '
+    operationId: getRenterHome
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Home dashboard retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/rental.yaml#/RenterDashboardData
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/leases:
+  get:
+    summary: List renter leases
+    description: Returns paginated leases for the authenticated renter, with property and unit details.
+    operationId: getRenterLeases
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - active
+        - expired
+        - cancelled
+        - pending
+      description: Filter by lease status
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+      description: Page number
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+      description: Items per page
+    responses:
+      '200':
+        description: Leases retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/rental.yaml#/RenterLeaseDetail
+                      pagination:
+                        $ref: ../components/schemas/common.yaml#/Pagination
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/payments:
+  get:
+    summary: List renter payments
+    description: Returns paginated payment history for the authenticated renter with JSONB-aware amount extraction.
+    operationId: getRenterPayments
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - pending
+        - paid
+        - overdue
+        - partial
+        - cancelled
+      description: Filter by payment status
+    - name: lease_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter by lease ID
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+      description: Page number
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+      description: Items per page
+    responses:
+      '200':
+        description: Payments retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/rental.yaml#/RenterPaymentDetail
+                      pagination:
+                        $ref: ../components/schemas/common.yaml#/Pagination
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/account-statement:
+  get:
+    summary: Get renter account statement
+    description: >-
+      Returns the authenticated renter's cumulative account statement (charges,
+      payments, credits and running balance), computed live from the ledger.
+    operationId: getMyAccountStatement
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: from
+      in: query
+      schema:
+        type: string
+        format: date
+      description: Start of the statement period (inclusive).
+    - name: to
+      in: query
+      schema:
+        type: string
+        format: date
+      description: End of the statement period (inclusive).
+    responses:
+      '200':
+        description: Account statement retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/account-statement/preview:
+  get:
+    summary: Preview renter account statement
+    description: >-
+      Renders a preview (PDF-shaped payload) of the renter's account statement
+      without persisting a numbered document.
+    operationId: previewMyAccountStatement
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: from
+      in: query
+      schema:
+        type: string
+        format: date
+      description: Start of the statement period (inclusive).
+    - name: to
+      in: query
+      schema:
+        type: string
+        format: date
+      description: End of the statement period (inclusive).
+    responses:
+      '200':
+        description: Statement preview rendered successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/maintenance:
+  get:
+    summary: List renter maintenance requests
+    description: 'Returns paginated maintenance requests for properties where the renter has a lease.
+
+      Includes property name, category, priority, and status.
+
+      '
+    operationId: getRenterMaintenance
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: property_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter by property ID
+    - name: unit_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter by unit ID
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - submitted
+        - reviewing
+        - approved
+        - in_progress
+        - completed
+        - cancelled
+      description: Filter by request status
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+      description: Page number
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+      description: Items per page
+    responses:
+      '200':
+        description: Maintenance requests retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/rental.yaml#/RenterMaintenanceInfo
+                      pagination:
+                        $ref: ../components/schemas/common.yaml#/Pagination
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+  post:
+    summary: Create maintenance request
+    description: 'Creates a new maintenance request on behalf of the renter.
+
+      The renter must have an active lease for the specified property.
+
+      '
+    operationId: createRenterMaintenanceRequest
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/CreateRenterMaintenanceRequest
+    responses:
+      '201':
+        description: Maintenance request created successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      request_id:
+                        type: string
+                        format: uuid
+      '400':
+        description: Invalid request body
+      '401':
+        description: Unauthorized
+      '403':
+        description: No active lease found for the specified property
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/messages:
+  get:
+    summary: List renter messages
+    description: 'Returns paginated conversation threads where the renter is a participant.
+
+      Messages are sourced from the messaging schema (conversations + participants).
+
+      '
+    operationId: getRenterMessages
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: unread
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: Filter to unread conversations only
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+      description: Page number
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+      description: Items per page
+    responses:
+      '200':
+        description: Messages retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/rental.yaml#/RenterMessageInfo
+                      pagination:
+                        $ref: ../components/schemas/common.yaml#/Pagination
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+  post:
+    summary: Send message to agency
+    description: 'Sends a message from the renter to the agency administrator.
+
+      The recipient is automatically resolved to the agency admin for the renter''s tenant.
+
+      '
+    operationId: sendRenterMessage
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/SendRenterMessageRequest
+    responses:
+      '201':
+        description: Message sent successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message_id:
+                        type: string
+                        format: uuid
+      '400':
+        description: Invalid request body
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/documents:
+  get:
+    summary: List renter documents
+    description: 'Returns paginated documents for the authenticated renter, aggregating invoices
+
+      from financial.invoices, payment receipts, and lease agreements into a unified view.
+
+      '
+    operationId: getRenterDocuments
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: lease_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter by lease ID
+    - name: type
+      in: query
+      schema:
+        type: string
+        enum:
+        - invoice
+        - receipt
+        - lease_agreement
+      description: Filter by document type
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+      description: Page number
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+      description: Items per page
+    responses:
+      '200':
+        description: Documents retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/rental.yaml#/RenterDocumentInfo
+                      pagination:
+                        $ref: ../components/schemas/common.yaml#/Pagination
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+      '500':
+        description: Internal Server Error
+/renters/me/documents/{id}/download:
+  get:
+    summary: Download a renter document
+    description: Returns a pre-signed download URL for the specified document (receipt, lease agreement).
+    operationId: downloadRenterDocument
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Document ID
+    - name: type
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+        - invoice
+        - receipt
+        - lease_agreement
+      description: Document type (required to determine source)
+    responses:
+      '200':
+        description: Download URL retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      download_url:
+                        type: string
+                        format: uri
+      '400':
+        description: Missing document ID or type
+      '401':
+        description: Unauthorized
+      '404':
+        description: Document not found or not available for download
+      '500':
+        description: Internal Server Error
+/prospects:
+  post:
+    summary: Create prospect
+    description: Create a new rental prospect with initial contact information
+    operationId: createProspect
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/CreateProspectRequest
+    responses:
+      '201':
+        description: Prospect created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '409':
+        description: Duplicate email or phone
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List prospects
+    description: List all prospects with optional filtering and pagination
+    operationId: listProspects
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - new
+        - contacted
+        - application_submitted
+        - in_vetting
+        - approved
+        - rejected
+        - converted
+      description: Filter by status
+    - name: source
+      in: query
+      schema:
+        type: string
+        enum:
+        - website
+        - agent
+        - referral
+        - walk_in
+      description: Filter by source
+    - name: property_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter by interested property ID
+    - name: email
+      in: query
+      schema:
+        type: string
+      description: Filter by email (partial match)
+    - name: phone
+      in: query
+      schema:
+        type: string
+      description: Filter by phone (partial match)
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectsListResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/prospects/{id}:
+  get:
+    summary: Get prospect
+    description: Retrieve detailed information about a specific prospect
+    operationId: getProspect
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update prospect
+    description: Update prospect information (excluding application data)
+    operationId: updateProspect
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/UpdateProspectRequest
+    responses:
+      '200':
+        description: Prospect updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+      '409':
+        description: Duplicate email or phone
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete prospect
+    description: Delete a prospect (soft delete)
+    operationId: deleteProspect
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    responses:
+      '200':
+        description: Prospect deleted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+      '409':
+        description: Cannot delete prospect
+      '500':
+        description: Internal Server Error
+  patch:
+    summary: Update prospect or perform a vetting action
+    description: >-
+      Update mutable prospect fields (only provided fields change), OR transition
+      the prospect by sending
+      {"action":"submit_application|start_vetting|approve|reject|convert_to_renter"}
+      (API simplification item 6 — supersedes the POST
+      /prospects/{id}/{submit-application,approve,reject} verbs). Omit `action`
+      for a partial field update.
+    operationId: patchProspect
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum:
+                - submit_application
+                - start_vetting
+                - approve
+                - reject
+                - convert_to_renter
+                description: Vetting transition to perform. Omit for a partial field
+                  update.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Prospect updated or transitioned successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '500':
+        description: Internal Server Error
+/prospects/{id}/submit-application:
+  post:
+    deprecated: true
+    summary: Submit rental application (deprecated)
+    description: 'Submit complete rental application with personal info, employment,
+      references, and documents. Deprecated (API simplification item 6) — use PATCH
+      /prospects/{id} with {"action":"submit_application"}.'
+    operationId: submitProspectApplication
+    tags:
+    - Prospects
+    - Prospect Vetting
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/SubmitApplicationRequest
+    responses:
+      '200':
+        description: Application submitted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+      '409':
+        description: Application already submitted
+      '500':
+        description: Internal Server Error
+/prospects/{id}/approve:
+  post:
+    deprecated: true
+    summary: Approve prospect (deprecated)
+    description: 'Approve prospect after successful vetting. Deprecated (API simplification
+      item 6) — use PATCH /prospects/{id} with {"action":"approve"}.'
+    operationId: approveProspect
+    tags:
+    - Prospects
+    - Prospect Vetting
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/ApproveProspectRequest
+    responses:
+      '200':
+        description: Prospect approved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+      '409':
+        description: Invalid status transition
+      '500':
+        description: Internal Server Error
+/prospects/{id}/reject:
+  post:
+    deprecated: true
+    summary: Reject prospect (deprecated)
+    description: 'Reject prospect after vetting or review. Deprecated (API simplification
+      item 6) — use PATCH /prospects/{id} with {"action":"reject"}.'
+    operationId: rejectProspect
+    tags:
+    - Prospects
+    - Prospect Vetting
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RejectProspectRequest
+    responses:
+      '200':
+        description: Prospect rejected successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+      '409':
+        description: Invalid status transition
+      '500':
+        description: Internal Server Error
+/prospects/{id}/start-vetting:
+  post:
+    deprecated: true
+    summary: Start prospect vetting (deprecated)
+    description: 'Move prospect into vetting. Deprecated (API simplification item 6)
+      — use PATCH /prospects/{id} with {"action":"start_vetting"}.'
+    operationId: startProspectVetting
+    tags:
+    - Prospects
+    - Prospect Vetting
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    responses:
+      '200':
+        description: Vetting started successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '404':
+        description: Prospect not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/prospects/{id}/convert-to-renter:
+  post:
+    deprecated: true
+    summary: Convert prospect to renter (deprecated)
+    description: 'Convert an approved prospect into a renter. Deprecated (API simplification
+      item 6) — use PATCH /prospects/{id} with {"action":"convert_to_renter"}.'
+    operationId: convertProspectToRenter
+    tags:
+    - Prospects
+    - Prospect Vetting
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    responses:
+      '200':
+        description: Prospect converted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/ProspectResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '404':
+        description: Prospect not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/prospects/{id}/vetting-status:
+  get:
+    summary: Get vetting status
+    description: Get detailed vetting workflow status and progress for a prospect
+    operationId: getProspectVettingStatus
+    tags:
+    - Prospects
+    - Prospect Vetting
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Prospect ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/rental.yaml#/VettingStatusResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Prospect not found
+      '500':
+        description: Internal Server Error
+/rental/health:
+  get:
+    summary: Rental module health check
+    description: Health check endpoint for rental module
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                service:
+                  type: string
+                version:
+                  type: string
+    tags:
+    - Health
+/leases/export:
+  get:
+    summary: Export leases as CSV
+    description: Export the agency's leases as a CSV file, with optional filters and
+      include flags.
+    operationId: exportLeasesCSV
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: status
+      in: query
+      schema:
+        type: string
+      description: Filter by lease status
+    - name: active_only
+      in: query
+      schema:
+        type: boolean
+        default: false
+    - name: property_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: include_renter
+      in: query
+      schema:
+        type: boolean
+        default: true
+    - name: include_property
+      in: query
+      schema:
+        type: boolean
+        default: true
+    - name: include_owner
+      in: query
+      schema:
+        type: boolean
+        default: false
+    - name: include_legacy_ids
+      in: query
+      schema:
+        type: boolean
+        default: false
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/leases/stats:
+  get:
+    summary: Get lease statistics
+    description: Aggregated lease statistics for the current tenant.
+    operationId: getLeaseStats
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/leases/{id}/transitions:
+  get:
+    summary: Get available lease transitions
+    description: List the state-machine transitions currently available for a lease.
+    operationId: getLeaseAvailableTransitions
+    tags:
+    - Lease Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/leases/{id}/settlement:
+  get:
+    summary: Get lease settlement
+    description: Retrieve the move-out settlement for a terminated lease.
+    operationId: getLeaseSettlement
+    tags:
+    - Lease Settlement
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/leases/{id}/settlement/calculate:
+  post:
+    summary: Calculate lease settlement
+    description: Compute (or recompute) the move-out settlement for a lease.
+    operationId: calculateLeaseSettlement
+    tags:
+    - Lease Settlement
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/leases/{id}/settlement/deductions:
+  post:
+    summary: Add settlement deduction
+    description: Add a deduction line to a lease move-out settlement.
+    operationId: addLeaseSettlementDeduction
+    tags:
+    - Lease Settlement
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/leases/{id}/settlement/finalize:
+  post:
+    summary: Finalize lease settlement
+    description: Finalize the move-out settlement for a lease.
+    operationId: finalizeLeaseSettlement
+    tags:
+    - Lease Settlement
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/prospects/{id}/transition:
+  post:
+    summary: Transition a prospect (unified state-machine handler)
+    description: Unified prospect transition handler driven by the prospect workflow
+      state machine (send via {"action":...}).
+    operationId: transitionProspect
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/prospects/{id}/transitions:
+  get:
+    summary: Get available prospect transitions
+    description: List the workflow transitions currently available for a prospect.
+    operationId: getProspectAvailableTransitions
+    tags:
+    - Prospects
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/codes/{code}:
+  get:
+    summary: Find renter by code
+    description: Look up a renter by their renter code (e.g. R-ABCDE).
+    operationId: findRenterByCode
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Renter code (e.g. R-ABCDE)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/{id}/invoices:
+  get:
+    summary: Get renter invoices
+    description: Retrieve invoices for a specific renter (agency view).
+    operationId: getRenterInvoices
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - draft
+        - sent
+        - paid
+        - overdue
+        - cancelled
+    - name: type
+      in: query
+      schema:
+        type: string
+        enum:
+        - rent
+        - deposit
+        - maintenance
+        - penalty
+        - other
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/{id}/account-statement:
+  get:
+    summary: Get renter account statement
+    description: Computed, non-persisted cumulative ledger (opening, charges, payments,
+      running balance) for a renter.
+    operationId: getRenterAccountStatement
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    - name: lease_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: from
+      in: query
+      schema:
+        type: string
+        format: date
+    - name: to
+      in: query
+      schema:
+        type: string
+        format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/{id}/account-statement/preview:
+  get:
+    summary: Preview renter account statement
+    description: HTML preview (no persist) of the renter account statement, for the
+      statements workspace review drawer.
+    operationId: previewRenterAccountStatement
+    tags:
+    - Renters
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    - name: lease_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: from
+      in: query
+      schema:
+        type: string
+        format: date
+    - name: to
+      in: query
+      schema:
+        type: string
+        format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/{id}/invite:
+  post:
+    summary: Send renter portal invitation
+    description: Send a portal invitation to a renter, generating an invitation token.
+    operationId: sendRenterInvitation
+    tags:
+    - Renter Invitations
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  delete:
+    deprecated: true
+    summary: Cancel renter portal invitation
+    description: >-
+      Cancel a pending portal invitation for a renter. Deprecated —
+      superseded by `PATCH /invitations/{id}` with `action=revoke`,
+      `party_type=renter`.
+    operationId: cancelRenterInvitation
+    tags:
+    - Renter Invitations
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/{id}/invite/resend:
+  post:
+    deprecated: true
+    summary: Resend renter portal invitation
+    description: >-
+      Resend a portal invitation to a renter, generating a new invitation
+      token. Deprecated — superseded by `PATCH /invitations/{id}` with
+      `action=resend`, `party_type=renter`.
+    operationId: resendRenterInvitation
+    tags:
+    - Renter Invitations
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Renter ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/invoices:
+  get:
+    summary: Get my invoices
+    description: Renter portal — list the authenticated renter's own invoices (self-scoped
+      via JWT).
+    operationId: getMyInvoices
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 20
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/payment-gateways:
+  get:
+    summary: Get my enabled payment gateways
+    description: Renter portal — list the payment gateways enabled for the authenticated
+      renter's tenant.
+    operationId: getMyPaymentGateways
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/payment-summary:
+  get:
+    summary: Get my lease payment summary
+    description: Renter portal — aggregated payment summary for one of the authenticated
+      renter's leases.
+    operationId: getMyLeasePaymentSummary
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: lease_id
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/payments/{id}:
+  get:
+    summary: Get my payment
+    description: Renter portal — retrieve one of the authenticated renter's own payments.
+    operationId: getMyPayment
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/payments/{id}/receipt:
+  get:
+    summary: Get my payment receipt
+    description: Renter portal — receipt metadata and download URL for one of the authenticated
+      renter's payments.
+    operationId: getMyPaymentReceipt
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/payments/{id}/receipt/download:
+  get:
+    summary: Download my payment receipt
+    description: Renter portal — download the receipt PDF for one of the authenticated
+      renter's payments.
+    operationId: downloadMyPaymentReceipt
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/statements:
+  get:
+    summary: List my renter statements
+    description: Renter portal — list the authenticated renter's own numbered statements.
+    operationId: listMyRenterStatements
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 20
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/statements/{id}/document:
+  get:
+    summary: Get my renter statement document
+    description: Renter portal — document metadata and download URL for one of the
+      authenticated renter's statements.
+    operationId: getMyRenterStatementDocument
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/renters/me/statements/{id}/document/content:
+  get:
+    summary: Get my renter statement document content
+    description: Renter portal — stream the document bytes for one of the authenticated
+      renter's statements.
+    operationId: getMyRenterStatementDocumentContent
+    tags:
+    - Renter Portal
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/invitations/validate:
+  get:
+    summary: Validate invitation token
+    description: Validate an invitation token and return invitation details. Public
+      endpoint (no authentication required).
+    operationId: validateInvitation
+    tags:
+    - Invitations
+    security: []
+    parameters:
+    - name: token
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Invitation token
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/invitations/accept:
+  post:
+    summary: Accept invitation
+    description: Accept an invitation, create the user account, and return authentication
+      tokens. Public endpoint (no authentication required).
+    operationId: acceptInvitation
+    tags:
+    - Invitations
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error

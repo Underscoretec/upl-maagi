@@ -1,0 +1,128 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 3: WIZARD STEP 1 - AGENCY INFORMATION                               │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Agency Configuration Wizard                                    [✕ Exit Setup]   │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│ Progress: Step 1 of 8 - Agency Information        ████░░░░░░░░░░░░░░░░ 12%    │
+│                                                                                 │
+│ ● ─ ○ ─ ○ ─ ○ ─ ○ ─ ○ ─ ○ ─ ○                                               │
+│ 1   2   3   4   5   6   7   8                                                  │
+│                                                                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│ ┌───────────────────────────────────────────────────────────────────────────┐ │
+│ │ 📋 Tell us about your agency                                              │ │
+│ │                                                                           │ │
+│ │ We'll use this information across your portal and in communications       │ │
+│ │ with your clients.                                                        │ │
+│ └───────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                 │
+│ ┌───────────────────────────────────────────────────────────────────────────┐ │
+│ │ BASIC INFORMATION                                                         │ │
+│ ├───────────────────────────────────────────────────────────────────────────┤ │
+│ │                                                                           │ │
+│ │ Agency Name * ℹ️                                                          │ │
+│ │ [MAAGI Demo Company                                                   ]   │ │
+│ │ This name appears in your portal header and client communications        │ │
+│ │                                                                           │ │
+│ │ Legal Company Name                                                        │ │
+│ │ [MAAGI Demo Company SARL                                              ]   │ │
+│ │ Used in legal documents and contracts                                    │ │
+│ │                                                                           │ │
+│ │ Primary Email Address * ℹ️                                                │ │
+│ │ [contact@maagi-demo.com                                               ]   │ │
+│ │ Main contact email for the agency                                        │ │
+│ │                                                                           │ │
+│ │ Phone Number * ℹ️                                                         │ │
+│ │ [+221] [33 123 4567                                                   ]   │ │
+│ │ Country code auto-detected: Senegal                                      │ │
+│ │                                                                           │ │
+│ │ Website (Optional)                                                        │ │
+│ │ [https://www.maagi-demo.com                                           ]   │ │
+│ │                                                                           │ │
+│ └───────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                 │
+│ ┌───────────────────────────────────────────────────────────────────────────┐ │
+│ │ ADDRESS                                                                   │ │
+│ ├───────────────────────────────────────────────────────────────────────────┤ │
+│ │                                                                           │ │
+│ │ Street Address *                                                          │ │
+│ │ [123 Avenue Lamine Gueye                                              ]   │ │
+│ │                                                                           │ │
+│ │ City *                      Country *                                     │ │
+│ │ [Dakar                  ]   [Senegal ▼                                ]   │ │
+│ │                                                                           │ │
+│ │ Region/State                Postal Code                                   │ │
+│ │ [Dakar                  ]   [10000                                    ]   │ │
+│ │                                                                           │ │
+│ └───────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                 │
+│ ┌───────────────────────────────────────────────────────────────────────────┐ │
+│ │ REGIONAL SETTINGS                                                         │ │
+│ ├───────────────────────────────────────────────────────────────────────────┤ │
+│ │                                                                           │ │
+│ │ 💱 Currency * ℹ️                                                          │ │
+│ │ [XOF - West African CFA franc ▼                                       ]   │ │
+│ │ Based on your country, we recommend: XOF                                 │ │
+│ │ Sample: 1,500 CFA                                                        │ │
+│ │                                                                           │ │
+│ │ 🌍 Timezone * ℹ️                                                          │ │
+│ │ [Africa/Dakar (GMT+0) ▼                                               ]   │ │
+│ │ Detected from your browser: Africa/Dakar                                 │ │
+│ │ Current time: Feb 15, 2025 at 2:45 PM                                    │ │
+│ │                                                                           │ │
+│ │ 🗣️ Default Language * ℹ️                                                  │ │
+│ │ [French (Français) ▼                                                  ]   │ │
+│ │ Recommended for Senegal: French                                          │ │
+│ │                                                                           │ │
+│ │ Secondary Language (Optional)                                             │ │
+│ │ [English ▼                                                            ]   │ │
+│ │ Users can choose their preferred language                                │ │
+│ │                                                                           │ │
+│ │ ☑ Allow users to override language preference                            │ │
+│ │                                                                           │ │
+│ └───────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                 │
+│ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│                                                                                 │
+│ ℹ️ All fields marked with * are required to continue                           │
+│                                                                                 │
+│ ┌────────────────────────┬───────────────────────┬─────────────────────────┐  │
+│ │                        │ [Save Draft]          │ [Continue to Branding →]│  │
+│ │                        │                       │                         │  │
+│ └────────────────────────┴───────────────────────┴─────────────────────────┘  │
+│                                                                                 │
+│ Progress auto-saved at 2:44 PM                             Estimated: 3-5 min  │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Field Validation Examples:
+
+Valid Email:
+[contact@maagi-demo.com    ] ✅
+
+Invalid Email:
+[invalid-email             ] ❌ Please enter a valid email address
+
+Valid Phone:
+[+221] [33 123 4567        ] ✅
+
+Invalid Phone:
+[+221] [123                ] ❌ Phone number must be at least 8 digits
+
+Help Tooltip Example (ℹ️):
+┌─────────────────────────────────────────┐
+│ Agency Name                             │
+├─────────────────────────────────────────┤
+│ This is the primary name that will     │
+│ appear throughout your portal:          │
+│ • Portal header and navigation          │
+│ • Email communications                  │
+│ • Generated documents                   │
+│ • Client-facing pages                   │
+│                                         │
+│ You can change this later in Settings. │
+└─────────────────────────────────────────┘

@@ -1,0 +1,10 @@
+[Unit]
+Description=MAAGI Service Watchdog
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/maagi/scripts/watchdog.sh
+EnvironmentFile=-/opt/maagi/.env
+StandardOutput=journal
+StandardError=journal

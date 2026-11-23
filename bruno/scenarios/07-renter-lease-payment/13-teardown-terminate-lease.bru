@@ -1,0 +1,35 @@
+meta {
+  name: SCENARIO lease — teardown: terminate lease (no DELETE; invoice+payment persist)
+  type: http
+  seq: 13
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/leases/{{sc_rlp_leaseId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+script:pre-request {
+  // Dynamic termination date so this teardown never goes stale. The server
+  // rejects a termination_date in the past (a hardcoded date eventually becomes
+  // "today at 00:00Z" < now → 400), so compute a safely-future date each run.
+  const d = new Date(Date.now() + 24 * 60 * 60 * 1000); // now + 1 day
+  bru.setVar("sc_rlp_terminationDate", d.toISOString());
+}
+
+body:json {
+  { "action": "terminate", "reason": "Bruno E2E teardown", "termination_date": "{{sc_rlp_terminationDate}}", "notice_days": 0 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.lease.status: eq terminated
+}

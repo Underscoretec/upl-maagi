@@ -1,0 +1,123 @@
+{
+  "breadcrumb": {
+    "myWork": "My Work",
+    "approvals": "Approvals",
+    "proformaVersion": "Proforma v{n}"
+  },
+  "workItem": { "review": "Review" },
+  "title": "Approve lease terms",
+  "policy": "Any deviation from the default proforma (lease terms) needs approval",
+  "loading": "Loading the approval request...",
+  "loadError": "The approval request could not be loaded.",
+  "nothingPending": "There is nothing waiting for your decision on this proforma.",
+  "alreadyDecided": "This request has already been decided.",
+  "backToMyWork": "Back to My Work",
+  "header": {
+    "requestedBy": "Requested by",
+    "sentAt": "Sent at",
+    "decideBefore": "Decide before"
+  },
+  "justification": {
+    "title": "Agent's justification",
+    "none": "No justification was provided."
+  },
+  "comparison": {
+    "title": "Default vs proposed",
+    "atSignature": "Total due at signature",
+    "perPeriod": "Amount per period",
+    "commission": "Commission per period",
+    "default": "Default",
+    "proposed": "Proposed",
+    "unchanged": "unchanged"
+  },
+  "diff": {
+    "title": "What differs",
+    "line": "Line",
+    "default": "Default",
+    "proposed": "Proposed",
+    "difference": "Difference",
+    "none": "Not included",
+    "empty": "No line-by-line differences were recorded.",
+    "sections": {
+      "first_payment": "At signature",
+      "each_period": "Each period",
+      "commission": "Commission",
+      "other": "Other"
+    }
+  },
+  "context": {
+    "title": "Context",
+    "unit": "Unit",
+    "prospect": "Prospect",
+    "budget": "Prospect budget",
+    "leaseStart": "Lease start"
+  },
+  "history": {
+    "title": "Offer history",
+    "version": "Version",
+    "status": "Status",
+    "total": "Total",
+    "notes": "Notes",
+    "current": "this request",
+    "statuses": {
+      "draft": "Draft",
+      "issued": "Issued",
+      "pending_approval": "Awaiting approval",
+      "agreed": "Agreed",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "superseded": "Superseded",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    }
+  },
+  "decision": {
+    "title": "Your decision",
+    "noteLabel": "Note to the agent",
+    "noteHintReject": "A note is required to reject.",
+    "noteHintApprove": "Optional when approving.",
+    "notePlaceholder": "Explain your decision to the agent",
+    "reject": "Reject",
+    "approve": "Approve",
+    "working": "Saving...",
+    "noteRequired": "Add a note for the agent before rejecting.",
+    "noPermission": "You do not have permission to decide on lease terms.",
+    "approved": "Terms approved. The agent has been notified.",
+    "rejected": "Terms rejected. The agent has been notified."
+  },
+  "accepted": {
+    "title": "Proforma as the prospect accepted it",
+    "line": "Line",
+    "amount": "Amount",
+    "total": "Total",
+    "monthlyRent": "Monthly rent"
+  },
+  "errors": {
+    "APPROVAL_NOTE_REQUIRED": "Add a note for the agent before rejecting.",
+    "APPROVAL_JUSTIFICATION_REQUIRED": "A justification is required.",
+    "APPROVAL_NOT_PENDING": "This request is no longer waiting for approval.",
+    "PROFORMA_INVALID_TRANSITION": "This proforma can no longer be changed this way. Refresh and try again.",
+    "PROFORMA_NOT_FOUND": "This proforma could not be found.",
+    "FORBIDDEN": "You do not have permission to decide on lease terms.",
+    "generic": "The decision could not be saved. Please try again."
+  },
+  "settings": {
+    "title": "Approvals",
+    "subtitle": "Decide when a manager's sign-off is needed before a proforma goes ahead.",
+    "leaseTerms": "Lease terms that differ from the agency defaults",
+    "modes": {
+      "any_change": "Require agency-owner approval (default)",
+      "off": "No approval"
+    },
+    "help": {
+      "any_change": "A proforma or lease whose terms differ from your agency defaults waits for an agency owner to approve it.",
+      "off": "Agents can send proformas with custom terms to the prospect without anyone's sign-off."
+    },
+    "save": "Save changes",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "saveError": "The setting could not be saved.",
+    "loadError": "The setting could not be loaded.",
+    "changeSummary": "Change the approval rule for lease terms"
+  }
+}

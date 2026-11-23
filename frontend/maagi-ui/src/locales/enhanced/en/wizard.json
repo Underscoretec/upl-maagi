@@ -1,0 +1,177 @@
+{
+  "wizard": {
+    "title": "Create New Property",
+    "description": "Complete the following steps to list a new property",
+    "lastSaved": "Last saved",
+    "saveDraft": "Save as Draft",
+    "submit": "Create Property",
+    "submitting": "Creating...",
+    "unsavedChanges": {
+      "title": "Unsaved Changes",
+      "message": "You have unsaved changes. What would you like to do?",
+      "discard": "Discard Changes",
+      "saveDraft": "Save Draft"
+    },
+    "steps": {
+      "basics": {
+        "title": "Property Basics",
+        "description": "Enter the fundamental information about the property"
+      },
+      "owner": {
+        "title": "Owner Assignment",
+        "description": "Assign a property owner"
+      },
+      "financials": {
+        "title": "Financial Details",
+        "description": "Set pricing and financial terms"
+      },
+      "features": {
+        "title": "Features & Photos",
+        "description": "Add amenities and property images"
+      },
+      "review": {
+        "title": "Review & Submit",
+        "description": "Review all details before submitting"
+      }
+    },
+    "basics": {
+      "propertyType": "Property Type",
+      "selectType": "Select property type...",
+      "title": "Property Title",
+      "titlePlaceholder": "e.g., Modern 3-bedroom apartment",
+      "description": "Property Description",
+      "descriptionPlaceholder": "Describe the property, its features, and surroundings...",
+      "address": "Address",
+      "streetAddress": "Street Address",
+      "streetPlaceholder": "e.g., 123 Main Street",
+      "city": "City",
+      "selectCity": "Select city...",
+      "region": "Region",
+      "selectRegion": "Select region...",
+      "postalCode": "Postal Code",
+      "postalCodePlaceholder": "e.g., 12345",
+      "country": "Country",
+      "propertyDetails": "Property Details",
+      "area": "Area",
+      "areaPlaceholder": "e.g., 120",
+      "bedrooms": "Bedrooms",
+      "bedroomsPlaceholder": "e.g., 3",
+      "bathrooms": "Bathrooms",
+      "bathroomsPlaceholder": "e.g., 2",
+      "yearBuilt": "Year Built",
+      "coordinates": "Geographic Coordinates",
+      "coordinatesHelp": "Optional: Add precise location coordinates for map display",
+      "latitude": "Latitude",
+      "latitudePlaceholder": "e.g., 14.6937",
+      "longitude": "Longitude",
+      "longitudePlaceholder": "e.g., -17.4441"
+    },
+    "owner": {
+      "searchOwner": "Search for Owner",
+      "searchPlaceholder": "Search by name or email...",
+      "searching": "Searching...",
+      "noResults": "No owners found",
+      "selectedOwner": "Selected Owner",
+      "name": "Name",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "type": "Type",
+      "types": {
+        "individual": "Individual",
+        "corporate": "Corporate"
+      },
+      "changeOwner": "Change Owner",
+      "createNew": "Create New Owner",
+      "quickCreateTitle": "Create Owner",
+      "ownerType": "Owner Type",
+      "selectOwnerType": "Select type...",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "companyName": "Company Name",
+      "sendInvitation": "Send invitation email to owner",
+      "create": "Create Owner",
+      "creating": "Creating..."
+    },
+    "financials": {
+      "listingType": "Listing Type",
+      "forSale": "For Sale",
+      "saleDescription": "Property is for sale",
+      "forRent": "For Rent",
+      "rentDescription": "Property is for rent",
+      "both": "Sale & Rent",
+      "bothDescription": "Available for both",
+      "salePrice": "Sale Price",
+      "price": "Price",
+      "pricePlaceholder": "Enter sale price",
+      "currency": "Currency",
+      "rentalPricing": "Rental Pricing",
+      "monthlyRent": "Monthly Rent",
+      "monthlyRentPlaceholder": "Enter monthly rent",
+      "perMonth": "/month",
+      "perYear": "/year",
+      "securityDeposit": "Security Deposit",
+      "securityDepositPlaceholder": "Enter security deposit",
+      "commissionStructure": "Commission Structure",
+      "commissionType": "Commission Type",
+      "commissionTypes": {
+        "percentage": "Percentage",
+        "fixed": "Fixed Amount",
+        "negotiable": "Negotiable"
+      },
+      "commissionValue": "Commission Value",
+      "estimated": "Estimated",
+      "estimatedCommission": "Estimated Commission",
+      "additionalCosts": "Additional Costs",
+      "utilitiesIncluded": "Utilities included in price",
+      "propertyTax": "Property Tax",
+      "propertyTaxPlaceholder": "Annual property tax",
+      "hoaFees": "HOA/Management Fees",
+      "hoaFeesPlaceholder": "Monthly HOA fees",
+      "summary": "Financial Summary"
+    },
+    "features": {
+      "amenitiesTitle": "Property Features & Amenities",
+      "interior": "Interior Features",
+      "exterior": "Exterior Features",
+      "accessibility": "Accessibility & Comfort",
+      "featuresSelected": "features selected",
+      "selectedFeatures": "Selected Features",
+      "photos": "Property Photos",
+      "photosDescription": "Upload high-quality photos to showcase your property",
+      "uploadPhotos": "Upload photos",
+      "orDragDrop": "or drag and drop",
+      "photoRequirements": "PNG, JPG up to 5MB per file, maximum 10 photos",
+      "primary": "Primary",
+      "setPrimary": "Set as primary photo",
+      "photosUploaded": "photos uploaded",
+      "uploadNote": "Photo Upload Note",
+      "uploadNoteDescription": "Photos will be uploaded when you submit the property. You can reorder them by dragging.",
+      "virtualTour": "Virtual Tour URL",
+      "virtualTourPlaceholder": "https://...",
+      "virtualTourHelp": "Add a link to a virtual tour (e.g., Matterport, YouTube)"
+    },
+    "review": {
+      "readyToSubmit": "Ready to Submit",
+      "submitDescription": "Please review all information carefully before submitting. You can edit any section by clicking the Edit button.",
+      "noOwnerSelected": "No owner selected",
+      "noFeaturesSelected": "No features selected",
+      "acceptTerms": "I confirm all information is accurate",
+      "termsDescription": "By submitting, you agree that all property information provided is accurate and complete."
+    },
+    "validation": {
+      "typeRequired": "Property type is required",
+      "titleRequired": "Title must be at least 3 characters",
+      "descriptionRequired": "Description must be at least 10 characters",
+      "addressRequired": "Street address is required",
+      "cityRequired": "City is required",
+      "regionRequired": "Region is required",
+      "areaRequired": "Area must be greater than 0",
+      "ownerRequired": "Please select or create an owner",
+      "listingTypeRequired": "Please select a listing type",
+      "priceRequired": "Sale price is required",
+      "rentRequired": "Monthly rent is required",
+      "termsRequired": "You must accept the terms to continue"
+    }
+  }
+}

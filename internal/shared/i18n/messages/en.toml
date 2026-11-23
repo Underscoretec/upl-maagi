@@ -1,0 +1,252 @@
+# MAAGI Backend i18n — English Messages
+# Used by internal/shared/i18n package for system-generated text.
+
+# ── Invoice / Document Generation ──
+
+[RentLineItemDescription]
+other = "Rent for {{.Month}}"
+
+[ArrearsLineItemDescription]
+other = "Unpaid balance {{.From}} - {{.To}}"
+
+[PenaltiesLineItemDescription]
+other = "Late payment penalties"
+
+[InvoicePreviewTitle]
+other = "Rent - {{.Month}}"
+
+[LeaseAgreementTitle]
+other = "Lease Agreement - {{.ID}}"
+
+[LeaseAgreementDescription]
+other = "Lease agreement for property {{.ID}}"
+
+[LeaseAgreementDateRange]
+other = "Lease agreement from {{.Start}} to {{.End}}"
+
+# ── Settlement / Ledger ──
+
+[SettlementDeduction]
+other = "Settlement: {{.Type}} — {{.Description}}"
+
+# ── Ledger Entry Descriptions (import + posting) ──
+
+[LedgerHistoricalRentPayment]
+other = "Rent payment (historical import)"
+
+[LedgerHistoricalRentCharge]
+other = "Rent charge (historical import)"
+
+[LedgerNetOfCommission]
+other = "{{.Description}} (net of {{.Rate}}% commission)"
+
+[LedgerCommissionOnRent]
+other = "Commission on rent payment ({{.Rate}}%)"
+
+[LedgerOwnerPayout]
+other = "Owner payout"
+
+[LedgerHistoricalDisbursementOwner]
+other = "Owner disbursement (historical import)"
+
+[LedgerHistoricalDisbursementAgency]
+other = "Agency cash outflow — owner disbursement (historical import)"
+
+[LedgerDisbursementOwner]
+other = "Owner payout — {{.Name}}"
+
+[LedgerDisbursementAgency]
+other = "Agency cash outflow — payout to {{.Name}}"
+
+[LedgerOpeningBalance]
+other = "Opening balance (imported from legacy system)"
+
+[SecurityDepositApplied]
+other = "Security deposit applied to settlement"
+
+[SecurityDepositRefund]
+other = "Security deposit refund issued to renter"
+
+# ── Reminders (with plural support) ──
+
+[ReminderSubjectDue]
+one = "Rent Payment Reminder - Due in {{.Count}} day"
+other = "Rent Payment Reminder - Due in {{.Count}} days"
+
+[ReminderSubjectOverdue]
+one = "URGENT: Rent Payment Overdue - {{.Count}} day past due"
+other = "URGENT: Rent Payment Overdue - {{.Count}} days past due"
+
+[ReminderSubjectExpiry]
+one = "Lease Expiry Notice - {{.Count}} day remaining"
+other = "Lease Expiry Notice - {{.Count}} days remaining"
+
+[ReminderBodyDue]
+other = "Rent payment of {{.Amount}} is due on {{.DueDate}} ({{.Count}} days remaining)"
+
+[ReminderBodyOverdue]
+other = "URGENT: Rent payment of {{.Amount}} is {{.Count}} days overdue. Total due with late fees: {{.TotalDue}}"
+
+[ReminderBodyExpiry]
+other = "Your lease expires on {{.ExpiryDate}} ({{.Count}} days remaining). Contact us to discuss renewal."
+
+# ── Email Body Templates ──
+
+[EmailBodyRentDue]
+other = """Dear {{.TenantName}},
+
+This is a friendly reminder that your rent payment is due soon.
+
+Payment Details:
+- Amount Due: {{.AmountDue}}
+- Due Date: {{.DueDate}}
+- Days Until Due: {{.DaysUntilDue}}
+
+Please ensure that your payment is made on or before the due date to avoid any late fees.
+
+You can make your payment through our online portal or via your preferred payment method.
+
+If you have already made this payment, please disregard this reminder.
+
+Thank you for your prompt attention to this matter.
+
+Best regards,
+Property Management Team"""
+
+[EmailBodyOverdue]
+other = """Dear {{.TenantName}},
+
+URGENT: Your rent payment is now overdue.
+
+Payment Details:
+- Original Amount Due: {{.AmountDue}}
+- Late Fee: {{.LateFee}}
+- Total Amount Due: {{.TotalDue}}
+- Original Due Date: {{.DueDate}}
+- Days Overdue: {{.DaysOverdue}}
+
+Please make your payment immediately to avoid further late fees and potential legal action.
+
+If you are experiencing financial difficulties, please contact us immediately to discuss payment arrangements.
+
+This is a serious matter that requires your immediate attention.
+
+Sincerely,
+Property Management Team"""
+
+[EmailBodyLeaseExpiry]
+other = """Dear {{.TenantName}},
+
+This is to notify you that your lease agreement will expire soon.
+
+Lease Details:
+- Expiry Date: {{.LeaseEndDate}}
+- Days Remaining: {{.DaysUntilExpiry}}
+{{.RenewalText}}
+Important Next Steps:
+1. If you wish to renew your lease, please contact us at least 30 days before expiry
+2. If you plan to vacate, please provide written notice as per your lease terms
+3. Schedule a move-out inspection if you are not renewing
+
+Please contact us at your earliest convenience to discuss your intentions.
+
+Best regards,
+Property Management Team"""
+
+[EmailRenewalEligible]
+other = "\nYour lease is eligible for renewal. Please contact us to discuss renewal terms and conditions."
+
+# ── Portal Urgency Banners ──
+
+[UrgencyBannerOverdue]
+one = "Rent of {{.Amount}} {{.Currency}} is overdue by {{.Count}} day"
+other = "Rent of {{.Amount}} {{.Currency}} is overdue by {{.Count}} days"
+
+[UrgencyBannerDueSoon]
+one = "Rent of {{.Amount}} {{.Currency}} is due in {{.Count}} day"
+other = "Rent of {{.Amount}} {{.Currency}} is due in {{.Count}} days"
+
+[UrgencyBannerLeaseExpiring]
+one = "Your lease expires in {{.Count}} day"
+other = "Your lease expires in {{.Count}} days"
+
+# ── Month Names ──
+
+[MonthJan]
+other = "Jan"
+
+[MonthFeb]
+other = "Feb"
+
+[MonthMar]
+other = "Mar"
+
+[MonthApr]
+other = "Apr"
+
+[MonthMay]
+other = "May"
+
+[MonthJun]
+other = "Jun"
+
+[MonthJul]
+other = "Jul"
+
+[MonthAug]
+other = "Aug"
+
+[MonthSep]
+other = "Sep"
+
+[MonthOct]
+other = "Oct"
+
+[MonthNov]
+other = "Nov"
+
+[MonthDec]
+other = "Dec"
+
+# ── Full Month Names ──
+
+[MonthFullJan]
+other = "January"
+
+[MonthFullFeb]
+other = "February"
+
+[MonthFullMar]
+other = "March"
+
+[MonthFullApr]
+other = "April"
+
+[MonthFullMay]
+other = "May"
+
+[MonthFullJun]
+other = "June"
+
+[MonthFullJul]
+other = "July"
+
+[MonthFullAug]
+other = "August"
+
+[MonthFullSep]
+other = "September"
+
+[MonthFullOct]
+other = "October"
+
+[MonthFullNov]
+other = "November"
+
+[MonthFullDec]
+other = "December"
+
+# ── Owner Statement — Revision Header (Wave 2.5) ──
+
+[StatementRevisionHeader]
+other = "Revised on {{.SupersededAt}}, supersedes version from {{.OriginalDate}}"

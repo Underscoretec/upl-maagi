@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO renter maintenance — cancel the own request (teardown)
+  type: http
+  seq: 14
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/renters/me/maintenance/{{sc_rms_requestId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+body:json {
+  { "action": "cancel", "reason": "Bruno scenario 09 teardown" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq cancelled
+}

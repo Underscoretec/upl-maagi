@@ -1,0 +1,20 @@
+meta {
+  name: GET /settings/config/schema
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/settings/config/schema
+}
+
+docs {
+  API-namespace migration (Part B): tenant self-service config now lives under /settings/*. Agency-admin test user is allowed (200). Was /config/schema.
+}
+
+assert {
+  res.status: eq 200
+}

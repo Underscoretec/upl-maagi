@@ -1,0 +1,1370 @@
+asyncapi: 3.0.0
+info:
+  title: MAGGI Real Estate Management System - Event API
+  version: '1.0.0'
+  description: |
+    Asynchronous event-driven API for the MAGGI Real Estate Management System.
+    This specification defines all domain events published and consumed through NATS JetStream.
+  contact:
+    name: MAGGI Development Team
+    email: dev@maggi.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  nats-dev:
+    host: localhost:4222
+    protocol: nats
+    description: Development NATS server
+  nats-staging:
+    host: nats-staging.maggi.com:4222
+    protocol: nats
+    description: Staging NATS server
+  nats-prod:
+    host: nats.maggi.com:4222
+    protocol: nats
+    description: Production NATS server with cluster
+
+defaultContentType: application/json
+
+channels:
+  analytics.report:
+    address: analytics.report.{tenant_id}.{user_id}
+    description: |
+      Agency-wide rollup report completion / failure events. Published by the
+      reporting worker when a job submitted via `POST /api/v1/analytics/agency/reports`
+      transitions to `completed` or `failed`. Consumed by the SSE handler at
+      `GET /api/v1/realtime/sse/reports` and relayed verbatim to subscribed clients.
+    parameters:
+      tenant_id:
+        description: Tenant UUID that owns the job
+      user_id:
+        description: User UUID who submitted the job
+    messages:
+      AgencyRollupReportEvent:
+        $ref: '#/components/messages/AgencyRollupReportEvent'
+
+  events.property.registered:
+    address: events.property.registered
+    description: Property registration events
+    messages:
+      PropertyRegisteredEvent:
+        $ref: '#/components/messages/PropertyRegisteredEvent'
+    
+  events.property.updated:
+    address: events.property.updated
+    description: Property update events
+    messages:
+      PropertyUpdatedEvent:
+        $ref: '#/components/messages/PropertyUpdatedEvent'
+    
+  events.property.status_changed:
+    address: events.property.status_changed
+    description: Property status change events
+    messages:
+      PropertyStatusChangedEvent:
+        $ref: '#/components/messages/PropertyStatusChangedEvent'
+    
+  events.lease.created:
+    address: events.lease.created
+    description: Lease agreement creation events
+    messages:
+      LeaseCreatedEvent:
+        $ref: '#/components/messages/LeaseCreatedEvent'
+    
+  events.lease.signed:
+    address: events.lease.signed
+    description: Lease agreement signing events
+    messages:
+      LeaseSignedEvent:
+        $ref: '#/components/messages/LeaseSignedEvent'
+    
+  events.lease.terminated:
+    address: events.lease.terminated
+    description: Lease termination events
+    messages:
+      LeaseTerminatedEvent:
+        $ref: '#/components/messages/LeaseTerminatedEvent'
+    
+  events.payment.received:
+    address: events.payment.received
+    description: Rent payment received events
+    messages:
+      PaymentReceivedEvent:
+        $ref: '#/components/messages/PaymentReceivedEvent'
+    
+  events.payment.overdue:
+    address: events.payment.overdue
+    description: Payment overdue events
+    messages:
+      PaymentOverdueEvent:
+        $ref: '#/components/messages/PaymentOverdueEvent'
+    
+  events.owner.registered:
+    address: events.owner.registered
+    description: Owner registration events
+    messages:
+      OwnerRegisteredEvent:
+        $ref: '#/components/messages/OwnerRegisteredEvent'
+    
+  events.tenant.registered:
+    address: events.tenant.registered
+    description: Tenant registration events
+    messages:
+      TenantRegisteredEvent:
+        $ref: '#/components/messages/TenantRegisteredEvent'
+    
+  events.maintenance.requested:
+    address: events.maintenance.requested
+    description: Maintenance request events
+    messages:
+      MaintenanceRequestedEvent:
+        $ref: '#/components/messages/MaintenanceRequestedEvent'
+    
+  events.maintenance.completed:
+    address: events.maintenance.completed
+    description: Maintenance completion events
+    messages:
+      MaintenanceCompletedEvent:
+        $ref: '#/components/messages/MaintenanceCompletedEvent'
+    
+  events.tax.notice_received:
+    address: events.tax.notice_received
+    description: Tax notice received events
+    messages:
+      TaxNoticeReceivedEvent:
+        $ref: '#/components/messages/TaxNoticeReceivedEvent'
+    
+  events.tax.payment_due:
+    address: events.tax.payment_due
+    description: Tax payment due events
+    messages:
+      TaxPaymentDueEvent:
+        $ref: '#/components/messages/TaxPaymentDueEvent'
+    
+  events.invoice.generated:
+    address: events.invoice.generated
+    description: Invoice generation events
+    messages:
+      InvoiceGeneratedEvent:
+        $ref: '#/components/messages/InvoiceGeneratedEvent'
+    
+  events.statement.generated:
+    address: events.statement.generated
+    description: Monthly statement generation events
+    messages:
+      StatementGeneratedEvent:
+        $ref: '#/components/messages/StatementGeneratedEvent'
+    
+  events.onboarding.started:
+    address: events.onboarding.started
+    description: User onboarding started events
+    messages:
+      OnboardingStartedEvent:
+        $ref: '#/components/messages/OnboardingStartedEvent'
+    
+  events.onboarding.completed:
+    address: events.onboarding.completed
+    description: User onboarding completed events
+    messages:
+      OnboardingCompletedEvent:
+        $ref: '#/components/messages/OnboardingCompletedEvent'
+
+operations:
+  # Property Events
+  publishPropertyRegistered:
+    action: send
+    channel:
+      $ref: '#/channels/events.property.registered'
+    summary: Publish property registration event
+    description: Published when a new property is registered in the system
+    
+  subscribePropertyRegistered:
+    action: receive
+    channel:
+      $ref: '#/channels/events.property.registered'
+    summary: Subscribe to property registration events
+    description: Financial module subscribes to create owner accounts
+    
+  publishPropertyUpdated:
+    action: send
+    channel:
+      $ref: '#/channels/events.property.updated'
+    summary: Publish property update event
+    
+  publishPropertyStatusChanged:
+    action: send
+    channel:
+      $ref: '#/channels/events.property.status_changed'
+    summary: Publish property status change event
+    
+  # Lease Events
+  publishLeaseCreated:
+    action: send
+    channel:
+      $ref: '#/channels/events.lease.created'
+    summary: Publish lease creation event
+    
+  subscribeLeaseCreated:
+    action: receive
+    channel:
+      $ref: '#/channels/events.lease.created'
+    summary: Subscribe to lease creation events
+    description: Financial module subscribes to create tenant accounts and generate invoices
+    
+  publishLeaseSigned:
+    action: send
+    channel:
+      $ref: '#/channels/events.lease.signed'
+    summary: Publish lease signing event
+    
+  publishLeaseTerminated:
+    action: send
+    channel:
+      $ref: '#/channels/events.lease.terminated'
+    summary: Publish lease termination event
+    
+  # Payment Events  
+  publishPaymentReceived:
+    action: send
+    channel:
+      $ref: '#/channels/events.payment.received'
+    summary: Publish payment received event
+    
+  subscribePaymentReceived:
+    action: receive
+    channel:
+      $ref: '#/channels/events.payment.received'
+    summary: Subscribe to payment received events
+    description: Financial module subscribes to update account balances
+    
+  publishPaymentOverdue:
+    action: send
+    channel:
+      $ref: '#/channels/events.payment.overdue'
+    summary: Publish payment overdue event
+    
+  # User Events
+  publishOwnerRegistered:
+    action: send
+    channel:
+      $ref: '#/channels/events.owner.registered'
+    summary: Publish owner registration event
+    
+  publishTenantRegistered:
+    action: send
+    channel:
+      $ref: '#/channels/events.tenant.registered'
+    summary: Publish tenant registration event
+    
+  # Maintenance Events
+  publishMaintenanceRequested:
+    action: send
+    channel:
+      $ref: '#/channels/events.maintenance.requested'
+    summary: Publish maintenance request event
+    
+  publishMaintenanceCompleted:
+    action: send
+    channel:
+      $ref: '#/channels/events.maintenance.completed'
+    summary: Publish maintenance completion event
+    
+  # Tax Events
+  publishTaxNoticeReceived:
+    action: send
+    channel:
+      $ref: '#/channels/events.tax.notice_received'
+    summary: Publish tax notice received event
+    
+  publishTaxPaymentDue:
+    action: send
+    channel:
+      $ref: '#/channels/events.tax.payment_due'
+    summary: Publish tax payment due event
+    
+  # Financial Events
+  publishInvoiceGenerated:
+    action: send
+    channel:
+      $ref: '#/channels/events.invoice.generated'
+    summary: Publish invoice generation event
+    
+  publishStatementGenerated:
+    action: send
+    channel:
+      $ref: '#/channels/events.statement.generated'
+    summary: Publish monthly statement generation event
+    
+  # Onboarding Events
+  publishOnboardingStarted:
+    action: send
+    channel:
+      $ref: '#/channels/events.onboarding.started'
+    summary: Publish onboarding started event
+    
+  publishOnboardingCompleted:
+    action: send
+    channel:
+      $ref: '#/channels/events.onboarding.completed'
+    summary: Publish onboarding completed event
+
+components:
+  messages:
+    AgencyRollupReportEvent:
+      name: AgencyRollupReportEvent
+      title: Agency Roll-Up Report Completion / Failure
+      summary: |
+        Emitted by the reporting worker when a rollup job transitions to
+        `completed` or `failed`. Relayed verbatim through the SSE channel at
+        `GET /api/v1/realtime/sse/reports`.
+      contentType: application/json
+      payload:
+        type: object
+        required: [type, job_id, report_type, status, format]
+        properties:
+          type:
+            type: string
+            enum: [report_completed, report_failed]
+          job_id:
+            type: string
+            format: uuid
+          report_type:
+            type: string
+            enum: [renter_balances, owner_disbursements, expenses_by_bearer]
+          status:
+            type: string
+            enum: [completed, failed]
+          completed_at:
+            type: string
+            format: date-time
+          duration_ms:
+            type: integer
+            description: Total processing time in milliseconds.
+          row_count:
+            type: integer
+            description: Number of rows in the result (rollup entities or detail rows).
+          format:
+            type: string
+            enum: [json, csv]
+          result_url:
+            type: string
+            description: |
+              Path to fetch the result via `GET /api/v1/analytics/agency/reports/{job_id}/result`.
+              Null on `report_failed`. Once fetched successfully, subsequent fetches return 410 Gone.
+          result_expires_at:
+            type: string
+            format: date-time
+            description: 7 days after completion. After this the binary blob is purged.
+          error_message:
+            type: string
+            description: Populated on `report_failed`; null on `report_completed`.
+      examples:
+        - name: Renter balances rollup completed
+          payload:
+            type: report_completed
+            job_id: "01J9ABC..."
+            report_type: renter_balances
+            status: completed
+            completed_at: "2026-05-08T14:22:09Z"
+            duration_ms: 7421
+            row_count: 87
+            format: csv
+            result_url: "/api/v1/analytics/agency/reports/01J9ABC.../result"
+            result_expires_at: "2026-05-15T14:22:09Z"
+            error_message: null
+
+    PropertyRegisteredEvent:
+      name: PropertyRegisteredEvent
+      title: Property Registered Event
+      summary: Fired when a new property is registered
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PropertyRegisteredEventPayload'
+      examples:
+        - name: Villa Registration
+          payload:
+            event_id: "550e8400-e29b-41d4-a716-446655440000"
+            event_type: "property.registered"
+            occurred_at: "2024-01-15T10:30:00Z"
+            aggregate_id: "prop-123"
+            aggregate_type: "Property"
+            module_source: "property_management"
+            user_id: "user-456"
+            tenant_id: "tenant-789"
+            payload:
+              property_id: "prop-123"
+              owner_id: "owner-456"
+              property_type: "villa"
+              address:
+                street: "123 Cocody Boulevard"
+                city: "Abidjan"
+                district: "Cocody"
+                country: "Ivory Coast"
+              estimated_value: 150000000
+    
+    PropertyUpdatedEvent:
+      name: PropertyUpdatedEvent
+      title: Property Updated Event
+      summary: Fired when a property is updated
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PropertyUpdatedEventPayload'
+    
+    PropertyStatusChangedEvent:
+      name: PropertyStatusChangedEvent
+      title: Property Status Changed Event
+      summary: Fired when a property status changes
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PropertyStatusChangedEventPayload'
+    
+    LeaseCreatedEvent:
+      name: LeaseCreatedEvent
+      title: Lease Created Event
+      summary: Fired when a new lease agreement is created
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/LeaseCreatedEventPayload'
+      examples:
+        - name: New Lease Agreement
+          payload:
+            event_id: "550e8400-e29b-41d4-a716-446655440001"
+            event_type: "lease.created"
+            occurred_at: "2024-01-15T14:30:00Z"
+            aggregate_id: "lease-123"
+            aggregate_type: "LeaseAgreement"
+            module_source: "rental_management"
+            user_id: "agent-123"
+            tenant_id: "tenant-789"
+            payload:
+              lease_id: "lease-123"
+              property_id: "prop-123"
+              tenant_id: "tenant-456"
+              monthly_rent: 500000
+              security_deposit: 1000000
+              start_date: "2024-02-01"
+              end_date: "2025-01-31"
+              currency: "XOF"
+    
+    LeaseSignedEvent:
+      name: LeaseSignedEvent
+      title: Lease Signed Event
+      summary: Fired when a lease agreement is signed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/LeaseSignedEventPayload'
+    
+    LeaseTerminatedEvent:
+      name: LeaseTerminatedEvent
+      title: Lease Terminated Event
+      summary: Fired when a lease agreement is terminated
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/LeaseTerminatedEventPayload'
+    
+    PaymentReceivedEvent:
+      name: PaymentReceivedEvent
+      title: Payment Received Event
+      summary: Fired when a rent payment is received
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PaymentReceivedEventPayload'
+      examples:
+        - name: Rent Payment via Mobile Money
+          payload:
+            event_id: "550e8400-e29b-41d4-a716-446655440002"
+            event_type: "payment.received"
+            occurred_at: "2024-01-15T16:45:00Z"
+            aggregate_id: "payment-123"
+            aggregate_type: "Payment"
+            module_source: "financial"
+            user_id: "tenant-456"
+            tenant_id: "tenant-789"
+            payload:
+              payment_id: "payment-123"
+              lease_id: "lease-123"
+              amount: 500000
+              currency: "XOF"
+              payment_method: "orange_money"
+              transaction_id: "OM202401151645123"
+              paid_date: "2024-01-15T16:45:00Z"
+    
+    PaymentOverdueEvent:
+      name: PaymentOverdueEvent
+      title: Payment Overdue Event
+      summary: Fired when a payment becomes overdue
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PaymentOverdueEventPayload'
+    
+    OwnerRegisteredEvent:
+      name: OwnerRegisteredEvent
+      title: Owner Registered Event
+      summary: Fired when a new property owner is registered
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/OwnerRegisteredEventPayload'
+    
+    TenantRegisteredEvent:
+      name: TenantRegisteredEvent
+      title: Tenant Registered Event
+      summary: Fired when a new tenant is registered
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TenantRegisteredEventPayload'
+    
+    MaintenanceRequestedEvent:
+      name: MaintenanceRequestedEvent
+      title: Maintenance Requested Event
+      summary: Fired when maintenance is requested
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/MaintenanceRequestedEventPayload'
+    
+    MaintenanceCompletedEvent:
+      name: MaintenanceCompletedEvent
+      title: Maintenance Completed Event
+      summary: Fired when maintenance is completed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/MaintenanceCompletedEventPayload'
+    
+    TaxNoticeReceivedEvent:
+      name: TaxNoticeReceivedEvent
+      title: Tax Notice Received Event
+      summary: Fired when a tax notice is received
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TaxNoticeReceivedEventPayload'
+    
+    TaxPaymentDueEvent:
+      name: TaxPaymentDueEvent
+      title: Tax Payment Due Event
+      summary: Fired when tax payment is due
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TaxPaymentDueEventPayload'
+    
+    InvoiceGeneratedEvent:
+      name: InvoiceGeneratedEvent
+      title: Invoice Generated Event
+      summary: Fired when an invoice is generated
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/InvoiceGeneratedEventPayload'
+    
+    StatementGeneratedEvent:
+      name: StatementGeneratedEvent
+      title: Statement Generated Event
+      summary: Fired when a monthly statement is generated
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/StatementGeneratedEventPayload'
+    
+    OnboardingStartedEvent:
+      name: OnboardingStartedEvent
+      title: Onboarding Started Event
+      summary: Fired when user onboarding starts
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/OnboardingStartedEventPayload'
+    
+    OnboardingCompletedEvent:
+      name: OnboardingCompletedEvent
+      title: Onboarding Completed Event
+      summary: Fired when user onboarding is completed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/OnboardingCompletedEventPayload'
+
+  schemas:
+    # Base Event Schema
+    BaseEvent:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - occurred_at
+        - aggregate_id
+        - aggregate_type
+        - module_source
+        - tenant_id
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          description: Unique identifier for the event
+        event_type:
+          type: string
+          description: Type of the event (e.g., property.registered)
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the event occurred
+        aggregate_id:
+          type: string
+          format: uuid
+          description: ID of the aggregate that generated the event
+        aggregate_type:
+          type: string
+          description: Type of the aggregate
+        module_source:
+          type: string
+          description: Module that published the event
+        user_id:
+          type: string
+          format: uuid
+          description: User who triggered the event
+        tenant_id:
+          type: string
+          format: uuid
+          description: Tenant context for the event
+        correlation_id:
+          type: string
+          format: uuid
+          description: Correlation ID for tracing related events
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Additional metadata for the event
+    
+    # Property Events
+    PropertyRegisteredEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - property_id
+                - owner_id
+                - property_type
+                - address
+              properties:
+                property_id:
+                  type: string
+                  format: uuid
+                owner_id:
+                  type: string
+                  format: uuid
+                property_type:
+                  type: string
+                  enum: [land, villa, apartment, building]
+                address:
+                  $ref: '#/components/schemas/Address'
+                estimated_value:
+                  type: number
+                  description: Estimated property value in local currency
+                features:
+                  type: object
+                  additionalProperties: true
+                  description: Property features (bedrooms, bathrooms, etc.)
+    
+    PropertyUpdatedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - property_id
+                - updated_fields
+              properties:
+                property_id:
+                  type: string
+                  format: uuid
+                updated_fields:
+                  type: array
+                  items:
+                    type: string
+                  description: List of fields that were updated
+                previous_values:
+                  type: object
+                  description: Previous values of updated fields
+                new_values:
+                  type: object
+                  description: New values of updated fields
+    
+    PropertyStatusChangedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - property_id
+                - previous_status
+                - new_status
+              properties:
+                property_id:
+                  type: string
+                  format: uuid
+                previous_status:
+                  type: string
+                  enum: [available, rented, maintenance, sold]
+                new_status:
+                  type: string
+                  enum: [available, rented, maintenance, sold]
+                reason:
+                  type: string
+                  description: Reason for status change
+    
+    # Lease Events
+    LeaseCreatedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - lease_id
+                - property_id
+                - tenant_id
+                - monthly_rent
+                - security_deposit
+                - start_date
+                - end_date
+                - currency
+              properties:
+                lease_id:
+                  type: string
+                  format: uuid
+                property_id:
+                  type: string
+                  format: uuid
+                tenant_id:
+                  type: string
+                  format: uuid
+                monthly_rent:
+                  type: number
+                  description: Monthly rent amount
+                security_deposit:
+                  type: number
+                  description: Security deposit amount
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                currency:
+                  type: string
+                  description: Currency code (XOF, USD, EUR)
+                  example: "XOF"
+    
+    LeaseSignedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - lease_id
+                - signed_date
+                - contract_url
+              properties:
+                lease_id:
+                  type: string
+                  format: uuid
+                signed_date:
+                  type: string
+                  format: date-time
+                contract_url:
+                  type: string
+                  format: uri
+                  description: URL to signed contract document
+                registration_number:
+                  type: string
+                  description: Government registration number
+    
+    LeaseTerminatedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - lease_id
+                - termination_date
+                - termination_reason
+              properties:
+                lease_id:
+                  type: string
+                  format: uuid
+                termination_date:
+                  type: string
+                  format: date
+                termination_reason:
+                  type: string
+                  enum: [tenant_request, owner_request, breach, expiry]
+                notice_period_days:
+                  type: integer
+                  description: Notice period given in days
+                deposit_refund_amount:
+                  type: number
+                  description: Security deposit refund amount
+    
+    # Payment Events
+    PaymentReceivedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - payment_id
+                - lease_id
+                - amount
+                - currency
+                - payment_method
+                - paid_date
+              properties:
+                payment_id:
+                  type: string
+                  format: uuid
+                lease_id:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+                  description: Payment amount
+                currency:
+                  type: string
+                  example: "XOF"
+                payment_method:
+                  type: string
+                  enum: [cash, bank_transfer, orange_money, mtn_money, wave, card]
+                transaction_id:
+                  type: string
+                  description: External transaction ID
+                paid_date:
+                  type: string
+                  format: date-time
+                late_fee:
+                  type: number
+                  description: Late fee amount if applicable
+                receipt_number:
+                  type: string
+                  description: Receipt number
+    
+    PaymentOverdueEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - lease_id
+                - amount_due
+                - due_date
+                - days_overdue
+              properties:
+                lease_id:
+                  type: string
+                  format: uuid
+                amount_due:
+                  type: number
+                  description: Amount overdue
+                due_date:
+                  type: string
+                  format: date
+                days_overdue:
+                  type: integer
+                  description: Number of days overdue
+                late_fee_applied:
+                  type: number
+                  description: Late fee amount applied
+                total_outstanding:
+                  type: number
+                  description: Total outstanding amount including fees
+    
+    # User Events
+    OwnerRegisteredEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - owner_id
+                - first_name
+                - last_name
+                - email
+              properties:
+                owner_id:
+                  type: string
+                  format: uuid
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone_number:
+                  type: string
+                preferred_language:
+                  type: string
+                  enum: [fr, en]
+                  default: fr
+    
+    TenantRegisteredEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - tenant_id
+                - first_name
+                - last_name
+                - email
+              properties:
+                tenant_id:
+                  type: string
+                  format: uuid
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone_number:
+                  type: string
+                identity_document_number:
+                  type: string
+                  description: National ID or passport number
+    
+    # Maintenance Events
+    MaintenanceRequestedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - request_id
+                - property_id
+                - description
+                - priority
+              properties:
+                request_id:
+                  type: string
+                  format: uuid
+                property_id:
+                  type: string
+                  format: uuid
+                description:
+                  type: string
+                  description: Description of maintenance issue
+                priority:
+                  type: string
+                  enum: [low, medium, high, urgent]
+                category:
+                  type: string
+                  enum: [plumbing, electrical, general, security, cleaning]
+                requested_by:
+                  type: string
+                  enum: [tenant, owner, agent]
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: uri
+                  description: URLs to uploaded images
+    
+    MaintenanceCompletedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - request_id
+                - work_order_id
+                - completed_date
+                - cost
+              properties:
+                request_id:
+                  type: string
+                  format: uuid
+                work_order_id:
+                  type: string
+                  format: uuid
+                completed_date:
+                  type: string
+                  format: date-time
+                cost:
+                  type: number
+                  description: Total cost of maintenance work
+                contractor_id:
+                  type: string
+                  format: uuid
+                work_description:
+                  type: string
+                  description: Description of completed work
+                satisfaction_rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  description: Tenant satisfaction rating
+    
+    # Tax Events
+    TaxNoticeReceivedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - property_id
+                - tax_year
+                - amount_due
+                - due_date
+              properties:
+                property_id:
+                  type: string
+                  format: uuid
+                tax_year:
+                  type: integer
+                  example: 2024
+                amount_due:
+                  type: number
+                  description: Total tax amount due
+                due_date:
+                  type: string
+                  format: date
+                notice_number:
+                  type: string
+                  description: Government tax notice number
+                installments:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      due_date:
+                        type: string
+                        format: date
+                      amount:
+                        type: number
+                      installment_number:
+                        type: integer
+    
+    TaxPaymentDueEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - property_id
+                - installment_number
+                - amount_due
+                - due_date
+              properties:
+                property_id:
+                  type: string
+                  format: uuid
+                installment_number:
+                  type: integer
+                  description: Which installment is due (1-4)
+                amount_due:
+                  type: number
+                due_date:
+                  type: string
+                  format: date
+                days_until_due:
+                  type: integer
+                  description: Days until payment is due
+                penalty_if_late:
+                  type: number
+                  description: Penalty amount if payment is late
+    
+    # Financial Events
+    InvoiceGeneratedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - invoice_id
+                - invoice_number
+                - tenant_id
+                - lease_id
+                - amount
+                - due_date
+              properties:
+                invoice_id:
+                  type: string
+                  format: uuid
+                invoice_number:
+                  type: string
+                  example: "INV-2024-001"
+                tenant_id:
+                  type: string
+                  format: uuid
+                lease_id:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+                  description: Invoice amount
+                due_date:
+                  type: string
+                  format: date
+                invoice_type:
+                  type: string
+                  enum: [rent, late_fee, maintenance, deposit]
+                line_items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      description:
+                        type: string
+                      amount:
+                        type: number
+                      quantity:
+                        type: integer
+                      unit_price:
+                        type: number
+    
+    StatementGeneratedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - statement_id
+                - owner_id
+                - period_start
+                - period_end
+                - total_rent_collected
+                - total_expenses
+                - net_amount
+              properties:
+                statement_id:
+                  type: string
+                  format: uuid
+                owner_id:
+                  type: string
+                  format: uuid
+                period_start:
+                  type: string
+                  format: date
+                period_end:
+                  type: string
+                  format: date
+                total_rent_collected:
+                  type: number
+                total_expenses:
+                  type: number
+                commission_amount:
+                  type: number
+                net_amount:
+                  type: number
+                  description: Amount to be paid to owner
+                statement_url:
+                  type: string
+                  format: uri
+                  description: URL to downloadable statement
+    
+    # Onboarding Events
+    OnboardingStartedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - user_id
+                - user_type
+                - onboarding_type
+              properties:
+                user_id:
+                  type: string
+                  format: uuid
+                user_type:
+                  type: string
+                  enum: [agency_admin, agent, owner, tenant]
+                onboarding_type:
+                  type: string
+                  enum: [agency_registration, user_invitation, self_registration]
+                email:
+                  type: string
+                  format: email
+                next_step:
+                  type: integer
+                  description: Next onboarding step number
+    
+    OnboardingCompletedEventPayload:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          required:
+            - payload
+          properties:
+            payload:
+              type: object
+              required:
+                - user_id
+                - user_type
+                - completion_date
+              properties:
+                user_id:
+                  type: string
+                  format: uuid
+                user_type:
+                  type: string
+                  enum: [agency_admin, agent, owner, tenant]
+                completion_date:
+                  type: string
+                  format: date-time
+                approved_by:
+                  type: string
+                  format: uuid
+                  description: User ID who approved the onboarding
+                total_steps_completed:
+                  type: integer
+                onboarding_duration_days:
+                  type: integer
+                  description: Days taken to complete onboarding
+    
+    # Common Value Objects
+    Address:
+      type: object
+      required:
+        - street
+        - city
+        - country
+      properties:
+        street:
+          type: string
+          example: "123 Cocody Boulevard"
+        city:
+          type: string
+          example: "Abidjan"
+        district:
+          type: string
+          example: "Cocody"
+        postal_code:
+          type: string
+          example: "00225"
+        country:
+          type: string
+          example: "Ivory Coast"
+        coordinates:
+          type: object
+          properties:
+            latitude:
+              type: number
+              format: double
+              example: 5.3599
+            longitude:
+              type: number
+              format: double
+              example: -3.9680
+
+  securitySchemes:
+    natsAuth:
+      type: userPassword
+      description: NATS authentication using username and password
+    
+    natsToken:
+      type: httpApiKey
+      name: Authorization
+      in: header
+      description: NATS authentication using JWT token
+
+  messageTraits:
+    commonHeaders:
+      headers:
+        type: object
+        properties:
+          message-id:
+            type: string
+            description: Unique message identifier
+          timestamp:
+            type: string
+            format: date-time
+            description: Message timestamp
+          correlation-id:
+            type: string
+            description: Correlation ID for request tracing
+          reply-to:
+            type: string
+            description: Subject to reply to (if applicable)
+
+tags:
+  - name: Property
+    description: Property-related events
+  - name: Lease
+    description: Lease and rental events  
+  - name: Payment
+    description: Payment and financial events
+  - name: User
+    description: User management events
+  - name: Maintenance
+    description: Property maintenance events
+  - name: Tax
+    description: Tax and compliance events
+  - name: Financial
+    description: Financial operations events
+  - name: Onboarding
+    description: User onboarding events

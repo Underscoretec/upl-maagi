@@ -1,0 +1,184 @@
+ImportJob:
+  type: object
+  description: >-
+    Import job as returned FLAT under `data` by GET /imports/jobs/:id and as the
+    `items[]` of GET /imports/jobs. Field names match the API response exactly
+    (e.g. `type`, `file_name`, `*_records`).
+  properties:
+    id:
+      type: string
+      format: uuid
+    type:
+      type: string
+      enum:
+      - properties
+      - owners
+      - renters
+      - renter_payments
+      - owner_disbursements
+      - expenses
+      description: Type of data being imported
+    file_name:
+      type: string
+      description: Original uploaded CSV or ZIP file name
+    status:
+      type: string
+      enum:
+      - pending
+      - validating
+      - processing
+      - completed
+      - failed
+      - cancelled
+    total_records:
+      type: integer
+      description: Total rows in the file
+    processed_records:
+      type: integer
+      description: Number of rows processed
+    successful_records:
+      type: integer
+      description: Number of successfully imported rows
+    failed_records:
+      type: integer
+      description: Number of failed rows
+    progress_percent:
+      type: number
+      format: float
+      description: Completion percentage (0–100)
+    has_errors:
+      type: boolean
+      description: Whether the job has any validation errors
+    error_count:
+      type: integer
+      description: Number of validation errors
+    validation_errors:
+      type: array
+      items:
+        $ref: ./common.yaml#/ValidationError
+    error_details:
+      type: array
+      description: Free-text error messages not tied to a specific row
+      items:
+        type: string
+    created_by:
+      type: string
+      format: uuid
+      description: Present on list items; omitted from the single-job status response
+    created_at:
+      type: string
+      format: date-time
+    started_at:
+      type: string
+      format: date-time
+    completed_at:
+      type: string
+      format: date-time
+ProcessingError:
+  type: object
+  properties:
+    row:
+      type: integer
+    error:
+      type: string
+    details:
+      type: object
+CreateImportJobRequest:
+  type: object
+  required:
+  - import_type
+  - file_id
+  properties:
+    import_type:
+      type: string
+      enum:
+      - properties
+      - owners
+      - renters
+      - renter_payments
+      - owner_disbursements
+      - expenses
+    file_id:
+      type: string
+      format: uuid
+      description: ID of uploaded CSV or ZIP file
+    options:
+      type: object
+      description: Import-specific options
+      properties:
+        skip_duplicates:
+          type: boolean
+          default: true
+          description: Skip records that already exist (matched by lease_id + due_date for payments, property + owner + date for disbursements)
+        update_existing:
+          type: boolean
+          default: false
+        dry_run:
+          type: boolean
+          default: false
+        skip_schedule_generation:
+          type: boolean
+          default: false
+          description: Prevents auto-generating pending payments for the lease period (use when importing payment records directly)
+RenterPaymentImportColumns:
+  type: object
+  description: |
+    CSV columns for renter_payments import. Lease resolution priority:
+    1. `lease_id` (UUID or lease number) — always unambiguous
+    2. `renter_code` + `property_id` + `unit_id` — for multi-unit buildings
+    3. `renter_code` + `property_id` — for single-unit properties
+    4. `renter_code` alone — only if renter has exactly 1 active lease
+
+    `property_id` accepts both UUIDs and property codes. `unit_id` accepts both UUIDs and unit numbers.
+  properties:
+    lease_id:
+      type: string
+      description: Lease UUID or lease number (e.g., LSE-20250101-XXXXX). Preferred — always unambiguous.
+    renter_code:
+      type: string
+      description: Renter code (e.g., R-ABCDE). Used when lease_id is not available.
+    property_id:
+      type: string
+      description: Property UUID or property code. Required when renter has multiple leases.
+    unit_id:
+      type: string
+      description: Unit UUID or unit number (e.g., U-APT-301). Required when renter has multiple leases on the same property (multi-unit building).
+    amount_due:
+      type: number
+      description: Total amount due for the period (base rent + recurring fees). Whole units.
+    amount_paid:
+      type: number
+      description: Amount actually collected from renter.
+    currency:
+      type: string
+      default: XOF
+    due_date:
+      type: string
+      format: date
+      description: Payment due date (YYYY-MM-DD, DD/MM/YYYY, or DD-MM-YYYY)
+    paid_date:
+      type: string
+      format: date
+      description: Date payment was received. Required if status is paid or partial.
+    status:
+      type: string
+      enum: [paid, partial, overdue, pending, cancelled]
+    payment_method:
+      type: string
+      enum: [cash, bank_transfer, orange_money, wave, mtn_momo, check, card, other]
+    transaction_reference:
+      type: string
+    late_fee_amount:
+      type: number
+      default: 0
+    notes:
+      type: string
+    attachment_files:
+      type: string
+      description: Comma-separated paths to receipt PDFs in the ZIP archive
+    opening_balance:
+      type: number
+      description: Per-renter carry-forward balance from legacy system. Only read on the first row per lease.
+    skip_ledger:
+      type: boolean
+      default: true

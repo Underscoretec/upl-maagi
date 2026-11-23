@@ -1,0 +1,33 @@
+meta {
+  name: GET /owners?search=<term>
+  type: http
+  seq: 2
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/owners?search={{ownerSearchTerm}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.items: isArray
+}
+
+docs {
+  Regression for the broken "Add members" owner search (OwnerGroupsTab):
+  results must live under `data.items`, and searching a known owner surname
+  must return at least one match. `ownerSearchTerm` is seeded by GET /owners.
+}
+
+script:post-response {
+  const term = bru.getVar("ownerSearchTerm");
+  const items = res.body?.data?.items || [];
+  // When the catalog is non-empty, a real surname must match something.
+  if (term && items.length === 0) {
+    throw new Error("GET /owners?search=" + term + " returned 0 results — owner search contract broken");
+  }
+}

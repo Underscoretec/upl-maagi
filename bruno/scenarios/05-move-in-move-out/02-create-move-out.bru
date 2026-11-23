@@ -1,0 +1,39 @@
+meta {
+  name: SCENARIO move — queue a move-out event
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/move-events
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "lease_id": "{{sc_mv_leaseId}}",
+    "direction": "move_out",
+    "scheduled_at": "2026-11-15",
+    "notes": "Bruno E2E move-out handover"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("move: event id missing");
+  bru.setVar("sc_mv_moveEventId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.direction: eq move_out
+  res.body.data.status: eq scheduled
+}

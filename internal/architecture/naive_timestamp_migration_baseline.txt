@@ -1,0 +1,23 @@
+# Naive-timestamp migration baseline (UTC-drift ratchet) — shrink-only.
+#
+# Each line = a migration file under
+# internal/infrastructure/database/migrations/ that declares at least one column
+# as a naive `TIMESTAMP` (i.e. `timestamp without time zone`) instead of
+# `TIMESTAMPTZ`. These are grandfathered: MAAGI stores all instants in UTC and
+# presents them in the user's timezone (docs/api/API_GUIDELINES.md §Dates &
+# Timezones), so every real-instant column should be `TIMESTAMPTZ`.
+#
+# Rule (see naive_timestamp_migration_test.go): a NEW migration file may NOT
+# introduce a bare `TIMESTAMP` column — use `TIMESTAMPTZ`. A per-module conversion
+# PR adds an `ALTER ... TYPE timestamptz` migration (which itself uses TIMESTAMPTZ
+# and so is not listed here). The audit + remediation plan lives in
+# docs/proposals/architecture/utc-date-handling-audit.md.
+#
+# EMPTY as of the migration-baseline cutover: the pre-baseline migrations that
+# held these grandfathered declarations were archived to
+# internal/infrastructure/database/migrations/archive/ (no longer scanned — the
+# guard reads migrations/ non-recursively), and the generated `*_baseline_schema.sql`
+# snapshot is skipped by the guard (it faithfully re-renders those historical naive
+# columns as `timestamp without time zone`, which is history, not a new migration).
+# The ratchet now guards only NEW post-baseline migrations. The live-DB naive
+# columns remain the authoritative conversion target — see the audit doc.

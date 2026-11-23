@@ -1,0 +1,20 @@
+meta {
+  name: GET /admin/events/catalog/types
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/admin/events/catalog/types
+}
+
+docs {
+  API-namespace migration (Part A): platform-admin surface under /admin/*. The api-test user is an Agency Administrator, so it is denied (403) — asserting 403 confirms the relocated path exists AND stays SystemAdminOnly. The 200 happy path (as a platform admin) is out of scope for this agency-admin suite. Was /events/catalog/types.
+}
+
+assert {
+  res.status: eq 403
+}

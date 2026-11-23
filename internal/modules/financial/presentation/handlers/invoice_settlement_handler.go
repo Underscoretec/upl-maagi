@@ -1,0 +1,170 @@
+package handlers
+
+import (
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"maagi/internal/modules/financial/application/services"
+	sharedDomain "maagi/internal/shared/domain"
+	"maagi/internal/shared/presentation"
+)
+
+// InvoiceSettlementHandler exposes the invoice-first payment-recording path:
+// record a received payment for a renter and correlate it to their open
+// invoices (allocate → settle → overpayment→credit).
+type InvoiceSettlementHandler struct {
+	svc    *services.InvoicePaymentService
+	logger sharedDomain.Logger
+}
+
+// NewInvoiceSettlementHandler constructs the handler.
+func NewInvoiceSettlementHandler(svc *services.InvoicePaymentService, logger sharedDomain.Logger) *InvoiceSettlementHandler {
+	return &InvoiceSettlementHandler{svc: svc, logger: logger}
+}
+
+type recordInvoicePaymentRequest struct {
+	ClientID    sharedDomain.ID    `json:"client_id"`
+	InvoiceID   *sharedDomain.ID   `json:"invoice_id"`
+	Amount      sharedDomain.Money `json:"amount"`
+	Method      string             `json:"method"`
+	ReceiptRef  string             `json:"receipt_ref"`
+	Description string             `json:"description"`
+	PaidAt      *time.Time         `json:"paid_at"`
+}
+
+type clearInvoicePaymentRequest struct {
+	Action string `json:"action"`
+	Reason string `json:"reason"`
+}
+
+// RecordPayment handles POST /api/v1/payments/invoice-settlement.
+func (h *InvoiceSettlementHandler) RecordPayment(c *gin.Context) {
+	tenantID, exists := c.Get("tenant_id")
+	if !exists {
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "unauthorized", "Tenant ID not found in context", nil)
+		return
+	}
+	userID, exists := c.Get("user_id")
+	if !exists {
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "unauthorized", "User ID not found in context", nil)
+		return
+	}
+
+	var req recordInvoicePaymentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "Invalid request body", err)
+		return
+	}
+	if req.ClientID.IsEmpty() {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "client_id is required", nil)
+		return
+	}
+
+	in := services.RecordInvoicePaymentInput{
+		TenantID:    tenantID.(sharedDomain.ID),
+		ClientID:    req.ClientID,
+		InvoiceID:   req.InvoiceID,
+		By:          userID.(sharedDomain.ID),
+		Amount:      req.Amount,
+		Method:      req.Method,
+		ReceiptRef:  req.ReceiptRef,
+		Description: req.Description,
+	}
+	if req.PaidAt != nil {
+		in.PaidAt = *req.PaidAt
+	}
+
+	result, err := h.svc.RecordInvoicePayment(c.Request.Context(), in)
+	if err != nil {
+		var domErr *sharedDomain.DomainError
+		if errors.As(err, &domErr) {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, domErr.Type, domErr.Message, nil)
+			return
+		}
+		if h.logger != nil {
+			h.logger.Error("RecordInvoicePayment failed", sharedDomain.Field{Key: "error", Value: err.Error()})
+		}
+		presentation.SendErrorResponseWithCode(c, http.StatusInternalServerError, "recording_failed", "Failed to record invoice payment", err)
+		return
+	}
+
+	msg := "Invoice payment recorded"
+	if result.PendingClearance {
+		msg = "Payment staged for clearance"
+	}
+	presentation.SendSuccessResponse(c, http.StatusCreated, msg, result)
+}
+
+// PatchPayment handles PATCH /api/v1/payments/invoice-settlement/:paymentId —
+// a PATCH-with-action dispatcher for a staged invoice-mode payment:
+//   - {action:"clear"}   settle the invoice once the cheque/bank funds clear
+//     (universal-clearance parity with schedule-mode PATCH /rent-payments/:id).
+//   - {action:"reverse"} cancel a still-pending staged cheque (won't clear /
+//     recorded in error) — the invoice was never settled, so it's a clean cancel.
+func (h *InvoiceSettlementHandler) PatchPayment(c *gin.Context) {
+	tenantIDVal, exists := c.Get("tenant_id")
+	if !exists {
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "unauthorized", "Tenant ID not found in context", nil)
+		return
+	}
+	userIDVal, exists := c.Get("user_id")
+	if !exists {
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "unauthorized", "User ID not found in context", nil)
+		return
+	}
+
+	paymentID, err := sharedDomain.ParseID(c.Param("paymentId"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "Invalid payment id", err)
+		return
+	}
+
+	var req clearInvoicePaymentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "Invalid request body", err)
+		return
+	}
+
+	tenantID := tenantIDVal.(sharedDomain.ID)
+	userID := userIDVal.(sharedDomain.ID)
+
+	var (
+		result  services.RecordInvoicePaymentResult
+		okMsg   string
+		failMsg string
+		failErr string
+	)
+	switch req.Action {
+	case "clear":
+		result, err = h.svc.ClearInvoiceSettlement(c.Request.Context(), paymentID, tenantID, userID)
+		okMsg, failMsg, failErr = "Invoice payment cleared", "Failed to clear invoice payment", "clearance_failed"
+	case "reverse":
+		result, err = h.svc.ReverseInvoiceSettlement(c.Request.Context(), paymentID, tenantID, userID, req.Reason)
+		okMsg, failMsg, failErr = "Invoice payment reversed", "Failed to reverse invoice payment", "reversal_failed"
+	default:
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "Unsupported action; expected 'clear' or 'reverse'", nil)
+		return
+	}
+
+	if err != nil {
+		var domErr *sharedDomain.DomainError
+		if errors.As(err, &domErr) {
+			status := http.StatusBadRequest
+			if domErr.Type == "payment_not_found" {
+				status = http.StatusNotFound
+			}
+			presentation.SendErrorResponseWithCode(c, status, domErr.Type, domErr.Message, nil)
+			return
+		}
+		if h.logger != nil {
+			h.logger.Error(failMsg, sharedDomain.Field{Key: "error", Value: err.Error()})
+		}
+		presentation.SendErrorResponseWithCode(c, http.StatusInternalServerError, failErr, failMsg, err)
+		return
+	}
+
+	presentation.SendSuccessResponse(c, http.StatusOK, okMsg, result)
+}

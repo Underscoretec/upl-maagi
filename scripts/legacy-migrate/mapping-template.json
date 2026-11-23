@@ -1,0 +1,448 @@
+{
+    "customer": {
+        "name": "CUSTOMER_NAME",
+        "legacy_system": "Excel Spreadsheet",
+        "currency": "XOF",
+        "cutoff_date": "2025-01-01"
+    },
+    "_entity_map_note": "BUNDLE FLOW (RECOMMENDED): when invoking transform.py with --bundle (renter_payments) or --owner-bundle/--owners-bundle (owner_disbursements/expenses), the entity_map blocks below are IGNORED. Resolution is driven entirely by the exported bundle CSVs (lease export / properties export / owners export), which carry the legacy_* IDs the script needs. Leave the mappings dicts EMPTY {} or delete the entity_map block entirely. Keep it ONLY for the legacy manual-mapping flow (no bundle flags) — see README §Bundle pipelines.",
+    "entity_map": {
+        "renters": {
+            "lookup_by": "legacy_id",
+            "mappings": {
+                "LEGACY_RENTER_1": {
+                    "renter_code": "R-XXXXX",
+                    "lease_number": "LSE-YYYYMMDD-UNIT"
+                },
+                "LEGACY_RENTER_2": {
+                    "renter_code": "R-YYYYY"
+                },
+                "LEGACY_RENTER_3": {
+                    "renter_code": "R-ZZZZZ",
+                    "property_code": "P-PROP1",
+                    "unit_number": "U-APT-101"
+                }
+            }
+        },
+        "owners": {
+            "_note": "Superseded by --owners-bundle (or --owner-bundle's owner scrape). Leave empty when using either bundle — bundle resolution always wins, and unmapped entries in the legacy fallback path produce noisy `unmapped_owners` warnings that are NOT a real error when bundles are in play. Keep entries here ONLY when running without any bundle flag.",
+            "lookup_by": "legacy_id",
+            "mappings": {
+                "LEGACY_OWNER_1": {
+                    "owner_email": "owner1@example.com",
+                    "property_code": "P-PROP1"
+                },
+                "LEGACY_OWNER_2": {
+                    "owner_email": "owner2@example.com",
+                    "property_code": "P-PROP2"
+                }
+            }
+        },
+        "properties": {
+            "_note": "Superseded by --owner-bundle's property data. Leave empty when using --owner-bundle.",
+            "lookup_by": "legacy_id",
+            "mappings": {
+                "LEGACY_PROP_1": "P-PROP1",
+                "LEGACY_PROP_2": "P-PROP2"
+            }
+        }
+    },
+    "renter_payments": {
+        "_columns_note": "Phase 4b period-matcher columns (type_paiement / ligne_items_json / nb_periodes / lot_recouvrement) are below the original block. All four are absent in legacy CSVs → importer falls back to the §9.1 heuristic classifier. Populate them once the source-side retrofit lands.",
+        "columns": {
+            "tenant_id": {
+                "target": "renter_code",
+                "lookup": "renters"
+            },
+            "property_ref": {
+                "target": "property_id",
+                "lookup": "properties"
+            },
+            "rent_amount": {
+                "target": "amount_due"
+            },
+            "paid_amount": {
+                "target": "amount_paid"
+            },
+            "due_date": {
+                "target": "due_date",
+                "date_format": "DD/MM/YYYY"
+            },
+            "payment_date": {
+                "target": "paid_date",
+                "date_format": "DD/MM/YYYY"
+            },
+            "status": {
+                "target": "status",
+                "value_map": "payment_status"
+            },
+            "pay_method": {
+                "target": "payment_method",
+                "value_map": "payment_methods"
+            },
+            "receipt_ref": {
+                "target": "transaction_reference"
+            },
+            "penalty": {
+                "target": "late_fee_amount"
+            },
+            "comment": {
+                "target": "notes"
+            },
+            "receipt_file": {
+                "target": "attachment_files"
+            },
+            "type_paiement": {
+                "target": "payment_kind",
+                "value_map": "payment_kinds"
+            },
+            "ligne_items_json": {
+                "target": "line_items"
+            },
+            "nb_periodes": {
+                "target": "coverage_periods"
+            },
+            "lot_recouvrement": {
+                "target": "bundle_id"
+            },
+            "_invoice_block_note": "OPTIONAL inline legacy-invoice columns (README → 'Inline legacy-invoice columns'). Populate legacy_invoice_id to make each payment row create + correlate its legacy invoice. Point these at your source columns; delete the block if you have no legacy invoices. Array-of-mappings lets one column feed several targets (e.g. an amount column that is BOTH amount_due and invoice_total); derive:month_start/month_end turns one date into a valid monthly period. invoice_billing_role can also be value-mapped off your payment-type column.",
+            "invoice_number": {
+                "target": "legacy_invoice_id"
+            },
+            "invoice_amount": {
+                "target": "invoice_total"
+            },
+            "invoice_date": [
+                {
+                    "target": "invoice_issue_date",
+                    "date_format": "DD/MM/YYYY"
+                },
+                {
+                    "target": "invoice_period_start",
+                    "date_format": "DD/MM/YYYY",
+                    "derive": "month_start"
+                },
+                {
+                    "target": "invoice_period_end",
+                    "date_format": "DD/MM/YYYY",
+                    "derive": "month_end"
+                }
+            ]
+        },
+        "defaults": {
+            "currency": "XOF",
+            "skip_ledger": "true"
+        },
+        "opening_balance": {
+            "enabled": true,
+            "source": "calculated"
+        }
+    },
+    "owner_disbursements": {
+        "columns": {
+            "owner_id": {
+                "target": "legacy_owner_id"
+            },
+            "property_ref": {
+                "target": "property_id",
+                "lookup": "properties"
+            },
+            "gross_amount": {
+                "target": "amount"
+            },
+            "commission_pct": {
+                "target": "commission_rate"
+            },
+            "net_paid": {
+                "target": "net_amount"
+            },
+            "payout_date": {
+                "target": "disbursement_date",
+                "date_format": "DD/MM/YYYY"
+            },
+            "period_from": {
+                "target": "period_start",
+                "date_format": "DD/MM/YYYY"
+            },
+            "period_to": {
+                "target": "period_end",
+                "date_format": "DD/MM/YYYY"
+            },
+            "pay_method": {
+                "target": "payment_method",
+                "value_map": "payment_methods"
+            },
+            "bank_ref": {
+                "target": "transaction_reference"
+            },
+            "status": {
+                "target": "status",
+                "value_map": "disbursement_status"
+            },
+            "remark": {
+                "target": "notes"
+            }
+        },
+        "defaults": {
+            "currency": "XOF",
+            "skip_ledger": "true"
+        },
+        "opening_balance": {
+            "enabled": true,
+            "source": "calculated"
+        },
+        "_commission_derivation_example": {
+            "_comment": "OPTIONAL. Enable when the source CSV does NOT carry a commission column and you must derive it from the balance equation. The five legacy column names below are the raw source-CSV headers carrying each role. When present, the derived (commission_amount, commission_rate) OVERRIDE any value the regular columns block produced for those targets. To keep the CSV clean, don't also list these source columns under columns->commission_amount/commission_rate.",
+            "method": "implied_from_balance_equation",
+            "inputs": {
+                "total_collected": "total_recouvre",
+                "expenses": "total_depense",
+                "deposit": "caution",
+                "net_disbursed": "solde_a_reverser",
+                "prior_balance": "solde_anciens_restant"
+            }
+        },
+        "_legacy_id_note": "NO-BUNDLE (recommended): map the source owner legacy id (e.g. KCRA `idpro`) to legacy_owner_id. A disbursement is owner-level and carries no property, so the importer resolves BOTH the owner and a deterministic representative property server-side from legacy_owner_id — no --owner-bundle needed. BUNDLE (legacy): map it to owner_email and run with --owner-bundle. See internal-legacy-id-resolution.md."
+    },
+    "owner_opening_balances": {
+        "_note": "A2 'solde proprietaires' -> one row per owner. solde = Net proprietaire - Montant reverse (what the agency still owes the owner). Emitted balance = -solde (A2 sign is inverted): negative -> owner-account credit (agency owes owner); positive -> owner-account debit (owner owes agency); 0 -> skipped. Resolved server-side via legacy_owner_id (idpro) - no bundle. See owner-opening-balances-import.md.",
+        "columns": {
+            "idpro": { "target": "legacy_owner_id" },
+            "solde": { "target": "balance", "scale": -1 },
+            "Date": { "target": "as_of_date", "date_format": "DD/MM/YYYY" },
+            "Proprietaire": { "target": "notes" }
+        },
+        "defaults": {
+            "currency": "XOF"
+        }
+    },
+    "expenses": {
+        "columns": {
+            "expense_type": {
+                "target": "category",
+                "value_map": "expense_categories"
+            },
+            "description": {
+                "target": "description"
+            },
+            "invoice_ref": {
+                "target": "reference"
+            },
+            "amount": {
+                "target": "amount"
+            },
+            "vat": {
+                "target": "tax_amount"
+            },
+            "charged_to": {
+                "target": "bearer_type",
+                "value_map": "bearer_types"
+            },
+            "owner_id": {
+                "target": "bearer_identifier",
+                "lookup": "owners",
+                "field": "owner_email"
+            },
+            "property_ref": {
+                "target": "property_reference",
+                "lookup": "properties"
+            },
+            "supplier": {
+                "target": "vendor_name"
+            },
+            "expense_date": {
+                "target": "incurred_date",
+                "date_format": "DD/MM/YYYY"
+            },
+            "payment_due": {
+                "target": "due_date",
+                "date_format": "DD/MM/YYYY"
+            },
+            "expense_status": {
+                "target": "status",
+                "value_map": "expense_status"
+            },
+            "note": {
+                "target": "notes"
+            }
+        },
+        "defaults": {
+            "currency": "XOF"
+        }
+    },
+    "invoices": {
+        "_comment": "Standalone Invoices import (--type invoices → EntityTypeInvoices). One legacy invoice (avis d'échéance / appel de loyer) per row. Run BEFORE the invoice-native payments import so payments can settle these by reference. total_amount is a fallback — when line_items_assembly produces line_items, the backend itemises from those and ignores total_amount. The block below IS a ready-to-run mapping for the AE Facture export via the BUNDLE flow (run with --skip-rows 2 --bundle lease_export.csv); see the README 'Bundle flow for invoices' subsection for the emitted line_items example.",
+        "_renter_resolution_note": "The Facture source carries only the LEGACY renter id (iddem), never the MAAGI renter_code. Two ways to resolve it — pick ONE: (1) BUNDLE FLOW (recommended, same machinery as renter_payments, and what the block below is configured for): iddem→legacy_renter_id, idbat→legacy_unit_id, id_proprietaire→legacy_owner_id, then run with `--bundle lease_export.csv`. The lease export carries legacy_renter_id→renter_code (plus legacy_unit_id / legacy_owner_id for triangulation), so the resolver stamps renter_code + lease_id on every matched row. See the README 'Bundle flow for invoices' subsection. (2) MANUAL FLOW (small tenants, no bundle): replace the iddem line below with `\"iddem\": { \"target\": \"renter_code\", \"lookup\": \"renters\" }`, drop the idbat/id_proprietaire legacy_* lines, and populate entity_map.renters with legacy_id→renter_code.",
+        "columns": {
+            "numappel": {
+                "target": "legacy_invoice_id"
+            },
+            "iddem": {
+                "target": "legacy_renter_id"
+            },
+            "idbat": {
+                "target": "legacy_unit_id"
+            },
+            "id_proprietaire": {
+                "target": "legacy_owner_id"
+            },
+            "idpro": {
+                "target": "legacy_owner_id"
+            },
+            "_period_note": "period_start is anchored on the appel date (dateappel), NOT datedb/datefin: the legacy datedb→datefin span is a running arrears WINDOW that overlaps between consecutive appels, whereas dateappel yields one distinct month per appel (per lease, no overlap). issue_date keeps datedb. period_end and total_amount are computed by invoice_decomposition below — period_end spans `periode` months from period_start, and total_amount is the current-period charge (NOT the running balance mnt_total_du).",
+            "datedb": {
+                "target": "issue_date",
+                "date_format": "YYYY-MM-DD"
+            },
+            "dateappel": [
+                {
+                    "target": "due_date",
+                    "date_format": "YYYY-MM-DD"
+                },
+                {
+                    "target": "period_start",
+                    "date_format": "YYYY-MM-DD",
+                    "derive": "month_start"
+                }
+            ]
+        },
+        "defaults": {
+            "currency": "XOF",
+            "billing_role": "recurring"
+        },
+        "_invoice_decomposition_note": "The AE Facture amount columns are running BALANCES (mntdu/mntchargedu/mnt_total_du grow with arrears and shrink on payment), so they must NOT be used as a per-invoice charge. invoice_decomposition splits each appel into: (a) line_items = the CURRENT period's rent/charges/penalty scaled by `periode` (a quarterly appel = 3× the monthly rent), which also becomes total_amount; and (b) prior_balance = mnt_total_du − current charge — the carried balance (arrears if > 0, credit if < 0) the importer posts as a DISTINCT 'Solde antérieur' line, so the rendered avis reconciles to the legacy total due without blending arrears into the rent line. period_end spans `periode` months from period_start.",
+        "invoice_decomposition": {
+            "periode_source": "periode",
+            "rent_source": "mntloyer",
+            "charge_source": "mntcharge",
+            "penalty_source": "penalite",
+            "balance_source": "mnt_total_du",
+            "prior_balance_target": "prior_balance",
+            "rent_label": "Loyer",
+            "charge_label": "Charges",
+            "penalty_label": "Penalite",
+            "emit_opening_balance": true,
+            "opening_balance_role": "opening_balance",
+            "opening_balance_label": "Solde anterieur reporte"
+        }
+    },
+    "value_maps": {
+        "payment_status": {
+            "PAID": "paid",
+            "PARTIAL": "partial",
+            "UNPAID": "overdue",
+            "PENDING": "pending",
+            "VOID": "cancelled",
+            "CANCELLED": "cancelled",
+            "LATE": "overdue",
+            "OVERDUE": "overdue",
+            "COMPLETE": "paid",
+            "COMPLETED": "paid"
+        },
+        "payment_methods": {
+            "BANK": "bank_transfer",
+            "BANK_TRANSFER": "bank_transfer",
+            "VIREMENT": "bank_transfer",
+            "CASH": "cash",
+            "ESPECES": "cash",
+            "ESPECE": "cash",
+            "CHECK": "check",
+            "CHEQUE": "check",
+            "CHQ": "check",
+            "OM": "orange_money",
+            "ORANGE": "orange_money",
+            "ORANGE_MONEY": "orange_money",
+            "WAVE": "wave",
+            "MOMO": "mtn_momo",
+            "MTN": "mtn_momo",
+            "MTN_MOMO": "mtn_momo",
+            "CARD": "card",
+            "CB": "card",
+            "MOBILE": "other",
+            "OTHER": "other",
+            "AUTRE": "other",
+            "": "other"
+        },
+        "disbursement_status": {
+            "PAID": "completed",
+            "SENT": "completed",
+            "COMPLETED": "completed",
+            "PENDING": "pending",
+            "CANCELLED": "cancelled",
+            "ANNULE": "cancelled"
+        },
+        "payment_kinds": {
+            "_comment": "Source-side kind labels mapped to the importer's 2-value enum. Canonical values are the lowercase tokens from the proposal §F.4 (premiere_facture / loyer / penalite / frais_isole) — used by upgrade_v2_to_v3.py for KCRA. Legacy uppercase variants kept for backward compat with other tenants. Anything not mapped here falls through to §9.1 classifier heuristics (lease has no first-payment row yet → first_payment, else recurring). Note: penalite and frais_isole both map to recurring because the importer's PaymentKind enum has only 2 values; the source-side semantics (late fee vs one-off fee) survive only in the row's notes/line_items.",
+            "premiere_facture": "first_payment",
+            "PREMIERE_FACTURE": "first_payment",
+            "loyer": "recurring",
+            "penalite": "recurring",
+            "PENALITE": "recurring",
+            "frais_isole": "recurring",
+            "FRAIS_ISOLE": "recurring",
+            "LOYER": "recurring",
+            "RENT": "recurring",
+            "MENSUALITE": "recurring",
+            "RECURRENT": "recurring",
+            "RECURRING": "recurring",
+            "CAUTION": "first_payment",
+            "DEPOT": "first_payment",
+            "DEPOSIT": "first_payment",
+            "AVANCE": "first_payment",
+            "AVANCE_LOYER": "first_payment",
+            "AVANCE LOYER": "first_payment",
+            "ENTREE": "first_payment",
+            "FIRST_PAYMENT": "first_payment",
+            "ONBOARDING": "first_payment"
+        },
+        "expense_categories": {
+            "MAINTENANCE": "maintenance",
+            "ENTRETIEN": "maintenance",
+            "REPAIR": "repair",
+            "REPARATION": "repair",
+            "INSURANCE": "insurance",
+            "ASSURANCE": "insurance",
+            "UTILITY": "utilities",
+            "UTILITIES": "utilities",
+            "WATER": "utilities",
+            "EAU": "utilities",
+            "ELECTRICITY": "utilities",
+            "ELECTRICITE": "utilities",
+            "SECURITY": "security",
+            "SECURITE": "security",
+            "GARDIENNAGE": "security",
+            "CLEANING": "cleaning",
+            "NETTOYAGE": "cleaning",
+            "GARDEN": "gardening",
+            "JARDINAGE": "gardening",
+            "LEGAL": "professional_legal",
+            "JURIDIQUE": "professional_legal",
+            "ACCOUNTING": "professional_accounting",
+            "COMPTABILITE": "professional_accounting",
+            "TAX": "property_tax",
+            "IMPOT": "property_tax",
+            "TAXE": "property_tax",
+            "OTHER": "other",
+            "AUTRE": "other"
+        },
+        "bearer_types": {
+            "OWNER": "owner",
+            "TENANT": "renter",
+            "RENTER": "renter",
+            "AGENCY": "agency",
+            "PROPRIETAIRE": "owner",
+            "LOCATAIRE": "renter",
+            "AGENCE": "agency"
+        },
+        "expense_status": {
+            "PAID": "paid",
+            "PAYE": "paid",
+            "APPROVED": "approved",
+            "APPROUVE": "approved",
+            "PENDING": "pending_approval",
+            "EN_ATTENTE": "pending_approval",
+            "DRAFT": "draft",
+            "BROUILLON": "draft"
+        }
+    }
+}

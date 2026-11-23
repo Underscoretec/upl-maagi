@@ -1,0 +1,113 @@
+{
+  "title": "Staff Management",
+  "subtitle": "Manage your team members, roles, and permissions",
+  "inviteMember": "Invite Member",
+  "inviteFirstMember": "Invite First Member",
+  "stats": {
+    "totalMembers": "Total Members",
+    "active": "Active",
+    "pending": "Pending",
+    "inactive": "Inactive"
+  },
+  "filters": {
+    "searchLabel": "Search",
+    "searchPlaceholder": "Search by name or email...",
+    "statusLabel": "Status",
+    "allStatuses": "All Statuses",
+    "roleLabel": "Role",
+    "allRoles": "All Roles"
+  },
+  "loading": "Loading staff members...",
+  "empty": {
+    "title": "No staff members found",
+    "description": "Get started by inviting your first team member."
+  },
+  "table": {
+    "member": "Member",
+    "role": "Role",
+    "status": "Status",
+    "lastActive": "Last Active",
+    "actions": "Actions"
+  },
+  "invitationPending": "(Invitation Pending)",
+  "noRoleAssigned": "No role assigned",
+  "awaitingResponse": "Awaiting response",
+  "statuses": {
+    "active": "Active",
+    "pending": "Pending",
+    "invited": "Invited",
+    "inactive": "Inactive",
+    "suspended": "Suspended"
+  },
+  "tooltips": {
+    "resendInvitation": "Resend invitation",
+    "revokeInvitation": "Revoke invitation",
+    "editUser": "Edit user",
+    "moreActions": "More actions"
+  },
+  "actions": {
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "resetPassword": "Reset Password"
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "showing": "Showing",
+    "to": "to",
+    "of": "of",
+    "results": "results"
+  },
+  "editModal": {
+    "title": "Edit User",
+    "subtitle": "Update user information and permissions",
+    "emailLabel": "Email Address",
+    "emailReadOnly": "Email cannot be changed",
+    "firstNameLabel": "First Name",
+    "lastNameLabel": "Last Name",
+    "phoneLabel": "Phone Number",
+    "roleLabel": "Role",
+    "selectRole": "Select a role...",
+    "statusLabel": "Status",
+    "selectStatus": "Select status...",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "saveChanges": "Save Changes",
+    "validation": {
+      "firstNameRequired": "First name is required",
+      "lastNameRequired": "Last name is required",
+      "roleRequired": "Role is required",
+      "statusRequired": "Status is required"
+    }
+  },
+  "revokeModal": {
+    "title": "Revoke Invitation",
+    "message": "Are you sure you want to revoke the invitation for {email}? They will no longer be able to accept it.",
+    "confirm": "Revoke",
+    "cancel": "Cancel"
+  },
+  "confirmations": {
+    "deactivate": "Are you sure you want to deactivate {name}?",
+    "activate": "Are you sure you want to activate {name}?",
+    "resetPassword": "Password reset email would be sent to {email}"
+  },
+  "toasts": {
+    "invitationResentTitle": "Invitation Resent",
+    "invitationResentMessage": "Invitation email has been resent",
+    "resendFailedTitle": "Resend Failed",
+    "resendFailedMessage": "Failed to resend invitation. Please try again.",
+    "invitationRevokedTitle": "Invitation Revoked",
+    "invitationRevokedMessage": "Invitation for {email} has been revoked",
+    "revokeFailedTitle": "Revoke Failed",
+    "revokeFailedMessage": "Failed to revoke invitation. Please try again.",
+    "userUpdatedSuccess": "User {email} updated successfully",
+    "updateFailedMessage": "Failed to update user. Please try again."
+  },
+  "dates": {
+    "never": "Never",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{count} days ago",
+    "weeksAgo": "{count} weeks ago"
+  }
+}

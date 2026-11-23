@@ -1,0 +1,31 @@
+meta {
+  name: PATCH /commission-rules/:id (change rate)
+  type: http
+  seq: 5
+  tags: [
+    write
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/commission-rules/{{commissionRuleId}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "rate_percent": 12
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.rate_percent: eq 12
+  res.body.data.scope: eq unit
+}

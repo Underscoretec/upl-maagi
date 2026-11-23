@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1920" height="1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1920" height="1080" fill="url(#grad1)"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1920" height="80" fill="rgba(255,255,255,0.1)"/>
+  <text x="960" y="50" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="24" font-weight="bold">
+    MAAGI Real Estate Management System
+  </text>
+
+  <!-- Main content area -->
+  <rect x="100" y="120" width="1720" height="900" fill="rgba(255,255,255,0.9)" rx="10"/>
+
+  <!-- Category indicator -->
+  <rect x="120" y="140" width="200" height="40" fill="#667eea" rx="5"/>
+  <text x="220" y="165" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="16" font-weight="bold">
+    FINANCE
+  </text>
+
+  <!-- Main title -->
+  <text x="960" y="250" text-anchor="middle" fill="#333" font-family="Arial, sans-serif" font-size="48" font-weight="bold">
+    REPORTS DASHBOARD
+  </text>
+
+  <!-- Placeholder content boxes -->
+  <rect x="200" y="320" width="400" height="200" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2" rx="5"/>
+  <rect x="650" y="320" width="400" height="200" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2" rx="5"/>
+  <rect x="1100" y="320" width="400" height="200" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2" rx="5"/>
+
+  <rect x="200" y="560" width="600" height="300" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2" rx="5"/>
+  <rect x="850" y="560" width="650" height="300" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2" rx="5"/>
+
+  <!-- Footer -->
+  <text x="960" y="1040" text-anchor="middle" fill="rgba(255,255,255,0.7)" font-family="Arial, sans-serif" font-size="14">
+    Screenshot Placeholder - To be replaced with actual interface capture
+  </text>
+</svg>

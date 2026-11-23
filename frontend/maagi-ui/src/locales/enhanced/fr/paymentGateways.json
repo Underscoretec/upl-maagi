@@ -1,0 +1,101 @@
+{
+  "title": "Passerelles de paiement",
+  "subtitle": "Gérez les identifiants des passerelles mobile money utilisées par votre agence pour recevoir, et à terme envoyer, des paiements mobile money.",
+  "accessDenied": "Vous n'avez pas la permission de consulter les paramètres des passerelles de paiement.",
+  "readOnlyNotice": "Vous pouvez consulter la configuration des passerelles mais ne pouvez pas la modifier. Contactez un propriétaire ou administrateur de l'agence pour ajouter ou modifier une passerelle.",
+  "loadError": "Échec du chargement des passerelles de paiement. Veuillez réessayer.",
+  "configuredTitle": "Passerelles configurées",
+  "configuredSubtitle": "Les identifiants sont stockés de façon sécurisée — les secrets ne sont jamais affichés en clair.",
+  "addButton": "Ajouter une passerelle",
+  "empty": "Aucune passerelle de paiement n'est configurée pour le moment.",
+  "status": {
+    "enabled": "Activée",
+    "disabled": "Désactivée",
+    "connected": "Connectée",
+    "notSetUp": "Non configurée"
+  },
+  "environment": {
+    "sandbox": "Bac à sable",
+    "live": "Production"
+  },
+  "fields": {
+    "provider": "Fournisseur",
+    "environment": "Environnement",
+    "merchantId": "ID Marchand",
+    "baseUrl": "URL de base",
+    "apiKey": "Clé API",
+    "secretKey": "Clé secrète",
+    "webhookSecret": "Secret du webhook",
+    "enabled": "Activée",
+    "client_id": "Identifiant client OAuth",
+    "token_url": "URL du jeton",
+    "participant_code": "Code participant",
+    "client_certificate": "Certificat client (PEM, production)",
+    "client_private_key": "Clé privée client (PEM, production)"
+  },
+  "actions": {
+    "edit": "Modifier",
+    "enable": "Activer {provider}",
+    "disable": "Désactiver {provider}",
+    "setUp": "Configurer",
+    "addEnvironment": "Ajouter les identifiants {environment}"
+  },
+  "form": {
+    "addTitle": "Ajouter une passerelle",
+    "editTitle": "Modifier {provider}",
+    "addHint": "Saisissez les identifiants fournis par la passerelle de paiement.",
+    "editSecretHint": "Laissez un champ secret vide pour conserver la valeur déjà enregistrée.",
+    "keepStoredPlaceholder": "Laisser vide pour conserver la valeur actuelle",
+    "blankKeepsStored": "Laissez un champ secret vide pour conserver la valeur actuellement enregistrée — elle ne sera pas effacée.",
+    "noMoreProviders": "Tous les fournisseurs pris en charge sont déjà configurés. Modifiez une passerelle existante à la place.",
+    "saveError": "Échec de l'enregistrement de la passerelle. Vérifiez le formulaire et réessayez.",
+    "setUpTitle": "Configurer {provider}"
+  },
+  "errors": {
+    "invalid_payment_provider": "Ce fournisseur n'est pas pris en charge.",
+    "invalid_provider_environment": "L'environnement doit être bac à sable ou production.",
+    "provider_not_supported_for_country": "Cette passerelle de paiement n'est pas disponible dans le pays de votre agence.",
+    "provider_setting_required": "Renseignez tous les champs obligatoires avant d'activer cette passerelle.",
+    "invalid_provider_setting": "Un des champs du fournisseur n'est pas valide. Vérifiez les URL et les certificats."
+  },
+  "fieldLabels": {
+    "pispi": {
+      "merchantId": "Alias bénéficiaire de l'agence (SHID)",
+      "apiKey": "Clé API (x-api-key)",
+      "secretKey": "Secret client OAuth"
+    }
+  },
+  "test": {
+    "action": "Tester la connexion",
+    "running": "Test en cours…",
+    "passed": "La connexion fonctionne.",
+    "failed": "La connexion a échoué.",
+    "steps": {
+      "token": "Authentification (jeton OAuth)",
+      "api": "Accès à l'API",
+      "payee_alias": "Alias bénéficiaire",
+      "configuration": "Configuration",
+      "gateway": "Passerelle",
+      "request": "Requête"
+    },
+    "codes": {
+      "invalid_credentials": "identifiant client, secret ou certificat refusé",
+      "missing_permission": "clé API ou autorisation manquante",
+      "endpoint_not_found": "adresse introuvable (vérifiez l'URL de base et le code participant)",
+      "unreachable": "serveur injoignable",
+      "misconfigured": "paramètre manquant ou invalide",
+      "unexpected_response": "réponse inattendue",
+      "connection_test_not_supported": "cette passerelle ne peut pas encore être testée",
+      "skipped": "non exécuté"
+    }
+  },
+  "catalogTitle": "Passerelles de paiement",
+  "catalogSubtitle": "Passerelles disponibles dans votre pays. Configurez-en une avec les identifiants fournis par votre opérateur, votre banque ou votre EME ; les locataires peuvent l'utiliser dès qu'elle est activée. Les secrets ne sont jamais affichés en entier.",
+  "descriptions": {
+    "wave": "Mobile money. Les locataires paient sur la page de paiement Wave.",
+    "orange_money": "Mobile money. Les locataires paient sur la page de paiement web d'Orange Money.",
+    "mtn_momo": "Mobile money (MTN). Les locataires confirment sur leur téléphone.",
+    "pispi": "Paiement instantané BCEAO (UEMOA). Les locataires approuvent une demande de paiement dans leur application bancaire ou de portefeuille ; l'argent arrive sur votre compte.",
+    "mock_momo": "Passerelle de test pour le développement. Aucun argent réel n'est transféré."
+  }
+}

@@ -1,0 +1,46 @@
+meta {
+  name: SCENARIO invitations — create a fresh (unlinked) renter for the renter scenario
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/renters
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "renter_type": "individual",
+    "first_name": "Inv",
+    "last_name": "Renter",
+    "email": "inv-renter-setup-{{invRun}}@example.com",
+    "phone": "+225{{$timestamp}}"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.renter?.id;
+  if (!id) throw new Error("invitations: renter id missing from create response");
+  bru.setVar("invRenterId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.renter.id: isDefined
+}
+
+docs {
+  The renter invitation flow LINKS an existing user on accept, so it requires a
+  renter that has no linked user account yet. We create a fresh renter profile
+  here (unique email per run) rather than reuse seed data, which may already be
+  linked. 05 invites this renter.
+}

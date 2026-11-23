@@ -1,0 +1,150 @@
+/arrears:
+  get:
+    summary: List arrears (overdue aggregation)
+    description: >-
+      Per-lease overdue aggregation for the arrears/collections case queue —
+      KPI summary (total outstanding, renters, avg per tenant, aging) plus
+      per-lease rows with priority, aging and next action. Requires
+      `collections:view`.
+    tags:
+    - Arrears & Collections
+    parameters:
+    - { name: page, in: query, required: false, schema: { type: integer, default: 1 } }
+    - { name: page_size, in: query, required: false, schema: { type: integer, default: 20 } }
+    responses:
+      '200':
+        description: Arrears aggregation (summary KPIs + per-lease rows)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  description: 'Summary KPIs (outstanding/renters/aging) and per-lease arrears rows; each row carries lease/renter identifiers, overdue amount, aging bucket, priority, derived next action and any active_promise.'
+      '401': { description: Tenant/auth not resolved }
+/arrears/promises:
+  get:
+    summary: List payment promises
+    description: Payment promises for the tenant. Requires `collections:view`.
+    tags:
+    - Arrears & Collections
+    parameters:
+    - { name: renter_id, in: query, required: true, description: 'Required — promises are listed per renter.', schema: { type: string, format: uuid } }
+    - { name: status, in: query, required: false, schema: { type: string, enum: [active, kept, broken, cancelled] } }
+    responses:
+      '200':
+        description: Payment promises
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    promises: { type: array, items: { $ref: '#/components/PaymentPromise' } }
+  post:
+    summary: Record a payment promise
+    description: Create a payment promise for a renter. Requires `collections:manage`.
+    tags:
+    - Arrears & Collections
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/CreatePaymentPromiseRequest' }
+    responses:
+      '201':
+        description: Promise recorded
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data: { $ref: '#/components/PaymentPromise' }
+      '400': { description: Validation error }
+/arrears/promises/{id}:
+  get:
+    summary: Get a payment promise
+    tags:
+    - Arrears & Collections
+    parameters:
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: Payment promise
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data: { $ref: '#/components/PaymentPromise' }
+      '404': { description: Not found }
+  patch:
+    summary: Update a payment promise (action dispatcher)
+    description: >-
+      Update a promise or apply a lifecycle action (e.g. cancel) via
+      `{"action": "..."}`. Requires `collections:manage`.
+    tags:
+    - Arrears & Collections
+    parameters:
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action: { type: string, description: 'Lifecycle action; omit for a field update.' }
+              notes: { type: string }
+              promised_amount: { $ref: '../components/schemas/common.yaml#/Money' }
+              promised_date: { type: string, format: date-time }
+    responses:
+      '200':
+        description: Updated promise
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data: { $ref: '#/components/PaymentPromise' }
+      '400': { description: Validation error }
+      '404': { description: Not found }
+components:
+  CreatePaymentPromiseRequest:
+    type: object
+    required: [renter_id, promised_amount, promised_date]
+    properties:
+      renter_id: { type: string, format: uuid }
+      lease_id: { type: [string, "null"], format: uuid }
+      invoice_id: { type: [string, "null"], format: uuid }
+      promised_amount: { $ref: '../components/schemas/common.yaml#/Money' }
+      promised_date: { type: string, format: date-time }
+      channel: { type: string, description: 'How the promise was obtained (e.g. phone, email, in_person).' }
+      notes: { type: string }
+  PaymentPromise:
+    type: object
+    properties:
+      id: { type: string, format: uuid }
+      renter_id: { type: string, format: uuid }
+      lease_id: { type: [string, "null"], format: uuid }
+      invoice_id: { type: [string, "null"], format: uuid }
+      promised_amount: { $ref: '../components/schemas/common.yaml#/Money' }
+      promised_date: { type: string, format: date-time }
+      status: { type: string, enum: [active, kept, broken, cancelled] }
+      outstanding_at_creation: { oneOf: [ { $ref: '../components/schemas/common.yaml#/Money' }, { type: "null" } ] }
+      channel: { type: string }
+      notes: { type: string }
+      resolved_at: { type: [string, "null"], format: date-time }

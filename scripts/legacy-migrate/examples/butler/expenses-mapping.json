@@ -1,0 +1,44 @@
+{
+  "_revision_history": [
+    "v1 (2026-10-30): mapping for the KCRA Dry-Run 03-depenses.csv (columns: idpro,proprietaire,idreleve,datereleve,idproprio,idsavedep,libelle,montant,idbien,nomrecepteur). Owner-borne expenses (bearer_type=owner). Run with --type expenses --skip-rows 2 --owner-bundle <properties_export>. idbien→legacy_property_id + idproprio→legacy_owner_id resolve via the owner bundle; libelle is free-text → description (category defaults to 'other' — the source has no expense category). montant is whole XOF (no scaling). Dates are YYYY-MM-DD."
+  ],
+  "customer": {
+    "name": "Butler — Expenses (Dry-Run 03-depenses)",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null
+  },
+  "expenses": {
+    "columns": {
+      "libelle": {
+        "target": "description"
+      },
+      "montant": {
+        "target": "amount"
+      },
+      "datereleve": {
+        "target": "incurred_date",
+        "date_format": "YYYY-MM-DD"
+      },
+      "idsavedep": {
+        "target": "reference"
+      },
+      "idbien": {
+        "target": "legacy_property_id"
+      },
+      "idproprio": {
+        "target": "legacy_owner_id"
+      },
+      "nomrecepteur": {
+        "target": "vendor_name"
+      }
+    },
+    "defaults": {
+      "currency": "XOF",
+      "category": "other",
+      "bearer_type": "owner",
+      "status": "paid"
+    }
+  },
+  "value_maps": {}
+}

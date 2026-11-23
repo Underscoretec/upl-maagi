@@ -1,0 +1,1385 @@
+openapi: 3.0.3
+info:
+  title: MAAGI Real Estate Management API
+  description: Comprehensive API for real estate management in West Africa
+  version: "1.0"
+  termsOfService: http://swagger.io/terms/
+  contact:
+    name: API Support
+    url: http://www.maggi.com/support
+    email: support@maggi.com
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Development server
+  - url: https://api.maggi.com/api/v1
+    description: Production server
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Bearer token authentication
+
+  schemas:
+    # Standardized Response Envelopes
+    SuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: true
+          description: Indicates if the request was successful
+        message:
+          type: string
+          example: "Operation completed successfully"
+          description: Human-readable message describing the result
+        data:
+          description: The response data, schema varies by endpoint
+          oneOf:
+            - type: object
+            - type: array
+            - type: string
+            - type: number
+            - type: boolean
+            - type: "null"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          example: "validation_error"
+          description: Machine-readable error code
+        message:
+          type: string
+          example: "Invalid request parameters"
+          description: Human-readable error message
+        details:
+          description: Additional error details
+          oneOf:
+            - type: object
+            - type: array
+            - type: string
+            - type: "null"
+        code:
+          type: string
+          example: "VALIDATION_FAILED"
+          description: Additional error code for categorization
+
+    # Legacy schemas (for backward compatibility)
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: integer
+
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "healthy"
+        service:
+          type: string
+          example: "MAAGI Real Estate API"
+        version:
+          type: string
+          example: "1.0.0"
+
+    # Entity Data Schemas
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        email:
+          type: string
+          format: email
+          example: "admin@maagi-demo.com"
+        first_name:
+          type: string
+          example: "John"
+        last_name:
+          type: string
+          example: "Doe"
+        user_type:
+          type: string
+          enum: [system_admin, agency_admin, agent, owner, tenant, client]
+          example: "system_admin"
+        status:
+          type: string
+          enum: [active, inactive, suspended, pending_verification]
+          example: "active"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Property:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: "Beautiful Villa in Dakar"
+        description:
+          type: string
+          example: "Spacious 4-bedroom villa with garden"
+        property_type:
+          type: string
+          enum: [house, apartment, land, commercial, office]
+          example: "house"
+        property_status:
+          type: string
+          enum: [available, sold, rented, under_maintenance]
+          example: "available"
+        address:
+          $ref: '#/components/schemas/Address'
+        current_value:
+          $ref: '#/components/schemas/Money'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Address:
+      type: object
+      properties:
+        street:
+          type: string
+          example: "123 Corniche Est"
+        city:
+          type: string
+          example: "Dakar"
+        district:
+          type: string
+          example: "Plateau"
+        postal_code:
+          type: string
+          example: "12345"
+        country:
+          type: string
+          example: "Senegal"
+        latitude:
+          type: number
+          format: float
+          example: 14.7167
+        longitude:
+          type: number
+          format: float
+          example: -17.4833
+
+    Money:
+      type: object
+      properties:
+        amount:
+          type: integer
+          description: "Amount in minor units (cents)"
+          example: 25000000
+        currency:
+          type: string
+          example: "XOF"
+
+    Tenant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "MAAGI Demo Agency"
+        domain:
+          type: string
+          example: "demo.maagi.com"
+        status:
+          type: string
+          enum: [active, suspended, inactive, trial]
+          example: "active"
+        settings:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        access_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refresh_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        expires_in:
+          type: integer
+          example: 3600
+
+    PaginatedResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+        total:
+          type: integer
+          example: 100
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 10
+
+    BankCatalogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        country:
+          type: string
+          example: "CI"
+          description: "ISO 3166-1 alpha-2 country code"
+        short_name:
+          type: string
+          example: "BNI"
+        full_name:
+          type: string
+          example: "Banque Nationale d'Investissement"
+        swift_code:
+          type: string
+          example: "ABORCIAB"
+        active:
+          type: boolean
+          example: true
+
+    ChequeDetails:
+      type: object
+      description: "Cheque-specific payment details (populated when payment_method is 'check')"
+      properties:
+        cheque_bank:
+          type: string
+          example: "BNI"
+          description: "Bank short name from bank catalog or free text"
+        cheque_number:
+          type: string
+          example: "0073141"
+          description: "Cheque serial number"
+        cheque_scan_id:
+          type: string
+          format: uuid
+          description: "File ID of the scanned cheque image"
+
+    LeaseNumberingScheme:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        template:
+          type: string
+          example: "BAIL-{YYYY}-{SEQ:4}"
+        prefix:
+          type: string
+          example: "BAIL"
+        seq_reset_mode:
+          type: string
+          enum: [yearly, monthly, never]
+        seq_padding:
+          type: integer
+          example: 4
+        effective_from:
+          type: string
+          format: date-time
+        confirmed:
+          type: boolean
+        samples:
+          type: array
+          items:
+            type: string
+
+security:
+  - BearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags:
+        - System
+      summary: Health check
+      description: Check the health status of the API
+      security: []
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  # Auth Module Endpoints
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user and return JWT token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+              required:
+                - email
+                - password
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AuthResponse'
+              example:
+                success: true
+                message: "Login successful"
+                data:
+                  user:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    email: "admin@maagi-demo.com"
+                    first_name: "Admin"
+                    last_name: "User"
+                    user_type: "system_admin"
+                    status: "active"
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  expires_in: 3600
+        '400':
+          description: Bad request - Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "validation_error"
+                message: "Invalid request parameters"
+                details: "Email and password are required"
+        '401':
+          description: Unauthorized - Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "invalid_credentials"
+                message: "Invalid email or password"
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh JWT token
+      description: Get a new JWT token using refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+              required:
+                - refresh_token
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AuthResponse'
+              example:
+                success: true
+                message: "Token refreshed successfully"
+                data:
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  expires_in: 3600
+        '401':
+          description: Invalid refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "invalid_token"
+                message: "Invalid or expired refresh token"
+
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: User logout
+      description: Invalidate user session
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: "null"
+              example:
+                success: true
+                message: "Logout successful"
+                data: null
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # User Module Endpoints  
+  /users/profile:
+    get:
+      tags:
+        - User
+      summary: Get user profile
+      description: Retrieve the authenticated user's profile
+      responses:
+        '200':
+          description: User profile retrieved successfully
+        '401':
+          description: Unauthorized
+    put:
+      tags:
+        - User
+      summary: Update user profile
+      description: Update the authenticated user's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Profile updated successfully
+        '400':
+          description: Invalid input
+        '401':
+          description: Unauthorized
+
+  # Property Module Endpoints
+  /properties:
+    get:
+      tags:
+        - Property
+      summary: List properties
+      description: Get a paginated list of all properties
+      parameters:
+        - name: page
+          in: query
+          description: Page number (starts from 1)
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          description: Number of items per page
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+        - name: property_type
+          in: query
+          description: Filter by property type
+          schema:
+            type: string
+            enum: [house, apartment, land, commercial, office]
+        - name: status
+          in: query
+          description: Filter by property status
+          schema:
+            type: string
+            enum: [available, sold, rented, under_maintenance]
+      responses:
+        '200':
+          description: Properties retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PaginatedResponse'
+                          - type: object
+                            properties:
+                              properties:
+                                type: array
+                                items:
+                                  $ref: '#/components/schemas/Property'
+              example:
+                success: true
+                message: "Properties retrieved successfully"
+                data:
+                  properties:
+                    - id: "7de86f68-05b9-4021-8430-b0893b3406c8"
+                      title: "Beautiful Villa in Dakar"
+                      description: "Spacious 4-bedroom villa with garden"
+                      property_type: "house"
+                      property_status: "available"
+                      address:
+                        street: "123 Corniche Est"
+                        city: "Dakar"
+                        country: "Senegal"
+                      current_value:
+                        amount: 25000000
+                        currency: "XOF"
+                  total: 13
+                  page: 1
+                  page_size: 10
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Property
+      summary: Create property
+      description: Create a new property
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                address:
+                  type: string
+                price:
+                  type: number
+                  format: decimal
+      responses:
+        '201':
+          description: Property created successfully
+        '400':
+          description: Invalid input
+        '401':
+          description: Unauthorized
+
+  /properties/{id}:
+    get:
+      tags:
+        - Property
+      summary: Get property
+      description: Get a specific property by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Property details
+        '404':
+          description: Property not found
+        '401':
+          description: Unauthorized
+    put:
+      tags:
+        - Property
+      summary: Update property
+      description: Update a specific property
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Property updated successfully
+        '404':
+          description: Property not found
+        '401':
+          description: Unauthorized
+    delete:
+      tags:
+        - Property
+      summary: Delete property
+      description: Delete a specific property
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Property deleted successfully
+        '404':
+          description: Property not found
+        '401':
+          description: Unauthorized
+
+  # Financial Module Endpoints
+  /invoices:
+    get:
+      tags:
+        - Financial
+      summary: List invoices
+      description: Get a list of all invoices
+      responses:
+        '200':
+          description: List of invoices
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Financial
+      summary: Create invoice
+      description: Create a new invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+                  format: decimal
+                due_date:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Invoice created successfully
+        '401':
+          description: Unauthorized
+
+  /payments:
+    get:
+      tags:
+        - Financial
+      summary: List payments
+      description: Get a list of all payments
+      responses:
+        '200':
+          description: List of payments
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Financial
+      summary: Create payment
+      description: Process a new payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                invoice_id:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+                  format: decimal
+                payment_method:
+                  type: string
+      responses:
+        '201':
+          description: Payment processed successfully
+        '401':
+          description: Unauthorized
+
+  # Bank Catalog Endpoints
+  /banks:
+    get:
+      tags:
+        - Financial
+      summary: List banks by country
+      description: Get a list of banks from the global catalog filtered by country
+      parameters:
+        - name: country
+          in: query
+          description: "ISO 3166-1 alpha-2 country code (defaults to CI)"
+          schema:
+            type: string
+            default: "CI"
+      responses:
+        '200':
+          description: Banks retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/BankCatalogEntry'
+                          country:
+                            type: string
+                            example: "CI"
+                          total:
+                            type: integer
+                            example: 18
+        '401':
+          description: Unauthorized
+
+  /banks/search:
+    get:
+      tags:
+        - Financial
+      summary: Search banks
+      description: Search banks by name (short_name or full_name)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search query
+          schema:
+            type: string
+        - name: country
+          in: query
+          description: "Filter by country (optional)"
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/BankCatalogEntry'
+                          query:
+                            type: string
+                          country:
+                            type: string
+                          total:
+                            type: integer
+        '400':
+          description: Missing search query
+        '401':
+          description: Unauthorized
+
+  /admin/banks:
+    post:
+      tags:
+        - Financial
+      summary: Add bank to catalog
+      description: Add a new bank to the global catalog (system admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - country
+                - short_name
+                - full_name
+              properties:
+                country:
+                  type: string
+                  example: "CI"
+                short_name:
+                  type: string
+                  example: "NewBank"
+                full_name:
+                  type: string
+                  example: "New Bank of Côte d'Ivoire"
+                swift_code:
+                  type: string
+      responses:
+        '201':
+          description: Bank created successfully
+        '400':
+          description: Invalid input
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - system admin only
+
+  # Lease Numbering Endpoints
+  /tenants/current/lease-numbering:
+    get:
+      tags:
+        - Tenant
+      summary: Get active lease numbering scheme
+      description: Returns the current lease numbering scheme for the authenticated tenant
+      responses:
+        '200':
+          description: Scheme retrieved
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/LeaseNumberingScheme'
+        '401':
+          description: Unauthorized
+    put:
+      tags:
+        - Tenant
+      summary: Update lease numbering scheme
+      description: Update the lease numbering scheme (archives the old one)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - template
+                - seq_reset_mode
+                - seq_padding
+              properties:
+                template:
+                  type: string
+                  example: "BAIL-{YYYY}-{SEQ:4}"
+                prefix:
+                  type: string
+                  example: "BAIL"
+                seq_reset_mode:
+                  type: string
+                  enum: [yearly, monthly, never]
+                seq_padding:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                starting_number:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Scheme updated
+        '400':
+          description: Invalid input
+        '401':
+          description: Unauthorized
+
+  /tenants/current/lease-numbering/preview:
+    post:
+      tags:
+        - Tenant
+      summary: Preview lease numbering scheme
+      description: Generate sample lease numbers and check for collisions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - template
+                - seq_reset_mode
+                - seq_padding
+              properties:
+                template:
+                  type: string
+                prefix:
+                  type: string
+                seq_reset_mode:
+                  type: string
+                  enum: [yearly, monthly, never]
+                seq_padding:
+                  type: integer
+                starting_number:
+                  type: integer
+      responses:
+        '200':
+          description: Preview generated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          samples:
+                            type: array
+                            items:
+                              type: string
+                          conflicts:
+                            type: array
+                            items:
+                              type: string
+        '401':
+          description: Unauthorized
+
+  /tenants/current/lease-numbering/confirm:
+    post:
+      tags:
+        - Tenant
+      summary: Confirm lease numbering scheme
+      description: Confirm the active scheme before first import
+      responses:
+        '200':
+          description: Scheme confirmed
+        '401':
+          description: Unauthorized
+
+  /tenants/current/lease-numbering/history:
+    get:
+      tags:
+        - Tenant
+      summary: List lease numbering scheme history
+      description: Returns all scheme versions for the tenant
+      responses:
+        '200':
+          description: History retrieved
+        '401':
+          description: Unauthorized
+
+  # Rental Module Endpoints
+  /rental/leases:
+    get:
+      tags:
+        - Rental
+      summary: List leases
+      description: Get a list of all leases
+      responses:
+        '200':
+          description: List of leases
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Rental
+      summary: Create lease
+      description: Create a new lease agreement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                property_id:
+                  type: string
+                  format: uuid
+                tenant_id:
+                  type: string
+                  format: uuid
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                monthly_rent:
+                  type: number
+                  format: decimal
+      responses:
+        '201':
+          description: Lease created successfully
+        '401':
+          description: Unauthorized
+
+  # Maintenance Module Endpoints
+  /maintenance/requests:
+    get:
+      tags:
+        - Maintenance
+      summary: List maintenance requests
+      description: Get a list of all maintenance requests
+      responses:
+        '200':
+          description: List of maintenance requests
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Maintenance
+      summary: Create maintenance request
+      description: Create a new maintenance request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                property_id:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                description:
+                  type: string
+                priority:
+                  type: string
+                  enum: [low, medium, high, urgent]
+      responses:
+        '201':
+          description: Maintenance request created successfully
+        '401':
+          description: Unauthorized
+
+  # Tenant Module Endpoints
+  /tenants:
+    get:
+      tags:
+        - Tenant
+      summary: List tenants
+      description: Get a list of all tenants
+      responses:
+        '200':
+          description: List of tenants
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Tenant
+      summary: Create tenant
+      description: Register a new tenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+      responses:
+        '201':
+          description: Tenant created successfully
+        '401':
+          description: Unauthorized
+
+  # Tax Module Endpoints
+  /tax/accounts:
+    get:
+      tags:
+        - Tax
+      summary: List tax accounts
+      description: Get a list of all tax accounts
+      responses:
+        '200':
+          description: List of tax accounts
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Tax
+      summary: Create tax account
+      description: Create a new tax account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                account_name:
+                  type: string
+                tax_id:
+                  type: string
+                country:
+                  type: string
+      responses:
+        '201':
+          description: Tax account created successfully
+        '401':
+          description: Unauthorized
+
+  # Reporting Module Endpoints  
+  /reporting/dashboard:
+    get:
+      tags:
+        - Reporting
+      summary: Get dashboard data
+      description: Retrieve dashboard analytics and metrics
+      responses:
+        '200':
+          description: Dashboard data
+        '401':
+          description: Unauthorized
+
+  /reporting/reports:
+    get:
+      tags:
+        - Reporting
+      summary: List reports
+      description: Get a list of available reports
+      responses:
+        '200':
+          description: List of reports
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Reporting
+      summary: Generate report
+      description: Generate a new report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                report_type:
+                  type: string
+                date_range:
+                  type: object
+                  properties:
+                    start_date:
+                      type: string
+                      format: date
+                    end_date:
+                      type: string
+                      format: date
+      responses:
+        '201':
+          description: Report generated successfully
+        '401':
+          description: Unauthorized
+
+  # Search Module Endpoints
+  /search:
+    get:
+      tags:
+        - Search
+      summary: Search properties
+      description: Search for properties based on criteria
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [property, tenant, lease]
+      responses:
+        '200':
+          description: Search results
+        '401':
+          description: Unauthorized
+
+  # Files Module Endpoints
+  /files:
+    post:
+      tags:
+        - Files
+      summary: Upload file
+      description: Upload a new file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                description:
+                  type: string
+      responses:
+        '201':
+          description: File uploaded successfully
+        '401':
+          description: Unauthorized
+
+  /files/{id}:
+    get:
+      tags:
+        - Files
+      summary: Download file
+      description: Download a specific file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: File content
+        '404':
+          description: File not found
+        '401':
+          description: Unauthorized
+
+  # Notifications Module Endpoints
+  /notifications:
+    get:
+      tags:
+        - Notifications
+      summary: List notifications
+      description: Get user notifications
+      responses:
+        '200':
+          description: List of notifications
+        '401':
+          description: Unauthorized
+    post:
+      tags:
+        - Notifications
+      summary: Send notification
+      description: Send a notification to users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recipient_id:
+                  type: string
+                  format: uuid
+                message:
+                  type: string
+                type:
+                  type: string
+                  enum: [email, sms, push, in_app]
+      responses:
+        '201':
+          description: Notification sent successfully
+        '401':
+          description: Unauthorized
+
+  # Realtime Module Endpoints
+  /realtime/ws:
+    get:
+      tags:
+        - Realtime
+      summary: WebSocket connection
+      description: Establish a WebSocket connection for real-time updates
+      responses:
+        '101':
+          description: WebSocket connection established
+        '401':
+          description: Unauthorized
+
+  /realtime/sse:
+    get:
+      tags:
+        - Realtime
+      summary: Server-Sent Events
+      description: Establish SSE connection for real-time updates
+      responses:
+        '200':
+          description: SSE connection established
+        '401':
+          description: Unauthorized

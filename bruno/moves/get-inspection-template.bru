@@ -1,0 +1,17 @@
+meta {
+  name: GET /move-events/inspection-template
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/move-events/inspection-template
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

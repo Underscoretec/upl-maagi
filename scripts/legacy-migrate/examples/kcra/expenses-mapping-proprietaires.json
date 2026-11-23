@@ -1,0 +1,30 @@
+{
+  "_revision_history": [
+    "v1 (2026-10-30): mapping for KCRA 03-Depenses-Proprietaires_Jan01_Aout31.csv (single header row → --skip-rows 0). Columns: idpro,nomp,raisons,idbien,id_depense,libelle_depense,montant,modepaiement,date_depense,deduire,nomrecepteur. Owner-borne expenses (bearer_type=owner). Server-side legacy-id resolution (no bundle): idpro→legacy_owner_id, idbien→legacy_property_id. libelle_depense is free text → description (category defaults to 'other' — source has no category). montant is whole XOF (no scaling). date_depense is YYYY-MM-DD."
+  ],
+  "customer": {
+    "name": "KCRA Homes",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null
+  },
+  "expenses": {
+    "columns": {
+      "libelle_depense": { "target": "description" },
+      "montant":         { "target": "amount" },
+      "date_depense":    { "target": "incurred_date", "date_format": "YYYY-MM-DD" },
+      "id_depense":      { "target": "reference" },
+      "idbien":          { "target": "legacy_property_id" },
+      "idpro":           { "target": "legacy_owner_id" },
+      "nomrecepteur":    { "target": "vendor_name" },
+      "raisons":         { "target": "subcategory" }
+    },
+    "defaults": {
+      "currency": "XOF",
+      "category": "other",
+      "bearer_type": "owner",
+      "status": "paid"
+    }
+  },
+  "value_maps": {}
+}

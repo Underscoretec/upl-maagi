@@ -1,0 +1,300 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│          ALTERNATIVE 1: NOTIFICATION CENTER CONFIGURATION                       │
+│          Multi-Channel Notification Management & Scheduling                     │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Settings > Notification Center                                                  │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  Tab Navigation: [Channels] [Schedules] [Templates] [History]                  │
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ CHANNELS CONFIGURATION                                                  │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📧 Email Service                                    🟢 Connected │ │   │
+│  │ │ Provider: SMTP                                                    │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ✅ Active • Last test: Feb 15, 2025 at 10:30 AM         │ │   │
+│  │ │ Monthly quota: 4,567 / 10,000 emails sent                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Configuration:                                                    │ │   │
+│  │ │   SMTP Host: smtp.maagi-agency.com                               │ │   │
+│  │ │   Port: 587 (TLS)                                                │ │   │
+│  │ │   From Email: noreply@maagi-agency.com                           │ │   │
+│  │ │   From Name: MAAGI Property Management                           │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit Configuration] [Test Connection] [View Logs]               │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📱 SMS Service (Twilio)                             🟡 Testing   │ │   │
+│  │ │ Provider: Twilio                                                  │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ⚠️ Testing mode • Last test: Feb 14, 2025 at 3:15 PM    │ │   │
+│  │ │ Monthly quota: 125 / 500 SMS sent                                │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Configuration:                                                    │ │   │
+│  │ │   Account SID: AC************************6789                    │ │   │
+│  │ │   Auth Token: ••••••••••••••••••••••••••                        │ │   │
+│  │ │   From Number: +1 (555) 123-4567                                 │ │   │
+│  │ │   Allowed Countries: US, CA, SN, CI                              │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit Configuration] [Activate Production] [View Logs]           │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 💬 WhatsApp Business API                            🔴 Not Setup │ │   │
+│  │ │ Provider: Meta (WhatsApp)                                         │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ❌ Not configured                                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ To enable WhatsApp notifications:                                │ │   │
+│  │ │ 1. Create a WhatsApp Business Account                            │ │   │
+│  │ │ 2. Get API access credentials                                    │ │   │
+│  │ │ 3. Verify your business phone number                             │ │   │
+│  │ │ 4. Submit message templates for approval                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Setup WhatsApp] [Learn More]                                    │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🔔 In-App Notifications                             🟢 Active    │ │   │
+│  │ │ Provider: MAAGI System                                            │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ✅ Always active • Real-time via WebSocket               │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Settings:                                                         │ │   │
+│  │ │   ☑ Enable browser notifications                                 │ │   │
+│  │ │   ☑ Show notification badges                                     │ │   │
+│  │ │   ☑ Play notification sounds                                     │ │   │
+│  │ │   Retention period: 30 days ▼                                    │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Configure Settings]                                              │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ NOTIFICATION SCHEDULES TAB                                                      │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 📅 Notification Schedules                    [+ Create Schedule]        │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Filter: [All ▼] [Active Only] [Recurring Only]                         │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ FINANCIAL SCHEDULES                                                     │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 💰 Bi-Monthly Owner Statements                    🟢 Active    ⋮ │ │   │
+│  │ │    Recurrence: Twice monthly (11th & 20th) at 9:00 AM            │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Recipients: Property Owners                                       │ │   │
+│  │ │ Channels: 📧 Email + 📱 SMS                                       │ │   │
+│  │ │ Next scheduled: Feb 20, 2025 at 9:00 AM                          │ │   │
+│  │ │ Last sent: Feb 11, 2025 (218 recipients)                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Template: Owner Statement Email                                   │ │   │
+│  │ │ Attachments: ✓ PDF Statement, ✓ Transaction Details              │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [View History] [Test Send]                                │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📄 Monthly Invoice Generation                     🟢 Active    ⋮ │ │   │
+│  │ │    Recurrence: Monthly (1st) at 8:00 AM                           │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Recipients: Tenants with active leases                            │ │   │
+│  │ │ Channels: 📧 Email + 💬 WhatsApp + 🔔 In-App                     │ │   │
+│  │ │ Next scheduled: Mar 1, 2025 at 8:00 AM                           │ │   │
+│  │ │ Last sent: Feb 1, 2025 (542 invoices)                            │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Actions:                                                          │ │   │
+│  │ │   • Generate invoices for current month                           │ │   │
+│  │ │   • Email invoices with PDF attachment                            │ │   │
+│  │ │   • Send payment reminder 7 days before due date                  │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [View History] [Generate Now]                             │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🏛️ Quarterly Property Tax Reminders              🟢 Active    ⋮ │ │   │
+│  │ │    Recurrence: Quarterly (15 days before due date)                │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Recipients: Property Owners (properties with tax obligations)     │ │   │
+│  │ │ Channels: 📧 Email + 📱 SMS + 🔔 In-App                          │ │   │
+│  │ │ Next scheduled: Mar 15, 2025                                      │ │   │
+│  │ │ Last sent: Dec 15, 2024 (89 recipients)                          │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Reminder sequence:                                                │ │   │
+│  │ │   • 15 days before: Initial reminder                              │ │   │
+│  │ │   • 7 days before: Follow-up reminder                             │ │   │
+│  │ │   • 1 day before: Final reminder                                  │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [View History] [Test Send]                                │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ OPERATIONAL SCHEDULES                                                   │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🔔 Rent Payment Reminders                         🟢 Active    ⋮ │ │   │
+│  │ │    Recurrence: Monthly (3 days before rent due)                   │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Recipients: Tenants                                               │ │   │
+│  │ │ Channels: 📧 Email + 📱 SMS + 💬 WhatsApp                        │ │   │
+│  │ │ Next scheduled: Feb 27, 2025 at 10:00 AM                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Pause] [View History]                                    │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🔧 Maintenance Status Updates                     🟢 Active    ⋮ │ │   │
+│  │ │    Trigger: Real-time on status change                            │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Recipients: Tenants + Property Owners                             │ │   │
+│  │ │ Channels: 📧 Email + 🔔 In-App                                   │ │   │
+│  │ │ Sent today: 12 notifications                                      │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [View History]                                             │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📅 Lease Expiration Alerts                        🟢 Active    ⋮ │ │   │
+│  │ │    Recurrence: 90, 60, 30 days before expiration                  │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Recipients: Property Managers + Owners                            │ │   │
+│  │ │ Channels: 📧 Email + 🔔 In-App                                   │ │   │
+│  │ │ Next scheduled: 14 leases expiring within 90 days                │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [View Upcoming]                                            │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ CREATE/EDIT SCHEDULE MODAL                                                      │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  Create Notification Schedule                                    [✕]  │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  Schedule Name *                                                      │     │
+│  │  [Weekly Maintenance Report                                       ]   │     │
+│  │                                                                       │     │
+│  │  Notification Type *                                                  │     │
+│  │  [Select Type ▼]                                                     │     │
+│  │    • Invoice Generation                                               │     │
+│  │    • Statement Generation                                             │     │
+│  │    • Payment Reminder                                                 │     │
+│  │    • Property Tax Reminder                                            │     │
+│  │    • Maintenance Update                                               │     │
+│  │    • Lease Expiration Alert                                           │     │
+│  │    • Custom Notification                                              │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  RECURRENCE PATTERN                                                   │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Frequency: (•) One-time  ( ) Daily  ( ) Weekly  ( ) Monthly         │     │
+│  │              ( ) Quarterly  ( ) Annually  ( ) Custom                  │     │
+│  │                                                                       │     │
+│  │  Start Date: [Feb 20, 2025 ▼]    Time: [09:00 AM ▼]                 │     │
+│  │                                                                       │     │
+│  │  [ ] Weekly recurrence pattern selected:                             │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ Repeat every: [1 ▼] week(s)                                    │ │     │
+│  │  │ On: ☑ Mon  ☐ Tue  ☐ Wed  ☐ Thu  ☑ Fri  ☐ Sat  ☐ Sun           │ │     │
+│  │  │ End: ( ) Never  (•) After [52 ▼] occurrences                   │ │     │
+│  │  │      ( ) On date [____________]                                 │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  RECIPIENTS                                                           │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Send to: (•) User Role  ( ) Specific Users  ( ) Dynamic Filter     │     │
+│  │                                                                       │     │
+│  │  [Property Managers ▼]                                               │     │
+│  │    • Property Managers                                                │     │
+│  │    • Property Owners                                                  │     │
+│  │    • Tenants                                                          │     │
+│  │    • Vendors                                                          │     │
+│  │    • Finance Team                                                     │     │
+│  │    • All Users                                                        │     │
+│  │                                                                       │     │
+│  │  Additional filters (Optional):                                       │     │
+│  │  ☐ Only properties in specific region                                │     │
+│  │  ☐ Only properties with specific status                              │     │
+│  │  ☐ Custom user filter query                                          │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  DELIVERY CHANNELS                                                    │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  ☑ Email                         🟢 Available                        │     │
+│  │     Template: [Weekly Report ▼]                                      │     │
+│  │     ☑ Include PDF attachment                                         │     │
+│  │                                                                       │     │
+│  │  ☑ In-App Notification           🟢 Available                        │     │
+│  │     Priority: [Medium ▼]                                             │     │
+│  │                                                                       │     │
+│  │  ☐ SMS                           🟡 Limited quota                    │     │
+│  │     Template: [N/A - Not selected]                                   │     │
+│  │                                                                       │     │
+│  │  ☐ WhatsApp                      🔴 Not configured                   │     │
+│  │     [Setup WhatsApp Business API first]                              │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  ADVANCED OPTIONS                                                     │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  ☑ Skip weekends and holidays                                        │     │
+│  │  ☐ Allow users to opt-out                                            │     │
+│  │  ☐ Send test notification to admin first                             │     │
+│  │  ☑ Log all delivery attempts                                         │     │
+│  │                                                                       │     │
+│  │  Retry policy: [Retry 3 times with 1 hour delay ▼]                  │     │
+│  │  Failure notification: [Notify admin after 3 failed attempts ▼]     │     │
+│  │                                                                       │     │
+│  │                                                                       │     │
+│  │                                [Cancel] [Save Draft] [Save & Activate]│     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Notification Statistics Dashboard:
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Last 30 Days                                           [Export Report]  │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ ┌──────────────┬──────────────┬──────────────┬──────────────────────┐ │
+│ │ 📧 Email     │ 📱 SMS       │ 💬 WhatsApp  │ 🔔 In-App            │ │
+│ │              │              │              │                      │ │
+│ │ 8,945 sent   │ 1,234 sent   │ 0 sent       │ 15,678 delivered     │ │
+│ │ 98.2% ✅     │ 94.5% ✅     │ N/A          │ 12,456 read          │ │
+│ │ 1.8% ❌      │ 5.5% ❌      │              │ 79.4% read rate      │ │
+│ └──────────────┴──────────────┴──────────────┴──────────────────────┘ │
+│                                                                         │
+│ Top Performing Schedules:                                              │
+│ 1. Monthly Invoice Generation - 99.7% delivery rate                   │
+│ 2. Bi-Monthly Owner Statements - 98.9% delivery rate                  │
+│ 3. Rent Payment Reminders - 97.2% delivery rate                       │
+│                                                                         │
+│ Failed Deliveries: 187 total                                           │
+│ • Bounced emails: 145                                                  │
+│ • Invalid phone numbers: 42                                            │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘

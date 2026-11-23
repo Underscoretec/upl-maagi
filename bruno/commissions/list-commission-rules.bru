@@ -1,0 +1,26 @@
+meta {
+  name: GET /commission-rules (list, filter by scope)
+  type: http
+  seq: 3
+  tags: [
+    write
+  ]
+}
+
+get {
+  url: {{baseUrl}}/commission-rules?scope=unit
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+tests {
+  test("the created unit rule is in the list", function () {
+    const rules = res.body.data || [];
+    const found = rules.find(r => r.id === bru.getVar('commissionRuleId'));
+    expect(found).to.not.be.undefined;
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO maintenance — work order complete
+  type: http
+  seq: 10
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/maintenance/work-orders/{{sc_mnt_workOrderId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "complete", "work_performed": "fixed", "completion_notes": "ok", "actual_cost": { "amount": 10000, "currency": "XOF" } }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq completed
+}

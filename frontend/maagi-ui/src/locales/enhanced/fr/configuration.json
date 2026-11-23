@@ -1,0 +1,640 @@
+{
+  "pageTitle": "Configuration de l'agence",
+  "pageSubtitle": "Gérez les paramètres, l'équipe et les intégrations de votre agence",
+  "overview": {
+    "title": "Aperçu rapide",
+    "team": "Équipe",
+    "members": "{count} membres | {count} membre | {count} membres",
+    "activeSchedules": "Échéanciers actifs",
+    "templates": "Modèles",
+    "customTemplates": "{count} personnalisés",
+    "payments": "Paiements",
+    "enabledPayments": "{count} activés"
+  },
+  "sections": {
+    "coreSettings": "Paramètres principaux",
+    "workflows": "Flux de travail & Pipelines",
+    "communication": "Communication & Automatisation",
+    "documents": "Documents & Paiements",
+    "advanced": "Configuration avancée"
+  },
+  "workflows": {
+    "title": "Paramètres des flux de travail",
+    "activeBadge": "{count} Actifs",
+    "activeWorkflows": "Flux actifs :",
+    "regulatoryProfile": "Profil réglementaire :",
+    "defaultProfile": "Afrique de l'Ouest par défaut",
+    "customOverrides": "Personnalisations :",
+    "description": "Configurez les flux de travail pour les prospects, baux et maintenance.",
+    "configure": "Configurer les flux",
+    "settingsTitle": "Paramètres des flux de travail",
+    "settingsSubtitle": "Configurez les étapes et transitions pour chaque flux de travail.",
+    "loading": "Chargement des configurations...",
+    "retry": "Réessayer",
+    "stagesActive": "étapes actives",
+    "save": "Enregistrer",
+    "saving": "Enregistrement...",
+    "saveSuccess": "Personnalisations enregistrées avec succès.",
+    "required": "Requis",
+    "empty": "Aucun flux de travail configurable pour cette agence pour l’instant. Les étapes apparaîtront ici une fois votre profil réglementaire chargé.",
+    "intro": {
+      "title": "Flux opérationnels",
+      "body": "Choisissez les étapes optionnelles à utiliser au quotidien. Les jalons obligatoires et les états métier sont définis par MAAGI et s'appliquent toujours."
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "milestones": "Toujours inclus",
+    "milestonesHint": "Requis par MAAGI — fait toujours partie de ce processus.",
+    "steps": "Étapes optionnelles",
+    "noSteps": "Aucune étape optionnelle — ce processus se déroule comme indiqué.",
+    "flow": "Déroulé du processus",
+    "exceptions": "Également possible",
+    "saveChanges": "Enregistrer",
+    "reset": "Réinitialiser",
+    "resetting": "Réinitialisation…",
+    "loadError": "Impossible de charger les flux de travail. Veuillez réessayer.",
+    "documents": "Documents générés",
+    "documentsHint": "Choisissez le modèle et si chaque document est envoyé automatiquement.",
+    "documentCountOne": "1 document",
+    "documentCountOther": "{count} documents",
+    "unknownTemplate": "Modèle épinglé (indisponible)",
+    "descriptions": {
+      "owner_account_payout": "Contrôlez les étapes d'approbation avant le traitement d'un versement propriétaire.",
+      "renter_account_settlement": "Définissez les étapes de collecte et de règlement des paiements locataires.",
+      "maintenance_request": "Définissez les étapes, de la demande à l'achèvement des travaux de maintenance.",
+      "lease_lifecycle": "Choisissez les statuts optionnels à utiliser durant la vie d'un bail.",
+      "prospect_to_renter": "Définissez les étapes optionnelles pour convertir un prospect en locataire."
+    },
+    "notes": {
+      "owner_account_payout": "La possibilité de trop-verser un propriétaire est un contrôle financier — définissez-le sous Versements & relevés.",
+      "renter_account_settlement": "Les règles de paiement comme les paiements partiels et les trop-perçus se définissent sous Paiements."
+    }
+  },
+  "agencyInfo": {
+    "title": "Informations de l'agence",
+    "editProfile": "Modifier le profil",
+    "summary": "Identité, logo, couleur de marque et coordonnées.",
+    "loading": "Chargement des informations...",
+    "unavailable": "Impossible de charger les informations",
+    "lastUpdated": "Dernière mise à jour",
+    "plan": "Forfait",
+    "users": "utilisateurs",
+    "properties": "propriétés",
+    "viewDetails": "Voir les détails",
+    "never": "Jamais",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "daysAgo": "Il y a {count} jours",
+    "weeksAgo": "Il y a {count} semaines",
+    "status": {
+      "active": "Actif",
+      "trial": "Essai",
+      "onboarding": "En cours d'intégration",
+      "suspended": "Suspendu",
+      "inactive": "Inactif"
+    }
+  },
+  "team": {
+    "title": "Gestion de l'équipe",
+    "pending": "En attente",
+    "upToDate": "À jour",
+    "activeMembers": "{count} Membre actif | {count} Membres actifs",
+    "pendingInvitations": "{count} Invitation en attente | {count} Invitations en attente",
+    "totalUsers": "Total : {count} utilisateur | Total : {count} utilisateurs",
+    "inviteMembers": "Inviter des membres",
+    "manageTeam": "Gérer l'équipe"
+  },
+  "roles": {
+    "title": "Rôles & Permissions",
+    "loading": "Chargement des rôles...",
+    "rolesCount": "{count} Rôle | {count} Rôles",
+    "systemRoles": "{count} Rôle système | {count} Rôles système",
+    "customRoles": "{count} Rôle personnalisé | {count} Rôles personnalisés",
+    "totalUsers": "Total utilisateurs : {count}",
+    "createCustomRole": "Créer un rôle personnalisé",
+    "viewAllRoles": "Voir tous les rôles"
+  },
+  "regional": {
+    "title": "Paramètres régionaux",
+    "complete": "Complet",
+    "currency": "Devise :",
+    "timezone": "Fuseau horaire :",
+    "language": "Langue :",
+    "lastUpdated": "Dernière mise à jour : 2 semaines",
+    "updateSettings": "Mettre à jour les paramètres"
+  },
+  "countryDefaults": {
+    "title": "Valeurs par défaut du pays",
+    "currency": "Devise",
+    "timezone": "Fuseau horaire",
+    "language": "Langue principale",
+    "regulatory": "Règles réglementaires",
+    "locked": "Verrouillé"
+  },
+  "notifications": {
+    "title": "Centre de notifications",
+    "badgeActive": "Actif",
+    "badgeNoSchedules": "Aucun échéancier",
+    "loading": "Chargement des échéanciers...",
+    "activeSchedules": "Actif : {count} échéancier | Actif : {count} échéanciers",
+    "pausedSchedules": "En pause : {count} échéancier | En pause : {count} échéanciers",
+    "totalSchedules": "Total : {count} échéancier | Total : {count} échéanciers",
+    "successRate": "Taux de succès : {rate}%",
+    "totalExecutions": "{count} exécution au total | {count} exécutions au total",
+    "noExecutions": "Aucune exécution pour l'instant",
+    "configureSchedules": "Configurer les échéanciers",
+    "viewActivity": "Voir l'activité"
+  },
+  "communication": {
+    "title": "Canaux de communication",
+    "badgePartial": "Partiel",
+    "emailActive": "E-mail (Actif)",
+    "smsActive": "SMS (Actif)",
+    "whatsappNotSetup": "WhatsApp (Non configuré)",
+    "sentToday": "234 envoyés aujourd'hui",
+    "setupWhatsApp": "Configurer WhatsApp",
+    "viewActivity": "Voir l'activité"
+  },
+  "documents": {
+    "title": "Modèles de documents",
+    "badgeTemplates": "{count} Modèle | {count} Modèles",
+    "loading": "Chargement des modèles...",
+    "systemTemplates": "{count} Modèle système | {count} Modèles système",
+    "customTemplates": "{count} Modèle personnalisé | {count} Modèles personnalisés",
+    "activeInactive": "{active} actif, {inactive} inactif",
+    "createTemplate": "Créer un modèle",
+    "manageTemplates": "Gérer les modèles"
+  },
+  "workflowOutputs": {
+    "title": "Documents automatiques",
+    "description": "Configurez les documents générés automatiquement à chaque étape du flux de travail.",
+    "prospectWorkflow": "Prospect vers Locataire",
+    "leaseWorkflow": "Cycle de vie du bail",
+    "maintenanceWorkflow": "Demande de maintenance",
+    "manage": "Configurer les documents automatiques"
+  },
+  "payments": {
+    "title": "Passerelles de paiement",
+    "badgeActionNeeded": "Action requise",
+    "badgeEnabledCount": "{count} activée(s)",
+    "summaryUnavailable": "Résumé des passerelles indisponible",
+    "noneConfigured": "Aucune passerelle de paiement configurée pour le moment",
+    "configureGateways": "Configurer les passerelles",
+    "viewGateways": "Voir les passerelles"
+  },
+  "security": {
+    "title": "Sécurité & Conformité",
+    "badgeSecure": "Sécurisé",
+    "twoFaAvailable": "2FA disponible",
+    "sessionTimeout": "Expiration de session : 30 min",
+    "auditLogsEnabled": "Journaux d'audit activés",
+    "lastAudit": "Dernier audit de sécurité : il y a 1 semaine",
+    "passkeysTitle": "Clés d'accès (Auth biométrique)",
+    "notSupported": "Non pris en charge",
+    "loading": "Chargement...",
+    "registered": "{count} enregistrée | {count} enregistrées",
+    "browserNoSupport": "Votre navigateur ne prend pas en charge l'authentification par clé d'accès. Veuillez utiliser un navigateur moderne compatible WebAuthn.",
+    "biometricAvailable": "Votre appareil prend en charge l'authentification biométrique (Touch ID, Face ID ou Windows Hello)",
+    "noPasskeys": "Aucune clé d'accès enregistrée. Ajoutez une clé d'accès pour activer la connexion sans mot de passe via la biométrie.",
+    "addPasskey": "Ajouter une clé d'accès",
+    "registeringPasskey": "Enregistrement de la clé...",
+    "viewAllSettings": "Voir tous les paramètres de sécurité",
+    "renameTooltip": "Renommer la clé d'accès",
+    "deleteTooltip": "Supprimer la clé d'accès",
+    "addedLabel": "Ajouté :",
+    "lastUsedLabel": "Dernière utilisation :",
+    "addModal": {
+      "title": "Ajouter une clé d'accès",
+      "description": "Donnez un nom descriptif à cette clé d'accès pour identifier l'appareil auquel elle correspond.",
+      "nameLabel": "Nom de la clé d'accès",
+      "namePlaceholder": "ex. : MacBook Touch ID, iPhone 15",
+      "continue": "Continuer",
+      "registering": "Enregistrement...",
+      "cancel": "Annuler"
+    },
+    "deleteModal": {
+      "title": "Supprimer la clé d'accès",
+      "message": "Êtes-vous sûr de vouloir supprimer la clé d'accès {name} ? Cette action est irréversible.",
+      "confirm": "Supprimer",
+      "deleting": "Suppression...",
+      "cancel": "Annuler"
+    },
+    "renameModal": {
+      "title": "Renommer la clé d'accès",
+      "nameLabel": "Nom de la clé d'accès",
+      "namePlaceholder": "ex. : MacBook Touch ID",
+      "save": "Enregistrer",
+      "saving": "Enregistrement...",
+      "cancel": "Annuler"
+    },
+    "infoModal": {
+      "title": "Paramètres de sécurité",
+      "description": "Une page complète de paramètres de sécurité est en cours de développement. Elle inclura des options de sécurité avancées, la gestion des sessions et des journaux d'audit détaillés.",
+      "managePasskeys": "En attendant, vous pouvez gérer vos clés d'accès depuis cette carte.",
+      "gotIt": "Compris"
+    }
+  },
+  "integrations": {
+    "title": "Paramètres d'intégration",
+    "badgeOptional": "Optionnel",
+    "apiAccess": "Accès API",
+    "webhooks": "Webhooks",
+    "thirdPartyApps": "Applications tierces",
+    "noIntegrations": "Aucune intégration pour l'instant",
+    "exploreIntegrations": "Explorer les intégrations"
+  },
+  "branding": {
+    "title": "Image de marque",
+    "loading": "Chargement de l'image de marque...",
+    "configured": "Configuré",
+    "default": "Par défaut",
+    "noCompanyName": "Aucun nom d'entreprise",
+    "primaryColor": "Primaire",
+    "stampConfigured": "Cachet officiel configuré",
+    "customize": "Personnaliser l'image de marque",
+    "manage": "Gérer l'image de marque",
+    "editorTitle": "Paramètres d'image de marque",
+    "save": "Enregistrer",
+    "saving": "Enregistrement...",
+    "cancel": "Annuler",
+    "resetDefaults": "Réinitialiser par défaut",
+    "resetConfirm": "Réinitialiser toute l'image de marque aux valeurs par défaut ? Cette action est irréversible.",
+    "uploadLogo": "Télécharger le logo",
+    "uploadStamp": "Télécharger le cachet",
+    "tabs": {
+      "company": "Infos entreprise",
+      "visual": "Identité visuelle"
+    },
+    "fields": {
+      "companyName": "Nom de l'entreprise",
+      "tagline": "Slogan",
+      "email": "Courriel",
+      "phone": "Téléphone",
+      "website": "Site web",
+      "taxId": "N° fiscal",
+      "address": "Adresse",
+      "logo": "Logo de l'entreprise",
+      "stamp": "Cachet / Sceau officiel",
+      "colors": "Couleurs de la marque"
+    },
+    "colors": {
+      "primary": "Primaire",
+      "secondary": "Secondaire",
+      "accent": "Accent"
+    }
+  },
+  "rail": {
+    "overview": "Aperçu",
+    "organization": "Organisation",
+    "peopleAccess": "Personnes et accès",
+    "financePayments": "Finances et paiements",
+    "leasingWorkflows": "Location et flux",
+    "documents": "Documents",
+    "communications": "Communications",
+    "securityIntegrations": "Sécurité et intégrations",
+    "advanced": "Avancé"
+  },
+  "navRows": {
+    "agencyProfile": {
+      "title": "Profil de l'agence",
+      "description": "Raison sociale, contacts, adresses"
+    },
+    "team": {
+      "title": "Membres de l'équipe",
+      "description": "Comptes du personnel et accès"
+    },
+    "roles": {
+      "title": "Rôles et permissions",
+      "description": "Ce que chaque rôle peut faire"
+    },
+    "workflows": {
+      "title": "Flux de travail",
+      "description": "Flux d'approbation et pipelines"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Alertes, rappels et planifications"
+    },
+    "templates": {
+      "title": "Modèles de documents",
+      "description": "Modèles de bail, facture et courrier"
+    }
+  },
+  "sectionDesc": {
+    "organization": "Identité de votre agence, image de marque et paramètres régionaux.",
+    "peopleAccess": "Membres de l'équipe et permissions par rôle.",
+    "financePayments": "Comptabilité, facturation, frais et paiements.",
+    "leasingWorkflows": "Flux de location et d'approbation.",
+    "documents": "Numérotation et modèles de documents.",
+    "communications": "Notifications et canaux de communication.",
+    "securityIntegrations": "Sécurité, conformité et intégrations.",
+    "advanced": "Tous les paramètres de configuration (pilotés par le schéma) et l'historique des modifications."
+  },
+  "numbering": {
+    "title": "Numérotation des documents",
+    "subtitle": "Formats de numérotation des baux, factures et relevés locataires.",
+    "lease": "Baux",
+    "invoice": "Factures",
+    "statement": "Relevés locataires",
+    "rentNotice": "Avis d'échéance",
+    "colDocument": "Document",
+    "colPattern": "Modèle",
+    "colPreview": "Aperçu",
+    "next": "Suivant :",
+    "note": "Une fois le premier document émis, le format est verrouillé — les numéros historiques sont conservés.",
+    "gateTitle": "Action requise avant les imports dépendants",
+    "gateBody": "Confirmez la numérotation des baux et factures avant de créer des enregistrements numérotés.",
+    "confirmLabel": "J'ai vérifié et confirmé les règles de numérotation.",
+    "confirmCta": "Confirmer et activer les imports"
+  },
+  "docSubtabs": {
+    "numbering": "Numérotation",
+    "templates": "Modèles"
+  },
+  "templates": {
+    "col": {
+      "document": "Document",
+      "template": "Modèle",
+      "status": "Statut"
+    },
+    "status": {
+      "active": "Actif",
+      "default": "Par défaut",
+      "inactive": "Inactif"
+    },
+    "edit": "Modifier",
+    "preview": "Aperçu"
+  },
+  "monthEndClose": {
+    "title": "Liste de clôture de fin de mois",
+    "subtitle": "Tâches de revue optionnelles avant la clôture d’une période.",
+    "enable": "Activer la liste de revue",
+    "enableHelp": "Désactivée, les périodes peuvent être clôturées sans la liste.",
+    "included": "Tâches de la liste",
+    "mandatoryNote": "Les contrôles d’intégrité comptable obligatoires s’exécutent toujours — non désactivables.",
+    "autoBadge": "Automatique"
+  },
+  "billingSubtabs": {
+    "terms": "Conditions",
+    "firstInvoice": "Entrée (Première facture)",
+    "renewal": "Renouvellement",
+    "feeCatalog": "Catalogue de frais",
+    "commissions": "Commissions"
+  },
+  "terms": {
+    "title": "Conditions de paiement",
+    "subtitle": "Définissez le rythme de facturation des nouveaux baux. Chaque bail peut utiliser des conditions personnalisées.",
+    "usingDefault": "Valeur par défaut",
+    "customised": "Personnalisé",
+    "basis": {
+      "label": "Base de facturation",
+      "help": "Quand le loyer est facturé pour chaque période.",
+      "advance": "À l’avance",
+      "advanceHelp": "Facturer au début de la période",
+      "arrears": "À terme échu",
+      "arrearsHelp": "Facturer à la fin de la période"
+    },
+    "frequency": {
+      "label": "Fréquence",
+      "help": "À quelle fréquence le loyer est facturé."
+    },
+    "dueDay": {
+      "label": "Jour d’échéance du mois",
+      "help": "Jour du mois où le loyer est dû (1–31)."
+    },
+    "overflow": {
+      "label": "Si le jour n’existe pas",
+      "help": "Que faire lorsque le jour d’échéance n’existe pas dans un mois (ex. 31 en février).",
+      "clamp": "Utiliser le dernier jour du mois",
+      "next_month": "Reporter au 1er du mois suivant"
+    },
+    "grace": {
+      "label": "Délai de grâce (jours)",
+      "help": "Nombre de jours après l’échéance avant que le paiement soit marqué en retard."
+    },
+    "appliesNote": "S’applique aux nouveaux baux. Chaque bail peut toujours remplacer ses propres conditions.",
+    "howItWorks": "Comment ça marche",
+    "howItWorksSummary": "Le loyer est facturé {freq} {basis}, dû le jour {due} de chaque mois, avec un délai de grâce de {grace} jours.",
+    "exampleTitle": "Chronologie d’exemple",
+    "exampleSubtitle": "Pour un bail débutant le {date}",
+    "invoiceGenerated": "Facture générée",
+    "paymentWindow": "Fenêtre de paiement (à temps)",
+    "markedLate": "Marqué en retard (si impayé)",
+    "reset": "Réinitialiser"
+  },
+  "firstInvoice": {
+    "title": "Composition de la première facture",
+    "subtitle": "Définissez les charges incluses dans la première facture (entrée).",
+    "badge": {
+      "customized": "Personnalisé",
+      "default": "Valeurs recommandées"
+    },
+    "leaseType": {
+      "label": "Type de bail",
+      "residential": "Habitation",
+      "commercial": "Professionnel"
+    },
+    "leaseTypeHelp": {
+      "residential": "Appliqué aux nouveaux baux d’habitation.",
+      "commercial": "Appliqué aux nouveaux baux professionnels."
+    },
+    "track": {
+      "label": "Régime d’enregistrement",
+      "enregistrement": "Enregistrement",
+      "legalisation": "Légalisation",
+      "help": "Pour les baux d’habitation inférieurs à 500 000 F CFA, le régime d’enregistrement modifie les frais de première facture. L’aperçu reflète votre choix."
+    },
+    "feeNames": {
+      "agency_fee": "Honoraires Agence",
+      "application_fee": "Frais de dossiers",
+      "registration_fee": "Frais d’enregistrement",
+      "stamp_duty": "Frais de timbres",
+      "legalization_fee": "Frais de légalisation",
+      "key_money": "Pas-de-porte",
+      "renewal_fee": "Honoraires de renouvellement",
+      "stamp_fee": "Frais de timbres",
+      "notary_fee": "Frais de notaire",
+      "registration_fee_fixed": "Frais d’enregistrement (forfait)",
+      "recurring_fees": "Charges locatives"
+    },
+    "feeDescriptions": {
+      "agency_fee": "Frais de gestion et de mise en place",
+      "application_fee": "Frais de dossier et de traitement",
+      "registration_fee": "Frais d’enregistrement du bail",
+      "stamp_duty": "Droit de timbre",
+      "legalization_fee": "Frais de légalisation du bail",
+      "key_money": "Dépôt (caution)",
+      "renewal_fee": "Frais de renouvellement du bail",
+      "stamp_fee": "Timbre documentaire officiel",
+      "notary_fee": "Services notariaux (le cas échéant)",
+      "registration_fee_fixed": "Frais d’enregistrement forfaitaires",
+      "recurring_fees": "Charges locatives mensuelles (prépayées sur l’avance)"
+    },
+    "deposit": "Dépôt de garantie",
+    "depositHelp": "Mois de loyer, remboursable au départ.",
+    "advance": "Avance Loyer",
+    "advanceHelp": "Mois de loyer prépayés à la signature (couvre la première période).",
+    "months": "mois",
+    "fees": "Frais inclus",
+    "feesHelp": "Frais ponctuels appliqués à la première facture (choisis dans le catalogue). Les frais inapplicables au bail simulé (ex. pas-de-porte, réservé au professionnel) sont grisés. Les frais négociés prennent un montant dans l’aperçu.",
+    "notApplicable": "Ne s’applique pas à ce bail",
+    "rule": {
+      "negotiated": "Négocié par bail",
+      "timesRent": "{n}× loyer",
+      "pctRent": "{pct}% du loyer",
+      "pctRentTerm": "{pct}% du loyer × durée",
+      "perUnit": "{amount} × {qty}",
+      "enterInPreview": "Saisir le montant dans l’aperçu",
+      "pctAnnualRent": "{pct}% du loyer annuel",
+      "perPrepaidMonth": "mensuel × {n} prépayés"
+    },
+    "appliesNote": "Ces règles sont appliquées à l’activation d’un bail — le générateur de première facture compose les lignes de dépôt, loyer d’avance et frais à partir de votre configuration enregistrée (pays → agence → bail). Le dépôt est conservé comme une dette remboursable, distincte des frais acquis et du loyer d’avance, même s’ils sont encaissés ensemble. Les baux existants et les factures déjà émises conservent leurs valeurs d’origine.",
+    "howItWorks": {
+      "title": "Fonctionnement",
+      "body": "Ceci définit les charges encaissées à la signature du bail. Avec vos réglages actuels, le locataire paie le dépôt de garantie, le loyer d’avance et les frais sélectionnés d’avance."
+    },
+    "timeline": {
+      "title": "Échéancier de facturation (exemple)",
+      "forLease": "Pour un bail commençant le {date}",
+      "signed": "Bail signé • Première facture émise",
+      "signedDetail": "Encaisse : dépôt ({deposit} mois), loyer d’avance ({advance} mois) et frais sélectionnés.",
+      "signedDetailNoAdvance": "Encaisse : dépôt ({deposit} mois) et frais sélectionnés.",
+      "periodStart": "Début de la première période",
+      "periodStartDetail": "Couvert par le loyer d’avance.",
+      "nextDue": "Prochain loyer dû",
+      "nextDueDetail": "Le loyer régulier reprend."
+    },
+    "lineOrder": {
+      "heading": "Ordre des lignes",
+      "hint": "Glissez les lignes ou utilisez les flèches pour choisir leur ordre sur la proforma et la première facture. Les frais et remises personnalisés restent toujours en dernier.",
+      "dragHandle": "Glisser pour réordonner",
+      "moveUp": "Monter {label}",
+      "moveDown": "Descendre {label}",
+      "moved": "{label} déplacé à la position {pos} sur {total}",
+      "save": "Enregistrer l’ordre",
+      "reset": "Réinitialiser l’ordre",
+      "unsaved": "Ordre non enregistré",
+      "saved": "Ordre enregistré",
+      "saveFailed": "Impossible d’enregistrer l’ordre des lignes."
+    },
+    "previewHeading": "Aperçu de la première facture",
+    "preview": "Aperçu",
+    "sampleRent": "Loyer type",
+    "unsaved": "Aperçu non enregistré",
+    "deposit_line": "Dépôt de garantie",
+    "advance_line": "Avance Loyer",
+    "total": "Total dû à la signature",
+    "rulesOnly": "Saisissez un loyer type pour calculer les montants.",
+    "reset": "Réinitialiser",
+    "resetDone": "Réinitialisé aux valeurs recommandées.",
+    "previewNote": "Aperçu en direct de vos réglages actuels. Les modifications non enregistrées sont affichées ici avant l’enregistrement.",
+    "sim": {
+      "term": "Durée (mois)",
+      "units": "pages",
+      "perMonth": "/ mois"
+    },
+    "month": "mois",
+    "addFee": "Ajouter un frais optionnel ({n})",
+    "hideOptional": "Masquer les frais optionnels"
+  },
+  "renewal": {
+    "title": "Composition du renouvellement",
+    "subtitle": "Ce que le locataire doit au renouvellement du bail. Les valeurs par défaut proviennent du pack pays.",
+    "recollectDeposit": "Reprendre le dépôt",
+    "recollectDepositHelp": "Désactivé — le dépôt initial est reporté sur le nouveau terme.",
+    "advanceRent": "Loyer d’avance",
+    "advanceRentHelp": "Mois de loyer d’avance facturés au renouvellement (0 = facturation récurrente normale).",
+    "fees": "Frais de renouvellement",
+    "feesHelp": "Frais appliqués à une facture de renouvellement. Seuls les frais applicables à un renouvellement sont affichés ; leurs règles de calcul proviennent de la configuration du pays.",
+    "civNote": "Les valeurs du pays s’appliquent sauf personnalisation ici. Pour la Côte d’Ivoire, les honoraires de renouvellement sont de 2,5 % du loyer annuel et s’appliquent aux baux d’habitation et professionnels lorsqu’ils sont sélectionnés.",
+    "noRenewalFees": "Aucun frais applicable au renouvellement dans le catalogue.",
+    "howItWorks": {
+      "title": "Fonctionnement",
+      "body": "Ceci définit ce que doit un locataire au renouvellement du bail. Avec vos réglages actuels, la facture de renouvellement encaisse les frais sélectionnés, ainsi qu’un éventuel dépôt reconstitué et loyer d’avance."
+    },
+    "previewHeading": "Aperçu du renouvellement",
+    "total": "Total au renouvellement"
+  },
+  "breadcrumb": "Paramètres · Configuration",
+  "tabs": {
+    "overview": "Aperçu",
+    "billing": "Facturation",
+    "payments": "Paiements",
+    "payouts": "Versements & relevés",
+    "documents": "Documents & numérotation",
+    "workflows": "Flux de travail",
+    "integrations": "Intégrations"
+  },
+  "areas": {
+    "billing": {
+      "title": "Facturation",
+      "desc": "Dépôt de garantie, loyer d'avance, proratisation et échéancier."
+    },
+    "payments": {
+      "title": "Paiements",
+      "desc": "Moyens de paiement acceptés et règles d'encaissement."
+    },
+    "payouts": {
+      "title": "Versements & relevés",
+      "desc": "Quand et comment les propriétaires sont payés, et le calendrier des relevés."
+    },
+    "documents": {
+      "title": "Documents & numérotation",
+      "desc": "Formats de numérotation et modèles de documents personnalisés."
+    },
+    "workflows": {
+      "title": "Flux de travail",
+      "desc": "Règles d'approbation et opérationnelles (activation de bail, inspections)."
+    },
+    "integrations": {
+      "title": "Intégrations",
+      "desc": "Fournisseurs de paiement et services de distribution connectés."
+    }
+  },
+  "integrationSubtabs": {
+    "gateways": "Passerelles de paiement",
+    "messaging": "Canaux de messagerie",
+    "links": "Liens de paiement"
+  },
+  "messaging": {
+    "title": "Canaux de messagerie",
+    "subtitle": "Comment la plateforme joint vos locataires : liens de paiement, avis et codes de connexion sont envoyés par e-mail, SMS ou WhatsApp.",
+    "loadError": "Impossible de charger les canaux de messagerie.",
+    "channel": {
+      "email": "E-mail",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "state": {
+      "active": "Actif",
+      "testMode": "Mode test",
+      "notConfigured": "Indisponible"
+    },
+    "explain": {
+      "active": "Les messages sont envoyés via {provider}.",
+      "testMode": "Mode test : les messages arrivent dans la boîte de test ({provider}), pas chez les locataires.",
+      "notConfigured": "Pas encore configuré sur la plateforme. Les messages de ce canal ne peuvent pas être envoyés."
+    },
+    "uses": {
+      "email": "Liens de paiement, avis d'échéance, reçus, invitations.",
+      "sms": "Liens de paiement et codes de connexion.",
+      "whatsapp": "Liens de paiement."
+    },
+    "platformNote": "Ces canaux sont configurés par la plateforme pour toutes les agences. Contactez le support pour les modifier."
+  },
+  "paymentLinks": {
+    "title": "Liens de paiement",
+    "subtitle": "Les locataires paient depuis un lien personnel, sans se connecter. L'agence peut toujours envoyer un lien manuellement depuis le bail.",
+    "autoSend": "Envoyer avec chaque avis d'échéance",
+    "autoSendHelp": "À l'émission d'un avis d'échéance, le locataire reçoit aussi un lien de paiement. Il reste valable jusqu'à la fin du délai de grâce de l'avis (31 jours au plus). Les avis importés et ceux dont le délai de grâce est passé n'ont pas de lien.",
+    "channel": "Canal essayé en premier",
+    "channelHelp": "Si le locataire n'est pas joignable sur ce canal, les autres sont essayés.",
+    "validity": "Validité des liens envoyés manuellement",
+    "validityHelp": "Une validité courte limite l'usage d'un lien transféré ou divulgué. Un nouveau lien remplace le précédent.",
+    "hours": "{n} heures",
+    "days": "{n} jours",
+    "saveError": "Les paramètres n'ont pas pu être enregistrés. Réessayez."
+  }
+}

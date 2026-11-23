@@ -1,0 +1,48 @@
+{
+  "title": {
+    "save": "Confirmer la modification",
+    "reset": "Revenir à la valeur héritée",
+    "rollback": "Confirmer la restauration",
+    "delete": "Confirmer la suppression"
+  },
+  "label": "Motif de cette modification",
+  "placeholder": "Pourquoi effectuez-vous cette modification ?",
+  "help": "Obligatoire, de 5 à 500 caractères. Il est enregistré avec votre nom dans l'historique des paramètres.",
+  "inheritNote": "Votre valeur personnalisée est supprimée. Le paramètre revient à la valeur héritée (pays, puis valeur par défaut de la plateforme).",
+  "errors": {
+    "required": "Un motif est obligatoire.",
+    "tooShort": "Le motif doit contenir au moins 5 caractères."
+  },
+  "confirm": "Confirmer",
+  "cancel": "Annuler",
+  "summary": {
+    "leaseDefaults": "Modifier les valeurs par défaut des baux",
+    "feeCatalog": "Modifier le catalogue de frais",
+    "feeCatalogReset": "Supprimer tous les frais personnalisés du catalogue",
+    "paymentMethods": "Modifier le catalogue des moyens de paiement",
+    "renterPaymentPolicy": "Modifier la politique de paiement des locataires",
+    "closeChecklist": "Modifier la liste de clôture du centre de contrôle",
+    "accounting": "Modifier les paramètres comptables",
+    "generationSchedules": "Modifier les calendriers de génération",
+    "settings": "Modifier les paramètres",
+    "workflowSave": "Enregistrer les personnalisations du workflow {name}",
+    "workflowReset": "Réinitialiser le workflow {name} à sa valeur par défaut",
+    "inspectionSave": "Enregistrer le modèle d'état des lieux",
+    "inspectionReset": "Réinitialiser le modèle d'état des lieux par défaut",
+    "rollback": "Restaurer les paramètres à la version {version}",
+    "platformSet": "Définir la valeur plateforme de {key}",
+    "platformClear": "Supprimer la surcharge plateforme de {key}",
+    "countrySet": "Remplacer la section {section} de {code}",
+    "countryClear": "Vider la section {section} de {code}",
+    "countryRollback": "Restaurer {code} à la version {version}",
+    "lineOrder": "Enregistrer l'ordre des lignes de la première facture",
+    "lineOrderReset": "Réinitialiser l'ordre des lignes de la première facture",
+    "fieldOverride": "Modifier {field}",
+    "fieldReset": "Réinitialiser {field}",
+    "feeUpsert": "Enregistrer le frais {code}",
+    "feeRemove": "Supprimer le frais {code}"
+  },
+  "history": {
+    "by": "par {user}"
+  }
+}

@@ -1,0 +1,281 @@
+{{!-- Rent payment receipt template aligned with UrbanNest invoice visual language --}}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1a1a1a;
+    line-height: 1.5;
+    margin: 0;
+    padding: 40px;
+    background-color: #fff;
+    font-size: 12px;
+  }
+
+  .receipt-container {
+    border: 2px solid #0d2c25;
+    border-radius: 12px;
+    padding: 28px 32px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 24px;
+    border-bottom: 1px dashed #e2e8f0;
+    padding-bottom: 20px;
+  }
+
+  .company-logo img {
+    max-height: 50px;
+    margin-bottom: 10px;
+  }
+
+  .company-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0d2c25;
+    margin-bottom: 2px;
+  }
+
+  .company-details {
+    font-size: 10px;
+    color: #718096;
+  }
+
+  .receipt-title {
+    text-align: center;
+    margin: 20px 0 18px;
+  }
+
+  .receipt-title h1 {
+    font-size: 22px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #0d2c25;
+    margin-bottom: 4px;
+  }
+
+  .receipt-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    background: #e6fffa;
+    color: #2c7a7b;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  .card {
+    background-color: #f9fafb;
+    border-radius: 8px;
+    padding: 14px 16px;
+    border: 1px solid #edf2f7;
+  }
+
+  .card-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #718096;
+    margin-bottom: 6px;
+  }
+
+  .card-line {
+    font-size: 12px;
+    color: #1a202c;
+    margin-bottom: 2px;
+  }
+
+  .card-line.muted {
+    font-size: 11px;
+    color: #718096;
+  }
+
+  .amount-highlight {
+    margin: 18px 0 20px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: #0d2c25;
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .amount-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.8;
+  }
+
+  .amount-value {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .amount-sub {
+    font-size: 11px;
+    opacity: 0.8;
+  }
+
+  .items-section {
+    margin-bottom: 18px;
+  }
+
+  .items-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 8px;
+  }
+
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .items-table th {
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #718096;
+    padding: 8px 0;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .items-table th.amount,
+  .items-table td.amount {
+    text-align: right;
+  }
+
+  .items-table td {
+    font-size: 11px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .notes {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: #fffbea;
+    border-left: 3px solid #ecc94b;
+    font-size: 11px;
+    color: #744210;
+  }
+
+  .footer {
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px dashed #e2e8f0;
+    text-align: center;
+    font-size: 10px;
+    color: #a0aec0;
+  }
+
+  .footer p { margin: 2px 0; }
+</style>
+
+<body>
+  <div class="receipt-container">
+    <div class="header">
+      {{#if branding.logo_url}}
+      <div class="company-logo">
+        <img src="{{branding.logo_url}}" alt="{{branding.company_name}}">
+      </div>
+      {{/if}}
+      <div class="company-name">{{branding.company_name}}</div>
+      <div class="company-details">
+        {{#if branding.company_address}}{{branding.company_address}} · {{/if}}
+        {{#if branding.company_phone}}Tel: {{branding.company_phone}} · {{/if}}
+        {{#if branding.company_website}}{{branding.company_website}}{{/if}}
+      </div>
+    </div>
+
+    <div class="receipt-title">
+      <h1>Receipt</h1>
+      <span class="receipt-badge">No. {{data.receiptNumber}}</span>
+    </div>
+
+    <div class="info-grid">
+      <div class="card">
+        <div class="card-title">Received From</div>
+        <div class="card-line">{{data.renter.name}}</div>
+        {{#if data.renter.code}}<div class="card-line muted">Tenant Code: {{data.renter.code}}</div>{{/if}}
+        {{#if data.renter.property}}<div class="card-line muted">Property: {{data.renter.property}}</div>{{/if}}
+      </div>
+      <div class="card">
+        <div class="card-title">Receipt Details</div>
+        <div class="card-line">Date: {{formatDate data.paymentDate "DD/MM/YYYY"}}</div>
+        <div class="card-line">Mode: {{data.paymentMethod}}</div>
+        {{#if data.reference}}<div class="card-line muted">Reference: {{data.reference}}</div>{{/if}}
+      </div>
+    </div>
+
+    <div class="amount-highlight">
+      <div>
+        <div class="amount-label">Amount Received</div>
+        <div class="amount-value">{{formatCurrency data.paymentAmount data.currency}}</div>
+        {{#if data.balanceAfter}}
+        <div class="amount-sub">New balance: {{formatCurrency data.balanceAfter data.currency}}</div>
+        {{/if}}
+      </div>
+      {{#if data.period}}
+      <div style="text-align:right;">
+        <div class="amount-label">For</div>
+        <div class="amount-sub">{{data.period}}</div>
+      </div>
+      {{/if}}
+    </div>
+
+    {{#if data.items}}
+    <div class="items-section">
+      <div class="items-title">Breakdown</div>
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th class="amount">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each data.items}}
+          <tr>
+            <td>{{this.description}}</td>
+            <td class="amount">{{formatCurrency this.amount ../data.currency}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+
+    {{#if data.notes}}
+    <div class="notes">
+      {{data.notes}}
+    </div>
+    {{/if}}
+
+    <div class="footer">
+      <p>Thank you for your payment.</p>
+      {{#if branding.footer_text}}<p>{{branding.footer_text}}</p>{{/if}}
+    </div>
+  </div>
+</body>
+

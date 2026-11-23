@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Alerte Immobilière</title>
+</head>
+<body>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #2c3e50;">Alerte Immobilière</h1>
+        <p>Bonjour {{.UserName}},</p>
+        <p>{{.AlertMessage}}</p>
+        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0;">
+            <h3>Détails du bien :</h3>
+            <ul>
+                <li><strong>Titre :</strong> {{.PropertyTitle}}</li>
+                <li><strong>Emplacement :</strong> {{.PropertyLocation}}</li>
+                <li><strong>Type :</strong> {{.PropertyType}}</li>
+                <li><strong>Statut :</strong> {{.PropertyStatus}}</li>
+            </ul>
+        </div>
+        <a href="{{.PropertyURL}}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Voir le bien</a>
+        <p style="margin-top: 30px;">Cordialement,<br>L'équipe MAAGI</p>
+    </div>
+</body>
+</html>

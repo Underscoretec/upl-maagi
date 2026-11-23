@@ -1,0 +1,797 @@
+/reporting/financial-summary:
+  get:
+    summary: Get financial summary
+    description: "**Access**: Agency staff only. External roles receive 403 Forbidden. Comprehensive financial summary for a tenant."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Financial Reporting
+/reporting/financial-report:
+  get:
+    summary: Generate financial report
+    description: Generate comprehensive financial report with all metrics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Financial Reporting
+/reporting/agent-performance:
+  get:
+    summary: Get agent performance ranking
+    description: Performance metrics and ranking for agency agents
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Financial Reporting
+/reporting/anomalies:
+  get:
+    summary: Detect financial anomalies
+    description: System admin operation to detect unusual financial patterns
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Financial Reporting
+/reporting/transaction-stats:
+  get:
+    summary: Get transaction statistics
+    description: Transaction statistics for a tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Financial Reporting
+/reporting/commission-stats:
+  get:
+    summary: Get commission statistics
+    description: Commission statistics and agent earnings
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Financial Reporting
+/analytics/financial:
+  get:
+    summary: Get financial metrics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/reporting/health:
+  get:
+    summary: Reporting module health check
+    description: Health check endpoint for reporting service
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+    tags:
+    - Reports
+/analytics/property:
+  get:
+    summary: Get property metrics
+    description: Retrieve property analytics and metrics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/analytics/listing:
+  get:
+    summary: Get listing metrics
+    description: Retrieve property listing analytics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/analytics/rental:
+  get:
+    summary: Get rental metrics
+    description: Retrieve rental analytics and metrics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/analytics/maintenance:
+  get:
+    summary: Get maintenance metrics
+    description: Retrieve maintenance analytics and metrics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/analytics/user:
+  get:
+    summary: Get user metrics
+    description: Retrieve user activity and engagement analytics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/analytics/comprehensive:
+  get:
+    summary: Get comprehensive analytics
+    description: Retrieve comprehensive system-wide analytics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/analytics/aggregate:
+  post:
+    summary: Execute aggregation
+    description: Execute custom data aggregation query
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Analytics
+/analytics/data-sources:
+  get:
+    summary: Get data sources
+    description: Retrieve available data sources for analytics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Analytics
+/reporting/jobs:
+  post:
+    summary: Submit an agency roll-up report job
+    description: >
+      Submit an async agency-wide financial roll-up report. Returns 202 for queued jobs or 200
+      when the job completes inline (within 3 seconds). Concurrent-job cap: 5 per tenant;
+      6th submission returns 429 with Retry-After header.
+    tags:
+    - Analytics - Agency
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - report_type
+            - format
+            properties:
+              report_type:
+                type: string
+                enum: [renter_balances, owner_disbursements, expenses_by_bearer]
+              granularity:
+                type: string
+                enum: [rollup, detail]
+                default: rollup
+              format:
+                type: string
+                enum: [json, csv]
+              params:
+                type: object
+    responses:
+      '202':
+        description: >-
+          Job accepted. Always 202 — the fast path is signalled in the body
+          (`data.inlined: true`, `data.status: completed`, `data.result_data`
+          embedded), not by the status code.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request or validation error
+      '401':
+        description: Unauthorized
+      '429':
+        description: Too many concurrent jobs (cap 5 per tenant)
+        headers:
+          Retry-After:
+            schema:
+              type: integer
+              example: 30
+      '500':
+        description: Internal server error
+  get:
+    summary: List agency roll-up report jobs
+    description: >
+      Returns a paginated list of roll-up report jobs for the caller's tenant.
+      Defaults to the caller's own submissions.
+    tags:
+    - Analytics - Agency
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    - name: submitted_by_user_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Paginated list of jobs
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/reporting/jobs/catalogue:
+  get:
+    summary: Get agency roll-up report catalogue
+    description: >
+      Returns the static catalogue of available agency roll-up report types.
+      display_name_key and description_key are i18n keys resolved by the frontend via vue-i18n.
+      This endpoint does not query the database.
+    tags:
+    - Analytics - Agency
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Report type catalogue
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+/reporting/jobs/{job_id}:
+  get:
+    summary: Get agency roll-up job status
+    description: >
+      Returns the current status of an agency roll-up report job. Returns 404 if the job
+      does not exist or belongs to a different tenant (no information leak).
+    tags:
+    - Analytics - Agency
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Job status snapshot
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid job ID format
+      '401':
+        description: Unauthorized
+      '404':
+        description: Job not found
+      '500':
+        description: Internal server error
+/reporting/jobs/{job_id}/result:
+  get:
+    summary: Get agency roll-up job result
+    description: >
+      Returns the result for a completed job. Once-only: the first successful fetch marks
+      the result as downloaded; subsequent fetches return 410 Gone. If result_data is
+      populated (inline), it is returned in the standard envelope. If the result is in
+      file storage, the response redirects (302) to the presigned storage URL.
+    tags:
+    - Analytics - Agency
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Inline JSON result in standard envelope
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '302':
+        description: Redirect to presigned storage URL (CSV or large results)
+      '400':
+        description: Invalid job ID format
+      '401':
+        description: Unauthorized
+      '404':
+        description: Job not found or result not yet available
+      '410':
+        description: Result already downloaded (once-only enforcement)
+      '500':
+        description: Internal server error
+/dashboards/financial/expenses-summary:
+  get:
+    tags:
+    - Dashboards
+    summary: Financial dashboard — expenses summary
+    description: 'MTD / YTD expense totals, pending approval count and amount, and
+
+      category breakdown for the current month.
+
+      '
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Expenses summary
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/financial.yaml#/FinancialExpensesSummary
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/dashboards/agency/expenses-kpi:
+  get:
+    tags:
+    - Dashboards
+    summary: Agency dashboard — expenses KPI
+    description: 'Aggregated KPIs for the agency dashboard: this month total, pending count,
+
+      vendor payables aging, and advance exposure summary.
+
+      '
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Agency expenses KPI
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/financial.yaml#/AgencyExpensesKPI
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/dashboards/property-manager/expenses-kpi:
+  get:
+    tags:
+    - Dashboards
+    summary: Property manager dashboard — expenses KPI
+    description: 'Property-scoped expense roll-up: MTD and YTD totals plus pending count.
+
+      '
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: property_id
+      in: query
+      required: true
+      description: Property UUID to scope the KPIs
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Property manager expenses KPI
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/properties.yaml#/PropertyManagerExpensesKPI
+      '400':
+        description: Missing property_id
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/reporting/kpi-dashboard:
+  get:
+    summary: Get KPI dashboard
+    description: Role-aware KPI dashboard summary for the authenticated user.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Reports
+/reporting/agency-overview:
+  get:
+    summary: Get agency overview
+    description: 'Agency-wide overview metrics for the caller''s tenant (portfolio,
+      KPIs, financial cycle, to-watch). The financial_cycle block is included only
+      for callers with financial:view. Its rent_collection_rate (0–100) is "of rent
+      DUE in the current calendar month, how much is collected" — keyed on invoice
+      due_date, not created_at, so it reflects real collection performance rather
+      than being pinned near 100% when few invoices were generated in-month.'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Reports
+/reporting/my-work:
+  get:
+    summary: Get my work summary
+    description: Personalised work queue and task summary for the authenticated user.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Reports
+/reporting/my-work/items:
+  get:
+    summary: Get My Work unified queue
+    description: 'Unified, cross-module work queue for the authenticated user: open
+      tasks + non-terminal maintenance cases as one normalized list, so maintenance
+      work that is not a task still appears on the board. Each item carries a
+      work_type, priority, due_at, is_unassigned, and (for module-owned rows)
+      link_entity_type/id for deep-linking. Returns per-scope counts (mine / agency
+      / unassigned) over the full union, so the scope tabs and the board reconcile.'
+    parameters:
+    - name: scope
+      in: query
+      required: false
+      description: 'Which slice to return: mine (owned by the caller), all
+        (agency-wide, every open item), or unassigned (no owner). Default mine.'
+      schema:
+        type: string
+        enum: [mine, all, unassigned]
+        default: mine
+    - name: limit
+      in: query
+      required: false
+      description: Max items to return (default 100, max 200).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 100
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+            example:
+              success: true
+              message: My work items retrieved successfully
+              data:
+                items:
+                - id: 550e8400-e29b-41d4-a716-446655440001
+                  source: task
+                  work_type: collection
+                  title: Chase overdue rent — Apt A101
+                  status: open
+                  priority: critical
+                  due_at: '2026-11-09T00:00:00Z'
+                  assignee_user_id: 3fb6150a-bd45-480f-a551-de9179accd2a
+                  is_unassigned: false
+                  editable: true
+                - id: 1fc15b4c-2bea-4520-ac89-d4e877043594
+                  source: maintenance
+                  work_type: maintenance
+                  title: A/C not cooling — Apt A101
+                  status: assigned
+                  priority: high
+                  is_unassigned: false
+                  editable: false
+                  link_entity_type: maintenance_request
+                  link_entity_id: 1fc15b4c-2bea-4520-ac89-d4e877043594
+                total: 2
+                counts:
+                  mine: 1
+                  agency: 2
+                  unassigned: 0
+                scope: all
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+    tags:
+    - Reports
+/reporting/control-center:
+  get:
+    summary: Get control center
+    description: Operational control center data including month-end close tasks.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Reports
+/reporting/control-center/close:
+  patch:
+    summary: Toggle month-end close task
+    description: Toggle the completion state of a month-end close checklist task.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Reports

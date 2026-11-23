@@ -1,0 +1,1254 @@
+/conversations:
+  get:
+    summary: List conversations
+    description: Retrieves a paginated list of conversations for the current user.
+    tags:
+    - Conversations
+    parameters:
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: type
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: property_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    - name: include_unclaimed_support
+      in: query
+      required: false
+      schema:
+        type: boolean
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+  post:
+    summary: Create a conversation
+    description: Creates a new conversation with the specified participants.
+    tags:
+    - Conversations
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - subject
+            - type
+            properties:
+              subject:
+                type: string
+              type:
+                type: string
+              property_id:
+                type: [string, "null"]
+                format: uuid
+              context_type:
+                type: string
+              context_id:
+                type: [string, "null"]
+                format: uuid
+              creator_type:
+                type: string
+                description: 'Optional: renter, owner, staff (defaults to staff).'
+              participants:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - user_id
+                  - participant_type
+                  properties:
+                    user_id:
+                      type: string
+                      format: uuid
+                    participant_type:
+                      type: string
+                    role:
+                      type: string
+              initial_message:
+                type: string
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/conversations/unread-counts:
+  get:
+    summary: Get unread counts
+    description: Gets unread message counts per conversation for the current user.
+    tags:
+    - Conversations
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/conversations/{id}:
+  get:
+    summary: Get a conversation
+    description: Retrieves a conversation by its ID including participants.
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Archive a conversation
+    description: Archives a conversation (only admins can archive).
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/conversations/{id}/messages:
+  get:
+    summary: List messages
+    description: Retrieves a paginated list of messages in a conversation.
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  post:
+    summary: Send a message
+    description: Sends a new message in a conversation.
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - content
+            properties:
+              content:
+                type: string
+              content_type:
+                type: string
+              attachments:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - filename
+                  - content_type
+                  - size
+                  - url
+                  properties:
+                    id:
+                      type: string
+                    filename:
+                      type: string
+                    content_type:
+                      type: string
+                    size:
+                      type: integer
+                    url:
+                      type: string
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/conversations/{id}/read:
+  put:
+    summary: Mark messages as read
+    description: Marks all messages in a conversation as read for the current user.
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/conversations/{id}/participants:
+  post:
+    summary: Add participant
+    description: Adds a new participant to a conversation (admin only).
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - user_id
+            - participant_type
+            properties:
+              user_id:
+                type: string
+                format: uuid
+              participant_type:
+                type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/conversations/{id}/participants/{user_id}:
+  delete:
+    summary: Remove participant
+    description: Removes a participant from a conversation (admin or self).
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/conversations/{id}/mute:
+  put:
+    summary: Mute conversation
+    description: Mutes notifications for a conversation.
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/conversations/{id}/unmute:
+  put:
+    summary: Unmute conversation
+    description: Unmutes notifications for a conversation.
+    tags:
+    - Conversations
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/announcements:
+  get:
+    summary: List announcements
+    description: Retrieves a paginated list of announcements.
+    tags:
+    - Announcements
+    parameters:
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: priority
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+  post:
+    summary: Create an announcement
+    description: Creates a new announcement.
+    tags:
+    - Announcements
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - title
+            - content
+            - priority
+            properties:
+              title:
+                type: string
+              content:
+                type: string
+              priority:
+                type: string
+              target_audience:
+                type: object
+                description: Target audience selector (type, property_ids, user_ids, filters).
+              delivery_channels:
+                type: array
+                items:
+                  type: string
+              requires_acknowledgment:
+                type: boolean
+              scheduled_at:
+                type: [string, "null"]
+                format: date-time
+              expires_at:
+                type: [string, "null"]
+                format: date-time
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/announcements/{id}:
+  get:
+    summary: Get an announcement
+    description: Retrieves an announcement by its ID.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update an announcement
+    description: Updates an existing announcement.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+              content:
+                type: string
+              priority:
+                type: string
+              target_audience:
+                type: object
+                description: Target audience selector (type, property_ids, user_ids, filters).
+              delivery_channels:
+                type: array
+                items:
+                  type: string
+              requires_acknowledgment:
+                type: boolean
+              expires_at:
+                type: [string, "null"]
+                format: date-time
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete an announcement
+    description: Deletes an announcement.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/announcements/{id}/publish:
+  post:
+    summary: Publish an announcement
+    description: Publishes an announcement, optionally scheduling it for a future time.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              scheduled_at:
+                type: [string, "null"]
+                format: date-time
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/announcements/{id}/cancel:
+  post:
+    summary: Cancel an announcement
+    description: Cancels a scheduled or published announcement.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/announcements/{id}/analytics:
+  get:
+    summary: Get announcement analytics
+    description: Retrieves view and acknowledgment analytics for an announcement.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/announcements/{id}/acknowledge:
+  post:
+    summary: Acknowledge an announcement
+    description: Records the current user's acknowledgment of an announcement.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              channel:
+                type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/announcements/{id}/acknowledgments:
+  get:
+    summary: List announcement acknowledgments
+    description: Retrieves the list of acknowledgments for an announcement.
+    tags:
+    - Announcements
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/message-templates:
+  get:
+    summary: List message templates
+    description: Retrieves a paginated list of message templates.
+    tags:
+    - Message Templates
+    parameters:
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: category
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: active_only
+      in: query
+      required: false
+      schema:
+        type: boolean
+    - name: tag
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+  post:
+    summary: Create a message template
+    description: Creates a new message template.
+    tags:
+    - Message Templates
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - name
+            - category
+            - content
+            properties:
+              name:
+                type: string
+              category:
+                type: string
+              content:
+                type: string
+              subject:
+                type: string
+              description:
+                type: string
+              content_type:
+                type: string
+              tags:
+                type: array
+                items:
+                  type: string
+              variables:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - name
+                  properties:
+                    name:
+                      type: string
+                    description:
+                      type: string
+                    default:
+                      type: string
+                    required:
+                      type: boolean
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/message-templates/by-slug/{slug}:
+  get:
+    summary: Get template by slug
+    description: Retrieves a message template by its slug.
+    tags:
+    - Message Templates
+    parameters:
+    - name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/message-templates/{id}:
+  get:
+    summary: Get a message template
+    description: Retrieves a message template by its ID.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update a message template
+    description: Updates an existing message template.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+              content:
+                type: string
+              subject:
+                type: string
+              description:
+                type: string
+              content_type:
+                type: string
+              tags:
+                type: array
+                items:
+                  type: string
+              variables:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    description:
+                      type: string
+                    default:
+                      type: string
+                    required:
+                      type: boolean
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete a message template
+    description: Deletes a message template.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/message-templates/{id}/render:
+  post:
+    summary: Render a template
+    description: Renders a message template with the supplied variable values.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - variables
+            properties:
+              variables:
+                type: object
+                additionalProperties:
+                  type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/message-templates/{id}/validate:
+  post:
+    summary: Validate template variables
+    description: Validates that all required variables are provided for a template.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - variables
+            properties:
+              variables:
+                type: object
+                additionalProperties:
+                  type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/message-templates/{id}/duplicate:
+  post:
+    summary: Duplicate a template
+    description: Creates a copy of an existing template with a new name.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - new_name
+            properties:
+              new_name:
+                type: string
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '409':
+        description: Conflict
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '500':
+        description: Internal Server Error
+/message-templates/{id}/activate:
+  post:
+    summary: Activate a template
+    description: Activates a message template.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/message-templates/{id}/deactivate:
+  post:
+    summary: Deactivate a template
+    description: Deactivates a message template.
+    tags:
+    - Message Templates
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error

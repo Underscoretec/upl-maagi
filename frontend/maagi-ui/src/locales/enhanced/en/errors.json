@@ -1,0 +1,21 @@
+{
+  "invalidInput": "Invalid input",
+  "required": "This field is required",
+  "invalidEmail": "Invalid email address",
+  "passwordTooShort": "Password must be at least 8 characters",
+  "passwordMismatch": "Passwords do not match",
+  "networkError": "Network error occurred",
+  "serverError": "Server error occurred",
+  "unauthorized": "Unauthorized access",
+  "forbidden": "Access forbidden",
+  "notFound": "Resource not found",
+  "conflict": "Resource conflict",
+  "validationError": "Validation error",
+  "unexpectedError": "Unexpected error occurred",
+  "loadingError": "Failed to load data",
+  "accessDenied": "Access denied",
+  "insufficientRole": "You don't have the required role: {roles}",
+  "insufficientPermissions": "You don't have the required permissions: {permissions}",
+  "insufficientUIProfile": "This feature isn't available for your profile: {profiles}",
+  "permissionCheckFailed": "Permission check failed. Please try again."
+}

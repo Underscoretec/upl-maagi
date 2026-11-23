@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO lease — sign lease (materializes the first invoice)
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/leases/{{sc_rlp_leaseId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "sign", "signed_contract_url": "https://example.ci/contracts/e2e-{{$timestamp}}.pdf" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.lease.status: eq pending
+}

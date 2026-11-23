@@ -1,0 +1,348 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│          ALTERNATIVE 1: PAYMENT GATEWAYS CONFIGURATION                          │
+│          Multi-Gateway Payment Processing Setup                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Settings > Payment Gateways                                                     │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 💳 Payment Gateways                             [+ Add Gateway]         │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Default Payment Method: [Stripe ▼]                                     │   │
+│  │ Currency: [XOF - West African CFA franc ▼]                             │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ CREDIT/DEBIT CARD PROCESSORS                                            │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 💳 Stripe                                       🟢 Active      ⋮ │ │   │
+│  │ │    Credit/Debit Cards • Bank Transfers                            │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ✅ Live mode • Connected since: Jan 5, 2025              │ │   │
+│  │ │ Account ID: acct_*************4567                                │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Features:                                                         │ │   │
+│  │ │ • Visa, Mastercard, Amex, Discover                                │ │   │
+│  │ │ • ACH/SEPA bank transfers                                         │ │   │
+│  │ │ • Recurring payments (subscriptions)                              │ │   │
+│  │ │ • Refunds and disputes management                                 │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Transaction fees: 2.9% + $0.30 per transaction                   │ │   │
+│  │ │ Monthly volume: $127,456 (342 transactions)                       │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Supported currencies: USD, EUR, GBP, CAD, XOF, XAF               │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ ☑ Enable for tenant payments                                     │ │   │
+│  │ │ ☑ Enable for owner payouts                                       │ │   │
+│  │ │ ☑ Default payment method                                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit Configuration] [View Dashboard] [Test Connection]          │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ MOBILE MONEY (AFRICA)                                                   │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🟠 Orange Money                                 🟢 Active      ⋮ │ │   │
+│  │ │    Mobile Money • West Africa                                     │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ✅ Live mode • Connected since: Jan 12, 2025             │ │   │
+│  │ │ Merchant Code: OM-SN-*********789                                │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Coverage:                                                         │ │   │
+│  │ │ • Senegal, Côte d'Ivoire, Mali, Niger                            │ │   │
+│  │ │ • Guinea, Burkina Faso, Cameroon                                  │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Features:                                                         │ │   │
+│  │ │ • Instant mobile money transfers                                  │ │   │
+│  │ │ • Payment notifications via SMS                                   │ │   │
+│  │ │ • Transaction limits: 500 XOF - 500,000 XOF                      │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Transaction fees: 1.5% (agency absorbs fees)                     │ │   │
+│  │ │ Monthly volume: 15,234,000 XOF (89 transactions)                 │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ ☑ Enable for tenant payments                                     │ │   │
+│  │ │ ☐ Enable for owner payouts                                       │ │   │
+│  │ │ ☐ Default payment method                                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit Configuration] [View Transactions] [Test Payment]          │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🔵 Wave Mobile Money                            🟢 Active      ⋮ │ │   │
+│  │ │    Mobile Money • West Africa                                     │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ✅ Live mode • Connected since: Jan 15, 2025             │ │   │
+│  │ │ Merchant ID: WV-*************234                                 │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Coverage:                                                         │ │   │
+│  │ │ • Senegal, Côte d'Ivoire                                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Features:                                                         │ │   │
+│  │ │ • Fast mobile money transfers                                     │ │   │
+│  │ │ • Lower transaction fees                                          │ │   │
+│  │ │ • Transaction limits: 100 XOF - 1,000,000 XOF                    │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Transaction fees: 1.0% (agency absorbs fees)                     │ │   │
+│  │ │ Monthly volume: 8,567,000 XOF (54 transactions)                  │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ ☑ Enable for tenant payments                                     │ │   │
+│  │ │ ☐ Enable for owner payouts                                       │ │   │
+│  │ │ ☐ Default payment method                                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit Configuration] [View Transactions] [Test Payment]          │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🟡 MTN Mobile Money                             🟡 Testing     ⋮ │ │   │
+│  │ │    Mobile Money • West/Central Africa                             │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ⚠️ Test mode • Setup started: Feb 1, 2025                │ │   │
+│  │ │ Merchant ID: MTN-*************567 (Test)                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Coverage (when activated):                                        │ │   │
+│  │ │ • Ghana, Uganda, Rwanda, Zambia                                   │ │   │
+│  │ │ • Cameroon, Benin, Congo                                          │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Setup Progress:                                                   │ │   │
+│  │ │ ✅ 1. API credentials configured                                 │ │   │
+│  │ │ ✅ 2. Test transactions completed                                │ │   │
+│  │ │ ⏳ 3. Pending merchant verification                              │ │   │
+│  │ │ ⏹️ 4. Not started: Live mode activation                          │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ ☐ Enable for tenant payments                                     │ │   │
+│  │ │ ☐ Enable for owner payouts                                       │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Complete Setup] [View Test Results] [Documentation]             │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ OTHER PAYMENT METHODS                                                   │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🏦 Bank Transfer (Manual)                       🟢 Active      ⋮ │ │   │
+│  │ │    Direct Bank Transfer • Manual Processing                       │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ✅ Enabled                                                │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Agency Bank Account Details:                                      │ │   │
+│  │ │ Bank: Banque de l'Habitat du Sénégal                             │ │   │
+│  │ │ Account Name: MAAGI Demo Company SARL                            │ │   │
+│  │ │ Account Number: 0012345678901                                     │ │   │
+│  │ │ SWIFT/BIC: BHSNSNDAXXX                                           │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ ☑ Show bank details to tenants                                   │ │   │
+│  │ │ ☑ Require payment reference in transfer                          │ │   │
+│  │ │ ☑ Send payment instructions via email                            │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Monthly volume: 45 manual transfers verified                      │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit Bank Details] [Payment Instructions Template]              │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 💵 Cash Payment                                 🟢 Active      ⋮ │ │   │
+│  │ │    Cash • Manual Receipt Entry                                    │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Status: ✅ Enabled for in-person payments                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Configuration:                                                    │ │   │
+│  │ │ ☑ Require receipt number                                         │ │   │
+│  │ │ ☑ Auto-generate receipt document                                 │ │   │
+│  │ │ ☑ Email receipt to tenant                                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Monthly volume: 23 cash payments recorded                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit Settings]                                                   │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ GATEWAY CONFIGURATION MODAL - STRIPE                                            │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  Configure Stripe Gateway                                        [✕]  │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  API Credentials                                                      │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Mode: ( ) Test Mode  (•) Live Mode                                  │     │
+│  │                                                                       │     │
+│  │  Publishable Key *                                                    │     │
+│  │  [pk_live_**************************************************      ]   │     │
+│  │                                                                       │     │
+│  │  Secret Key *                                                         │     │
+│  │  [sk_live_******************************************          ] 🔒    │     │
+│  │                                                                       │     │
+│  │  Webhook Secret (Optional)                                            │     │
+│  │  [whsec_************************************************          ]   │     │
+│  │  ℹ️ Required for automatic payment status updates                    │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Payment Settings                                                     │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Supported Payment Methods:                                           │     │
+│  │  ☑ Credit/Debit Cards (Visa, Mastercard, Amex, Discover)            │     │
+│  │  ☑ ACH Direct Debit (US Bank Accounts)                               │     │
+│  │  ☑ SEPA Direct Debit (European Bank Accounts)                        │     │
+│  │  ☐ Apple Pay                                                          │     │
+│  │  ☐ Google Pay                                                         │     │
+│  │                                                                       │     │
+│  │  Supported Currencies:                                                │     │
+│  │  ☑ USD - US Dollar                                                   │     │
+│  │  ☑ EUR - Euro                                                        │     │
+│  │  ☑ GBP - British Pound                                               │     │
+│  │  ☑ CAD - Canadian Dollar                                             │     │
+│  │  ☑ XOF - West African CFA Franc                                     │     │
+│  │  ☑ XAF - Central African CFA Franc                                  │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Features                                                             │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  ☑ Enable recurring payments (automatic rent collection)             │     │
+│  │  ☑ Save payment methods for future use                               │     │
+│  │  ☑ Send payment receipts via email                                   │     │
+│  │  ☑ Enable 3D Secure for card payments                                │     │
+│  │  ☑ Automatic retry for failed payments                               │     │
+│  │     Retry schedule: [3 attempts over 7 days ▼]                       │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Fee Configuration                                                    │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Processing Fees:                                                     │     │
+│  │  • Domestic cards: 2.9% + $0.30 per transaction                      │     │
+│  │  • International cards: 3.9% + $0.30 per transaction                 │     │
+│  │  • ACH/SEPA: 0.8% (capped at $5.00)                                  │     │
+│  │                                                                       │     │
+│  │  Fee Handling: (•) Agency absorbs fees  ( ) Pass fees to customer   │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Testing                                                              │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  [Test Connection]  [Test Payment]  [View Stripe Dashboard]         │     │
+│  │                                                                       │     │
+│  │  Last test: Feb 14, 2025 at 3:45 PM ✅ Successful                    │     │
+│  │                                                                       │     │
+│  │                                                                       │     │
+│  │                                            [Cancel] [Save Configuration]│     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ GATEWAY CONFIGURATION MODAL - ORANGE MONEY                                      │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  Configure Orange Money Gateway                                  [✕]  │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  API Credentials                                                      │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Environment: ( ) Sandbox  (•) Production                            │     │
+│  │                                                                       │     │
+│  │  Merchant Code *                                                      │     │
+│  │  [OM-SN-MAAGI-789                                                 ]   │     │
+│  │                                                                       │     │
+│  │  API Username *                                                       │     │
+│  │  [api_user_************************                               ]   │     │
+│  │                                                                       │     │
+│  │  API Password *                                                       │     │
+│  │  [******************************************                    ] 🔒  │     │
+│  │                                                                       │     │
+│  │  API Key *                                                            │     │
+│  │  [************************************************              ] 🔒  │     │
+│  │                                                                       │     │
+│  │  Callback URL                                                         │     │
+│  │  https://api.maagi-demo.com/webhooks/orange-money                    │     │
+│  │  [Copy URL]                                                           │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Coverage Settings                                                    │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Supported Countries:                                                 │     │
+│  │  ☑ Senegal (SN)          ☑ Côte d'Ivoire (CI)                       │     │
+│  │  ☑ Mali (ML)             ☑ Niger (NE)                                │     │
+│  │  ☑ Guinea (GN)           ☑ Burkina Faso (BF)                         │     │
+│  │  ☑ Cameroon (CM)                                                     │     │
+│  │                                                                       │     │
+│  │  Transaction Limits:                                                  │     │
+│  │  Minimum: [500 ▼] XOF                                                │     │
+│  │  Maximum: [500,000 ▼] XOF                                            │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Features                                                             │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  ☑ Enable push notifications to customer's phone                     │     │
+│  │  ☑ Send SMS payment instructions                                     │     │
+│  │  ☑ Automatic payment confirmation                                    │     │
+│  │  ☑ Support for merchant-initiated transactions                       │     │
+│  │                                                                       │     │
+│  │  Payment Flow: (•) Push (customer approves on phone)                 │     │
+│  │                 ( ) Pull (customer initiates from Orange Money app)  │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Fee Configuration                                                    │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Transaction Fee: 1.5% per transaction                               │     │
+│  │  Fee Handling: (•) Agency absorbs fees  ( ) Pass fees to customer   │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Testing                                                              │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Test Phone Number (Sandbox):                                         │     │
+│  │  [+221 77 123 4567                                                ]   │     │
+│  │                                                                       │     │
+│  │  [Test Connection]  [Test Payment]  [View Documentation]             │     │
+│  │                                                                       │     │
+│  │  Last test: Feb 12, 2025 at 10:15 AM ✅ Successful                   │     │
+│  │                                                                       │     │
+│  │                                                                       │     │
+│  │                                            [Cancel] [Save Configuration]│     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Payment Gateway Statistics:
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Payment Performance - Last 30 Days                     [Export Report]  │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ ┌──────────────┬──────────────┬──────────────┬──────────────────────┐ │
+│ │ 💳 Stripe    │ 🟠 Orange    │ 🔵 Wave      │ 🏦 Bank Transfer     │ │
+│ │              │                                                     │ │
+│ │ $127,456     │ 15.2M XOF    │ 8.6M XOF     │ 34.5M XOF            │ │
+│ │ 342 trans    │ 89 trans     │ 54 trans     │ 45 trans             │ │
+│ │ 99.1% ✅     │ 96.6% ✅     │ 98.1% ✅     │ 100% ✅              │ │
+│ └──────────────┴──────────────┴──────────────┴──────────────────────┘ │
+│                                                                         │
+│ Total Volume: $185,234 USD equivalent                                  │
+│ Total Transactions: 530                                                │
+│ Success Rate: 98.3%                                                    │
+│                                                                         │
+│ Failed Transactions: 9 total                                           │
+│ • Insufficient funds: 4                                                │
+│ • Payment declined: 3                                                  │
+│ • Technical errors: 2                                                  │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘

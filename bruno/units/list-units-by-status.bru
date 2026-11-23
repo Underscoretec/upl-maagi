@@ -1,0 +1,38 @@
+meta {
+  name: GET /units
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/units?status=reserved&page=1&limit=5
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.items: isDefined
+  res.body.data.total: isDefined
+  res.body.data.page: eq 1
+}
+
+docs {
+  Tenant-wide units filtered by status (the Dashboard portfolio drill-down).
+  Replaces the retired GET /units/available — any status works via ?status=
+  (available, reserved, maintenance, …). Returns the standard paginated envelope
+  { items, total, page, page_size }. Each item is enriched with property_name /
+  property_code (the UnitWithProperty read-model). Shape is asserted rather than
+  a non-zero count, so the test is tenant-data-agnostic.
+}
+
+script:post-response {
+  const items = res.body?.data?.items || [];
+  // Rows must carry their property label (the drill-down's reason for existing).
+  if (items.length && typeof items[0].property_name === "undefined") {
+    throw new Error("GET /units: items missing property_name (UnitWithProperty)");
+  }
+  if (items.length) bru.setVar("unitId", items[0].id);
+}

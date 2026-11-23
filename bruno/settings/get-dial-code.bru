@@ -1,0 +1,20 @@
+meta {
+  name: GET /settings/dial-code
+  type: http
+  seq: 5
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/settings/dial-code
+}
+
+docs {
+  API-namespace migration (Part B): tenant self-service config now lives under /settings/*. Agency-admin test user is allowed (200). Was /customizations/dial-code.
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,23 @@
+meta {
+  name: GET /health/platform/growth-metrics (platform-admin gated)
+  type: http
+  seq: 6
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/health/platform/growth-metrics
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Platform-wide analytics (cross-tenant) — platform-admin only. The api-test user is
+  an Agency Administrator, so it must be denied (403); this guards the gate against
+  regression. The 200 happy path is covered by scripts/ops/smoke-e2e-health-schema.sh
+  (platform admin). Query is sqlc-validated (health.sql).
+}

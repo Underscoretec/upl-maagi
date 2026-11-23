@@ -1,0 +1,397 @@
+syntax = "proto3";
+
+package user.v1;
+
+option go_package = "maagi/internal/grpc/generated/proto/user/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "proto/common/v1/common.proto";
+import "proto/user/v1/role_service.proto";
+
+// UserManagementService provides comprehensive user management operations
+service UserManagementService {
+  // CRUD Operations
+  rpc CreateUser(CreateUserRequest) returns (User);
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc GetUserByEmail(GetUserByEmailRequest) returns (User);
+  rpc UpdateUser(UpdateUserRequest) returns (User);
+  rpc DeleteUser(DeleteUserRequest) returns (google.protobuf.Empty);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  
+  // Advanced Operations
+  rpc GetUserProfile(GetUserProfileRequest) returns (UserProfile);
+  rpc UpdateUserProfile(UpdateUserProfileRequest) returns (UserProfile);
+  rpc GetUserDashboard(GetUserDashboardRequest) returns (UserDashboard);
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+  
+  // User Status Management
+  rpc ActivateUser(ActivateUserRequest) returns (User);
+  rpc DeactivateUser(DeactivateUserRequest) returns (User);
+  rpc SuspendUser(SuspendUserRequest) returns (User);
+  
+  // Streaming Operations for real-time updates
+  rpc StreamUserEvents(UserEventSubscription) returns (stream UserEvent);
+  rpc BulkUserOperations(stream UserOperation) returns (stream UserOperationResult);
+  rpc StreamUserSearch(UserSearchRequest) returns (stream User);
+}
+
+// Enums
+
+enum UserStatus {
+  USER_STATUS_UNSPECIFIED = 0;
+  USER_STATUS_ACTIVE = 1;
+  USER_STATUS_INACTIVE = 2;
+  USER_STATUS_SUSPENDED = 3;
+  USER_STATUS_PENDING = 4;
+}
+
+enum UserEventType {
+  USER_EVENT_TYPE_UNSPECIFIED = 0;
+  USER_EVENT_TYPE_CREATED = 1;
+  USER_EVENT_TYPE_UPDATED = 2;
+  USER_EVENT_TYPE_DELETED = 3;
+  USER_EVENT_TYPE_ACTIVATED = 4;
+  USER_EVENT_TYPE_DEACTIVATED = 5;
+  USER_EVENT_TYPE_SUSPENDED = 6;
+  USER_EVENT_TYPE_PASSWORD_CHANGED = 7;
+  USER_EVENT_TYPE_ROLE_ASSIGNED = 8;
+  USER_EVENT_TYPE_ROLE_REVOKED = 9;
+  USER_EVENT_TYPE_LOGIN = 10;
+  USER_EVENT_TYPE_LOGOUT = 11;
+}
+
+enum UserOperationType {
+  USER_OPERATION_TYPE_UNSPECIFIED = 0;
+  USER_OPERATION_TYPE_CREATE = 1;
+  USER_OPERATION_TYPE_UPDATE = 2;
+  USER_OPERATION_TYPE_DELETE = 3;
+  USER_OPERATION_TYPE_ACTIVATE = 4;
+  USER_OPERATION_TYPE_DEACTIVATE = 5;
+  USER_OPERATION_TYPE_SUSPEND = 6;
+  USER_OPERATION_TYPE_ASSIGN_ROLE = 7;
+  USER_OPERATION_TYPE_REVOKE_ROLE = 8;
+}
+
+enum NotificationChannel {
+  NOTIFICATION_CHANNEL_UNSPECIFIED = 0;
+  NOTIFICATION_CHANNEL_EMAIL = 1;
+  NOTIFICATION_CHANNEL_SMS = 2;
+  NOTIFICATION_CHANNEL_IN_APP = 3;
+  NOTIFICATION_CHANNEL_PUSH = 4;
+}
+
+// Core Messages
+
+message User {
+  string id = 1;
+  string tenant_id = 2;
+  string email = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string phone = 6;
+  UserStatus status = 7;
+  google.protobuf.Timestamp last_login_at = 8;
+  google.protobuf.Timestamp email_verified_at = 9;
+  string primary_role_id = 10;
+  string department_id = 11;
+  string preferred_language = 12;
+  map<string, string> metadata = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+}
+
+message UserProfile {
+  User user = 1;
+  repeated Role roles = 2;
+  UserPreferences preferences = 3;
+  repeated Property accessible_properties = 4;
+  UserStatistics statistics = 5;
+  repeated Notification recent_notifications = 6;
+}
+
+message UserDashboard {
+  UserProfile profile = 1;
+  repeated Task pending_tasks = 2;
+  DashboardMetrics metrics = 3;
+  repeated QuickAction quick_actions = 4;
+  repeated RecentActivity recent_activities = 5;
+}
+
+message UserPreferences {
+  string theme = 1;
+  string language = 2;
+  string timezone = 3;
+  string date_format = 4;
+  string time_format = 5;
+  map<string, bool> notification_preferences = 6;
+  map<string, string> ui_preferences = 7;
+}
+
+message UserStatistics {
+  int64 total_logins = 1;
+  google.protobuf.Timestamp last_activity = 2;
+  int64 properties_managed = 3;
+  int64 active_sessions = 4;
+  int64 notifications_unread = 5;
+  int64 tasks_pending = 6;
+  map<string, int64> activity_counts = 7;
+}
+
+// Role and Permission messages are imported from role_service.proto
+
+message Property {
+  string id = 1;
+  string name = 2;
+  string address = 3;
+  string type = 4;
+  string status = 5;
+}
+
+message Notification {
+  string id = 1;
+  string title = 2;
+  string message = 3;
+  string type = 4;
+  NotificationChannel channel = 5;
+  bool is_read = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message Task {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  string priority = 4;
+  string status = 5;
+  google.protobuf.Timestamp due_date = 6;
+  string assigned_to = 7;
+}
+
+message DashboardMetrics {
+  int64 total_properties = 1;
+  int64 active_leases = 2;
+  int64 pending_tasks = 3;
+  int64 overdue_payments = 4;
+  common.v1.Money monthly_revenue = 5;
+  float occupancy_rate = 6;
+  map<string, int64> metric_counts = 7;
+}
+
+message QuickAction {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  string icon = 4;
+  string action_url = 5;
+  map<string, string> parameters = 6;
+}
+
+message RecentActivity {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  string type = 4;
+  string entity_id = 5;
+  string entity_type = 6;
+  google.protobuf.Timestamp timestamp = 7;
+  string actor_id = 8;
+  string actor_name = 9;
+}
+
+// Request Messages
+
+message CreateUserRequest {
+  string tenant_id = 1;
+  string email = 2;
+  string password = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string phone = 6;
+  string initial_role_slug = 7;
+  string department_id = 8;
+  string preferred_language = 9;
+  map<string, string> metadata = 10;
+  string created_by = 11;
+}
+
+message GetUserRequest {
+  string id = 1;
+  string tenant_id = 2;
+  bool include_roles = 3;
+  bool include_permissions = 4;
+  bool include_preferences = 5;
+}
+
+message GetUserByEmailRequest {
+  string email = 1;
+  string tenant_id = 2;
+  bool include_roles = 3;
+  bool include_permissions = 4;
+  bool include_preferences = 5;
+}
+
+message UpdateUserRequest {
+  string id = 1;
+  string tenant_id = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string phone = 5;
+  string department_id = 6;
+  string preferred_language = 7;
+  map<string, string> metadata = 8;
+  string updated_by = 9;
+}
+
+message DeleteUserRequest {
+  string id = 1;
+  string tenant_id = 2;
+  string deleted_by = 3;
+  string reason = 4;
+}
+
+message ListUsersRequest {
+  string tenant_id = 1;
+  UserStatus status = 2;
+  string department_id = 3;
+  string role_slug = 4;
+  string search_query = 5;
+  common.v1.PaginationInfo pagination = 6;
+  repeated string include_fields = 7;
+}
+
+message ListUsersResponse {
+  repeated User users = 1;
+  common.v1.PaginationInfo pagination = 2;
+  int64 total_count = 3;
+  map<string, int64> status_counts = 4;
+}
+
+message GetUserProfileRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  bool include_statistics = 3;
+  bool include_recent_activity = 4;
+  bool include_accessible_properties = 5;
+}
+
+message UpdateUserProfileRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  UserPreferences preferences = 3;
+  map<string, string> metadata = 4;
+  string updated_by = 5;
+}
+
+message GetUserDashboardRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  int32 recent_activities_limit = 3;
+  int32 pending_tasks_limit = 4;
+  int32 notifications_limit = 5;
+}
+
+message ChangePasswordRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  string current_password = 3;
+  string new_password = 4;
+}
+
+message ChangePasswordResponse {
+  bool success = 1;
+  string message = 2;
+  google.protobuf.Timestamp password_changed_at = 3;
+}
+
+message ResetPasswordRequest {
+  string email = 1;
+  string tenant_id = 2;
+  string reset_url_template = 3;
+}
+
+message ResetPasswordResponse {
+  bool success = 1;
+  string message = 2;
+  string reset_token = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message ActivateUserRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  string activated_by = 3;
+  string reason = 4;
+}
+
+message DeactivateUserRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  string deactivated_by = 3;
+  string reason = 4;
+}
+
+message SuspendUserRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  string suspended_by = 3;
+  string reason = 4;
+  google.protobuf.Timestamp suspension_until = 5;
+}
+
+// Streaming Messages
+
+message UserEventSubscription {
+  string tenant_id = 1;
+  repeated UserEventType event_types = 2;
+  repeated string user_ids = 3;
+  repeated string department_ids = 4;
+  map<string, string> filters = 5;
+}
+
+message UserEvent {
+  string id = 1;
+  UserEventType event_type = 2;
+  string user_id = 3;
+  string tenant_id = 4;
+  string actor_id = 5;
+  string actor_name = 6;
+  google.protobuf.Timestamp timestamp = 7;
+  map<string, string> event_data = 8;
+  User user_snapshot = 9;
+}
+
+message UserOperation {
+  string batch_id = 1;
+  string operation_id = 2;
+  UserOperationType operation_type = 3;
+  string tenant_id = 4;
+  map<string, string> operation_data = 5;
+  string actor_id = 6;
+}
+
+message UserOperationResult {
+  string batch_id = 1;
+  string operation_id = 2;
+  UserOperationType operation_type = 3;
+  bool success = 4;
+  string error_message = 5;
+  User result_user = 6;
+  google.protobuf.Timestamp processed_at = 7;
+  int32 processed_count = 8;
+  int32 success_count = 9;
+  int32 error_count = 10;
+}
+
+message UserSearchRequest {
+  string tenant_id = 1;
+  string query = 2;
+  repeated UserStatus statuses = 3;
+  repeated string department_ids = 4;
+  repeated string role_slugs = 5;
+  map<string, string> metadata_filters = 6;
+  google.protobuf.Timestamp created_after = 7;
+  google.protobuf.Timestamp created_before = 8;
+  int32 limit = 9;
+}

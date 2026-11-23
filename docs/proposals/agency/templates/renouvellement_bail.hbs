@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Renouvellement de bail {{data.lease.contractCode}}</title>
+  <style>
+    @page { size: A4; margin: 16mm 18mm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.5; color: #222; }
+    .agrement { text-align: right; font-style: italic; font-size: 9px; color: #555; margin-bottom: 10px; }
+    .company-logo img { max-height: 48px; max-width: 160px; }
+    .doc-title {
+      text-align: center; font-size: 15px; font-weight: bold; text-transform: uppercase;
+      text-decoration: underline; margin: 14px 0 16px;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+    }
+    p { margin-bottom: 8px; text-align: justify; }
+    .role { text-align: right; font-style: italic; font-weight: bold; }
+    .section-title { text-align: center; font-weight: bold; text-decoration: underline; margin: 12px 0 8px; }
+    .article-title { font-weight: bold; text-decoration: underline; margin: 10px 0 4px; }
+    ul { margin: 4px 0 8px 22px; }
+    .execution { margin-top: 20px; }
+    .dont-acte { text-align: right; font-style: italic; font-weight: bold; margin-bottom: 8px; }
+    .signatures { display: flex; justify-content: space-between; margin-top: 40px; }
+    .sig { font-weight: bold; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  {{#if branding.logo_url}}<div class="company-logo"><img src="{{branding.logo_url}}" alt="{{data.agency.name}}"></div>{{/if}}
+  {{#if data.agency.agrement}}<p class="agrement">Agent Immobilier agréé par l'État suivant arrêté ministériel {{data.agency.agrement}}</p>{{/if}}
+
+  <h1 class="doc-title">Renouvellement bail à usage {{data.lease.usage}}</h1>
+
+  <p>Les soussignées :</p>
+
+  <p>
+    L'Agence Immobilière agréée dénommée « <strong>{{data.agency.name}}</strong> », {{data.agency.legalInfo}},
+    ayant son siège social à {{data.agency.registeredOffice}}, immatriculée au Registre de Commerce d'Abidjan
+    sous le n° {{data.agency.rccm}}, {{data.agency.postalBox}}, Tél : {{data.agency.phone}},
+    Cel : {{data.agency.mobile}}, Email : {{data.agency.email}}, représentée par son Gérant,
+    {{data.agency.representative}}, agissant au nom et comme mandataire de <strong>{{data.owner.name}}</strong>,
+    le propriétaire,
+  </p>
+  <p class="role">Désignée dans tout ce qui suit « LE BAILLEUR ou L'AGENCE », D'UNE PART ;</p>
+
+  <p>Et</p>
+
+  {{#if data.tenant.isCompany}}
+  <p>
+    La Société <strong>{{data.tenant.name}}</strong>, {{data.tenant.legalForm}} au capital social de
+    {{data.tenant.capital}}, dont le siège social est situé à {{data.tenant.registeredOffice}}, immatriculée
+    au Registre du Commerce d'Abidjan sous le numéro {{data.tenant.rccm}}, E-mail : {{data.tenant.email}},
+    représentée par {{data.tenant.representative}},
+  </p>
+  {{else}}
+  <p>
+    <strong>{{data.tenant.civility}} {{data.tenant.name}}</strong>, demeurant à {{data.tenant.registeredOffice}},
+    {{data.tenant.idType}} n° {{data.tenant.idNumber}}, Tél : {{data.tenant.phone}}, Email : {{data.tenant.email}},
+  </p>
+  {{/if}}
+  <p class="role">Désignée dans tout ce qui suit « LE PRENEUR », D'AUTRE PART ;</p>
+
+  <p>« LE BAILLEUR » et « LE PRENEUR », communément dénommés « LES PARTIES » ;</p>
+  <p>Lesquelles, préalablement au renouvellement du bail, objet des présentes, ont rappelé ce qui suit :</p>
+
+  <p class="section-title">RAPPEL</p>
+  <p>
+    Que selon bail enregistré à {{data.property.city}} le {{data.original.registrationDate}}, registre
+    n°{{data.original.registre}}, folio {{data.original.folio}}, bordereau {{data.original.bordereau}},
+    le BAILLEUR a donné à bail à usage {{data.lease.usage}} au PRENEUR qui a accepté, {{data.property.description}},
+    sis à {{data.property.location}}, amplement désigné à l'acte susvisé ;
+  </p>
+  <p>
+    Que cette location a été consentie pour une durée de {{data.lease.duration}} renouvelable par tacite
+    reconduction, moyennant un loyer mensuel de <strong>{{data.rent.previousAmountWords}}
+    ({{data.rent.previousAmount}}) {{data.lease.currency}}</strong>.
+  </p>
+  <p>
+    Que suivant augmentation de loyer ayant pris effet le {{data.rent.revisionDate}}, le loyer est passé de
+    {{data.rent.previousAmount}} {{data.lease.currency}} à <strong>{{data.lease.rentAmountWords}}
+    ({{data.lease.rentAmount}}) {{data.lease.currency}}</strong>, en vigueur à ce jour.
+  </p>
+  <p>Ce rappel effectué, les parties procèdent par les présentes au renouvellement dudit bail :</p>
+
+  <p class="section-title">RENOUVELLEMENT DU BAIL</p>
+
+  <p class="article-title">ARTICLE 1 – RENOUVELLEMENT :</p>
+  <p>
+    Les PARTIES conviennent de procéder au renouvellement du bail relaté à l'exposé qui précède, pour une
+    nouvelle période de {{data.lease.duration}} qui prend effet à compter du {{data.lease.startDate}} pour se
+    terminer le {{data.lease.endDate}}.
+  </p>
+
+  <p class="article-title">ARTICLE 2 – REVISION DU LOYER :</p>
+  <p>
+    Depuis le {{data.rent.revisionDate}}, le loyer est passé de {{data.rent.previousAmount}} {{data.lease.currency}}
+    à <strong>{{data.lease.rentAmountWords}} ({{data.lease.rentAmount}}) {{data.lease.currency}}</strong>, en
+    vigueur à ce jour.
+  </p>
+
+  <p class="article-title">ARTICLE 3 – ENREGISTREMENT ET FRAIS :</p>
+  <p>L'enregistrement du présent avenant est requis pour une (01) année aux frais du {{data.fees.borneBy}}.</p>
+  <p>
+    Les PARTIES conviennent que le BAILLEUR sera chargé d'accomplir tous les actes, déclaration et paiements
+    ultérieurs relatifs à l'enregistrement du renouvellement du bail. Tous frais, droits et honoraires du présent
+    renouvellement seront à la charge du {{data.fees.borneBy}}, à savoir :
+  </p>
+  <ul>
+    <li>DROITS D'ENREGISTREMENT = loyer annuel x {{data.fees.registrationRate}} (+ frais de timbres),</li>
+    <li>HONORAIRES DE RENOUVELLEMENT = loyer annuel x {{data.fees.agencyRate}}.</li>
+  </ul>
+  <p>Toutes amendes ou double droit resteront à la charge du {{data.fees.borneBy}}, sauf cas de négligence de l'AGENCE.</p>
+
+  <p class="article-title">ARTICLE 4 – DISPOSITIONS GENERALES :</p>
+  <p>
+    Les PARTIES conviennent que le présent avenant sera annexé au contrat de bail initial et les précédents
+    avenants qu'il complète. Toutes les dispositions du bail initial restent inchangées, à l'exception de la date
+    de prorogation du bail et du loyer, tel qu'indiqué aux ARTICLE 1 et 2 ci-dessus. Sont sujettes à modification,
+    les clauses du bail initial contraires aux lois qui lui sont subséquentes ayant un caractère d'ordre public
+    entrées en vigueur en Côte d'Ivoire.
+  </p>
+
+  <div class="execution">
+    <p class="dont-acte">DONT ACTE</p>
+    <p>Fait et passé à {{data.execution.place}}</p>
+    <p>En {{data.execution.copies}}</p>
+    <p>Le {{data.execution.date}}</p>
+    <p style="text-align:center; margin-top:8px;">Signature précédée de la mention « {{data.execution.mention}} »</p>
+    <div class="signatures">
+      <span class="sig">LE BAILLEUR</span>
+      <span class="sig">LE PRENEUR</span>
+    </div>
+  </div>
+
+</body>
+</html>

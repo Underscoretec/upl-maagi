@@ -1,0 +1,88 @@
+{
+  "title": "Lease Numbering",
+  "subtitle": "Configure the template used to generate lease numbers for this agency.",
+  "apiUnavailable": "The lease numbering API is not yet available. Default values are shown. Changes will take effect after the next backend deployment.",
+  "card": {
+    "confirmed": "Confirmed",
+    "notConfirmed": "Not confirmed",
+    "description": "Define how lease numbers are generated. Each agency can use its own numbering format.",
+    "configure": "Configure Numbering"
+  },
+  "templateBuilder": {
+    "title": "Template Builder",
+    "template": "Template",
+    "templatePlaceholder": "e.g. PREFIX-YYYY-SEQ:4",
+    "templateHelp": "Use tokens from the list below to build your numbering pattern.",
+    "prefix": "Prefix",
+    "prefixPlaceholder": "e.g. LEASE",
+    "prefixHelp": "Short text prepended via the PREFIX token (max 20 characters).",
+    "seqResetMode": "Sequence Reset",
+    "resetModes": {
+      "yearly": "Yearly",
+      "monthly": "Monthly",
+      "never": "Never"
+    },
+    "seqReset": "Sequence Reset",
+    "seqResetHelp": "When the sequence counter resets to the starting number.",
+    "seqResetYearly": "Yearly",
+    "seqResetMonthly": "Monthly",
+    "seqResetNever": "Never",
+    "padding": "Padding",
+    "paddingHelp": "Minimum digit width for the SEQ token (1–10). Shorter numbers are zero-padded.",
+    "startingNumber": "Starting Number",
+    "startingNumberHelp": "First sequence value for the new scheme (applies on scheme change).",
+    "availableTokens": "Available Tokens",
+    "tokens": {
+      "PREFIX": "The prefix value defined above.",
+      "YYYY": "4-digit year (e.g. 2025).",
+      "YY": "2-digit year (e.g. 25).",
+      "MM": "2-digit month (e.g. 07).",
+      "DD": "2-digit day (e.g. 14).",
+      "SEQ": "Auto-incrementing sequence number padded to the width set above.",
+      "SEQN": "SEQ:N — sequence padded to N digits regardless of the padding setting.",
+      "PROP": "Property reference code.",
+      "UNIT": "Unit reference code.",
+      "RAND": "4-character random alphanumeric suffix."
+    }
+  },
+  "preview": {
+    "title": "Preview",
+    "loading": "Generating preview…",
+    "sampleLabel": "Sample lease numbers",
+    "noSamples": "Fill in the template to see a preview.",
+    "collisionWarning": "Collision Warning",
+    "conflictsFound": "The following existing lease numbers would conflict with this scheme:",
+    "noConflicts": "No conflicts detected."
+  },
+  "save": "Save",
+  "saving": "Saving…",
+  "saveSuccess": "Lease numbering scheme saved successfully.",
+  "saveError": "Failed to save scheme. Please check the form and try again.",
+  "validation": {
+    "templateRequired": "Template is required.",
+    "templateTooLong": "Template must be 200 characters or fewer.",
+    "prefixTooLong": "Prefix must be 20 characters or fewer.",
+    "paddingRange": "Padding must be between 1 and 10.",
+    "startingNumberMin": "Starting number must be at least 1."
+  },
+  "history": {
+    "title": "History",
+    "noHistory": "No previous schemes found.",
+    "activeLabel": "Active",
+    "effectiveFrom": "Effective from",
+    "replacedAt": "Replaced",
+    "showHistory": "Show history",
+    "hideHistory": "Hide history"
+  },
+  "import": {
+    "confirmModal": {
+      "title": "Confirm Lease Numbering Scheme",
+      "description": "Before starting the import, please review the active lease numbering scheme. Lease numbers will be generated using this template.",
+      "currentTemplate": "Current template",
+      "sampleNumbers": "Sample lease numbers",
+      "confirmAndProceed": "Confirm and proceed",
+      "changeScheme": "Change scheme",
+      "loading": "Loading scheme…"
+    }
+  }
+}

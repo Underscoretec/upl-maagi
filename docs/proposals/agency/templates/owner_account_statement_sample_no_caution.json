@@ -1,0 +1,129 @@
+{
+  "city": "Abidjan",
+  "statementDate": "31 octobre 2025",
+  "period": "1er au 31 Octobre 2025",
+  "currency": "XOF",
+
+  "owner": {
+    "name": "M. KOFFI Jean-Baptiste",
+    "code": "PROP-0042",
+    "phone": "07 08 09 10 11",
+    "email": "koffi.jb@example.com",
+    "propertyCount": 1
+  },
+
+  "hasSecurityDeposits": false,
+
+  "sites": [
+    {
+      "name": "Résidence Les Palmiers — Riviera Palmeraie",
+      "tenants": [
+        {
+          "number": 1,
+          "name": "DIABATE Fousseni",
+          "monthlyRent": 150000,
+          "arrears": 0,
+          "rentDue": 150000,
+          "amountRecovered": 150000,
+          "monthsRecovered": 1,
+          "agencyCommission": 15000,
+          "unpaidAmount": 0,
+          "chargeRecovered": 10000,
+          "securityDeposit": 0
+        },
+        {
+          "number": 2,
+          "name": "TRAORE Aminata",
+          "monthlyRent": 120000,
+          "arrears": 120000,
+          "rentDue": 240000,
+          "amountRecovered": 120000,
+          "monthsRecovered": 1,
+          "agencyCommission": 12000,
+          "unpaidAmount": 120000,
+          "chargeRecovered": 8000,
+          "securityDeposit": 0
+        },
+        {
+          "number": 3,
+          "name": "KOUAME Aya Marie",
+          "monthlyRent": 200000,
+          "arrears": 0,
+          "rentDue": 200000,
+          "amountRecovered": 200000,
+          "monthsRecovered": 1,
+          "agencyCommission": 20000,
+          "unpaidAmount": 0,
+          "chargeRecovered": 15000,
+          "securityDeposit": 0
+        },
+        {
+          "number": 4,
+          "name": "COULIBALY Ibrahim",
+          "monthlyRent": 180000,
+          "arrears": 0,
+          "rentDue": 180000,
+          "amountRecovered": 180000,
+          "monthsRecovered": 1,
+          "agencyCommission": 18000,
+          "unpaidAmount": 0,
+          "chargeRecovered": 12000,
+          "securityDeposit": 0
+        }
+      ],
+      "totalMonthlyRent": 650000,
+      "totalArrears": 120000,
+      "totalRentDue": 770000,
+      "totalRecovered": 650000,
+      "totalCommission": 65000,
+      "totalUnpaid": 120000,
+      "totalChargeRecovered": 45000,
+      "totalSecurityDeposit": 0
+    }
+  ],
+
+  "recap": [
+    {
+      "site": "Résidence Les Palmiers",
+      "monthlyRents": 650000,
+      "rentsRecovered": 650000,
+      "deposit": 0,
+      "totalCollected": 650000,
+      "totalUnpaid": 120000
+    }
+  ],
+  "recapTotalMonthlyRents": 650000,
+  "recapTotalRecovered": 650000,
+  "recapTotalDeposit": 0,
+  "recapTotalCollected": 650000,
+  "recapTotalUnpaid": 120000,
+
+  "expenses": [
+    {
+      "date": "05/10/2025",
+      "description": "Réparation plomberie — Appt 3P (2ème étage)",
+      "amount": 25000
+    },
+    {
+      "date": "18/10/2025",
+      "description": "Remplacement serrure — Villa Cocody",
+      "amount": 15000
+    }
+  ],
+  "totalExpenses": 40000,
+
+  "previousBalance": 0,
+  "totalRentsCollected": 650000,
+  "totalDeposits": 0,
+  "totalPasDePorte": 0,
+  "totalCommission": 65000,
+  "balanceToRemit": 545000,
+
+  "remittance": {
+    "method": "Virement bancaire",
+    "amount": 545000,
+    "bank": "Bridge Bank CI",
+    "reference": "VIR-2025-10-0042",
+    "date": "05/11/2025"
+  }
+}

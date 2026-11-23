@@ -1,0 +1,40 @@
+meta {
+  name: SCENARIO maintenance — create contractor
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/maintenance/contractors
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "company_name": "E2E Plumbing {{$timestamp}}",
+    "contact_name": "Koffi Technicien",
+    "email": "e2e-contractor-{{$timestamp}}@smoke.maagi.test",
+    "phone": "+225{{$timestamp}}",
+    "business_type": "individual",
+    "specialties": ["plumbing"]
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("maintenance: contractor id missing");
+  bru.setVar("sc_mnt_contractorId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.status: eq pending
+}

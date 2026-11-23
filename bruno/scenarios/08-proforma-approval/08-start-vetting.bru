@@ -1,0 +1,26 @@
+meta {
+  name: SCENARIO proforma — start vetting
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {"action": "start_vetting", "prospect_id": "{{sc_pfa_prospectId}}", "workflow_type": "standard", "auto_approve": false}
+}
+
+assert {
+  res.status: eq 200
+}

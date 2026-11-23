@@ -1,0 +1,52 @@
+{
+  "auth": {
+    "loginSuccessful": "Login successful",
+    "logoutSuccessful": "Logout successful",
+    "passwordChanged": "Password changed successfully",
+    "profileUpdated": "Profile updated successfully",
+    "emailVerified": "Email verified successfully"
+  },
+  "crud": {
+    "created": "Created successfully",
+    "updated": "Updated successfully",
+    "deleted": "Deleted successfully",
+    "saved": "Saved successfully"
+  },
+  "property": {
+    "propertyAdded": "Property added successfully",
+    "propertyUpdated": "Property updated successfully",
+    "leaseCreated": "Lease created successfully",
+    "leaseRenewed": "Lease renewed successfully",
+    "leaseTerminated": "Lease terminated successfully"
+  },
+  "maintenance": {
+    "requestSubmitted": "Maintenance request submitted",
+    "requestAssigned": "Request assigned successfully",
+    "workCompleted": "Work completed successfully",
+    "invoiceSubmitted": "Invoice submitted successfully",
+    "paymentProcessed": "Payment processed successfully"
+  },
+  "communication": {
+    "messageSent": "Message sent successfully",
+    "notificationSent": "Notification sent",
+    "emailSent": "Email sent successfully"
+  },
+  "financial": {
+    "paymentReceived": "Payment received successfully",
+    "invoiceGenerated": "Invoice generated successfully",
+    "reportGenerated": "Report generated successfully",
+    "expenseRecorded": "Expense recorded successfully"
+  },
+  "document": {
+    "uploaded": "Document uploaded successfully",
+    "downloaded": "Document downloaded successfully",
+    "shared": "Document shared successfully",
+    "signed": "Document signed successfully"
+  },
+  "system": {
+    "settingsUpdated": "Settings updated successfully",
+    "backupCreated": "Backup created successfully",
+    "dataImported": "Data imported successfully",
+    "dataExported": "Data exported successfully"
+  }
+}

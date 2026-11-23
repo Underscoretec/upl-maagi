@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO payout — find an owner (fixture reuse)
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/owners?page=1&limit=1
+}
+
+script:post-response {
+  const o = (res.body?.data?.items || [])[0];
+  if (o?.id) bru.setVar("sc_osd_ownerId", o.id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

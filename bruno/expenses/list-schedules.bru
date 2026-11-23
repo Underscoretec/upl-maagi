@@ -1,0 +1,17 @@
+meta {
+  name: GET /expenses/schedules
+  type: http
+  seq: 4
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/expenses/schedules
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

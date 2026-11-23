@@ -1,0 +1,514 @@
+syntax = "proto3";
+
+package property.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+option go_package = "maagi/proto/property/v1";
+
+// PropertyService handles property management operations
+service PropertyService {
+    // Property CRUD operations
+    rpc CreateProperty(CreatePropertyRequest) returns (CreatePropertyResponse);
+    rpc GetProperty(GetPropertyRequest) returns (GetPropertyResponse);
+    rpc UpdateProperty(UpdatePropertyRequest) returns (UpdatePropertyResponse);
+    rpc ChangePropertyStatus(ChangePropertyStatusRequest) returns (ChangePropertyStatusResponse);
+    rpc TransferOwnership(TransferOwnershipRequest) returns (TransferOwnershipResponse);
+    rpc DeleteProperty(DeletePropertyRequest) returns (DeletePropertyResponse);
+    
+    // Property listing operations
+    rpc ListProperties(ListPropertiesRequest) returns (ListPropertiesResponse);
+    rpc ListPropertiesByOwner(ListPropertiesByOwnerRequest) returns (ListPropertiesByOwnerResponse);
+    rpc SearchProperties(SearchPropertiesRequest) returns (SearchPropertiesResponse);
+    
+    // Property media operations
+    rpc AddPropertyDocument(AddPropertyDocumentRequest) returns (AddPropertyDocumentResponse);
+    rpc AddPropertyImage(AddPropertyImageRequest) returns (AddPropertyImageResponse);
+    rpc SetPrimaryImage(SetPrimaryImageRequest) returns (SetPrimaryImageResponse);
+    
+    // Property code operations
+    rpc GeneratePropertyCode(GeneratePropertyCodeRequest) returns (GeneratePropertyCodeResponse);
+    rpc ValidatePropertyCode(ValidatePropertyCodeRequest) returns (ValidatePropertyCodeResponse);
+    rpc FindPropertyByCode(FindPropertyByCodeRequest) returns (FindPropertyByCodeResponse);
+    
+    // Analytics operations
+    rpc GetPropertyOwnerStats(GetPropertyOwnerStatsRequest) returns (GetPropertyOwnerStatsResponse);
+}
+
+// Property types
+enum PropertyType {
+    PROPERTY_TYPE_UNSPECIFIED = 0;
+    PROPERTY_TYPE_HOUSE = 1;
+    PROPERTY_TYPE_APARTMENT = 2;
+    PROPERTY_TYPE_CONDO = 3;
+    PROPERTY_TYPE_COMMERCIAL = 4;
+    PROPERTY_TYPE_LAND = 5;
+    PROPERTY_TYPE_WAREHOUSE = 6;
+    PROPERTY_TYPE_OFFICE = 7;
+    PROPERTY_TYPE_RETAIL = 8;
+    PROPERTY_TYPE_MIXED_USE = 9;
+}
+
+enum PropertyStatus {
+    PROPERTY_STATUS_UNSPECIFIED = 0;
+    PROPERTY_STATUS_AVAILABLE = 1;
+    PROPERTY_STATUS_RENTED = 2;
+    PROPERTY_STATUS_SOLD = 3;
+    PROPERTY_STATUS_UNDER_REPAIR = 4;
+    PROPERTY_STATUS_WITHDRAWN = 5;
+    PROPERTY_STATUS_PENDING = 6;
+    PROPERTY_STATUS_INACTIVE = 7;
+}
+
+enum PropertyCondition {
+    PROPERTY_CONDITION_UNSPECIFIED = 0;
+    PROPERTY_CONDITION_EXCELLENT = 1;
+    PROPERTY_CONDITION_GOOD = 2;
+    PROPERTY_CONDITION_FAIR = 3;
+    PROPERTY_CONDITION_POOR = 4;
+    PROPERTY_CONDITION_RENOVATION_NEEDED = 5;
+}
+
+enum FurnishingType {
+    FURNISHING_TYPE_UNSPECIFIED = 0;
+    FURNISHING_TYPE_UNFURNISHED = 1;
+    FURNISHING_TYPE_SEMI_FURNISHED = 2;
+    FURNISHING_TYPE_FULLY_FURNISHED = 3;
+}
+
+enum DocumentType {
+    DOCUMENT_TYPE_UNSPECIFIED = 0;
+    DOCUMENT_TYPE_TITLE_DEED = 1;
+    DOCUMENT_TYPE_LAND_CERTIFICATE = 2;
+    DOCUMENT_TYPE_BUILDING_PERMIT = 3;
+    DOCUMENT_TYPE_TAX_DOCUMENT = 4;
+    DOCUMENT_TYPE_INSPECTION_REPORT = 5;
+    DOCUMENT_TYPE_INSURANCE = 6;
+    DOCUMENT_TYPE_OTHER = 7;
+}
+
+enum ImageType {
+    IMAGE_TYPE_UNSPECIFIED = 0;
+    IMAGE_TYPE_EXTERIOR = 1;
+    IMAGE_TYPE_INTERIOR = 2;
+    IMAGE_TYPE_KITCHEN = 3;
+    IMAGE_TYPE_BATHROOM = 4;
+    IMAGE_TYPE_BEDROOM = 5;
+    IMAGE_TYPE_LIVING_ROOM = 6;
+    IMAGE_TYPE_GARDEN = 7;
+    IMAGE_TYPE_POOL = 8;
+    IMAGE_TYPE_PARKING = 9;
+    IMAGE_TYPE_FLOOR_PLAN = 10;
+    IMAGE_TYPE_OTHER = 11;
+}
+
+// Common data structures
+message Address {
+    string street_1 = 1;
+    string street_2 = 2;
+    string city = 3;
+    string region = 4;
+    string postal_code = 5;
+    string country = 6;
+}
+
+message Money {
+    string currency = 1;
+    int64 amount = 2; // Amount in minor units (cents)
+}
+
+message GPSCoordinates {
+    double latitude = 1;
+    double longitude = 2;
+}
+
+message PropertyFeatures {
+    bool has_garden = 1;
+    bool has_pool = 2;
+    bool has_balcony = 3;
+    bool has_terrace = 4;
+    bool has_elevator = 5;
+    bool has_security = 6;
+    bool has_air_conditioning = 7;
+    bool has_central_heating = 8;
+    bool has_fireplace = 9;
+    bool has_storage = 10;
+    bool pet_friendly = 11;
+    bool accessible_design = 12;
+    repeated string additional_features = 13;
+}
+
+message PropertyUtilities {
+    bool electricity = 1;
+    bool water = 2;
+    bool gas = 3;
+    bool internet = 4;
+    bool cable_tv = 5;
+    bool waste_collection = 6;
+}
+
+message PropertyCharacteristics {
+    double total_area = 1;
+    google.protobuf.DoubleValue living_area = 2;
+    google.protobuf.DoubleValue land_area = 3;
+    int32 bedrooms = 4;
+    int32 bathrooms = 5;
+    int32 floors = 6;
+    int32 parking_spaces = 7;
+    google.protobuf.Int32Value year_built = 8;
+    PropertyCondition condition = 9;
+    FurnishingType furnishing = 10;
+    PropertyFeatures features = 11;
+    PropertyUtilities utilities = 12;
+}
+
+message PropertyLegalInfo {
+    string title_deed_number = 1;
+    google.protobuf.Timestamp title_deed_date = 2;
+    string land_certificate = 3;
+    string tax_id = 4;
+    string zoning_type = 5;
+    string building_permit = 6;
+    string compliance_status = 7;
+    repeated string legal_restrictions = 8;
+}
+
+message PropertyDocument {
+    string id = 1;
+    string property_id = 2;
+    DocumentType document_type = 3;
+    string title = 4;
+    string file_name = 5;
+    int64 file_size = 6;
+    string mime_type = 7;
+    string file_url = 8;
+    string uploaded_by = 9;
+    google.protobuf.Timestamp uploaded_at = 10;
+    google.protobuf.Timestamp expires_at = 11;
+    bool is_verified = 12;
+    string verified_by = 13;
+    google.protobuf.Timestamp verified_at = 14;
+}
+
+message PropertyImage {
+    string id = 1;
+    string property_id = 2;
+    ImageType image_type = 3;
+    string title = 4;
+    string description = 5;
+    string file_name = 6;
+    int64 file_size = 7;
+    string image_url = 8;
+    string thumbnail_url = 9;
+    int32 width = 10;
+    int32 height = 11;
+    bool is_primary = 12;
+    int32 sort_order = 13;
+    string uploaded_by = 14;
+    google.protobuf.Timestamp uploaded_at = 15;
+}
+
+message Property {
+    string id = 1;
+    string tenant_id = 2;
+    string title = 3;
+    string description = 4;
+    PropertyType property_type = 5;
+    PropertyStatus property_status = 6;
+    Address address = 7;
+    string neighborhood = 8;
+    string city = 9;
+    string region = 10;
+    string country = 11;
+    GPSCoordinates gps = 12;
+    PropertyCharacteristics characteristics = 13;
+    string property_code = 14;
+    google.protobuf.Int32Value property_code_version = 15;
+    string owner_id = 16;
+    string manager_id = 17;
+    Money purchase_price = 18;
+    Money current_value = 19;
+    repeated PropertyDocument documents = 20;
+    repeated PropertyImage images = 21;
+    PropertyLegalInfo legal_info = 22;
+    string created_by = 23;
+    google.protobuf.Timestamp created_at = 24;
+    google.protobuf.Timestamp updated_at = 25;
+    google.protobuf.Timestamp last_inspection_at = 26;
+    int64 version = 27;
+}
+
+// Request/Response messages
+
+// Create Property
+message CreatePropertyRequest {
+    string tenant_id = 1;
+    string title = 2;
+    string description = 3;
+    PropertyType property_type = 4;
+    Address address = 5;
+    string city = 6;
+    string neighborhood = 7;
+    string region = 8;
+    string country = 9;
+    GPSCoordinates gps = 10;
+    PropertyCharacteristics characteristics = 11;
+    string owner_id = 12;
+    Money purchase_price = 13;
+    Money current_value = 14;
+    PropertyLegalInfo legal_info = 15;
+    string created_by = 16;
+}
+
+message CreatePropertyResponse {
+    Property property = 1;
+    string message = 2;
+}
+
+// Get Property
+message GetPropertyRequest {
+    string property_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+}
+
+message GetPropertyResponse {
+    Property property = 1;
+}
+
+// Update Property
+message UpdatePropertyRequest {
+    string property_id = 1;
+    string user_id = 2;
+    string tenant_id = 3;
+    google.protobuf.StringValue title = 4;
+    google.protobuf.StringValue description = 5;
+    Address address = 6;
+    google.protobuf.StringValue city = 7;
+    google.protobuf.StringValue neighborhood = 8;
+    google.protobuf.StringValue region = 9;
+    google.protobuf.StringValue country = 10;
+    GPSCoordinates gps = 11;
+    PropertyCharacteristics characteristics = 12;
+    Money current_value = 13;
+    PropertyLegalInfo legal_info = 14;
+}
+
+message UpdatePropertyResponse {
+    Property property = 1;
+    string message = 2;
+}
+
+// Change Property Status
+message ChangePropertyStatusRequest {
+    string property_id = 1;
+    PropertyStatus status = 2;
+    string reason = 3;
+    string user_id = 4;
+    string tenant_id = 5;
+}
+
+message ChangePropertyStatusResponse {
+    Property property = 1;
+    string message = 2;
+}
+
+// Transfer Ownership
+message TransferOwnershipRequest {
+    string property_id = 1;
+    string new_owner_id = 2;
+    string reason = 3;
+    string transferred_by = 4;
+    string tenant_id = 5;
+}
+
+message TransferOwnershipResponse {
+    Property property = 1;
+    string message = 2;
+}
+
+// Delete Property
+message DeletePropertyRequest {
+    string property_id = 1;
+    string reason = 2;
+    string user_id = 3;
+    string tenant_id = 4;
+}
+
+message DeletePropertyResponse {
+    string message = 1;
+    bool success = 2;
+}
+
+// List Properties
+message ListPropertiesRequest {
+    string tenant_id = 1;
+    int32 limit = 2;
+    int32 offset = 3;
+    PropertyStatus status_filter = 4;
+}
+
+message ListPropertiesResponse {
+    repeated Property properties = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}
+
+// List Properties by Owner
+message ListPropertiesByOwnerRequest {
+    string owner_id = 1;
+    string tenant_id = 2;
+    int32 limit = 3;
+    int32 offset = 4;
+}
+
+message ListPropertiesByOwnerResponse {
+    repeated Property properties = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}
+
+// Search Properties
+message SearchPropertiesRequest {
+    string tenant_id = 1;
+    string search_text = 2;
+    PropertyType property_type = 3;
+    PropertyStatus status = 4;
+    string city = 5;
+    string region = 6;
+    double min_price = 7;
+    double max_price = 8;
+    int32 min_bedrooms = 9;
+    int32 max_bedrooms = 10;
+    double min_area = 11;
+    double max_area = 12;
+    repeated string features = 13;
+    int32 limit = 14;
+    int32 offset = 15;
+}
+
+message SearchPropertiesResponse {
+    repeated Property properties = 1;
+    int64 total = 2;
+    int32 page = 3;
+    int32 page_size = 4;
+}
+
+// Add Document
+message AddPropertyDocumentRequest {
+    string property_id = 1;
+    DocumentType document_type = 2;
+    string title = 3;
+    string file_name = 4;
+    string file_url = 5;
+    int64 file_size = 6;
+    string mime_type = 7;
+    string uploaded_by = 8;
+    string tenant_id = 9;
+}
+
+message AddPropertyDocumentResponse {
+    Property property = 1;
+    string message = 2;
+}
+
+// Add Image
+message AddPropertyImageRequest {
+    string property_id = 1;
+    ImageType image_type = 2;
+    string title = 3;
+    string description = 4;
+    string file_name = 5;
+    string image_url = 6;
+    string thumbnail_url = 7;
+    int32 width = 8;
+    int32 height = 9;
+    int64 file_size = 10;
+    string uploaded_by = 11;
+    string tenant_id = 12;
+}
+
+message AddPropertyImageResponse {
+    Property property = 1;
+    string message = 2;
+}
+
+// Set Primary Image
+message SetPrimaryImageRequest {
+    string property_id = 1;
+    string image_id = 2;
+    string user_id = 3;
+    string tenant_id = 4;
+}
+
+message SetPrimaryImageResponse {
+    Property property = 1;
+    string message = 2;
+}
+
+// Generate Property Code
+message GeneratePropertyCodeRequest {
+    string tenant_id = 1;
+    string property_id = 2;
+}
+
+message PropertyCodeDetails {
+    string tenant_prefix = 1;
+    string property_suffix = 2;
+    string checksum = 3;
+    string format_name = 4;
+    string format_pattern = 5;
+    int32 length = 6;
+    bool supports_checksum = 7;
+    google.protobuf.BoolValue checksum_valid = 8;
+}
+
+message GeneratePropertyCodeResponse {
+    string property_id = 1;
+    string property_code = 2;
+    int32 version = 3;
+    string generated_at = 4;
+    PropertyCodeDetails details = 5;
+    string generation_method = 6;
+}
+
+// Validate Property Code
+message ValidatePropertyCodeRequest {
+    string property_code = 1;
+}
+
+message ValidatePropertyCodeResponse {
+    string code = 1;
+    bool is_valid = 2;
+    bool format_detected = 3;
+    int32 version = 4;
+    PropertyCodeDetails details = 5;
+    repeated string errors = 6;
+}
+
+// Find Property by Code
+message FindPropertyByCodeRequest {
+    string property_code = 1;
+}
+
+message FindPropertyByCodeResponse {
+    Property property = 1;
+}
+
+// Get Property Owner Stats
+message GetPropertyOwnerStatsRequest {
+    string owner_id = 1;
+    string tenant_id = 2;
+}
+
+message GetPropertyOwnerStatsResponse {
+    int64 total_properties = 1;
+    string owner_id = 2;
+    map<string, int64> properties_by_status = 3;
+    map<string, int64> properties_by_type = 4;
+    double total_value = 5;
+    string currency = 6;
+}

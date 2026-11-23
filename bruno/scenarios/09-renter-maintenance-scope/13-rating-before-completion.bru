@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO renter maintenance — rating before completion -> 409
+  type: http
+  seq: 13
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+put {
+  url: {{baseUrl}}/renters/me/maintenance/{{sc_rms_requestId}}/rating
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+body:json {
+  { "rating": 5, "feedback": "Too early" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq MAINTENANCE_RATING_NOT_ALLOWED
+}

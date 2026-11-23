@@ -1,0 +1,36 @@
+# Persona route grants (Casbin, model.conf). External personas may call ONLY these routes;
+# anything else is 403. A persona with no grants cannot sign in at all (no token is issued).
+#
+# path: keyMatch2 pattern ("*" = the rest of the path). List both "/x" and "/x/*" to cover a
+#       resource and everything below it.
+# methods: regexMatch on the HTTP method (".*" = any).
+#
+# Changing this file changes who can reach what: review it like code.
+personas:
+  renter:
+    # Renter portal (own-scoped in the handlers): profile, leases, invoices, payments, maintenance,
+    # messages, documents, account statement, payment gateways.
+    - { path: /api/v1/renters/me, methods: ".*" }
+    - { path: /api/v1/renters/me/*, methods: ".*" }
+    - { path: /api/v1/renter-statements/me, methods: ".*" }
+    - { path: /api/v1/renter-statements/me/*, methods: ".*" }
+    - { path: /api/v1/rental/invitations/*, methods: ".*" } # accept the portal invitation
+    - { path: /api/v1/realtime/sse, methods: ".*" }
+    - { path: /api/v1/realtime/sse/*, methods: ".*" }
+    - { path: /api/v1/files/entity/*, methods: ".*" } # read-only listing by entity ref (RLS-scoped)
+    - { path: /api/v1/secure/files/*, methods: ".*" }
+    - { path: /api/v1/files/*, methods: "GET" } # download URLs, metadata, inline preview
+  owner:
+    # Owner portal (/owners/me/*, user-scoped in the handlers).
+    - { path: /api/v1/owners/me, methods: ".*" }
+    - { path: /api/v1/owners/me/*, methods: ".*" }
+    - { path: /api/v1/notifications, methods: ".*" }
+    - { path: /api/v1/notifications/*, methods: ".*" }
+    - { path: /api/v1/realtime/sse, methods: ".*" }
+    - { path: /api/v1/realtime/sse/*, methods: ".*" }
+    - { path: /api/v1/files/entity/*, methods: ".*" }
+    - { path: /api/v1/secure/files/*, methods: ".*" }
+    - { path: /api/v1/files/*, methods: "GET" }
+  # vendor: no grants yet — the vendor portal is planned; until then vendors cannot sign in or call
+  # any route. Granting routes here opens it.
+  vendor: []

@@ -1,0 +1,246 @@
+{
+  "overview": {
+    "title": "Dashboard",
+    "subtitle": "Your portfolio, performance, and priorities at a glance.",
+    "live": "Live",
+    "offline": "Offline",
+    "lastUpdated": "Updated {time}",
+    "loading": "Loading overview…",
+    "errorTitle": "Unable to load the overview",
+    "errorRetry": "Try again",
+    "attention": {
+      "title": "Needs your attention",
+      "empty": "You're all caught up — nothing needs attention right now.",
+      "urgentMaintenance": "Urgent maintenance",
+      "ownerDecisions": "Owner decisions pending",
+      "leasesExpiring": "Leases expiring soon",
+      "statementsNotDistributed": "Statements to distribute",
+      "overdueAccounts": "Overdue accounts"
+    },
+    "toWatch": {
+      "title": "To watch",
+      "empty": "You're all caught up — nothing needs attention right now.",
+      "leasesExpiring60d": "Leases expiring ≤ 60 days",
+      "urgentMaintenance": "Urgent maintenance",
+      "newMaintenance": "New maintenance requests"
+    },
+    "quickActions": {
+      "title": "Quick actions",
+      "newLease": "New lease",
+      "addOwner": "Add owner",
+      "addProperty": "Add property",
+      "newMaintenance": "New maintenance",
+      "newEngagement": "New engagement",
+      "recordExpense": "Record expense",
+      "recordPayment": "Record payment",
+      "createWorkOrder": "Create work order"
+    },
+    "kpis": {
+      "activeOwners": "Active owners",
+      "managedProperties": "Managed properties",
+      "occupancyRate": "Occupancy rate",
+      "activeLeases": "Active leases",
+      "units": "Units"
+    },
+    "trend": {
+      "pts": "pts",
+      "thisMonth": "this month",
+      "pp": "pp"
+    },
+    "portfolio": {
+      "title": "Portfolio",
+      "occupancy": "Occupancy",
+      "rented": "Rented",
+      "vacant": "Vacant",
+      "maintenance": "Maintenance",
+      "other": "Other",
+      "availableSoon": "Available soon",
+      "unitsOccupied": "Units occupied",
+      "units": "units",
+      "unitsOf": "{rented} / {total} units",
+      "occupiedUnits": "Occupied units",
+      "vacantUnits": "Vacant units",
+      "totalUnits": "Total units",
+      "reservedUnits": "Reserved"
+    },
+    "leasing": {
+      "title": "Leasing & commitments",
+      "activeProspects": "Active prospects",
+      "viewingsThisWeek": "Viewings this week",
+      "applicationsUnderReview": "Applications under review",
+      "plannedMoveIns": "Planned move-ins",
+      "leasesExpiring60d": "Leases expiring ≤60d",
+      "prospects": "Prospects",
+      "viewings": "Viewings",
+      "applications": "Applications",
+      "moveIns": "Move-ins"
+    },
+    "mandates": {
+      "title": "Engagements by type",
+      "badge": "Retained",
+      "rental": "Rental",
+      "sales": "Sales",
+      "tax": "Tax",
+      "management": "Management",
+      "empty": "No active engagements.",
+      "expiringSoon": "Expiring soon",
+      "status": {
+        "active": "Active",
+        "setup": "In setup",
+        "closed": "Closed / Ended"
+      }
+    },
+    "financialCycle": {
+      "title": "Financial cycle",
+      "requiresPermission": "Requires financial:view",
+      "rentCollectionRate": "Rent collection",
+      "overdueAccounts": "Overdue accounts",
+      "transactionsToReconcile": "Transactions to reconcile"
+    },
+    "recentActivity": {
+      "title": "Recent activity",
+      "empty": "No recent activity",
+      "someone": "Someone",
+      "maintenanceRequestCreated": "{requester} reported “{title}”",
+      "maintenanceRequestCreatedUnit": "{requester} reported “{title}”, unit {unit}",
+      "maintenanceRequestCreatedProperty": "{requester} reported “{title}”, {property}"
+    },
+    "viewDetails": "View details"
+  },
+  "myWork": {
+    "title": "My work",
+    "subtitle": "Your tasks, files and agenda",
+    "live": "Live",
+    "lastUpdated": "Updated {time}",
+    "loading": "Loading your work…",
+    "kpis": {
+      "toDoToday": "To do today",
+      "thisWeek": "This week",
+      "overdue": "Overdue",
+      "awaitingThirdParty": "Awaiting third party",
+      "myOpen": "My open tasks",
+      "dueToday": "Due today",
+      "agencyQueue": "Agency queue"
+    },
+    "files": {
+      "title": "My files",
+      "maintenance": "Maintenance",
+      "workOrders": "Work orders",
+      "ownerDecisions": "Owner decisions",
+      "collection": "Collection",
+      "moveInOut": "Move in / out",
+      "disputes": "Disputes",
+      "empty": "No open files right now."
+    },
+    "agenda": {
+      "title": "My agenda",
+      "empty": "Nothing scheduled",
+      "allDay": "All day"
+    },
+    "activity": {
+      "title": "Portfolio activity",
+      "empty": "No recent activity"
+    },
+    "categories": {
+      "maintenance": "Maintenance",
+      "owner_decision": "Owner decision",
+      "collection": "Collection",
+      "move_in_out": "Move in / out",
+      "dispute": "Dispute",
+      "rental": "Rental",
+      "general": "General"
+    },
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "assign": {
+      "title": "Reassign task",
+      "assignTo": "Assign to",
+      "save": "Reassign",
+      "saving": "Reassigning…"
+    },
+    "board": {
+      "title": "Work queue",
+      "loading": "Loading work…",
+      "emptyColumn": "Nothing here",
+      "empty": "Nothing here — you’re all caught up.",
+      "live": "live",
+      "today": "Today",
+      "urgent": "Urgent",
+      "until": "Until {time}",
+      "columns": {
+        "open": "To do",
+        "in_progress": "In progress",
+        "snoozed": "Snoozed",
+        "done": "Done"
+      },
+      "col": {
+        "task": "Task",
+        "workType": "Work type",
+        "priority": "Priority",
+        "due": "Due date",
+        "actions": "",
+        "property": "Property / Unit"
+      },
+      "scope": {
+        "mine": "My work",
+        "all": "Agency queue",
+        "unassigned": "Unassigned",
+        "mineHint": "Work assigned to you",
+        "allHint": "All open work across the agency",
+        "unassignedHint": "Open work no one has picked up yet"
+      },
+      "tasksCount": "{count} items",
+      "actions": {
+        "start": "Start",
+        "complete": "Complete",
+        "reassign": "Reassign",
+        "snooze": "Snooze",
+        "cancel": "Cancel",
+        "open": "Open request"
+      },
+      "showing": "Showing",
+      "of": "of",
+      "unit": "Unit {n}",
+      "menu": "Actions",
+      "noActions": "No actions"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "workType": {
+      "maintenance": "Maintenance",
+      "leasing": "Leasing",
+      "finance": "Finance",
+      "collection": "Collection",
+      "dispute": "Dispute",
+      "general": "General"
+    },
+    "newTask": {
+      "title": "New task",
+      "create": "New task",
+      "creating": "Creating…",
+      "fields": {
+        "title": "Title",
+        "titlePlaceholder": "What needs doing?",
+        "category": "Category",
+        "priority": "Priority",
+        "assignee": "Assignee",
+        "assigneeMe": "Me",
+        "dueDate": "Due date",
+        "description": "Description"
+      }
+    },
+    "filters": {
+      "allWorkTypes": "All work types",
+      "allPriorities": "All priorities",
+      "search": "Search work…"
+    }
+  }
+}

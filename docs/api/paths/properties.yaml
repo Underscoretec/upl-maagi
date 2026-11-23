@@ -1,0 +1,1076 @@
+/properties:
+  get:
+    summary: List all properties
+    description: Retrieve a paginated list of properties with optional filtering
+    tags:
+    - Property Management
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+    - name: property_type
+      in: query
+      schema:
+        type: string
+    - name: status
+      in: query
+      schema:
+        type: string
+    - name: city
+      in: query
+      schema:
+        type: string
+    - name: has_active_engagement
+      in: query
+      description: |
+        Restrict results to properties that have at least one engagement of the
+        given type currently in the `active` state. Useful for flows that
+        require an active mandate before proceeding (e.g. lease creation, which
+        otherwise rejects with `ErrNoActiveRentalEngagement`).
+      schema:
+        type: string
+        enum:
+        - rental
+        - sales
+        - tax
+    - name: has_available_unit
+      in: query
+      description: |
+        Restrict results to properties that have at least one unit currently
+        in `available` status. Used by the lease wizard to hide properties
+        with no leasable unit (single- and multi-unit properties both have
+        rows in `property.units`, so a single EXISTS check is sufficient).
+      schema:
+        type: boolean
+    responses:
+      '200':
+        description: Properties retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/properties.yaml#/PropertyListResponse
+  post:
+    summary: Create a new property
+    description: Create a new property record
+    tags:
+    - Property Management
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/properties.yaml#/CreatePropertyRequest
+    responses:
+      '201':
+        description: Property created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/properties/{id}:
+  get:
+    summary: Get property details
+    description: Retrieve detailed information about a specific property
+    tags:
+    - Property Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Property details retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/properties.yaml#/Property
+  put:
+    summary: Update property
+    description: Update an existing property's information
+    tags:
+    - Property Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/properties.yaml#/CreatePropertyRequest
+    responses:
+      '200':
+        description: Property updated successfully
+  delete:
+    summary: Delete property
+    description: Delete a property record
+    tags:
+    - Property Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Property deleted successfully
+/properties/{id}/status:
+  patch:
+    summary: Change property status
+    description: Update the status of a property
+    tags:
+    - Property Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                enum:
+                - vacant
+                - occupied
+                - maintenance
+                - listed
+                - available
+                - rented
+                - sold
+                - pending
+                - draft
+    responses:
+      '200':
+        description: Property status updated successfully
+/properties/search:
+  post:
+    deprecated: true
+    summary: Search properties (deprecated)
+    description: Search properties with advanced filters. Deprecated — use GET with
+      query params.
+    tags:
+    - Property Management
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              property_types:
+                type: array
+                items:
+                  type: string
+              statuses:
+                type: array
+                items:
+                  type: string
+              min_price:
+                type: number
+              max_price:
+                type: number
+              min_bedrooms:
+                type: integer
+              max_bedrooms:
+                type: integer
+              city:
+                type: string
+              region:
+                type: string
+    responses:
+      '200':
+        description: Search results retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/properties.yaml#/PropertyListResponse
+/properties/{id}/codes/generate:
+  post:
+    summary: Generate property code
+    description: Generate a unique property code
+    tags:
+    - Property Code Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Property code generated successfully
+/properties/codes/{code}:
+  get:
+    summary: Find property by code
+    description: Find a property using its unique code
+    tags:
+    - Property Code Management
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Property found
+/properties/{id}/images:
+  post:
+    summary: Upload property image
+    description: Upload an image for a property
+    tags:
+    - Property Files
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            properties:
+              file:
+                type: string
+                format: binary
+    responses:
+      '201':
+        description: Image uploaded successfully
+  get:
+    summary: Get property images
+    description: Retrieve all images associated with a property
+    tags:
+    - Property Files
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Property images retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/properties/{id}/documents:
+  post:
+    summary: Upload property document
+    description: Upload a document for a property
+    tags:
+    - Property Files
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            properties:
+              file:
+                type: string
+                format: binary
+              document_type:
+                type: string
+    responses:
+      '201':
+        description: Document uploaded successfully
+  get:
+    summary: Get property documents
+    description: Retrieve all documents associated with a property
+    tags:
+    - Property Files
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Property documents retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/properties/{id}/images/{image_id}/primary:
+  patch:
+    summary: Set primary image
+    description: Set a specific image as the primary image for a property
+    tags:
+    - Property Files
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: image_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Primary image updated successfully
+/properties/{id}/transfer:
+  patch:
+    summary: Transfer property ownership
+    description: Transfer ownership of a property to a new owner
+    tags:
+    - Property Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              new_owner_id:
+                type: string
+                format: uuid
+              transfer_date:
+                type: string
+                format: date-time
+              notes:
+                type: string
+    responses:
+      '200':
+        description: Ownership transferred successfully
+/properties/{id}/units:
+  post:
+    summary: Create a new unit
+    description: 'Create a new unit for a multi-unit property (apartment building, condo, etc.).
+
+      The property must exist and belong to the authenticated user''s tenant.
+
+      '
+    tags:
+    - Unit Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Property ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/units.yaml#/CreateUnitRequest
+          example:
+            unit_number: '101'
+            unit_type: apartment
+            floor_number: 1
+            total_area: 75.5
+            bedrooms: 2
+            bathrooms: 1
+            furnishing: unfurnished
+            description: Corner unit with balcony
+            market_rent:
+              amount: 75000000
+              currency: XOF
+    responses:
+      '201':
+        description: Unit created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/units.yaml#/UnitResponse
+      '400':
+        description: Invalid request payload or unit number already exists
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Property not found
+      '409':
+        description: Unit with this number already exists for the property
+  get:
+    summary: List units for a property
+    description: 'Retrieve units belonging to a specific property. An optional
+      ?status= filters to units in that status (supersedes the retired
+      /properties/{id}/units/available — use ?status=available).'
+    tags:
+    - Unit Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Property ID
+      schema:
+        type: string
+        format: uuid
+    - name: status
+      in: query
+      required: false
+      description: 'Optional unit-status filter. One of: available, rented,
+        owner_occupied, maintenance, renovation, reserved, inactive. An invalid
+        value is a 400 INVALID_UNIT_STATUS.'
+      schema:
+        type: string
+        enum: [available, rented, owner_occupied, maintenance, renovation, reserved, inactive]
+    responses:
+      '200':
+        description: Units retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/units.yaml#/UnitsListResponse
+            example:
+              success: true
+              message: Units retrieved successfully
+              data:
+                units:
+                - id: 550e8400-e29b-41d4-a716-446655440001
+                  property_id: 550e8400-e29b-41d4-a716-446655440000
+                  unit_number: '101'
+                  unit_type: apartment
+                  floor_number: 1
+                  bedrooms: 2
+                  bathrooms: 1
+                  status: available
+                - id: 550e8400-e29b-41d4-a716-446655440002
+                  property_id: 550e8400-e29b-41d4-a716-446655440000
+                  unit_number: '102'
+                  unit_type: studio
+                  floor_number: 1
+                  bedrooms: 0
+                  bathrooms: 1
+                  status: rented
+                total: 2
+                page: 1
+                page_size: 20
+      '401':
+        description: Unauthorized
+      '404':
+        description: Property not found
+/properties/{id}/units/stats:
+  get:
+    summary: Get unit statistics for a property
+    description: 'Retrieve statistics about units for a multi-unit property including
+
+      total units, available units, rented units, and occupancy rate.
+
+      '
+    tags:
+    - Unit Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Property ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Unit statistics retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/units.yaml#/UnitStatisticsResponse
+            example:
+              success: true
+              message: Unit statistics retrieved successfully
+              data:
+                property_id: 550e8400-e29b-41d4-a716-446655440000
+                total_units: 24
+                available_units: 6
+                rented_units: 18
+                occupancy_rate: 75.0
+      '401':
+        description: Unauthorized
+      '404':
+        description: Property not found
+/properties/codes/{code}/validate:
+  get:
+    summary: Validate property code
+    description: Validate if a property code exists and is valid
+    tags:
+    - Property Code Management
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Property code validation result
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                valid:
+                  type: boolean
+                property_id:
+                  type: string
+                  format: uuid
+/properties/codes/formats:
+  get:
+    summary: Get property code formats
+    description: Retrieve available property code format configurations
+    tags:
+    - Property Code Management
+    responses:
+      '200':
+        description: Property code formats retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/properties/owner/{owner_id}:
+  get:
+    summary: List properties by owner (DEPRECATED)
+    description: 'Retrieve all properties owned by a specific owner.
+
+      **DEPRECATED**: Use GET /api/v1/owners/:id/properties instead.
+
+      This endpoint will be removed after April 27, 2026.
+
+      '
+    deprecated: true
+    tags:
+    - Property Management
+    parameters:
+    - name: owner_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Properties retrieved successfully
+        headers:
+          Deprecation:
+            schema:
+              type: string
+            description: Indicates this endpoint is deprecated
+          Sunset:
+            schema:
+              type: string
+            description: Date when this endpoint will be removed
+          Link:
+            schema:
+              type: string
+            description: Link to the successor endpoint
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/properties.yaml#/PropertyListResponse
+/properties/owner/{owner_id}/stats:
+  get:
+    summary: Get property owner statistics (DEPRECATED)
+    description: 'Retrieve statistics for a property owner''s portfolio.
+
+      **DEPRECATED**: Use GET /api/v1/owners/:id/properties/stats instead.
+
+      This endpoint will be removed after April 27, 2026.
+
+      '
+    deprecated: true
+    tags:
+    - Property Management
+    parameters:
+    - name: owner_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Owner statistics retrieved successfully
+        headers:
+          Deprecation:
+            schema:
+              type: string
+            description: Indicates this endpoint is deprecated
+          Sunset:
+            schema:
+              type: string
+            description: Date when this endpoint will be removed
+          Link:
+            schema:
+              type: string
+            description: Link to the successor endpoint
+/listings/sales:
+  post:
+    deprecated: true
+    summary: Create sales listing
+    description: "**Removed — returns 410 Gone.** Create a new sales listing for a property"
+    tags:
+    - Property Listings
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - property_id
+            - listing_price
+            properties:
+              property_id:
+                type: string
+                format: uuid
+              listing_price:
+                type: number
+              description:
+                type: string
+              listing_type:
+                type: string
+                default: sales
+    responses:
+      '201':
+        description: Sales listing created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+  get:
+    deprecated: true
+    summary: List active sales listings
+    description: "**Removed — returns 410 Gone.** Retrieve all active sales listings"
+    tags:
+    - Property Listings
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+    responses:
+      '200':
+        description: Sales listings retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/listings/sales/{id}:
+  get:
+    deprecated: true
+    summary: Get sales listing
+    description: "**Removed — returns 410 Gone.** Retrieve details of a specific sales listing"
+    tags:
+    - Property Listings
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listing retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+  put:
+    deprecated: true
+    summary: Update sales listing
+    description: "**Removed — returns 410 Gone.** Update an existing sales listing"
+    tags:
+    - Property Listings
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              listing_price:
+                type: number
+              description:
+                type: string
+              status:
+                type: string
+    responses:
+      '200':
+        description: Sales listing updated successfully
+/listings/sales/search:
+  post:
+    deprecated: true
+    summary: Search sales listings
+    description: "**Removed — returns 410 Gone.** Search sales listings with advanced filters"
+    tags:
+    - Property Listings
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              min_price:
+                type: number
+              max_price:
+                type: number
+              property_type:
+                type: string
+              city:
+                type: string
+              region:
+                type: string
+    responses:
+      '200':
+        description: Search results retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/listings/{listing_id}/viewings:
+  get:
+    deprecated: true
+    summary: List viewings by listing
+    description: "**Removed — returns 410 Gone.** Retrieve all viewings scheduled for a specific listing"
+    tags:
+    - Property Viewings
+    parameters:
+    - name: listing_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - scheduled
+        - confirmed
+        - completed
+        - cancelled
+    responses:
+      '200':
+        description: Viewings retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/properties/{id}/engagements:
+  get:
+    summary: List engagements for a property
+    description: 'Retrieve all engagements associated with a specific property, regardless of status.
+
+      Results are ordered by engagement type (ASC). This endpoint does not use pagination
+
+      since a property typically has a small number of engagements.
+
+      '
+    operationId: listPropertyEngagements
+    tags:
+    - Engagement Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Property UUID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Property engagements retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/properties.yaml#/PropertyEngagementsResponse
+            example:
+              success: true
+              message: Property engagements retrieved successfully
+              data:
+              - id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: rental
+                status: active
+                start_date: '2026-03-01'
+                end_date: '2027-02-28'
+                commission_rate: 5.0
+                notes: Exclusive rental mandate
+                created_at: '2026-01-15T10:30:00Z'
+                updated_at: '2026-02-13T14:20:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+              - id: e5f6a7b8-c901-2345-cdef-345678901234
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: tax
+                status: active
+                start_date: '2026-01-01'
+                commission_rate: 2.0
+                notes: Annual tax management
+                created_at: '2026-01-10T08:00:00Z'
+                updated_at: '2026-01-10T08:00:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+      '400':
+        description: Invalid property ID format
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/properties/{id}/sales/listings:
+  get:
+    summary: List sales listings for a property
+    description: Retrieve all sales listings associated with a specific property
+    operationId: listPropertySalesListings
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listings retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Property not found
+/properties/export:
+  get:
+    summary: Export properties as CSV
+    description: Export the tenant's properties as a CSV file.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Property Management
+/properties/{id}/images/list:
+  get:
+    summary: List property images
+    description: List the image files associated with a property.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Property Files
+/properties/{id}/documents/list:
+  get:
+    summary: List property documents
+    description: List the document files associated with a property.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Property Files
+/properties/{id}/files/{fileId}:
+  delete:
+    summary: Delete a property file
+    description: Delete a specific file (image or document) attached to a property.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Property Files
+/properties/{id}/units/bulk:
+  post:
+    summary: Bulk create property units
+    description: Create multiple units for a property in a single request.
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Unit Management

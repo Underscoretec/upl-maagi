@@ -1,0 +1,351 @@
+[
+    {
+        "name": "Lease Lifecycle",
+        "config": {
+            "stages": [
+                {
+                    "id": "draft",
+                    "label": "leases.status.draft",
+                    "required": true
+                },
+                {
+                    "id": "pending",
+                    "label": "leases.status.pending",
+                    "required": false
+                },
+                {
+                    "id": "active",
+                    "label": "leases.status.active",
+                    "required": true,
+                    "document_outputs": [
+                        {
+                            "enabled": true,
+                            "auto_send": false,
+                            "document_type": "invoice"
+                        }
+                    ]
+                },
+                {
+                    "id": "expired",
+                    "label": "leases.status.expired",
+                    "required": false
+                },
+                {
+                    "id": "terminated",
+                    "label": "leases.status.terminated",
+                    "required": false,
+                    "document_outputs": [
+                        {
+                            "enabled": false,
+                            "auto_send": false,
+                            "document_type": "termination_notice"
+                        }
+                    ]
+                },
+                {
+                    "id": "renewed",
+                    "label": "leases.status.renewed",
+                    "required": false
+                }
+            ],
+            "terminal_states": [
+                "cancelled",
+                "terminated"
+            ],
+            "reopenable_states": [
+                "cancelled"
+            ],
+            "universal_transitions": [
+                "cancelled"
+            ]
+        },
+        "module": "rental",
+        "version": 1,
+        "is_active": true,
+        "workflow_type": "lease_lifecycle"
+    },
+    {
+        "name": "Maintenance Request",
+        "config": {
+            "stages": [
+                {
+                    "id": "submitted",
+                    "label": "maintenance.status.submitted",
+                    "required": true
+                },
+                {
+                    "id": "reviewing",
+                    "label": "maintenance.status.reviewing",
+                    "required": false
+                },
+                {
+                    "id": "assessing",
+                    "label": "maintenance.status.assessing",
+                    "required": false
+                },
+                {
+                    "id": "approved",
+                    "label": "maintenance.status.approved",
+                    "required": false
+                },
+                {
+                    "id": "assigned",
+                    "label": "maintenance.status.assigned",
+                    "required": false,
+                    "document_outputs": [
+                        {
+                            "enabled": false,
+                            "auto_send": false,
+                            "document_type": "work_order"
+                        }
+                    ]
+                },
+                {
+                    "id": "scheduled",
+                    "label": "maintenance.status.scheduled",
+                    "required": false
+                },
+                {
+                    "id": "in_progress",
+                    "label": "maintenance.status.in_progress",
+                    "required": true
+                },
+                {
+                    "id": "completed",
+                    "label": "maintenance.status.completed",
+                    "required": true
+                },
+                {
+                    "id": "closed",
+                    "label": "maintenance.status.closed",
+                    "required": true
+                }
+            ],
+            "terminal_states": [
+                "closed",
+                "cancelled"
+            ],
+            "suspendable_states": [
+                "on_hold"
+            ],
+            "universal_transitions": [
+                "rejected",
+                "cancelled",
+                "on_hold"
+            ]
+        },
+        "module": "maintenance",
+        "version": 1,
+        "is_active": true,
+        "workflow_type": "maintenance_request"
+    },
+    {
+        "name": "Owner Account Payout",
+        "config": {
+            "stages": [
+                {
+                    "id": "active",
+                    "label": "accounts.status.active",
+                    "required": true
+                },
+                {
+                    "id": "pending_payout",
+                    "label": "accounts.status.pending_payout",
+                    "required": true
+                },
+                {
+                    "id": "payout_processing",
+                    "label": "accounts.status.payout_processing",
+                    "required": true
+                },
+                {
+                    "id": "overpaid",
+                    "label": "accounts.status.overpaid",
+                    "required": false
+                },
+                {
+                    "id": "closed",
+                    "label": "accounts.status.closed",
+                    "required": true
+                }
+            ],
+            "terminal_states": [
+                "closed"
+            ],
+            "reopenable_states": [
+                "suspended"
+            ],
+            "universal_transitions": [
+                "suspended"
+            ]
+        },
+        "module": "financial",
+        "version": 1,
+        "is_active": true,
+        "workflow_type": "owner_account_payout"
+    },
+    {
+        "name": "Prospect to Renter",
+        "config": {
+            "stages": [
+                {
+                    "id": "prospect",
+                    "label": "prospects.status.prospect",
+                    "required": true
+                },
+                {
+                    "id": "visiting",
+                    "label": "prospects.status.visiting",
+                    "required": false
+                },
+                {
+                    "id": "applicant",
+                    "label": "prospects.status.applicant",
+                    "required": true
+                },
+                {
+                    "id": "in_vetting",
+                    "label": "prospects.status.in_vetting",
+                    "required": false
+                },
+                {
+                    "id": "approved",
+                    "label": "prospects.status.approved",
+                    "required": true,
+                    "document_outputs": [
+                        {
+                            "enabled": false,
+                            "auto_send": false,
+                            "document_type": "proposal_invoice"
+                        }
+                    ]
+                },
+                {
+                    "id": "lease_created",
+                    "label": "prospects.status.lease_created",
+                    "required": false,
+                    "document_outputs": [
+                        {
+                            "enabled": false,
+                            "auto_send": false,
+                            "document_type": "proposal_invoice"
+                        },
+                        {
+                            "enabled": false,
+                            "auto_send": false,
+                            "document_type": "lease_agreement"
+                        }
+                    ]
+                },
+                {
+                    "id": "payment_received",
+                    "label": "prospects.status.payment_received",
+                    "required": false,
+                    "document_outputs": [
+                        {
+                            "enabled": true,
+                            "auto_send": false,
+                            "document_type": "receipt"
+                        }
+                    ]
+                },
+                {
+                    "id": "pre_delivery",
+                    "label": "prospects.status.pre_delivery",
+                    "required": false
+                },
+                {
+                    "id": "delivering",
+                    "label": "prospects.status.delivering",
+                    "required": false
+                },
+                {
+                    "id": "keys_handed_over",
+                    "label": "prospects.status.keys_handed_over",
+                    "required": false
+                },
+                {
+                    "id": "renter",
+                    "label": "prospects.status.renter",
+                    "required": true
+                }
+            ],
+            "terminal_states": [
+                "renter",
+                "rejected"
+            ],
+            "reopenable_states": [
+                "closed",
+                "rejected"
+            ],
+            "universal_transitions": [
+                "rejected",
+                "closed"
+            ]
+        },
+        "module": "rental",
+        "version": 1,
+        "is_active": true,
+        "workflow_type": "prospect_to_renter"
+    },
+    {
+        "name": "Renter Account Settlement",
+        "config": {
+            "stages": [
+                {
+                    "id": "current",
+                    "label": "accounts.status.current",
+                    "required": true
+                },
+                {
+                    "id": "in_arrears",
+                    "label": "accounts.status.in_arrears",
+                    "required": false
+                },
+                {
+                    "id": "settling",
+                    "label": "accounts.status.settling",
+                    "required": true
+                },
+                {
+                    "id": "awaiting_payment",
+                    "label": "accounts.status.awaiting_payment",
+                    "required": false
+                },
+                {
+                    "id": "awaiting_refund",
+                    "label": "accounts.status.awaiting_refund",
+                    "required": false
+                },
+                {
+                    "id": "in_collections",
+                    "label": "accounts.status.in_collections",
+                    "required": false
+                },
+                {
+                    "id": "settled",
+                    "label": "accounts.status.settled",
+                    "required": true
+                },
+                {
+                    "id": "written_off",
+                    "label": "accounts.status.written_off",
+                    "required": false
+                }
+            ],
+            "terminal_states": [
+                "settled",
+                "written_off"
+            ],
+            "reopenable_states": [
+            ],
+            "universal_transitions": [
+                "written_off"
+            ]
+        },
+        "module": "financial",
+        "version": 1,
+        "is_active": true,
+        "workflow_type": "renter_account_settlement"
+    }
+]

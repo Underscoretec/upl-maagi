@@ -1,0 +1,368 @@
+BankInfo:
+  type: object
+  properties:
+    bank_name:
+      type: string
+    account_type:
+      type: string
+    account_exists:
+      type: boolean
+Owner:
+  type: object
+  description: Owner profile entity returned by owner management endpoints
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Unique identifier for the owner
+      example: c4d5e6f7-a8b9-0123-cdef-123456789abc
+    tenant_id:
+      type: string
+      format: uuid
+      description: Tenant ID for multi-tenancy isolation
+    user_id:
+      type: string
+      format: uuid
+      description: ID of the linked user account
+    first_name:
+      type: string
+      example: Fatou
+    last_name:
+      type: string
+      example: Sow
+    full_name:
+      type: string
+      example: Fatou Sow
+    email:
+      type: string
+      format: email
+      example: fatou.sow@example.com
+    phone:
+      type: string
+      example: +221 77 987 65 43
+    owner_type:
+      type: string
+      enum:
+      - individual
+      - company
+    status:
+      type: string
+      enum:
+      - active
+      - inactive
+      - pending
+      - suspended
+    verification_status:
+      type: string
+      enum:
+      - pending
+      - verified
+      - rejected
+      description: Profile verification status set by the agency
+    id_verification_status:
+      type: string
+      enum:
+      - pending
+      - verified
+      - rejected
+      - expired
+      description: Government ID document verification status set by the agency
+    verified_at:
+      type: [string, "null"]
+      format: date-time
+      description: Timestamp when the profile was verified
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+OwnerAccount:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Unique identifier for the owner account
+      example: b3c4d5e6-f7a8-9012-bcde-f12345678901
+    tenant_id:
+      type: string
+      format: uuid
+      description: Tenant ID for multi-tenancy isolation
+      example: 550e8400-e29b-41d4-a716-446655440001
+    owner_id:
+      type: string
+      format: uuid
+      description: Reference to the owner user
+      example: c4d5e6f7-a8b9-0123-cdef-123456789abc
+    owner_name:
+      type: string
+      description: Owner display name
+      example: Fatou Sow
+    owner_email:
+      type: string
+      format: email
+      description: Owner contact email
+      example: fatou.sow@example.com
+    owner_phone:
+      type: string
+      description: Owner contact phone
+      example: +221 77 987 65 43
+    status:
+      type: string
+      enum:
+      - active
+      - pending_payout
+      - payout_processing
+      - overpaid
+      - suspended
+      - closed
+      description: Account lifecycle status
+      example: active
+    balance:
+      $ref: ./common.yaml#/Money
+      description: Current account balance (positive means agency owes owner)
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+    commission_type:
+      type: string
+      enum:
+      - percentage
+      - fixed
+      - tiered
+      description: Commission calculation method
+      example: percentage
+    commission_rate:
+      type: number
+      format: double
+      description: Commission rate (percentage or fixed amount)
+      example: 10.0
+    tax_management:
+      type: string
+      enum:
+      - owner
+      - agency
+      - exempt
+      description: Who manages tax obligations
+      example: agency
+    last_payout_date:
+      type: [string, "null"]
+      format: date-time
+      description: Most recent payout timestamp
+      example: '2026-02-01T10:00:00Z'
+    opened_at:
+      type: string
+      format: date-time
+      description: Account opening timestamp
+      example: '2025-06-15T09:00:00Z'
+    closed_at:
+      type: [string, "null"]
+      format: date-time
+      description: Account closure timestamp
+      example:
+    notes:
+      type: string
+      description: Additional notes or comments
+      example: 10% commission, monthly payouts
+    created_at:
+      type: string
+      format: date-time
+      example: '2025-06-15T09:00:00Z'
+    updated_at:
+      type: string
+      format: date-time
+      example: '2026-02-13T14:30:00Z'
+OwnerAccountsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Owner accounts retrieved successfully
+    data:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: ./owners.yaml#/OwnerAccount
+        total:
+          type: integer
+          format: int64
+          description: Total count for pagination
+          example: 15
+OwnerAccountResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Owner account retrieved successfully
+    data:
+      $ref: ./owners.yaml#/OwnerAccount
+OwnerAccountStatsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Owner account statistics retrieved successfully
+    data:
+      type: object
+      properties:
+        total_accounts:
+          type: integer
+          format: int64
+          example: 15
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            active: 12
+            pending_payout: 3
+        total_balance:
+          $ref: ./common.yaml#/Money
+OwnerAdvance:
+  type: object
+  description: An advance payment to a property owner, repaid via recoupment from future statements.
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    owner_id:
+      type: string
+      format: uuid
+    property_id:
+      type: [string, "null"]
+      format: uuid
+    principal_amount:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    fee_amount:
+      oneOf:
+      - $ref: ./common.yaml#/MoneyResponseDTO
+      - type: "null"
+    outstanding_amount:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    currency:
+      type: string
+    status:
+      type: string
+      enum:
+      - requested
+      - approved
+      - disbursed
+      - partially_recouped
+      - fully_recouped
+      - written_off
+      - rejected
+    requested_at:
+      type: string
+      format: date-time
+    approved_at:
+      type: [string, "null"]
+      format: date-time
+    approved_by:
+      type: [string, "null"]
+      format: uuid
+    disbursed_at:
+      type: [string, "null"]
+      format: date-time
+    fully_recouped_at:
+      type: [string, "null"]
+      format: date-time
+    recoupment_mode:
+      type: string
+      enum:
+      - full
+      - percentage
+      - fixed_amount
+    recoupment_rate:
+      type: [integer, "null"]
+    recoupment_fixed:
+      oneOf:
+      - $ref: ./common.yaml#/MoneyResponseDTO
+      - type: "null"
+    disbursement_transaction_id:
+      type: [string, "null"]
+      format: uuid
+    reason:
+      type: string
+    notes:
+      type: [string, "null"]
+GenerateStatementRequest:
+  type: object
+  description: Request body for POST /owners/{id}/statements.
+  properties:
+    period_start:
+      type: string
+      format: date
+      description: Statement period start date (YYYY-MM-DD).
+    period_end:
+      type: string
+      format: date
+      description: Statement period end date (YYYY-MM-DD).
+    include_empty:
+      type: boolean
+      default: true
+      description: >
+        When true (default), active-lease properties with zero rent recovered during the period
+        are included in the statement (proof that the period was checked).
+        When false, those zero-activity properties are dropped — produces a terser statement.
+        Maps to the checkbox in the manual statement-generation form.
+    payment_batch_id:
+      type: [string, "null"]
+      format: uuid
+      description: >
+        UUID of the payment batch that triggered this statement (set automatically by P7
+        auto-statement on batch completion). Null for manually generated statements.
+
+OwnerStatement:
+  type: object
+  description: An owner financial statement covering a specific period.
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    owner_id:
+      type: string
+      format: uuid
+    period_start:
+      type: string
+      format: date
+    period_end:
+      type: string
+      format: date
+    status:
+      type: string
+      enum:
+      - draft
+      - finalized
+      - sent
+      - discarded
+    payment_batch_id:
+      type: [string, "null"]
+      format: uuid
+      description: >
+        UUID of the payment batch that auto-triggered this statement (P7 / P9).
+        Null when the statement was generated manually.
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time

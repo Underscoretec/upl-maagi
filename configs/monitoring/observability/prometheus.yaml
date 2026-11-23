@@ -1,0 +1,93 @@
+# Bundled Prometheus override for grafana/otel-lgtm:0.28.
+#
+# Mounted into the observability container at /otel-lgtm/prometheus.yaml,
+# replacing the LGTM-bundled file. Preserves the upstream global / otlp / storage
+# blocks verbatim (so the bundled OTel Collector's OTLP→Prometheus pipeline
+# keeps working) and adds scrape jobs for the application + Vault.
+#
+# Replaces the maagi-otel-collector sidecar that previously performed these
+# scrapes. Bundled Prometheus reaches both directly over the maagi-network.
+#
+# Targets cover both production (blue/green) and staging (single-color) — the
+# names that don't resolve on a given environment are reported as DOWN and
+# ignored. One config file, both environments.
+#
+# Port notes:
+#   - maagi-api-* exposes REST + /metrics on 8080  (← scraped here)
+#   - maagi-api-* exposes gRPC on 9090             (not a Prometheus surface)
+#   - bundled Prometheus listens on 9090 inside the observability container
+#     (no collision — different container, neither port published externally)
+
+global:
+  scrape_native_histograms: true
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Upstream block — keep in sync with the bundled
+# grafana/otel-lgtm:<version>/otel-lgtm/prometheus.yaml on LGTM upgrade.
+otlp:
+  keep_identifying_resource_attributes: true
+  promote_resource_attributes:
+    - service.instance.id
+    - service.name
+    - service.namespace
+    - service.version
+    - cloud.availability_zone
+    - cloud.region
+    - container.name
+    - deployment.environment
+    - deployment.environment.name
+    - k8s.cluster.name
+    - k8s.container.name
+    - k8s.cronjob.name
+    - k8s.daemonset.name
+    - k8s.deployment.name
+    - k8s.job.name
+    - k8s.namespace.name
+    - k8s.node.name
+    - k8s.pod.name
+    - k8s.replicaset.name
+    - k8s.statefulset.name
+    - host.name
+    - postgresql.database.name
+    - postgresql.schema.name
+    - postgresql.table.name
+    - postgresql.index.name
+    - database
+    - kafka.cluster.alias
+
+storage:
+  tsdb:
+    out_of_order_time_window: 10m
+
+scrape_configs:
+  # Bundled OTel Collector self-metrics (preserved from default otelcol-config.yaml)
+  - job_name: 'opentelemetry-collector'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['127.0.0.1:8888']
+
+  # Application — production (blue/green), staging (single-color), and dev
+  # (host-running binary). The container names / hosts that don't resolve on
+  # a given environment scrape as DOWN and are filtered out client-side; one
+  # file, all three envs.
+  - job_name: 'maagi-api'
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 'maagi-api-blue:8080'             # prod
+          - 'maagi-api-green:8080'            # prod
+          - 'maagi-api:8080'                  # staging
+          - 'host.containers.internal:8080'   # dev (host-running binary)
+
+  # Vault built-in Prometheus endpoint. Requires unauthenticated_metrics_access
+  # = true in Vault's telemetry stanza. Otherwise scrape returns 403 — set the
+  # flag in the Vault config, or pass a bearer token here.
+  - job_name: 'maagi-vault'
+    scrape_interval: 30s
+    metrics_path: /v1/sys/metrics
+    params:
+      format: ['prometheus']
+    static_configs:
+      - targets: ['maagi-vault:8200']

@@ -1,0 +1,99 @@
+{
+  "navLabel": "Collections",
+  "title": "Collections",
+  "subtitle": "Incoming payments — tracked from receipt to reconciliation",
+  "kpis": {
+    "receivedThisMonth": "Received this month",
+    "inTransit": "In transit",
+    "toBeMatched": "To be matched",
+    "reconciled": "Reconciled",
+    "readyToPay": "Ready to pay",
+    "count": "{count} payment(s)"
+  },
+  "tabs": {
+    "all": "All",
+    "followUp": "Follow-up & reminders",
+    "reconciliation": "Reconciliation",
+    "partial": "Partial",
+    "exceptions": "Exceptions",
+    "importHistory": "Import history"
+  },
+  "search": {
+    "placeholder": "Search by payer or reference…",
+    "clear": "Clear search"
+  },
+  "filters": {
+    "channel": "Channel",
+    "allChannels": "All channels",
+    "from": "From",
+    "to": "To"
+  },
+  "importHistory": {
+    "title": "Import history is coming soon",
+    "hint": "This tab will show payments brought in through a bulk import once an import-source signal is wired up (F2b)."
+  },
+  "empty": "No collections found",
+  "emptyHint": "Incoming payments will appear here as they are received",
+  "noMatches": "No payments match your search or filters",
+  "loadFailed": "Failed to load collections",
+  "table": {
+    "date": "Date",
+    "payer": "Tenant / Payer",
+    "propertyUnit": "Property / Unit",
+    "channel": "Channel",
+    "reference": "Reference",
+    "amount": "Amount",
+    "allocation": "Allocation",
+    "unallocatedOf": "{amount} unallocated",
+    "status": "Status"
+  },
+  "channel": {
+    "bank_transfer": "Bank transfer",
+    "bank_deposit": "Bank deposit",
+    "orange_money": "Orange Money",
+    "wave": "Wave",
+    "moov_money": "Moov Money",
+    "mtn_momo": "MTN MoMo",
+    "crypto": "Crypto",
+    "cash": "Cash",
+    "check": "Check",
+    "card": "Card",
+    "other": "Other",
+    "pispi": "PI-SPI"
+  },
+  "clearanceState": {
+    "flagged": "Flagged",
+    "in_transit": "In transit",
+    "received": "Received",
+    "allocated": "Allocated",
+    "matched": "Compensated"
+  },
+  "nextStep": {
+    "label": "Next step",
+    "default": "No action needed right now.",
+    "flagged": "Review this payment — it needs attention before it can move forward.",
+    "in_transit": "Waiting for the funds to clear with the payment provider or bank.",
+    "received": "Match this payment to an invoice or lease charge.",
+    "allocated": "Allocation recorded — awaiting final reconciliation.",
+    "matched": "Reconciled and compensated — no further action needed."
+  },
+  "workflow": {
+    "title": "Collection workflow",
+    "steps": {
+      "flagged": "Flagged",
+      "received": "Received",
+      "reconciled": "Reconciled",
+      "allocated": "Allocated",
+      "matched": "Matched",
+      "compensated": "Compensated"
+    },
+    "hints": {
+      "flagged": "An exception needs review before this payment can proceed.",
+      "received": "Funds have landed and are ready to be matched.",
+      "reconciled": "Confirmed against the bank or provider statement.",
+      "allocated": "Applied to the correct invoice, lease or charge.",
+      "matched": "Paired one-to-one with the expected charge.",
+      "compensated": "Fully settled — the terminal state."
+    }
+  }
+}

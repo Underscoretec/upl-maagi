@@ -1,0 +1,21 @@
+meta {
+  name: GET /health/tenants/{id}/trends (platform-admin gated)
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/health/tenants/{{tenantId}}/trends
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Explicit-:id trend analysis -> platform-admin only. Agency-admin api-test user is
+  denied (403). Happy path covered by the ops smoke (as platform admin).
+}

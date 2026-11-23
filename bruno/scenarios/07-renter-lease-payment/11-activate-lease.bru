@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO lease — activate (gated on first invoice paid)
+  type: http
+  seq: 11
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/leases/{{sc_rlp_leaseId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "activate" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.lease.status: eq active
+}

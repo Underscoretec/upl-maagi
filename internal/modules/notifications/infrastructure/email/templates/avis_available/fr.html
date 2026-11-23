@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Votre avis d'échéance est disponible - {{.AgencyName}}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">MAAGI</div>
+            <div>Plateforme de gestion immobilière</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Votre avis d'échéance est disponible</h1>
+
+        <p>Bonjour {{.RenterName}},</p>
+
+        <p>Votre avis d'échéance{{if .PeriodLabel}} pour la période de <strong>{{.PeriodLabel}}</strong>{{end}} émis par <strong>{{.AgencyName}}</strong> est maintenant disponible.</p>
+
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 30px 0;">
+            {{if .StatementNumber}}<p style="margin: 0 0 8px;"><strong>N° d'avis :</strong> {{.StatementNumber}}</p>{{end}}
+            {{if .PeriodLabel}}<p style="margin: 0;"><strong>Période :</strong> {{.PeriodLabel}}</p>{{end}}
+        </div>
+
+        <p>Pour consulter et télécharger votre avis, connectez-vous à votre portail locataire :</p>
+
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{.PortalURL}}" style="display: inline-block; background-color: #007bff; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Voir mon avis d'échéance</a>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0; word-break: break-all; font-size: 12px; color: #6b7280;">
+            <strong>Problème avec le bouton ?</strong> Copiez et collez cette adresse dans votre navigateur :<br>
+            <span style="color: #2563eb;">{{.PortalURL}}</span>
+        </div>
+
+        <p>Des questions ? Contactez notre équipe d'assistance à <a href="mailto:{{.SupportEmail}}" style="color: #2563eb;">{{.SupportEmail}}</a>.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #dee2e6;">
+            <p style="font-size: 14px; color: #6c757d;">
+                Cordialement,<br>
+                <strong>L'équipe {{.AgencyName}}</strong>
+            </p>
+            <p style="font-size: 12px; color: #adb5bd;">
+                Ceci est un message automatique. Veuillez ne pas répondre à cet e-mail.<br>
+                &copy; {{.CurrentYear}} MAAGI. Tous droits réservés.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

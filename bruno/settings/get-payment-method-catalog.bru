@@ -1,0 +1,20 @@
+meta {
+  name: GET /settings/payment-method-catalog
+  type: http
+  seq: 6
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/settings/payment-method-catalog
+}
+
+docs {
+  API-namespace migration (Part B): tenant self-service config now lives under /settings/*. Agency-admin test user is allowed (200). Was /tenants/current/payment-method-catalog.
+}
+
+assert {
+  res.status: eq 200
+}

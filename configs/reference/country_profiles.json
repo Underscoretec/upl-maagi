@@ -1,0 +1,1212 @@
+[
+    {
+        "config": {
+            "workflows": {
+                "prospect_to_renter": {
+                    "enabled_stages": {
+                        "renter": true,
+                        "approved": true,
+                        "prospect": true,
+                        "visiting": true,
+                        "applicant": true,
+                        "delivering": true,
+                        "in_vetting": true,
+                        "pre_delivery": true,
+                        "lease_created": true,
+                        "keys_handed_over": true,
+                        "payment_received": true
+                    }
+                }
+            },
+            "ui_schemas": {
+                "phone": {
+                    "fields": [
+                        {
+                            "key": "phone",
+                            "input": "phone",
+                            "hint_key": "country_forms.phone.hint_fr",
+                            "required": false,
+                            "label_key": "country_forms.phone.label_fr",
+                            "validation": {
+                                "pattern": "^(\\+[0-9]{8,15}|[0-9][0-9 \\-]{7,19})$"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        "region": "europe",
+        "version": 1,
+        "currency": null,
+        "language": null,
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "FR",
+        "legal_system": null
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "BF",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "BJ",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "CF",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "CG",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            },
+            "defaults": {
+                "currency": "XOF",
+                "fee_catalog": [
+                    {
+                        "base": "monthly_rent",
+                        "code": "agency_fee",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "billing_role": "first"
+                        },
+                        "default_kind": "percent_of_base",
+                        "translations": {
+                            "en": "Agency fee",
+                            "fr": "Honoraires Agence"
+                        },
+                        "display_order": 210,
+                        "default_amount": "10000",
+                        "commission_eligible": true
+                    },
+                    {
+                        "code": "application_fee",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "billing_role": "first"
+                        },
+                        "default_kind": "percent_of_monthly_rent",
+                        "translations": {
+                            "en": "Application fee",
+                            "fr": "Frais de dossiers"
+                        },
+                        "display_order": 220,
+                        "default_amount": "1000"
+                    },
+                    {
+                        "base": "monthly_rent_times_lease_months",
+                        "code": "registration_fee",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "any_of": [
+                                {
+                                    "monthly_rent_gte": 500000
+                                },
+                                {
+                                    "lease_type": "commercial"
+                                }
+                            ]
+                        },
+                        "default_kind": "percent_of_base",
+                        "translations": {
+                            "en": "Registration fee",
+                            "fr": "Frais d'enregistrement"
+                        },
+                        "display_order": 240,
+                        "default_amount": "250"
+                    },
+                    {
+                        "code": "registration_fee_fixed",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "all_of": [
+                                {
+                                    "lease_type": "residential"
+                                },
+                                {
+                                    "monthly_rent_lt": 500000
+                                },
+                                {
+                                    "first_payment_composition_choice": "enregistrement"
+                                }
+                            ]
+                        },
+                        "default_kind": "fixed",
+                        "translations": {
+                            "en": "Registration fee (fixed)",
+                            "fr": "Frais d'enregistrement (forfait)"
+                        },
+                        "display_order": 240,
+                        "default_amount": "25000"
+                    },
+                    {
+                        "code": "stamp_duty",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "not": {
+                                "first_payment_composition_choice": "legalisation"
+                            }
+                        },
+                        "default_kind": "fixed_per_unit",
+                        "translations": {
+                            "en": "Stamp duty",
+                            "fr": "Frais de timbres"
+                        },
+                        "display_order": 250,
+                        "default_amount": "500",
+                        "default_quantity": 15
+                    },
+                    {
+                        "code": "legalization_fee",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "all_of": [
+                                {
+                                    "lease_type": "residential"
+                                },
+                                {
+                                    "monthly_rent_lt": 500000
+                                },
+                                {
+                                    "first_payment_composition_choice": "legalisation"
+                                }
+                            ]
+                        },
+                        "default_kind": "fixed",
+                        "translations": {
+                            "en": "Legalization fee",
+                            "fr": "Frais de légalisation"
+                        },
+                        "display_order": 230,
+                        "default_amount": "5000"
+                    },
+                    {
+                        "code": "key_money",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "all_of": [
+                                {
+                                    "lease_type": "commercial"
+                                },
+                                {
+                                    "billing_role": "first"
+                                }
+                            ]
+                        },
+                        "default_kind": "operator_input",
+                        "translations": {
+                            "en": "Key money",
+                            "fr": "Pas-de-porte"
+                        },
+                        "display_order": 260,
+                        "default_amount": "0",
+                        "commission_eligible": true
+                    },
+                    {
+                        "code": "renewal_fee",
+                        "currency": "XOF",
+                        "base": "annual_rent",
+                        "applies_when": {
+                            "billing_role": "renewal"
+                        },
+                        "default_kind": "percent_of_base",
+                        "translations": {
+                            "en": "Renewal fee",
+                            "fr": "Honoraires de renouvellement"
+                        },
+                        "display_order": 270,
+                        "default_amount": "250",
+                        "commission_eligible": true
+                    },
+                    {
+                        "code": "recurring_fees",
+                        "currency": "XOF",
+                        "applies_when": {
+                            "billing_role": "first"
+                        },
+                        "default_kind": "fixed_per_prepaid_month",
+                        "translations": {
+                            "en": "Rental charges",
+                            "fr": "Charges locatives"
+                        },
+                        "display_order": 120,
+                        "default_amount": "0"
+                    }
+                ],
+                "charge_schedule": [
+                    {
+                        "code": "key_replacement",
+                        "label": "Remplacement de clé",
+                        "default_amount": {
+                            "amount": 25000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "badge_replacement",
+                        "label": "Remplacement de badge",
+                        "default_amount": {
+                            "amount": 15000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "cleaning_standard",
+                        "label": "Nettoyage standard",
+                        "default_amount": {
+                            "amount": 50000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "painting_room",
+                        "label": "Peinture (par pièce)",
+                        "default_amount": {
+                            "amount": 40000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "plumbing_minor",
+                        "label": "Plomberie (intervention)",
+                        "default_amount": {
+                            "amount": 25000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "glazing",
+                        "label": "Vitrerie (par vitre)",
+                        "default_amount": {
+                            "amount": 20000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "locksmith",
+                        "label": "Serrurerie",
+                        "default_amount": {
+                            "amount": 20000,
+                            "currency": "XOF"
+                        }
+                    }
+                ],
+                "payment_methods": [
+                    {
+                        "code": "orange_money",
+                        "label_en": "Orange Money",
+                        "label_fr": "Orange Money",
+                        "sort_order": 40
+                    },
+                    {
+                        "code": "moov_money",
+                        "label_en": "Moov Money",
+                        "label_fr": "Moov Money",
+                        "sort_order": 50
+                    },
+                    {
+                        "code": "wave",
+                        "label_en": "Wave",
+                        "label_fr": "Wave",
+                        "sort_order": 60
+                    },
+                    {
+                        "code": "mtn_momo",
+                        "label_en": "MTN MoMo",
+                        "label_fr": "MTN MoMo",
+                        "sort_order": 70
+                    },
+                    {
+                        "code": "pispi",
+                        "label_en": "PI-SPI instant payment",
+                        "label_fr": "Paiement instantané PI-SPI",
+                        "sort_order": 75
+                    }
+                ],
+                "payment_profile": {
+                    "basis": "advance",
+                    "due_day": 1,
+                    "frequency": "monthly",
+                    "grace_days": 5,
+                    "first_payment": {
+                        "fee_codes": [
+                            "agency_fee",
+                            "registration_fee",
+                            "registration_fee_fixed",
+                            "legalization_fee",
+                            "stamp_duty",
+                            "key_money",
+                            "recurring_fees"
+                        ],
+                        "deposit_months": 2,
+                        "prepaid_rent_months": 2
+                    },
+                    "due_day_overflow": "clamp"
+                },
+                "renewal": {
+                    "fee_codes": [
+                        "registration_fee",
+                        "registration_fee_fixed",
+                        "legalization_fee",
+                        "stamp_duty",
+                        "renewal_fee"
+                    ]
+                },
+                "default_dial_code": "+225",
+                "move_inspection_template": {
+                    "meters": [
+                        {
+                            "code": "electricity",
+                            "unit": "kWh",
+                            "label": "CIE"
+                        },
+                        {
+                            "code": "water",
+                            "unit": "m3",
+                            "label": "SODECI"
+                        }
+                    ]
+                }
+            },
+            "workflows": {
+                "prospect_to_renter": {
+                    "enabled_stages": {
+                        "renter": true,
+                        "approved": true,
+                        "prospect": true,
+                        "visiting": true,
+                        "applicant": true,
+                        "delivering": true,
+                        "in_vetting": true,
+                        "pre_delivery": true,
+                        "lease_created": true,
+                        "keys_handed_over": true,
+                        "payment_received": true
+                    }
+                },
+                "maintenance_request": {
+                    "enabled_stages": {
+                        "closed": true,
+                        "approved": true,
+                        "assigned": true,
+                        "assessing": true,
+                        "completed": true,
+                        "reviewing": true,
+                        "submitted": true,
+                        "in_progress": true
+                    }
+                }
+            },
+            "ui_schemas": {
+                "phone": {
+                    "fields": [
+                        {
+                            "key": "phone",
+                            "input": "phone",
+                            "hint_key": "country_forms.phone.hint_ci",
+                            "required": false,
+                            "label_key": "country_forms.phone.label_ci",
+                            "validation": {
+                                "pattern": "^(\\+[0-9]{8,15}|[0-9][0-9 \\-]{7,19})$"
+                            }
+                        }
+                    ]
+                },
+                "property_address": {
+                    "fields": [
+                        {
+                            "key": "address",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.address.street"
+                        },
+                        {
+                            "key": "landmark",
+                            "input": "text",
+                            "hint_key": "country_forms.address.landmark_ci_hint",
+                            "required": false,
+                            "label_key": "country_forms.address.landmark_ci"
+                        },
+                        {
+                            "key": "municipality",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.address.commune_ci"
+                        },
+                        {
+                            "key": "lot_number",
+                            "input": "text",
+                            "required": false,
+                            "group_key": "country_forms.address.groups.cadastral_ci",
+                            "label_key": "country_forms.address.lot_ci"
+                        },
+                        {
+                            "key": "block",
+                            "input": "text",
+                            "required": false,
+                            "group_key": "country_forms.address.groups.cadastral_ci",
+                            "label_key": "country_forms.address.ilot_ci"
+                        },
+                        {
+                            "key": "parcel",
+                            "input": "text",
+                            "required": false,
+                            "group_key": "country_forms.address.groups.cadastral_ci",
+                            "label_key": "country_forms.address.parcelle_ci"
+                        },
+                        {
+                            "key": "city",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.address.city"
+                        },
+                        {
+                            "key": "country",
+                            "input": "readonly_country",
+                            "value": "CI",
+                            "required": true,
+                            "label_key": "country_forms.address.country"
+                        }
+                    ]
+                }
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "CI",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "CM",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "GA",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": 0.75,
+                    "commercial": 1.50,
+                    "industrial": 1.00,
+                    "residential": 0.75
+                },
+                "penalty_rate": 0.05,
+                "max_penalty_rate": 0.50,
+                "payment_schedule": "annual",
+                "declaration_cycle": "annual",
+                "grace_period_days": 15,
+                "payment_deadlines": [
+                    {
+                        "day": 31,
+                        "month": 3,
+                        "quarter": 1,
+                        "description": "Annual Property Rate"
+                    }
+                ],
+                "exemption_threshold": {
+                    "amount": 50000,
+                    "currency": "GHS"
+                },
+                "declaration_deadline": "01-31",
+                "amendment_period_days": 60
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "GHS",
+        "language": "en",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "GH",
+        "legal_system": "common_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "GN",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": 1.00,
+                    "commercial": 1.50,
+                    "residential": 1.00
+                },
+                "penalty_rate": 0.025,
+                "max_penalty_rate": 0.50,
+                "payment_schedule": "annual",
+                "declaration_cycle": "annual",
+                "grace_period_days": 15,
+                "payment_deadlines": [
+                    {
+                        "day": 31,
+                        "month": 3,
+                        "quarter": 1,
+                        "description": "Annual Property Tax"
+                    }
+                ],
+                "exemption_threshold": {
+                    "amount": 500000,
+                    "currency": "LRD"
+                },
+                "declaration_deadline": "12-31",
+                "amendment_period_days": 60
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "LRD",
+        "language": "en",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "LR",
+        "legal_system": "common_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "ML",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "NE",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": 0.375,
+                    "commercial": 1.00,
+                    "industrial": 2.00,
+                    "residential": 0.375
+                },
+                "penalty_rate": 0.10,
+                "max_penalty_rate": 0.50,
+                "payment_schedule": "annual",
+                "declaration_cycle": "annual",
+                "grace_period_days": 30,
+                "payment_deadlines": [
+                    {
+                        "day": 31,
+                        "month": 3,
+                        "quarter": 1,
+                        "description": "Annual Property Tax"
+                    }
+                ],
+                "exemption_threshold": {
+                    "amount": 40000000,
+                    "currency": "NGN"
+                },
+                "declaration_deadline": "12-31",
+                "amendment_period_days": 30
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "NGN",
+        "language": "en",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "NG",
+        "legal_system": "common_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": 0.50,
+                    "commercial": 1.00,
+                    "residential": 0.50
+                },
+                "penalty_rate": 0.02,
+                "max_penalty_rate": 0.50,
+                "payment_schedule": "annual",
+                "declaration_cycle": "annual",
+                "grace_period_days": 10,
+                "payment_deadlines": [
+                    {
+                        "day": 30,
+                        "month": 4,
+                        "quarter": 1,
+                        "description": "Annual Property Tax"
+                    }
+                ],
+                "exemption_threshold": {
+                    "amount": 100000000,
+                    "currency": "SLE"
+                },
+                "declaration_deadline": "03-31",
+                "amendment_period_days": 90
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "SLE",
+        "language": "en",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "SL",
+        "legal_system": "common_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "land": 0.015,
+                    "house": 0.025,
+                    "default": 0.02,
+                    "apartment": 0.02,
+                    "commercial": 0.03
+                },
+                "penalty_rate": 0.02,
+                "max_penalty_rate": 0.50,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": 5,
+                "payment_deadlines": [
+                    {
+                        "day": 15,
+                        "month": 3,
+                        "quarter": 1,
+                        "description": "Q1 Payment"
+                    },
+                    {
+                        "day": 15,
+                        "month": 6,
+                        "quarter": 2,
+                        "description": "Q2 Payment"
+                    },
+                    {
+                        "day": 15,
+                        "month": 9,
+                        "quarter": 3,
+                        "description": "Q3 Payment"
+                    },
+                    {
+                        "day": 15,
+                        "month": 12,
+                        "quarter": 4,
+                        "description": "Q4 Payment"
+                    }
+                ],
+                "exemption_threshold": {
+                    "amount": 5000000,
+                    "currency": "XOF"
+                },
+                "declaration_deadline": "12-31",
+                "amendment_period_days": 90
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "SN",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "TD",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "tax": {
+                "tax_rates": {
+                    "default": null
+                },
+                "penalty_rate": null,
+                "_needs_review": true,
+                "max_penalty_rate": null,
+                "payment_schedule": "quarterly",
+                "declaration_cycle": "annual",
+                "grace_period_days": null,
+                "payment_deadlines": null,
+                "exemption_threshold": null,
+                "declaration_deadline": null,
+                "amendment_period_days": null
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": "XOF",
+        "language": "fr",
+        "countries": null,
+        "is_active": true,
+        "scope_level": "country",
+        "country_code": "TG",
+        "legal_system": "civil_law"
+    },
+    {
+        "config": {
+            "workflows": {
+                "prospect_to_renter": {
+                    "enabled_stages": {
+                        "renter": true,
+                        "approved": true,
+                        "prospect": true,
+                        "visiting": true,
+                        "applicant": true,
+                        "delivering": false,
+                        "in_vetting": true,
+                        "pre_delivery": false,
+                        "lease_created": true,
+                        "keys_handed_over": false,
+                        "payment_received": true
+                    }
+                },
+                "maintenance_request": {
+                    "enabled_stages": {
+                        "closed": true,
+                        "approved": true,
+                        "assigned": true,
+                        "assessing": true,
+                        "completed": true,
+                        "reviewing": true,
+                        "scheduled": true,
+                        "submitted": true,
+                        "in_progress": true
+                    }
+                }
+            }
+        },
+        "region": "north_america",
+        "version": 1,
+        "currency": null,
+        "language": null,
+        "countries": [
+            "CA",
+            "US"
+        ],
+        "is_active": true,
+        "scope_level": "region",
+        "country_code": null,
+        "legal_system": null
+    },
+    {
+        "config": {
+            "defaults": {
+                "charge_schedule": [
+                    {
+                        "code": "key_replacement",
+                        "label": "Remplacement de clé",
+                        "default_amount": {
+                            "amount": 25000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "badge_replacement",
+                        "label": "Remplacement de badge",
+                        "default_amount": {
+                            "amount": 15000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "cleaning_standard",
+                        "label": "Nettoyage standard",
+                        "default_amount": {
+                            "amount": 50000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "painting_room",
+                        "label": "Peinture (par pièce)",
+                        "default_amount": {
+                            "amount": 40000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "plumbing_minor",
+                        "label": "Plomberie (intervention)",
+                        "default_amount": {
+                            "amount": 25000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "glazing",
+                        "label": "Vitrerie (par vitre)",
+                        "default_amount": {
+                            "amount": 20000,
+                            "currency": "XOF"
+                        }
+                    },
+                    {
+                        "code": "locksmith",
+                        "label": "Serrurerie",
+                        "default_amount": {
+                            "amount": 20000,
+                            "currency": "XOF"
+                        }
+                    }
+                ],
+                "payment_methods": [
+                    {
+                        "code": "orange_money",
+                        "label_en": "Orange Money",
+                        "label_fr": "Orange Money",
+                        "sort_order": 40
+                    },
+                    {
+                        "code": "moov_money",
+                        "label_en": "Moov Money",
+                        "label_fr": "Moov Money",
+                        "sort_order": 50
+                    },
+                    {
+                        "code": "wave",
+                        "label_en": "Wave",
+                        "label_fr": "Wave",
+                        "sort_order": 60
+                    },
+                    {
+                        "code": "mtn_momo",
+                        "label_en": "MTN MoMo",
+                        "label_fr": "MTN MoMo",
+                        "sort_order": 70
+                    }
+                ],
+                "move_inspection_template": {
+                    "meters": [
+                        {
+                            "code": "electricity",
+                            "unit": "kWh"
+                        },
+                        {
+                            "code": "water",
+                            "unit": "m3"
+                        }
+                    ]
+                }
+            },
+            "workflows": {
+                "prospect_to_renter": {
+                    "enabled_stages": {
+                        "renter": true,
+                        "approved": true,
+                        "prospect": true,
+                        "visiting": true,
+                        "applicant": true,
+                        "delivering": true,
+                        "in_vetting": true,
+                        "pre_delivery": true,
+                        "lease_created": true,
+                        "keys_handed_over": true,
+                        "payment_received": true
+                    }
+                },
+                "maintenance_request": {
+                    "enabled_stages": {
+                        "closed": true,
+                        "approved": true,
+                        "assigned": true,
+                        "assessing": true,
+                        "completed": true,
+                        "reviewing": true,
+                        "scheduled": true,
+                        "submitted": true,
+                        "in_progress": true
+                    }
+                }
+            }
+        },
+        "region": "west_africa",
+        "version": 1,
+        "currency": null,
+        "language": null,
+        "countries": [
+            "SN",
+            "CI",
+            "CM",
+            "ML",
+            "BF",
+            "GN",
+            "TG",
+            "BJ",
+            "NE",
+            "TD",
+            "CG",
+            "GA",
+            "CF"
+        ],
+        "is_active": true,
+        "scope_level": "region",
+        "country_code": null,
+        "legal_system": null
+    }
+]

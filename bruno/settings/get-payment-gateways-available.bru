@@ -1,0 +1,20 @@
+meta {
+  name: GET /settings/payment-gateways/available
+  type: http
+  seq: 10
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/settings/payment-gateways/available
+}
+
+docs {
+  API-namespace migration (Part B): tenant self-service config now lives under /settings/*. Agency-admin test user is allowed (200). Was /tenants/current/payment-gateways/available.
+}
+
+assert {
+  res.status: eq 200
+}

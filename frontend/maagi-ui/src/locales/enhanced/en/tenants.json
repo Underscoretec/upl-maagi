@@ -1,0 +1,273 @@
+{
+  "switcher": {
+    "currentTenant": "Current Organization",
+    "switchTo": "Switch to",
+    "loading": "Loading organizations...",
+    "noOtherTenants": "No other organizations available",
+    "manageTenants": "Manage Organizations"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended",
+    "pending": "Pending",
+    "healthy": "Healthy",
+    "warning": "Warning",
+    "critical": "Critical"
+  },
+  "plans": {
+    "starter": "Starter",
+    "professional": "Professional",
+    "enterprise": "Enterprise"
+  },
+  "common": {
+    "notFound": {
+      "title": "Tenant not found",
+      "message": "The tenant you're looking for doesn't exist.",
+      "backToList": "Back to Tenants"
+    }
+  },
+  "management": {
+    "title": "Tenant Management",
+    "subtitle": "Manage organization tenants, settings, and access control",
+    "createTenant": "Create Tenant",
+    "stats": {
+      "totalTenants": "Total Tenants",
+      "activeTenants": "Active Tenants",
+      "totalUsers": "Total Users"
+    },
+    "searchPlaceholder": "Search tenants...",
+    "filters": {
+      "allStatus": "All Status",
+      "allPlans": "All Plans",
+      "allHealth": "All Health"
+    },
+    "table": {
+      "tenant": "Tenant",
+      "plan": "Plan",
+      "status": "Status",
+      "health": "Health",
+      "users": "Users",
+      "lastActivity": "Last Activity",
+      "actions": "Actions"
+    },
+    "row": {
+      "propertiesSuffix": "properties",
+      "usersSuffix": "users",
+      "activeSuffix": "active"
+    },
+    "bulk": {
+      "selected": "{count} tenant(s) selected",
+      "suspendSelected": "Suspend Selected",
+      "activateSelected": "Activate Selected",
+      "deleteSelected": "Delete Selected",
+      "clearSelection": "Clear selection"
+    },
+    "actions": {
+      "view": "View tenant details",
+      "edit": "Edit tenant",
+      "suspend": "Suspend tenant",
+      "activate": "Activate tenant",
+      "delete": "Delete tenant"
+    },
+    "bulkDeleteModal": {
+      "title": "Delete {count} Tenant(s)?",
+      "warning": "This action cannot be undone. All tenant data, users, and configurations will be permanently deleted.",
+      "reasonLabel": "Reason for deletion",
+      "reasonPlaceholder": "Enter the reason for bulk deletion...",
+      "deleting": "Deleting...",
+      "confirm": "Delete {count} Tenant(s)"
+    },
+    "createModal": {
+      "title": "Create New Tenant",
+      "orgName": "Organization Name",
+      "domain": "Domain",
+      "plan": "Plan",
+      "adminEmail": "Admin Email",
+      "adminName": "Admin Name",
+      "submit": "Create Tenant"
+    }
+  },
+  "detail": {
+    "switchToTenant": "Switch to Tenant",
+    "editTenant": "Edit Tenant",
+    "tabsAriaLabel": "Tabs",
+    "tabs": {
+      "overview": "Overview",
+      "health": "Health & Analytics",
+      "settings": "Settings",
+      "users": "Users",
+      "activity": "Activity Log"
+    },
+    "overview": {
+      "users": "Users",
+      "properties": "Properties",
+      "activeSessions": "Active Sessions",
+      "storageUsed": "Storage Used",
+      "storageUnit": "GB",
+      "generalInfo": "General Information",
+      "orgName": "Organization Name",
+      "domain": "Domain",
+      "plan": "Plan",
+      "status": "Status",
+      "created": "Created",
+      "lastUpdated": "Last Updated",
+      "featureLimits": "Feature Limits",
+      "usersLabel": "Users",
+      "propertiesLabel": "Properties",
+      "storageLabel": "Storage",
+      "enabledModules": "Enabled Modules",
+      "modules": {
+        "analytics": "Analytics",
+        "maintenance": "Maintenance",
+        "financial": "Financial",
+        "reports": "Reports"
+      }
+    },
+    "settingsTab": {
+      "securitySettings": "Security Settings",
+      "sessionTimeout": "Session Timeout",
+      "seconds": "seconds",
+      "twoFactorAuth": "Two-Factor Authentication",
+      "required": "Required",
+      "optional": "Optional",
+      "passwordPolicy": "Password Policy",
+      "minCharacters": "Minimum {count} characters",
+      "uppercaseRequired": "Uppercase required",
+      "lowercaseRequired": "Lowercase required",
+      "numbersRequired": "Numbers required",
+      "specialCharsRequired": "Special characters required",
+      "ipWhitelist": "IP Whitelist",
+      "branding": "Branding",
+      "primaryColor": "Primary Color",
+      "secondaryColor": "Secondary Color",
+      "logo": "Logo"
+    },
+    "usersTab": {
+      "title": "Tenant Users",
+      "comingSoon": "User management interface coming soon..."
+    },
+    "activityTab": {
+      "title": "Activity Log",
+      "comingSoon": "Activity tracking interface coming soon..."
+    }
+  },
+  "edit": {
+    "editTitle": "Edit {name}",
+    "subtitle": "Update tenant settings and configuration",
+    "reset": "Reset",
+    "saveChanges": "Save Changes",
+    "generalSettings": "General Settings",
+    "orgName": "Organization Name",
+    "domain": "Domain",
+    "featureLimits": "Feature Limits",
+    "maxUsers": "Maximum Users",
+    "maxProperties": "Maximum Properties",
+    "enabledModules": "Enabled Modules",
+    "modules": {
+      "analytics": "Analytics Module",
+      "maintenance": "Maintenance Module",
+      "financial": "Financial Module",
+      "reports": "Reports Module"
+    },
+    "securitySettings": "Security Settings",
+    "sessionTimeoutSeconds": "Session Timeout (seconds)",
+    "requireTwoFactor": "Require Two-Factor Authentication",
+    "passwordPolicy": "Password Policy",
+    "minLength": "Minimum Length",
+    "requireUppercase": "Require Uppercase",
+    "requireLowercase": "Require Lowercase",
+    "requireNumbers": "Require Numbers",
+    "requireSpecialChars": "Require Special Characters",
+    "ipWhitelist": "IP Whitelist",
+    "ipWhitelistHint": "One IP address or CIDR block per line",
+    "ipWhitelistPlaceholder": "192.168.1.0/24\n10.0.0.1",
+    "branding": "Branding",
+    "primaryColor": "Primary Color",
+    "secondaryColor": "Secondary Color",
+    "logoUrl": "Logo URL",
+    "logoUrlPlaceholder": "https://example.com/logo.png",
+    "customCss": "Custom CSS",
+    "customCssPlaceholder": "/* Custom CSS styles */"
+  },
+  "activation": {
+    "title": "Activate Your Account",
+    "subtitle": "Complete your MAAGI account setup",
+    "step1": {
+      "heading": "Enter Activation Code",
+      "description": "We sent an activation code to your email address",
+      "infoBox": "This code was sent to your email and expires in 24 hours",
+      "codeLabel": "Activation Code",
+      "codePlaceholder": "XXXX-XXXX",
+      "codeFormatHint": "Format: XXXX-XXXX (e.g., 5Y9L-GXTP)",
+      "verifyButton": "Verify Code",
+      "verifying": "Verifying...",
+      "resendPrompt": "Didn't receive the code? Resend",
+      "resendConfirmation": "A new activation code has been sent to your email address.",
+      "errors": {
+        "required": "Activation code is required",
+        "invalidFormat": "Invalid code format. Use XXXX-XXXX (e.g., 5Y9L-GXTP)",
+        "invalidOrExpired": "Invalid or expired activation code",
+        "verifyFailedDefault": "Failed to verify activation code. Please try again."
+      }
+    },
+    "step2": {
+      "heading": "Code Verified!",
+      "description": "Complete your profile to activate your account",
+      "firstName": "First Name",
+      "firstNamePlaceholder": "Enter your first name",
+      "lastName": "Last Name",
+      "lastNamePlaceholder": "Enter your last name",
+      "password": "Password",
+      "passwordPlaceholder": "Create a strong password",
+      "confirmPassword": "Confirm Password",
+      "confirmPasswordPlaceholder": "Re-enter your password",
+      "passwordsMatch": "Passwords match",
+      "passwordStrengthLabel": "Password Strength:",
+      "passwordStrength": {
+        "veryWeak": "Very Weak",
+        "weak": "Weak",
+        "fair": "Fair",
+        "good": "Good",
+        "strong": "Strong"
+      },
+      "requirementsTitle": "Password must contain:",
+      "requirements": {
+        "minLength": "At least 8 characters",
+        "upperCase": "One uppercase letter",
+        "lowerCase": "One lowercase letter",
+        "number": "One number"
+      },
+      "submitButton": "Complete Activation",
+      "activating": "Activating...",
+      "errors": {
+        "firstNameRequired": "First name is required",
+        "lastNameRequired": "Last name is required",
+        "passwordRequired": "Password is required",
+        "passwordTooShort": "Password must be at least 8 characters",
+        "passwordTooWeak": "Password is too weak. Please use a stronger password",
+        "confirmPasswordRequired": "Please confirm your password",
+        "passwordMismatch": "Passwords do not match",
+        "activateFailedDefault": "Failed to activate account. Please try again.",
+        "networkError": "Network error. Please try again."
+      }
+    },
+    "success": {
+      "heading": "Account Activated!",
+      "message": "Welcome to MAAGI, {name}! Your account has been successfully activated.",
+      "whatsNext": "What's Next?",
+      "next1": "You can now log in to your account",
+      "next2": "Complete your profile setup in the dashboard",
+      "next3": "Explore MAAGI's powerful features",
+      "goToLogin": "Go to Login"
+    },
+    "error": {
+      "title": "Activation Error",
+      "tryAgain": "Try Again"
+    },
+    "footer": {
+      "needHelp": "Need help?",
+      "contactSupport": "Contact Support"
+    }
+  }
+}

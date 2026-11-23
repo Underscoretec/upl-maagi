@@ -1,0 +1,220 @@
+{{!-- Lease termination / notice template, visually consistent with UrbanNest invoice --}}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1a1a1a;
+    line-height: 1.6;
+    margin: 0;
+    padding: 48px;
+    background-color: #fff;
+    font-size: 12px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .logo-block img {
+    max-height: 50px;
+    margin-bottom: 8px;
+  }
+
+  .company-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0d2c25;
+  }
+
+  .doc-meta {
+    text-align: right;
+    font-size: 11px;
+    color: #4a5568;
+  }
+
+  .doc-meta .title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .doc-meta .ref {
+    margin-bottom: 2px;
+  }
+
+  .tenant-block {
+    margin: 20px 0 24px;
+    padding: 16px 18px;
+    border-radius: 8px;
+    background-color: #f9fafb;
+    border: 1px solid #edf2f7;
+  }
+
+  .tenant-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #718096;
+    margin-bottom: 4px;
+  }
+
+  .tenant-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1a202c;
+  }
+
+  .tenant-line {
+    font-size: 11px;
+    color: #4a5568;
+  }
+
+  .salutation {
+    margin: 12px 0 16px;
+    font-size: 12px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 18px 0 8px;
+  }
+
+  .body-text {
+    font-size: 12px;
+    color: #2d3748;
+    margin-bottom: 10px;
+  }
+
+  .body-text strong {
+    font-weight: 600;
+  }
+
+  .highlight {
+    margin: 16px 0;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background-color: #fffbea;
+    border-left: 3px solid #ecc94b;
+    font-size: 11px;
+    color: #744210;
+  }
+
+  .list {
+    margin: 8px 0 10px 16px;
+    padding-left: 4px;
+  }
+
+  .list li {
+    margin-bottom: 4px;
+  }
+
+  .signature-block {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12px;
+  }
+
+  .signature-name {
+    margin-top: 40px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  .signature-role {
+    font-size: 11px;
+    color: #718096;
+  }
+</style>
+
+<body>
+  <div class="header">
+    <div class="logo-block">
+      {{#if branding.logo_url}}
+      <img src="{{branding.logo_url}}" alt="{{branding.company_name}}">
+      {{/if}}
+      <div class="company-name">{{branding.company_name}}</div>
+    </div>
+    <div class="doc-meta">
+      <div class="title">Lease Termination Notice</div>
+      <div class="ref">
+        {{#if data.noticeNumber}}Ref: {{data.noticeNumber}}{{/if}}
+      </div>
+      <div class="ref">
+        Date: {{formatDate data.terminationDate "DD/MM/YYYY"}}
+      </div>
+    </div>
+  </div>
+
+  <div class="tenant-block">
+    <div class="tenant-label">To</div>
+    <div class="tenant-name">{{data.renter.name}}</div>
+    {{#if data.renter.address}}<div class="tenant-line">{{data.renter.address}}</div>{{/if}}
+    {{#if data.renter.code}}<div class="tenant-line">Tenant Code: {{data.renter.code}}</div>{{/if}}
+    {{#if data.property.address}}<div class="tenant-line">Property: {{data.property.address}}</div>{{/if}}
+  </div>
+
+  <div class="salutation">
+    Dear {{data.renter.name}},
+  </div>
+
+  <div class="body-text">
+    We are writing to confirm the <strong>termination of your lease agreement</strong> for the above property.
+  </div>
+
+  <div class="section-title">Termination Details</div>
+  <div class="body-text">
+    <strong>Lease:</strong> {{data.leaseNumber}}<br />
+    <strong>Original term:</strong> {{formatDate data.startDate "DD/MM/YYYY"}} to {{formatDate data.endDate "DD/MM/YYYY"}}<br />
+    <strong>Termination date:</strong> {{formatDate data.terminationDate "DD/MM/YYYY"}}
+  </div>
+
+  {{#if data.reason}}
+  <div class="section-title">Reason</div>
+  <div class="body-text">
+    {{data.reason}}
+  </div>
+  {{/if}}
+
+  {{#if data.outstandingBalance}}
+  <div class="section-title">Outstanding Balance</div>
+  <div class="highlight">
+    As of the termination date, the outstanding balance on your account is
+    <strong>{{formatCurrency data.outstandingBalance data.currency}}</strong>.
+    Please settle this amount no later than
+    <strong>{{formatDate data.paymentDueDate "DD/MM/YYYY"}}</strong>.
+  </div>
+  {{/if}}
+
+  <div class="section-title">Next Steps</div>
+  <div class="body-text">
+    Please ensure that:
+  </div>
+  <ul class="list">
+    <li>The property is vacated by the termination date.</li>
+    <li>All keys and access devices are returned to the agency.</li>
+    <li>Utility accounts are closed or transferred as agreed.</li>
+  </ul>
+
+  <div class="body-text">
+    If you have any questions about this notice or your account, please contact our office using the details above.
+  </div>
+
+  <div class="signature-block">
+    <div>Sincerely,</div>
+    <div class="signature-name">{{branding.companyName}}</div>
+    <div class="signature-role">Property Management</div>
+  </div>
+</body>
+

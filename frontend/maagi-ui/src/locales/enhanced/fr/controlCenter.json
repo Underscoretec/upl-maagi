@@ -1,0 +1,120 @@
+{
+  "navLabel": "Centre de contrôle",
+  "title": "Centre de contrôle financier",
+  "subtitle": "Suivez le cycle mensuel, des créances aux décaissements",
+  "restrictedBadge": "Réservé aux profils financiers",
+  "lastUpdated": "Dernière mise à jour {time}",
+  "monthSelector": {
+    "label": "Mois",
+    "current": "Mois en cours ({month})"
+  },
+  "pastMonthCaveat": "Affichage de {month}. Les fonds en transit, le montant à payer, les exceptions et les échéances à venir reflètent la situation actuelle, pas ce mois-là.",
+  "kpis": {
+    "expectedIncome": "Revenus locatifs attendus",
+    "expectedIncomeTooltip": "Loyer total attendu ce mois-ci à partir des baux actifs.",
+    "reconciledReceipts": "Encaissements rapprochés",
+    "reconciledReceiptsTooltip": "Paiements reçus et rapprochés d'une facture ce mois-ci.",
+    "fundsInTransit": "Fonds en transit",
+    "fundsInTransitTooltip": "Paiements reçus mais pas encore validés par la banque ou l'opérateur mobile money.",
+    "amountToPay": "Montant à payer",
+    "amountToPayTooltip": "Paiements prêts à être versés aux propriétaires, fournisseurs et autres bénéficiaires.",
+    "count": "{count} élément(s)",
+    "rate": "{rate}% des revenus attendus",
+    "beneficiaries": "{count} bénéficiaire(s)"
+  },
+  "cycleStepper": {
+    "title": "Cycle encaissement-décaissement",
+    "done": "Terminé",
+    "current": "En cours — {count} en attente",
+    "attention": "Attention requise — {count} en attente",
+    "pending": "{count} en attente",
+    "steps": {
+      "invoices_issued": "Factures émises",
+      "receipts_received": "Encaissements reçus",
+      "funds_cleared": "Fonds validés",
+      "receipts_matched": "Encaissements rapprochés",
+      "payables_prepared": "Décaissements préparés",
+      "payables_paid": "Décaissements réglés"
+    }
+  },
+  "receivables": {
+    "title": "Créances à finaliser",
+    "toProcess": "À traiter",
+    "toMatch": "À rapprocher",
+    "awaitingReconciliation": "En attente de réconciliation",
+    "open": "Ouvrir les encaissements"
+  },
+  "payables": {
+    "title": "Paiements à préparer",
+    "ownersReady": "Propriétaires prêts",
+    "suppliersReady": "Fournisseurs prêts",
+    "batchesAwaitingApproval": "Lots en attente d'approbation",
+    "blocked": "Bloqués",
+    "open": "Ouvrir le centre de paiement"
+  },
+  "statements": {
+    "title": "Relevés",
+    "ownerVerified": "Relevés propriétaires vérifiés",
+    "ownerToCorrect": "Relevés propriétaires à corriger",
+    "ownerErrors": "Relevés propriétaires en erreur",
+    "renterTotal": "Relevés locataires",
+    "open": "Examiner les relevés"
+  },
+  "monthEndClose": {
+    "title": "Clôture mensuelle",
+    "percentComplete": "{percent}% terminé",
+    "blockingExceptions": "{count} exception(s) bloquante(s) à résoudre avant la clôture",
+    "auto": "Auto",
+    "doneBy": "Effectué par {name}",
+    "noTasks": "Aucune tâche de clôture pour ce mois pour le moment.",
+    "tasks": {
+      "receipts_reconciled": "Tous les encaissements rapprochés",
+      "statements_sent": "Relevés envoyés",
+      "payouts_prepared": "Versements préparés",
+      "exceptions_cleared": "Exceptions résolues",
+      "invoices_issued": "Toutes les factures émises"
+    }
+  },
+  "deadlines": {
+    "title": "Échéances à venir",
+    "empty": "Aucune échéance à venir",
+    "kinds": {
+      "invoice": "Facture",
+      "payment": "Paiement",
+      "report": "Rapport",
+      "close": "Clôture",
+      "statement": "Relevé",
+      "tax": "Fiscalité"
+    }
+  },
+  "goodToKnow": {
+    "title": "Bon à savoir",
+    "note": "Le cycle et les cartes KPI sont limités au mois sélectionné. Les exceptions, les fonds en transit et le montant à payer reflètent toujours la situation actuelle — ce sont des files opérationnelles, pas un historique."
+  },
+  "exceptions": {
+    "title": "Exceptions prioritaires",
+    "count": "{count} exception(s)",
+    "empty": "Aucune exception — tout est en ordre",
+    "emptyHint": "Les paiements en attente de rapprochement et les décaissements bloqués apparaîtront ici.",
+    "columns": {
+      "type": "Type",
+      "description": "Description",
+      "amount": "Montant",
+      "responsible": "Responsable",
+      "sla": "Délai",
+      "action": "Action"
+    },
+    "types": {
+      "collections_to_match": "Paiements en attente de rapprochement",
+      "disbursements_blocked": "Décaissements bloqués"
+    },
+    "actions": {
+      "process": "Traiter",
+      "match": "Rapprocher",
+      "resolve": "Résoudre",
+      "approve": "Approuver",
+      "view": "Voir"
+    }
+  },
+  "loadFailed": "Échec du chargement du centre de contrôle"
+}

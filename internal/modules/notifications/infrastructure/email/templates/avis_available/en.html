@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your rent statement is available - {{.AgencyName}}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">MAAGI</div>
+            <div>Property Management Platform</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Your rent statement is available</h1>
+
+        <p>Hello {{.RenterName}},</p>
+
+        <p>Your rent statement{{if .PeriodLabel}} for <strong>{{.PeriodLabel}}</strong>{{end}} issued by <strong>{{.AgencyName}}</strong> is now available.</p>
+
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 30px 0;">
+            {{if .StatementNumber}}<p style="margin: 0 0 8px;"><strong>Statement no.:</strong> {{.StatementNumber}}</p>{{end}}
+            {{if .PeriodLabel}}<p style="margin: 0;"><strong>Period:</strong> {{.PeriodLabel}}</p>{{end}}
+        </div>
+
+        <p>To view and download your statement, sign in to your renter portal:</p>
+
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{.PortalURL}}" style="display: inline-block; background-color: #007bff; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">View my statement</a>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0; word-break: break-all; font-size: 12px; color: #6b7280;">
+            <strong>Button not working?</strong> Copy and paste this address into your browser:<br>
+            <span style="color: #2563eb;">{{.PortalURL}}</span>
+        </div>
+
+        <p>Questions? Contact our support team at <a href="mailto:{{.SupportEmail}}" style="color: #2563eb;">{{.SupportEmail}}</a>.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #dee2e6;">
+            <p style="font-size: 14px; color: #6c757d;">
+                Best regards,<br>
+                <strong>The {{.AgencyName}} team</strong>
+            </p>
+            <p style="font-size: 12px; color: #adb5bd;">
+                This is an automated message. Please do not reply to this email.<br>
+                &copy; {{.CurrentYear}} MAAGI. All rights reserved.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<title>MAAGI — Home & Leasing coverage mockups</title>
+<style>
+  :root{
+    --teal:#14776e; --teal-soft:#e6f2f0; --navy:#1e2b3a; --ink:#2b3846;
+    --muted:#64748b; --line:#e2e8f0; --bg:#f4f6f8; --card:#ffffff;
+    --green:#15803d; --green-soft:#dcfce7; --amber:#b45309; --amber-soft:#fef3c7;
+    --red:#b91c1c; --red-soft:#fee2e2; --blue:#1d4ed8; --blue-soft:#dbeafe;
+    --new:#7c3aed; --new-soft:#ede9fe;
+    --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.1);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--teal:#2dd4bf;--teal-soft:#0f2d2a;--navy:#e5edf5;--ink:#cbd5e1;--muted:#94a3b8;
+      --line:#1e293b;--bg:#0b1220;--card:#111a2b;--shadow:0 1px 3px rgba(0,0,0,.5);
+      --green-soft:#052e1b;--amber-soft:#3a2a06;--red-soft:#3a0e0e;--blue-soft:#0e1e44;--new-soft:#241a45;}
+  }
+  :root[data-theme="dark"]{--teal:#2dd4bf;--teal-soft:#0f2d2a;--navy:#e5edf5;--ink:#cbd5e1;--muted:#94a3b8;
+    --line:#1e293b;--bg:#0b1220;--card:#111a2b;--shadow:0 1px 3px rgba(0,0,0,.5);
+    --green-soft:#052e1b;--amber-soft:#3a2a06;--red-soft:#3a0e0e;--blue-soft:#0e1e44;--new-soft:#241a45;}
+  :root[data-theme="light"]{--teal:#14776e;--teal-soft:#e6f2f0;--navy:#1e2b3a;--ink:#2b3846;--muted:#64748b;
+    --line:#e2e8f0;--bg:#f4f6f8;--card:#ffffff;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.1);
+    --green-soft:#dcfce7;--amber-soft:#fef3c7;--red-soft:#fee2e2;--blue-soft:#dbeafe;--new-soft:#ede9fe;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.5;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 20px 80px}
+  header.doc{margin-bottom:8px}
+  h1.doc{font-size:26px;color:var(--navy);margin:0 0 6px;letter-spacing:-.02em}
+  p.lede{color:var(--muted);margin:0 0 4px;max-width:70ch}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0 26px;font-size:13px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .screen{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:var(--shadow);margin:0 0 40px}
+  .screen-cap{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);
+    background:linear-gradient(0deg,transparent,var(--teal-soft))}
+  .screen-cap h2{font-size:16px;color:var(--navy);margin:0}
+  .screen-cap .sub{font-size:12.5px;color:var(--muted)}
+  .app{display:grid;grid-template-columns:190px 1fr;min-height:100px}
+  .side{border-right:1px solid var(--line);padding:14px 10px;font-size:12.5px;background:var(--bg)}
+  .brand{font-weight:800;color:var(--teal);letter-spacing:.04em;padding:2px 8px 12px;font-size:15px}
+  .nav-group{color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.08em;padding:12px 8px 4px}
+  .nav-item{padding:6px 8px;border-radius:7px;color:var(--ink);display:flex;align-items:center;gap:7px}
+  .nav-item.active{background:var(--teal);color:#fff;font-weight:600}
+  .nav-item.child{padding-left:20px}
+  .nav-item .ic{width:14px;text-align:center;opacity:.8}
+  .main{padding:18px}
+  .hi{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .hi h3{margin:0;color:var(--navy);font-size:20px}
+  .hi p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .pill{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .kpi .lab{font-size:12px;color:var(--muted)}
+  .kpi .val{font-size:24px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:2px}
+  .kpi .delta{font-size:11px;color:var(--green);margin-top:2px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
+  .box h4{margin:0 0 10px;font-size:13.5px;color:var(--navy);display:flex;align-items:center;gap:7px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+  .row:first-of-type{border-top:0}
+  .row .r-main{display:flex;align-items:center;gap:8px;min-width:0}
+  .row .r-main .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .muted{color:var(--muted)}
+  .num{font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+  .tag{font-size:10.5px;padding:2px 7px;border-radius:6px;font-weight:600;white-space:nowrap}
+  .t-maint{background:var(--red-soft);color:var(--red)}
+  .t-owner{background:var(--amber-soft);color:var(--amber)}
+  .t-coll{background:var(--blue-soft);color:var(--blue)}
+  .t-move{background:var(--green-soft);color:var(--green)}
+  .t-rent{background:var(--new-soft);color:var(--new)}
+  .ann{border:1px dashed var(--new);background:var(--new-soft);color:var(--new);border-radius:8px;
+    padding:8px 11px;font-size:12px;margin:12px 0 0;display:flex;gap:8px;align-items:flex-start}
+  .ann b{color:var(--new)}
+  .newbadge{background:var(--new);color:#fff;font-size:9.5px;padding:1px 6px;border-radius:999px;
+    font-weight:700;letter-spacing:.03em;vertical-align:middle}
+  .gated{border:1px solid var(--amber);background:var(--amber-soft)}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .tab{padding:8px 14px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;font-weight:600}
+  .tab.active{color:var(--teal);border-bottom-color:var(--teal)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .stbadge{font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:600}
+  .st-active{background:var(--green-soft);color:var(--green)}
+  .st-upcoming{background:var(--blue-soft);color:var(--blue)}
+  .st-former{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+  .st-draft{background:var(--amber-soft);color:var(--amber)}
+  .flow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-top:4px}
+  .step{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 9px}
+  .step.gate{border-color:var(--new);color:var(--new);font-weight:600;background:var(--new-soft)}
+  .arrow{color:var(--muted)}
+  .note{font-size:12px;color:var(--muted);margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+  @media(max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}.grid3,.grid2{grid-template-columns:1fr}
+    .app{grid-template-columns:1fr}.side{display:none}}
+  .scrollx{overflow-x:auto}
+</style>
+
+<div class="wrap">
+  <header class="doc">
+    <h1 class="doc">Home &amp; Leasing — coverage mockups</h1>
+    <p class="lede">Wireframes accompanying the implementation proposal. Purpose: confirm every aspect is covered —
+      especially that <b>engagements/mandates stay first-class</b> on the agency Overview. Annotations mark what is
+      new or changed versus the source mockups.</p>
+  </header>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--new)"></span> New / changed in this proposal</span>
+    <span><span class="dot" style="background:var(--amber)"></span> Permission-gated (<code>financial:view</code>)</span>
+    <span><span class="dot" style="background:var(--teal)"></span> Reuses existing backend</span>
+  </div>
+
+  <!-- ===================== SCREEN 1: OVERVIEW ===================== -->
+  <section class="screen">
+    <div class="screen-cap"><h2>1 · Home → Overview</h2><span class="sub">Agency-wide, generic, financial KPIs gated. Mandates retained.</span></div>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">▚ MAAGI</div>
+        <div class="nav-item active"><span class="ic">⌂</span> Home</div>
+        <div class="nav-item child active"><span class="ic">▦</span> Overview</div>
+        <div class="nav-item child"><span class="ic">▤</span> My Work</div>
+        <div class="nav-group">Portfolio</div>
+        <div class="nav-item"><span class="ic">◔</span> Owners</div>
+        <div class="nav-item"><span class="ic">⌂</span> Properties</div>
+        <div class="nav-item"><span class="ic">▤</span> Mandates</div>
+        <div class="nav-group">Leasing</div>
+        <div class="nav-item"><span class="ic">☰</span> Renters</div>
+        <div class="nav-item"><span class="ic">▤</span> Leases</div>
+        <div class="nav-item"><span class="ic">▤</span> Prospects</div>
+        <div class="nav-group">Finances</div>
+        <div class="nav-item muted"><span class="ic">◷</span> Control center</div>
+        <div class="nav-item muted"><span class="ic">▤</span> Reports</div>
+      </aside>
+      <div class="main">
+        <div class="hi">
+          <div><h3>Agency overview</h3><p>Your portfolio and priorities today</p></div>
+          <span class="pill" style="background:var(--teal-soft);color:var(--teal)">September 2026 ▾</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="lab">Active owners</div><div class="val">91</div><div class="delta">↗ +3 vs prev.</div></div>
+          <div class="kpi"><div class="lab">Managed properties</div><div class="val">130</div><div class="delta">↗ +2 vs prev.</div></div>
+          <div class="kpi"><div class="lab">Occupancy rate</div><div class="val">83.2%</div><div class="delta">↗ +1.4pp</div></div>
+          <div class="kpi"><div class="lab">Active leases</div><div class="val">298</div><div class="delta">↗ +8 vs prev.</div></div>
+        </div>
+        <div class="grid3">
+          <div class="box">
+            <h4>🏢 Portfolio</h4>
+            <div class="row"><span class="r-main"><span class="dot" style="background:var(--teal)"></span> Rented</span><span class="num">107</span></div>
+            <div class="row"><span class="r-main"><span class="dot" style="background:var(--muted)"></span> Vacant</span><span class="num">23</span></div>
+            <div class="row"><span class="r-main"><span class="dot" style="background:var(--amber)"></span> Available soon</span><span class="num">6</span></div>
+          </div>
+          <div class="box">
+            <h4>👥 Leasing &amp; commitments</h4>
+            <div class="row"><span class="r-main t">Active prospects</span><span class="num">12</span></div>
+            <div class="row"><span class="r-main t">Viewings this week</span><span class="num">5</span></div>
+            <div class="row"><span class="r-main t">Applications under review</span><span class="num">4</span></div>
+            <div class="row"><span class="r-main t">Leases expiring ≤60d</span><span class="num">6</span></div>
+          </div>
+          <div class="box" style="border-color:var(--new)">
+            <h4>▤ Mandates (engagements) <span class="newbadge">RETAINED</span></h4>
+            <div class="row"><span class="r-main t">Rental mandates</span><span class="num">104</span></div>
+            <div class="row"><span class="r-main t">Sales mandates</span><span class="num">21</span></div>
+            <div class="row"><span class="r-main t">Tax mandates</span><span class="num">33</span></div>
+            <div class="row"><span class="r-main t muted">Expiring soon</span><span class="num" style="color:var(--amber)">7</span></div>
+          </div>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="box gated">
+            <h4>💳 Financial cycle <span class="pill" style="background:var(--amber-soft);color:var(--amber)">requires financial:view</span></h4>
+            <div class="row"><span class="r-main t">Rent collection</span><span class="num">75%</span></div>
+            <div class="row"><span class="r-main t">Overdue accounts</span><span class="num" style="color:var(--amber)">11</span></div>
+            <div class="row"><span class="r-main t">Transactions to reconcile</span><span class="num">7</span></div>
+          </div>
+          <div class="box">
+            <h4>🕓 Recent activity</h4>
+            <div class="row"><span class="r-main t">Tenant move-in — Apt A101</span><span class="muted">2h</span></div>
+            <div class="row"><span class="r-main t">Maintenance request — Water leak</span><span class="muted">4h</span></div>
+            <div class="row"><span class="r-main t">Property update — Villa Bellevue</span><span class="muted">1d</span></div>
+          </div>
+        </div>
+        <div class="ann">▲ <div><b>Changes vs source mockup:</b> a dedicated <b>Mandates</b> block keeps engagement KPIs
+          (rental/sales/tax + expiring) front-and-centre — sourced from <code>EngagementStatistics</code> via the KPIReader port.
+          The <b>Financial cycle</b> block is now rendered only for holders of <code>financial:view</code> (fixes the current
+          unguarded <code>/reporting/kpi-dashboard</code> leak). Everything else reuses existing aggregation.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCREEN 2: MY WORK ===================== -->
+  <section class="screen">
+    <div class="screen-cap"><h2>2 · Home → My Work</h2><span class="sub">Personal daily plan. Financial values only for assigned cases. Me / Agency toggle.</span></div>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">▚ MAAGI</div>
+        <div class="nav-item active"><span class="ic">⌂</span> Home</div>
+        <div class="nav-item child"><span class="ic">▦</span> Overview</div>
+        <div class="nav-item child active"><span class="ic">▤</span> My Work</div>
+        <div class="nav-group">Leasing</div>
+        <div class="nav-item"><span class="ic">☰</span> Renters</div>
+        <div class="nav-item"><span class="ic">▤</span> Leases</div>
+        <div class="nav-item"><span class="ic">▤</span> Prospects</div>
+        <div class="nav-group">Operations</div>
+        <div class="nav-item"><span class="ic">🔧</span> Maintenance</div>
+        <div class="nav-item"><span class="ic">⇄</span> Move-ins / outs</div>
+      </aside>
+      <div class="main">
+        <div class="hi">
+          <div><h3>Good morning Aminata</h3><p>Here are your priorities for today</p></div>
+          <span class="pill" style="background:var(--teal);color:#fff">Me ▸ Agency</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="lab">To do today</div><div class="val">7</div></div>
+          <div class="kpi"><div class="lab" style="color:var(--red)">Overdue</div><div class="val">3</div></div>
+          <div class="kpi"><div class="lab">This week</div><div class="val">12</div></div>
+          <div class="kpi"><div class="lab">Awaiting third party</div><div class="val">6</div></div>
+        </div>
+        <div class="grid3">
+          <div class="box" style="grid-column:span 2;border-color:var(--new)">
+            <h4>▤ My day — tasks <span class="newbadge">NEW · editable</span></h4>
+            <div class="row"><span class="r-main"><span class="tag t-maint">Maintenance</span><span class="t">Validate work order — Lagune A12</span></span><span class="muted">10:00 · Open</span></div>
+            <div class="row"><span class="r-main"><span class="tag t-owner">Owner</span><span class="t">Contact owner — roof estimate</span></span><span class="muted">11:30 · Call</span></div>
+            <div class="row"><span class="r-main"><span class="tag t-coll">Collection</span><span class="t">Follow up Moussa T. — 650 000 FCFA</span></span><span class="muted">14:00 · Follow up</span></div>
+            <div class="row"><span class="r-main"><span class="tag t-move">Move-in</span><span class="t">Prepare inspection — Les Palmiers V03</span></span><span class="muted">16:00 · Prepare</span></div>
+            <div class="row"><span class="r-main"><span class="tag t-rent">Rental</span><span class="t">Check file — candidate Fatou D.</span></span><span class="muted">17:00 · Open</span></div>
+          </div>
+          <div class="box">
+            <h4>🗂 My files</h4>
+            <div class="row"><span class="r-main t">Maintenance</span><span class="num">4</span></div>
+            <div class="row"><span class="r-main t">Owner decisions</span><span class="num">3</span></div>
+            <div class="row"><span class="r-main t">Repairs / renovations</span><span class="num">5</span></div>
+            <div class="row"><span class="r-main t">Move-ins / outs</span><span class="num">2</span></div>
+            <div class="row"><span class="r-main t">Disputes</span><span class="num">1</span></div>
+          </div>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="box"><h4>📅 My agenda</h4>
+            <div class="row"><span class="r-main t">09:00 Property visit — Cocody</span><span class="muted">1h</span></div>
+            <div class="row"><span class="r-main t">10:30 Condition assessment</span><span class="muted">1h</span></div>
+            <div class="row"><span class="r-main t">14:00 Call with owner — SCI Teranga</span><span class="muted">30m</span></div>
+          </div>
+          <div class="box"><h4>📈 Portfolio activity</h4>
+            <div class="row"><span class="r-main t">Payment confirmed — Sept rent</span><span class="muted">08:42</span></div>
+            <div class="row"><span class="r-main t">Owner approval — roof estimate</span><span class="muted">08:15</span></div>
+            <div class="row"><span class="r-main t">Work order completed — A12</span><span class="muted">18:20</span></div>
+          </div>
+        </div>
+        <div class="ann">▲ <div><b>Coverage:</b> "My day", the task counts and progress come from the <b>new <code>tasks</code> module</b>
+          (editable from day 1) — owner-decision / collection / move-in-out / dispute get real assignable work items;
+          maintenance is folded in via its existing assignee queries. <b>My agenda</b> reuses the calendar-event subsystem
+          (needs a per-user filter); <b>Portfolio activity</b> reuses <code>user_activities</code> (portfolio-scoped query).
+          Me/Agency toggle scopes to the whole agency (no sub-teams yet).</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCREEN 3: LEASING ===================== -->
+  <section class="screen">
+    <div class="screen-cap"><h2>3 · Leasing workspace</h2><span class="sub">Renters / Leases / Calendar tabs · single "New Lease" · prospect generalized to any engagement.</span></div>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">▚ MAAGI</div>
+        <div class="nav-item"><span class="ic">⌂</span> Home</div>
+        <div class="nav-group">Leasing</div>
+        <div class="nav-item active"><span class="ic">☰</span> Renters</div>
+        <div class="nav-item"><span class="ic">▤</span> Leases</div>
+        <div class="nav-item"><span class="ic">▤</span> Prospects</div>
+        <div class="nav-group">Portfolio</div>
+        <div class="nav-item"><span class="ic">◔</span> Owners</div>
+        <div class="nav-item"><span class="ic">⌂</span> Properties</div>
+        <div class="nav-item"><span class="ic">▤</span> Mandates</div>
+      </aside>
+      <div class="main">
+        <div class="hi">
+          <div><h3>Leasing</h3><p>One place to manage renters, their leases and key dates</p></div>
+          <span class="pill" style="background:var(--teal);color:#fff">+ New Lease</span>
+        </div>
+        <div class="tabs">
+          <span class="tab active">Renters</span><span class="tab">Leases</span><span class="tab">Calendar</span>
+          <span class="tab muted" style="margin-left:auto">Prospects (separate)</span>
+        </div>
+        <div class="scrollx">
+        <table>
+          <thead><tr><th>Renter (party)</th><th>Type</th><th>Property / unit</th><th>Monthly rent</th><th>Balance</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Le Boulquier</td><td>Organization</td><td>Immeuble Cité BNETD</td><td>100 000</td><td class="num">0</td><td><span class="stbadge st-active">Active</span></td></tr>
+            <tr><td>Chantal B. E. Seka</td><td>Individual</td><td>Villa Isaac · U2</td><td>400 000</td><td class="num">0</td><td><span class="stbadge st-active">Active</span></td></tr>
+            <tr><td>Koffi Mensah</td><td>Individual</td><td>Villa Isaac · U3</td><td>400 000</td><td class="num">0</td><td><span class="stbadge st-upcoming">Upcoming</span></td></tr>
+            <tr><td>Oumar J.F. Konan</td><td>Individual</td><td>Villa Isaac · U1</td><td>450 000</td><td class="num" style="color:var(--red)">450 000</td><td><span class="stbadge st-former">Former</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="box" style="margin-top:14px">
+          <h4>➕ New Lease — one workflow, context-aware entry</h4>
+          <div class="flow">
+            <span class="step">Renter details<br><span class="muted">Individual / Organization</span></span><span class="arrow">→</span>
+            <span class="step">Property &amp; Unit</span><span class="arrow">→</span>
+            <span class="step">Lease terms</span><span class="arrow">→</span>
+            <span class="step gate">Security deposit<br><span style="font-weight:400">custody: Agency / Owner / Previously&nbsp;Satisfied / None</span></span><span class="arrow">→</span>
+            <span class="step">Review → Draft</span><span class="arrow">→</span>
+            <span class="step gate">Signature + Initial payment<br><span style="font-weight:400">= conversion</span></span><span class="arrow">→</span>
+            <span class="step gate">Ready to activate<br><span style="font-weight:400">activation on effective date</span></span>
+          </div>
+        </div>
+        <div class="ann">▲ <div><b>Changes vs source mockup:</b> renter rows are <b>parties</b> (Individual/Organization) with an
+          <b>Upcoming</b> state; standalone "Add Renter" is gone — creation happens inside <b>New Lease</b>.
+          <b>Deposit custody</b> is codified on the lease (incl. "Previously Satisfied" for agency transfers).
+          <b>Conversion ≠ activation</b>: the party converts at signature + initial payment; the lease activates later on its
+          effective date. <b>Prospects</b> stay a separate self-contained pipeline and are being generalized so an approved
+          prospect can start a <b>sales</b> engagement, not only a lease.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">Coverage checklist — Overview: portfolio · leasing · <b>mandates (engagements)</b> · gated financials · activity.
+    My Work: task counts · <b>editable tasks</b> · my files · agenda · portfolio activity · Me/Agency.
+    Leasing: party renters (Individual/Org · Upcoming/Active/Former) · consolidated tabs · single New Lease · deposit custody ·
+    conversion≠activation · prospects separate &amp; engagement-generic. These wireframes are illustrative, not production UI.</p>
+</div>

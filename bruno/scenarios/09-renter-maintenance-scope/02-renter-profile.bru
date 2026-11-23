@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO renter maintenance — renter profile
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters/me
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+script:post-response {
+  bru.setVar("sc_rms_profileId", res.body?.data?.id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isDefined
+}

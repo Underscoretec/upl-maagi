@@ -1,0 +1,12 @@
+email,first_name,last_name,phone_number,source,interested_properties,tags,notes
+prospect1@test.com,Idrissa,Diop,+221771234567,website,,urgent,Looking for 2-3 bedroom apartment in Almadies area
+prospect2@test.com,Aminata,Sarr,+221772345678,agent,550e8400-e29b-41d4-a716-446655440302,high-priority,Referred by agent - interested in furnished properties with parking
+prospect3@test.com,Mamadou,Ndiaye,+221773456789,referral,,,Friend referred - needs property with garden and security
+prospect4@test.com,Khady,Traore,+221774567890,walk_in,550e8400-e29b-41d4-a716-446655440303|550e8400-e29b-41d4-a716-446655440304,urgent|verified,Walked into office - interested in multiple properties, prefers ground floor
+prospect5@test.com,Ousmane,Camara,+221775678901,social_media,,,Found us on Facebook - first-time renter looking for studio or 1BR
+prospect6@test.com,Mariama,Ba,+221776789012,advertisement,,,Saw our ad in newspaper - looking for commercial space for business
+prospect7@test.com,Modou,Seck,+221777890123,unknown,,,Contacted via email - needs more information about available properties
+prospect8@test.com,Rokhaya,Diallo,+221778901234,website,550e8400-e29b-41d4-a716-446655440302,verified,Online inquiry - prefers ground floor apartment with garden access
+prospect9@test.com,Abdoulaye,Fall,+221779012345,referral,,,Referred by existing client - looking for family house with 4+ bedrooms
+prospect10@test.com,Awa,Sy,+221780123456,agent,,high-priority,Referred by agent - urgent need, moving in next month
+

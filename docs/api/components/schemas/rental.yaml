@@ -1,0 +1,2987 @@
+OnboardingProgress:
+  type: object
+  description: User onboarding progress tracking
+  properties:
+    id:
+      type: string
+      format: uuid
+    user_id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    ui_profile:
+      type: string
+      description: UI profile for tailored onboarding experience
+    is_completed:
+      type: boolean
+    is_dismissed:
+      type: boolean
+    current_step:
+      type: integer
+      description: Current step in the onboarding flow
+    total_steps:
+      type: integer
+      description: Total number of onboarding steps
+    completion_percentage:
+      type: integer
+      minimum: 0
+      maximum: 100
+    milestones:
+      type: object
+      additionalProperties:
+        type: boolean
+      description: Key milestones and their completion status
+      example:
+        profile_completed: true
+        first_property_added: false
+        first_lease_created: false
+    started_at:
+      type: string
+      format: date-time
+    completed_at:
+      type: string
+      format: date-time
+    dismissed_at:
+      type: string
+      format: date-time
+    last_activity_at:
+      type: string
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+Renter:
+  type: object
+  description: Renter entity representing a person who rents properties
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Unique identifier for the renter
+    tenant_id:
+      type: string
+      format: uuid
+      description: Organization tenant ID
+    user_id:
+      type: string
+      format: uuid
+      description: Reference to user management system
+    prospect_id:
+      type: string
+      format: uuid
+      description: Reference to originating prospect (if converted from prospect)
+    first_name:
+      type: string
+      example: John
+    last_name:
+      type: string
+      example: Doe
+    full_name:
+      type: string
+      description: Computed full name
+      example: John Doe
+    email:
+      type: string
+      format: email
+      example: john.doe@example.com
+    phone:
+      type: string
+      example: '+22501234567'
+    secondary_phone:
+      type: string
+      example: '+22507654321'
+    date_of_birth:
+      type: string
+      format: date
+    government_id:
+      type: string
+      description: Government identification number
+    government_id_type:
+      type: string
+      description: Type of government ID (passport, national_id, etc.)
+    emergency_contact:
+      $ref: ./rental.yaml#/EmergencyContact
+    employment_info:
+      $ref: ./common.yaml#/EmploymentInfo
+    monthly_income:
+      $ref: ./common.yaml#/Money
+    credit_score:
+      type: integer
+      minimum: 0
+      maximum: 850
+    bank_info:
+      $ref: ./owners.yaml#/BankInfo
+    rental_history:
+      type: array
+      items:
+        $ref: ./rental.yaml#/RentalHistoryEntry
+    references:
+      type: array
+      items:
+        $ref: ./rental.yaml#/Reference
+    documents:
+      type: array
+      items:
+        $ref: ./rental.yaml#/RenterDocument
+    verification_status:
+      type: string
+      enum:
+      - pending
+      - in_progress
+      - verified
+      - rejected
+      description: Current verification status
+    verified_at:
+      type: string
+      format: date-time
+    verification_notes:
+      type: string
+    rental_preferences:
+      $ref: ./rental.yaml#/RentalPreferences
+    background_check_status:
+      type: string
+      enum:
+      - pending
+      - passed
+      - failed
+      - not_required
+    background_check_date:
+      type: string
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+CreateRenterRequest:
+  type: object
+  required:
+  - user_id
+  - first_name
+  - last_name
+  - email
+  - phone
+  properties:
+    user_id:
+      type: string
+      format: uuid
+      description: ID of the linked user account
+    first_name:
+      type: string
+      example: John
+    last_name:
+      type: string
+      example: Doe
+    email:
+      type: string
+      format: email
+      example: john.doe@example.com
+    phone:
+      type: string
+      example: '+22501234567'
+    secondary_phone:
+      type: string
+      example: '+22507654321'
+    date_of_birth:
+      type: string
+      format: date
+UpdateRenterRequest:
+  type: object
+  properties:
+    first_name:
+      type: string
+    last_name:
+      type: string
+    email:
+      type: string
+      format: email
+    phone:
+      type: string
+    secondary_phone:
+      type: string
+    date_of_birth:
+      type: string
+      format: date
+SetEmploymentInfoRequest:
+  type: object
+  required:
+  - employer_name
+  - job_title
+  - employment_type
+  - start_date
+  properties:
+    employer_name:
+      type: string
+      example: ABC Corporation
+    job_title:
+      type: string
+      example: Software Engineer
+    employment_type:
+      type: string
+      enum:
+      - full_time
+      - part_time
+      - contract
+      - self_employed
+    start_date:
+      type: string
+      format: date
+    employer_contact:
+      type: string
+    employer_address:
+      type: string
+    years_employed:
+      type: integer
+    is_current_job:
+      type: boolean
+SetFinancialInfoRequest:
+  type: object
+  properties:
+    monthly_income:
+      $ref: ./common.yaml#/Money
+    credit_score:
+      type: integer
+      minimum: 0
+      maximum: 850
+    bank_info:
+      $ref: ./owners.yaml#/BankInfo
+SetRentalPreferencesRequest:
+  type: object
+  required:
+  - max_rent
+  - currency
+  properties:
+    max_rent:
+      type: integer
+      description: Maximum rent in minor currency units
+    currency:
+      type: string
+      example: XOF
+    preferred_areas:
+      type: array
+      items:
+        type: string
+    min_bedrooms:
+      type: integer
+    min_bathrooms:
+      type: integer
+    pet_friendly:
+      type: boolean
+    furnished_required:
+      type: boolean
+    parking_required:
+      type: boolean
+    preferred_move_in:
+      type: string
+      format: date
+AddRentalHistoryRequest:
+  type: object
+  required:
+  - property_address
+  - landlord_name
+  - landlord_contact
+  - start_date
+  - end_date
+  - monthly_rent
+  - currency
+  - reason_for_leaving
+  properties:
+    property_address:
+      type: string
+    landlord_name:
+      type: string
+    landlord_contact:
+      type: string
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    monthly_rent:
+      type: integer
+      description: Monthly rent in minor currency units
+    currency:
+      type: string
+    reason_for_leaving:
+      type: string
+    can_contact:
+      type: boolean
+AddReferenceRequest:
+  type: object
+  required:
+  - name
+  - relationship
+  - phone
+  - years_known
+  properties:
+    name:
+      type: string
+    relationship:
+      type: string
+    phone:
+      type: string
+    email:
+      type: string
+      format: email
+    years_known:
+      type: integer
+UploadRenterDocumentRequest:
+  type: object
+  required:
+  - document_type
+  - document_url
+  properties:
+    document_type:
+      type: string
+      enum:
+      - identity
+      - income_proof
+      - employment_letter
+      - bank_statement
+      - reference_letter
+      - other
+    document_url:
+      type: string
+      format: uri
+VerifyRenterRequest:
+  type: object
+  properties:
+    notes:
+      type: string
+      description: Optional verification notes
+RejectRenterRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      description: Reason for rejection
+RenterSearchCriteria:
+  type: object
+  properties:
+    query:
+      type: string
+      description: Search query for name, email, or phone
+    verification_status:
+      type: string
+      enum:
+      - pending
+      - in_progress
+      - verified
+      - rejected
+    min_income:
+      type: integer
+    max_income:
+      type: integer
+    min_credit_score:
+      type: integer
+    max_credit_score:
+      type: integer
+    has_references:
+      type: boolean
+    has_employment:
+      type: boolean
+RenterResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renter:
+          $ref: ./rental.yaml#/Renter
+RentersListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renters:
+          type: array
+          items:
+            $ref: ./rental.yaml#/Renter
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_pages:
+          type: integer
+        has_next:
+          type: boolean
+        has_previous:
+          type: boolean
+EmergencyContact:
+  type: object
+  properties:
+    name:
+      type: string
+    relationship:
+      type: string
+    phone:
+      type: string
+    email:
+      type: string
+      format: email
+RentalHistoryEntry:
+  type: object
+  properties:
+    property_address:
+      type: string
+    landlord_name:
+      type: string
+    landlord_contact:
+      type: string
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    monthly_rent:
+      $ref: ./common.yaml#/Money
+    reason_for_leaving:
+      type: string
+    can_contact:
+      type: boolean
+Reference:
+  type: object
+  properties:
+    name:
+      type: string
+    relationship:
+      type: string
+    phone:
+      type: string
+    email:
+      type: string
+      format: email
+    years_known:
+      type: integer
+RenterDocument:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    document_type:
+      type: string
+    document_url:
+      type: string
+      format: uri
+    uploaded_at:
+      type: string
+      format: date-time
+    verified:
+      type: boolean
+RentalPreferences:
+  type: object
+  properties:
+    max_rent:
+      $ref: ./common.yaml#/Money
+    preferred_areas:
+      type: array
+      items:
+        type: string
+    min_bedrooms:
+      type: integer
+    min_bathrooms:
+      type: integer
+    pet_friendly:
+      type: boolean
+    furnished_required:
+      type: boolean
+    parking_required:
+      type: boolean
+    preferred_move_in:
+      type: string
+      format: date
+Lease:
+  type: object
+  description: Lease agreement between landlord and renter
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+      description: Organization tenant ID
+    property_id:
+      type: string
+      format: uuid
+    renter_id:
+      type: string
+      format: uuid
+      description: ID of the renter (from renters table)
+    landlord_id:
+      type: string
+      format: uuid
+    monthly_rent:
+      $ref: ./common.yaml#/Money
+    security_deposit:
+      $ref: ./common.yaml#/Money
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    status:
+      type: string
+      enum:
+      - draft
+      - pending
+      - active
+      - terminated
+      - expired
+      - renewed
+      - cancelled
+    contract_url:
+      type: string
+      format: uri
+    signed_contract_url:
+      type: string
+      format: uri
+    lease_terms:
+      $ref: ./rental.yaml#/LeaseTerms
+    rental_conditions:
+      $ref: ./rental.yaml#/RentalConditions
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+LeaseTerms:
+  type: object
+  properties:
+    payment_day:
+      type: integer
+      description: Day of month rent is due
+      example: 1
+    grace_period_days:
+      type: integer
+      description: Days after payment_day before late fees apply
+      example: 5
+    late_fee_percentage:
+      type: number
+      format: float
+      description: Late fee as percentage of monthly rent
+      example: 5.0
+    notice_period_days:
+      type: integer
+      description: Notice period required for termination
+      example: 30
+    auto_renewal:
+      type: boolean
+    pet_allowed:
+      type: boolean
+    pet_deposit:
+      $ref: ./common.yaml#/Money
+    utilities_included:
+      type: array
+      items:
+        type: string
+    maintenance_responsibilities:
+      type: string
+RentalConditions:
+  type: object
+  properties:
+    agent_fee:
+      $ref: ./common.yaml#/Money
+    registration_fee:
+      $ref: ./common.yaml#/Money
+    contract_preparation_fee:
+      $ref: ./common.yaml#/Money
+    other_fees:
+      type: array
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+          amount:
+            $ref: ./common.yaml#/Money
+CreateLeaseRequest:
+  type: object
+  required:
+  - property_id
+  - renter_id
+  - landlord_id
+  - monthly_rent
+  - security_deposit
+  - start_date
+  - end_date
+  properties:
+    property_id:
+      type: string
+      format: uuid
+    renter_id:
+      type: string
+      format: uuid
+      description: ID of the renter (from renters table)
+    tenant_user_id:
+      type: string
+      format: uuid
+      description: 'DEPRECATED: Use renter_id instead'
+      deprecated: true
+    landlord_id:
+      type: string
+      format: uuid
+    monthly_rent:
+      $ref: ./common.yaml#/Money
+    security_deposit:
+      $ref: ./common.yaml#/Money
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    lease_terms:
+      $ref: ./rental.yaml#/LeaseTerms
+    rental_conditions:
+      $ref: ./rental.yaml#/RentalConditions
+UpdateLeaseRequest:
+  type: object
+  properties:
+    status:
+      type: string
+      enum:
+      - draft
+      - pending
+      - active
+      - terminated
+      - expired
+      - renewed
+      - cancelled
+    lease_terms:
+      $ref: ./rental.yaml#/LeaseTerms
+    rental_conditions:
+      $ref: ./rental.yaml#/RentalConditions
+    contract_url:
+      type: string
+      format: uri
+SignLeaseRequest:
+  type: object
+  required:
+  - signed_contract_url
+  properties:
+    signed_contract_url:
+      type: string
+      format: uri
+TerminateLeaseRequest:
+  type: object
+  required:
+  - reason
+  - termination_date
+  properties:
+    reason:
+      type: string
+    termination_date:
+      type: string
+      format: date
+    notice_days:
+      type: integer
+RenewLeaseRequest:
+  type: object
+  required:
+  - new_end_date
+  properties:
+    new_end_date:
+      type: string
+      format: date
+    new_monthly_rent:
+      $ref: ./common.yaml#/Money
+    updated_terms:
+      $ref: ./rental.yaml#/LeaseTerms
+LeaseResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        lease:
+          $ref: ./rental.yaml#/Lease
+LeasesListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        leases:
+          type: array
+          items:
+            $ref: ./rental.yaml#/Lease
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_pages:
+          type: integer
+        has_next:
+          type: boolean
+        has_previous:
+          type: boolean
+LeaseSearchCriteria:
+  type: object
+  properties:
+    property_id:
+      type: string
+      format: uuid
+    renter_id:
+      type: string
+      format: uuid
+    landlord_id:
+      type: string
+      format: uuid
+    status:
+      type: string
+      enum:
+      - draft
+      - pending
+      - active
+      - terminated
+      - expired
+      - renewed
+      - cancelled
+    start_date_from:
+      type: string
+      format: date
+    start_date_to:
+      type: string
+      format: date
+    end_date_from:
+      type: string
+      format: date
+    end_date_to:
+      type: string
+      format: date
+CancelLeaseRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      description: Reason for cancellation
+      example: Renter withdrew application
+    notes:
+      type: string
+      description: Additional notes
+LeaseValidationResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+              field:
+                type: string
+        warnings:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+              field:
+                type: string
+        checks:
+          type: object
+          properties:
+            renter_verified:
+              type: boolean
+            property_available:
+              type: boolean
+            dates_valid:
+              type: boolean
+            rent_amount_valid:
+              type: boolean
+            terms_complete:
+              type: boolean
+            signatures_required:
+              type: boolean
+BulkUpdateLeaseStatusRequest:
+  type: object
+  required:
+  - lease_ids
+  - target_status
+  - reason
+  properties:
+    lease_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+      maxItems: 100
+    target_status:
+      type: string
+      enum:
+      - pending
+      - active
+      - terminated
+      - cancelled
+    reason:
+      type: string
+    skip_validation:
+      type: boolean
+      default: false
+BulkUpdateLeaseStatusResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        total:
+          type: integer
+        successful:
+          type: integer
+        failed:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              lease_id:
+                type: string
+                format: uuid
+              success:
+                type: boolean
+              new_status:
+                type: string
+              error:
+                type: string
+LeaseParty:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    lease_id:
+      type: string
+      format: uuid
+    renter_id:
+      type: string
+      format: uuid
+    role:
+      type: string
+      enum:
+      - primary_renter
+      - co_renter
+      - guarantor
+      - occupant
+      - emergency_contact
+    responsibility_percentage:
+      type: integer
+      minimum: 0
+      maximum: 100
+    is_primary:
+      type: boolean
+    signing_required:
+      type: boolean
+    has_signed:
+      type: boolean
+    signed_at:
+      type: string
+      format: date-time
+    is_active:
+      type: boolean
+    notes:
+      type: string
+    renter:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+    created_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+AddLeasePartyRequest:
+  type: object
+  required:
+  - renter_id
+  - role
+  properties:
+    renter_id:
+      type: string
+      format: uuid
+    role:
+      type: string
+      enum:
+      - primary_renter
+      - co_renter
+      - guarantor
+      - occupant
+      - emergency_contact
+    responsibility_percentage:
+      type: integer
+      minimum: 0
+      maximum: 100
+    is_primary:
+      type: boolean
+      default: false
+    signing_required:
+      type: boolean
+      default: true
+    notes:
+      type: string
+UpdateLeasePartyRequest:
+  type: object
+  properties:
+    role:
+      type: string
+      enum:
+      - primary_renter
+      - co_renter
+      - guarantor
+      - occupant
+      - emergency_contact
+    responsibility_percentage:
+      type: integer
+      minimum: 0
+      maximum: 100
+    signing_required:
+      type: boolean
+    has_signed:
+      type: boolean
+    notes:
+      type: string
+LeasePartyResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        party:
+          $ref: ./rental.yaml#/LeaseParty
+LeasePartiesResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        parties:
+          type: array
+          items:
+            $ref: ./rental.yaml#/LeaseParty
+        total:
+          type: integer
+        all_signed:
+          type: boolean
+RenterIdentity:
+  type: object
+  properties:
+    government_id_type:
+      type: string
+      enum:
+      - national_id
+      - passport
+      - drivers_license
+      - residence_permit
+    government_id:
+      type: string
+      description: Masked or full based on endpoint
+    passport_number:
+      type: string
+    date_of_birth:
+      type: string
+      format: date
+    nationality:
+      type: string
+      description: ISO 3166-1 alpha-2 country code
+    place_of_birth:
+      type: string
+    identity_verified:
+      type: boolean
+    identity_verified_at:
+      type: string
+      format: date-time
+    identity_verified_by:
+      type: string
+      format: uuid
+    documents:
+      type: object
+      properties:
+        id_front_url:
+          type: string
+        id_back_url:
+          type: string
+RenterIdentityResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renter_id:
+          type: string
+          format: uuid
+        identity:
+          $ref: ./rental.yaml#/RenterIdentity
+RenterIdentityFullResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renter_id:
+          type: string
+          format: uuid
+        identity:
+          $ref: ./rental.yaml#/RenterIdentity
+        access_logged:
+          type: boolean
+          description: Indicates access was logged for compliance
+UpdateRenterIdentityRequest:
+  type: object
+  properties:
+    government_id_type:
+      type: string
+      enum:
+      - national_id
+      - passport
+      - drivers_license
+      - residence_permit
+    government_id:
+      type: string
+    passport_number:
+      type: string
+    date_of_birth:
+      type: string
+      format: date
+    nationality:
+      type: string
+    place_of_birth:
+      type: string
+RenterIdentityUpdateResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renter_id:
+          type: string
+          format: uuid
+        identity_updated:
+          type: boolean
+        identity_verified:
+          type: boolean
+        verification_required:
+          type: boolean
+VerifyRenterIdentityRequest:
+  type: object
+  required:
+  - verification_method
+  properties:
+    verification_method:
+      type: string
+      enum:
+      - document_review
+      - in_person
+      - third_party
+    notes:
+      type: string
+    verified_documents:
+      type: array
+      items:
+        type: string
+RenterIdentityVerificationResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renter_id:
+          type: string
+          format: uuid
+        identity_verified:
+          type: boolean
+        identity_verified_at:
+          type: string
+          format: date-time
+        identity_verified_by:
+          type: string
+          format: uuid
+        verification_method:
+          type: string
+RejectRenterIdentityRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+    required_actions:
+      type: array
+      items:
+        type: string
+RenterIdentityRejectionResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renter_id:
+          type: string
+          format: uuid
+        identity_verified:
+          type: boolean
+        rejection_reason:
+          type: string
+        required_actions:
+          type: array
+          items:
+            type: string
+        rejected_at:
+          type: string
+          format: date-time
+        rejected_by:
+          type: string
+          format: uuid
+RenterProfile:
+  type: object
+  description: Full renter profile returned by GET /rental/renters/me
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    user_id:
+      type: string
+      format: uuid
+    renter_type:
+      type: string
+      enum:
+      - individual
+      - company
+    first_name:
+      type: string
+    last_name:
+      type: string
+    full_name:
+      type: string
+    email:
+      type: string
+      format: email
+    phone:
+      type: string
+    status:
+      type: string
+      enum:
+      - active
+      - inactive
+      - pending
+    verification_status:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+RenterDashboardData:
+  type: object
+  description: Aggregated dashboard data for the renter portal home page
+  properties:
+    leases:
+      type: array
+      items:
+        $ref: ./rental.yaml#/RenterDashboardLease
+    next_payment:
+      oneOf:
+      - $ref: ./rental.yaml#/NextPaymentInfo
+      - type: "null"
+    recent_payments:
+      type: array
+      items:
+        $ref: ./rental.yaml#/RecentPaymentInfo
+    active_maintenance_count:
+      type: integer
+      description: Number of non-completed, non-cancelled maintenance requests
+    unread_message_count:
+      type: integer
+      description: Total unread message count across all conversations
+    urgency_banner:
+      oneOf:
+      - $ref: ./rental.yaml#/UrgencyBannerInfo
+      - type: "null"
+    account_summary:
+      oneOf:
+      - $ref: ./rental.yaml#/RenterAccountSummary
+      - type: "null"
+RenterAccountSummary:
+  type: object
+  description: Aggregated account summary showing arrears, penalties, and outstanding balance
+  properties:
+    current_month_due:
+      type: number
+      format: double
+      description: Total amount due for the current calendar month
+    current_month_paid:
+      type: number
+      format: double
+      description: Total amount paid for the current calendar month
+    total_arrears:
+      type: number
+      format: double
+      description: Sum of unpaid amounts across all overdue payments
+    arrears_count:
+      type: integer
+      description: Number of overdue payment periods
+    oldest_arrears_date:
+      type: [string, "null"]
+      format: date
+      description: Due date of the oldest overdue payment
+    total_penalties:
+      type: number
+      format: double
+      description: Sum of all applied late fees
+    penalties_count:
+      type: integer
+      description: Number of payments with applied late fees
+    total_outstanding:
+      type: number
+      format: double
+      description: Total amount owed (arrears + current month balance + penalties)
+    currency:
+      type: string
+      example: XOF
+UrgencyBannerInfo:
+  type: object
+  description: Urgency banner data for dashboard (overdue payment, due soon, lease expiring)
+  properties:
+    type:
+      type: string
+      enum:
+      - overdue
+      - due_soon
+      - lease_expiring
+    message:
+      type: string
+    amount:
+      type: number
+      format: double
+    currency:
+      type: string
+    due_date:
+      type: string
+      format: date
+    days_left:
+      type: integer
+    lease_id:
+      type: string
+      format: uuid
+    total_outstanding:
+      type: number
+      format: double
+      description: Total outstanding balance across all overdue payments (set when arrears exist)
+    arrears_months:
+      type: integer
+      description: Number of months with outstanding arrears
+RenterDashboardLease:
+  type: object
+  properties:
+    lease_id:
+      type: string
+      format: uuid
+    lease_number:
+      type: string
+    status:
+      type: string
+    property_id:
+      type: string
+      format: uuid
+    property_name:
+      type: string
+    address:
+      type: string
+    unit_id:
+      type: string
+      format: uuid
+    unit_number:
+      type: string
+    monthly_rent:
+      type: number
+      format: double
+    currency:
+      type: string
+    payment_day:
+      type: integer
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    unit_type:
+      type: [string, "null"]
+    floor_number:
+      type: [integer, "null"]
+    bedrooms:
+      type: [integer, "null"]
+    bathrooms:
+      type: [integer, "null"]
+    total_area:
+      type: [number, "null"]
+      format: double
+    days_until_expiry:
+      type: [integer, "null"]
+      description: Days until lease end date
+NextPaymentInfo:
+  type: object
+  properties:
+    payment_id:
+      type: string
+      format: uuid
+    lease_id:
+      type: string
+      format: uuid
+    due_date:
+      type: string
+      format: date
+    amount:
+      type: number
+      format: double
+    currency:
+      type: string
+    status:
+      type: string
+RecentPaymentInfo:
+  type: object
+  properties:
+    payment_id:
+      type: string
+      format: uuid
+    lease_id:
+      type: string
+      format: uuid
+    amount:
+      type: number
+      format: double
+    currency:
+      type: string
+    payment_date:
+      type: [string, "null"]
+      format: date
+    due_date:
+      type: string
+      format: date
+    status:
+      type: string
+RenterLeaseDetail:
+  type: object
+  description: Lease detail with property and unit info
+  properties:
+    lease_id:
+      type: string
+      format: uuid
+    lease_number:
+      type: string
+    status:
+      type: string
+    property_id:
+      type: string
+      format: uuid
+    property_name:
+      type: string
+    address:
+      type: string
+    unit_id:
+      type: string
+      format: uuid
+    unit_number:
+      type: string
+    monthly_rent:
+      type: number
+      format: double
+    currency:
+      type: string
+    payment_day:
+      type: integer
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    unit_type:
+      type: [string, "null"]
+    floor_number:
+      type: [integer, "null"]
+    bedrooms:
+      type: [integer, "null"]
+    bathrooms:
+      type: [integer, "null"]
+    total_area:
+      type: [number, "null"]
+      format: double
+    days_until_expiry:
+      type: [integer, "null"]
+      description: Days until lease end date
+    auto_renew:
+      type: boolean
+    contract_url:
+      type: [string, "null"]
+    created_at:
+      type: string
+      format: date-time
+RenterPaymentDetail:
+  type: object
+  description: Payment record with JSONB-aware amount extraction
+  properties:
+    payment_id:
+      type: string
+      format: uuid
+    lease_id:
+      type: string
+      format: uuid
+    property_name:
+      type: string
+    period_start:
+      type: string
+      format: date
+    period_end:
+      type: string
+      format: date
+    due_date:
+      type: string
+      format: date
+    amount:
+      type: number
+      format: double
+    currency:
+      type: string
+    paid_amount:
+      type: number
+      format: double
+    balance:
+      type: number
+      format: double
+      description: Computed as total_amount - paid_amount
+    status:
+      type: string
+    payment_date:
+      type: [string, "null"]
+      format: date
+    payment_method:
+      type: [string, "null"]
+    reference:
+      type: [string, "null"]
+    late_fee_amount:
+      type: number
+      format: double
+      description: Late fee charged for this payment (0 if none)
+    late_fee_applied:
+      type: boolean
+      description: Whether a late fee was applied
+    total_with_fees:
+      type: number
+      format: double
+      description: Total amount including late fees (amount + late_fee_amount)
+    payment_type:
+      type: string
+      description: Payment classification
+      enum:
+      - rent
+      - opening_balance
+      - late_fee
+      - deposit
+      - other
+LeasePaymentSummary:
+  type: object
+  description: Aggregated payment summary for a lease with date range support
+  properties:
+    period:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    total_due:
+      type: number
+      format: double
+      description: Total amount due in the period
+    total_paid:
+      type: number
+      format: double
+      description: Total amount paid in the period
+    total_arrears:
+      type: number
+      format: double
+      description: Total unpaid (due - paid)
+    total_penalties:
+      type: number
+      format: double
+      description: Total late fees applied in the period
+    total_outstanding:
+      type: number
+      format: double
+      description: Arrears + penalties
+    collection_rate:
+      type: number
+      format: double
+      description: Percentage of due amount collected (0-100)
+    payments_expected:
+      type: integer
+      description: Number of payment periods in the range
+    payments_received:
+      type: integer
+      description: Number of payments with status paid or partial
+    payments_overdue:
+      type: integer
+      description: Number of overdue/pending payments past due date
+    currency:
+      type: string
+      example: XOF
+    breakdown:
+      type: [object, "null"]
+      properties:
+        base_rent:
+          type: number
+          format: double
+          description: Monthly base rent amount
+        recurring_charges:
+          type: number
+          format: double
+          description: Total recurring fees per month
+        total_monthly:
+          type: number
+          format: double
+          description: Base rent + recurring charges
+        charges:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              amount:
+                type: number
+                format: double
+LeaseMonthlyInvoicePreview:
+  type: object
+  description: Month-specific invoice preview with itemized breakdown including arrears and penalties
+  properties:
+    lease_id:
+      type: string
+      format: uuid
+    property_id:
+      type: string
+      format: uuid
+    unit_id:
+      type: [string, "null"]
+      format: uuid
+    renter_id:
+      type: [string, "null"]
+      format: uuid
+    property_name:
+      type: [string, "null"]
+    unit_number:
+      type: [string, "null"]
+    renter_name:
+      type: [string, "null"]
+    month:
+      type: string
+      example: '2025-06'
+    title:
+      type: string
+    due_date:
+      type: string
+      format: date-time
+    currency:
+      type: string
+      example: XOF
+    items:
+      type: array
+      items:
+        $ref: '#/InvoiceLineItem'
+    subtotal_amount:
+      $ref: ./common.yaml#/Money
+    total_amount:
+      $ref: ./common.yaml#/Money
+    arrears_amount:
+      $ref: ./common.yaml#/Money
+      description: Total unpaid balance from overdue payments
+    penalties_amount:
+      $ref: ./common.yaml#/Money
+      description: Total late fees from overdue payments
+InvoiceLineItem:
+  type: object
+  properties:
+    description:
+      type: string
+    quantity:
+      type: number
+      format: double
+    unit_price:
+      $ref: ./common.yaml#/Money
+    tax_rate:
+      type: number
+      format: double
+    category:
+      type: string
+      enum:
+      - rent
+      - fee
+      - arrears
+      - penalty
+      - maintenance
+    product_code:
+      type: string
+RenterMaintenanceInfo:
+  type: object
+  description: Maintenance request visible to the renter
+  properties:
+    request_id:
+      type: string
+      format: uuid
+    property_id:
+      type: string
+      format: uuid
+    property_name:
+      type: string
+    title:
+      type: string
+    description:
+      type: string
+    category:
+      type: string
+    priority:
+      type: string
+      enum:
+      - low
+      - medium
+      - high
+      - urgent
+    status:
+      type: string
+      enum:
+      - submitted
+      - reviewing
+      - approved
+      - in_progress
+      - completed
+      - cancelled
+    requested_at:
+      type: string
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+CreateRenterMaintenanceRequest:
+  type: object
+  required:
+  - property_id
+  - title
+  - description
+  - category
+  - priority
+  properties:
+    property_id:
+      type: string
+      format: uuid
+      description: Property must have an active lease for this renter
+    unit_id:
+      type: string
+      format: uuid
+      description: Optional unit within the property
+    title:
+      type: string
+      example: AC broken in bedroom
+    description:
+      type: string
+      example: The air conditioning unit in the main bedroom stopped working yesterday
+    category:
+      type: string
+      example: HVAC
+    priority:
+      type: string
+      enum:
+      - low
+      - medium
+      - high
+      - urgent
+      example: high
+RenterMessageInfo:
+  type: object
+  description: Conversation thread visible to the renter
+  properties:
+    message_id:
+      type: string
+      format: uuid
+      description: Conversation ID
+    sender_type:
+      type: string
+    sender_id:
+      type: string
+      format: uuid
+    recipient_type:
+      type: string
+    recipient_id:
+      type: string
+      format: uuid
+    topic:
+      type: [string, "null"]
+      description: Conversation subject
+    message_text:
+      type: string
+      description: Content of the latest message in the thread
+    property_id:
+      type: [string, "null"]
+      format: uuid
+    read_at:
+      type: [string, "null"]
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+RenterDocumentInfo:
+  type: object
+  description: Document visible to the renter (invoice, receipt, or lease agreement)
+  properties:
+    document_id:
+      type: string
+      format: uuid
+    document_type:
+      type: string
+      enum:
+      - invoice
+      - receipt
+      - lease_agreement
+    title:
+      type: string
+    amount:
+      type: [number, "null"]
+      format: double
+    currency:
+      type: [string, "null"]
+    status:
+      type: string
+    document_date:
+      type: string
+      format: date
+    lease_id:
+      type: [string, "null"]
+      format: uuid
+    lease_number:
+      type: [string, "null"]
+    download_url:
+      type: [string, "null"]
+      format: uri
+SendRenterMessageRequest:
+  type: object
+  required:
+  - topic
+  - message_text
+  properties:
+    topic:
+      type: string
+      example: Lease renewal inquiry
+    message_text:
+      type: string
+      example: I would like to inquire about renewing my lease for another year
+    property_id:
+      type: string
+      format: uuid
+      description: Optional related property
+Prospect:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    first_name:
+      type: string
+    last_name:
+      type: string
+    email:
+      type: string
+      format: email
+    phone:
+      type: string
+    status:
+      type: string
+      enum:
+      - new
+      - contacted
+      - application_submitted
+      - in_vetting
+      - approved
+      - rejected
+      - converted
+    source:
+      type: string
+      enum:
+      - website
+      - agent
+      - referral
+      - walk_in
+    interested_property_id:
+      type: string
+      format: uuid
+    preferred_contact_method:
+      type: string
+      enum:
+      - email
+      - phone
+      - whatsapp
+    preferred_move_in_date:
+      type: string
+      format: date
+    notes:
+      type: string
+    application_submitted_at:
+      type: string
+      format: date-time
+    application_data:
+      type: object
+      properties:
+        personal_info:
+          type: object
+        employment_info:
+          type: object
+        references:
+          type: array
+          items:
+            type: object
+        documents:
+          type: object
+    vetting_progress:
+      type: integer
+      minimum: 0
+      maximum: 100
+    approved_at:
+      type: string
+      format: date-time
+    approved_by:
+      type: string
+      format: uuid
+    rejected_at:
+      type: string
+      format: date-time
+    rejected_by:
+      type: string
+      format: uuid
+    rejection_reason:
+      type: string
+    converted_to_renter_id:
+      type: string
+      format: uuid
+    converted_at:
+      type: string
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+CreateProspectRequest:
+  type: object
+  required:
+  - first_name
+  - last_name
+  - email
+  - phone
+  - source
+  properties:
+    first_name:
+      type: string
+      example: Jean
+    last_name:
+      type: string
+      example: Dupont
+    email:
+      type: string
+      format: email
+      example: jean.dupont@example.com
+    phone:
+      type: string
+      example: '+33612345678'
+    source:
+      type: string
+      enum:
+      - website
+      - agent
+      - referral
+      - walk_in
+      example: website
+    interested_property_id:
+      type: string
+      format: uuid
+      example: 550e8400-e29b-41d4-a716-446655440050
+    notes:
+      type: string
+      example: Looking for a 2-bedroom apartment near downtown
+    preferred_contact_method:
+      type: string
+      enum:
+      - email
+      - phone
+      - whatsapp
+      example: email
+    preferred_move_in_date:
+      type: string
+      format: date
+      example: '2026-04-01'
+UpdateProspectRequest:
+  type: object
+  properties:
+    first_name:
+      type: string
+      example: Jean
+    last_name:
+      type: string
+      example: Dupont
+    email:
+      type: string
+      format: email
+      example: jean.dupont@example.com
+    phone:
+      type: string
+      example: '+33612345678'
+    interested_property_id:
+      type: string
+      format: uuid
+      example: 550e8400-e29b-41d4-a716-446655440050
+    notes:
+      type: string
+      example: Updated budget range to 1500-2000 EUR
+    preferred_contact_method:
+      type: string
+      enum:
+      - email
+      - phone
+      - whatsapp
+      example: phone
+    preferred_move_in_date:
+      type: string
+      format: date
+      example: '2026-05-01'
+SubmitApplicationRequest:
+  type: object
+  required:
+  - personal_info
+  - employment_info
+  properties:
+    personal_info:
+      type: object
+      required:
+      - date_of_birth
+      - government_id_type
+      - government_id
+      properties:
+        date_of_birth:
+          type: string
+          format: date
+          example: '1990-06-15'
+        government_id_type:
+          type: string
+          enum:
+          - national_id
+          - passport
+          - drivers_license
+          example: national_id
+        government_id:
+          type: string
+          example: FR1234567890
+        nationality:
+          type: string
+          example: French
+        marital_status:
+          type: string
+          enum:
+          - single
+          - married
+          - divorced
+          - widowed
+          example: single
+    employment_info:
+      type: object
+      required:
+      - employer_name
+      - job_title
+      - monthly_income
+      properties:
+        employer_name:
+          type: string
+          example: Acme Corp
+        job_title:
+          type: string
+          example: Software Engineer
+        employment_type:
+          type: string
+          enum:
+          - full_time
+          - part_time
+          - contract
+          - self_employed
+          example: full_time
+        start_date:
+          type: string
+          format: date
+          example: '2022-01-10'
+        monthly_income:
+          $ref: ./common.yaml#/Money
+        employer_contact:
+          type: string
+          example: '+33145678900'
+    references:
+      type: array
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+            example: Marie Martin
+          relationship:
+            type: string
+            example: Previous landlord
+          phone:
+            type: string
+            example: '+33698765432'
+          email:
+            type: string
+            format: email
+            example: marie.martin@example.com
+    documents:
+      type: object
+      properties:
+        identity_document_url:
+          type: string
+          example: https://storage.maagi.com/docs/id-scan-abc123.pdf
+        income_proof_url:
+          type: string
+          example: https://storage.maagi.com/docs/payslip-abc123.pdf
+    rental_preferences:
+      type: object
+      properties:
+        max_rent:
+          type: integer
+          example: 1800
+        preferred_areas:
+          type: array
+          items:
+            type: string
+          example:
+          - Le Marais
+          - Bastille
+        min_bedrooms:
+          type: integer
+          example: 2
+ApproveProspectRequest:
+  type: object
+  properties:
+    notes:
+      type: string
+      example: All vetting checks passed. Credit score 780.
+    auto_convert:
+      type: boolean
+      default: false
+      example: true
+    conversion_user_id:
+      type: string
+      format: uuid
+      example: 550e8400-e29b-41d4-a716-446655440099
+RejectProspectRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      example: Failed credit check — score below minimum threshold
+    notes:
+      type: string
+      example: Applicant may reapply after 6 months
+    allow_reapplication:
+      type: boolean
+      default: false
+      example: true
+ProspectResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        prospect:
+          $ref: ./rental.yaml#/Prospect
+ProspectsListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        prospects:
+          type: array
+          items:
+            $ref: ./rental.yaml#/Prospect
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_pages:
+          type: integer
+        has_next:
+          type: boolean
+        has_previous:
+          type: boolean
+VettingStatusResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        prospect_id:
+          type: string
+          format: uuid
+        vetting_status:
+          type: string
+          enum:
+          - not_started
+          - in_progress
+          - completed
+          - failed
+        overall_progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              check_type:
+                type: string
+                enum:
+                - identity_verification
+                - employment_verification
+                - reference_check
+                - background_check
+                - income_verification
+              status:
+                type: string
+                enum:
+                - pending
+                - in_progress
+                - passed
+                - failed
+              started_at:
+                type: string
+                format: date-time
+              completed_at:
+                type: string
+                format: date-time
+              notes:
+                type: string
+        estimated_completion:
+          type: string
+          format: date-time
+AmendmentStatus:
+  type: string
+  enum:
+  - draft
+  - pending_approval
+  - approved
+  - rejected
+  - superseded
+  description: Current status of the lease amendment
+AmendmentType:
+  type: string
+  enum:
+  - rent_change
+  - term_extension
+  - term_modification
+  - party_change
+  - other
+  description: Type of lease amendment
+LeaseAmendment:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    lease_id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    amendment_number:
+      type: string
+      example: AMD-0001
+    effective_date:
+      type: string
+      format: date
+      example: '2026-04-01'
+    description:
+      type: string
+      example: Annual rent adjustment per CPI index
+    amendment_type:
+      $ref: ./rental.yaml#/AmendmentType
+    previous_rent:
+      $ref: ./common.yaml#/MoneyAmount
+    new_rent:
+      $ref: ./common.yaml#/MoneyAmount
+    previous_end_date:
+      type: string
+      format: date-time
+    new_end_date:
+      type: string
+      format: date-time
+    term_changes:
+      type: object
+      description: Arbitrary term modifications (JSONB)
+    status:
+      $ref: ./rental.yaml#/AmendmentStatus
+    approved_by:
+      type: string
+      format: uuid
+    approved_at:
+      type: string
+      format: date-time
+    rejected_by:
+      type: string
+      format: uuid
+    rejected_at:
+      type: string
+      format: date-time
+    rejection_reason:
+      type: string
+    signed_contract_url:
+      type: string
+    created_by:
+      type: string
+      format: uuid
+    updated_by:
+      type: string
+      format: uuid
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    version:
+      type: integer
+CreateAmendmentRequest:
+  type: object
+  required:
+  - amendment_type
+  - effective_date
+  - description
+  properties:
+    amendment_type:
+      $ref: ./rental.yaml#/AmendmentType
+    effective_date:
+      type: string
+      format: date
+      example: '2026-04-01'
+    description:
+      type: string
+      example: Annual rent adjustment per CPI index
+    new_rent:
+      $ref: ./common.yaml#/MoneyAmount
+    new_end_date:
+      type: string
+      format: date
+      example: '2027-04-01'
+    term_changes:
+      type: object
+UpdateAmendmentRequest:
+  type: object
+  properties:
+    description:
+      type: string
+    effective_date:
+      type: string
+      format: date
+    new_rent:
+      $ref: ./common.yaml#/MoneyAmount
+    new_end_date:
+      type: string
+      format: date
+    term_changes:
+      type: object
+    signed_contract_url:
+      type: string
+ApproveAmendmentRequest:
+  type: object
+  properties:
+    signed_contract_url:
+      type: string
+      example: https://storage.maagi.com/docs/amendment-signed.pdf
+RejectAmendmentRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      example: Terms not acceptable to the renter
+LeaseAmendmentResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        amendment:
+          $ref: ./rental.yaml#/LeaseAmendment
+LeaseAmendmentListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        amendments:
+          type: array
+          items:
+            $ref: ./rental.yaml#/LeaseAmendment
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_pages:
+          type: integer
+        has_next:
+          type: boolean
+        has_previous:
+          type: boolean
+TransferType:
+  type: string
+  enum:
+  - full_transfer
+  - sublease
+  - assignment
+  description: Type of lease transfer
+TransferStatus:
+  type: string
+  enum:
+  - draft
+  - pending_approval
+  - approved
+  - rejected
+  - completed
+  - cancelled
+  description: Current status of the lease transfer
+LeaseTransfer:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    lease_id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    from_renter_id:
+      type: string
+      format: uuid
+    to_renter_id:
+      type: string
+      format: uuid
+    transfer_number:
+      type: integer
+      example: 1
+    transfer_type:
+      $ref: ./rental.yaml#/TransferType
+    status:
+      $ref: ./rental.yaml#/TransferStatus
+    effective_date:
+      type: string
+      format: date
+      example: '2026-05-01'
+    description:
+      type: string
+      example: Lease transfer due to relocation
+    deposit_action:
+      $ref: ./financial.yaml#/DepositAction
+    new_monthly_rent:
+      $ref: ./common.yaml#/MoneyAmount
+    transfer_fee:
+      $ref: ./common.yaml#/MoneyAmount
+    approved_by:
+      type: string
+      format: uuid
+    approved_at:
+      type: string
+      format: date-time
+    rejected_by:
+      type: string
+      format: uuid
+    rejected_at:
+      type: string
+      format: date-time
+    rejection_reason:
+      type: string
+    completed_at:
+      type: string
+      format: date-time
+    signed_contract_url:
+      type: string
+    created_by:
+      type: string
+      format: uuid
+    updated_by:
+      type: string
+      format: uuid
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    version:
+      type: integer
+CreateTransferRequest:
+  type: object
+  required:
+  - to_renter_id
+  - transfer_type
+  - effective_date
+  - description
+  properties:
+    to_renter_id:
+      type: string
+      format: uuid
+    transfer_type:
+      $ref: ./rental.yaml#/TransferType
+    effective_date:
+      type: string
+      format: date
+      example: '2026-05-01'
+    description:
+      type: string
+      example: Lease transfer due to relocation
+    deposit_action:
+      $ref: ./financial.yaml#/DepositAction
+    new_monthly_rent:
+      $ref: ./common.yaml#/MoneyAmount
+    transfer_fee:
+      $ref: ./common.yaml#/MoneyAmount
+UpdateTransferRequest:
+  type: object
+  properties:
+    description:
+      type: string
+    effective_date:
+      type: string
+      format: date
+    deposit_action:
+      $ref: ./financial.yaml#/DepositAction
+    new_monthly_rent:
+      $ref: ./common.yaml#/MoneyAmount
+    transfer_fee:
+      $ref: ./common.yaml#/MoneyAmount
+    signed_contract_url:
+      type: string
+RejectTransferRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      example: New renter failed credit check
+LeaseTransferResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        transfer:
+          $ref: ./rental.yaml#/LeaseTransfer
+LeaseTransferListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        transfers:
+          type: array
+          items:
+            $ref: ./rental.yaml#/LeaseTransfer
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_pages:
+          type: integer
+        has_next:
+          type: boolean
+        has_previous:
+          type: boolean
+OptOutRenewalRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      example: Renter plans to relocate at end of lease term
+CreateRenterAccountDTO:
+  type: object
+  required:
+  - renter_id
+  - lease_id
+  - property_id
+  - owner_id
+  properties:
+    renter_id:
+      type: string
+      format: uuid
+      description: UUID of the renter/tenant
+      example: b2c3d4e5-f6a7-8901-bcde-f12345678901
+    lease_id:
+      type: string
+      format: uuid
+      description: UUID of the lease agreement
+      example: c3d4e5f6-a7b8-9012-cdef-123456789012
+    property_id:
+      type: string
+      format: uuid
+      description: UUID of the property
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    owner_id:
+      type: string
+      format: uuid
+      description: UUID of the property owner
+      example: e5f6a7b8-c901-2345-cdef-345678901234
+    unit_id:
+      type: [string, "null"]
+      format: uuid
+      description: UUID of the specific unit (if applicable)
+      example: f6a7b8c9-0123-4567-def0-456789012345
+    security_deposit:
+      type: integer
+      format: int64
+      description: Security deposit amount in minor currency units (e.g., centimes)
+      example: 50000
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+      default: XOF
+    renter_name:
+      type: string
+      description: Renter display name
+      example: Amadou Diallo
+    renter_email:
+      type: string
+      format: email
+      description: Renter contact email
+      example: amadou.diallo@example.com
+    renter_phone:
+      type: string
+      description: Renter contact phone
+      example: +221 77 123 45 67
+
+# ============================================================================
+# Wave 2 — Lease payment async clearance workflow
+# ============================================================================
+
+RentPayment:
+  type: object
+  description: |
+    A single rent invoice installment. State is split across two orthogonal
+    status fields:
+
+    - `status` (legacy): pending / partial / paid / overpaid / overdue / refunded / cancelled.
+    - `clearance_status` (Wave 2): pending / cleared / reversed — indicates
+      whether the money has actually arrived. Synchronous methods (cash,
+      mobile money, card) are `cleared` immediately. Async methods (check,
+      bank_transfer, bank_deposit) start as `pending` and stay there until
+      the operator marks them cleared via PATCH with `action=clear`.
+
+    When `clearance_status='pending'`, the `pending_amount` + `pending_payment_method`
+    + `pending_transaction_id` columns hold the staged cheque intent. `amount_paid`
+    and `status` are NOT updated until clearance — the invoice balance stays
+    outstanding so downstream reports don't double-count uncleared funds.
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    lease_id:
+      type: string
+      format: uuid
+    amount_due:
+      $ref: ./common.yaml#/Money
+    amount_paid:
+      $ref: ./common.yaml#/Money
+      description: Cumulative cleared amount. Zero for purely pending rows.
+    late_fee_amount:
+      $ref: ./common.yaml#/Money
+    late_fee_applied:
+      type: boolean
+    refund_amount:
+      $ref: ./common.yaml#/Money
+    due_date:
+      type: string
+      format: date-time
+    paid_date:
+      type: [string, "null"]
+      format: date-time
+    status:
+      type: string
+      enum: [pending, partial, paid, overpaid, overdue, refunded, cancelled]
+    payment_type:
+      type: string
+      example: rent
+    payment_method:
+      type: [string, "null"]
+      description: Latest cleared payment method (cash, check, bank_transfer, orange_money, wave, moov_money, mtn_momo, card, bank_deposit, other).
+    external_transaction_id:
+      type: [string, "null"]
+    payment_notes:
+      type: [string, "null"]
+    metadata:
+      type: object
+      additionalProperties: true
+      description: Free-form metadata. For cheque payments, holds `cheque_bank` + `cheque_number`.
+    source:
+      type: string
+      enum: [manual, import, system]
+    ledger_status:
+      type: string
+      enum: [pending, posted, failed]
+
+    # --- Wave 2: clearance workflow ---
+    clearance_status:
+      type: string
+      enum: [pending, cleared, reversed]
+      description: Indicates whether the payment has actually arrived at the agency's bank. See top-level description.
+    cleared_at:
+      type: [string, "null"]
+      format: date-time
+    cleared_by:
+      type: [string, "null"]
+      format: uuid
+    clearance_reference:
+      type: string
+      description: Bank reference captured at clearance (optional, free text).
+    reversed_at:
+      type: [string, "null"]
+      format: date-time
+    reversed_by:
+      type: [string, "null"]
+      format: uuid
+    reversal_reason:
+      type: string
+    unapplied_amount:
+      type: integer
+      format: int64
+      description: |
+        Residual when amount_paid exceeds amount_due + late_fee. Stored in minor
+        units; currency matches amount_due. Represents a credit balance on the
+        renter account.
+
+    # --- Wave 2 (Option B): pending intent for async methods ---
+    pending_amount:
+      type: integer
+      format: int64
+      description: |
+        Staged cheque amount awaiting clearance. Stored in minor units.
+        Zero unless clearance_status='pending'. Moves into amount_paid on Clear().
+        Multiple pending cheques on the same row accumulate.
+    pending_payment_method:
+      type: string
+      description: Method of the most recent pending intent (check, bank_transfer, bank_deposit).
+    pending_transaction_id:
+      type: string
+      description: Most-recent pending transaction reference.
+
+    # Audit
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+    updated_by:
+      type: string
+      format: uuid
+    created_by_name:
+      type: string
+      description: Resolved display name of the actor who recorded the payment.
+    updated_by_name:
+      type: string
+
+RentPaymentEvent:
+  type: object
+  description: |
+    Per-transition audit record from `rental.rent_payment_events`. One row is
+    inserted at every meaningful state change on a rent payment: a sync method
+    being recorded, a cheque being staged for clearance, a clearance, a
+    reversal, a refund, or a late fee being applied. Drives the timeline
+    drawer UI — without this log, multi-payment scenarios would collapse into
+    a single "cleared" event with only the latest method.
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    rent_payment_id:
+      type: string
+      format: uuid
+    event_type:
+      type: string
+      enum:
+      - payment_recorded
+      - pending_recorded
+      - cleared
+      - reversed
+      - refunded
+      - late_fee_applied
+    amount:
+      type: integer
+      format: int64
+      description: Minor units; currency below.
+    currency:
+      type: string
+    payment_method:
+      type: string
+      description: Populated for payment_recorded / pending_recorded.
+    transaction_id:
+      type: string
+    cheque_bank:
+      type: string
+    cheque_number:
+      type: string
+    clearance_reference:
+      type: string
+    reversal_reason:
+      type: string
+    notes:
+      type: string
+    actor_id:
+      type: string
+      format: uuid
+    occurred_at:
+      type: string
+      format: date-time
+
+PatchPaymentRequest:
+  type: object
+  description: |
+    Single dispatcher body for PATCH /rental/payments/:id. Selects the operation
+    via `action`. Five actions supported: `clear`, `reverse`, `process`,
+    `apply_late_fee`, `refund`. The latter three are migration replacements for
+    the deprecated `POST .../process|refund|late-fee` endpoints (sunset 2026-07-31).
+
+    Field-edit PATCHes (no `action` key) are not yet supported and return 400
+    NOT_IMPLEMENTED. Mixing an `action` with non-action edit fields returns 400
+    BODY_MIXES_TRANSITION_AND_EDIT.
+
+    Money fields accept either a nested Money object (`amount_paid`) or the flat
+    `amount` + `currency` pair (Wave 3 test compatibility). The nested form wins
+    when both are present.
+  properties:
+    action:
+      type: string
+      enum: [clear, reverse, process, apply_late_fee, refund]
+    # clear
+    clearance_reference:
+      type: string
+      description: Bank deposit slip or clearing reference (optional, free text).
+    # reverse
+    reason:
+      type: string
+      description: Required when action=reverse.
+    # shared
+    notes:
+      type: string
+    # process
+    amount_paid:
+      $ref: ./common.yaml#/Money
+      description: Preferred form for amount on `process` action.
+    amount:
+      type: integer
+      format: int64
+      description: Alternate flat minor-units amount (combined with `currency`).
+    currency:
+      type: string
+    payment_method:
+      type: string
+      enum: [cash, check, bank_transfer, bank_deposit, orange_money, wave, moov_money, mtn_momo, card, other]
+    transaction_id:
+      type: string
+      description: Receipt or reference. Auto-generated by the service when blank.
+    reference:
+      type: string
+      description: Synonym for transaction_id kept for Wave 3 contract compatibility.
+    description:
+      type: string
+    processed_at:
+      type: string
+      format: date-time
+    cheque_bank:
+      type: string
+    cheque_number:
+      type: string
+    cheque_scan_id:
+      type: string
+      format: uuid
+    # apply_late_fee
+    late_fee_amount:
+      oneOf:
+      - type: integer
+        format: int64
+      - $ref: ./common.yaml#/Money
+      description: Flat int64 minor units OR nested Money.
+    late_fee_amount_money:
+      $ref: ./common.yaml#/Money
+    # refund
+    refund_amount:
+      oneOf:
+      - type: integer
+        format: int64
+      - $ref: ./common.yaml#/Money
+    refund_amount_money:
+      $ref: ./common.yaml#/Money
+  required:
+  - action

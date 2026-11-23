@@ -1,0 +1,348 @@
+syntax = "proto3";
+
+package rental.v1;
+
+option go_package = "maagi/internal/grpc/generated/rental/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+import "proto/common/v1/common.proto";
+
+// VettingWorkflowType represents the type of vetting workflow
+enum VettingWorkflowType {
+  VETTING_WORKFLOW_TYPE_UNSPECIFIED = 0;
+  VETTING_WORKFLOW_TYPE_BASIC = 1;          // Basic verification (identity, employment)
+  VETTING_WORKFLOW_TYPE_STANDARD = 2;       // Standard verification (+ credit, references)
+  VETTING_WORKFLOW_TYPE_COMPREHENSIVE = 3;  // Full verification (+ background, rental history)
+  VETTING_WORKFLOW_TYPE_RENEWAL = 4;        // Renewal verification (lighter checks)
+  VETTING_WORKFLOW_TYPE_CUSTOM = 5;         // Custom workflow
+}
+
+// VettingStatus represents the current status of the vetting workflow
+enum VettingStatus {
+  VETTING_STATUS_UNSPECIFIED = 0;
+  VETTING_STATUS_PENDING = 1;     // Workflow created but not started
+  VETTING_STATUS_IN_PROGRESS = 2; // Currently processing
+  VETTING_STATUS_PAUSED = 3;      // Temporarily paused
+  VETTING_STATUS_COMPLETED = 4;   // Successfully completed
+  VETTING_STATUS_FAILED = 5;      // Failed verification
+  VETTING_STATUS_EXPIRED = 6;     // Expired before completion
+  VETTING_STATUS_CANCELLED = 7;   // Manually cancelled
+}
+
+// ReviewDecision represents the decision from manual review
+enum ReviewDecision {
+  REVIEW_DECISION_UNSPECIFIED = 0;
+  REVIEW_DECISION_APPROVE = 1;
+  REVIEW_DECISION_REJECT = 2;
+  REVIEW_DECISION_PENDING = 3;
+}
+
+// VerificationStepType represents the type of verification step
+enum VerificationStepType {
+  VERIFICATION_STEP_TYPE_UNSPECIFIED = 0;
+  VERIFICATION_STEP_TYPE_IDENTITY = 1;
+  VERIFICATION_STEP_TYPE_EMPLOYMENT = 2;
+  VERIFICATION_STEP_TYPE_INCOME = 3;
+  VERIFICATION_STEP_TYPE_CREDIT_CHECK = 4;
+  VERIFICATION_STEP_TYPE_BACKGROUND_CHECK = 5;
+  VERIFICATION_STEP_TYPE_REFERENCE_CHECK = 6;
+  VERIFICATION_STEP_TYPE_RENTAL_HISTORY_CHECK = 7;
+  VERIFICATION_STEP_TYPE_DOCUMENT_VERIFICATION = 8;
+  VERIFICATION_STEP_TYPE_CUSTOM_CHECK = 9;
+}
+
+// VerificationStepStatus represents the status of a verification step
+enum VerificationStepStatus {
+  VERIFICATION_STEP_STATUS_UNSPECIFIED = 0;
+  VERIFICATION_STEP_STATUS_PENDING = 1;
+  VERIFICATION_STEP_STATUS_IN_PROGRESS = 2;
+  VERIFICATION_STEP_STATUS_COMPLETED = 3;
+  VERIFICATION_STEP_STATUS_FAILED = 4;
+  VERIFICATION_STEP_STATUS_SKIPPED = 5;
+  VERIFICATION_STEP_STATUS_TIMEOUT = 6;
+}
+
+// VettingWorkflow represents an automated verification process for a prospect
+message VettingWorkflow {
+  // Core Identity
+  common.v1.ID id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID prospect_id = 3;
+  string workflow_name = 4;
+  VettingWorkflowType workflow_type = 5;
+  
+  // Workflow Configuration
+  VettingRules vetting_rules = 6;
+  bool auto_approve = 7;
+  bool requires_manual_review = 8;
+  
+  // Workflow Status
+  VettingStatus status = 9;
+  google.protobuf.Timestamp started_at = 10;
+  google.protobuf.Timestamp completed_at = 11;
+  google.protobuf.Duration estimated_duration = 12;
+  google.protobuf.Duration actual_duration = 13;
+  
+  // Verification Steps
+  repeated VerificationStep verification_steps = 14;
+  int32 completed_steps = 15;
+  int32 total_steps = 16;
+  
+  // Results and Scoring
+  double overall_score = 17;
+  map<string, double> score_breakdown = 18;
+  double pass_threshold = 19;
+  VettingResults results = 20;
+  
+  // Failure and Issues
+  repeated string failure_reasons = 21;
+  repeated VettingWarning warnings = 22;
+  repeated VettingIssue critical_issues = 23;
+  
+  // External Integration
+  repeated ExternalProvider external_providers = 24;
+  repeated ApiCallLog api_calls_log = 25;
+  
+  // Manual Review
+  bool manual_review_required = 26;
+  google.protobuf.Timestamp reviewed_at = 27;
+  common.v1.ID reviewed_by = 28;
+  string review_notes = 29;
+  ReviewDecision review_decision = 30;
+  
+  // Retry and Error Handling
+  int32 retry_count = 31;
+  int32 max_retries = 32;
+  string last_error = 33;
+  ErrorDetails error_details = 34;
+  
+  // Audit fields
+  common.v1.ID created_by = 35;
+  common.v1.ID updated_by = 36;
+  google.protobuf.Timestamp created_at = 37;
+  google.protobuf.Timestamp updated_at = 38;
+}
+
+// VettingRules represents the configuration for a vetting workflow
+message VettingRules {
+  bool verify_identity = 1;
+  bool verify_employment = 2;
+  bool verify_income = 3;
+  bool check_credit_history = 4;
+  bool check_background = 5;
+  bool verify_references = 6;
+  bool check_rental_history = 7;
+  
+  // Thresholds
+  int32 minimum_credit_score = 8;
+  double minimum_income_multiplier = 9; // e.g., 3.0 for 3x rent
+  int32 maximum_delinquencies = 10;
+  
+  // Timeouts and limits
+  int32 step_timeout_minutes = 11;
+  int32 workflow_timeout_hours = 12;
+  int32 required_references = 13;
+  
+  // Custom rules
+  map<string, string> custom_rules = 14;
+}
+
+// VerificationStep represents a single step in the vetting process
+message VerificationStep {
+  string step_id = 1;
+  string step_name = 2;
+  VerificationStepType step_type = 3;
+  VerificationStepStatus status = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  google.protobuf.Duration duration = 7;
+  double score = 8;
+  map<string, string> result_data = 9;
+  string error_message = 10;
+  int32 retry_count = 11;
+  string external_provider = 12;
+  string external_id = 13;
+}
+
+// VettingResults represents the consolidated results of the vetting process
+message VettingResults {
+  IdentityResult identity = 1;
+  EmploymentResult employment = 2;
+  IncomeResult income = 3;
+  CreditResult credit = 4;
+  BackgroundResult background = 5;
+  ReferencesResult references = 6;
+  RentalHistoryResult rental_history = 7;
+  DocumentsResult documents = 8;
+  
+  // Summary fields
+  bool passed = 9;
+  repeated string failed_checks = 10;
+  repeated string recommendations = 11;
+  repeated string risk_factors = 12;
+  repeated string positive_factors = 13;
+  
+  // Scoring details
+  map<string, double> detailed_scores = 14;
+}
+
+// Individual result types
+message IdentityResult {
+  bool verified = 1;
+  double confidence_score = 2;
+  bool matched_name = 3;
+  bool matched_address = 4;
+  bool matched_dob = 5;
+  string provider = 6;
+  google.protobuf.Timestamp verified_at = 7;
+}
+
+message EmploymentResult {
+  bool verified = 1;
+  string employer_name = 2;
+  string position = 3;
+  google.protobuf.Timestamp start_date = 4;
+  string employment_type = 5;
+  double salary = 6;
+  string verified_by = 7; // phone, email, document
+  string provider = 8;
+  google.protobuf.Timestamp verified_at = 9;
+}
+
+message IncomeResult {
+  bool verified = 1;
+  double monthly_income = 2;
+  double annual_income = 3;
+  string income_type = 4;
+  string stability = 5;     // stable, increasing, decreasing
+  string verification_method = 6; // paystub, bank_statement, tax_return
+  string provider = 7;
+  google.protobuf.Timestamp verified_at = 8;
+}
+
+message CreditResult {
+  int32 score = 1;
+  string score_range = 2;    // excellent, good, fair, poor
+  int32 delinquencies = 3;
+  int32 open_accounts = 4;
+  double credit_utilization = 5;
+  string payment_history = 6; // excellent, good, fair, poor
+  string provider = 7;
+  google.protobuf.Timestamp checked_at = 8;
+}
+
+message BackgroundResult {
+  bool passed = 1;
+  bool criminal_history = 2;
+  int32 evictions = 3;
+  int32 bankruptcies = 4;
+  bool sex_offender = 5;
+  string provider = 6;
+  google.protobuf.Timestamp checked_at = 7;
+}
+
+message ReferencesResult {
+  int32 contacted_count = 1;
+  int32 verified_count = 2;
+  double average_rating = 3;
+  repeated ReferenceResult references = 4;
+  string overall_assessment = 5;
+}
+
+message ReferenceResult {
+  string name = 1;
+  string relationship = 2;
+  bool contacted = 3;
+  double rating = 4;
+  string comments = 5;
+  google.protobuf.Timestamp contacted_at = 6;
+}
+
+message RentalHistoryResult {
+  int32 history_length_years = 1;
+  int32 verified_entries = 2;
+  int32 late_payments = 3;
+  int32 evictions = 4;
+  double landlord_rating = 5;
+  string assessment = 6;
+}
+
+message DocumentsResult {
+  int32 submitted_count = 1;
+  int32 verified_count = 2;
+  repeated DocumentResult documents = 3;
+  double completeness = 4; // percentage
+}
+
+message DocumentResult {
+  string type = 1;
+  bool submitted = 2;
+  bool verified = 3;
+  string quality = 4;    // excellent, good, poor
+  google.protobuf.Timestamp verified_at = 5;
+}
+
+// VettingWarning represents a non-critical issue found during vetting
+message VettingWarning {
+  string type = 1;
+  string message = 2;
+  string severity = 3;    // low, medium, high
+  string step = 4;
+  map<string, string> details = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+// VettingIssue represents a critical issue that may prevent approval
+message VettingIssue {
+  string issue_id = 1;
+  string type = 2;
+  string title = 3;
+  string description = 4;
+  string severity = 5;    // critical, high, medium, low
+  string step = 6;
+  string impact = 7;      // blocking, warning, informational
+  string recommendation = 8;
+  map<string, string> details = 9;
+  google.protobuf.Timestamp created_at = 10;
+  bool resolved = 11;
+  google.protobuf.Timestamp resolved_at = 12;
+  common.v1.ID resolved_by = 13;
+}
+
+// ExternalProvider represents a third-party service used in vetting
+message ExternalProvider {
+  string name = 1;
+  string type = 2;        // credit, background, identity, employment
+  repeated string used_for_steps = 3;
+  string status = 4;      // active, inactive, error
+  google.protobuf.Timestamp last_used = 5;
+  int32 calls_count = 6;
+  double total_cost = 7;
+}
+
+// ApiCallLog represents a log entry for external API calls
+message ApiCallLog {
+  google.protobuf.Timestamp timestamp = 1;
+  string provider = 2;
+  string endpoint = 3;
+  string method = 4;
+  string request_id = 5;
+  google.protobuf.Duration response_time = 6;
+  int32 status_code = 7;
+  bool success = 8;
+  double cost = 9;
+  string error_message = 10;
+  string step_id = 11;
+}
+
+// ErrorDetails represents detailed error information
+message ErrorDetails {
+  string error_type = 1;
+  string error_code = 2;
+  string message = 3;
+  string stack_trace = 4;
+  map<string, string> context = 5;
+  google.protobuf.Timestamp timestamp = 6;
+  bool retryable = 7;
+}

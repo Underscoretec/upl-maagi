@@ -1,0 +1,18 @@
+headers {
+  Authorization: Bearer {{token}}
+}
+
+docs {
+  # MAAGI API — Bruno collection
+
+  Collection-level `Authorization: Bearer {{token}}` is inherited by every
+  request. `token` is a **run-scoped** variable set by `auth/login.bru` via
+  `bru.setVar` (NOT `setEnvVar` — v4 persists that to disk). Before login the
+  header is an empty bearer, which the public `/auth/login` endpoint ignores.
+
+  Point the suite anywhere with `BRUNO_BASE_URL` (see `environments/default.bru`):
+
+      make api-test    # full suite (local/staging only)
+      make api-smoke   # read-only subset — safe against any target incl. prod
+      make api-drift   # report OpenAPI operations with no covering request
+}

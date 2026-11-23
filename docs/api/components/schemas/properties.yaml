@@ -1,0 +1,217 @@
+Property:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    property_code:
+      type: string
+      example: PROP-2024-0001
+    title:
+      type: string
+      example: Modern 3-Bedroom Apartment
+    description:
+      type: string
+    address:
+      type: string
+    city:
+      type: string
+    region:
+      type: string
+    postal_code:
+      type: string
+    property_type:
+      type: string
+      enum:
+      - residential
+      - apartment
+      - house
+      - commercial
+      - land
+      - office
+      - warehouse
+      - retail
+    status:
+      type: string
+      enum:
+      - vacant
+      - occupied
+      - maintenance
+      - listed
+      - available
+      - rented
+      - sold
+      - pending
+      - draft
+    bedrooms:
+      type: integer
+    bathrooms:
+      type: integer
+    area:
+      type: number
+      description: Area in square meters
+    year_built:
+      type: integer
+    price:
+      type: number
+    currency:
+      type: string
+      enum:
+      - XOF
+      - EUR
+      - USD
+      default: XOF
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    is_multi_unit:
+      type: boolean
+      description: Whether this property contains multiple rentable units
+      example: false
+    total_units:
+      type: integer
+      description: Number of units in a multi-unit property
+      example: 12
+    ownership_model:
+      type: string
+      description: Ownership structure for multi-unit properties
+      enum:
+      - single_owner
+      - co_ownership
+      - unit_ownership
+      example: single_owner
+PropertyListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        properties:
+          type: array
+          items:
+            $ref: ./properties.yaml#/Property
+        pagination:
+          $ref: ./common.yaml#/Pagination
+CreatePropertyRequest:
+  type: object
+  required:
+  - title
+  - address
+  - property_type
+  - status
+  - price
+  properties:
+    title:
+      type: string
+    description:
+      type: string
+    address:
+      type: string
+    city:
+      type: string
+    region:
+      type: string
+    postal_code:
+      type: string
+    property_type:
+      type: string
+      enum:
+      - residential
+      - apartment
+      - house
+      - commercial
+      - land
+      - office
+      - warehouse
+      - retail
+    status:
+      type: string
+      enum:
+      - vacant
+      - occupied
+      - maintenance
+      - listed
+      - available
+      - rented
+      - sold
+      - pending
+      - draft
+    bedrooms:
+      type: integer
+    bathrooms:
+      type: integer
+    area:
+      type: number
+    year_built:
+      type: integer
+    price:
+      type: number
+    currency:
+      type: string
+      enum:
+      - XOF
+      - EUR
+      - USD
+      default: XOF
+    owner_id:
+      type: string
+      format: uuid
+    is_multi_unit:
+      type: boolean
+      description: Set to true for multi-unit properties (apartments, condos)
+      default: false
+PropertyUpdate:
+  type: object
+  properties:
+    property_id:
+      type: string
+      format: uuid
+    update_type:
+      type: string
+      enum:
+      - status_change
+      - price_change
+      - listing_update
+      - new_viewing
+    data:
+      type: object
+    timestamp:
+      type: string
+      format: date-time
+PropertyEngagementsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Property engagements retrieved successfully
+    data:
+      type: array
+      items:
+        $ref: ./engagements.yaml#/Engagement
+PropertyManagerExpensesKPI:
+  type: object
+  description: Property-manager dashboard KPI card — property-scoped MTD/YTD totals and pending count.
+  properties:
+    property_id:
+      type: string
+      format: uuid
+    this_month_total:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    ytd_total:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    pending_count:
+      type: integer
+      format: int64

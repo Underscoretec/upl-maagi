@@ -1,0 +1,34 @@
+meta {
+  name: SCENARIO renter maintenance — a property the renter does not rent -> 403
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/renters/me/maintenance
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+body:json {
+  {
+    "property_id": "00000000-0000-0000-0000-0000000000aa",
+    "title": "E2E renter scope — foreign property",
+    "description": "Must be refused",
+    "category": "plumbing",
+    "priority": "medium"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq MAINTENANCE_NOT_YOUR_UNIT
+}

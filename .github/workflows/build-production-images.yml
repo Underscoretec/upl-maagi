@@ -1,0 +1,314 @@
+name: Build Production Images (AMD64)
+
+# Automatically builds AMD64 container images on every push to main.
+# Images are pushed to GHCR and used by the deploy workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cmd/**'
+      - 'internal/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'docker/**'
+      - 'Makefile'
+      - 'configs/**'
+      - 'frontend/maagi-ui/**'
+      - 'frontend/maagi-ui-final/**'
+  workflow_call:
+    inputs:
+      force_rebuild:
+        description: "Components to rebuild (all, backend, frontend, frontend-final)"
+        required: false
+        default: "all"
+        type: string
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: "Components to rebuild (all, backend, frontend, frontend-final)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - backend
+          - frontend
+          - frontend-final
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  BUILD_PLATFORM: linux/amd64
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Detect which components changed
+  # ---------------------------------------------------------------------------
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.resolve.outputs.backend }}
+      frontend: ${{ steps.resolve.outputs.frontend }}
+      frontend_final: ${{ steps.resolve.outputs.frontend_final }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Check for code changes (push trigger)
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'cmd/**'
+              - 'internal/**'
+              - 'go.mod'
+              - 'go.sum'
+              - 'docker/backend/**'
+              - 'Makefile'
+              - 'configs/**'
+            frontend:
+              - 'frontend/maagi-ui/**'
+              - 'docker/frontend/**'
+            frontend_final:
+              - 'frontend/maagi-ui-final/**'
+              - 'docker/frontend-final/**'
+
+      - name: Resolve what to build
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "workflow_call" ]; then
+            FORCE="${{ inputs.force_rebuild }}"
+            if [ "$FORCE" = "all" ]; then
+              echo "backend=true" >> $GITHUB_OUTPUT
+              echo "frontend=true" >> $GITHUB_OUTPUT
+              echo "frontend_final=true" >> $GITHUB_OUTPUT
+            else
+              [ "$FORCE" = "backend" ] && echo "backend=true" >> $GITHUB_OUTPUT || echo "backend=false" >> $GITHUB_OUTPUT
+              [ "$FORCE" = "frontend" ] && echo "frontend=true" >> $GITHUB_OUTPUT || echo "frontend=false" >> $GITHUB_OUTPUT
+              [ "$FORCE" = "frontend-final" ] && echo "frontend_final=true" >> $GITHUB_OUTPUT || echo "frontend_final=false" >> $GITHUB_OUTPUT
+            fi
+          else
+            echo "backend=${{ steps.filter.outputs.backend }}" >> $GITHUB_OUTPUT
+            echo "frontend=${{ steps.filter.outputs.frontend }}" >> $GITHUB_OUTPUT
+            echo "frontend_final=${{ steps.filter.outputs.frontend_final }}" >> $GITHUB_OUTPUT
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Test
+  # ---------------------------------------------------------------------------
+  test:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.frontend_final == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        if: needs.changes.outputs.backend == 'true'
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Cache Go modules
+        if: needs.changes.outputs.backend == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Run backend unit tests
+        if: needs.changes.outputs.backend == 'true'
+        run: make test
+
+      - name: Set up Node.js
+        if: needs.changes.outputs.frontend == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: ">=24"
+          cache: "npm"
+          cache-dependency-path: frontend/maagi-ui/package-lock.json
+
+      - name: Install and build frontend
+        if: needs.changes.outputs.frontend == 'true'
+        working-directory: frontend/maagi-ui
+        run: |
+          npm ci
+          npm run build-only
+
+      - name: Install and build frontend-final
+        if: needs.changes.outputs.frontend_final == 'true'
+        working-directory: frontend/maagi-ui-final
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build-only
+
+  # ---------------------------------------------------------------------------
+  # Build AMD64 images
+  # ---------------------------------------------------------------------------
+  build-backend:
+    runs-on: ubuntu-latest
+    needs: [changes, test]
+    if: |
+      always() &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped') &&
+      needs.changes.outputs.backend == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend
+          tags: |
+            type=raw,value=latest-amd64,enable={{is_default_branch}}
+            type=sha,prefix=,format=short
+
+      - name: Build and push backend (AMD64)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/backend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          build-args: |
+            BUILD_VERSION=${{ github.sha }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp || github.event.repository.updated_at }}
+            GIT_COMMIT=${{ github.sha }}
+          cache-from: |
+            type=gha,scope=backend-amd64-prod
+          cache-to: type=gha,mode=max,scope=backend-amd64-prod
+
+  build-frontend:
+    runs-on: ubuntu-latest
+    needs: [changes, test]
+    if: |
+      always() &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped') &&
+      needs.changes.outputs.frontend == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend
+          tags: |
+            type=raw,value=latest-amd64,enable={{is_default_branch}}
+            type=sha,prefix=,format=short
+
+      - name: Build and push frontend (AMD64)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/frontend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          build-args: |
+            VITE_SELF_SIGNUP_ENABLED=${{ vars.SELF_SIGNUP_ENABLED || 'false' }}
+          cache-from: |
+            type=gha,scope=frontend-amd64-prod
+          cache-to: type=gha,mode=min,scope=frontend-amd64-prod
+
+  build-frontend-final:
+    runs-on: ubuntu-latest
+    needs: [changes, test]
+    if: |
+      always() &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped') &&
+      needs.changes.outputs.frontend_final == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend-final
+          tags: |
+            type=raw,value=latest-amd64,enable={{is_default_branch}}
+            type=sha,prefix=,format=short
+
+      - name: Build and push frontend-final (AMD64)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/frontend-final/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          build-args: |
+            VITE_BASE_PATH=${{ vars.FRONTEND_FINAL_BASE_PATH || '/' }}
+            VITE_SELF_SIGNUP_ENABLED=${{ vars.SELF_SIGNUP_ENABLED || 'false' }}
+          cache-from: |
+            type=gha,scope=frontend-final-amd64-prod
+          cache-to: type=gha,mode=min,scope=frontend-final-amd64-prod
+
+  # ---------------------------------------------------------------------------
+  # Summary
+  # ---------------------------------------------------------------------------
+  summary:
+    runs-on: ubuntu-latest
+    needs: [changes, build-backend, build-frontend, build-frontend-final]
+    if: always()
+    steps:
+      - name: Build Summary
+        run: |
+          echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Component | Changed | Build |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|---------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | ${{ needs.changes.outputs.backend }} | ${{ needs.build-backend.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend | ${{ needs.changes.outputs.frontend }} | ${{ needs.build-frontend.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend-Final | ${{ needs.changes.outputs.frontend_final }} | ${{ needs.build-frontend-final.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Images pushed to:** \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY

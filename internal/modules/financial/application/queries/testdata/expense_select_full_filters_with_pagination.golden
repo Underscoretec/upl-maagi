@@ -1,0 +1,62 @@
+-- SQL
+SELECT
+    e.id::text,
+    e.bearer_type,
+    e.bearer_id::text,
+    CASE e.bearer_type
+        WHEN 'owner'  THEN COALESCE(o.owner_code, '')
+        WHEN 'renter' THEN COALESCE(r.renter_code, '')
+        ELSE e.bearer_type
+    END                                                   AS bearer_label,
+    CASE e.bearer_type
+        WHEN 'owner'  THEN
+            CASE
+                WHEN o.owner_type = 'individual'
+                    THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
+                ELSE COALESCE(o.company_name, '')
+            END
+        WHEN 'renter' THEN
+            CASE
+                WHEN r.renter_type = 'company'
+                     AND COALESCE(NULLIF(TRIM(r.company_name), ''), '') <> ''
+                    THEN r.company_name
+                ELSE TRIM(BOTH ' ' FROM COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, ''))
+            END
+        ELSE e.bearer_type
+    END                                                   AS bearer_name,
+    e.property_id::text,
+    e.vendor_id::text,
+    COALESCE(v.display_name, '')                          AS vendor_name,
+    COALESCE(e.category, ''),
+    COALESCE(e.description, ''),
+    (e.amount->>'amount')::bigint,
+    COALESCE((e.tax_amount->>'amount')::bigint, 0),
+    (e.total_amount->>'amount')::bigint,
+    COALESCE(e.total_amount->>'currency', 'XOF')          AS currency,
+    e.incurred_date::text,
+    COALESCE(e.paid_date::text, ''),
+    e.status,
+    e.source_type,
+    e.source_id::text,
+    NULL::text                                            AS import_job_id
+FROM financial.expenses e
+LEFT JOIN owner.owners o
+    ON o.id = e.bearer_id AND e.bearer_type = 'owner' AND o.tenant_id = e.tenant_id
+LEFT JOIN rental.renters r
+    ON r.id = e.bearer_id AND e.bearer_type = 'renter' AND r.tenant_id = e.tenant_id
+LEFT JOIN financial.vendors v ON v.id = e.vendor_id AND v.tenant_id = e.tenant_id WHERE e.tenant_id = $1 AND e.bearer_type = $2 AND e.bearer_id = $3::uuid AND e.vendor_id = $4::uuid AND e.source_type = $5 AND e.source_id = $6::uuid AND e.incurred_date >= $7::date AND e.incurred_date <= $8::date AND e.category = ANY($9::text[]) AND e.status = ANY($10::text[])
+ORDER BY e.bearer_type, bearer_label, e.incurred_date
+LIMIT $11 OFFSET $12
+-- ARGS
+"11111111-1111-1111-1111-111111111111"
+"owner"
+"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+"cccccccc-cccc-cccc-cccc-cccccccccccc"
+"import"
+"dddddddd-dddd-dddd-dddd-dddddddddddd"
+"2025-01-01"
+"2025-12-31"
+"{maintenance,insurance}"
+"{approved,paid}"
+20
+40

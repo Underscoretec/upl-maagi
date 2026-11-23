@@ -1,0 +1,17 @@
+meta {
+  name: GET /reporting/jobs/catalogue
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/reporting/jobs/catalogue
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

@@ -1,0 +1,33 @@
+meta {
+  name: GET /renters?search=<term>
+  type: http
+  seq: 4
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters?search={{renterSearchTerm}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.renter_profiles: isArray
+}
+
+docs {
+  Regression for the broken new-lease renter search (LeasePartiesForm): results
+  must live under `data.renter_profiles`, and the backend must honor `search`
+  (aliased to `q`, ILIKE across name/company/email/phone/code). `renterSearchTerm`
+  is seeded by GET /renters.
+}
+
+script:post-response {
+  const term = bru.getVar("renterSearchTerm");
+  const items = res.body?.data?.renter_profiles || [];
+  if (term && items.length === 0) {
+    throw new Error("GET /renters?search=" + term + " returned 0 results — renter search contract broken");
+  }
+}

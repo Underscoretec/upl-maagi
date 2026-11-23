@@ -1,0 +1,427 @@
+{
+  "title": "Ledger",
+  "subtitle": "Renter, owner-trust and agency ledgers at a glance",
+  "tabs": {
+    "renter": "Renter Accounts",
+    "owner": "Owner Accounts",
+    "agency": "Agency Account",
+    "renterLedgers": "Renter Ledgers",
+    "renterLedgersSubtitle": "What each renter owes and has paid",
+    "ownerTrustLedgers": "Owner Trust Ledgers",
+    "ownerTrustLedgersSubtitle": "What the agency holds on each owner's behalf",
+    "agencyCashAndPnl": "Agency Cash & P&L",
+    "agencyCashAndPnlSubtitle": "Commissions earned and operating cash flow"
+  },
+  "stats": {
+    "totalRenter": "Total Renter Accounts",
+    "inArrears": "In Arrears",
+    "outstanding": "outstanding",
+    "totalOwner": "Total Owner Accounts",
+    "pendingPayout": "Pending Payout",
+    "owed": "owed to owners",
+    "netBalance": "Net Balance",
+    "mtdIncome": "MTD Income",
+    "mtdExpenses": "MTD Expenses",
+    "trustCash": "Trust cash held",
+    "trustCashWarning": "More disbursed than collected — check data"
+  },
+  "ownerLifecycle": {
+    "draft": "Onboarding",
+    "active": "Active",
+    "dormant": "Paused",
+    "inactive": "Inactive"
+  },
+  "ownerAccountState": {
+    "active": "In good standing",
+    "pending_payout": "Pending payout",
+    "payout_processing": "Payout processing",
+    "overpaid": "Overpaid",
+    "suspended": "Frozen",
+    "closed": "Closed"
+  },
+  "status": {
+    "current": "Current",
+    "in_arrears": "In Arrears",
+    "settling": "Settling",
+    "awaiting_payment": "Awaiting Payment",
+    "awaiting_refund": "Awaiting Refund",
+    "in_collections": "In Collections",
+    "settled": "Settled",
+    "written_off": "Written Off",
+    "active": "Active",
+    "pending_payout": "Pending Payout",
+    "payout_processing": "Payout Processing",
+    "overpaid": "Overpaid",
+    "suspended": "Suspended",
+    "closed": "Closed",
+    "renter": {
+      "current": "Current",
+      "in_arrears": "In Arrears",
+      "settling": "Settling",
+      "awaiting_payment": "Awaiting Payment",
+      "awaiting_refund": "Awaiting Refund",
+      "in_collections": "In Collections",
+      "settled": "Settled",
+      "written_off": "Written Off"
+    },
+    "owner": {
+      "active": "Active",
+      "pending_payout": "Pending Payout",
+      "payout_processing": "Payout Processing",
+      "overpaid": "Overpaid",
+      "suspended": "Suspended",
+      "closed": "Closed"
+    }
+  },
+  "table": {
+    "renter": "Renter",
+    "owner": "Owner",
+    "status": "Status",
+    "balance": "Balance",
+    "deposit": "Security Deposit",
+    "commission": "Commission",
+    "opened": "Opened",
+    "lastPayout": "Last Payout",
+    "actions": "Actions"
+  },
+  "filter": {
+    "status": "Status",
+    "all": "All"
+  },
+
+  "filters": {
+    "title": "Filters",
+    "clearAll": "Clear all",
+    "appliedBadge": "{n} active",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "property": "Property ID",
+    "propertyCode": "Property code",
+    "propertyCodePlaceholder": "e.g. P-M9K3Y",
+    "renterCode": "Renter code",
+    "renterCodePlaceholder": "e.g. R-AB12",
+    "status": "Status",
+    "counterparty": "Counterparty",
+    "category": "Category",
+    "entryType": "Entry type",
+    "sourceType": "Source type",
+    "sourceType_options": {
+      "import_job": "Import job",
+      "expense": "Expense",
+      "rent_payment": "Rent payment",
+      "manual": "Manual",
+      "system": "System"
+    },
+    "search": "Search",
+    "searchPlaceholder": "Description, notes…",
+    "amountMin": "Min amount",
+    "amountMax": "Max amount",
+    "amountRange": "Amount range",
+    "presetMTD": "This month",
+    "presetLastMonth": "Last month",
+    "presetYTD": "This year",
+    "presetAllTime": "All time"
+  },
+  "empty": {
+    "renter": "No renter accounts found",
+    "renterDescription": "Renter accounts are created automatically when a lease is activated. Add a property and sign a lease to get started.",
+    "owner": "No owner accounts found",
+    "ownerDescription": "Owner accounts are created when a property owner is linked to a managed property. Add an owner to a property to get started.",
+    "agency": "No agency ledger entries yet",
+    "agencyDescription": "Agency entries are created automatically from commissions or when you record income and expenses."
+  },
+  "search": {
+    "renter": "Search renter accounts...",
+    "owner": "Search owner accounts..."
+  },
+  "actions": {
+    "view": "View",
+    "backToList": "Back to accounts",
+    "dismiss": "Dismiss",
+    "cancel": "Cancel",
+    "generateStatement": "Generate statement",
+    "openLease": "Open lease",
+    "viewOwnerSide": "View owner side",
+    "viewCommissions": "View commissions",
+    "openOwnerProfile": "Owner profile",
+    "viewOwnerCredit": "View owner credit",
+    "openExpense": "Open expense",
+    "viewTransaction": "View transaction"
+  },
+  "transactionLegs": {
+    "title": "Transaction detail",
+    "empty": "No legs found for this transaction.",
+    "error": "Failed to load transaction detail.",
+    "columns": {
+      "leg": "Leg",
+      "account": "Account",
+      "entryType": "Type",
+      "amount": "Amount",
+      "description": "Description",
+      "occurredAt": "Date"
+    }
+  },
+  "detail": {
+    "openedOn": "Opened on",
+    "currentBalance": "Current Balance",
+    "securityDeposit": "Security Deposit Held",
+    "leaseId": "Lease ID",
+    "currency": "Currency",
+    "commissionRate": "Commission Rate",
+    "lastPayout": "Last Payout",
+    "taxManagement": "Tax Management",
+    "notFound": "Account not found"
+  },
+  "settlement": {
+    "title": "Settlement Actions",
+    "initiate": "Initiate Settlement",
+    "complete": "Complete Settlement",
+    "escalate": "Escalate to Collections",
+    "dueDate": "Settlement Due Date",
+    "reason": "Reason for escalation",
+    "confirm": "Confirm Settlement",
+    "confirmEscalate": "Confirm Escalation"
+  },
+  "workflow": {
+    "actions": {
+      "initiate_settlement": "Initiate Settlement",
+      "complete_settlement": "Complete Settlement",
+      "escalate_to_collections": "Escalate to Collections",
+      "write_off": "Write Off",
+      "record_payment": "Record Payment",
+      "issue_refund": "Issue Refund",
+      "suspend": "Suspend Account",
+      "reinstate": "Reinstate Account",
+      "trigger_payout": "Trigger Payout",
+      "complete_payout": "Complete Payout",
+      "close_account": "Close Account"
+    }
+  },
+  "ledger": {
+    "title": "Ledger Entries",
+    "totalEntries": "{count} entries",
+    "empty": "No ledger entries yet",
+    "totals": {
+      "charges": "Total charged",
+      "payments": "Total received",
+      "credits": "Total credits",
+      "debits": "Total debits",
+      "refunds": "Total refunded"
+    },
+    "balanceAfter": "Balance after",
+    "credit": {
+      "title": "Standing credit",
+      "hint": "Overpayments and carried-forward balances. Payment lines above show only the amount applied to each invoice; any excess is held here.",
+      "overpayment": "Overpayment credit"
+    },
+    "counterparty": "Counterparty",
+    "renter": "Renter",
+    "owner": "Owner",
+    "postEntry": "Post Ledger Entry",
+    "entryPosted": "Entry posted successfully",
+    "postFailed": "Failed to post entry",
+    "filters": {
+      "title": "Filters",
+      "date_from": "From",
+      "date_to": "To",
+      "property": "Property",
+      "property_placeholder": "All properties",
+      "entry_type": "Entry type",
+      "entry_type_options": {
+        "rent_payment": "Rent payment",
+        "commission": "Commission",
+        "payout": "Payout",
+        "opening_balance": "Opening balance",
+        "adjustment": "Adjustment"
+      },
+      "source": "Source",
+      "source_options": {
+        "import": "Imported",
+        "manual": "Manual",
+        "system": "System"
+      },
+      "counterparty": "Counterparty",
+      "counterparty_placeholder": "Any counterparty",
+      "clear": "Clear",
+      "apply": "Apply",
+      "no_results": "No entries match these filters."
+    },
+    "errors": {
+      "invalid_entry_type": "Invalid entry type",
+      "invalid_source": "Invalid source",
+      "invalid_date_range": "End date must be after start date",
+      "invalid_property": "Invalid property ID",
+      "load_failed": "Failed to load entries"
+    }
+  },
+  "entryActions": {
+    "title": "Ledger Actions",
+    "postCharge": "Post Charge",
+    "recordPayment": "Record Payment",
+    "postRefund": "Post Refund",
+    "postCredit": "Post Credit",
+    "postDebit": "Post Debit",
+    "recordPayout": "Record Payout",
+    "doubleEntryPayment": "Record Payment (Double-Entry)",
+    "recordIncome": "Record Income",
+    "recordExpense": "Record Expense"
+  },
+  "entryModal": {
+    "title": "Post {entryType}",
+    "amount": "Amount",
+    "amountPlaceholder": "Enter amount",
+    "currency": "Currency",
+    "category": "Category",
+    "categoryPlaceholder": "Select a category",
+    "description": "Description",
+    "descriptionPlaceholder": "Describe this entry...",
+    "date": "Date",
+    "notes": "Notes",
+    "notesPlaceholder": "Optional notes...",
+    "payoutReference": "Payout Reference",
+    "payoutReferencePlaceholder": "Bank transfer reference...",
+    "ownerAccount": "Owner Account",
+    "ownerAccountPlaceholder": "Select owner account",
+    "commissionRate": "Commission Rate (%)",
+    "overrideCommission": "Override",
+    "commissionFromOwner": "Rate from {owner}'s account",
+    "commissionPreview": "Commission Preview",
+    "ownerReceives": "Owner receives",
+    "agencyCommission": "Agency commission",
+    "submit": "Post Entry",
+    "submitting": "Posting...",
+    "cancel": "Cancel",
+    "categories": {
+      "rent": "Rent",
+      "rent_payment": "Rent Payment",
+      "late_fee": "Late Fee",
+      "utility": "Utility",
+      "maintenance": "Maintenance",
+      "deposit": "Deposit",
+      "refund": "Refund",
+      "payout": "Payout",
+      "commission_income": "Commission Income",
+      "management_fee": "Management Fee",
+      "office_expense": "Office Expense",
+      "marketing": "Marketing",
+      "insurance": "Insurance",
+      "legal_fees": "Legal Fees",
+      "other": "Other"
+    }
+  },
+  "entryType": {
+    "charge": "Charge",
+    "payment": "Payment",
+    "credit": "Credit",
+    "debit": "Debit",
+    "refund": "Refund",
+    "write_off": "Write-Off",
+    "payout": "Payout"
+  },
+  "accountType": {
+    "renter": "Renter",
+    "owner": "Owner",
+    "agency": "Agency"
+  },
+  "movementCategory": {
+    "rent_collection": "Rent collection",
+    "owner_period_payout": "Owner payout",
+    "owner_advance_disbursement": "Owner advance",
+    "owner_advance_recoupment": "Advance recoupment",
+    "agency_commission_earned": "Agency commission",
+    "vendor_payment": "Vendor payment",
+    "sales_commission": "Sales commission",
+    "renter_refund": "Renter refund",
+    "manual_adjustment": "Manual adjustment",
+    "unknown": "Other"
+  },
+  "entryMeta": {
+    "paymentMethod": "Method",
+    "period": "Period",
+    "amountDue": "Due",
+    "amountPaid": "Paid",
+    "approvalAwaiting": "Awaiting approval",
+    "approvalApproved": "Approved",
+    "approvalRejected": "Rejected",
+    "statementPeriod": "Statement period"
+  },
+  "paymentMethod": {
+    "cash": "Cash",
+    "bank_transfer": "Bank transfer",
+    "check": "Check",
+    "mobile_money": "Mobile money",
+    "orange_money": "Orange Money",
+    "mtn_money": "MTN Money",
+    "wave": "Wave",
+    "moov_money": "Moov Money",
+    "credit_card": "Credit card",
+    "debit_card": "Debit card",
+    "other": "Other"
+  },
+  "batchLedger": {
+    "title": "Batch Ledger Operations",
+    "button": "Batch Operations",
+    "step1Title": "Step 1: Select Operation",
+    "step2Title": "Step 2: Select Accounts",
+    "step3Title": "Step 3: Entry Details",
+    "step4Title": "Step 4: Review & Confirm",
+    "operations": {
+      "charge": {
+        "label": "Charge",
+        "description": "Post a charge to renter accounts (e.g. monthly rent, late fees)"
+      },
+      "payment": {
+        "label": "Payment",
+        "description": "Record payments received from renters"
+      },
+      "credit": {
+        "label": "Credit",
+        "description": "Post a credit to owner accounts (increases what agency owes)"
+      },
+      "debit": {
+        "label": "Debit",
+        "description": "Post a debit to owner accounts (reduces what agency owes)"
+      },
+      "payout": {
+        "label": "Payout",
+        "description": "Record payouts to owners (bank transfers)"
+      }
+    },
+    "selectAll": "Select all",
+    "selected": "selected",
+    "noAccounts": "No eligible accounts found",
+    "amountMode": "Amount mode",
+    "sameForAll": "Same for all",
+    "customPerAccount": "Custom per account",
+    "runningTotal": "Running total",
+    "account": "Account",
+    "accounts": "accounts",
+    "totalAmount": "Total amount",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit Batch",
+    "submitting": "Processing...",
+    "done": "Done",
+    "success": "Success",
+    "resultSummary": "{success} of {total} entries posted successfully"
+  },
+  "pagination": {
+    "showing": "Showing {from} to {to} of {total}",
+    "page": "Page {page} of {total}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "agency": {
+    "readOnlyHint": "Agency income is derived automatically from rent payment commissions. Operating expenses are recorded via the Expenses module. Manual corrections use the approval-gated adjustments flow."
+  },
+  "agencySummary": {
+    "commissionEarned": "Commission earned",
+    "feesEarned": "Fees earned",
+    "operatingOutflow": "Operating outflow",
+    "netPosition": "Net position",
+    "monthToDate": "Month to date",
+    "period": "Period",
+    "periodRange": "{from} → {to}"
+  },
+  "readOnlyLedgerHint": "Ledger entries are created automatically from invoices, payments, and expenses. Manual corrections can be made via the Adjustments screen."
+}

@@ -1,0 +1,139 @@
+# MAAGI Production — Application Services (App Server, Blue-Green)
+# Deployed per code change. Infrastructure services are in docker-compose.production-infra.yml.
+#
+# Usage:
+#   SLOT=blue  docker compose -f docker-compose.production-app.yml -p maagi-blue  up -d
+#   SLOT=green docker compose -f docker-compose.production-app.yml -p maagi-green up -d
+#
+# Requires:
+#   - External network: docker network create maagi-network --subnet 172.20.0.0/16
+#   - Infrastructure compose running (Redis, NATS, Vault healthy)
+#   - Pre-flight migration completed before starting
+
+services:
+  # -------------------------------------------------------------------------
+  # Backend API
+  # -------------------------------------------------------------------------
+  maagi-api:
+    image: ${BACKEND_IMAGE:-ghcr.io/your-org/maagi/backend:latest}
+    container_name: maagi-api-${SLOT}
+    restart: unless-stopped
+    environment:
+      - APP_ENV=production
+      # Pin the process to UTC: dates are stored in UTC and presented in the
+      # user's timezone by the frontend, so time.Now() / timestamptz writes must
+      # be anchored to UTC regardless of the base image's default tz.
+      - TZ=UTC
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8080
+      - SKIP_STARTUP_MIGRATION=true
+      # Database on remote DB server (via Hetzner private network)
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME=${DB_NAME:-maagi_db}
+      - DB_USER=${DB_USER:-maagi_user}
+      # Migration credentials (dev/prod role parity Phase 2).
+      # Empty → Phase 2's Go-side fallback returns the same DSN as
+      # DB_USER/DB_PASSWORD (preserves historical behaviour). Phase 5
+      # populates from Vault KV secret/data/maagi/migration via the
+      # production deploy workflow. SKIP_STARTUP_MIGRATION=true above
+      # means startup goose is disabled here — migrations run via the
+      # standalone `migrate` command which reads the same env vars.
+      - DB_MIGRATION_USER=${DB_MIGRATION_USER:-}
+      - DB_MIGRATION_PASSWORD=${DB_MIGRATION_PASSWORD:-}
+      # Application runtime role + SET ROLE for defense in depth.
+      # Empty → runtime falls back to DB_USER (legacy single-role model).
+      - DB_APP_USER=${DB_APP_USER:-}
+      - DB_APP_PASSWORD=${DB_APP_PASSWORD:-}
+      - DB_EXECUTION_ROLE=${DB_EXECUTION_ROLE:-}
+      # Local infrastructure (on maagi-network, running in infra compose)
+      - REDIS_HOST=maagi-redis
+      - REDIS_PORT=6379
+      - NATS_URL=nats://maagi-nats:4222
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost,https://yourdomain.com}
+      - OCR_ENABLED=true
+      - OCR_SIDECAR_URL=http://maagi-ocr:8000
+      # S3 Storage
+      - S3_BUCKET_DOCUMENTS=${S3_BUCKET_DOCUMENTS:-maagi-documents}
+      - S3_BUCKET_FILES=${S3_BUCKET_FILES:-maagi-files}
+      - S3_USE_SSL=${S3_USE_SSL:-true}
+      - S3_FORCE_PATH_STYLE=${S3_FORCE_PATH_STYLE:-true}
+      # OpenTelemetry
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=maagi-api
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-maagi-observability:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      # Vault (AppRole auth)
+      - VAULT_ADDR=http://maagi-vault:8200
+      - VAULT_ROLE_ID=${VAULT_ROLE_ID}
+      - VAULT_SECRET_ID=${VAULT_SECRET_ID}
+      - USE_VAULT_ENCRYPTION=${USE_VAULT_ENCRYPTION:-true}
+      - USE_VAULT_SECRETS=${USE_VAULT_SECRETS:-true}
+      # Casbin authz (see docs/proposals/architecture/authz/casbin-phase2-enforcement.md).
+      # Shadow logs divergences (non-enforcing); enforcement makes Casbin
+      # authoritative at RequirePermission. Defaults preserve today's behaviour
+      # (shadow on, enforcement off). Flip enforcement per environment by setting
+      # AUTHZ_CASBIN_ENFORCE_ENABLED=true in .env (env_file above) after the
+      # shadow shows sustained ~zero divergence; runtime kill-switch exists too.
+      - AUTHZ_CASBIN_SHADOW_ENABLED=${AUTHZ_CASBIN_SHADOW_ENABLED:-true}
+      - AUTHZ_CASBIN_ENFORCE_ENABLED=${AUTHZ_CASBIN_ENFORCE_ENABLED:-false}
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/var/app/storage
+      - ./logs:/var/log/maagi
+      - ./configs/events/event_streams.json:/home/appuser/configs/events/event_streams.json:ro
+    ports:
+      # Preview port — only accessible via localhost (SSH tunnel for visual review)
+      - "127.0.0.1:${API_PREVIEW_PORT:-8081}:8080"
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # -------------------------------------------------------------------------
+  # Frontends
+  # -------------------------------------------------------------------------
+  maagi-frontend:
+    image: ${FRONTEND_IMAGE:-ghcr.io/your-org/maagi/frontend:latest}
+    container_name: maagi-frontend-${SLOT}
+    restart: unless-stopped
+    volumes:
+      - ./configs/deployment/nginx-static-only.conf:/etc/nginx/nginx.conf:ro
+      - nginx-logs:/var/log/nginx
+    ports:
+      - "127.0.0.1:${FE_PREVIEW_PORT:-8082}:80"
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  maagi-frontend-final:
+    image: ${FRONTEND_FINAL_IMAGE:-ghcr.io/your-org/maagi/frontend-final:latest}
+    container_name: maagi-frontend-final-${SLOT}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FE_FINAL_PREVIEW_PORT:-8083}:80"
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  nginx-logs:
+    driver: local
+
+networks:
+  maagi-network:
+    external: true

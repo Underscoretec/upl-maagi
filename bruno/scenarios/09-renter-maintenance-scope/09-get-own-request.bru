@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO renter maintenance — get the own request
+  type: http
+  seq: 9
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters/me/maintenance/{{sc_rms_requestId}}
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: eq {{sc_rms_requestId}}
+}

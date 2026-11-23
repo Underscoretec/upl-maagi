@@ -1,0 +1,33 @@
+meta {
+  name: GET /files/stats/usage
+  type: http
+  seq: 5
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/files/stats/usage
+}
+
+script:post-response {
+  // Admin-gated: GetUsageStats requires HasRole("admin") (file_handler.go).
+  // The api-test user (admin@maagi-demo.com) is an Agency Administrator, which
+  // does NOT satisfy that role check, so a 403 is the expected outcome here;
+  // a platform/role "admin" caller gets 200 with data.stats. Accept both so the
+  // request documents the gate without flaking on who runs it.
+  const s = res.status;
+  if (s !== 200 && s !== 403) {
+    throw new Error(`usage-stats: unexpected status ${s} (expected 200 admin / 403 non-admin)`);
+  }
+  if (s === 200 && res.body?.data?.stats === undefined) {
+    throw new Error("usage-stats: 200 but data.stats missing");
+  }
+}
+
+docs {
+  Reads `storage.tenant_storage_usage` (schema renamed from `files`). Admin-gated;
+  tolerant of 200 (admin) / 403 (non-admin) so it is safe in the read-only
+  `make api-smoke` subset against any target.
+}

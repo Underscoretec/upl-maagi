@@ -1,0 +1,920 @@
+# sqlc configuration — Track C financial pilot.
+#
+# Driver decision: pgx/v5 on a dedicated, RLS-fenced pgxpool (see
+# docs/proposals/architecture/gorm-exit/gorm-to-sqlc-migration.md §5.2a "Decision
+# amendment — sqlc on pgx, dedicated pool"). The generated queriers take a
+# pgx DBTX and are ONLY ever bound to a tx produced by
+# database.RunInTenantTx / RunInSystemTx, which carry SET LOCAL ROLE +
+# app.current_tenant_id exactly like the existing GORM/lib-pq RLS path.
+#
+# sqlc is a BUILD-TIME generator — it adds no runtime dependency. Regenerate
+# with `make sqlc-gen` (or `sqlc generate`) after editing schema.sql or the
+# queries under internal/modules/financial/infrastructure/sqlc/queries.
+version: "2"
+sql:
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/financial/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "financialdb"
+        out: "internal/modules/financial/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        # §5.4 — map money/JSONB columns onto the existing domain value objects,
+        # which already implement driver.Valuer/sql.Scanner (JSON round-trip),
+        # so pgx reads/writes them with zero re-modelling of the 355 jsonb columns.
+        overrides:
+          # Default: any jsonb column with no more-specific override below maps to
+          # the shared JSONMap type. Column-level overrides take precedence.
+          - db_type: "jsonb"
+            go_type: "maagi/internal/shared/domain.JSONMap"
+          # The three Money-shaped jsonb columns → domain.Money ({amount,currency}).
+          - column: "financial.renter_statements.current_charge"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.renter_statements.arrears_total"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.renter_statements.total_due"
+            go_type: "maagi/internal/shared/domain.Money"
+          # The open-invoices snapshot slice → its domain type. Aliased package
+          # name avoids a collision with shared/domain (both are package `domain`).
+          - column: "financial.renter_statements.open_invoices"
+            go_type:
+              import: "maagi/internal/modules/financial/domain"
+              package: "financialdomain"
+              type: "StatementOpenInvoices"
+
+          # --- Track C invoice convergence: Money-shaped jsonb columns → domain.Money ---
+          - column: "financial.invoices.subtotal_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoices.tax_amount_json"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoices.discount_amount_json"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoices.total_amount_json"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoices.paid_amount_json"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoices.outstanding_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoice_items.unit_price_json"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoice_items.total_price"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.invoice_items.tax_amount_json"
+            go_type: "maagi/internal/shared/domain.Money"
+          # Raw/array/object jsonb the domain carries as datatypes.JSON or
+          # serializer:json slices → json.RawMessage, so the write path passes the
+          # already-marshalled bytes (a map[string]any override would break on the
+          # JSON *arrays* status_history/payments/payment_methods/tags).
+          - column: "financial.invoices.metadata"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.invoices.status_history"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.invoices.rule_set_snapshot"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.invoices.payments"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.invoices.payment_methods"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.invoices.tags"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.invoice_items.metadata"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: agency_accounts ---
+          # balance is a Money-shaped jsonb column → domain.Money.
+          - column: "financial.agency_accounts.balance"
+            go_type: "maagi/internal/shared/domain.Money"
+          # metadata is carried by the domain as datatypes.JSON ([]byte) → keep it
+          # as raw bytes so the mapper wraps it without a JSONMap round-trip.
+          - column: "financial.agency_accounts.metadata"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: payment_destination ---
+          # details is carried by the domain as datatypes.JSON ([]byte).
+          - column: "financial.payment_destination.details"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: vendors ---
+          # bank_details is carried by the domain as *VendorBankDetails
+          # (serializer:json; NULL ⇒ nil pointer) → keep it as raw bytes so the
+          # mapper unmarshals it into the struct. address and metadata fall
+          # through to the default jsonb→JSONMap override (the domain carries
+          # both as JSONMap).
+          - column: "financial.vendors.bank_details"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: owner_advance_recoupments (Money-shaped jsonb) ---
+          - column: "financial.owner_advance_recoupments.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.owner_advance_recoupments.remaining_after"
+            go_type: "maagi/internal/shared/domain.Money"
+
+          # --- Phase 1 reads: ledger_adjustments ---
+          # amount is a Money-shaped jsonb column → domain.Money.
+          - column: "financial.ledger_adjustments.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # supporting_document_ids is a jsonb *array* of UUIDs (domain carries it
+          # as []ID via serializer:json) → json.RawMessage, so the mapper decodes
+          # the array itself; the default jsonb→JSONMap override would fail on a
+          # JSON array.
+          - column: "financial.ledger_adjustments.supporting_document_ids"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: disbursement ---
+          # amount is a Money-shaped jsonb column → domain.Money.
+          - column: "financial.disbursement.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # payee_snapshot / destination_snapshot / metadata are carried by the
+          # domain as datatypes.JSON ([]byte) → keep them as raw bytes so the mapper
+          # wraps them without a JSONMap round-trip.
+          - column: "financial.disbursement.payee_snapshot"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.disbursement.destination_snapshot"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.disbursement.metadata"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: recurring_expense_schedules ---
+          # amount is a Money-shaped jsonb column → domain.Money (NOT NULL).
+          - column: "financial.recurring_expense_schedules.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # tax_amount is a NULLABLE Money-shaped jsonb column. Emit *domain.Money
+          # so a SQL NULL maps to nil, matching the domain's *Money TaxAmount field
+          # (a NULL and a zero-Money must stay distinguishable).
+          - column: "financial.recurring_expense_schedules.tax_amount"
+            go_type:
+              import: "maagi/internal/shared/domain"
+              type: "Money"
+              pointer: true
+          # metadata (jsonb NOT NULL DEFAULT '{}') falls through to the default
+          # jsonb → domain.JSONMap override above, matching the domain's JSONMap field.
+
+          # --- Phase 1 reads: owner_accounts ---
+          # balance is a Money-shaped jsonb column → domain.Money.
+          - column: "financial.owner_accounts.balance"
+            go_type: "maagi/internal/shared/domain.Money"
+          # metadata is carried by the domain as datatypes.JSON ([]byte) → keep it
+          # as raw bytes so the mapper wraps it without a JSONMap round-trip.
+          - column: "financial.owner_accounts.metadata"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: commissions ---
+          # metadata is carried by the domain as datatypes.JSON ([]byte) → keep it
+          # as raw bytes so the mapper wraps it without a JSONMap round-trip.
+          # NOTE: base_amount/commission_amount are plain BIGINT columns (paired
+          # with a separate *_currency CHAR(3) column) on this table — NOT the
+          # jsonb Money shape the domain's `gorm:"type:json"` tag assumes. That is
+          # a pre-existing schema/domain mismatch (see commission_sqlc_reader.go);
+          # no override is needed here since sqlc already maps them as scalars.
+          - column: "financial.commissions.metadata"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: transactions ---
+          # The four Money-shaped jsonb columns → domain.Money (all four are
+          # non-pointer Money fields on domain.Transaction; Money.Scan(nil) already
+          # yields the zero value, so no pointer override is needed even though
+          # commission_amount/tax_amount/net_amount allow SQL NULL).
+          - column: "financial.transactions.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.transactions.commission_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.transactions.tax_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.transactions.net_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # metadata/status_history are carried by the domain as datatypes.JSON
+          # ([]byte) → keep them as raw bytes so the mapper wraps them without a
+          # JSONMap round-trip. tags is a jsonb *array* of strings (domain carries
+          # it as []string via serializer:json) → json.RawMessage so the mapper
+          # decodes the array itself; the default jsonb→JSONMap override would fail
+          # on a JSON array.
+          - column: "financial.transactions.metadata"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.transactions.status_history"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.transactions.tags"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: renter_accounts ---
+          # balance and security_deposit_held are Money-shaped jsonb columns
+          # (both NOT NULL) → domain.Money.
+          - column: "financial.renter_accounts.balance"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.renter_accounts.security_deposit_held"
+            go_type: "maagi/internal/shared/domain.Money"
+          # metadata is carried by the domain as datatypes.JSON ([]byte) → keep it
+          # as raw bytes so the mapper wraps it without a JSONMap round-trip.
+          - column: "financial.renter_accounts.metadata"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: payments ---
+          # amount_json is the Money-shaped jsonb column the domain actually reads
+          # (gorm:"type:jsonb;column:amount_json") — the separate `amount
+          # numeric(15,2)` column is a legacy, unmapped scalar with no domain
+          # field at all, kept only for backward compatibility. Non-pointer
+          # domain.Money field, same as transactions.amount: Money.Scan(nil)
+          # yields the zero value, so no pointer override is needed even though
+          # the column allows SQL NULL.
+          - column: "financial.payments.amount_json"
+            go_type: "maagi/internal/shared/domain.Money"
+          # metadata/status_history/compliance_checks are carried by the domain as
+          # datatypes.JSON ([]byte) → keep them as raw bytes so the mapper wraps
+          # them without a JSONMap round-trip. tags is a jsonb *array* of strings
+          # (domain carries it as []string via serializer:json) → json.RawMessage
+          # so the mapper decodes the array itself, matching
+          # transactions.tags/stringSliceFromBytes. payment_method_details is also
+          # datatypes.JSON. provider_details is a jsonb-backed struct
+          # (PaymentProviderDetails, its own Value/Scan) → json.RawMessage so the
+          # mapper unmarshals it, matching the vendors.bank_details precedent.
+          - column: "financial.payments.metadata"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.payments.status_history"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.payments.compliance_checks"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.payments.tags"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.payments.payment_method_details"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.payments.provider_details"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Phase 1 reads: expenses ---
+          # amount / total_amount are Money-shaped jsonb columns, both NOT NULL →
+          # domain.Money.
+          - column: "financial.expenses.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.expenses.total_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # tax_amount is a NULLABLE Money-shaped jsonb column. Emit *domain.Money
+          # so a SQL NULL maps to nil, matching the domain's *Money TaxAmount field.
+          - column: "financial.expenses.tax_amount"
+            go_type:
+              import: "maagi/internal/shared/domain"
+              type: "Money"
+              pointer: true
+          # receipts (jsonb DEFAULT '[]' NOT NULL) is carried by the domain as
+          # []sharedDomain.ID via serializer:json → json.RawMessage, so the mapper
+          # decodes the array itself; the default jsonb→JSONMap override would
+          # fail on a JSON array.
+          - column: "financial.expenses.receipts"
+            go_type: "encoding/json.RawMessage"
+          # metadata (jsonb DEFAULT '{}' NOT NULL) falls through to the default
+          # jsonb → domain.JSONMap override above, matching the domain's
+          # sharedDomain.JSONMap Metadata field.
+
+          # --- Phase 1 reads: ledger_entries ---
+          # amount / balance are Money-shaped jsonb columns, both NOT NULL →
+          # domain.Money (non-pointer domain.LedgerEntry.Amount/Balance fields).
+          - column: "financial.ledger_entries.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.ledger_entries.balance"
+            go_type: "maagi/internal/shared/domain.Money"
+          # metadata (jsonb, nullable, no default) is carried by the domain as
+          # datatypes.JSON ([]byte) → keep it as raw bytes so the mapper wraps it
+          # without a JSONMap round-trip.
+          - column: "financial.ledger_entries.metadata"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Batch 0 reads: owner_advances ---
+          # principal_amount / outstanding_amount are Money-shaped jsonb columns,
+          # both NOT NULL → domain.Money (non-pointer OwnerAdvance fields).
+          - column: "financial.owner_advances.principal_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "financial.owner_advances.outstanding_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # fee_amount / recoupment_fixed are NULLABLE Money-shaped jsonb columns.
+          # Emit *domain.Money so a SQL NULL maps to nil, matching the domain's
+          # *Money FeeAmount/RecoupmentFixed fields.
+          - column: "financial.owner_advances.fee_amount"
+            go_type:
+              import: "maagi/internal/shared/domain"
+              type: "Money"
+              pointer: true
+          - column: "financial.owner_advances.recoupment_fixed"
+            go_type:
+              import: "maagi/internal/shared/domain"
+              type: "Money"
+              pointer: true
+          # attachment_file_ids (jsonb DEFAULT '[]' NOT NULL) is carried by the
+          # domain as []sharedDomain.ID via serializer:json → json.RawMessage, so
+          # the mapper decodes the array itself; the default jsonb→JSONMap
+          # override would fail on a JSON array.
+          - column: "financial.owner_advances.attachment_file_ids"
+            go_type: "encoding/json.RawMessage"
+          # metadata (jsonb DEFAULT '{}' NOT NULL) falls through to the default
+          # jsonb → domain.JSONMap override above, matching the domain's
+          # sharedDomain.JSONMap Metadata field.
+
+          # --- Batch 0 reads: vendor_accounts ---
+          # balance is a Money-shaped jsonb column, NOT NULL → domain.Money.
+          - column: "financial.vendor_accounts.balance"
+            go_type: "maagi/internal/shared/domain.Money"
+
+          # --- Batch 0 reads: recurring_invoice_schedules ---
+          # No Money-shaped jsonb columns on this table (tax_rate is a plain
+          # NUMERIC(5,2), not jsonb). items_template / metadata are carried by
+          # the domain as datatypes.JSON ([]byte) → keep them as raw bytes so
+          # the mapper wraps them without a JSONMap round-trip (the domain type
+          # here is datatypes.JSON, not sharedDomain.JSONMap, so the default
+          # jsonb→JSONMap override does NOT apply, unlike
+          # recurring_expense_schedules.metadata).
+          - column: "financial.recurring_invoice_schedules.items_template"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.recurring_invoice_schedules.metadata"
+            go_type: "encoding/json.RawMessage"
+          # payment_methods / tags are jsonb *arrays* of strings (domain carries
+          # both as []string via serializer:json) → json.RawMessage so the
+          # mapper decodes the array itself, matching transactions.tags/
+          # stringSliceFromBytes.
+          - column: "financial.recurring_invoice_schedules.payment_methods"
+            go_type: "encoding/json.RawMessage"
+          - column: "financial.recurring_invoice_schedules.tags"
+            go_type: "encoding/json.RawMessage"
+
+          # --- Final deferred-reads phase: payment_allocations ---
+          # amount is a Money-shaped jsonb column (NOT NULL) → domain.Money, same
+          # as payments.amount_json. This is a NEW SELECT * seam: the aggregates
+          # wave only ever selected the two SUM/MAX scalars, never the full row.
+          - column: "financial.payment_allocations.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+
+          # --- Bundle 5a-4 (additive pgx writer): renter_credit_entries ---
+          # amount is a Money-shaped jsonb column (NOT NULL) → domain.Money,
+          # matching domain.RenterCreditEntry's non-pointer Amount field. New
+          # seam: this table previously only had a SUM aggregate query
+          # (renter_credit.sql's SumRenterCreditByClient), never a row-shaped
+          # write, so no override existed for it before this INSERT.
+          - column: "financial.renter_credit_entries.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+
+          # --- Final deferred-reads phase: revenues ---
+          # metadata is carried by the domain as datatypes.JSON ([]byte) → keep it
+          # as raw bytes so the mapper wraps it without a JSONMap round-trip. amount
+          # is a plain BIGINT column (not jsonb) paired with a separate `currency`
+          # column, same shape as commissions.base_amount — no override needed,
+          # sqlc already maps it as a scalar int64.
+          - column: "financial.revenues.metadata"
+            go_type: "encoding/json.RawMessage"
+
+  # === Documents module (Track C — first non-financial module) ===================
+  # Template for per-module GORM removal. Same posture as the financial entry: the
+  # generated queriers take a pgx DBTX and are ONLY ever bound to a tx from
+  # database.RunInTenantTx / RunInSystemTx (or an ambient tx carried in ctx), so
+  # RLS scopes every row exactly like the retired GORM/lib-pq path. Covers the
+  # documents schema plus the storage.files table (the documents/files
+  # sub-module shares this one generated package, documentsdb).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/documents/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "documentsdb"
+        out: "internal/modules/documents/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          # Default: every jsonb column maps to raw bytes (json.RawMessage). Each
+          # repo mapper then decodes it into whatever the domain field is
+          # (*DocumentEntityContext, JSONMap, or raw []byte), matching the GORM
+          # serializer:json / datatypes.JSON semantics exactly (nil ⇒ SQL NULL on
+          # write; NULL ⇒ zero value on read).
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+          # storage.files uses four Postgres ENUM types. The domain carries each as
+          # a plain string-kind type (files.FileCategory etc.), so map the enum
+          # columns to Go `string` — the mapper does a trivial string<->typed-string
+          # conversion, no generated enum type to thread through.
+          - db_type: "storage.file_category"
+            go_type: "string"
+          - db_type: "storage.file_status"
+            go_type: "string"
+          - db_type: "storage.file_type"
+            go_type: "string"
+          - db_type: "storage.storage_provider"
+            go_type: "string"
+
+  # === Tenant module (Track C — GORM removal) ====================================
+  # Same posture as the financial + documents entries: the generated queriers take
+  # a pgx DBTX and are ONLY ever bound to a tx from database.RunInTenantTx /
+  # RunInSystemTx (or an ambient tx carried in ctx), so RLS scopes every row
+  # exactly like the retired GORM/lib-pq path. Covers the tenant schema's two
+  # write-side tables — tenant.organizations (the agency/tenant aggregate; NOT
+  # tenant.tenants, which does not exist) and tenant.registrations (self-service
+  # sign-up records).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/tenant/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "tenantdb"
+        out: "internal/modules/tenant/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          # Default: every jsonb column maps to raw bytes (json.RawMessage). Each
+          # repo mapper then decodes it into whatever the domain field is
+          # (Subscription, OnboardingState, TenantSettings, CompanyInfo, …), all of
+          # which already implement json (un)marshalling, matching the GORM
+          # Value()/Scan() semantics exactly (nil ⇒ SQL NULL on write; NULL ⇒ zero
+          # value on read).
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === Shared scheduling (Track C — GORM removal) ================================
+  # Pattern-setter for the shared scheduling repos (messaging schema). The
+  # generated queriers take a pgx DBTX bound only to a tx from
+  # database.RunInSystemTx (schedule_definitions + schedule_execution_history are
+  # GLOBAL — no tenant_id/RLS) or database.RunInTenantTx (tenant_schedules, RLS).
+  # jsonb columns map to raw bytes; the repo mapper converts them to/from the
+  # domain's datatypes.JSON fields (both []byte-backed), matching the GORM
+  # Value()/Scan() semantics.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/shared/infrastructure/sqlc/scheduling/queries"
+    gen:
+      go:
+        package: "schedulingdb"
+        out: "internal/shared/infrastructure/sqlc/scheduling/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === Shared config (Track C — GORM removal) ====================================
+  # The shared tenant-schema config repos: workflow_definitions (no RLS → GLOBAL,
+  # RunInSystemTx) and regulatory_profiles (SELECT policy USING(true) → global
+  # reads via RunInSystemTx; write policy requires app.current_tenant() = the
+  # system tenant → writes via RunInTenantTx(system-tenant)). jsonb → raw bytes;
+  # the repo mapper decodes into the domain config structs.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/shared/infrastructure/sqlc/sharedcfg/queries"
+    gen:
+      go:
+        package: "sharedcfgdb"
+        out: "internal/shared/infrastructure/sqlc/sharedcfg/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === Shared entitlement (plans/RBAC S3) =======================================
+  # EntitlementService: per-plan quota/module/storage enforcement. Querier takes a
+  # pgx DBTX bound ONLY to a tx from database.RunInTenantTx, so app.current_tenant()
+  # + RLS scope every row. No jsonb columns selected → no overrides.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/shared/infrastructure/sqlc/entitlement/queries"
+    gen:
+      go:
+        package: "entitlementdb"
+        out: "internal/shared/infrastructure/sqlc/entitlement/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+
+  # === Shared role-template catalog (plans/RBAC S4) ==============================
+  # DB-first role templates: the per-(template_type, plan_type) catalog that provisioning reads
+  # instead of configs/roles/*.yaml. All tables are GLOBAL reference data in the `config` schema
+  # (no tenant_id, SELECT to app_user); the querier takes a pgx DBTX supplied by the caller.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/shared/infrastructure/sqlc/rolecatalog/queries"
+    gen:
+      go:
+        package: "rolecatalogdb"
+        out: "internal/shared/infrastructure/sqlc/rolecatalog/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+
+  # === Tax module (Track C — GORM removal) =======================================
+  # Same posture as the financial + documents + tenant entries: the generated
+  # queriers take a pgx DBTX and are ONLY ever bound to a tx from
+  # database.RunInTenantTx / RunInSystemTx (or an ambient tx carried in ctx), so RLS
+  # scopes every row exactly like the retired GORM/lib-pq path. Covers the tax schema
+  # (tax_accounts, property_assessments, tax_exemptions, tax_payments,
+  # tax_installments, tax_declarations, tax_notices, tax_legal_proceedings,
+  # property_tax_accounts) plus the global reference table
+  # financial.country_tax_configs (owned by the tax module; NOT tenant-scoped).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/tax/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "taxdb"
+        out: "internal/modules/tax/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          # Default: every jsonb column maps to raw bytes (json.RawMessage). Each
+          # repo mapper then decodes it into the domain field it backs — a
+          # domain.Money ({amount,currency}), a JSONMap, a PaymentDeadlineList, a
+          # TaxRateMap, or a plain map/slice — all of which already implement JSON
+          # (un)marshalling, matching the GORM Value()/Scan() semantics exactly
+          # (nil ⇒ SQL NULL on write; NULL ⇒ zero value on read). NB: most tax
+          # "Money" columns are split scalar pairs (*_amount bigint + *_currency),
+          # NOT jsonb, and need no override — sqlc maps them as int64/string and the
+          # mapper rebuilds domain.Money.
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === OCR module (Track C — GORM removal) =======================================
+  # ocr.ocr_cache + ocr.ocr_jobs (both ENABLE+FORCE RLS, tenant_isolation on
+  # tenant_id = app.current_tenant()). The generated querier takes a pgx DBTX and
+  # is only ever bound to a tx from database.RunInTenantTx, so RLS scopes every
+  # row exactly like the retired GORM path. jsonb (result_json/metadata) → raw
+  # bytes; the repo mappers (un)marshal into OCRResult / metadata maps.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/shared/infrastructure/ocr/sqlc/queries"
+    gen:
+      go:
+        package: "ocrdb"
+        out: "internal/shared/infrastructure/ocr/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === User module (Track C — GORM removal) ======================================
+  # Same posture as the financial + documents + tenant entries: the generated
+  # queriers take a pgx DBTX and are ONLY ever bound to a tx from
+  # database.InTenantTx / RunInTenantTx (FORCE-RLS tables) or database.RunInSystemTx
+  # (the SECURITY DEFINER cross-tenant lookups — app.find_permission_by_slug,
+  # identity.lookup_activation_code / lookup_invitation_tenant /
+  # find_user_memberships_by_email), so RLS scopes every row exactly like the
+  # retired GORM/lib-pq path. Covers the eight self-contained user-module tables:
+  # user_preferences, user_activities, user_communications, onboarding_progress,
+  # permissions, activation_codes, tenant_memberships, team_invitations.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/user/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "userdb"
+        out: "internal/modules/user/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          # Default: every jsonb column maps to raw bytes (json.RawMessage). Each
+          # repo mapper then (un)marshals it into whatever the domain field is
+          # (JSONMap, milestones map, []string, struct, …) via the shared
+          # marshalJSON/unmarshalJSON helpers, matching the retired raw-pgx
+          # semantics exactly (nil ⇒ SQL NULL on write; NULL ⇒ zero value on read).
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+          # user_email / email are backed by the domain.Email value object, which
+          # already implements sql.Scanner + driver.Valuer (the retired raw-pgx
+          # repos scanned/bound domain.Email directly). Map the two varchar columns
+          # onto it so pgx round-trips them with no mapper conversion, exactly as
+          # before.
+          - column: "identity.activation_codes.user_email"
+            go_type: "maagi/internal/shared/domain.Email"
+          - column: "identity.team_invitations.email"
+            go_type: "maagi/internal/shared/domain.Email"
+
+  # === Notifications module (Track C — GORM removal) =============================
+  # notifications.notifications + notifications.notification_preferences (both
+  # ENABLE+FORCE RLS, tenant_isolation on tenant_id = app.current_tenant()). The
+  # generated querier takes a pgx DBTX and is only ever bound to a tx from
+  # database.InTenantTx (enlist-or-open a tenant-scoped tx), so RLS scopes every
+  # row exactly like the retired GORM path. The notifications.data jsonb column →
+  # raw bytes; the repo mapper (un)marshals it into the domain NotificationData.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/notifications/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "notificationsdb"
+        out: "internal/modules/notifications/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === Sales module (Track C — raw-pgx → sqlc reconcile) =========================
+  # sales.{listings,offers,transactions,viewings} — all four ENABLE+FORCE RLS
+  # (tenant_isolation on tenant_id = app.current_tenant()). The generated querier
+  # takes a pgx DBTX and is ONLY ever bound to a tx from database.InTenantTx, so
+  # RLS scopes every row exactly like the retired GORM/raw-pgx path. Every jsonb
+  # column on the sales tables is carried by the domain as encoding/json.RawMessage
+  # (Money-shaped asking_price/offer_amount/sale_price/commission_amount, the
+  # features/photos string arrays, and the contact_info/viewing_rules/marketing
+  # blobs) → map all jsonb to raw bytes; the repo mappers pass them through / decode
+  # the string arrays. The numeric(5,2)/(10,2) columns (commission_rate, area_sqm)
+  # map to pgtype.Numeric and the mapper converts to/from float64.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/sales/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "salesdb"
+        out: "internal/modules/sales/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === Maintenance module (Track C — raw-pgx → sqlc reconcile) ==================
+  # maintenance.{contractors,maintenance_requests,work_orders} — all FORCE RLS
+  # (tenant_isolation on tenant_id = app.current_tenant()). The generated querier
+  # takes a pgx DBTX and is ONLY ever bound to a tx from database.InTenantTx, so
+  # RLS scopes every row exactly like the retired raw-pgx path. Every jsonb column
+  # (Money-shaped estimated_cost/actual_cost, the address/insurance_info/
+  # availability_schedule/specialties/service_areas/certifications/documents/tags/
+  # images/materials_used/communication_log blobs) → raw json.RawMessage; the repo
+  # mappers (un)marshal them into the domain value-objects. The numeric columns
+  # (rating, hourly_rate, minimum_charge) map to pgtype.Numeric and the mappers
+  # convert to/from float64. The statistics repo is read-only aggregation over the
+  # same three tables (SUM/COUNT/AVG, group-bys, date_trunc trends).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/maintenance/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "maintenancedb"
+        out: "internal/modules/maintenance/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # ---------------------------------------------------------------------------
+  # auth module (GORM-exit Phase 1) — the auth-owned repos whose lookups run
+  # BEFORE any tenant/auth context exists (login, session creation, password
+  # reset, magic links, passkeys, authorization audit, permission cache). These
+  # queries are bound (via authsqlc.NewQuerier) to a tx from the SUPERUSER pgx
+  # pool (SuperPgxPool / database.RunInSuperTx), which bypasses RLS exactly like
+  # the GORM SuperDB connection they replace. jsonb → json.RawMessage; each repo
+  # mapper (un)marshals into the domain field (JSONMap, []FlatPermission, …).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/auth/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "authdb"
+        out: "internal/modules/auth/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+          # magic_links.email is the domain.Email value object (implements
+          # sql.Scanner + driver.Valuer), so pgx round-trips it with no mapper
+          # conversion — matching the retired GORM path.
+          - column: "identity.magic_links.email"
+            go_type: "maagi/internal/shared/domain.Email"
+
+  # ---------------------------------------------------------------------------
+  # rental module (GORM-exit) — largest remaining module + the critical path to
+  # retiring SuperDB (rental is the last load-bearing consumer of the outbox's
+  # GORM SaveEvent path). Per-module block; jsonb → json.RawMessage. Bound via
+  # rentalsqlc.NewQuerier to a RunInTenantTx / InTenantTx pgx tx on the pilot
+  # pool (rental tables are FORCE ROW LEVEL SECURITY).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/rental/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "rentaldb"
+        out: "internal/modules/rental/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # property module (GORM-exit). Used specifically for the wide (66-column)
+  # property.properties row scan, where sqlc's generated scan is safer than a
+  # hand-written scanner; dynamic search / association preloads / cross-schema
+  # reads stay hand-rolled pgx. Bound via propertysqlc.NewQuerier to an
+  # InTenantTx pgx tx on the pilot pool (property tables are FORCE RLS).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/property/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "propertydb"
+        out: "internal/modules/property/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"
+
+  # === Tasks module (Home Phase 4 — net-new, sqlc/pgx from day one; no GORM) =====
+  # task.tasks (ENABLE+FORCE RLS, tenant_isolation on
+  # tenant_id = app.current_tenant()). The generated querier takes a pgx DBTX and
+  # is ONLY ever bound to a tx from database.RunInTenantTx / InTenantTx (or the
+  # ambient tx carried in ctx). No jsonb columns on this table, so no overrides
+  # are needed.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/tasks/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "tasksdb"
+        out: "internal/modules/tasks/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+
+  # ---- owner module (GORM-exit: sqlc for static queries; hand-pgx for dynamic
+  # List/Search). jsonb Money columns → domain.Money; other jsonb → JSONMap;
+  # datatypes.JSON columns (configuration) → json.RawMessage. ----
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/owner/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "ownerdb"
+        out: "internal/modules/owner/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "maagi/internal/shared/domain.JSONMap"
+          - column: "owner.payment_schedules.minimum_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.payment_schedules.hold_threshold"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.payment_schedules.configuration"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.owner_groups.rules"
+            go_type: "maagi/internal/shared/domain.JSONMap"
+          - column: "owner.owners.metadata"
+            go_type: "maagi/internal/shared/domain.JSONMap"
+          - column: "owner.owner_rental_incomes.monthly_rent"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_rental_incomes.rent_received"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_rental_incomes.outstanding_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_rental_incomes.commission_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_adjustments.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_payments.metadata"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.owner_statements.gross_rental_income"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_statements.total_expenses"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_statements.agency_commission"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_statements.net_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_statements.tax_withheld"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_statements.amount_due"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_statements.tax_amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_statements.status_history"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.owner_statements.metadata"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.owner_expenses.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          - column: "owner.owner_expenses.metadata"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.legal_documents.metadata"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.legal_documents.tags"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.owner_messages.attachments"
+            go_type: "encoding/json.RawMessage"
+          - column: "owner.owner_activities.metadata"
+            go_type: "encoding/json.RawMessage"
+
+  # Audit module (GORM-exit §3 audit→sqlc, Phase 1). event_data jsonb → []byte
+  # (no override), so the repo protojson-unmarshals it. Runs on SuperPgxPool.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/audit/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "auditdb"
+        out: "internal/modules/audit/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+
+  # Import module (GORM-exit). import_jobs jsonb columns (validation_errors +
+  # error_details arrays, options map) → []byte (no override), so the repo
+  # json-marshals/unmarshals them against the domain types. Runs tenant-scoped via
+  # InTenantTx on the RLS-subject pool.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/import/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "importdb"
+        out: "internal/modules/import/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+
+  # Health module. Tenant/platform health-scoring tables (tenant_health_scores,
+  # platform_health_aggregates) + the scoring-input tables (api_call_logs,
+  # security_events). Per-tenant queries run via InTenantTx (RLS app_user);
+  # platform/cross-tenant aggregates via RunInSuperTx. jsonb detail/aggregate
+  # columns → []byte (the service (un)marshals).
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/health/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "healthdb"
+        out: "internal/modules/health/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+
+  # Messaging module (GORM-exit). conversations + conversation_participants
+  # (both tenant-scoped via messaging.* RLS); the generated querier takes a pgx
+  # DBTX and is ONLY ever bound to a tx from database.InTenantTx, so RLS scopes
+  # every row like the retired GORM path. jsonb (conversations.metadata) → raw
+  # bytes; the repo mapper (un)marshals it into domain.JSONMap.
+  - engine: "postgresql"
+    schema: "internal/infrastructure/database/sqlc/schema.sql"
+    queries: "internal/modules/messaging/infrastructure/sqlc/queries"
+    gen:
+      go:
+        package: "messagingdb"
+        out: "internal/modules/messaging/infrastructure/sqlc/gen"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        overrides:
+          - db_type: "jsonb"
+            go_type: "encoding/json.RawMessage"

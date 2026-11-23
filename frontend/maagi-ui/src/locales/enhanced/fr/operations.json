@@ -1,0 +1,392 @@
+{
+  "title": {
+    "AGENCY_DASHBOARD": "Opérations d'Agence",
+    "ADMIN_DASHBOARD": "Opérations Système",
+    "default": "Opérations"
+  },
+  "subtitle": {
+    "AGENCY_DASHBOARD": "Gérez le personnel, la performance et l'analyse opérationnelle",
+    "ADMIN_DASHBOARD": "Supervision opérationnelle système",
+    "default": "Aperçu de la gestion des opérations"
+  },
+  "sections": {
+    "staff": "Gestion du Personnel",
+    "performance": "Analyse de Performance",
+    "kpis": "Indicateurs Clés de Performance",
+    "reporting": "Rapports Avancés",
+    "resources": "Gestion des Ressources",
+    "workflow": "Gestion des Processus"
+  },
+  "staff": {
+    "title": "Gestion du Personnel",
+    "roles": {
+      "agent": "Agent Immobilier",
+      "broker": "Courtier",
+      "assistant": "Assistant",
+      "manager": "Gestionnaire",
+      "coordinator": "Coordinateur",
+      "specialist": "Spécialiste",
+      "admin": "Administrateur"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "onLeave": "En Congé",
+      "training": "En Formation",
+      "probation": "Probatoire",
+      "terminated": "Licencié"
+    },
+    "departments": {
+      "sales": "Département Ventes",
+      "leasing": "Département Location",
+      "property": "Gestion Immobilière",
+      "finance": "Département Finance",
+      "marketing": "Département Marketing",
+      "admin": "Administration"
+    },
+    "hierarchy": {
+      "title": "Organigramme",
+      "director": "Directeur",
+      "manager": "Gestionnaire",
+      "supervisor": "Superviseur",
+      "senior": "Agent Senior",
+      "agent": "Agent",
+      "junior": "Agent Junior",
+      "trainee": "Stagiaire"
+    },
+    "schedules": {
+      "title": "Horaires Personnel",
+      "fullTime": "Temps Plein",
+      "partTime": "Temps Partiel",
+      "contractor": "Contractuel",
+      "flexible": "Horaires Flexibles",
+      "remote": "Travail à Distance",
+      "onSite": "Sur Site"
+    },
+    "actions": {
+      "hire": "Embaucher Personnel",
+      "terminate": "Licencier",
+      "promote": "Promouvoir",
+      "transfer": "Transférer Département",
+      "schedule": "Gérer Horaire",
+      "review": "Évaluation Performance",
+      "training": "Assigner Formation"
+    }
+  },
+  "performance": {
+    "title": "Analyse de Performance",
+    "metrics": {
+      "productivity": "Score Productivité",
+      "efficiency": "Cote Efficacité",
+      "clientSatisfaction": "Satisfaction Client",
+      "revenue": "Génération Revenus",
+      "retention": "Rétention Client",
+      "growth": "Taux de Croissance"
+    },
+    "periods": {
+      "daily": "Performance Quotidienne",
+      "weekly": "Résumé Hebdomadaire",
+      "monthly": "Revue Mensuelle",
+      "quarterly": "Évaluation Trimestrielle",
+      "annual": "Revue Annuelle"
+    },
+    "categories": {
+      "individual": "Performance Individuelle",
+      "team": "Performance Équipe",
+      "department": "Performance Département",
+      "agency": "Performance Agence"
+    },
+    "benchmarks": {
+      "excellent": "Excellent (90-100%)",
+      "good": "Bon (80-89%)",
+      "satisfactory": "Satisfaisant (70-79%)",
+      "needsImprovement": "À Améliorer (60-69%)",
+      "unsatisfactory": "Insatisfaisant (Moins de 60%)"
+    },
+    "reviews": {
+      "title": "Évaluations Performance",
+      "scheduled": "Évaluation Programmée",
+      "completed": "Évaluation Terminée",
+      "overdue": "Évaluation En Retard",
+      "annual": "Évaluation Annuelle",
+      "probationary": "Évaluation Probatoire",
+      "improvement": "Plan d'Amélioration"
+    }
+  },
+  "kpis": {
+    "title": "Indicateurs Clés de Performance",
+    "financial": {
+      "title": "ICP Financiers",
+      "revenue": "Revenus Totaux",
+      "profit": "Marge Bénéficiaire",
+      "costs": "Coûts Opérationnels",
+      "roi": "Retour Investissement",
+      "growth": "Croissance Revenus",
+      "efficiency": "Efficacité Coûts"
+    },
+    "operational": {
+      "title": "ICP Opérationnels",
+      "productivity": "Productivité Personnel",
+      "utilization": "Utilisation Ressources",
+      "turnaround": "Temps Traitement Moyen",
+      "accuracy": "Précision Processus",
+      "compliance": "Taux Conformité",
+      "automation": "Niveau Automatisation"
+    },
+    "client": {
+      "title": "ICP Clients",
+      "satisfaction": "Score Satisfaction Client",
+      "retention": "Taux Rétention Client",
+      "acquisition": "Acquisition Nouveaux Clients",
+      "lifetime": "Valeur Vie Client",
+      "referrals": "Taux Référence",
+      "complaints": "Temps Résolution Plaintes"
+    },
+    "property": {
+      "title": "ICP Biens",
+      "occupancy": "Taux Occupation",
+      "vacancyTime": "Temps Vacance Moyen",
+      "maintenance": "Temps Réponse Maintenance",
+      "inspection": "Taux Completion Inspection",
+      "renewal": "Taux Renouvellement Bail",
+      "turnover": "Taux Roulement Locataires"
+    },
+    "targets": {
+      "title": "Cibles Performance",
+      "achieved": "Cible Atteinte",
+      "onTrack": "Sur la Bonne Voie",
+      "atRisk": "À Risque",
+      "missed": "Cible Manquée",
+      "exceeded": "Cible Dépassée"
+    }
+  },
+  "reporting": {
+    "title": "Rapports Avancés",
+    "types": {
+      "executive": "Tableau Bord Exécutif",
+      "operational": "Rapports Opérationnels",
+      "financial": "Rapports Financiers",
+      "compliance": "Rapports Conformité",
+      "performance": "Rapports Performance",
+      "custom": "Rapports Personnalisés"
+    },
+    "formats": {
+      "dashboard": "Tableau Bord Interactif",
+      "pdf": "Rapport PDF",
+      "excel": "Feuille Excel",
+      "csv": "Export CSV",
+      "presentation": "Diapositives Présentation",
+      "email": "Résumé Courriel"
+    },
+    "frequency": {
+      "realTime": "Temps Réel",
+      "hourly": "Horaire",
+      "daily": "Quotidien",
+      "weekly": "Hebdomadaire",
+      "monthly": "Mensuel",
+      "quarterly": "Trimestriel",
+      "annual": "Annuel"
+    },
+    "distribution": {
+      "title": "Distribution Rapports",
+      "email": "Destinataires Courriel",
+      "dashboard": "Utilisateurs Tableau Bord",
+      "portal": "Portail Client",
+      "api": "Intégration API",
+      "automated": "Distribution Automatisée"
+    }
+  },
+  "workflow": {
+    "title": "Gestion des Processus",
+    "processes": {
+      "onboarding": "Intégration Personnel",
+      "clientIntake": "Processus Accueil Client",
+      "propertyListing": "Processus Inscription Bien",
+      "leasing": "Processus Location",
+      "maintenance": "Processus Maintenance",
+      "finance": "Processus Financiers"
+    },
+    "automation": {
+      "title": "Automatisation Processus",
+      "triggers": "Déclencheurs Automatisés",
+      "rules": "Règles Affaires",
+      "approvals": "Processus Approbation",
+      "notifications": "Notifications Automatisées",
+      "escalation": "Procédures Escalade"
+    },
+    "optimization": {
+      "title": "Optimisation Processus",
+      "bottlenecks": "Identifier Goulots",
+      "efficiency": "Améliorer Efficacité",
+      "standardization": "Standardisation Processus",
+      "documentation": "Documentation Processus",
+      "training": "Formation Personnel"
+    }
+  },
+  "resources": {
+    "title": "Gestion des Ressources",
+    "types": {
+      "human": "Ressources Humaines",
+      "equipment": "Équipement et Outils",
+      "software": "Licences Logiciels",
+      "facilities": "Installations et Espace",
+      "vehicles": "Flotte Véhicules",
+      "marketing": "Matériel Marketing"
+    },
+    "allocation": {
+      "title": "Allocation Ressources",
+      "available": "Ressources Disponibles",
+      "assigned": "Ressources Assignées",
+      "utilization": "Taux Utilisation",
+      "capacity": "Planification Capacité",
+      "optimization": "Optimisation Ressources"
+    },
+    "inventory": {
+      "title": "Gestion Inventaire",
+      "inStock": "En Stock",
+      "lowStock": "Stock Faible",
+      "outOfStock": "Rupture Stock",
+      "onOrder": "En Commande",
+      "reserved": "Réservé",
+      "maintenance": "En Maintenance"
+    }
+  },
+  "analytics": {
+    "title": "Analyses Opérationnelles",
+    "dashboards": {
+      "overview": "Aperçu Opérations",
+      "efficiency": "Métriques Efficacité",
+      "capacity": "Analyse Capacité",
+      "trends": "Analyse Tendances",
+      "forecasting": "Prévision Opérationnelle",
+      "benchmarking": "Benchmarking Performance"
+    },
+    "insights": {
+      "title": "Aperçus Opérationnels",
+      "patterns": "Reconnaissance Modèles",
+      "anomalies": "Détection Anomalies",
+      "opportunities": "Opportunités Amélioration",
+      "risks": "Évaluation Risques",
+      "recommendations": "Recommandations Optimisation"
+    }
+  },
+  "compliance": {
+    "title": "Gestion Conformité",
+    "areas": {
+      "legal": "Conformité Légale",
+      "regulatory": "Exigences Réglementaires",
+      "safety": "Normes Sécurité",
+      "quality": "Assurance Qualité",
+      "environmental": "Conformité Environnementale",
+      "data": "Protection Données"
+    },
+    "status": {
+      "compliant": "Conforme",
+      "nonCompliant": "Non-conforme",
+      "pending": "En Attente Examen",
+      "expired": "Expiré",
+      "upcoming": "Échéance Prochaine"
+    },
+    "audits": {
+      "title": "Audits Conformité",
+      "scheduled": "Audit Programmé",
+      "inProgress": "Audit en Cours",
+      "completed": "Audit Terminé",
+      "findings": "Constatations Audit",
+      "actions": "Actions Correctives"
+    }
+  },
+  "training": {
+    "title": "Gestion Formation",
+    "types": {
+      "onboarding": "Intégration Nouvel Employé",
+      "skills": "Développement Compétences",
+      "compliance": "Formation Conformité",
+      "safety": "Formation Sécurité",
+      "technology": "Formation Technologie",
+      "leadership": "Développement Leadership"
+    },
+    "status": {
+      "scheduled": "Programmé",
+      "inProgress": "En Cours",
+      "completed": "Terminé",
+      "overdue": "En Retard",
+      "cancelled": "Annulé"
+    },
+    "tracking": {
+      "title": "Suivi Formation",
+      "completion": "Taux Completion",
+      "certification": "Certifications",
+      "renewal": "Renouvellement Requis",
+      "assessment": "Scores Évaluation",
+      "feedback": "Commentaires Formation"
+    }
+  },
+  "actions": {
+    "create": "Créer Nouveau",
+    "edit": "Modifier",
+    "view": "Voir Détails",
+    "delete": "Supprimer",
+    "archive": "Archiver",
+    "export": "Exporter Données",
+    "import": "Importer Données",
+    "print": "Imprimer Rapport",
+    "schedule": "Programmer",
+    "assign": "Assigner",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "escalate": "Escalader",
+    "notify": "Envoyer Notification",
+    "track": "Suivre Progrès",
+    "analyze": "Analyser Données",
+    "optimize": "Optimiser Processus"
+  },
+  "filters": {
+    "all": "Tout",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "pending": "En Attente",
+    "completed": "Terminé",
+    "overdue": "En Retard",
+    "myTeam": "Mon Équipe",
+    "department": "Département",
+    "thisWeek": "Cette Semaine",
+    "thisMonth": "Ce Mois",
+    "thisQuarter": "Ce Trimestre",
+    "highPriority": "Haute Priorité",
+    "needsAttention": "Nécessite Attention"
+  },
+  "messages": {
+    "success": {
+      "created": "Enregistrement opérations créé avec succès",
+      "updated": "Enregistrement opérations mis à jour avec succès",
+      "deleted": "Enregistrement opérations supprimé avec succès",
+      "assigned": "Tâche assignée avec succès",
+      "approved": "Opération approuvée avec succès",
+      "completed": "Opération terminée avec succès"
+    },
+    "errors": {
+      "notFound": "Enregistrement opérations non trouvé",
+      "accessDenied": "Accès refusé aux données opérations",
+      "validationFailed": "Veuillez vérifier tous les champs requis",
+      "saveFailed": "Échec sauvegarde données opérations",
+      "loadFailed": "Échec chargement données opérations"
+    },
+    "confirmations": {
+      "delete": "Êtes-vous sûr de vouloir supprimer cet enregistrement opérations?",
+      "archive": "Êtes-vous sûr de vouloir archiver cet enregistrement opérations?",
+      "approve": "Êtes-vous sûr de vouloir approuver cette opération?",
+      "reject": "Êtes-vous sûr de vouloir rejeter cette opération?"
+    }
+  },
+  "placeholders": {
+    "search": "Rechercher opérations...",
+    "filterBy": "Filtrer par...",
+    "selectStaff": "Sélectionner membre personnel...",
+    "selectDepartment": "Sélectionner département...",
+    "selectRole": "Sélectionner rôle...",
+    "notes": "Ajouter notes...",
+    "target": "Définir cible...",
+    "date": "Sélectionner date..."
+  }
+}

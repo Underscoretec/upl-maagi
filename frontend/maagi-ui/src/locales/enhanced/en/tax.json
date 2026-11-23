@@ -1,0 +1,135 @@
+{
+  "propertyTaxAccount": {
+    "title": "Property Tax Accounts",
+    "subtitle": "Manage owner property tax registration numbers",
+    "singular": "Property Tax Account",
+    "plural": "Property Tax Accounts",
+    "noAccounts": "No property tax accounts found",
+    "noAccountsForOwner": "This owner has no property tax accounts",
+    "createFirst": "Create your first property tax account",
+    "viewAll": "View All Tax Accounts",
+    "fields": {
+      "accountInfo": "Account Information",
+      "ownerCode": "Owner",
+      "ownerCodePlaceholder": "e.g., OWN-001",
+      "selectOwner": "Select an owner",
+      "searchOwnerPlaceholder": "Search by name or owner code...",
+      "jurisdiction": "Jurisdiction",
+      "jurisdictionPlaceholder": "Select jurisdiction",
+      "jurisdictionCode": "Jurisdiction Code",
+      "jurisdictionName": "Jurisdiction Name",
+      "taxCenter": "Tax Center",
+      "taxCenterPlaceholder": "e.g., Centre des Impôts Plateau",
+      "accountingPost": "Accounting Post",
+      "accountingPostPlaceholder": "e.g., Poste Comptable 01",
+      "accountNumber": "Tax Account Number",
+      "accountNumberPlaceholder": "e.g., NCC-123456789",
+      "accountNumberMasked": "Tax Account Number",
+      "registrationDate": "Registration Date",
+      "managementType": "Management Type",
+      "status": "Status",
+      "createdAt": "Created",
+      "updatedAt": "Last Updated",
+      "createdBy": "Created By",
+      "updatedBy": "Updated By"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "closed": "Closed"
+    },
+    "actions": {
+      "create": "Create Tax Account",
+      "addPropertyTax": "Add Property Tax",
+      "bulkImport": "Bulk Import",
+      "edit": "Edit Tax Account",
+      "view": "View Details",
+      "viewFull": "View Full Number",
+      "delete": "Delete Tax Account",
+      "suspend": "Suspend Account",
+      "activate": "Activate Account",
+      "setAccountNumber": "Set Account Number",
+      "updateAccountNumber": "Update Account Number",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving...",
+      "deleting": "Deleting...",
+      "suspending": "Suspending...",
+      "activating": "Activating..."
+    },
+    "messages": {
+      "createSuccess": "Property tax account created successfully",
+      "updateSuccess": "Property tax account updated successfully",
+      "deleteSuccess": "Property tax account deleted successfully",
+      "suspendSuccess": "Property tax account suspended successfully",
+      "activateSuccess": "Property tax account activated successfully",
+      "setAccountNumberSuccess": "Tax account number set successfully",
+      "createError": "Failed to create property tax account",
+      "updateError": "Failed to update property tax account",
+      "deleteError": "Failed to delete property tax account",
+      "suspendError": "Failed to suspend property tax account",
+      "activateError": "Failed to activate property tax account",
+      "setAccountNumberError": "Failed to set account number",
+      "loadError": "Failed to load property tax accounts",
+      "viewFullWarning": "This action is audited. You are about to view sensitive tax information.",
+      "viewFullConfirm": "Are you sure you want to view the full tax account number?",
+      "deleteConfirm": "Are you sure you want to delete this tax account?",
+      "deleteWarning": "This action cannot be undone.",
+      "suspendConfirm": "Are you sure you want to suspend this tax account?",
+      "activateConfirm": "Are you sure you want to activate this tax account?"
+    },
+    "validation": {
+      "ownerRequired": "Owner is required",
+      "jurisdictionRequired": "Jurisdiction is required",
+      "accountNumberInvalid": "Invalid tax account number format",
+      "accountNumberRequired": "Tax account number is required",
+      "dateInvalid": "Invalid date format"
+    },
+    "help": {
+      "accountNumber": "The official tax registration number (e.g., NCC for Ivory Coast)",
+      "taxCenter": "The tax office or center where the account is registered",
+      "accountingPost": "The specific accounting post within the tax center",
+      "jurisdiction": "The tax jurisdiction where the property is located",
+      "managementType": "Who manages the tax filings for this account (agency, self, or other)",
+      "maskedNumber": "For security, only the last 4 digits are shown. Click 'View Full Number' to see the complete number.",
+      "auditedAction": "Viewing the full account number is logged for security purposes.",
+      "insufficientPermission": "You do not have permission to view the full account number. Contact your administrator."
+    },
+    "table": {
+      "columns": {
+        "ownerCode": "Owner",
+        "jurisdiction": "Jurisdiction",
+        "accountNumber": "Account Number",
+        "managedBy": "Managed By",
+        "status": "Status",
+        "registrationDate": "Registration",
+        "actions": "Actions"
+      }
+    },
+    "managementType": {
+      "agency": "Agency",
+      "self": "Self",
+      "other": "Other"
+    },
+    "filter": {
+      "title": "Filter Tax Accounts",
+      "byStatus": "By Status",
+      "byJurisdiction": "By Jurisdiction",
+      "byOwner": "By Owner",
+      "allStatuses": "All Statuses",
+      "allJurisdictions": "All Jurisdictions",
+      "clearFilters": "Clear Filters",
+      "apply": "Apply Filters"
+    },
+    "pagination": {
+      "showing": "Showing {start} to {end} of {total} accounts",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "emptyState": {
+      "title": "No Tax Accounts",
+      "description": "No property tax accounts match your current filters.",
+      "action": "Create Tax Account"
+    }
+  }
+}

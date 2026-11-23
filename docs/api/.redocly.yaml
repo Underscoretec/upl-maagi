@@ -1,0 +1,12 @@
+extends:
+  - recommended
+
+rules:
+  no-unused-components: warn
+  path-parameters-defined: error
+  operation-operationId: warn
+  no-ambiguous-paths: error
+
+theme:
+  openapi:
+    schemaExpansionLevel: 2

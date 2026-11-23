@@ -1,0 +1,37 @@
+meta {
+  name: SCENARIO renter maintenance — agency maintenance create is closed to renters -> 403
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/maintenance/requests
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+body:json {
+  {
+    "property_id": "{{sc_rms_propertyId}}",
+    "requestor_id": "{{sc_rms_userId}}",
+    "requestor_type": "tenant",
+    "title": "E2E renter scope — agency route",
+    "description": "Must be refused",
+    "category": "plumbing",
+    "priority": "medium",
+    "contact_info": { "name": "E2E", "email": "e2e@smoke.maagi.test" }
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq PERSONA_ROUTE_FORBIDDEN
+}

@@ -1,0 +1,2382 @@
+/documents/setup:
+  post:
+    tags:
+    - Document Template Setup
+    summary: Simplified template setup (Proposal C)
+    description: 'Upload and configure a document template in a single request. This endpoint combines template creation,
+
+      version creation, and publishing into one streamlined operation. Supports optional branding customization
+
+      and default template designation.
+
+
+      **Access**: Agency staff only. Renters access their documents via GET /rental/renters/me/documents.
+
+      '
+    operationId: setupDocumentTemplate
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+            - template
+            - document_type
+            - name
+            properties:
+              template:
+                type: string
+                format: binary
+                description: HTML template file
+              document_type:
+                type: string
+                description: Type of document this template generates
+                example: invoice
+                enum:
+                - invoice
+                - receipt
+                - lease_agreement
+                - report
+                - contract
+                - notice
+                - statement
+              name:
+                type: string
+                description: Template name
+                example: Professional Invoice Template
+                maxLength: 255
+              description:
+                type: string
+                description: Template description
+                example: Modern invoice template with company branding
+                maxLength: 1000
+              category:
+                type: string
+                description: Template category for organization
+                example: rental
+                enum:
+                - rental
+                - financial
+                - legal
+                - operational
+                - marketing
+              supported_languages:
+                type: string
+                description: Comma-separated list of language codes
+                example: en,fr
+                pattern: ^[a-z]{2}(,[a-z]{2})*$
+              branding:
+                type: string
+                description: JSON string containing branding settings override
+                example: '{"primary_color":"#3B82F6","logo_url":"https://example.com/logo.png"}'
+              set_default:
+                type: string
+                description: Whether to set this as the default template for the document type
+                example: 'true'
+                enum:
+                - 'true'
+                - 'false'
+              css:
+                type: string
+                description: Custom CSS content for template styling
+                example: '.invoice-header { font-weight: bold; }'
+    responses:
+      '201':
+        description: Template setup completed successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Template setup complete
+                data:
+                  type: object
+                  properties:
+                    template_id:
+                      type: string
+                      format: uuid
+                      example: 550e8400-e29b-41d4-a716-446655440000
+                    version_id:
+                      type: string
+                      format: uuid
+                      example: 660e8400-e29b-41d4-a716-446655440001
+                    version_number:
+                      type: integer
+                      example: 1
+      '400':
+        description: Invalid request data
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Invalid document_type or missing required fields
+                data:
+                  type: [object, "null"]
+      '401':
+        description: Unauthorized - invalid or missing authentication
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '403':
+        description: Forbidden - insufficient permissions
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Insufficient permissions to create templates
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to process template setup
+/documents/generate:
+  post:
+    tags:
+    - Document Generation
+    summary: Generate a new document
+    description: 'Generate a document from a template with provided data. The system will render the template with the given
+
+      data, generate a PDF, and optionally provide a presigned download URL. Supports custom branding overrides
+
+      and entity relationship tracking.
+
+      '
+    operationId: generateDocument
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - document_type
+            - title
+            - language
+            - data
+            properties:
+              document_type:
+                type: string
+                description: Type of document to generate
+                example: invoice
+                enum:
+                - invoice
+                - receipt
+                - lease_agreement
+                - report
+                - contract
+                - notice
+                - statement
+              title:
+                type: string
+                description: Document title
+                example: 'Invoice #INV-2026-0042'
+                maxLength: 500
+              template_id:
+                type: string
+                format: uuid
+                description: Specific template to use (optional, defaults to default template for document type)
+                example: 550e8400-e29b-41d4-a716-446655440000
+              description:
+                type: string
+                description: Document description
+                example: Monthly rental invoice for 123 Main St
+                maxLength: 2000
+              language:
+                type: string
+                description: Language code for document generation
+                example: en
+                pattern: ^[a-z]{2}$
+              data:
+                type: object
+                description: Template data for rendering
+                example:
+                  companyName: MAAGI Real Estate
+                  invoiceNumber: INV-2026-0042
+                  invoiceDate: '2026-02-19'
+                  dueDate: '2026-03-19'
+                  clientName: John Doe
+                  items:
+                  - description: Monthly rent - 123 Main St
+                    quantity: 1
+                    unitPrice: 2000.0
+                    total: 2000.0
+                  subtotal: 2000.0
+                  tax: 260.0
+                  total: 2260.0
+              entity_ref:
+                type: string
+                description: Reference to related entity (format entity_type:entity_id)
+                example: invoice:770e8400-e29b-41d4-a716-446655440002
+                pattern: ^[a-z_]+:[a-f0-9-]{36}$
+              related_entity:
+                type: string
+                description: Additional related entity reference
+                example: property:880e8400-e29b-41d4-a716-446655440003
+                pattern: ^[a-z_]+:[a-f0-9-]{36}$
+              custom_branding:
+                type: object
+                description: Override default branding settings for this document
+                properties:
+                  primary_color:
+                    type: string
+                    example: '#3B82F6'
+                  logo_url:
+                    type: string
+                    example: https://storage.example.com/custom-logo.png
+                  company_name:
+                    type: string
+                    example: Custom Company Name
+    responses:
+      '201':
+        description: Document generated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Document generated successfully
+                data:
+                  type: object
+                  properties:
+                    document_id:
+                      type: string
+                      format: uuid
+                      example: 990e8400-e29b-41d4-a716-446655440004
+                    document_number:
+                      type: string
+                      example: DOC-2026-0001
+                    pdf_path:
+                      type: string
+                      example: documents/tenant-uuid/2026/02/DOC-2026-0001.pdf
+                    html_preview:
+                      type: string
+                      description: Rendered HTML preview (optional)
+                      example: <html><body>...</body></html>
+                    download_url:
+                      type: string
+                      format: uri
+                      description: Presigned download URL (optional)
+                      example: https://storage.example.com/documents/tenant-uuid/2026/02/DOC-2026-0001.pdf?signature=...
+                    download_url_expires_at:
+                      type: string
+                      format: date-time
+                      description: Expiration time for download URL
+                      example: '2026-02-19T18:30:00Z'
+      '400':
+        description: Invalid request data
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Missing required fields or invalid data format
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '403':
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Insufficient permissions to generate documents
+      '404':
+        description: Template not found
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Template not found or no default template for document type
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to generate document
+/documents:
+  get:
+    tags:
+    - Document Queries
+    summary: List documents with filtering and pagination
+    description: 'Retrieve a paginated list of documents with optional filtering by document type, status, date range,
+
+      related entity, and search term. Supports sorting and standard pagination.
+
+      '
+    operationId: listDocuments
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: document_type
+      in: query
+      description: Filter by document type
+      schema:
+        type: string
+        example: invoice
+    - name: status
+      in: query
+      description: Filter by document status
+      schema:
+        type: string
+        example: finalized
+        enum:
+        - draft
+        - finalized
+        - sent
+        - archived
+    - name: date_from
+      in: query
+      description: Filter documents created on or after this date
+      schema:
+        type: string
+        format: date
+        example: '2026-01-01'
+    - name: date_to
+      in: query
+      description: Filter documents created on or before this date
+      schema:
+        type: string
+        format: date
+        example: '2026-12-31'
+    - name: related_entity
+      in: query
+      description: Filter by related entity reference
+      schema:
+        type: string
+        example: property:880e8400-e29b-41d4-a716-446655440003
+    - name: search
+      in: query
+      description: Search in document title, number, or description
+      schema:
+        type: string
+        example: invoice
+    - $ref: ../components/parameters/common.yaml#/PageParam
+    - $ref: ../components/parameters/common.yaml#/PageSizeParam
+    - name: sort_by
+      in: query
+      description: Field to sort by
+      schema:
+        type: string
+        default: created_at
+        enum:
+        - created_at
+        - document_number
+        - title
+        - document_type
+    - name: sort_order
+      in: query
+      description: Sort order
+      schema:
+        type: string
+        default: desc
+        enum:
+        - asc
+        - desc
+    responses:
+      '200':
+        description: Documents retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Documents retrieved successfully
+                data:
+                  type: object
+                  properties:
+                    documents:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                            example: 990e8400-e29b-41d4-a716-446655440004
+                          document_number:
+                            type: string
+                            example: DOC-2026-0001
+                          title:
+                            type: string
+                            example: 'Invoice #INV-2026-0042'
+                          document_type:
+                            type: string
+                            example: invoice
+                          status:
+                            type: string
+                            example: finalized
+                          pdf_path:
+                            type: string
+                            example: documents/tenant-uuid/2026/02/DOC-2026-0001.pdf
+                          created_at:
+                            type: string
+                            format: date-time
+                            example: '2026-02-19T12:00:00Z'
+                    total:
+                      type: integer
+                      format: int64
+                      example: 100
+                    page:
+                      type: integer
+                      example: 1
+                    page_size:
+                      type: integer
+                      example: 20
+                    total_pages:
+                      type: integer
+                      example: 5
+                    has_next:
+                      type: boolean
+                      example: true
+                    has_previous:
+                      type: boolean
+                      example: false
+      '400':
+        description: Invalid query parameters
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Invalid date format or query parameters
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to retrieve documents
+/documents/{id}:
+  get:
+    tags:
+    - Document Queries
+    summary: Get document by ID
+    description: Retrieve detailed information about a specific document by its UUID
+    operationId: getDocumentById
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Document UUID
+      schema:
+        type: string
+        format: uuid
+        example: 990e8400-e29b-41d4-a716-446655440004
+    responses:
+      '200':
+        description: Document retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                data:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                      example: 990e8400-e29b-41d4-a716-446655440004
+                    tenant_id:
+                      type: string
+                      format: uuid
+                      example: 550e8400-e29b-41d4-a716-446655440001
+                    document_number:
+                      type: string
+                      example: DOC-2026-0001
+                    title:
+                      type: string
+                      example: 'Invoice #INV-2026-0042'
+                    description:
+                      type: string
+                      example: Monthly rental invoice for 123 Main St
+                    document_type:
+                      type: string
+                      example: invoice
+                    status:
+                      type: string
+                      example: finalized
+                    template_id:
+                      type: string
+                      format: uuid
+                      example: 550e8400-e29b-41d4-a716-446655440000
+                    template_version_id:
+                      type: string
+                      format: uuid
+                      example: 660e8400-e29b-41d4-a716-446655440001
+                    language:
+                      type: string
+                      example: en
+                    pdf_path:
+                      type: string
+                      example: documents/tenant-uuid/2026/02/DOC-2026-0001.pdf
+                    entity_ref:
+                      type: string
+                      example: invoice:770e8400-e29b-41d4-a716-446655440002
+                    related_entity:
+                      type: string
+                      example: property:880e8400-e29b-41d4-a716-446655440003
+                    created_at:
+                      type: string
+                      format: date-time
+                      example: '2026-02-19T12:00:00Z'
+                    updated_at:
+                      type: string
+                      format: date-time
+                      example: '2026-02-19T12:00:00Z'
+                    created_by:
+                      type: string
+                      format: uuid
+                      example: aa0e8400-e29b-41d4-a716-446655440005
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '403':
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Access denied to this document
+      '404':
+        description: Document not found
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Document not found
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to retrieve document
+/documents/by-number/{number}:
+  get:
+    tags:
+    - Document Queries
+    summary: Get document by document number
+    description: Retrieve a document using its human-readable document number (e.g., DOC-2026-0001)
+    operationId: getDocumentByNumber
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: number
+      in: path
+      required: true
+      description: Document number
+      schema:
+        type: string
+        example: DOC-2026-0001
+    responses:
+      '200':
+        description: Document retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                data:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                      example: 990e8400-e29b-41d4-a716-446655440004
+                    document_number:
+                      type: string
+                      example: DOC-2026-0001
+                    title:
+                      type: string
+                      example: 'Invoice #INV-2026-0042'
+                    document_type:
+                      type: string
+                      example: invoice
+                    status:
+                      type: string
+                      example: finalized
+                    pdf_path:
+                      type: string
+                      example: documents/tenant-uuid/2026/02/DOC-2026-0001.pdf
+                    created_at:
+                      type: string
+                      format: date-time
+                      example: '2026-02-19T12:00:00Z'
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '404':
+        description: Document not found
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Document with number DOC-2026-0001 not found
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to retrieve document
+/documents/{id}/regenerate:
+  post:
+    tags:
+    - Document Generation
+    summary: Regenerate an existing document
+    description: 'Regenerate a document using the same template and data as the original. Creates a new version
+
+      of the document with updated rendering.
+
+      '
+    operationId: regenerateDocument
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Document UUID
+      schema:
+        type: string
+        format: uuid
+        example: 990e8400-e29b-41d4-a716-446655440004
+    responses:
+      '200':
+        description: Document regenerated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Document regenerated successfully
+                data:
+                  type: object
+                  properties:
+                    document_id:
+                      type: string
+                      format: uuid
+                      example: 990e8400-e29b-41d4-a716-446655440004
+                    document_number:
+                      type: string
+                      example: DOC-2026-0001
+                    pdf_path:
+                      type: string
+                      example: documents/tenant-uuid/2026/02/DOC-2026-0001.pdf
+                    download_url:
+                      type: string
+                      format: uri
+                      example: https://storage.example.com/documents/tenant-uuid/2026/02/DOC-2026-0001.pdf?signature=...
+                    download_url_expires_at:
+                      type: string
+                      format: date-time
+                      example: '2026-02-19T18:30:00Z'
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '403':
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Insufficient permissions to regenerate document
+      '404':
+        description: Document not found
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Document not found
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to regenerate document
+/documents/{id}/send:
+  post:
+    tags:
+    - Document Actions
+    summary: Send document via email
+    description: Send the document PDF to a specified email recipient
+    operationId: sendDocument
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Document UUID
+      schema:
+        type: string
+        format: uuid
+        example: 990e8400-e29b-41d4-a716-446655440004
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - recipient
+            properties:
+              recipient:
+                type: string
+                format: email
+                description: Email address of the recipient
+                example: client@example.com
+    responses:
+      '200':
+        description: Document sent successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Document sent to client@example.com
+                data:
+                  type: [object, "null"]
+      '400':
+        description: Invalid email address
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Invalid email address format
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '403':
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Insufficient permissions to send document
+      '404':
+        description: Document not found
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Document not found
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to send document
+/documents/{id}/archive:
+  post:
+    tags:
+    - Document Actions
+    summary: Archive a document
+    description: Mark a document as archived, changing its status but preserving all data
+    operationId: archiveDocument
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Document UUID
+      schema:
+        type: string
+        format: uuid
+        example: 990e8400-e29b-41d4-a716-446655440004
+    responses:
+      '200':
+        description: Document archived successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: success
+                message:
+                  type: string
+                  example: Document archived successfully
+                data:
+                  type: [object, "null"]
+      '401':
+        description: Unauthorized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Authentication required
+      '403':
+        description: Forbidden
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Insufficient permissions to archive document
+      '404':
+        description: Document not found
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Document not found
+      '500':
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  example: error
+                message:
+                  type: string
+                  example: Failed to archive document
+/files:
+  post:
+    summary: Upload file
+    description: Upload a new file with multi-part form data
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+            - file
+            properties:
+              file:
+                type: string
+                format: binary
+                description: The file to upload
+              entity_type:
+                type: string
+                description: Type of entity (property, user, etc.)
+              entity_id:
+                type: string
+                format: uuid
+                description: ID of the entity
+              is_public:
+                type: boolean
+                default: false
+                description: Make file publicly accessible
+    responses:
+      '200':
+        description: File uploaded successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/documents.yaml#/FileMetadata
+      '400':
+        description: Bad request (invalid file, missing parameters)
+      '401':
+        description: Unauthorized
+      '413':
+        description: File too large
+      '500':
+        description: Internal server error
+/files/{id}:
+  get:
+    summary: Get file metadata
+    description: Retrieve file metadata by ID
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: File metadata retrieved
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/documents.yaml#/FileMetadata
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden (not accessible by this tenant)
+      '404':
+        description: File not found
+  delete:
+    summary: Delete file
+    description: Delete a file and its metadata
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: File deleted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: File not found
+/files/{id}/url:
+  get:
+    summary: Get file access URL
+    description: Get a direct access URL for the file (may be signed for secure access)
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: File URL retrieved
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      url:
+                        type: string
+                        format: uri
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: File not found
+/files/{id}/download:
+  get:
+    summary: Download file
+    description: Download the file directly (streams file content)
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: File content streamed
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: File not found
+/files/entity/{entity_type}/{entity_id}:
+  get:
+    summary: Get files by entity
+    description: Retrieve all files associated with a specific entity
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: entity_type
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Entity type (property, user, maintenance_request, etc.)
+    - name: entity_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Entity ID
+    responses:
+      '200':
+        description: Files retrieved
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      files:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/documents.yaml#/FileMetadata
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+/files/stats/usage:
+  get:
+    summary: Get usage statistics
+    description: Retrieve storage usage statistics (admin only)
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Usage statistics retrieved
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/notifications.yaml#/UsageStats
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden (admin only)
+/ocr/jobs:
+  post:
+    tags:
+    - OCR
+    summary: Submit OCR extraction job
+    description: 'Enqueue an async OCR job for a previously uploaded file. Returns a job ID
+
+      immediately. Poll GET /ocr/jobs/{id} for status and result.
+
+      '
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/documents.yaml#/OCRSubmitJobRequest
+    responses:
+      '202':
+        description: Job accepted
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/documents.yaml#/OCRJob
+      '400':
+        description: Validation error
+      '401':
+        description: Unauthorized
+      '404':
+        description: Feature disabled
+/ocr/jobs/{id}:
+  get:
+    tags:
+    - OCR
+    summary: Get OCR job status
+    description: Retrieve the status and result of a previously submitted OCR job.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Job ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Job status and result
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/documents.yaml#/OCRJob
+      '401':
+        description: Unauthorized
+      '404':
+        description: Job not found or feature disabled
+/ocr/extract:
+  post:
+    tags:
+    - OCR
+    summary: Synchronous OCR extraction
+    description: 'Perform synchronous OCR extraction for a small file. Blocks until the
+
+      extraction completes and returns the result directly.
+
+      '
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/documents.yaml#/OCRExtractSyncRequest
+    responses:
+      '200':
+        description: Extraction result
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/documents.yaml#/OCRJob
+      '400':
+        description: Validation error
+      '401':
+        description: Unauthorized
+      '404':
+        description: Feature disabled
+      '500':
+        description: Extraction failed
+/ocr/cache:
+  get:
+    tags:
+    - OCR
+    summary: Cache lookup
+    description: 'Check if a cached OCR result exists for a given file_id and document_type
+
+      combination, avoiding redundant extraction.
+
+      '
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: file_id
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: document_type
+      in: query
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Cached result found
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/documents.yaml#/OCRJob
+      '401':
+        description: Unauthorized
+      '404':
+        description: No cached result or feature disabled
+/documents/{id}/content:
+  get:
+    summary: Stream document PDF inline
+    description: Stream the document's PDF bytes inline (same-origin), as opposed to the download redirect.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Document Queries
+/documents/{id}/presigned:
+  get:
+    summary: Get document presigned URL
+    description: Return a presigned download URL for the document PDF
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: expires
+      in: query
+      description: Presigned URL expiry in seconds
+      schema:
+        type: integer
+        default: 3600
+    tags:
+    - Document Queries
+/documents/{id}/pay:
+  post:
+    summary: Initiate payment for a document
+    description: Initiate a payment for the document via the configured payment integrator
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Document Actions
+/documents/templates:
+  get:
+    summary: List document templates
+    description: Retrieve a paginated list of document templates with optional filtering
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: document_type
+      in: query
+      schema:
+        type: string
+    - name: category
+      in: query
+      schema:
+        type: string
+    - name: active_only
+      in: query
+      schema:
+        type: boolean
+    - name: default_only
+      in: query
+      schema:
+        type: boolean
+    - name: search
+      in: query
+      schema:
+        type: string
+    - name: page
+      in: query
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+    - name: sort_by
+      in: query
+      schema:
+        type: string
+    - name: sort_order
+      in: query
+      schema:
+        type: string
+    tags:
+    - Document Templates
+  post:
+    summary: Create document template
+    description: Create a new document template with HTML content and CSS styling
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Document Templates
+/documents/templates/{id}:
+  get:
+    summary: Get template details with fields
+    description: Retrieve detailed information about a template including its extractable fields
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Document Templates
+  put:
+    summary: Update template metadata
+    description: Update template metadata such as name, description, and active status
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Document Templates
+  delete:
+    summary: Delete a template
+    description: Soft delete a template, marking it as inactive
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Document Templates
+/documents/templates/{id}/versions:
+  get:
+    summary: List template versions
+    description: Retrieve all versions of a template
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Template Versions
+  post:
+    summary: Create a new template version
+    description: Create a new version of an existing template with updated HTML or CSS
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Template Versions
+/documents/templates/{id}/versions/{versionId}:
+  get:
+    summary: Get specific template version
+    description: Retrieve details of a specific template version including its fields
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: versionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Template Versions
+/documents/templates/{id}/versions/{versionId}/publish:
+  post:
+    summary: Publish template version
+    description: Publish a template version, making it the active version for document generation
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: versionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Template Versions
+/documents/templates/{id}/clone:
+  post:
+    summary: Clone an existing template
+    description: Create a copy of an existing template with an optional new name
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Document Templates
+/documents/templates/{id}/preview:
+  post:
+    summary: Preview template with sample data
+    description: Render the template with provided sample data to preview the output HTML
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: language
+      in: query
+      description: Language for preview rendering
+      schema:
+        type: string
+        default: en
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Document Templates
+/documents/templates/{id}/rollback:
+  post:
+    summary: Rollback template to previous version
+    description: Create a new version based on a previous version, effectively rolling back changes
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Template Versions
+/documents/templates/{id}/set-default:
+  post:
+    summary: Set template as default
+    description: Set a template as the default template for its document type
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Document Templates
+/documents/templates/{id}/active-version:
+  put:
+    summary: Set active template version
+    description: Set the active published version used for document generation
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Template Versions
+/documents/templates/default/{documentType}:
+  get:
+    summary: Get default template for document type
+    description: Retrieve the default template for a specific document type
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: documentType
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Document Templates
+/settings/brand:
+  get:
+    summary: Get tenant brand settings
+    description: Retrieve the current brand settings for the authenticated tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Brand Settings
+  put:
+    summary: Update brand settings
+    description: Update the brand settings for the authenticated tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Brand Settings
+/settings/brand/reset:
+  post:
+    summary: Reset brand settings to defaults
+    description: Reset all brand settings to system defaults for the authenticated tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Brand Settings
+/documents/automation-settings:
+  get:
+    summary: Get document automation settings
+    description: Retrieve the document automation settings for the authenticated tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Document Automation
+  put:
+    summary: Update document automation settings
+    description: Update the document automation settings for the authenticated tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Document Automation
+/documents/workflow-outputs/{workflowType}:
+  get:
+    summary: Get workflow document outputs
+    description: Retrieve all active stages for the workflow type together with their effective document outputs
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: workflowType
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Workflow Outputs
+/documents/workflow-outputs/{workflowType}/stages/{stageId}:
+  put:
+    summary: Update stage document outputs
+    description: Update the document outputs configured on a workflow stage
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: workflowType
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: stageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Workflow Outputs
+/files/bulk:
+  delete:
+    summary: Bulk delete files
+    description: Delete multiple files in a single request (max 100)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - File Management
+/files/{id}/inline:
+  get:
+    summary: Serve file inline
+    description: Serve the file inline for preview (iframe-safe, uses a query token for authentication)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: token
+      in: query
+      description: Authentication token (iframes cannot send Authorization headers)
+      schema:
+        type: string
+    tags:
+    - File Management

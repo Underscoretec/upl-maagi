@@ -1,0 +1,956 @@
+/viewings:
+  post:
+    deprecated: true
+    summary: Schedule viewing
+    description: "**Removed — returns 410 Gone.** Schedule a property viewing appointment"
+    tags:
+    - Property Viewings
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - listing_id
+            - scheduled_date
+            - viewer_name
+            - viewer_email
+            properties:
+              listing_id:
+                type: string
+                format: uuid
+              scheduled_date:
+                type: string
+                format: date-time
+              viewer_name:
+                type: string
+              viewer_email:
+                type: string
+                format: email
+              viewer_phone:
+                type: string
+              notes:
+                type: string
+    responses:
+      '201':
+        description: Viewing scheduled successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/viewings/{id}:
+  get:
+    deprecated: true
+    summary: Get viewing details
+    description: "**Removed — returns 410 Gone.** Retrieve details of a specific viewing appointment"
+    tags:
+    - Property Viewings
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Viewing details retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/viewings/{id}/confirm:
+  patch:
+    deprecated: true
+    summary: Confirm viewing
+    description: "**Removed — returns 410 Gone.** Confirm a scheduled viewing appointment"
+    tags:
+    - Property Viewings
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              confirmation_notes:
+                type: string
+    responses:
+      '200':
+        description: Viewing confirmed successfully
+/viewings/{id}/complete:
+  patch:
+    deprecated: true
+    summary: Complete viewing
+    description: "**Removed — returns 410 Gone.** Mark a viewing as completed with optional feedback"
+    tags:
+    - Property Viewings
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              feedback:
+                type: string
+              interested:
+                type: boolean
+              notes:
+                type: string
+    responses:
+      '200':
+        description: Viewing completed successfully
+/viewings/{id}/cancel:
+  patch:
+    deprecated: true
+    summary: Cancel viewing
+    description: "**Removed — returns 410 Gone.** Cancel a scheduled viewing appointment"
+    tags:
+    - Property Viewings
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              cancellation_reason:
+                type: string
+    responses:
+      '200':
+        description: Viewing cancelled successfully
+/sales/listings:
+  post:
+    summary: Create sales listing
+    description: Create a new sales listing
+    operationId: createSalesListing
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sales.yaml#/CreateSalesListingRequest
+    responses:
+      '201':
+        description: Sales listing created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request data
+      '401':
+        description: Unauthorized
+  get:
+    summary: List sales listings
+    description: Retrieve all sales listings with optional filtering
+    operationId: listSalesListings
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - draft
+        - active
+        - paused
+        - sold
+        - expired
+        - withdrawn
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+    responses:
+      '200':
+        description: Sales listings retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+/sales/listings/{id}:
+  get:
+    summary: Get sales listing
+    description: Retrieve details of a specific sales listing
+    operationId: getSalesListing
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listing retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+  patch:
+    summary: Update sales listing or perform an action
+    description: >-
+      Update mutable fields on a sales listing (only provided fields change), OR
+      transition it by sending `{"action":"publish|pause|withdraw|sold"}` (API
+      simplification item 6 — supersedes the POST
+      /sales/listings/{id}/{publish,pause,withdraw,sold} verbs). Omit `action`
+      for a partial field update.
+    operationId: updateSalesListing
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: ../components/schemas/sales.yaml#/UpdateSalesListingRequest
+            - type: object
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - publish
+                  - pause
+                  - withdraw
+                  - sold
+                  description: Lifecycle transition to perform. Omit for a partial field update.
+    responses:
+      '200':
+        description: Sales listing updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request data
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+/sales/listings/{id}/publish:
+  post:
+    deprecated: true
+    summary: Publish sales listing (deprecated)
+    description: 'Publish a sales listing to make it active.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/listings/{id} with {"action":"publish"}.'
+    operationId: publishSalesListing
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listing published successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+/sales/listings/{id}/pause:
+  post:
+    deprecated: true
+    summary: Pause sales listing (deprecated)
+    description: 'Pause an active sales listing.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/listings/{id} with {"action":"pause"}.'
+    operationId: pauseSalesListing
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listing paused successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+/sales/listings/{id}/withdraw:
+  post:
+    deprecated: true
+    summary: Withdraw sales listing (deprecated)
+    description: 'Withdraw a sales listing from the market.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/listings/{id} with {"action":"withdraw"}.'
+    operationId: withdrawSalesListing
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listing withdrawn successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+/sales/listings/{id}/sold:
+  post:
+    deprecated: true
+    summary: Mark sales listing as sold (deprecated)
+    description: 'Mark a sales listing as sold.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/listings/{id} with {"action":"sold"}.'
+    operationId: markSalesListingSold
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listing marked as sold successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+/sales/listings/{id}/viewings:
+  get:
+    summary: List viewings for a sales listing
+    description: Retrieve all viewings for a specific sales listing
+    operationId: listSalesListingViewings
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Viewings retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+/sales/listings/{id}/offers:
+  get:
+    summary: List offers for a sales listing
+    description: Retrieve all offers for a specific sales listing
+    operationId: listSalesListingOffers
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Offers retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Sales listing not found
+/sales/viewings:
+  post:
+    summary: Schedule viewing
+    description: Schedule a new viewing for a sales listing
+    operationId: scheduleViewing
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sales.yaml#/ScheduleViewingRequest
+    responses:
+      '201':
+        description: Viewing scheduled successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request data
+      '401':
+        description: Unauthorized
+/sales/viewings/{id}:
+  get:
+    summary: Get viewing
+    description: Retrieve details of a specific viewing
+    operationId: getSalesViewing
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Viewing retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Viewing not found
+  patch:
+    summary: Perform a viewing action
+    description: >-
+      Transition a viewing by sending `{"action":"confirm|complete|cancel|no_show"}`
+      (API simplification item 6 — supersedes the POST
+      /sales/viewings/{id}/{confirm,complete,cancel,no-show} verbs). `action` is
+      required.
+    operationId: patchSalesViewing
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - action
+            properties:
+              action:
+                type: string
+                enum:
+                - confirm
+                - complete
+                - cancel
+                - no_show
+                description: Lifecycle transition to perform on the viewing.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Viewing action performed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request payload or state transition
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Viewing not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/sales/viewings/{id}/confirm:
+  post:
+    deprecated: true
+    summary: Confirm viewing (deprecated)
+    description: 'Confirm a scheduled viewing.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/viewings/{id} with {"action":"confirm"}.'
+    operationId: confirmViewing
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Viewing confirmed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Viewing not found
+/sales/viewings/{id}/complete:
+  post:
+    deprecated: true
+    summary: Complete viewing (deprecated)
+    description: 'Mark a viewing as completed with optional feedback.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/viewings/{id} with {"action":"complete"}.'
+    operationId: completeViewing
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sales.yaml#/CompleteViewingRequest
+    responses:
+      '200':
+        description: Viewing completed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Viewing not found
+/sales/viewings/{id}/cancel:
+  post:
+    deprecated: true
+    summary: Cancel viewing (deprecated)
+    description: 'Cancel a scheduled viewing.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/viewings/{id} with {"action":"cancel"}.'
+    operationId: cancelViewing
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Viewing cancelled successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Viewing not found
+/sales/viewings/{id}/no-show:
+  post:
+    deprecated: true
+    summary: Mark viewing as no-show (deprecated)
+    description: 'Mark a viewing as a no-show.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/viewings/{id} with {"action":"no_show"}.'
+    operationId: markViewingNoShow
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Viewing marked as no-show successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Viewing not found
+/sales/offers:
+  post:
+    summary: Submit offer
+    description: Submit a new offer for a sales listing
+    operationId: submitOffer
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sales.yaml#/SubmitOfferRequest
+    responses:
+      '201':
+        description: Offer submitted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request data
+      '401':
+        description: Unauthorized
+/sales/offers/{id}:
+  get:
+    summary: Get offer
+    description: Retrieve details of a specific offer
+    operationId: getSalesOffer
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Offer retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Offer not found
+  patch:
+    summary: Perform an offer action
+    description: >-
+      Transition an offer by sending `{"action":"accept|reject|counter|withdraw"}`
+      (API simplification item 6 — supersedes the POST
+      /sales/offers/{id}/{accept,reject,counter,withdraw} verbs). `action` is
+      required. A `counter` action additionally requires the counter amount fields.
+    operationId: patchSalesOffer
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - action
+            properties:
+              action:
+                type: string
+                enum:
+                - accept
+                - reject
+                - counter
+                - withdraw
+                description: Lifecycle transition to perform on the offer.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Offer action performed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request payload or state transition
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Offer not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/sales/offers/{id}/accept:
+  post:
+    deprecated: true
+    summary: Accept offer (deprecated)
+    description: 'Accept a pending offer.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/offers/{id} with {"action":"accept"}.'
+    operationId: acceptOffer
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Offer accepted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Offer not found
+/sales/offers/{id}/reject:
+  post:
+    deprecated: true
+    summary: Reject offer (deprecated)
+    description: 'Reject a pending offer.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/offers/{id} with {"action":"reject"}.'
+    operationId: rejectOffer
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Offer rejected successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Offer not found
+/sales/offers/{id}/counter:
+  post:
+    deprecated: true
+    summary: Counter offer (deprecated)
+    description: 'Counter a pending offer with a new amount.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/offers/{id} with {"action":"counter"}.'
+    operationId: counterOffer
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sales.yaml#/CounterOfferRequest
+    responses:
+      '200':
+        description: Counter offer submitted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request data or state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Offer not found
+/sales/offers/{id}/withdraw:
+  post:
+    deprecated: true
+    summary: Withdraw offer (deprecated)
+    description: 'Withdraw a pending offer.
+
+      Deprecated (API simplification item 6) — use PATCH /sales/offers/{id} with {"action":"withdraw"}.'
+    operationId: withdrawOffer
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Offer withdrawn successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Offer not found

@@ -1,0 +1,35 @@
+meta {
+  name: SCENARIO lease — find the first invoice (issued on sign)
+  type: http
+  seq: 9
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/invoices?client_id={{sc_rlp_renterId}}
+}
+
+script:pre-request {
+  // The first invoice is generated on sign; give it a moment to be queryable
+  // under full-suite load (the standalone run sees it immediately, but a busy
+  // run can lag), so the client_id lookup below reliably finds it.
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+}
+
+script:post-response {
+  const d = res.body?.data || {};
+  const items = d.items || d.invoices || d.results || [];
+  const inv = items[0];
+  if (inv?.id) bru.setVar("sc_rlp_invoiceId", inv.id);
+  const o = inv ? inv.outstanding_amount : undefined;
+  const amt = (o && typeof o === "object" && o.amount !== undefined) ? o.amount : o;
+  if (amt !== undefined && amt !== null) bru.setVar("sc_rlp_invoiceOutstanding", amt);
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

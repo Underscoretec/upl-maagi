@@ -1,0 +1,272 @@
+{{!--
+  MAAGI Receipt Template (Canonical Schema)
+  Expected payload shape (same pattern as invoice generation):
+  - data.receiptNumber
+  - data.paymentDate
+  - data.paymentMethod
+  - data.paymentId / data.transactionId
+  - data.paymentAmount
+  - data.currency
+  - data.renter.{name,email,address}
+  - data.property.{title,property_code,situation}
+  - data.items[] -> {description, amount}
+  - data.notes
+--}}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0;
+    padding: 34px;
+    color: #0f172a;
+    background: #ffffff;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .sheet {
+    max-width: 780px;
+    margin: 0 auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 28px 30px;
+  }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .brand img {
+    max-height: 46px;
+    width: auto;
+  }
+
+  .brand-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0b3a2e;
+  }
+
+  .brand-meta {
+    font-size: 10px;
+    color: #64748b;
+  }
+
+  .doc-title-wrap {
+    text-align: right;
+  }
+
+  .doc-title {
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #0b3a2e;
+    margin: 0;
+  }
+
+  .doc-sub {
+    margin-top: 8px;
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    color: #115e59;
+    background: #ccfbf1;
+    border: 1px solid #99f6e4;
+    border-radius: 999px;
+    padding: 4px 10px;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .card {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #f8fafc;
+  }
+
+  .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: #64748b;
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
+
+  .value {
+    font-size: 12px;
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  .muted {
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .highlight {
+    margin: 18px 0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #0b3a2e 0%, #14532d 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .highlight .big {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+  }
+
+  .table th {
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: #64748b;
+    padding: 8px 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .table th.amount, .table td.amount {
+    text-align: right;
+  }
+
+  .table td {
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 11px;
+    color: #0f172a;
+  }
+
+  .footer {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px dashed #cbd5e1;
+    text-align: center;
+    font-size: 10px;
+    color: #64748b;
+  }
+</style>
+
+<body>
+  <div class="sheet">
+    <div class="topbar">
+      <div class="brand">
+        {{#if data.brand.logoUrl}}
+          <img src="{{data.brand.logoUrl}}" alt="{{data.brand.companyName}}">
+        {{else if data.brand.logo_url}}
+          <img src="{{data.brand.logo_url}}" alt="{{data.brand.companyName}}">
+        {{/if}}
+        <div class="brand-name">
+          {{#if data.brand.companyName}}{{data.brand.companyName}}{{else if data.branding.company_name}}{{data.branding.company_name}}{{else}}MAAGI{{/if}}
+        </div>
+        <div class="brand-meta">
+          {{#if data.brand.companyAddress}}{{data.brand.companyAddress}}{{/if}}
+          {{#if data.brand.email}} · {{data.brand.email}}{{/if}}
+          {{#if data.brand.phone}} · {{data.brand.phone}}{{/if}}
+        </div>
+      </div>
+
+      <div class="doc-title-wrap">
+        <h1 class="doc-title">Receipt</h1>
+        <span class="doc-sub">No. {{data.receiptNumber}}</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Received From</div>
+        <div class="value">{{#if data.renter.name}}{{data.renter.name}}{{else}}—{{/if}}</div>
+        <div class="value muted">{{#if data.renter.email}}{{data.renter.email}}{{else}}—{{/if}}</div>
+        <div class="value muted">{{#if data.renter.address}}{{data.renter.address}}{{else}}—{{/if}}</div>
+      </div>
+      <div class="card">
+        <div class="label">Payment Details</div>
+        <div class="value">Date: {{#if data.paymentDate}}{{formatDate data.paymentDate "DD/MM/YYYY"}}{{else}}—{{/if}}</div>
+        <div class="value">Method: {{#if data.paymentMethod}}{{data.paymentMethod}}{{else}}—{{/if}}</div>
+        <div class="value muted">Reference: {{#if data.transactionId}}{{data.transactionId}}{{else if data.paymentId}}{{data.paymentId}}{{else}}—{{/if}}</div>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <div>
+        <div class="label" style="color: rgba(255,255,255,.8); margin-bottom: 2px;">Amount Received</div>
+        <div class="big">{{formatCurrency data.paymentAmount data.currency}}</div>
+      </div>
+      <div class="value" style="color: rgba(255,255,255,.95); text-align: right;">
+        {{#if data.property.title}}Property: {{data.property.title}}{{else}}Property: —{{/if}}
+        <br>Invoice: {{#if data.invoiceNumber}}{{data.invoiceNumber}}{{else}}—{{/if}}
+      </div>
+    </div>
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th class="amount">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#if data.items}}
+          {{#each data.items}}
+          <tr>
+            <td>{{#if this.description}}{{this.description}}{{else}}Lease payment{{/if}}</td>
+            <td class="amount">{{formatCurrency this.amount ../data.currency}}</td>
+          </tr>
+          {{/each}}
+        {{else}}
+          <tr>
+            <td>Lease payment</td>
+            <td class="amount">{{formatCurrency data.paymentAmount data.currency}}</td>
+          </tr>
+        {{/if}}
+      </tbody>
+    </table>
+
+    {{#if data.notes}}
+      <div class="card" style="margin-top: 12px;">
+        <div class="label">Notes</div>
+        <div class="value muted">{{data.notes}}</div>
+      </div>
+    {{/if}}
+
+    <div class="footer">
+      Thank you for your payment.
+      {{#if data.brand.footerText}}<br>{{data.brand.footerText}}{{/if}}
+    </div>
+  </div>
+</body>

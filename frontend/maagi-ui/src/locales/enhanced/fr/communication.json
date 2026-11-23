@@ -1,0 +1,388 @@
+{
+  "title": "Centre de communication",
+  "description": "Gérer les conversations, annonces et modèles de messages",
+
+  "conversations": {
+    "title": "Conversations",
+    "singular": "Conversation",
+    "new": "Nouvelle conversation",
+    "noConversations": "Aucune conversation",
+    "noConversationsDescription": "Démarrez une nouvelle conversation pour commencer",
+    "selectConversation": "Sélectionnez une conversation pour voir les messages",
+    "search": "Rechercher des conversations...",
+    "filters": {
+      "all": "Toutes",
+      "active": "Actives",
+      "archived": "Archivées",
+      "unread": "Non lues"
+    },
+    "type": {
+      "direct": "Message direct",
+      "group": "Discussion de groupe",
+      "support": "Ticket de support",
+      "system": "Système"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archivée",
+      "closed": "Fermée",
+      "open": "Ouverte",
+      "resolved": "Résolue",
+      "pending": "En attente",
+      "escalated": "Escaladée"
+    },
+    "actions": {
+      "archive": "Archiver",
+      "unarchive": "Désarchiver",
+      "mute": "Mettre en sourdine",
+      "unmute": "Réactiver les notifications",
+      "addParticipant": "Ajouter un participant",
+      "removeParticipant": "Retirer un participant",
+      "markResolved": "Marquer comme résolu"
+    },
+    "participants": {
+      "title": "Participants",
+      "count": "{count} participant | {count} participants",
+      "role": {
+        "owner": "Propriétaire",
+        "admin": "Administrateur",
+        "member": "Membre",
+        "readonly": "Lecture seule"
+      }
+    },
+    "meta": {
+      "messages": "{count} message | {count} messages",
+      "lastMessage": "Dernier message {time}"
+    }
+  },
+
+  "messages": {
+    "title": "Messages",
+    "singular": "Message",
+    "compose": "Rédiger un message",
+    "send": "Envoyer",
+    "sending": "Envoi en cours...",
+    "placeholder": "Tapez votre message...",
+    "noMessages": "Aucun message",
+    "noMessagesDescription": "Choisissez une conversation dans la liste pour voir les messages.",
+    "contentType": {
+      "text": "Texte",
+      "html": "Texte enrichi",
+      "markdown": "Markdown"
+    },
+    "status": {
+      "sending": "Envoi",
+      "sent": "Envoyé",
+      "delivered": "Remis",
+      "read": "Lu",
+      "failed": "Échec",
+      "live": "En direct",
+      "offline": "Hors ligne"
+    },
+    "attachments": {
+      "title": "Pièces jointes",
+      "add": "Ajouter une pièce jointe",
+      "remove": "Supprimer la pièce jointe",
+      "download": "Télécharger"
+    },
+    "actions": {
+      "reply": "Répondre",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "copy": "Copier le texte"
+    },
+    "errors": {
+      "sendFailed": "Échec de l'envoi du message",
+      "tooLong": "Le message est trop long",
+      "empty": "Le message ne peut pas être vide"
+    },
+    "edited": "modifié",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier"
+  },
+
+  "announcements": {
+    "title": "Annonces",
+    "singular": "Annonce",
+    "subtitle": "Diffusez des messages importants aux utilisateurs",
+    "new": "Nouvelle annonce",
+    "create": "Créer une annonce",
+    "edit": "Modifier l'annonce",
+    "noAnnouncements": "Aucune annonce",
+    "noAnnouncementsDescription": "Créez votre première annonce pour diffuser aux utilisateurs.",
+    "search": "Rechercher des annonces...",
+    "fields": {
+      "title": "Titre",
+      "titlePlaceholder": "Entrez le titre de l'annonce",
+      "content": "Contenu",
+      "contentPlaceholder": "Contenu de l'annonce...",
+      "priority": "Priorité",
+      "targetAudience": "Audience cible",
+      "deliveryChannels": "Canaux de diffusion",
+      "scheduledFor": "Programmée pour",
+      "expiresAt": "Date d'expiration (Optionnel)",
+      "requiresAcknowledgment": "Exiger un accusé de réception des destinataires"
+    },
+    "priority": {
+      "all": "Toutes les priorités",
+      "normal": "Normale",
+      "important": "Importante",
+      "urgent": "Urgente"
+    },
+    "status": {
+      "all": "Toutes",
+      "draft": "Brouillon",
+      "scheduled": "Programmée",
+      "published": "Publiée",
+      "expired": "Expirée",
+      "cancelled": "Annulée"
+    },
+    "targetAudience": {
+      "all": "Tous les utilisateurs",
+      "allRenters": "Tous les locataires",
+      "allOwners": "Tous les propriétaires",
+      "specificUsers": "Utilisateurs spécifiques",
+      "specificProperties": "Biens spécifiques",
+      "byRole": "Par rôle",
+      "selectProperties": "Sélectionner les propriétés",
+      "selectPropertiesDesc": "Sélectionnez les propriétés dont les locataires doivent recevoir cette annonce.",
+      "selectUsers": "Sélectionner les utilisateurs",
+      "selectUsersDesc": "Sélectionnez les utilisateurs spécifiques qui doivent recevoir cette annonce.",
+      "noPropertiesAvailable": "Aucune propriété disponible",
+      "noUsersAvailable": "Aucun utilisateur disponible",
+      "selectedProperties": "Sélectionné : {count} propriétés",
+      "selectedUsers": "Sélectionné : {count} utilisateurs"
+    },
+    "channels": {
+      "inApp": "Dans l'application",
+      "email": "E-mail",
+      "sms": "SMS",
+      "push": "Notification push"
+    },
+    "actions": {
+      "publish": "Publier maintenant",
+      "schedule": "Programmer",
+      "cancel": "Annuler",
+      "delete": "Supprimer",
+      "duplicate": "Dupliquer",
+      "acknowledge": "Accuser réception",
+      "viewAnalytics": "Statistiques",
+      "edit": "Modifier",
+      "saveAsDraft": "Enregistrer comme brouillon"
+    },
+    "analytics": {
+      "title": "Statistiques de l'annonce",
+      "totalRecipients": "Destinataires totaux",
+      "views": "vues",
+      "viewsCount": "{count} vues",
+      "acknowledgments": "Accusés de réception",
+      "acknowledged": "accusés de réception",
+      "acknowledgedCount": "{count} accusés de réception",
+      "acknowledgmentRate": "Taux d'accusé de réception",
+      "deliveryStats": "Statistiques de livraison",
+      "sent": "Envoyés",
+      "delivered": "Livrés",
+      "failed": "Échecs",
+      "publishesAt": "Publication :",
+      "channels": "Canaux :"
+    },
+    "schedule": {
+      "title": "Programmer l'annonce",
+      "selectTime": "Sélectionnez quand publier « {title} »",
+      "scheduling": "Programmation...",
+      "hint": "Laissez vide pour enregistrer comme brouillon. Définissez une heure pour programmer la publication."
+    },
+    "confirmations": {
+      "publishTitle": "Publier l'annonce",
+      "publish": "Êtes-vous sûr de vouloir publier cette annonce ? Elle sera visible par l'audience cible.",
+      "cancelTitle": "Annuler l'annonce",
+      "cancel": "Êtes-vous sûr de vouloir annuler cette annonce ? Cette action est irréversible.",
+      "deleteTitle": "Supprimer l'annonce",
+      "delete": "Êtes-vous sûr de vouloir supprimer cette annonce ? Cette action est irréversible."
+    },
+    "success": {
+      "created": "Annonce créée avec succès",
+      "updated": "Annonce mise à jour avec succès",
+      "published": "Annonce publiée avec succès",
+      "scheduled": "Annonce programmée avec succès",
+      "cancelled": "Annonce annulée avec succès",
+      "deleted": "Annonce supprimée avec succès"
+    },
+    "errors": {
+      "createFailed": "Échec de la création de l'annonce",
+      "updateFailed": "Échec de la mise à jour de l'annonce",
+      "publishFailed": "Échec de la publication de l'annonce",
+      "scheduleFailed": "Échec de la programmation de l'annonce",
+      "cancelFailed": "Échec de l'annulation de l'annonce",
+      "deleteFailed": "Échec de la suppression de l'annonce"
+    }
+  },
+
+  "templates": {
+    "title": "Modèles de messages",
+    "singular": "Modèle",
+    "new": "Nouveau modèle",
+    "create": "Créer un modèle",
+    "edit": "Modifier le modèle",
+    "noTemplates": "Aucun modèle",
+    "noTemplatesDescription": "Créez un modèle pour gagner du temps sur les messages courants",
+    "search": "Rechercher des modèles...",
+    "fields": {
+      "name": "Nom du modèle",
+      "namePlaceholder": "Entrez le nom du modèle",
+      "slug": "Identifiant",
+      "category": "Catégorie",
+      "content": "Contenu",
+      "contentPlaceholder": "Rédigez le contenu de votre modèle...",
+      "subject": "Objet",
+      "subjectPlaceholder": "Entrez l'objet de l'e-mail",
+      "description": "Description",
+      "descriptionPlaceholder": "Décrivez ce modèle",
+      "contentType": "Type de contenu",
+      "variables": "Variables",
+      "tags": "Étiquettes"
+    },
+    "category": {
+      "welcome": "Bienvenue",
+      "paymentReminder": "Rappel de paiement",
+      "maintenance": "Maintenance",
+      "lease": "Bail",
+      "general": "Général",
+      "marketing": "Marketing",
+      "emergency": "Urgence"
+    },
+    "contentType": {
+      "text": "Texte brut",
+      "html": "HTML",
+      "markdown": "Markdown"
+    },
+    "variables": {
+      "title": "Variables du modèle",
+      "name": "Nom de la variable",
+      "description": "Description",
+      "default": "Valeur par défaut",
+      "required": "Obligatoire",
+      "add": "Ajouter une variable",
+      "remove": "Supprimer la variable",
+      "placeholder": "Utilisez {{nom_variable}} dans votre contenu"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "system": "Modèle système"
+    },
+    "actions": {
+      "activate": "Activer",
+      "deactivate": "Désactiver",
+      "duplicate": "Dupliquer",
+      "preview": "Aperçu",
+      "render": "Générer",
+      "validate": "Valider",
+      "delete": "Supprimer"
+    },
+    "preview": {
+      "title": "Aperçu du modèle",
+      "enterVariables": "Entrez les valeurs des variables pour l'aperçu",
+      "renderedContent": "Contenu généré"
+    },
+    "confirmations": {
+      "delete": "Êtes-vous sûr de vouloir supprimer ce modèle ?",
+      "deactivate": "Êtes-vous sûr de vouloir désactiver ce modèle ?"
+    },
+    "success": {
+      "created": "Modèle créé avec succès",
+      "updated": "Modèle mis à jour avec succès",
+      "duplicated": "Modèle dupliqué avec succès",
+      "activated": "Modèle activé avec succès",
+      "deactivated": "Modèle désactivé avec succès",
+      "deleted": "Modèle supprimé avec succès"
+    },
+    "errors": {
+      "createFailed": "Échec de la création du modèle",
+      "updateFailed": "Échec de la mise à jour du modèle",
+      "deleteFailed": "Échec de la suppression du modèle",
+      "renderFailed": "Échec de la génération du modèle",
+      "systemTemplateEdit": "Les modèles système ne peuvent pas être modifiés",
+      "missingVariables": "Variables obligatoires manquantes : {variables}"
+    },
+    "usageCount": "Utilisé {count} fois | Utilisé {count} fois",
+    "useTemplate": "Utiliser ce modèle",
+    "tagsPlaceholder": "Étiquettes séparées par des virgules (ex: bienvenue, intégration)"
+  },
+
+  "newMessage": {
+    "title": "Nouvelle conversation",
+    "conversationType": "Type de conversation",
+    "recipients": "Destinataires",
+    "subject": "Sujet",
+    "subjectPlaceholder": "Entrez le sujet de la conversation...",
+    "relatedProperty": "Bien associé (Optionnel)",
+    "loadingUsers": "Chargement des utilisateurs...",
+    "searchUsers": "Rechercher des utilisateurs...",
+    "loadingProperties": "Chargement des propriétés...",
+    "none": "Aucune",
+    "broadcastAll": "Diffuser à tous",
+    "creating": "Création...",
+    "startConversation": "Démarrer la conversation",
+    "noRecipients": "Aucun destinataire",
+    "noRecipientsFound": "Aucun {role} trouvé dans le système. Veuillez ajouter des destinataires individuellement.",
+    "types": {
+      "maintenance": "Lié à la maintenance",
+      "announcement": "Annonce"
+    },
+    "priority": {
+      "low": "Basse",
+      "high": "Haute"
+    },
+    "errors": {
+      "createFailed": "Échec de la création de la conversation. Veuillez réessayer."
+    }
+  },
+
+  "common": {
+    "loading": "Chargement...",
+    "saving": "Enregistrement...",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "create": "Créer",
+    "search": "Rechercher",
+    "selected": "sélectionné(s)",
+    "filter": "Filtrer",
+    "clear": "Effacer",
+    "refresh": "Actualiser",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "selectAll": "Tout sélectionner",
+    "deselectAll": "Tout désélectionner",
+    "noResults": "Aucun résultat trouvé",
+    "showMore": "Afficher plus",
+    "showLess": "Afficher moins",
+    "required": "Obligatoire",
+    "optional": "Facultatif",
+    "justNow": "À l'instant",
+    "minutesAgo": "Il y a {count} minute | Il y a {count} minutes",
+    "hoursAgo": "Il y a {count} heure | Il y a {count} heures",
+    "daysAgo": "Il y a {count} jour | Il y a {count} jours"
+  },
+
+  "errors": {
+    "generic": "Une erreur s'est produite. Veuillez réessayer.",
+    "notFound": "Non trouvé",
+    "unauthorized": "Vous n'êtes pas autorisé à effectuer cette action",
+    "networkError": "Erreur réseau. Veuillez vérifier votre connexion.",
+    "serverError": "Erreur serveur. Veuillez réessayer plus tard."
+  },
+
+  "validation": {
+    "required": "Ce champ est obligatoire",
+    "minLength": "Doit contenir au moins {min} caractères",
+    "maxLength": "Doit contenir au maximum {max} caractères",
+    "invalidEmail": "Adresse e-mail invalide",
+    "invalidDate": "Format de date invalide"
+  }
+}

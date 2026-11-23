@@ -1,0 +1,41 @@
+meta {
+  name: SCENARIO invitations — create OWNER invitation (email + role + party_id)
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/invitations
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "party_type": "owner",
+    "email": "inv-owner-{{invRun}}@example.com",
+    "role": "property_owner",
+    "party_id": "{{invOwnerId}}",
+    "locale": "en"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.party_type: eq owner
+  res.body.data.status: eq pending
+}
+
+docs {
+  Owner path: team-invitations engine, with `party_id` (owner_id) injected into
+  metadata (`owner_id`) so the invitation classifies as `owner` and the
+  owner-user backfill runs on accept. Owners carry `email` + `role` + `party_id`.
+}

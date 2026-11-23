@@ -1,0 +1,36 @@
+meta {
+  name: GET /owners
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/owners
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.items: isArray
+  res.body.data.total: isNumber
+  res.body.data.page: isNumber
+}
+
+docs {
+  The list lives under `data.items` (paginated envelope — SendPaginatedResponse),
+  NOT `data.owners`. The "Add members" owner search (OwnerGroupsTab) reads
+  `data.items`; asserting the key here guards that contract.
+}
+
+script:post-response {
+  const items = res.body?.data?.items || [];
+  if (items.length) {
+    bru.setVar("ownerId", items[0].id);
+    // A real owner surname to drive the search scenario (first token, no spaces).
+    const name = (items[0].last_name || items[0].first_name || "").split(" ")[0];
+    if (name) bru.setVar("ownerSearchTerm", name);
+  }
+}

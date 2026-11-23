@@ -1,0 +1,13 @@
+meta {
+  name: Commissions
+}
+
+docs {
+  # Commission overrides — /api/v1/commission-rules
+
+  Agency commission-override authoring (AgencyAdminOnly). The requests run in
+  `seq` order as one create → get → list → effective → update → delete flow and
+  are tagged `write` (excluded from the read-only `make api-smoke`, exercised by
+  the full `make api-test`). `create` seeds a random `unit` scope id into
+  `{{commissionUnitId}}` and captures `{{commissionRuleId}}` for the chain.
+}

@@ -1,0 +1,262 @@
+# MAAGI Production Configuration
+# This file contains production environment settings for the MAAGI platform
+
+# Server Configuration
+server:
+  host: "0.0.0.0"
+  port: 8080
+  read_timeout: "30s"
+  write_timeout: "30s"
+  idle_timeout: "120s"
+  shutdown_timeout: "10s"
+  max_header_size: "1MB"
+
+# Database Configuration
+database:
+  host: "${DB_HOST}"
+  port: 5432
+  username: "${DB_USERNAME}"
+  password: "${DB_PASSWORD}"
+  database: "${DB_NAME}"
+  ssl_mode: "require"
+  max_open_connections: 100
+  max_idle_connections: 10
+  connection_max_lifetime: "1h"
+  connection_max_idle_time: "30m"
+  log_level: "warn"
+
+# Redis Configuration (for caching)
+redis:
+  host: "${REDIS_HOST}"
+  port: 6379
+  password: "${REDIS_PASSWORD}"
+  db: 0
+  pool_size: 10
+  min_idle_connections: 5
+  max_retries: 3
+  dial_timeout: "5s"
+  read_timeout: "3s"
+  write_timeout: "3s"
+
+# Authentication & Security
+auth:
+  jwt_secret: "${JWT_SECRET}"
+  jwt_expiry: "24h"
+  refresh_token_expiry: "168h"  # 7 days
+  bcrypt_cost: 12
+  session_timeout: "2h"
+  max_login_attempts: 5
+  lockout_duration: "15m"
+
+# File Storage Configuration
+file_storage:
+  provider: "s3"  # Options: local, minio, s3, azure, gcs
+  max_file_size: "50MB"
+  allowed_extensions: [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".doc", ".docx", ".xlsx", ".xls"]
+  default_bucket: "maagi-storage"
+
+  # Local storage (fallback)
+  local:
+    base_path: "/var/app/storage"
+    url_base: "${BASE_URL}/storage"
+
+  # S3 Configuration (AWS S3 or S3-compatible storage)
+  s3:
+    region: "${S3_REGION}"
+    endpoint: "${S3_ENDPOINT}"  # Leave empty for AWS S3, or specify for S3-compatible (Garage, MinIO)
+    access_key_id: "${S3_ACCESS_KEY_ID}"
+    secret_access_key: "${S3_SECRET_ACCESS_KEY}"
+    use_ssl: true
+    force_path_style: false  # Set to true for Garage/MinIO
+    # Multi-bucket configuration
+    bucket_documents: "${S3_BUCKET_DOCUMENTS}"
+    bucket_properties: "${S3_BUCKET_PROPERTIES}"
+    bucket_templates: "${S3_BUCKET_TEMPLATES}"
+    default_bucket: "${S3_DEFAULT_BUCKET}"
+    # Upload settings
+    multipart_threshold: "100MB"
+    multipart_chunk_size: "10MB"
+    max_retries: 5
+    request_timeout: "60s"
+    # Server-side encryption
+    server_side_encryption: "AES256"  # Options: AES256, aws:kms
+    kms_key_id: "${S3_KMS_KEY_ID}"  # Optional KMS key for encryption
+
+  # MinIO Configuration (if using MinIO instead of S3)
+  minio:
+    endpoint: "${MINIO_ENDPOINT}"
+    bucket: "${MINIO_BUCKET}"
+    access_key: "${MINIO_ACCESS_KEY}"
+    secret_key: "${MINIO_SECRET_KEY}"
+    secure: true
+
+# CDN Configuration
+cdn:
+  enabled: true
+  provider: "cloudflare"  # Options: cloudflare, cloudfront, none
+  base_url: "${CDN_BASE_URL}"
+  cache_max_age: 31536000  # 1 year in seconds
+  
+  # Cloudflare Settings
+  cloudflare:
+    zone_id: "${CLOUDFLARE_ZONE_ID}"
+    api_token: "${CLOUDFLARE_API_TOKEN}"
+    domain: "${CDN_DOMAIN}"
+    
+  # CloudFront Settings
+  cloudfront:
+    distribution_id: "${CLOUDFRONT_DISTRIBUTION_ID}"
+    domain: "${CLOUDFRONT_DOMAIN}"
+
+# Image Processing
+image_processing:
+  enabled: true
+  thumbnail_sizes: [150, 300, 600, 1200]
+  quality: 85
+  max_dimension: 4096
+  format: "webp"  # Options: jpeg, png, webp
+  
+# Email Configuration
+email:
+  provider: "sendgrid"  # Options: smtp, sendgrid, ses
+  from_address: "${EMAIL_FROM_ADDRESS}"
+  from_name: "MAAGI Platform"
+  
+  # SMTP Configuration
+  smtp:
+    host: "${SMTP_HOST}"
+    port: 587
+    username: "${SMTP_USERNAME}"
+    password: "${SMTP_PASSWORD}"
+    use_tls: true
+    
+  # SendGrid Configuration
+  sendgrid:
+    api_key: "${SENDGRID_API_KEY}"
+    
+  # AWS SES Configuration
+  ses:
+    region: "${AWS_SES_REGION}"
+    access_key: "${AWS_SES_ACCESS_KEY}"
+    secret_key: "${AWS_SES_SECRET_KEY}"
+
+# SMS Configuration
+sms:
+  provider: "orange"  # Options: orange, twilio, aws_sns
+  
+  # Orange Money SMS
+  orange:
+    api_key: "${ORANGE_SMS_API_KEY}"
+    sender_id: "${ORANGE_SMS_SENDER_ID}"
+    
+  # Twilio Configuration
+  twilio:
+    account_sid: "${TWILIO_ACCOUNT_SID}"
+    auth_token: "${TWILIO_AUTH_TOKEN}"
+    phone_number: "${TWILIO_PHONE_NUMBER}"
+
+# Payment Gateway Configuration
+payment:
+  providers:
+    orange_money:
+      enabled: true
+      api_url: "${ORANGE_MONEY_API_URL}"
+      merchant_id: "${ORANGE_MONEY_MERCHANT_ID}"
+      api_key: "${ORANGE_MONEY_API_KEY}"
+      webhook_secret: "${ORANGE_MONEY_WEBHOOK_SECRET}"
+      
+    stripe:
+      enabled: true
+      public_key: "${STRIPE_PUBLIC_KEY}"
+      secret_key: "${STRIPE_SECRET_KEY}"
+      webhook_secret: "${STRIPE_WEBHOOK_SECRET}"
+
+# Logging Configuration
+logging:
+  level: "info"  # Options: debug, info, warn, error
+  format: "json"  # Options: json, text
+  output: "stdout"  # Options: stdout, file, both
+  file_path: "/var/log/maagi/app.log"
+  max_size: "100MB"
+  max_backups: 10
+  max_age: "30d"
+  compress: true
+
+# Monitoring & Metrics
+monitoring:
+  enabled: true
+  metrics_port: 9090
+  health_check_path: "/health"
+  ready_check_path: "/ready"
+  
+  # Prometheus metrics
+  prometheus:
+    enabled: true
+    endpoint: "/metrics"
+    
+  # OpenTelemetry tracing
+  tracing:
+    enabled: true
+    endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT}"
+    service_name: "maagi-api"
+    service_version: "${APP_VERSION}"
+
+# Rate Limiting
+rate_limiting:
+  enabled: true
+  global_limit: 1000  # requests per minute
+  per_user_limit: 100  # requests per minute per user
+  per_tenant_limit: 500  # requests per minute per tenant
+  storage: "redis"  # Options: memory, redis
+
+# Security Headers
+security:
+  cors:
+    allowed_origins: ["${FRONTEND_URL}"]
+    allowed_methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+    allowed_headers: ["Authorization", "Content-Type", "X-Requested-With"]
+    exposed_headers: ["Content-Length", "X-Request-Id"]
+    max_age: "86400"
+    allow_credentials: true
+    
+  csp:
+    enabled: true
+    policy: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:"
+    
+  headers:
+    x_frame_options: "DENY"
+    x_content_type_options: "nosniff"
+    x_xss_protection: "1; mode=block"
+    strict_transport_security: "max-age=31536000; includeSubDomains; preload"
+
+# Business Logic Configuration
+business:
+  # File management settings
+  file_retention_days: 2555  # 7 years for legal compliance
+  max_files_per_property: 50
+  max_storage_per_tenant: "10GB"
+  
+  # Property management
+  property_image_limit: 20
+  property_document_limit: 30
+  
+  # Financial settings
+  commission_rate: 0.05  # 5%
+  late_fee_percentage: 0.02  # 2%
+  grace_period_days: 3
+
+# Backup Configuration
+backup:
+  enabled: true
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  retention_days: 30
+  s3_bucket: "${BACKUP_S3_BUCKET}"
+  encryption_enabled: true
+
+# Feature Flags
+features:
+  file_versioning: false
+  bulk_operations: true
+  ai_processing: false
+  advanced_analytics: true
+  mobile_app_support: false

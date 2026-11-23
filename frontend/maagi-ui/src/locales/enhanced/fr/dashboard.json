@@ -1,0 +1,486 @@
+{
+  "recentUpdates": "Activité Récente",
+  "financialWelcome": "Bienvenue, {name}. Voici votre aperçu financier.",
+  "title": {
+    "ADMIN_DASHBOARD": "Administration Système",
+    "AGENCY_DASHBOARD": "Tableau de Bord Agence",
+    "PROPERTY_DASHBOARD": "Gestion Immobilière",
+    "FINANCIAL_DASHBOARD": "Centre Financier",
+    "OWNER_PORTAL": "Portail Propriétaire",
+    "VENDOR_PORTAL": "Portail Prestataire",
+    "RENTER_PORTAL": "Portail Locataire",
+    "default": "Tableau de Bord"
+  },
+  "subtitle": {
+    "ADMIN_DASHBOARD": "Gérez les paramètres système, utilisateurs et opérations globales, {name}.",
+    "AGENCY_DASHBOARD": "Vue d'ensemble de vos opérations de gestion immobilière, {name}.",
+    "PROPERTY_DASHBOARD": "Gérez vos biens assignés et opérations quotidiennes, {name}.",
+    "FINANCIAL_DASHBOARD": "Surveillez et gérez toutes les opérations financières, {name}.",
+    "OWNER_PORTAL": "Suivez les performances de vos biens et relevés financiers, {name}.",
+    "VENDOR_PORTAL": "Gérez vos ordres de travail et demandes de service, {name}.",
+    "RENTER_PORTAL": "Accédez à vos informations de location et services, {name}.",
+    "default": "Bon retour, {name}!"
+  },
+  "welcome": {
+    "ADMIN_DASHBOARD": "Panneau d'administration système",
+    "AGENCY_DASHBOARD": "Bienvenue dans votre centre de gestion d'agence",
+    "PROPERTY_DASHBOARD": "Gestion immobilière à portée de main",
+    "FINANCIAL_DASHBOARD": "Votre centre de commande financier",
+    "OWNER_PORTAL": "Vue d'ensemble de vos investissements en biens immobiliers",
+    "VENDOR_PORTAL": "Votre centre de gestion de services",
+    "RENTER_PORTAL": "Bienvenue dans votre tableau de bord domicile",
+    "default": "Bon retour"
+  },
+  "renterWelcome": "Bienvenue dans votre espace locataire, {name}!",
+  "tenantWelcome": "Bienvenue dans votre tableau de bord locataire, {name}!",
+  "stats": {
+    "title": "Statistiques du tableau de bord",
+    "sectionLabel": "Section des statistiques du tableau de bord",
+    "sparkline": "Graphique de tendance {label}",
+    "empty": {
+      "title": "Aucune Statistique Disponible",
+      "message": "Les statistiques apparaîtront ici une fois que les données seront disponibles"
+    },
+    "autoRefresh": "Actualisation automatique des statistiques",
+    "statValue": "{label}: {value}",
+    "trendUp": "En hausse de {value}",
+    "trendDown": "En baisse de {value}",
+    "trendNeutral": "Aucun changement ({value})",
+    "propertyOwners": "Propriétaires",
+    "activeRenters": "Locataires Actifs",
+    "pendingApplications": "Candidatures en Attente",
+    "totalProperties": {
+      "ADMIN_DASHBOARD": "Biens Système",
+      "AGENCY_DASHBOARD": "Biens Gérés",
+      "PROPERTY_DASHBOARD": "Biens Assignés",
+      "OWNER_PORTAL": "Vos Biens",
+      "VENDOR_PORTAL": "Biens de Service",
+      "default": "Total Biens"
+    },
+    "activeLeases": {
+      "ADMIN_DASHBOARD": "Baux Système",
+      "AGENCY_DASHBOARD": "Baux Actifs",
+      "PROPERTY_DASHBOARD": "Baux",
+      "OWNER_PORTAL": "Vos Baux",
+      "default": "Baux Actifs"
+    },
+    "activeTenants": {
+      "ADMIN_DASHBOARD": "Locataires Système",
+      "AGENCY_DASHBOARD": "Locataires Actifs",
+      "PROPERTY_DASHBOARD": "Locataires",
+      "OWNER_PORTAL": "Vos Locataires",
+      "default": "Locataires Actifs"
+    },
+    "maintenanceRequests": {
+      "ADMIN_DASHBOARD": "Demandes Système",
+      "AGENCY_DASHBOARD": "Demandes Maintenance",
+      "PROPERTY_DASHBOARD": "Demandes Bien",
+      "OWNER_PORTAL": "Vos Demandes",
+      "VENDOR_PORTAL": "Ordres de Travail",
+      "default": "Demandes Maintenance"
+    },
+    "monthlyRevenue": {
+      "ADMIN_DASHBOARD": "Revenus Système",
+      "AGENCY_DASHBOARD": "Revenus Mensuels",
+      "FINANCIAL_DASHBOARD": "Revenus Total",
+      "OWNER_PORTAL": "Revenus Bien",
+      "VENDOR_PORTAL": "Gains Mensuels",
+      "default": "Revenus Mensuels"
+    },
+    "managingProperties": {
+      "ADMIN_DASHBOARD": "dans {count} agences",
+      "AGENCY_DASHBOARD": "sous gestion",
+      "PROPERTY_DASHBOARD": "en portefeuille",
+      "OWNER_PORTAL": "dans votre portefeuille",
+      "default": "propriétés total"
+    },
+    "managedProperties": "Biens Gérés",
+    "occupiedUnits": "Unités Occupées",
+    "vacantUnits": "Unités Vacantes",
+    "occupancyRate": "Taux d'Occupation",
+    "occupied": "Occupé",
+    "vacant": "Vacant",
+    "owners": {
+      "active": "Actifs",
+      "inactive": "Inactifs"
+    },
+    "properties": {
+      "withLeases": "Avec Baux",
+      "vacant": "Vacants"
+    },
+    "managedUnits": {
+      "title": "Unités Gérées",
+      "occupancyRate": "{rate} d'occupation",
+      "occupied": "Occupé",
+      "vacant": "Vacant",
+      "maintenance": "Maintenance"
+    }
+  },
+  "kpi": {
+    "portfolio": {
+      "title": "Portefeuille",
+      "properties": "Biens",
+      "owners": "Propriétaires",
+      "occupancy": "Occupation",
+      "withLeases": "loués",
+      "vacant": "vacants",
+      "active": "actifs",
+      "inactive": "inactifs",
+      "units": "unités"
+    },
+    "leasing": {
+      "title": "Location",
+      "activeLeases": "Baux actifs",
+      "renters": "locataires",
+      "managedUnits": "Unités gérées",
+      "occupied": "occupés",
+      "vacant": "vacants",
+      "inArrears": "En retard"
+    },
+    "revenuePulse": {
+      "title": "Pouls Revenus",
+      "mtdIncome": "Revenus du Mois",
+      "mtdExpenses": "Dépenses du Mois",
+      "netBalance": "Solde Net"
+    },
+    "engagements": {
+      "title": "Mandats",
+      "totalLabel": "total",
+      "empty": "Aucun mandat pour le moment",
+      "types": {
+        "rental": "Location",
+        "tax": "Fiscal",
+        "sales": "Vente",
+        "other": "Autre"
+      },
+      "statuses": {
+        "active": "Actif",
+        "paused": "En pause",
+        "draft": "Brouillon",
+        "closed": "Clôturé"
+      }
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "pending": "En attente",
+      "inProgress": "En cours",
+      "completed": "Terminée"
+    },
+    "actionItems": {
+      "title": "Actions Requises",
+      "allClear": "Tout est en ordre — aucune action requise",
+      "engagementsExpiring": "{count} mandat(s) expirant bientôt",
+      "draftEngagements": "{count} brouillon(s) de mandat à finaliser",
+      "rentersInArrears": "{count} locataire(s) en retard de paiement",
+      "maintenancePending": "{count} demande(s) de maintenance en attente"
+    }
+  },
+  "quickActions": {
+    "title": {
+      "ADMIN_DASHBOARD": "Actions Système",
+      "AGENCY_DASHBOARD": "Actions Rapides",
+      "PROPERTY_DASHBOARD": "Actions Bien",
+      "FINANCIAL_DASHBOARD": "Actions Financières",
+      "OWNER_PORTAL": "Actions Propriétaire",
+      "VENDOR_PORTAL": "Actions Service",
+      "RENTER_PORTAL": "Actions Locataire",
+      "default": "Actions Rapides"
+    },
+    "createProperty": {
+      "ADMIN_DASHBOARD": "Ajouter Bien Système",
+      "AGENCY_DASHBOARD": "Ajouter Bien Client",
+      "PROPERTY_DASHBOARD": "Ajouter Nouveau Bien",
+      "OWNER_PORTAL": "Ajouter Bien",
+      "default": "Créer Bien"
+    },
+    "addUser": {
+      "ADMIN_DASHBOARD": "Créer Utilisateur Système",
+      "AGENCY_DASHBOARD": "Ajouter Membre Équipe",
+      "PROPERTY_DASHBOARD": "Ajouter Utilisateur Bien",
+      "default": "Ajouter Utilisateur"
+    },
+    "generateReport": {
+      "ADMIN_DASHBOARD": "Rapport Système",
+      "AGENCY_DASHBOARD": "Rapport Business",
+      "PROPERTY_DASHBOARD": "Rapport Bien",
+      "FINANCIAL_DASHBOARD": "Rapport Financier",
+      "OWNER_PORTAL": "Performance Bien",
+      "VENDOR_PORTAL": "Rapport Service",
+      "default": "Générer Rapport"
+    },
+    "settings": {
+      "ADMIN_DASHBOARD": "Configuration Système",
+      "AGENCY_DASHBOARD": "Paramètres Agence",
+      "PROPERTY_DASHBOARD": "Paramètres Bien",
+      "OWNER_PORTAL": "Préférences Compte",
+      "VENDOR_PORTAL": "Paramètres Profil",
+      "RENTER_PORTAL": "Mes Préférences",
+      "default": "Paramètres"
+    }
+  },
+  "recentActivity": {
+    "title": {
+      "ADMIN_DASHBOARD": "Activité Système",
+      "AGENCY_DASHBOARD": "Activité Récente",
+      "PROPERTY_DASHBOARD": "Activité Bien",
+      "FINANCIAL_DASHBOARD": "Activité Financière",
+      "OWNER_PORTAL": "Mises à Jour Bien",
+      "VENDOR_PORTAL": "Activité Travail",
+      "RENTER_PORTAL": "Mises à Jour Récentes",
+      "default": "Activité Récente"
+    },
+    "empty": {
+      "ADMIN_DASHBOARD": "Aucune activité système à afficher",
+      "AGENCY_DASHBOARD": "Aucune activité récente",
+      "PROPERTY_DASHBOARD": "Aucune activité bien",
+      "FINANCIAL_DASHBOARD": "Aucune activité financière",
+      "OWNER_PORTAL": "Aucune mise à jour bien",
+      "VENDOR_PORTAL": "Aucune activité travail",
+      "RENTER_PORTAL": "Aucune mise à jour récente",
+      "default": "Aucune activité récente"
+    },
+    "messages": {
+      "newTenant": "Nouveau locataire emménagé dans {apartment}",
+      "maintenanceRequest": "Demande de maintenance soumise pour {unit}",
+      "propertyListing": "Annonce immobilière mise à jour pour {address}"
+    }
+  },
+  "smartDashboard": {
+    "welcome": {
+      "greeting": "Bonjour !",
+      "subtitle": "Voici votre tableau de bord d'agence",
+      "todaysPriorities": "Priorités d'aujourd'hui",
+      "quickActions": "Actions rapides",
+      "aiInsights": "Insights IA"
+    },
+    "stats": {
+      "propertyOwners": "Propriétaires",
+      "totalProperties": "Total Biens",
+      "properties": "Biens",
+      "renters": "Locataires",
+      "activeRenters": "Locataires Actifs",
+      "applicationsCount": "candidatures en attente",
+      "managingProperties": "{count} biens gérés",
+      "efficiency": "Métriques d'Efficacité",
+      "occupancyRate": "Taux d'Occupation",
+      "averageProcessingTime": "Temps Moy. Traitement",
+      "aiScore": "Score IA"
+    },
+    "renterLifecycle": {
+      "title": "Vue d'Ensemble du Cycle de Vie Locataire",
+      "pipeline": "Pipeline de Candidatures",
+      "stages": {
+        "applicants": "Candidats",
+        "screening": "Sélection",
+        "approved": "Approuvés",
+        "active": "Actifs",
+        "offboarding": "Départs"
+      },
+      "viewStage": "Voir {stage}",
+      "processStage": "Traiter {stage}",
+      "manageStage": "Gérer {stage}"
+    },
+    "insights": {
+      "title": "Insights Prédictifs",
+      "basedOnPatterns": "Basé sur les modèles, attendez-vous à {prediction}",
+      "trending": "Tendance {direction} {percentage}%",
+      "recommendation": "{insight}",
+      "timeframe": "cette {period}"
+    },
+    "alerts": {
+      "priority": "Alertes Prioritaires",
+      "applicationsNeedReview": "{count} candidatures nécessitent un examen",
+      "leaseRenewalsExpiring": "{count} renouvellements expirent {timeframe}",
+      "maintenanceRequestsPending": "{count} demandes de maintenance en attente",
+      "paymentsOverdue": "{amount} de paiements en retard",
+      "reviewNow": "Examiner Maintenant",
+      "process": "Traiter",
+      "viewDetails": "Voir Détails"
+    },
+    "sections": {
+      "propertyOwners": {
+        "title": "Propriétaires",
+        "subtitle": "Gérer les relations clients",
+        "enhanced": "Amélioré",
+        "analytics": "Analytique",
+        "bulkProcess": "Traitement Groupé",
+        "dashboard": "Tableau de Bord",
+        "addOwner": "Ajouter Propriétaire",
+        "agreements": "Accords"
+      },
+      "properties": {
+        "title": "Biens",
+        "subtitle": "Gérer le portefeuille immobilier",
+        "enhanced": "Amélioré",
+        "dashboard": "Tableau de Bord",
+        "rentalAssignments": "Affectations Location",
+        "saleAssignments": "Affectations Vente",
+        "vacancyManagement": "Gestion des Vacances",
+        "assign": "Affecter",
+        "vacancy": "Gestion des Vacances"
+      },
+      "renters": {
+        "title": "Gestion Locataires",
+        "subtitle": "Gestion complète du cycle de vie",
+        "new": "NOUVEAU",
+        "applicantScreening": "Sélection Candidats",
+        "newApplications": "Nouvelles Candidatures",
+        "inReview": "En Examen",
+        "backgroundChecks": "Vérifications Antécédents",
+        "referenceVerification": "Vérification Références",
+        "renterOnboarding": "Intégration Locataires",
+        "pendingMoveIns": "Emménagements en Attente",
+        "documentCollection": "Collecte Documents",
+        "keyHandover": "Remise des Clés",
+        "activeRenters": "Locataires Actifs",
+        "paymentStatus": "Statut Paiement",
+        "maintenanceRequests": "Demandes Maintenance",
+        "leaseRenewals": "Renouvellements Bail",
+        "offboarding": "Départs",
+        "moveOutSchedule": "Calendrier Déménagement",
+        "finalInspections": "Inspections Finales",
+        "depositProcessing": "Traitement Dépôt",
+        "screen": "Sélectionner",
+        "onboard": "Intégrer",
+        "processAction": "Traiter"
+      },
+      "sales": {
+        "title": "Gestion Ventes",
+        "subtitle": "Pipeline et transactions",
+        "new": "NOUVEAU",
+        "salesPipeline": "Pipeline Ventes",
+        "leadManagement": "Gestion Prospects",
+        "transactionProcessing": "Traitement Transactions",
+        "commissionTracking": "Suivi Commissions",
+        "pipeline": "Pipeline",
+        "leads": "Prospects",
+        "close": "Conclure"
+      },
+      "operations": {
+        "title": "Opérations Agence",
+        "subtitle": "Personnel et performance",
+        "enhanced": "Amélioré",
+        "staffManagement": "Gestion Personnel",
+        "performanceAnalytics": "Analytiques Performance",
+        "commissionManagement": "Gestion Commissions",
+        "advancedReporting": "Rapports Avancés"
+      }
+    },
+    "badges": {
+      "new": "Nouveau",
+      "hot": "Chaud",
+      "urgent": "Urgent",
+      "due": "Échéance",
+      "overdue": "En retard",
+      "pending": "En attente",
+      "active": "Actif",
+      "completed": "Terminé",
+      "warning": "Avertissement",
+      "error": "Erreur",
+      "success": "Succès",
+      "info": "Info"
+    },
+    "loading": {
+      "dashboard": "Chargement du tableau de bord...",
+      "stats": "Chargement des statistiques...",
+      "activity": "Chargement de l'activité récente...",
+      "insights": "Chargement des insights...",
+      "optimizing": "Optimisation pour votre rôle..."
+    },
+    "performance": {
+      "loadTime": "Temps de Chargement",
+      "cacheHitRate": "Taux de Succès Cache",
+      "memoryUsage": "Utilisation Mémoire",
+      "responseTime": "Temps de Réponse"
+    },
+    "accessibility": {
+      "dashboard": "Tableau de Bord Agence",
+      "mainContent": "Contenu principal du tableau de bord",
+      "statsSection": "Section statistiques",
+      "activityFeed": "Flux d'activités",
+      "quickActions": "Actions rapides",
+      "priorityAlert": "Alerte prioritaire",
+      "badge": "Badge",
+      "actionButton": "Bouton d'action",
+      "renterPipeline": "Pipeline cycle de vie locataire"
+    },
+    "errors": {
+      "loadFailed": "Échec du chargement des données du tableau de bord",
+      "statsUnavailable": "Statistiques temporairement indisponibles",
+      "tryAgain": "Réessayer",
+      "contactSupport": "Contactez le support si le problème persiste"
+    }
+  },
+  "renters": {
+    "actions": {
+      "newApplicant": "Nouveau Candidat",
+      "toggleView": "Basculer la Vue",
+      "addApplicant": "Ajouter un Candidat",
+      "createFirstApplication": "Créer la Première Candidature",
+      "moreOptions": "Plus d'Options",
+      "approve": "Approuver la Candidature",
+      "reject": "Rejeter la Candidature",
+      "scheduleInterview": "Planifier un Entretien",
+      "requestDocuments": "Demander des Documents",
+      "sendLease": "Envoyer le Bail",
+      "scheduleWalkthrough": "Planifier une Visite",
+      "moveToActive": "Passer en Actif",
+      "sendNotice": "Envoyer un Avis",
+      "scheduleInspection": "Planifier une Inspection",
+      "initiateRenewal": "Initier le Renouvellement",
+      "startOffboarding": "Démarrer le Départ",
+      "scheduleFinalInspection": "Planifier l'Inspection Finale",
+      "calculateDeposit": "Calculer le Dépôt",
+      "finalizeOffboarding": "Finaliser le Départ",
+      "sendEmail": "Envoyer un E-mail",
+      "call": "Appeler",
+      "viewMaintenanceRequests": "Voir les Demandes de Maintenance",
+      "viewPaymentHistory": "Voir l'Historique des Paiements",
+      "generateReport": "Générer un Rapport",
+      "sendInvitation": "Envoyer une Invitation au Portail",
+      "resendInvitation": "Renvoyer l'Invitation",
+      "cancelInvitation": "Annuler l'Invitation"
+    }
+  },
+  "phase11": {
+    "expensesSummary": {
+      "title": "Résumé des Dépenses",
+      "subtitle": "Aperçu de l'activité des dépenses pour la période",
+      "totalExpenses": "Total des Dépenses",
+      "pendingApproval": "En Attente d'Approbation",
+      "approvedExpenses": "Approuvées",
+      "paidExpenses": "Payées",
+      "topCategory": "Catégorie Principale",
+      "noData": "Aucune donnée de dépenses disponible",
+      "loading": "Chargement du résumé des dépenses...",
+      "errorLoading": "Échec du chargement du résumé des dépenses"
+    },
+    "vendorPayables": {
+      "title": "Dettes Fournisseurs",
+      "subtitle": "Rapport d'ancienneté des dettes fournisseurs",
+      "current": "Courant (0-30 jours)",
+      "days31to60": "31-60 jours",
+      "days61to90": "61-90 jours",
+      "days90plus": "90+ jours",
+      "total": "Total Dû",
+      "topVendors": "Principaux Fournisseurs",
+      "noData": "Aucune dette fournisseur en cours",
+      "loading": "Chargement des dettes fournisseurs...",
+      "errorLoading": "Échec du chargement des dettes fournisseurs"
+    },
+    "advanceExposure": {
+      "title": "Exposition aux Avances",
+      "subtitle": "Soldes d'avances propriétaires en cours",
+      "totalOutstanding": "Total En Cours",
+      "advanceCount": "Avances Actives",
+      "bucket0to30": "0-30 jours",
+      "bucket31to60": "31-60 jours",
+      "bucket61to90": "61-90 jours",
+      "bucket90plus": "90+ jours",
+      "topOwners": "Principaux Propriétaires par Solde",
+      "noData": "Aucune avance en cours",
+      "loading": "Chargement de l'exposition aux avances...",
+      "errorLoading": "Échec du chargement de l'exposition aux avances"
+    }
+  }
+}

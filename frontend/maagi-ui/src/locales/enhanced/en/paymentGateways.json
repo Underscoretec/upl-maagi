@@ -1,0 +1,101 @@
+{
+  "title": "Payment Gateways",
+  "subtitle": "Manage the mobile-money gateway credentials your agency uses to accept and (in future) send mobile-money payments.",
+  "accessDenied": "You don't have permission to view payment gateway settings.",
+  "readOnlyNotice": "You can view gateway configuration but cannot make changes. Contact an agency owner or administrator to add or edit gateways.",
+  "loadError": "Failed to load payment gateways. Please try again.",
+  "configuredTitle": "Configured Gateways",
+  "configuredSubtitle": "Credentials are stored securely — secrets are never shown in full.",
+  "addButton": "Add a gateway",
+  "empty": "No payment gateways are configured yet.",
+  "status": {
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "connected": "Connected",
+    "notSetUp": "Not set up"
+  },
+  "environment": {
+    "sandbox": "Sandbox",
+    "live": "Live"
+  },
+  "fields": {
+    "provider": "Provider",
+    "environment": "Environment",
+    "merchantId": "Merchant ID",
+    "baseUrl": "Base URL",
+    "apiKey": "API Key",
+    "secretKey": "Secret Key",
+    "webhookSecret": "Webhook Secret",
+    "enabled": "Enabled",
+    "client_id": "OAuth client ID",
+    "token_url": "Token URL",
+    "participant_code": "Participant code",
+    "client_certificate": "Client certificate (PEM, live)",
+    "client_private_key": "Client private key (PEM, live)"
+  },
+  "actions": {
+    "edit": "Edit",
+    "enable": "Enable {provider}",
+    "disable": "Disable {provider}",
+    "setUp": "Set up",
+    "addEnvironment": "Add {environment} credentials"
+  },
+  "form": {
+    "addTitle": "Add a gateway",
+    "editTitle": "Edit {provider}",
+    "addHint": "Enter the credentials provided by the payment gateway.",
+    "editSecretHint": "Leave any secret field blank to keep the value already on file.",
+    "keepStoredPlaceholder": "Leave blank to keep current",
+    "blankKeepsStored": "Leave a secret field blank to keep the value currently stored — it will not be cleared.",
+    "noMoreProviders": "All supported providers are already configured. Edit an existing gateway instead.",
+    "saveError": "Failed to save the gateway. Please check the form and try again.",
+    "setUpTitle": "Set up {provider}"
+  },
+  "errors": {
+    "invalid_payment_provider": "That provider isn't supported.",
+    "invalid_provider_environment": "Environment must be sandbox or live.",
+    "provider_not_supported_for_country": "This payment gateway isn't available in your agency's country.",
+    "provider_setting_required": "Fill in every required field before enabling this gateway.",
+    "invalid_provider_setting": "One of the provider fields is not valid. Check URLs and certificates."
+  },
+  "fieldLabels": {
+    "pispi": {
+      "merchantId": "Agency payee alias (SHID)",
+      "apiKey": "API key (x-api-key)",
+      "secretKey": "OAuth client secret"
+    }
+  },
+  "test": {
+    "action": "Test connection",
+    "running": "Testing…",
+    "passed": "Connection works.",
+    "failed": "Connection failed.",
+    "steps": {
+      "token": "Sign-in (OAuth token)",
+      "api": "API access",
+      "payee_alias": "Payee alias",
+      "configuration": "Configuration",
+      "gateway": "Gateway",
+      "request": "Request"
+    },
+    "codes": {
+      "invalid_credentials": "client ID, secret or certificate refused",
+      "missing_permission": "API key or permission missing",
+      "endpoint_not_found": "address not found (check the base URL and participant code)",
+      "unreachable": "server unreachable",
+      "misconfigured": "setting missing or invalid",
+      "unexpected_response": "unexpected answer",
+      "connection_test_not_supported": "this gateway cannot be tested yet",
+      "skipped": "not run"
+    }
+  },
+  "catalogTitle": "Payment gateways",
+  "catalogSubtitle": "Gateways available in your country. Set one up with the credentials from your operator, bank or EME; renters can pay with it once it is enabled. Secrets are never shown in full.",
+  "descriptions": {
+    "wave": "Mobile money. Renters pay on Wave's checkout page.",
+    "orange_money": "Mobile money. Renters pay on Orange Money's web payment page.",
+    "mtn_momo": "Mobile money (MTN). Renters confirm on their phone.",
+    "pispi": "BCEAO instant payment (UEMOA). Renters approve a payment request in their own bank or wallet app; the money lands in your account.",
+    "mock_momo": "Test gateway for development. No real money moves."
+  }
+}

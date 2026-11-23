@@ -1,0 +1,1832 @@
+{
+  "organization": {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "name": "MAAGI System Administration",
+    "slug": "maagi-system",
+    "plan_code": "professional",
+    "tenant_id": "00000000-0000-0000-0000-000000000001"
+  },
+  "permissions": [
+    {
+      "name": "Manage Cross-Tenant Access",
+      "slug": "cross_tenant_access:manage",
+      "scope": "all",
+      "category": "identity",
+      "description": "Grant and revoke cross-tenant access for system administrators"
+    },
+    {
+      "name": "Platform Monitoring",
+      "slug": "platform:monitor",
+      "scope": "all",
+      "category": "platform",
+      "description": "Access platform metrics, logs, and monitoring tools"
+    },
+    {
+      "name": "System Configuration",
+      "slug": "system:configure",
+      "scope": "all",
+      "category": "platform",
+      "description": "Configure system-wide settings and features"
+    },
+    {
+      "name": "Manage System Administrators",
+      "slug": "system_users:manage",
+      "scope": "all",
+      "category": "identity",
+      "description": "Create and manage system administrator accounts"
+    },
+    {
+      "name": "Manage Tenants",
+      "slug": "tenants:manage",
+      "scope": "all",
+      "category": "platform",
+      "description": "Create, update, and manage all tenants"
+    }
+  ],
+  "users": [
+    {
+      "email": "sysadmin@maagi.com",
+      "locked": false,
+      "status": "active",
+      "last_name": "Administrator",
+      "first_name": "System",
+      "preferred_language": "en"
+    },
+    {
+      "email": "system@maagi.internal",
+      "locked": true,
+      "status": "inactive",
+      "last_name": "Account",
+      "first_name": "System",
+      "preferred_language": "en"
+    }
+  ],
+  "roles": [
+    {
+      "name": "Accountant",
+      "slug": "accountant",
+      "category": "agency",
+      "metadata": {
+        "features": [
+          "invoice_management",
+          "payment_processing",
+          "financial_reporting"
+        ]
+      },
+      "is_custom": false,
+      "department": "Finance",
+      "ui_profile": "financial_dashboard",
+      "description": "Accounting and bookkeeping operations",
+      "is_system_role": false,
+      "organization_level": 4
+    },
+    {
+      "name": "Agency Administrator",
+      "slug": "agency_admin",
+      "category": "agency",
+      "metadata": {
+        "features": [
+          "full_user_management",
+          "advanced_property_management",
+          "financial_management",
+          "advanced_reporting",
+          "api_access",
+          "integrations"
+        ],
+        "restrictions": {
+          "max_users": 25,
+          "max_properties": 200
+        }
+      },
+      "is_custom": false,
+      "department": "Management",
+      "ui_profile": "agency_dashboard",
+      "description": "Agency administration and management with full tenant access",
+      "is_system_role": false,
+      "organization_level": 2
+    },
+    {
+      "name": "Agency Manager",
+      "slug": "agency_manager",
+      "category": "agency",
+      "metadata": {
+        "features": [
+          "team_management",
+          "property_oversight",
+          "financial_reporting",
+          "performance_analytics"
+        ],
+        "restrictions": {
+          "scope": "department_or_team"
+        }
+      },
+      "is_custom": false,
+      "department": "Operations",
+      "ui_profile": "agency_dashboard",
+      "description": "Agency operations management with team oversight",
+      "is_system_role": false,
+      "organization_level": 3
+    },
+    {
+      "name": "Agency Owner",
+      "slug": "agency_owner",
+      "category": "agency",
+      "metadata": {
+        "features": [
+          "full_control",
+          "billing_management",
+          "subscription_management",
+          "user_management",
+          "all_settings",
+          "api_access",
+          "integrations"
+        ],
+        "restrictions": {
+          "max_users": 25,
+          "max_properties": 200
+        }
+      },
+      "is_custom": false,
+      "department": "Executive",
+      "ui_profile": "agency_dashboard",
+      "description": "Strategic oversight and full agency control for founding members",
+      "is_system_role": false,
+      "organization_level": 1
+    },
+    {
+      "name": "Agency Staff",
+      "slug": "agency_staff",
+      "category": "agency",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "agency_dashboard",
+      "description": "Baseline internal staff access (no specialized function)",
+      "is_system_role": false,
+      "organization_level": 8
+    },
+    {
+      "name": "Collections Agent",
+      "slug": "collections_agent",
+      "category": "agency",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "financial_dashboard",
+      "description": "Works renter collections and arrears cases",
+      "is_system_role": false,
+      "organization_level": 6
+    },
+    {
+      "name": "Finance Manager",
+      "slug": "finance_manager",
+      "category": "agency",
+      "metadata": {
+        "features": [
+          "financial_management",
+          "commission_processing",
+          "revenue_reporting",
+          "audit_trails"
+        ]
+      },
+      "is_custom": false,
+      "department": "Finance",
+      "ui_profile": "financial_dashboard",
+      "description": "Financial operations and accounting management",
+      "is_system_role": false,
+      "organization_level": 3
+    },
+    {
+      "name": "Leasing Agent",
+      "slug": "leasing_agent",
+      "category": "agency",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "property_dashboard",
+      "description": "Manage property listings and tenant applications",
+      "is_system_role": false,
+      "organization_level": 5
+    },
+    {
+      "name": "Legal Manager",
+      "slug": "legal_manager",
+      "category": "agency",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "agency_dashboard",
+      "description": "Legal and arrears case management (service juridique)",
+      "is_system_role": false,
+      "organization_level": 4
+    },
+    {
+      "name": "Maintenance Coordinator",
+      "slug": "maintenance_coordinator",
+      "category": "agency",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "property_dashboard",
+      "description": "Coordinate maintenance requests and manage vendors",
+      "is_system_role": false,
+      "organization_level": 5
+    },
+    {
+      "name": "Platform Administrator",
+      "slug": "platform_admin",
+      "category": "system",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "admin_dashboard",
+      "description": "Full platform administration with cross-tenant access capabilities",
+      "is_system_role": true,
+      "organization_level": 1
+    },
+    {
+      "name": "Property Agent",
+      "slug": "property_agent",
+      "category": "agency",
+      "metadata": {
+        "features": [
+          "advanced_listing_tools",
+          "client_crm",
+          "automated_viewings",
+          "commission_tracking"
+        ],
+        "restrictions": {
+          "max_active_listings": 50
+        }
+      },
+      "is_custom": false,
+      "department": "Leasing",
+      "ui_profile": "property_dashboard",
+      "description": "Property leasing and management agent with advanced tools",
+      "is_system_role": false,
+      "organization_level": 4
+    },
+    {
+      "name": "Property Manager",
+      "slug": "property_manager",
+      "category": "agency",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "agency_dashboard",
+      "description": "Manages a property portfolio; view-only financial for own properties",
+      "is_system_role": false,
+      "organization_level": 5
+    },
+    {
+      "name": "Property Owner",
+      "slug": "property_owner",
+      "category": "external",
+      "metadata": {
+        "features": [
+          "portfolio_management",
+          "financial_tracking",
+          "maintenance_approval",
+          "performance_analytics",
+          "document_management"
+        ]
+      },
+      "is_custom": false,
+      "department": "Ownership",
+      "ui_profile": "owner_portal",
+      "description": "Property ownership and portfolio management with advanced features",
+      "is_system_role": false,
+      "organization_level": 5
+    },
+    {
+      "name": "Renter",
+      "slug": "renter",
+      "category": "external",
+      "metadata": {
+        "features": [
+          "lease_management",
+          "maintenance_requests",
+          "online_payments",
+          "automated_reminders",
+          "document_portal"
+        ]
+      },
+      "is_custom": false,
+      "department": "Tenancy",
+      "ui_profile": "renter_portal",
+      "description": "Property renter and tenant access with enhanced features",
+      "is_system_role": false,
+      "organization_level": 6
+    },
+    {
+      "name": "System Admin",
+      "slug": "system_admin",
+      "category": "agency",
+      "metadata": {},
+      "is_custom": false,
+      "department": null,
+      "ui_profile": "admin_dashboard",
+      "description": "Full platform control",
+      "is_system_role": false,
+      "organization_level": 0
+    },
+    {
+      "name": "Vendor",
+      "slug": "vendor",
+      "category": "external",
+      "metadata": {
+        "features": [
+          "work_order_management",
+          "service_invoicing",
+          "communication_portal"
+        ]
+      },
+      "is_custom": false,
+      "department": "Maintenance",
+      "ui_profile": "vendor_portal",
+      "description": "Service provider and vendor access for maintenance work",
+      "is_system_role": false,
+      "organization_level": 6
+    }
+  ],
+  "role_permissions": [
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "agency_financials:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "analytics:read:finance"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "collections:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "collections:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "commissions:calculate"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "disbursements:prepare"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "financial:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "financial:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "financial:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "financial_control:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "payments:process"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "reconciliation:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "reports:*:finance"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "accountant",
+      "permission_slug": "tax:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "financial:*"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "leases:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "leases:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "owners:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "owners:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "owners:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "payment_gateways:*"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "renters:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "renters:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "renters:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_admin",
+      "permission_slug": "tenant:bulk_import"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "agency_financials:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "analytics:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "collections:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "commissions:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "disbursements:approve"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "disbursements:prepare"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "financial:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "financial:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "financial:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "financial_control:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "leases:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "leases:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "owners:approve"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "owners:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "owners:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "owners:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "renters:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "renters:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "renters:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "roles:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "settings:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "tax:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "users:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_manager",
+      "permission_slug": "users:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "financial:*"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "leases:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "leases:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "owners:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "owners:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "owners:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "payment_gateways:*"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "renters:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "renters:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "renters:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_owner",
+      "permission_slug": "tenant:bulk_import"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "leases:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "leases:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "owners:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "owners:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "properties:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "renters:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "renters:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "reports:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "agency_staff",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "agency_financials:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "collections:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "collections:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "financial:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "financial:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "reconciliation:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "collections_agent",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "agency_financials:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "collections:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "disbursements:approve"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "disbursements:prepare"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "financial:*"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "financial_close:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "financial_control:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "listings:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "payment_gateways:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "properties:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "reconciliation:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "tax:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "finance_manager",
+      "permission_slug": "users:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "leases:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "leases:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "move:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "move:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "properties:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "renters:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "renters:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "reports:generate:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "leasing_agent",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "agency_financials:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "collections:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "collections:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "financial:audit"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "financial:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "financial_control:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "reports:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "legal_manager",
+      "permission_slug": "tax:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "listings:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "move:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "move:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "properties:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "reports:generate:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "maintenance_coordinator",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "platform_admin",
+      "permission_slug": "cross_tenant_access:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "platform_admin",
+      "permission_slug": "platform:monitor"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "platform_admin",
+      "permission_slug": "system:configure"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "platform_admin",
+      "permission_slug": "system_users:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "platform_admin",
+      "permission_slug": "tenants:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "platform_admin",
+      "permission_slug": "tenants:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "commissions:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "leases:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "leases:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "properties:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "properties:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "renters:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "renters:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "reports:generate:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_agent",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "collections:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "financial:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "financial:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "leases:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "leases:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "leases:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "move:manage"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "move:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "owners:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "owners:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "owners:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "properties:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "properties:write:assigned"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "renters:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "renters:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "renters:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "reports:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "tasks:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_manager",
+      "permission_slug": "tasks:write"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "analytics:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "financial:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "invoices:approve"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "invoices:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "listings:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "maintenance:approve"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "maintenance:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "messages:*:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "payments:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "payments:schedule"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "properties:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "reports:generate:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "property_owner",
+      "permission_slug": "reports:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "documents:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "documents:upload"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "lease:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "lease:renew"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "maintenance:*:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "messages:*:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "payments:make"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "payments:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "payments:schedule"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "renter",
+      "permission_slug": "property:read:rented"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "documents:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "documents:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "documents:upload"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "financial:*"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "financial:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "financial:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "financial:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "financial:update"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "listings:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "listings:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "listings:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "listings:update"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "maintenance:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "maintenance:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "maintenance:update"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "properties:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "properties:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "properties:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "properties:update"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "reports:view"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "roles:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "roles:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "roles:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "roles:update"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "system:admin"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "users:create"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "users:delete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "users:read"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "system_admin",
+      "permission_slug": "users:update"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "vendor",
+      "permission_slug": "invoices:create:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "vendor",
+      "permission_slug": "invoices:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "vendor",
+      "permission_slug": "maintenance:complete"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "vendor",
+      "permission_slug": "maintenance:read:assigned"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "vendor",
+      "permission_slug": "maintenance:update:assigned"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "vendor",
+      "permission_slug": "payments:read:own"
+    },
+    {
+      "scope": {},
+      "denied": false,
+      "role_slug": "vendor",
+      "permission_slug": "properties:read:assigned"
+    }
+  ],
+  "user_roles": [
+    {
+      "role_slug": "platform_admin",
+      "user_email": "sysadmin@maagi.com"
+    }
+  ],
+  "memberships": [
+    {
+      "status": "active",
+      "role_slug": null,
+      "user_email": "sysadmin@maagi.com",
+      "preferred_language": "en"
+    }
+  ]
+}

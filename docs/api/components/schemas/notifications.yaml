@@ -1,0 +1,182 @@
+CommunicationType:
+  type: string
+  enum:
+  - welcome
+  - verification
+  - password_reset
+  - invoice_generated
+  - payment_received
+  - payment_overdue
+  - lease_expiring
+  - maintenance_update
+  - property_update
+  - system_alert
+  - marketing
+  - custom
+Channel:
+  type: string
+  enum:
+  - email
+  - sms
+  - push
+  - in_app
+  - webhook
+MessageStatus:
+  type: string
+  enum:
+  - draft
+  - scheduled
+  - sent
+  - delivered
+  - read
+  - clicked
+  - failed
+  - bounced
+DeliveryMetrics:
+  type: object
+  properties:
+    sent_at:
+      type: string
+      format: date-time
+    delivery_time_seconds:
+      type: integer
+    read_time_seconds:
+      type: integer
+    click_time_seconds:
+      type: integer
+    retry_count:
+      type: integer
+    status:
+      $ref: ./notifications.yaml#/MessageStatus
+UpdateNotificationPreferencesRequest:
+  type: object
+  properties:
+    email_enabled:
+      type: boolean
+    sms_enabled:
+      type: boolean
+    push_enabled:
+      type: boolean
+    property_alerts:
+      type: boolean
+    maintenance_alerts:
+      type: boolean
+    financial_alerts:
+      type: boolean
+    rental_alerts:
+      type: boolean
+    marketing_emails:
+      type: boolean
+    system_notifications:
+      type: boolean
+TrackCommunicationRequest:
+  type: object
+  required:
+  - type
+  - channel
+  - direction
+  - to_address
+  - content
+  properties:
+    type:
+      $ref: ./notifications.yaml#/CommunicationType
+    channel:
+      $ref: ./notifications.yaml#/Channel
+    direction:
+      $ref: ./common.yaml#/Direction
+    to_address:
+      type: string
+    subject:
+      type: string
+    content:
+      type: string
+    template:
+      type: string
+    variables:
+      type: object
+      additionalProperties: true
+    priority:
+      $ref: ./common.yaml#/Priority
+    tags:
+      type: array
+      items:
+        type: string
+    metadata:
+      type: object
+      additionalProperties: true
+UsageStats:
+  type: object
+  properties:
+    total_files:
+      type: integer
+      description: Total number of files
+    total_size:
+      type: integer
+      description: Total storage used in bytes
+    files_by_type:
+      type: object
+      additionalProperties:
+        type: integer
+      description: File count grouped by type
+    storage_by_entity:
+      type: object
+      additionalProperties:
+        type: integer
+      description: Storage used grouped by entity type
+NotificationEvent:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    type:
+      type: string
+      enum:
+      - info
+      - warning
+      - error
+      - success
+    title:
+      type: string
+    message:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    metadata:
+      type: object
+SubscriberStatus:
+  type: object
+  properties:
+    subscriber_id:
+      type: string
+      description: NATS subscriber identifier
+    status:
+      type: string
+      enum:
+      - active
+      - inactive
+      - error
+      description: Subscriber connection status
+    subscribed_topics:
+      type: array
+      items:
+        type: string
+      description: List of subscribed NATS topics
+    pending_messages:
+      type: integer
+      description: Number of pending messages in queue
+    processed_messages:
+      type: integer
+      description: Total messages processed since start
+    last_message_at:
+      type: string
+      format: date-time
+      description: Timestamp of last processed message
+    error_count:
+      type: integer
+      description: Number of processing errors
+    connected_at:
+      type: string
+      format: date-time
+      description: Subscriber connection timestamp

@@ -1,0 +1,75 @@
+/statements:
+  get:
+    summary: List statements (owner / renter / vendor)
+    description: >-
+      Unified read-only statement listing across party types, backed by the
+      shared statements seam (owner payout statements + renter account
+      statements). Requires `agency_financials:view`.
+    tags:
+    - Statements
+    parameters:
+    - { name: party_type, in: query, required: false, description: 'Filter by party type (owner|renter|vendor).', schema: { type: string, enum: [owner, renter, vendor] } }
+    - { name: party_id, in: query, required: false, schema: { type: string, format: uuid } }
+    - { name: search, in: query, required: false, description: 'Case-insensitive substring over party name/code.', schema: { type: string } }
+    - { name: limit, in: query, required: false, schema: { type: integer, default: 20 } }
+    - { name: offset, in: query, required: false, schema: { type: integer, default: 0 } }
+    responses:
+      '200':
+        description: Statements page
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    statements: { type: array, items: { $ref: '#/components/Statement' } }
+                    total_count: { type: integer }
+      '401': { description: Tenant/auth not resolved }
+/statements/{party_type}/{id}:
+  get:
+    summary: Get statements for a party
+    description: Statements for a specific party (owner/renter/vendor). Requires `agency_financials:view`.
+    tags:
+    - Statements
+    parameters:
+    - { name: party_type, in: path, required: true, schema: { type: string, enum: [owner, renter, vendor] } }
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: Statements for the party
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    statements: { type: array, items: { $ref: '#/components/Statement' } }
+                    total_count: { type: integer }
+      '400': { description: Invalid party_type }
+      '404': { description: Party not found }
+components:
+  Statement:
+    type: object
+    properties:
+      id: { type: string }
+      statement_number: { type: string }
+      party_type: { type: string, enum: [owner, renter, vendor] }
+      party_id: { type: string }
+      party_name: { type: string }
+      party_code: { type: string }
+      period_start: { type: [string, "null"], format: date-time }
+      period_end: { type: [string, "null"], format: date-time }
+      status: { type: string }
+      raw_status: { type: string }
+      amount_due: { type: integer, description: 'minor units' }
+      currency: { type: string }
+      document_id: { type: string }
+      has_pdf: { type: boolean }

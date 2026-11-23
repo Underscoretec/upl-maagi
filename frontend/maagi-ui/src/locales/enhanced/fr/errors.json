@@ -1,0 +1,54 @@
+{
+  "auth": {
+    "invalidCredentials": "Identifiants invalides",
+    "sessionExpired": "Session expirée, veuillez vous reconnecter",
+    "accessDenied": "Accès refusé",
+    "insufficientPermissions": "Permissions insuffisantes",
+    "accountLocked": "Compte verrouillé",
+    "emailNotVerified": "Email non vérifié"
+  },
+  "validation": {
+    "required": "Ce champ est requis",
+    "email": "Format d'email invalide",
+    "minLength": "Minimum {min} caractères requis",
+    "maxLength": "Maximum {max} caractères autorisés",
+    "pattern": "Format invalide",
+    "numeric": "Doit être numérique",
+    "positive": "Doit être positif"
+  },
+  "api": {
+    "networkError": "Erreur réseau, vérifiez votre connexion",
+    "serverError": "Erreur serveur, veuillez réessayer",
+    "timeout": "Délai d'attente dépassé",
+    "notFound": "Ressource non trouvée",
+    "conflict": "Conflit de données",
+    "rateLimited": "Trop de requêtes, veuillez patienter"
+  },
+  "business": {
+    "propertyNotAvailable": "Bien non disponible",
+    "rentalPeriodConflict": "Conflit de période de location",
+    "insufficientFunds": "Fonds insuffisants",
+    "maintenanceScheduled": "Maintenance déjà programmée",
+    "documentExpired": "Document expiré",
+    "leaseTerminated": "Bail résilié"
+  },
+  "ui": {
+    "loadFailed": "Échec du chargement",
+    "saveFailed": "Échec de l'enregistrement",
+    "deleteFailed": "Échec de la suppression",
+    "uploadFailed": "Échec du téléversement",
+    "downloadFailed": "Échec du téléchargement",
+    "printFailed": "Échec de l'impression"
+  },
+  "loadingError": "Échec du chargement des données",
+  "generic": {
+    "unexpectedError": "Erreur inattendue",
+    "tryAgain": "Veuillez réessayer",
+    "contactSupport": "Contactez le support"
+  },
+  "accessDenied": "Accès refusé",
+  "insufficientRole": "Vous n'avez pas le rôle requis : {roles}",
+  "insufficientPermissions": "Vous n'avez pas les permissions requises : {permissions}",
+  "insufficientUIProfile": "Cette fonctionnalité n'est pas disponible pour votre profil : {profiles}",
+  "permissionCheckFailed": "La vérification des permissions a échoué. Veuillez réessayer."
+}

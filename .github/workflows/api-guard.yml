@@ -1,0 +1,53 @@
+name: API Guard
+
+# Guards the public API surface on PRs that touch the OpenAPI spec.
+#
+# Redocly lints structure + MAAGI conventions (snake_case params; verb-in-path
+# is tracked in the backlog). Correctness rules (struct, no-unresolved-refs,
+# path-params-defined, operationId-unique) BLOCK the PR; style rules stay
+# report-only (`warn`). See redocly.yaml.
+#
+# Why Redocly and not Spectral: the spec is OpenAPI 3.2.1, and Spectral CLI v6's
+# `oas` ruleset only understands 3.0 (it rejects the 3.2 version string and
+# mis-validates templated `{id}` path refs). Redocly validates 3.1/3.2 natively.
+#
+# DEFERRED — breaking-change gate (oasdiff): our OpenAPI is a multi-file spec
+# with path-item-level $refs and a non-standard `Schema.examples`, which
+# oasdiff's strict loader rejects even after a redocly bundle. Adding it needs a
+# small spec-cleanup first; tracked as a follow-up. See
+# docs/proposals/api-simplification/.
+
+# Cancel superseded runs on the same PR (new push) to save CI minutes.
+concurrency:
+  group: api-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/api/**'
+      - 'redocly.yaml'
+      - '.github/workflows/api-guard.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  redocly:
+    name: Redocly lint (OpenAPI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ">=24"
+
+      # redocly lint exits non-zero on ERROR-severity problems only; warnings
+      # (the MAAGI style advisories + spec-wide niceties) are report-only. The
+      # gating correctness rules are configured in redocly.yaml.
+      - name: Lint OpenAPI with Redocly
+        run: npx --yes @redocly/cli@latest lint docs/api/openapi.yaml

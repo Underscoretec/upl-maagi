@@ -1,0 +1,249 @@
+/units:
+  get:
+    summary: List tenant units by status (portfolio drill-down)
+    description: 'Tenant-wide list of managed units in a given status, each enriched
+      with its property label. Backs the Home/Overview portfolio drill-down (e.g.
+      clicking "Reserved" on the occupancy donut).
+
+
+      A valid ?status= is REQUIRED — this is a filtered view, not an unbounded dump
+      of every unit in the tenant. Results are paginated. This route supersedes the
+      retired GET /units/available (use ?status=available instead).
+
+      '
+    tags:
+    - Unit Management
+    parameters:
+    - name: status
+      in: query
+      required: true
+      description: 'Unit status to filter by. One of: available, rented, owner_occupied,
+        maintenance, renovation, reserved, inactive.'
+      schema:
+        type: string
+        enum: [available, rented, owner_occupied, maintenance, renovation, reserved, inactive]
+    - name: page
+      in: query
+      required: false
+      description: 1-based page number (default 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    - name: limit
+      in: query
+      required: false
+      description: Page size (default 20, max 200).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 20
+    responses:
+      '200':
+        description: Units retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/units.yaml#/UnitWithPropertyListResponse
+            example:
+              success: true
+              message: Units retrieved successfully
+              data:
+                items:
+                - id: 550e8400-e29b-41d4-a716-446655440001
+                  property_id: 550e8400-e29b-41d4-a716-446655440000
+                  property_name: Concession Abobo Baoulé
+                  property_code: TSFMC-YB4LX-V
+                  unit_number: '1'
+                  unit_type: apartment
+                  status: reserved
+                  market_rent:
+                    amount: 75000000
+                    currency: XOF
+                total: 59
+                page: 1
+                page_size: 20
+                total_pages: 3
+                has_next: true
+                has_previous: false
+      '400':
+        description: 'Missing or invalid ?status= (code INVALID_UNIT_STATUS)'
+      '401':
+        description: Unauthorized
+/units/{id}:
+  get:
+    summary: Get unit by ID
+    description: 'Retrieve a specific unit by its ID.
+
+      This is a standalone route for direct unit access when the unit ID is already known.
+
+      '
+    tags:
+    - Unit Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Unit ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Unit retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/units.yaml#/UnitResponse
+            example:
+              success: true
+              message: Unit retrieved successfully
+              data:
+                unit:
+                  id: 550e8400-e29b-41d4-a716-446655440001
+                  tenant_id: 550e8400-e29b-41d4-a716-446655440099
+                  property_id: 550e8400-e29b-41d4-a716-446655440000
+                  unit_number: '101'
+                  unit_type: apartment
+                  floor_number: 1
+                  total_area: 75.5
+                  bedrooms: 2
+                  bathrooms: 1
+                  status: available
+                  furnishing: unfurnished
+                  description: Corner unit with balcony
+                  market_rent:
+                    amount: 75000000
+                    currency: XOF
+                  created_at: '2025-12-23T10:00:00Z'
+                  updated_at: '2025-12-23T10:00:00Z'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden - unit belongs to different tenant
+      '404':
+        description: Unit not found
+  put:
+    summary: Update a unit
+    description: Update an existing unit's information
+    tags:
+    - Unit Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Unit ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/units.yaml#/UpdateUnitRequest
+          example:
+            bedrooms: 3
+            bathrooms: 2
+            furnishing: fully_furnished
+            market_rent:
+              amount: 85000000
+              currency: XOF
+    responses:
+      '200':
+        description: Unit updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/units.yaml#/UnitResponse
+      '400':
+        description: Invalid request payload
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Unit not found
+      '409':
+        description: Unit number already exists (if changing unit_number)
+  delete:
+    summary: Delete a unit
+    description: 'Delete an existing unit.
+
+      **Note**: Cannot delete units that are currently rented.
+
+      '
+    tags:
+    - Unit Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Unit ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Unit deleted successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Unit deleted successfully
+      '400':
+        description: Cannot delete rented unit
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Unit not found
+/units/{id}/status:
+  patch:
+    summary: Update unit status
+    description: 'Update the status of a unit (e.g., available, rented, maintenance).
+
+      Valid statuses: available, rented, owner_occupied, maintenance, renovation, reserved, inactive
+
+      '
+    tags:
+    - Unit Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Unit ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/units.yaml#/UpdateUnitStatusRequest
+          example:
+            status: rented
+    responses:
+      '200':
+        description: Unit status updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/units.yaml#/UnitResponse
+      '400':
+        description: Invalid status value
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Unit not found

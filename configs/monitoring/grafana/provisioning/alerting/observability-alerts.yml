@@ -1,0 +1,83 @@
+# Grafana-provisioned alert rules for the LGTM stack itself.
+#
+# Loaded by Grafana on startup via the alerting provisioning directory baked
+# into the otel-lgtm image at /otel-lgtm/grafana/conf/provisioning/alerting/.
+# Bind-mount this file there from the host (see docker-compose.*.yml).
+#
+# Why Grafana-provisioned rather than Prometheus rule_files: LGTM 0.28's
+# bundled /otel-lgtm/prometheus.yaml has no rule_files: block, so adding
+# Prometheus-side rules would require us to override the whole file.
+# Grafana's unified alerting evaluates the same Prometheus queries against
+# the same datasource — same end result, one less overlay to maintain.
+#
+# KNOWN DEPENDENCY — pre-existing, not introduced by Wave 4:
+#
+# The disk-pressure alert below depends on `system_filesystem_utilization`
+# being scraped, which comes from the otel-collector container's
+# hostmetrics receiver (see configs/monitoring/otel-collector/otel-collector.yml).
+# In dev today, that receiver is failing with a path-doubling bug
+# (`/hostfs/hostfs/...` — emerged with the bump to otel-collector-contrib
+# v0.141.0 on Fedora CoreOS hosts). The receiver was working before that
+# bump on the prod boxes; once it's fixed there, the alert starts firing
+# automatically — no Grafana change needed.
+#
+# Tracked as a follow-up; not blocking Wave 4 since the alert YAML is
+# correct in shape and binds in correctly. When the metric isn't being
+# scraped, the alert simply reports NoData rather than spamming Slack.
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: observability
+    folder: Observability
+    interval: 1m
+    rules:
+      - uid: observability-volume-near-full
+        title: Observability volume above 85% full
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              # The OTel collector's hostmetrics receiver emits
+              # `system.filesystem.utilization` (verified in dev against the
+              # otel-collector.yml in this repo). Promotion to Prometheus
+              # via the OTLP exporter gives us `system_filesystem_utilization`.
+              # Filter to /data (the LGTM observability volume mount).
+              expr: max by (mountpoint) (system_filesystem_utilization{mountpoint="/data"})
+              intervalMs: 60000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              conditions:
+                - evaluator:
+                    params: [0.85]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    type: last
+              expression: A
+              refId: B
+        noDataState: NoData
+        execErrState: Error
+        for: 15m
+        labels:
+          severity: warning
+          component: observability
+        annotations:
+          summary: "Observability /data volume above 85% on {{ $labels.instance }}"
+          description: |
+            Retention compaction is not keeping up — investigate before logs/traces
+            start dropping. Total budget: 10 GB. See
+            docs/proposals/observability/lgtm-upgrade-and-tailscale-exposure.md for the
+            retention envelope and the per-component caps.

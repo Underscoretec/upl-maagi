@@ -1,0 +1,273 @@
+{
+  "switcher": {
+    "currentTenant": "Organisation actuelle",
+    "switchTo": "Changer vers",
+    "loading": "Chargement des organisations...",
+    "noOtherTenants": "Aucune autre organisation disponible",
+    "manageTenants": "Gérer les organisations"
+  },
+  "status": {
+    "active": "Actif",
+    "inactive": "Inactif",
+    "suspended": "Suspendu",
+    "pending": "En attente",
+    "healthy": "Sain",
+    "warning": "Avertissement",
+    "critical": "Critique"
+  },
+  "plans": {
+    "starter": "Débutant",
+    "professional": "Professionnel",
+    "enterprise": "Entreprise"
+  },
+  "common": {
+    "notFound": {
+      "title": "Organisation introuvable",
+      "message": "L'organisation que vous recherchez n'existe pas.",
+      "backToList": "Retour aux organisations"
+    }
+  },
+  "management": {
+    "title": "Gestion des organisations",
+    "subtitle": "Gérez les organisations clientes, leurs paramètres et le contrôle d'accès",
+    "createTenant": "Créer une organisation",
+    "stats": {
+      "totalTenants": "Total des organisations",
+      "activeTenants": "Organisations actives",
+      "totalUsers": "Total des utilisateurs"
+    },
+    "searchPlaceholder": "Rechercher des organisations...",
+    "filters": {
+      "allStatus": "Tous les statuts",
+      "allPlans": "Tous les forfaits",
+      "allHealth": "Tous les états de santé"
+    },
+    "table": {
+      "tenant": "Organisation",
+      "plan": "Forfait",
+      "status": "Statut",
+      "health": "Santé",
+      "users": "Utilisateurs",
+      "lastActivity": "Dernière activité",
+      "actions": "Actions"
+    },
+    "row": {
+      "propertiesSuffix": "propriétés",
+      "usersSuffix": "utilisateurs",
+      "activeSuffix": "actifs"
+    },
+    "bulk": {
+      "selected": "{count} organisation(s) sélectionnée(s)",
+      "suspendSelected": "Suspendre la sélection",
+      "activateSelected": "Activer la sélection",
+      "deleteSelected": "Supprimer la sélection",
+      "clearSelection": "Effacer la sélection"
+    },
+    "actions": {
+      "view": "Voir les détails de l'organisation",
+      "edit": "Modifier l'organisation",
+      "suspend": "Suspendre l'organisation",
+      "activate": "Activer l'organisation",
+      "delete": "Supprimer l'organisation"
+    },
+    "bulkDeleteModal": {
+      "title": "Supprimer {count} organisation(s) ?",
+      "warning": "Cette action est irréversible. Toutes les données, tous les utilisateurs et toutes les configurations de l'organisation seront définitivement supprimés.",
+      "reasonLabel": "Motif de la suppression",
+      "reasonPlaceholder": "Indiquez le motif de la suppression groupée...",
+      "deleting": "Suppression en cours...",
+      "confirm": "Supprimer {count} organisation(s)"
+    },
+    "createModal": {
+      "title": "Créer une nouvelle organisation",
+      "orgName": "Nom de l'organisation",
+      "domain": "Domaine",
+      "plan": "Forfait",
+      "adminEmail": "E-mail de l'administrateur",
+      "adminName": "Nom de l'administrateur",
+      "submit": "Créer l'organisation"
+    }
+  },
+  "detail": {
+    "switchToTenant": "Basculer vers l'organisation",
+    "editTenant": "Modifier l'organisation",
+    "tabsAriaLabel": "Onglets",
+    "tabs": {
+      "overview": "Aperçu",
+      "health": "Santé et analyses",
+      "settings": "Paramètres",
+      "users": "Utilisateurs",
+      "activity": "Journal d'activité"
+    },
+    "overview": {
+      "users": "Utilisateurs",
+      "properties": "Propriétés",
+      "activeSessions": "Sessions actives",
+      "storageUsed": "Stockage utilisé",
+      "storageUnit": "Go",
+      "generalInfo": "Informations générales",
+      "orgName": "Nom de l'organisation",
+      "domain": "Domaine",
+      "plan": "Forfait",
+      "status": "Statut",
+      "created": "Créé le",
+      "lastUpdated": "Dernière mise à jour",
+      "featureLimits": "Limites des fonctionnalités",
+      "usersLabel": "Utilisateurs",
+      "propertiesLabel": "Propriétés",
+      "storageLabel": "Stockage",
+      "enabledModules": "Modules activés",
+      "modules": {
+        "analytics": "Analyses",
+        "maintenance": "Maintenance",
+        "financial": "Finances",
+        "reports": "Rapports"
+      }
+    },
+    "settingsTab": {
+      "securitySettings": "Paramètres de sécurité",
+      "sessionTimeout": "Délai d'expiration de session",
+      "seconds": "secondes",
+      "twoFactorAuth": "Authentification à deux facteurs",
+      "required": "Obligatoire",
+      "optional": "Facultative",
+      "passwordPolicy": "Politique de mot de passe",
+      "minCharacters": "Minimum {count} caractères",
+      "uppercaseRequired": "Majuscule requise",
+      "lowercaseRequired": "Minuscule requise",
+      "numbersRequired": "Chiffre requis",
+      "specialCharsRequired": "Caractère spécial requis",
+      "ipWhitelist": "Liste blanche d'adresses IP",
+      "branding": "Image de marque",
+      "primaryColor": "Couleur principale",
+      "secondaryColor": "Couleur secondaire",
+      "logo": "Logo"
+    },
+    "usersTab": {
+      "title": "Utilisateurs de l'organisation",
+      "comingSoon": "Interface de gestion des utilisateurs à venir..."
+    },
+    "activityTab": {
+      "title": "Journal d'activité",
+      "comingSoon": "Interface de suivi des activités à venir..."
+    }
+  },
+  "edit": {
+    "editTitle": "Modifier {name}",
+    "subtitle": "Mettez à jour les paramètres et la configuration de l'organisation",
+    "reset": "Réinitialiser",
+    "saveChanges": "Enregistrer les modifications",
+    "generalSettings": "Paramètres généraux",
+    "orgName": "Nom de l'organisation",
+    "domain": "Domaine",
+    "featureLimits": "Limites des fonctionnalités",
+    "maxUsers": "Nombre maximum d'utilisateurs",
+    "maxProperties": "Nombre maximum de propriétés",
+    "enabledModules": "Modules activés",
+    "modules": {
+      "analytics": "Module Analyses",
+      "maintenance": "Module Maintenance",
+      "financial": "Module Finances",
+      "reports": "Module Rapports"
+    },
+    "securitySettings": "Paramètres de sécurité",
+    "sessionTimeoutSeconds": "Délai d'expiration de session (secondes)",
+    "requireTwoFactor": "Exiger l'authentification à deux facteurs",
+    "passwordPolicy": "Politique de mot de passe",
+    "minLength": "Longueur minimale",
+    "requireUppercase": "Exiger une majuscule",
+    "requireLowercase": "Exiger une minuscule",
+    "requireNumbers": "Exiger un chiffre",
+    "requireSpecialChars": "Exiger un caractère spécial",
+    "ipWhitelist": "Liste blanche d'adresses IP",
+    "ipWhitelistHint": "Une adresse IP ou un bloc CIDR par ligne",
+    "ipWhitelistPlaceholder": "192.168.1.0/24\n10.0.0.1",
+    "branding": "Image de marque",
+    "primaryColor": "Couleur principale",
+    "secondaryColor": "Couleur secondaire",
+    "logoUrl": "URL du logo",
+    "logoUrlPlaceholder": "https://example.com/logo.png",
+    "customCss": "CSS personnalisé",
+    "customCssPlaceholder": "/* Styles CSS personnalisés */"
+  },
+  "activation": {
+    "title": "Activez votre compte",
+    "subtitle": "Terminez la configuration de votre compte MAAGI",
+    "step1": {
+      "heading": "Saisissez le code d'activation",
+      "description": "Nous avons envoyé un code d'activation à votre adresse e-mail",
+      "infoBox": "Ce code a été envoyé à votre adresse e-mail et expire dans 24 heures",
+      "codeLabel": "Code d'activation",
+      "codePlaceholder": "XXXX-XXXX",
+      "codeFormatHint": "Format : XXXX-XXXX (ex. : 5Y9L-GXTP)",
+      "verifyButton": "Vérifier le code",
+      "verifying": "Vérification en cours...",
+      "resendPrompt": "Vous n'avez pas reçu le code ? Renvoyer",
+      "resendConfirmation": "Un nouveau code d'activation a été envoyé à votre adresse e-mail.",
+      "errors": {
+        "required": "Le code d'activation est requis",
+        "invalidFormat": "Format de code invalide. Utilisez XXXX-XXXX (ex. : 5Y9L-GXTP)",
+        "invalidOrExpired": "Code d'activation invalide ou expiré",
+        "verifyFailedDefault": "Échec de la vérification du code d'activation. Veuillez réessayer."
+      }
+    },
+    "step2": {
+      "heading": "Code vérifié !",
+      "description": "Complétez votre profil pour activer votre compte",
+      "firstName": "Prénom",
+      "firstNamePlaceholder": "Saisissez votre prénom",
+      "lastName": "Nom",
+      "lastNamePlaceholder": "Saisissez votre nom",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "Créez un mot de passe fort",
+      "confirmPassword": "Confirmer le mot de passe",
+      "confirmPasswordPlaceholder": "Ressaisissez votre mot de passe",
+      "passwordsMatch": "Les mots de passe correspondent",
+      "passwordStrengthLabel": "Force du mot de passe :",
+      "passwordStrength": {
+        "veryWeak": "Très faible",
+        "weak": "Faible",
+        "fair": "Moyen",
+        "good": "Bon",
+        "strong": "Fort"
+      },
+      "requirementsTitle": "Le mot de passe doit contenir :",
+      "requirements": {
+        "minLength": "Au moins 8 caractères",
+        "upperCase": "Une lettre majuscule",
+        "lowerCase": "Une lettre minuscule",
+        "number": "Un chiffre"
+      },
+      "submitButton": "Terminer l'activation",
+      "activating": "Activation en cours...",
+      "errors": {
+        "firstNameRequired": "Le prénom est requis",
+        "lastNameRequired": "Le nom est requis",
+        "passwordRequired": "Le mot de passe est requis",
+        "passwordTooShort": "Le mot de passe doit comporter au moins 8 caractères",
+        "passwordTooWeak": "Le mot de passe est trop faible. Veuillez utiliser un mot de passe plus fort",
+        "confirmPasswordRequired": "Veuillez confirmer votre mot de passe",
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "activateFailedDefault": "Échec de l'activation du compte. Veuillez réessayer.",
+        "networkError": "Erreur réseau. Veuillez réessayer."
+      }
+    },
+    "success": {
+      "heading": "Compte activé !",
+      "message": "Bienvenue sur MAAGI, {name} ! Votre compte a été activé avec succès.",
+      "whatsNext": "Et maintenant ?",
+      "next1": "Vous pouvez maintenant vous connecter à votre compte",
+      "next2": "Terminez la configuration de votre profil dans le tableau de bord",
+      "next3": "Découvrez les puissantes fonctionnalités de MAAGI",
+      "goToLogin": "Aller à la connexion"
+    },
+    "error": {
+      "title": "Erreur d'activation",
+      "tryAgain": "Réessayer"
+    },
+    "footer": {
+      "needHelp": "Besoin d'aide ?",
+      "contactSupport": "Contacter le support"
+    }
+  }
+}

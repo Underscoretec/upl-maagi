@@ -1,0 +1,177 @@
+{
+  "wizard": {
+    "title": "Créer un Nouveau Bien",
+    "description": "Complétez les étapes suivantes pour inscrire une nouvelle propriété",
+    "lastSaved": "Dernière sauvegarde",
+    "saveDraft": "Sauvegarder Brouillon",
+    "submit": "Créer le Bien",
+    "submitting": "Création...",
+    "unsavedChanges": {
+      "title": "Modifications Non Sauvegardées",
+      "message": "Vous avez des modifications non sauvegardées. Que souhaitez-vous faire?",
+      "discard": "Ignorer les Modifications",
+      "saveDraft": "Sauvegarder Brouillon"
+    },
+    "steps": {
+      "basics": {
+        "title": "Informations de Base",
+        "description": "Entrez les informations fondamentales sur la propriété"
+      },
+      "owner": {
+        "title": "Assignation Propriétaire",
+        "description": "Assigner un propriétaire"
+      },
+      "financials": {
+        "title": "Détails Financiers",
+        "description": "Définir le prix et les conditions financières"
+      },
+      "features": {
+        "title": "Caractéristiques & Photos",
+        "description": "Ajouter les équipements et images"
+      },
+      "review": {
+        "title": "Révision & Soumission",
+        "description": "Vérifier tous les détails avant soumission"
+      }
+    },
+    "basics": {
+      "propertyType": "Type de Bien",
+      "selectType": "Sélectionner le type...",
+      "title": "Titre du Bien",
+      "titlePlaceholder": "ex: Appartement moderne de 3 chambres",
+      "description": "Description du Bien",
+      "descriptionPlaceholder": "Décrivez la propriété, ses caractéristiques et son environnement...",
+      "address": "Adresse",
+      "streetAddress": "Adresse de Rue",
+      "streetPlaceholder": "ex: 123 Rue Principale",
+      "city": "Ville",
+      "selectCity": "Sélectionner la ville...",
+      "region": "Région",
+      "selectRegion": "Sélectionner la région...",
+      "postalCode": "Code Postal",
+      "postalCodePlaceholder": "ex: 12345",
+      "country": "Pays",
+      "propertyDetails": "Détails du Bien",
+      "area": "Superficie",
+      "areaPlaceholder": "ex: 120",
+      "bedrooms": "Chambres",
+      "bedroomsPlaceholder": "ex: 3",
+      "bathrooms": "Salles de Bains",
+      "bathroomsPlaceholder": "ex: 2",
+      "yearBuilt": "Année de Construction",
+      "coordinates": "Coordonnées Géographiques",
+      "coordinatesHelp": "Optionnel: Ajoutez les coordonnées précises pour l'affichage sur carte",
+      "latitude": "Latitude",
+      "latitudePlaceholder": "ex: 14.6937",
+      "longitude": "Longitude",
+      "longitudePlaceholder": "ex: -17.4441"
+    },
+    "owner": {
+      "searchOwner": "Rechercher un Propriétaire",
+      "searchPlaceholder": "Rechercher par nom ou email...",
+      "searching": "Recherche en cours...",
+      "noResults": "Aucun propriétaire trouvé",
+      "selectedOwner": "Propriétaire Sélectionné",
+      "name": "Nom",
+      "company": "Entreprise",
+      "email": "Email",
+      "phone": "Téléphone",
+      "type": "Type",
+      "types": {
+        "individual": "Individuel",
+        "corporate": "Entreprise"
+      },
+      "changeOwner": "Changer de Propriétaire",
+      "createNew": "Créer un Nouveau Propriétaire",
+      "quickCreateTitle": "Créer Propriétaire",
+      "ownerType": "Type de Propriétaire",
+      "selectOwnerType": "Sélectionner le type...",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "companyName": "Nom de l'Entreprise",
+      "sendInvitation": "Envoyer une invitation par email au propriétaire",
+      "create": "Créer Propriétaire",
+      "creating": "Création..."
+    },
+    "financials": {
+      "listingType": "Type d'Inscription",
+      "forSale": "À Vendre",
+      "saleDescription": "Bien à vendre",
+      "forRent": "À Louer",
+      "rentDescription": "Bien à louer",
+      "both": "Vente & Location",
+      "bothDescription": "Disponible pour les deux",
+      "salePrice": "Prix de Vente",
+      "price": "Prix",
+      "pricePlaceholder": "Entrer le prix de vente",
+      "currency": "Devise",
+      "rentalPricing": "Prix de Location",
+      "monthlyRent": "Loyer Mensuel",
+      "monthlyRentPlaceholder": "Entrer le loyer mensuel",
+      "perMonth": "/mois",
+      "perYear": "/an",
+      "securityDeposit": "Dépôt de Garantie",
+      "securityDepositPlaceholder": "Entrer le dépôt de garantie",
+      "commissionStructure": "Structure de Commission",
+      "commissionType": "Type de Commission",
+      "commissionTypes": {
+        "percentage": "Pourcentage",
+        "fixed": "Montant Fixe",
+        "negotiable": "Négociable"
+      },
+      "commissionValue": "Valeur de Commission",
+      "estimated": "Estimé",
+      "estimatedCommission": "Commission Estimée",
+      "additionalCosts": "Coûts Additionnels",
+      "utilitiesIncluded": "Services publics inclus dans le prix",
+      "propertyTax": "Taxe Foncière",
+      "propertyTaxPlaceholder": "Taxe foncière annuelle",
+      "hoaFees": "Frais de Copropriété",
+      "hoaFeesPlaceholder": "Frais mensuels de copropriété",
+      "summary": "Résumé Financier"
+    },
+    "features": {
+      "amenitiesTitle": "Caractéristiques & Équipements",
+      "interior": "Caractéristiques Intérieures",
+      "exterior": "Caractéristiques Extérieures",
+      "accessibility": "Accessibilité & Confort",
+      "featuresSelected": "caractéristiques sélectionnées",
+      "selectedFeatures": "Caractéristiques Sélectionnées",
+      "photos": "Photos du Bien",
+      "photosDescription": "Téléchargez des photos de haute qualité pour présenter votre propriété",
+      "uploadPhotos": "Télécharger des photos",
+      "orDragDrop": "ou glisser-déposer",
+      "photoRequirements": "PNG, JPG jusqu'à 5 Mo par fichier, maximum 10 photos",
+      "primary": "Principale",
+      "setPrimary": "Définir comme photo principale",
+      "photosUploaded": "photos téléchargées",
+      "uploadNote": "Note sur le Téléchargement",
+      "uploadNoteDescription": "Les photos seront téléchargées lors de la soumission de la propriété. Vous pouvez les réorganiser par glisser-déposer.",
+      "virtualTour": "URL de Visite Virtuelle",
+      "virtualTourPlaceholder": "https://...",
+      "virtualTourHelp": "Ajoutez un lien vers une visite virtuelle (ex: Matterport, YouTube)"
+    },
+    "review": {
+      "readyToSubmit": "Prêt à Soumettre",
+      "submitDescription": "Veuillez vérifier attentivement toutes les informations avant de soumettre. Vous pouvez modifier n'importe quelle section en cliquant sur le bouton Modifier.",
+      "noOwnerSelected": "Aucun propriétaire sélectionné",
+      "noFeaturesSelected": "Aucune caractéristique sélectionnée",
+      "acceptTerms": "Je confirme que toutes les informations sont exactes",
+      "termsDescription": "En soumettant, vous acceptez que toutes les informations fournies sur la propriété sont exactes et complètes."
+    },
+    "validation": {
+      "typeRequired": "Le type de propriété est requis",
+      "titleRequired": "Le titre doit contenir au moins 3 caractères",
+      "descriptionRequired": "La description doit contenir au moins 10 caractères",
+      "addressRequired": "L'adresse de rue est requise",
+      "cityRequired": "La ville est requise",
+      "regionRequired": "La région est requise",
+      "areaRequired": "La superficie doit être supérieure à 0",
+      "ownerRequired": "Veuillez sélectionner ou créer un propriétaire",
+      "listingTypeRequired": "Veuillez sélectionner un type d'inscription",
+      "priceRequired": "Le prix de vente est requis",
+      "rentRequired": "Le loyer mensuel est requis",
+      "termsRequired": "Vous devez accepter les conditions pour continuer"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO proforma — accept with justification -> pending approval
+  type: http
+  seq: 15
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/proforma
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "accept", "justification": "No guarantor: 3-month deposit agreed; painting requested by the owner." }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.current.status: eq pending_approval
+  res.body.data.current.approval.required: eq true
+}

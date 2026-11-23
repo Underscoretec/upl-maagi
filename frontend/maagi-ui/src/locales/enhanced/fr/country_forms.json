@@ -1,0 +1,22 @@
+{
+  "address": {
+    "street": "Rue",
+    "city": "Ville",
+    "country": "Pays",
+    "commune_ci": "Commune",
+    "landmark_ci": "Repère",
+    "landmark_ci_hint": "ex. en face de la pharmacie Sainte-Marie",
+    "lot_ci": "N° de lot",
+    "ilot_ci": "Îlot",
+    "parcelle_ci": "N° de parcelle",
+    "groups": {
+      "cadastral_ci": "Informations cadastrales"
+    }
+  },
+  "phone": {
+    "label_ci": "Téléphone",
+    "hint_ci": "Format local ex. 07 12 34 56 78, ou +33… pour l'étranger",
+    "label_fr": "Téléphone",
+    "hint_fr": "Format local ex. 06 12 34 56 78, ou +225… pour l'étranger"
+  }
+}

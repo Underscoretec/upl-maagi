@@ -1,0 +1,166 @@
+# Public payment-confirmation links (mock hosted-checkout pages).
+#
+# No-auth, browser-facing endpoints that mimic a mobile-money provider's hosted
+# checkout. {token} is the checkout session token. These serve an HTML page (the
+# base route) or issue a redirect back to the renter portal (confirm / cancel).
+#   - /webpayment/{token}  → Orange Money mock
+#   - /c/{token}           → Wave mock
+# Registered only in mock mode (MOMO_MOCK_PROVIDERS set); real providers host
+# their own pages. See cmd/api/bootstrap/modules/momo_mock_checkout.go.
+
+/webpayment/{token}:
+  get:
+    summary: Render mock hosted-checkout page (Orange Money)
+    description: Serves the mock provider hosted-checkout page for the given session token.
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Public Payment
+/webpayment/{token}/confirm:
+  get:
+    summary: Confirm mock payment (Orange Money)
+    description: Fires the armed mock settlement webhook for the session token and redirects back to the renter portal.
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Public Payment
+/webpayment/{token}/cancel:
+  get:
+    summary: Cancel mock payment (Orange Money)
+    description: Drops the armed mock settlement for the session token and redirects back to the renter portal with a cancelled marker.
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Public Payment
+/c/{token}:
+  get:
+    summary: Render mock hosted-checkout page (Wave)
+    description: Serves the mock provider hosted-checkout page for the given session token.
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Public Payment
+/c/{token}/confirm:
+  get:
+    summary: Confirm mock payment (Wave)
+    description: Fires the armed mock settlement webhook for the session token and redirects back to the renter portal.
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Public Payment
+/c/{token}/cancel:
+  get:
+    summary: Cancel mock payment (Wave)
+    description: Drops the armed mock settlement for the session token and redirects back to the renter portal with a cancelled marker.
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Public Payment

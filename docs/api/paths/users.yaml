@@ -1,0 +1,353 @@
+/users/profile:
+  get:
+    summary: Get user profile
+    description: Retrieve authenticated user's profile
+    tags:
+    - User Profile
+    responses:
+      '200':
+        description: Profile retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                data:
+                  $ref: ../components/schemas/users.yaml#/User
+  put:
+    summary: Update user profile
+    description: Update authenticated user's profile information
+    tags:
+    - User Profile
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              first_name:
+                type: string
+              last_name:
+                type: string
+              phone:
+                type: string
+              preferred_language:
+                type: string
+                enum:
+                - en
+                - fr
+    responses:
+      '200':
+        description: Profile updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+/users:
+  get:
+    summary: List users
+    description: Retrieve users (paginated); system admins get cross-tenant access
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+    tags:
+    - User Management
+/users/me:
+  get:
+    summary: Get current user
+    description: Retrieve the authenticated user (backward-compatibility alias for /users/profile)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+    tags:
+    - User Management
+/users/{id}:
+  get:
+    summary: Get user
+    description: Retrieve a specific user by ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - User Management
+  patch:
+    summary: Update user
+    description: Update a user's profile, status, and roles
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - User Management
+/users/{id}/permissions:
+  get:
+    summary: Get user effective permissions
+    description: Retrieve the effective permissions for a specific user
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - User Management
+/users/{id}/password:
+  put:
+    summary: Change user password
+    description: Change a user's password (users can only change their own password)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - User Management
+/users/invitations:
+  get:
+    summary: List invitations
+    description: List team invitations for the current tenant (with filters)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: status
+      in: query
+      schema:
+        type: string
+    - name: email
+      in: query
+      schema:
+        type: string
+    - name: role
+      in: query
+      schema:
+        type: string
+    - name: limit
+      in: query
+      schema:
+        type: integer
+    - name: offset
+      in: query
+      schema:
+        type: integer
+    tags:
+    - User Invitations
+/users/invitations/bulk:
+  post:
+    summary: Create bulk invitations
+    description: Create multiple team invitations in a single request
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - User Invitations
+/users/invitations/{id}:
+  delete:
+    deprecated: true
+    summary: Revoke invitation
+    description: >-
+      Revoke a pending team invitation. Deprecated — superseded by
+      `PATCH /invitations/{id}` with `action=revoke`.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - User Invitations
+/users/invitations/{id}/resend:
+  post:
+    deprecated: true
+    summary: Resend invitation
+    description: >-
+      Resend a team invitation email. Deprecated — superseded by
+      `PATCH /invitations/{id}` with `action=resend`.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - User Invitations

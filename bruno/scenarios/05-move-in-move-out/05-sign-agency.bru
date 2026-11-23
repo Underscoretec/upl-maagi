@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO move — sign exit report (agency)
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/move-events/{{sc_mv_moveEventId}}/condition-report/sign
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "kind": "exit", "role": "agency", "method": "typed", "signatory_name": "Agence MAAGI Demo" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.signatures: isDefined
+}

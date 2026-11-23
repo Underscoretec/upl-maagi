@@ -1,0 +1,33 @@
+meta {
+  name: SCENARIO proforma — create a vacant unit (fixture)
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/properties/{{sc_pfa_propertyId}}/units
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "unit_number": "A1", "unit_type": "apartment", "bedrooms": 2, "bathrooms": 1, "market_rent": { "amount": 150000, "currency": "XOF" } }
+}
+
+script:post-response {
+  const id = res.body?.data?.unit?.id;
+  if (!id) throw new Error("lease: unit id missing");
+  bru.setVar("sc_pfa_unitId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.unit.status: eq available
+}

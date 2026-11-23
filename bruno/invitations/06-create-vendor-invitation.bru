@@ -1,0 +1,41 @@
+meta {
+  name: SCENARIO invitations — VENDOR invitation is gated (not active yet)
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/invitations
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "party_type": "vendor",
+    "email": "inv-vendor-{{invRun}}@example.com",
+    "role": "property_manager",
+    "party_id": "00000000-0000-4000-8000-0000000000de",
+    "locale": "en"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: isDefined
+}
+
+docs {
+  Vendor path: infrastructure-ready but vendors are NOT active yet, so the facade
+  gate rejects vendor creates with a validation error ("vendor invitations are
+  not available yet"). The classification seam (metadata.party_type=vendor,
+  TeamInvitation.PartyType()) and the vendor tab are already in place; at
+  activation, remove the gate and seed a vendor role + accept-side linker.
+}

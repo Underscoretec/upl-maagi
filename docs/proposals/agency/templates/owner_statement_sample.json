@@ -1,0 +1,124 @@
+{
+  "city": "Abidjan",
+  "statementDate": "31 octobre 2025",
+  "period": "1er au 31 Octobre 2025",
+  "currency": "XOF",
+
+  "owner": {
+    "name": "M. KOFFI Jean-Baptiste",
+    "code": "PROP-0042",
+    "phone": "07 08 09 10 11",
+    "email": "koffi.jb@example.com",
+    "propertyCount": 2
+  },
+
+  "sites": [
+    {
+      "name": "Résidence Les Palmiers — Riviera Palmeraie",
+      "tenants": [
+        {
+          "number": 1,
+          "name": "DIABATE Fousseni",
+          "monthlyRent": 150000,
+          "arrears": 0,
+          "rentDue": 150000,
+          "amountRecovered": 150000,
+          "monthsRecovered": 1,
+          "agencyCommission": 15000,
+          "unpaidAmount": 0
+        },
+        {
+          "number": 2,
+          "name": "TRAORE Aminata",
+          "monthlyRent": 120000,
+          "arrears": 120000,
+          "rentDue": 240000,
+          "amountRecovered": 120000,
+          "monthsRecovered": 1,
+          "agencyCommission": 12000,
+          "unpaidAmount": 120000
+        }
+      ],
+      "totalMonthlyRent": 270000,
+      "totalArrears": 120000,
+      "totalRentDue": 390000,
+      "totalRecovered": 270000,
+      "totalCommission": 27000,
+      "totalUnpaid": 120000
+    },
+    {
+      "name": "Villa Cocody — Angré 8e Tranche",
+      "tenants": [
+        {
+          "number": 1,
+          "name": "COULIBALY Ibrahim",
+          "monthlyRent": 200000,
+          "arrears": 0,
+          "rentDue": 200000,
+          "amountRecovered": 200000,
+          "monthsRecovered": 1,
+          "agencyCommission": 20000,
+          "unpaidAmount": 0
+        }
+      ],
+      "totalMonthlyRent": 200000,
+      "totalArrears": 0,
+      "totalRentDue": 200000,
+      "totalRecovered": 200000,
+      "totalCommission": 20000,
+      "totalUnpaid": 0
+    }
+  ],
+
+  "recap": [
+    {
+      "site": "Résidence Les Palmiers",
+      "monthlyRents": 270000,
+      "rentsRecovered": 270000,
+      "deposit": 0,
+      "totalCollected": 270000,
+      "totalUnpaid": 120000
+    },
+    {
+      "site": "Villa Cocody",
+      "monthlyRents": 200000,
+      "rentsRecovered": 200000,
+      "deposit": 0,
+      "totalCollected": 200000,
+      "totalUnpaid": 0
+    }
+  ],
+  "recapTotalMonthlyRents": 470000,
+  "recapTotalRecovered": 470000,
+  "recapTotalDeposit": 0,
+  "recapTotalCollected": 470000,
+  "recapTotalUnpaid": 120000,
+
+  "expenses": [
+    {
+      "date": "05/10/2025",
+      "description": "Réparation plomberie — Appt 3P Palmiers",
+      "amount": 25000
+    },
+    {
+      "date": "18/10/2025",
+      "description": "Remplacement serrure — Villa Cocody",
+      "amount": 15000
+    }
+  ],
+  "totalExpenses": 40000,
+
+  "previousBalance": 0,
+  "totalRentsCollected": 470000,
+  "totalDeposits": 0,
+  "totalCommission": 47000,
+  "balanceToRemit": 383000,
+
+  "remittance": {
+    "method": "Virement bancaire",
+    "amount": 383000,
+    "bank": "Bridge Bank CI",
+    "reference": "VIR-2025-10-KOFFI",
+    "date": "05/11/2025"
+  }
+}

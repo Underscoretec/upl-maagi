@@ -1,0 +1,37 @@
+SavedSearch:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    query:
+      type: string
+    filters:
+      type: object
+      additionalProperties: true
+    created_at:
+      type: string
+      format: date-time
+    last_used_at:
+      type: string
+      format: date-time
+    usage_count:
+      type: integer
+AddSavedSearchRequest:
+  type: object
+  required:
+  - name
+  - query
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    query:
+      type: string
+      minLength: 1
+    filters:
+      type: object
+      additionalProperties: true

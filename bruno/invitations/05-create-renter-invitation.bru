@@ -1,0 +1,39 @@
+meta {
+  name: SCENARIO invitations — create RENTER invitation (party_id only)
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/invitations
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "party_type": "renter",
+    "party_id": "{{invRenterId}}",
+    "locale": "en"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.party_type: eq renter
+}
+
+docs {
+  Renter path: delegated to the rental module's renter flow. The invitation token
+  lives on the renter ENTITY (not a separate invitation row), so it is addressed
+  by `party_id` (renter_id), not email; accept links the EXISTING user. The
+  response `target` is the renter's email (resolved by the renter port).
+}

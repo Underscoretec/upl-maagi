@@ -1,0 +1,136 @@
+name: Integration Tests
+
+# The merge gate. Unit + integration run in ONE job, serially: `make test` (unit)
+# compiles the bulk of the tree first, warming the Go build cache so
+# `make test-integration` (which adds `-tags integration`) reuses it and compiles
+# fast. Splitting them into parallel jobs cut wall-clock but ~45%'d the billed GHA
+# minutes (integration lost the warm cache and recompiled cold), so we keep them
+# combined.
+#
+# Cost model (three event types):
+#   - pull_request  : UNIT (cache-warm → only impacted pkgs re-run) + module-SCOPED
+#                     integration (scripts/ci-integration-packages.sh). The gate.
+#   - push:main     : UNIT ONLY — primes the shared default-branch Go cache that PR
+#                     branches restore, and validates main post-merge. No integration.
+#   - workflow_dispatch : FULL unit + FULL integration, on demand.
+on:
+  pull_request:
+    branches: [main, develop]
+    # Skip while a PR is a draft (the job `if` below enforces it); `ready_for_review`
+    # fires a run the moment the PR is marked ready — so WIP pushes on drafts don't
+    # burn the ~9-min integration job. See the job-level `if` guard.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'internal/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'Makefile'
+      - '.github/workflows/integration-tests.yml'
+  # push:main runs UNIT ONLY (not integration — see the step guards). Its purpose
+  # is to prime the shared Go cache (GOCACHE: build + test-result) on the default
+  # branch so PR branches restore it warm. With a warm cache, `make test` on a PR
+  # re-runs only the packages whose code or deps changed (Go's content-addressed
+  # test cache = "impacted module + dependencies" scoping for free), turning the
+  # ~5-min cold unit lane into seconds for a typical PR. It also gives post-merge
+  # unit validation of main.
+  push:
+    branches: [main]
+    paths:
+      - 'internal/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'Makefile'
+      - '.github/workflows/integration-tests.yml'
+  workflow_dispatch:
+
+# Cancel superseded runs on the same PR (new push) to save CI minutes.
+concurrency:
+  group: integration-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration-tests:
+    # Skip on draft PRs to save CI minutes; still runs for workflow_dispatch and
+    # for any non-draft PR (incl. the moment a draft is marked ready-for-review).
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          # Full history so the change-scoping step can diff against the PR base.
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          # setup-go@v4+ caches BOTH the module cache (GOMODCACHE) and the build
+          # cache (GOCACHE), keyed on go.sum. Do not add a separate actions/cache
+          # step (it double-extracts and breaks the build cache — see git history).
+
+      - name: Install testcontainers dependencies
+        run: |
+          # Ensure Docker is running
+          sudo systemctl start docker
+          sudo usermod -aG docker $USER
+
+      - name: Set up testcontainers environment
+        run: |
+          # Set environment variables for testcontainers
+          echo "TESTCONTAINERS_RYUK_DISABLED=true" >> $GITHUB_ENV
+          echo "DOCKER_HOST=unix:///var/run/docker.sock" >> $GITHUB_ENV
+
+      # Scope the integration suite to the module(s) this PR changes. A PR that
+      # only touches one module cannot change another module's runtime behaviour,
+      # so we run just that module's integration packages (~1-2 min) instead of
+      # the full ~10-min suite. ANY change outside a single module's tree (shared
+      # infra, cmd, go.mod, migrations, …) falls back to the FULL suite. On
+      # workflow_dispatch we always run the full suite. See
+      # scripts/ci-integration-packages.sh. NOTE: kept as ONE job (not a parallel
+      # matrix) on purpose — parallel jobs lose the warm build cache and INCREASE
+      # billed minutes (see this file's header + git history).
+      - name: Scope integration packages to changed modules
+        id: scope
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          git fetch -q origin "${{ github.base_ref }}"
+          pkgs="$(scripts/ci-integration-packages.sh "origin/${{ github.base_ref }}")"
+          echo "Scoped integration packages: ${pkgs:-<none — no integration tests for changed modules>}"
+          {
+            echo "pkgs=$pkgs"
+            if [ -z "$pkgs" ]; then echo "run=false"; else echo "run=true"; fi
+          } >> "$GITHUB_OUTPUT"
+
+      # Unit first: warms the build cache so the integration compile below is
+      # cheap (this ordering is the whole reason the jobs stay combined).
+      - name: Run unit tests
+        run: make test
+
+      # PR path: run only the scoped packages (skip entirely if a changed module
+      # has no integration suite).
+      - name: Run integration tests (scoped) with Docker
+        if: ${{ github.event_name == 'pull_request' && steps.scope.outputs.run == 'true' }}
+        run: make test-integration PKGS="${{ steps.scope.outputs.pkgs }}"
+
+      - name: Skip integration (no suite for changed modules)
+        if: ${{ github.event_name == 'pull_request' && steps.scope.outputs.run != 'true' }}
+        run: echo "No integration packages map to the changed modules — nothing to run."
+
+      # Manual (workflow_dispatch) path: always run the FULL suite. NOTE: this is
+      # gated to workflow_dispatch ONLY — a push:main run deliberately runs unit
+      # only (cache-prime + post-merge unit validation), never the full ~integration
+      # suite, to keep per-merge cost low. Integration is validated on the PR.
+      - name: Run integration tests (full) with Docker
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: make test-integration
+
+      - name: Clean up test containers
+        if: always()
+        run: |
+          # Clean up any leftover test containers
+          docker ps -a --format "table {{.ID}}\t{{.Image}}\t{{.Status}}" | grep postgres || true
+          docker container prune -f || true

@@ -1,0 +1,47 @@
+meta {
+  name: SCENARIO invitations — create a fresh (active, unlinked) owner for the owner scenario
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/owners
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "first_name": "Inv",
+    "last_name": "Owner",
+    "email": "inv-owner-setup-{{invRun}}@example.com",
+    "phone": "+225{{$timestamp}}",
+    "owner_type": "individual",
+    "status": "active",
+    "send_invitation": false
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("invitations: owner id missing from create response");
+  bru.setVar("invOwnerId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.id: isDefined
+}
+
+docs {
+  The owner invitation path is gated to ACTIVE, not-yet-linked owners, so we
+  create a fresh owner here (active, no user) rather than reuse seed data that may
+  already be linked. 04 invites this owner.
+}

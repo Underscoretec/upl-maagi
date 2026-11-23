@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MAAGI WebSocket Broadcast Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .client-panel { 
+            background: white; 
+            border: 2px solid #ddd; 
+            border-radius: 8px; 
+            padding: 15px; 
+            margin: 10px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .connected { border-color: #4CAF50; }
+        .disconnected { border-color: #f44336; }
+        .controls { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
+        .log { 
+            background: #f9f9f9; 
+            padding: 10px; 
+            height: 200px; 
+            overflow-y: scroll; 
+            border: 1px solid #ddd; 
+            font-family: monospace;
+            font-size: 12px;
+        }
+        input, button { padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #2196F3; color: white; cursor: pointer; }
+        button:hover { background: #1976D2; }
+        .status { font-weight: bold; padding: 5px 10px; border-radius: 4px; }
+        .status.connected { background: #4CAF50; color: white; }
+        .status.disconnected { background: #f44336; color: white; }
+        .client-id { font-weight: bold; color: #2196F3; }
+        .broadcast-panel { 
+            background: #e3f2fd; 
+            border: 2px solid #2196F3; 
+            border-radius: 8px; 
+            padding: 15px; 
+            margin: 20px 0;
+        }
+        .message-types { display: flex; gap: 10px; margin: 10px 0; }
+        .message-type { padding: 5px 10px; background: #fff; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; }
+        .message-type.active { background: #2196F3; color: white; }
+        .stats { display: flex; gap: 20px; margin: 10px 0; font-size: 14px; }
+        .error { color: #f44336; }
+        .success { color: #4CAF50; }
+        .info { color: #2196F3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 MAAGI WebSocket Multi-Client Broadcast Test</h1>
+        <p><strong>Instructions:</strong> Open this page in multiple browser tabs to test real-time message broadcasting between clients.</p>
+        
+        <!-- Broadcast Control Panel -->
+        <div class="broadcast-panel">
+            <h3>📢 Broadcast Control Center</h3>
+            <div class="controls">
+                <button onclick="connectAllClients()">Connect All Clients</button>
+                <button onclick="disconnectAllClients()">Disconnect All</button>
+                <button onclick="clearAllLogs()">Clear All Logs</button>
+                <button onclick="subscribeAllToProperties()">Subscribe All to Properties</button>
+            </div>
+            
+            <div class="controls">
+                <span>Broadcast Message:</span>
+                <div class="message-types">
+                    <div class="message-type active" onclick="selectMessageType('property_update')">Property Update</div>
+                    <div class="message-type" onclick="selectMessageType('user_notification')">User Notification</div>
+                    <div class="message-type" onclick="selectMessageType('system_alert')">System Alert</div>
+                    <div class="message-type" onclick="selectMessageType('custom')">Custom</div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <input type="text" id="broadcastMessage" placeholder="Enter message to broadcast to all clients" style="width: 300px;">
+                <button onclick="broadcastToAll()">📡 Broadcast</button>
+                <button onclick="sendTestPropertyEvent()">🏠 Test Property Event</button>
+            </div>
+            
+            <div class="stats">
+                <span>Active Clients: <span id="activeClients">0</span></span>
+                <span>Total Messages: <span id="totalMessages">0</span></span>
+                <span>Last Broadcast: <span id="lastBroadcast">None</span></span>
+            </div>
+        </div>
+
+        <!-- Client 1 -->
+        <div class="client-panel disconnected" id="client1Panel">
+            <h3><span class="client-id">Client 1</span> - <span class="status disconnected" id="client1Status">Disconnected</span></h3>
+            <div class="controls">
+                <button onclick="connectClient(1)">Connect</button>
+                <button onclick="disconnectClient(1)">Disconnect</button>
+                <button onclick="subscribeToProperties(1)">Subscribe Properties</button>
+                <button onclick="sendPing(1)">Ping</button>
+                <button onclick="clearLog(1)">Clear Log</button>
+            </div>
+            <div class="log" id="client1Log"></div>
+        </div>
+
+        <!-- Client 2 -->
+        <div class="client-panel disconnected" id="client2Panel">
+            <h3><span class="client-id">Client 2</span> - <span class="status disconnected" id="client2Status">Disconnected</span></h3>
+            <div class="controls">
+                <button onclick="connectClient(2)">Connect</button>
+                <button onclick="disconnectClient(2)">Disconnect</button>
+                <button onclick="subscribeToProperties(2)">Subscribe Properties</button>
+                <button onclick="sendPing(2)">Ping</button>
+                <button onclick="clearLog(2)">Clear Log</button>
+            </div>
+            <div class="log" id="client2Log"></div>
+        </div>
+
+        <!-- Client 3 -->
+        <div class="client-panel disconnected" id="client3Panel">
+            <h3><span class="client-id">Client 3</span> - <span class="status disconnected" id="client3Status">Disconnected</span></h3>
+            <div class="controls">
+                <button onclick="connectClient(3)">Connect</button>
+                <button onclick="disconnectClient(3)">Disconnect</button>
+                <button onclick="subscribeToProperties(3)">Subscribe Properties</button>
+                <button onclick="sendPing(3)">Ping</button>
+                <button onclick="clearLog(3)">Clear Log</button>
+            </div>
+            <div class="log" id="client3Log"></div>
+        </div>
+    </div>
+
+    <script>
+        const clients = {};
+        let selectedMessageType = 'property_update';
+        let totalMessageCount = 0;
+
+        function log(clientId, message, type = 'info') {
+            const logDiv = document.getElementById(`client${clientId}Log`);
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            
+            totalMessageCount++;
+            document.getElementById('totalMessages').textContent = totalMessageCount;
+        }
+
+        function updateClientStatus(clientId, connected) {
+            const statusElement = document.getElementById(`client${clientId}Status`);
+            const panelElement = document.getElementById(`client${clientId}Panel`);
+            
+            if (connected) {
+                statusElement.textContent = 'Connected';
+                statusElement.className = 'status connected';
+                panelElement.className = 'client-panel connected';
+            } else {
+                statusElement.textContent = 'Disconnected';
+                statusElement.className = 'status disconnected';
+                panelElement.className = 'client-panel disconnected';
+            }
+            
+            updateActiveClientCount();
+        }
+
+        function updateActiveClientCount() {
+            const activeCount = Object.values(clients).filter(client => 
+                client && client.readyState === WebSocket.OPEN
+            ).length;
+            document.getElementById('activeClients').textContent = activeCount;
+        }
+
+        function connectClient(clientId) {
+            if (clients[clientId] && clients[clientId].readyState === WebSocket.OPEN) {
+                log(clientId, '⚠️ Client already connected', 'error');
+                return;
+            }
+
+            const ws = new WebSocket('ws://localhost:8080/ws');
+            clients[clientId] = ws;
+
+            ws.onopen = function(event) {
+                updateClientStatus(clientId, true);
+                log(clientId, `✅ Client ${clientId} connected successfully`, 'success');
+                
+                // Send initial identification
+                ws.send(JSON.stringify({
+                    type: 'identify',
+                    data: { 
+                        clientId: `browser-client-${clientId}`,
+                        timestamp: Date.now(),
+                        userAgent: navigator.userAgent.substring(0, 50)
+                    }
+                }));
+            };
+
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    log(clientId, `📥 Received: ${data.type} - ${JSON.stringify(data.data)}`, 'info');
+                } catch (e) {
+                    log(clientId, `📥 Raw message: ${event.data}`, 'info');
+                }
+            };
+
+            ws.onclose = function(event) {
+                updateClientStatus(clientId, false);
+                log(clientId, `🔌 Client ${clientId} disconnected: Code ${event.code}`, 'error');
+                delete clients[clientId];
+            };
+
+            ws.onerror = function(error) {
+                log(clientId, `❌ Client ${clientId} error: ${error}`, 'error');
+                updateClientStatus(clientId, false);
+            };
+        }
+
+        function disconnectClient(clientId) {
+            if (clients[clientId]) {
+                clients[clientId].close();
+                delete clients[clientId];
+                updateClientStatus(clientId, false);
+                log(clientId, `🔌 Client ${clientId} manually disconnected`, 'info');
+            }
+        }
+
+        function subscribeToProperties(clientId) {
+            if (clients[clientId] && clients[clientId].readyState === WebSocket.OPEN) {
+                clients[clientId].send(JSON.stringify({
+                    type: 'subscribe',
+                    data: { topic: 'property.*' }
+                }));
+                log(clientId, `📢 Client ${clientId} subscribed to property updates`, 'success');
+            } else {
+                log(clientId, `❌ Client ${clientId} not connected`, 'error');
+            }
+        }
+
+        function sendPing(clientId) {
+            if (clients[clientId] && clients[clientId].readyState === WebSocket.OPEN) {
+                clients[clientId].send(JSON.stringify({
+                    type: 'ping',
+                    data: { timestamp: Date.now(), from: `client-${clientId}` }
+                }));
+                log(clientId, `🏓 Client ${clientId} sent ping`, 'info');
+            } else {
+                log(clientId, `❌ Client ${clientId} not connected`, 'error');
+            }
+        }
+
+        function clearLog(clientId) {
+            document.getElementById(`client${clientId}Log`).innerHTML = '';
+        }
+
+        // Broadcast Control Functions
+        function connectAllClients() {
+            for (let i = 1; i <= 3; i++) {
+                setTimeout(() => connectClient(i), i * 200); // Stagger connections
+            }
+        }
+
+        function disconnectAllClients() {
+            for (let i = 1; i <= 3; i++) {
+                disconnectClient(i);
+            }
+        }
+
+        function clearAllLogs() {
+            for (let i = 1; i <= 3; i++) {
+                clearLog(i);
+            }
+            totalMessageCount = 0;
+            document.getElementById('totalMessages').textContent = '0';
+        }
+
+        function subscribeAllToProperties() {
+            for (let i = 1; i <= 3; i++) {
+                setTimeout(() => subscribeToProperties(i), i * 100);
+            }
+        }
+
+        function selectMessageType(type) {
+            selectedMessageType = type;
+            document.querySelectorAll('.message-type').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function broadcastToAll() {
+            const message = document.getElementById('broadcastMessage').value;
+            if (!message) {
+                alert('Please enter a message to broadcast');
+                return;
+            }
+
+            const broadcastData = {
+                type: selectedMessageType,
+                data: {
+                    message: message,
+                    timestamp: Date.now(),
+                    broadcast: true,
+                    sender: 'broadcast-control'
+                }
+            };
+
+            let sentCount = 0;
+            for (const [clientId, ws] of Object.entries(clients)) {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify(broadcastData));
+                    log(clientId, `📡 Broadcast received: ${message}`, 'success');
+                    sentCount++;
+                }
+            }
+
+            document.getElementById('lastBroadcast').textContent = new Date().toLocaleTimeString();
+            document.getElementById('broadcastMessage').value = '';
+            
+            if (sentCount === 0) {
+                alert('No active connections to broadcast to. Connect some clients first!');
+            }
+        }
+
+        function sendTestPropertyEvent() {
+            const propertyEvent = {
+                type: 'property_update',
+                data: {
+                    eventType: 'property.updated',
+                    propertyId: 'prop-' + Math.random().toString(36).substr(2, 9),
+                    property: {
+                        address: '123 Test Street, Dakar, Senegal',
+                        price: Math.floor(Math.random() * 1000000) + 500000,
+                        status: ['available', 'pending', 'sold'][Math.floor(Math.random() * 3)],
+                        bedrooms: Math.floor(Math.random() * 5) + 1,
+                        bathrooms: Math.floor(Math.random() * 3) + 1
+                    },
+                    timestamp: Date.now(),
+                    updatedBy: 'system'
+                }
+            };
+
+            let sentCount = 0;
+            for (const [clientId, ws] of Object.entries(clients)) {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify(propertyEvent));
+                    sentCount++;
+                }
+            }
+
+            document.getElementById('lastBroadcast').textContent = new Date().toLocaleTimeString();
+            
+            if (sentCount === 0) {
+                alert('No active connections. Connect some clients first!');
+            } else {
+                console.log(`📡 Sent property event to ${sentCount} clients`);
+            }
+        }
+
+        // Initialize
+        document.getElementById('broadcastMessage').value = 'Hello from broadcast control! 👋';
+        
+        // Auto-update active client count every second
+        setInterval(updateActiveClientCount, 1000);
+    </script>
+</body>
+</html>

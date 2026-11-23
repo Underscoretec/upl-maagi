@@ -1,0 +1,2011 @@
+ComplianceReport:
+  type: object
+  properties:
+    tenant_id:
+      type: string
+      format: uuid
+    start_date:
+      type: string
+      format: date-time
+    end_date:
+      type: string
+      format: date-time
+    generated_at:
+      type: string
+      format: date-time
+    summary:
+      type: object
+      properties:
+        total_activities:
+          type: integer
+        activities_with_flags:
+          type: integer
+        unique_user_count:
+          type: integer
+        category_breakdown:
+          type: object
+          additionalProperties:
+            type: integer
+        severity_breakdown:
+          type: object
+          additionalProperties:
+            type: integer
+FinancialUpdate:
+  type: object
+  properties:
+    transaction_id:
+      type: string
+      format: uuid
+    type:
+      type: string
+      enum:
+      - payment_received
+      - invoice_created
+      - payment_failed
+    amount:
+      type: number
+      format: float
+    currency:
+      type: string
+    timestamp:
+      type: string
+      format: date-time
+InvoiceModuleHealth:
+  type: object
+  properties:
+    status:
+      type: string
+      enum:
+      - healthy
+      - degraded
+      - unhealthy
+      description: Overall module health status
+    timestamp:
+      type: string
+      format: date-time
+      description: Health check timestamp
+    version:
+      type: string
+      description: Module version
+      example: 1.0.0
+    uptime_seconds:
+      type: integer
+      description: Module uptime in seconds
+    checks:
+      type: object
+      properties:
+        database:
+          type: string
+          enum:
+          - ok
+          - failed
+        nats:
+          type: string
+          enum:
+          - ok
+          - failed
+        event_processor:
+          type: string
+          enum:
+          - ok
+          - failed
+DepositAction:
+  type: string
+  enum:
+  - transfer
+  - refund_and_collect
+  - retain
+  description: How the security deposit is handled during transfer
+RenterAccount:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Unique identifier for the renter account
+      example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+    tenant_id:
+      type: string
+      format: uuid
+      description: Tenant ID for multi-tenancy isolation
+      example: 550e8400-e29b-41d4-a716-446655440001
+    renter_id:
+      type: string
+      format: uuid
+      description: Reference to the renter/tenant user
+      example: b2c3d4e5-f6a7-8901-bcde-f12345678901
+    lease_id:
+      type: string
+      format: uuid
+      description: Associated lease agreement
+      example: c3d4e5f6-a7b8-9012-cdef-123456789012
+    property_id:
+      type: string
+      format: uuid
+      description: Associated property
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    owner_id:
+      type: string
+      format: uuid
+      description: Property owner
+      example: e5f6a7b8-c901-2345-cdef-345678901234
+    unit_id:
+      type: [string, "null"]
+      format: uuid
+      description: Specific unit if applicable
+      example: f6a7b8c9-0123-4567-def0-456789012345
+    engagement_id:
+      type: [string, "null"]
+      format: uuid
+      description: Related engagement
+      example: a7b8c9d0-1234-5678-def0-56789012345a
+    renter_name:
+      type: string
+      description: Renter display name
+      example: Amadou Diallo
+    renter_email:
+      type: string
+      format: email
+      description: Renter contact email
+      example: amadou.diallo@example.com
+    renter_phone:
+      type: string
+      description: Renter contact phone
+      example: +221 77 123 45 67
+    status:
+      type: string
+      enum:
+      - current
+      - in_arrears
+      - settling
+      - awaiting_payment
+      - awaiting_refund
+      - in_collections
+      - settled
+      - written_off
+      description: Account lifecycle status
+      example: current
+    balance:
+      $ref: ./common.yaml#/Money
+      description: Current account balance (positive means renter owes money)
+    security_deposit_held:
+      $ref: ./common.yaml#/Money
+      description: Security deposit amount held
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+    settlement_due_date:
+      type: [string, "null"]
+      format: date-time
+      description: Date by which settlement should be completed
+      example: '2026-03-15T00:00:00Z'
+    opened_at:
+      type: string
+      format: date-time
+      description: Account opening timestamp
+      example: '2026-01-01T08:00:00Z'
+    closed_at:
+      type: [string, "null"]
+      format: date-time
+      description: Account closure timestamp
+      example:
+    notes:
+      type: string
+      description: Additional notes or comments
+      example: 12-month lease, renewed annually
+    created_at:
+      type: string
+      format: date-time
+      example: '2026-01-01T08:00:00Z'
+    updated_at:
+      type: string
+      format: date-time
+      example: '2026-02-13T14:30:00Z'
+LedgerEntry:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Unique identifier for the ledger entry
+      example: d5e6f7a8-b9c0-1234-def0-234567890abc
+    tenant_id:
+      type: string
+      format: uuid
+      description: Tenant ID for multi-tenancy isolation
+      example: 550e8400-e29b-41d4-a716-446655440001
+    account_id:
+      type: string
+      format: uuid
+      description: Account this entry belongs to
+      example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+    account_type:
+      type: string
+      enum:
+      - renter
+      - owner
+      - agency
+      description: Type of account
+      example: renter
+    entry_type:
+      type: string
+      enum:
+      - charge
+      - payment
+      - credit
+      - debit
+      - refund
+      - write_off
+      description: Type of ledger entry
+      example: charge
+    category:
+      type: string
+      description: Entry category (e.g., rent, utilities, deposit)
+      example: rent
+    description:
+      type: string
+      description: Human-readable description
+      example: Monthly rent for February 2026
+    amount:
+      $ref: ./common.yaml#/Money
+      description: Transaction amount
+    balance:
+      $ref: ./common.yaml#/Money
+      description: Account balance after this entry
+    counterparty_account_id:
+      type: [string, "null"]
+      format: uuid
+      description: Counterparty account for double-entry bookkeeping
+      example: b3c4d5e6-f7a8-9012-bcde-f12345678901
+    counterparty_account_type:
+      type: [string, "null"]
+      description: Type of counterparty account
+      example: owner
+    source_type:
+      type: string
+      description: Source system that created this entry
+      example: lease_payment
+    source_id:
+      type: [string, "null"]
+      format: uuid
+      description: ID of the source record
+      example: e6f7a8b9-c012-3456-def0-34567890abcd
+    transaction_id:
+      type: string
+      format: uuid
+      description: Transaction ID for grouping related entries
+      example: f7a8b9c0-1234-5678-def0-45678901bcde
+    property_id:
+      type: [string, "null"]
+      format: uuid
+      description: Associated property
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    engagement_id:
+      type: [string, "null"]
+      format: uuid
+      description: Associated engagement
+      example: a7b8c9d0-1234-5678-def0-56789012345a
+    occurred_at:
+      type: string
+      format: date-time
+      description: When the business event occurred
+      example: '2026-02-01T00:00:00Z'
+    posted_at:
+      type: string
+      format: date-time
+      description: When the entry was posted to the ledger
+      example: '2026-02-01T08:30:00Z'
+    posted_by:
+      type: string
+      format: uuid
+      description: User who posted the entry
+      example: a8b9c0d1-2345-6789-def0-567890123456
+    notes:
+      type: string
+      description: Additional notes
+      example: Auto-posted from lease schedule
+    created_at:
+      type: string
+      format: date-time
+      example: '2026-02-01T08:30:00Z'
+    updated_at:
+      type: string
+      format: date-time
+      example: '2026-02-01T08:30:00Z'
+CreateOwnerAccountDTO:
+  type: object
+  required:
+  - owner_id
+  properties:
+    owner_id:
+      type: string
+      format: uuid
+      description: UUID of the owner
+      example: c4d5e6f7-a8b9-0123-cdef-123456789abc
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+      default: XOF
+    commission_type:
+      type: string
+      enum:
+      - percentage
+      - fixed
+      - tiered
+      description: Commission calculation method
+      example: percentage
+    commission_rate:
+      type: number
+      format: double
+      description: Commission rate (percentage or fixed amount)
+      example: 10.0
+    owner_name:
+      type: string
+      description: Owner display name
+      example: Fatou Sow
+    owner_email:
+      type: string
+      format: email
+      description: Owner contact email
+      example: fatou.sow@example.com
+    owner_phone:
+      type: string
+      description: Owner contact phone
+      example: +221 77 987 65 43
+InitiateSettlementDTO:
+  type: object
+  required:
+  - settlement_due_date
+  properties:
+    settlement_due_date:
+      type: string
+      format: date
+      description: Date by which settlement should be completed (YYYY-MM-DD)
+      example: '2026-03-15'
+WriteOffDTO:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      description: Reason for writing off the account
+      example: Unrecoverable debt after 6 months
+PostEntryDTO:
+  type: object
+  required:
+  - amount
+  - description
+  properties:
+    amount:
+      type: integer
+      format: int64
+      description: Amount in minor currency units (must be positive)
+      example: 25000
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+      default: XOF
+    category:
+      type: string
+      description: Entry category (e.g., rent, utilities, deposit)
+      example: rent
+    description:
+      type: string
+      description: Human-readable description
+      example: Monthly rent for February 2026
+    occurred_at:
+      type: string
+      format: date-time
+      description: When the business event occurred (defaults to now if omitted)
+      example: '2026-02-01T00:00:00Z'
+    source_type:
+      type: string
+      description: Source system identifier
+      example: manual_entry
+    source_id:
+      type: [string, "null"]
+      format: uuid
+      description: ID of the source record
+      example: e6f7a8b9-c012-3456-def0-34567890abcd
+    property_id:
+      type: [string, "null"]
+      format: uuid
+      description: Associated property UUID
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    notes:
+      type: string
+      description: Additional notes
+      example: First month of renewed lease
+PostOwnerLedgerRequest:
+  type: object
+  required:
+  - amount
+  - description
+  - occurred_at
+  properties:
+    amount:
+      type: integer
+      format: int64
+      description: Amount in minor currency units (must be positive)
+      example: 45000
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+      default: XOF
+    category:
+      type: string
+      description: Entry category (e.g., rent_income, maintenance, payout)
+      example: rent_income
+    description:
+      type: string
+      description: Human-readable description
+      example: Rental income for February 2026 (after 10% commission)
+    occurred_at:
+      type: string
+      description: Date in YYYY-MM-DD or RFC3339 format when the business event occurred
+      example: '2026-02-05'
+    property_id:
+      type: [string, "null"]
+      format: uuid
+      description: Associated property UUID
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    notes:
+      type: string
+      description: Additional notes
+      example: Commission already deducted
+PostOwnerPayoutRequest:
+  allOf:
+  - $ref: ./financial.yaml#/PostOwnerLedgerRequest
+  - type: object
+    properties:
+      payout_reference:
+        type: string
+        description: Bank transfer reference or payment confirmation number
+        example: BANK-TXN-2026021500123
+PostDoubleEntryPaymentRequest:
+  type: object
+  required:
+  - amount
+  - description
+  - occurred_at
+  - owner_account_id
+  - commission_rate
+  properties:
+    amount:
+      type: integer
+      format: int64
+      description: Total payment amount in minor currency units
+      example: 50000
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+      default: XOF
+    category:
+      type: string
+      description: Entry category
+      example: rent
+      default: rent
+    description:
+      type: string
+      description: Payment description
+      example: Monthly rent payment for February 2026
+    occurred_at:
+      type: string
+      description: Date in YYYY-MM-DD or RFC3339 format
+      example: '2026-02-05'
+    owner_account_id:
+      type: string
+      format: uuid
+      description: Owner account to credit (after commission deduction)
+      example: b3c4d5e6-f7a8-9012-bcde-f12345678901
+    commission_rate:
+      type: number
+      format: float
+      description: Commission rate as a decimal (e.g., 0.10 for 10%)
+      example: 0.1
+    property_id:
+      type: [string, "null"]
+      format: uuid
+      description: Associated property UUID
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    notes:
+      type: string
+      description: Additional notes
+      example: Rent payment with 10% agency commission
+BatchLedgerRequest:
+  type: object
+  required:
+  - entry_type
+  - entries
+  properties:
+    entry_type:
+      type: string
+      enum:
+      - charge
+      - payment
+      - credit
+      - debit
+      - payout
+      description: Type of ledger entry to post for all entries
+      example: charge
+    entries:
+      type: array
+      description: Array of ledger entries to post
+      items:
+        $ref: ./financial.yaml#/BatchLedgerEntryItem
+BatchLedgerEntryItem:
+  type: object
+  required:
+  - account_id
+  - amount
+  - description
+  - occurred_at
+  properties:
+    account_id:
+      type: string
+      format: uuid
+      description: Account UUID to post entry to
+      example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+    amount:
+      type: integer
+      format: int64
+      description: Amount in minor currency units
+      example: 50000
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+      default: XOF
+    category:
+      type: string
+      description: Entry category
+      example: rent
+    description:
+      type: string
+      description: Entry description
+      example: Monthly rent for February 2026
+    occurred_at:
+      type: string
+      description: Date in YYYY-MM-DD or RFC3339 format
+      example: '2026-02-01'
+    property_id:
+      type: [string, "null"]
+      format: uuid
+      description: Associated property UUID
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    notes:
+      type: string
+      description: Additional notes
+      example: Automated monthly charge
+BatchLedgerResponse:
+  type: object
+  properties:
+    total_count:
+      type: integer
+      description: Total number of entries in the batch
+      example: 2
+    success_count:
+      type: integer
+      description: Number of entries successfully posted
+      example: 2
+    failure_count:
+      type: integer
+      description: Number of entries that failed to post
+      example: 0
+    total_amount:
+      $ref: ./common.yaml#/Money
+    results:
+      type: array
+      description: Individual results for each entry
+      items:
+        type: object
+        properties:
+          account_id:
+            type: string
+            format: uuid
+            description: Account UUID
+            example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+          success:
+            type: boolean
+            description: Whether the entry was posted successfully
+            example: true
+          entry_id:
+            type: [string, "null"]
+            format: uuid
+            description: Created ledger entry ID (if successful)
+            example: d5e6f7a8-b9c0-1234-def0-234567890abc
+          error:
+            type: [string, "null"]
+            description: Error message (if failed)
+            example:
+AgencyAccount:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Agency account UUID
+      example: 550e8400-e29b-41d4-a716-446655440000
+    tenant_id:
+      type: string
+      format: uuid
+      description: Tenant UUID
+      example: 550e8400-e29b-41d4-a716-446655440001
+    name:
+      type: string
+      description: Agency account name
+      example: MAAGI Demo Company - Agency Account
+    status:
+      type: string
+      description: Account status
+      example: active
+    balance:
+      $ref: ./common.yaml#/Money
+    currency:
+      type: string
+      description: Account currency code
+      example: XOF
+    fiscal_year_start:
+      type: integer
+      description: Fiscal year start month (1-12)
+      example: 1
+    created_at:
+      type: string
+      format: date-time
+      example: '2026-01-01T00:00:00Z'
+    updated_at:
+      type: string
+      format: date-time
+      example: '2026-02-15T10:00:00Z'
+AgencyStats:
+  type: object
+  properties:
+    net_balance:
+      $ref: ./common.yaml#/Money
+    mtd_income:
+      $ref: ./common.yaml#/Money
+    mtd_expenses:
+      $ref: ./common.yaml#/Money
+PostAgencyLedgerRequest:
+  type: object
+  required:
+  - amount
+  - description
+  - occurred_at
+  properties:
+    amount:
+      type: integer
+      format: int64
+      description: Amount in minor currency units (must be positive)
+      example: 5000
+    currency:
+      type: string
+      description: ISO 4217 currency code
+      example: XOF
+      default: XOF
+    category:
+      type: string
+      description: Entry category (e.g., commission, operational, administrative)
+      example: commission
+    description:
+      type: string
+      description: Human-readable description
+      example: Rental commission - 10% on 50,000 XOF rent
+    occurred_at:
+      type: string
+      description: Date in YYYY-MM-DD or RFC3339 format
+      example: '2026-02-05'
+    notes:
+      type: string
+      description: Additional notes
+      example: Automatic commission calculation
+RenterAccountsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Renter accounts retrieved successfully
+    data:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: ./financial.yaml#/RenterAccount
+        total:
+          type: integer
+          format: int64
+          description: Total count for pagination
+          example: 42
+RenterAccountResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Renter account retrieved successfully
+    data:
+      $ref: ./financial.yaml#/RenterAccount
+RenterAccountStatsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Renter account statistics retrieved successfully
+    data:
+      type: object
+      properties:
+        total_accounts:
+          type: integer
+          format: int64
+          example: 42
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            current: 30
+            in_arrears: 8
+            settling: 2
+            settled: 2
+        total_balance:
+          $ref: ./common.yaml#/Money
+        total_deposit_held:
+          $ref: ./common.yaml#/Money
+PendingPayoutsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Pending payouts retrieved successfully
+    data:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: ./owners.yaml#/OwnerAccount
+        total_payout_amount:
+          $ref: ./common.yaml#/Money
+LedgerEntriesResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Ledger entries retrieved successfully
+    data:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: ./financial.yaml#/LedgerEntry
+        total:
+          type: integer
+          format: int64
+          description: Total count for pagination
+          example: 120
+LedgerEntryResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Ledger entry posted successfully
+    data:
+      $ref: ./financial.yaml#/LedgerEntry
+Expense:
+  type: object
+  description: Canonical expense resource (matches ExpenseResponse DTO).
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    category:
+      type: string
+      description: Expense category (e.g. utilities, insurance, maintenance, management_fee).
+    subcategory:
+      type: [string, "null"]
+    description:
+      type: string
+    reference:
+      type: [string, "null"]
+    amount:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    tax_amount:
+      oneOf:
+      - $ref: ./common.yaml#/MoneyResponseDTO
+      - type: "null"
+    total_amount:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    bearer_type:
+      type: string
+      enum:
+      - owner
+      - renter
+      - agency
+      - passthrough
+    bearer_id:
+      type: [string, "null"]
+      format: uuid
+    property_id:
+      type: [string, "null"]
+      format: uuid
+    unit_id:
+      type: [string, "null"]
+      format: uuid
+    lease_id:
+      type: [string, "null"]
+      format: uuid
+    source_type:
+      type: string
+      description: Origin of the expense (manual, recurring, maintenance, import, ocr).
+    source_id:
+      type: [string, "null"]
+      format: uuid
+    vendor_id:
+      type: [string, "null"]
+      format: uuid
+    vendor_name:
+      type: [string, "null"]
+    status:
+      type: string
+      enum:
+      - draft
+      - submitted
+      - approved
+      - rejected
+      - paid
+      - void
+    incurred_date:
+      type: string
+      format: date-time
+    due_date:
+      type: [string, "null"]
+      format: date-time
+    paid_date:
+      type: [string, "null"]
+      format: date-time
+    approved_by:
+      type: [string, "null"]
+      format: uuid
+    approved_at:
+      type: [string, "null"]
+      format: date-time
+    rejected_by:
+      type: [string, "null"]
+      format: uuid
+    rejected_at:
+      type: [string, "null"]
+      format: date-time
+    rejection_note:
+      type: [string, "null"]
+    receipts:
+      type: array
+      description: File IDs of attached receipt files.
+      items:
+        type: string
+        format: uuid
+    recurring_schedule_id:
+      type: [string, "null"]
+      format: uuid
+    metadata:
+      type: [object, "null"]
+      additionalProperties: true
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+    version:
+      type: integer
+  required:
+  - id
+  - tenant_id
+  - category
+  - description
+  - amount
+  - total_amount
+  - bearer_type
+  - source_type
+  - status
+  - incurred_date
+  - receipts
+  - created_at
+  - updated_at
+  - created_by
+  - version
+ExpenseListResponse:
+  type: object
+  description: Paginated list of expenses.
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Expenses retrieved successfully
+    data:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./financial.yaml#/Expense
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_pages:
+          type: integer
+        has_next:
+          type: boolean
+        has_previous:
+          type: boolean
+CreateExpenseRequest:
+  type: object
+  required:
+  - category
+  - description
+  - amount
+  - bearer_type
+  - incurred_date
+  properties:
+    category:
+      type: string
+      description: Expense category slug.
+    subcategory:
+      type: string
+    description:
+      type: string
+      minLength: 1
+      maxLength: 2000
+    reference:
+      type: string
+    amount:
+      $ref: ./common.yaml#/MoneyDTO
+    tax_amount:
+      oneOf:
+      - $ref: ./common.yaml#/MoneyDTO
+      - type: "null"
+    bearer_type:
+      type: string
+      enum:
+      - owner
+      - renter
+      - agency
+      - passthrough
+    bearer_id:
+      type: [string, "null"]
+      format: uuid
+    property_id:
+      type: [string, "null"]
+      format: uuid
+    unit_id:
+      type: [string, "null"]
+      format: uuid
+    lease_id:
+      type: [string, "null"]
+      format: uuid
+    vendor_id:
+      type: [string, "null"]
+      format: uuid
+    incurred_date:
+      type: string
+      description: Incurred date in RFC3339 or YYYY-MM-DD format.
+      example: '2026-04-11'
+    due_date:
+      type: [string, "null"]
+      description: Optional due date in RFC3339 or YYYY-MM-DD format.
+    metadata:
+      type: [object, "null"]
+      additionalProperties: true
+UpdateExpenseRequest:
+  type: object
+  description: All fields optional. Only draft or rejected expenses may be updated.
+  properties:
+    description:
+      type: [string, "null"]
+    reference:
+      type: [string, "null"]
+    amount:
+      oneOf:
+      - $ref: ./common.yaml#/MoneyDTO
+      - type: "null"
+    tax_amount:
+      oneOf:
+      - $ref: ./common.yaml#/MoneyDTO
+      - type: "null"
+    due_date:
+      type: [string, "null"]
+    subcategory:
+      type: [string, "null"]
+    metadata:
+      type: [object, "null"]
+      additionalProperties: true
+RejectExpenseRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+MarkExpensePaidRequest:
+  type: object
+  required:
+  - paid_at
+  properties:
+    paid_at:
+      type: string
+      format: date-time
+      description: Timestamp when the expense was paid (RFC3339).
+VoidExpenseRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+AttachReceiptRequest:
+  type: object
+  required:
+  - file_id
+  properties:
+    file_id:
+      type: string
+      format: uuid
+      description: ID of a previously uploaded file to attach as a receipt.
+ExpenseStatisticsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        total_count:
+          type: integer
+          format: int64
+        count_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+          example:
+            draft: 3
+            submitted: 2
+            approved: 5
+            paid: 10
+            rejected: 1
+            void: 0
+LedgerAdjustment:
+  type: object
+  description: A corrective ledger adjustment with approval workflow.
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    target_account_id:
+      type: string
+      format: uuid
+    target_account_type:
+      type: string
+      enum:
+      - renter
+      - owner
+      - agency
+      - vendor
+    counterparty_account_id:
+      type: [string, "null"]
+      format: uuid
+    counterparty_account_type:
+      type: [string, "null"]
+    amount:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    entry_type:
+      type: string
+      enum:
+      - charge
+      - payment
+      - credit
+      - debit
+      - refund
+      - write_off
+    description:
+      type: string
+    reason:
+      type: string
+      enum:
+      - data_entry_error
+      - legal_settlement
+      - migration_correction
+      - bank_reconciliation
+      - other
+    status:
+      type: string
+      enum:
+      - draft
+      - submitted
+      - approved
+      - second_approved
+      - rejected
+      - posted
+      - reversed
+    created_by:
+      type: string
+      format: uuid
+    supporting_doc_count:
+      type: integer
+    supporting_document_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+    approved_by:
+      type: [string, "null"]
+      format: uuid
+    approved_at:
+      type: [string, "null"]
+      format: date-time
+    second_approver_id:
+      type: [string, "null"]
+      format: uuid
+    second_approved_at:
+      type: [string, "null"]
+      format: date-time
+    rejected_by:
+      type: [string, "null"]
+      format: uuid
+    rejected_at:
+      type: [string, "null"]
+      format: date-time
+    rejection_reason:
+      type: [string, "null"]
+    posted_at:
+      type: [string, "null"]
+      format: date-time
+    posted_transaction_id:
+      type: [string, "null"]
+      format: uuid
+    reversed_at:
+      type: [string, "null"]
+      format: date-time
+    reversed_by:
+      type: [string, "null"]
+      format: uuid
+    reverses_adjustment_id:
+      type: [string, "null"]
+      format: uuid
+    referenced_entry_id:
+      type: [string, "null"]
+      format: uuid
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+CreateLedgerAdjustmentRequest:
+  type: object
+  required:
+  - target_account_id
+  - target_account_type
+  - amount
+  - entry_type
+  - description
+  - reason
+  properties:
+    target_account_id:
+      type: string
+      format: uuid
+    target_account_type:
+      type: string
+      enum:
+      - renter
+      - owner
+      - agency
+      - vendor
+    counterparty_account_id:
+      type: string
+      format: uuid
+    counterparty_account_type:
+      type: string
+    amount:
+      type: object
+      required:
+      - amount
+      - currency
+      properties:
+        amount:
+          type: integer
+          format: int64
+          description: Amount in minor units (must be > 0)
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+    entry_type:
+      type: string
+      enum:
+      - charge
+      - payment
+      - credit
+      - debit
+      - refund
+      - write_off
+    description:
+      type: string
+      minLength: 20
+    reason:
+      type: string
+      enum:
+      - data_entry_error
+      - legal_settlement
+      - migration_correction
+      - bank_reconciliation
+      - other
+    referenced_entry_id:
+      type: string
+      format: uuid
+UpdateLedgerAdjustmentRequest:
+  type: object
+  properties:
+    description:
+      type: string
+    amount:
+      type: object
+      properties:
+        amount:
+          type: integer
+          format: int64
+        currency:
+          type: string
+RejectLedgerAdjustmentRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      minLength: 10
+AttachAdjustmentDocumentRequest:
+  type: object
+  required:
+  - file_id
+  properties:
+    file_id:
+      type: string
+      format: uuid
+RecurringExpenseSchedule:
+  type: object
+  description: A recurring expense schedule that auto-generates expenses at the configured frequency.
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    description:
+      type: string
+    category:
+      type: string
+    bearer_type:
+      type: string
+      enum:
+      - owner
+      - renter
+      - agency
+      - passthrough
+    bearer_id:
+      type: [string, "null"]
+      format: uuid
+    property_id:
+      type: [string, "null"]
+      format: uuid
+    vendor_id:
+      type: [string, "null"]
+      format: uuid
+    amount:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    tax_amount:
+      oneOf:
+      - $ref: ./common.yaml#/MoneyResponseDTO
+      - type: "null"
+    frequency:
+      type: string
+      enum:
+      - weekly
+      - biweekly
+      - monthly
+      - quarterly
+      - semiannual
+      - annually
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: [string, "null"]
+      format: date
+    next_generation_date:
+      type: string
+      format: date
+    last_generated_at:
+      type: [string, "null"]
+      format: date-time
+    last_generated_expense_id:
+      type: [string, "null"]
+      format: uuid
+    auto_approve:
+      type: boolean
+    status:
+      type: string
+      enum:
+      - active
+      - paused
+      - cancelled
+      - completed
+    failure_count:
+      type: integer
+    last_failure_at:
+      type: [string, "null"]
+      format: date-time
+    last_failure_reason:
+      type: [string, "null"]
+    paused_at:
+      type: [string, "null"]
+      format: date-time
+    paused_reason:
+      type: [string, "null"]
+    generated_count:
+      type: integer
+    metadata:
+      type: [object, "null"]
+      additionalProperties: true
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+CreateRecurringExpenseScheduleRequest:
+  type: object
+  required:
+  - name
+  - description
+  - category
+  - bearer_type
+  - amount
+  - frequency
+  - start_date
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    description:
+      type: string
+      minLength: 1
+    category:
+      type: string
+    bearer_type:
+      type: string
+      enum:
+      - owner
+      - renter
+      - agency
+      - passthrough
+    bearer_id:
+      type: string
+      format: uuid
+    property_id:
+      type: string
+      format: uuid
+    vendor_id:
+      type: string
+      format: uuid
+    amount:
+      $ref: ./common.yaml#/MoneyDTO
+    tax_amount:
+      $ref: ./common.yaml#/MoneyDTO
+    frequency:
+      type: string
+      enum:
+      - weekly
+      - biweekly
+      - monthly
+      - quarterly
+      - semiannual
+      - annually
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    auto_approve:
+      type: boolean
+      default: false
+    metadata:
+      type: object
+      additionalProperties: true
+UpdateRecurringExpenseScheduleRequest:
+  type: object
+  properties:
+    name:
+      type: string
+    description:
+      type: string
+    amount:
+      $ref: ./common.yaml#/MoneyDTO
+    tax_amount:
+      $ref: ./common.yaml#/MoneyDTO
+    end_date:
+      type: string
+      format: date
+    auto_approve:
+      type: boolean
+    vendor_id:
+      type: string
+      format: uuid
+    property_id:
+      type: string
+      format: uuid
+    bearer_id:
+      type: string
+      format: uuid
+    metadata:
+      type: object
+      additionalProperties: true
+PauseRecurringExpenseScheduleRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+CancelRecurringExpenseScheduleRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+CreateOwnerAdvanceRequest:
+  type: object
+  required:
+  - principal_amount
+  - recoupment_mode
+  - reason
+  properties:
+    principal_amount:
+      $ref: ./common.yaml#/MoneyDTO
+    fee_amount:
+      $ref: ./common.yaml#/MoneyDTO
+    recoupment_mode:
+      type: string
+      enum:
+      - full
+      - percentage
+      - fixed_amount
+    recoupment_rate:
+      type: integer
+    recoupment_fixed:
+      $ref: ./common.yaml#/MoneyDTO
+    reason:
+      type: string
+      minLength: 20
+    notes:
+      type: string
+    property_id:
+      type: string
+      format: uuid
+    attachment_file_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+RejectAdvanceRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      minLength: 5
+WriteOffAdvanceRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+      minLength: 5
+AdvanceStatistics:
+  type: object
+  description: Aggregate statistics for owner advances.
+  properties:
+    total_count:
+      type: integer
+      format: int64
+    by_status:
+      type: object
+      additionalProperties:
+        type: integer
+        format: int64
+    total_outstanding:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    total_disbursed:
+      $ref: ./common.yaml#/MoneyResponseDTO
+AdvanceAgingReport:
+  type: object
+  description: Aging report for outstanding owner advances.
+  properties:
+    bucket_0_30:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    bucket_31_60:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    bucket_61_90:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    bucket_90_plus:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    total:
+      $ref: ./common.yaml#/MoneyResponseDTO
+AdvanceRecoupmentEntry:
+  type: object
+  description: A single recoupment deduction from an owner advance.
+  properties:
+    id:
+      type: string
+      format: uuid
+    advance_id:
+      type: string
+      format: uuid
+    amount:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    statement_id:
+      type: [string, "null"]
+      format: uuid
+    recouped_at:
+      type: string
+      format: date-time
+AdvanceExposureSummary:
+  type: object
+  description: Dashboard roll-up of outstanding advance exposure across all owners.
+  properties:
+    total_outstanding:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    advance_count:
+      type: integer
+      format: int64
+    aging_buckets:
+      type: object
+      properties:
+        bucket_0_30:
+          $ref: ./common.yaml#/MoneyResponseDTO
+        bucket_31_60:
+          $ref: ./common.yaml#/MoneyResponseDTO
+        bucket_61_90:
+          $ref: ./common.yaml#/MoneyResponseDTO
+        bucket_90_plus:
+          $ref: ./common.yaml#/MoneyResponseDTO
+    top_owners_by_balance:
+      type: array
+      items:
+        type: object
+        properties:
+          owner_id:
+            type: string
+            format: uuid
+          total_amount:
+            $ref: ./common.yaml#/MoneyResponseDTO
+          count:
+            type: integer
+            format: int64
+DeferLineItemRequest:
+  type: object
+  required:
+  - ledger_entry_id
+  properties:
+    ledger_entry_id:
+      type: string
+      format: uuid
+    reason:
+      type: string
+AnnotateLineItemRequest:
+  type: object
+  required:
+  - ledger_entry_id
+  properties:
+    ledger_entry_id:
+      type: string
+      format: uuid
+    note:
+      type: string
+DiscardStatementRequest:
+  type: object
+  properties:
+    reason:
+      type: string
+ReopenStatementRequest:
+  type: object
+  required:
+  - reason
+  properties:
+    reason:
+      type: string
+FinancialExpensesSummary:
+  type: object
+  description: Financial dashboard expenses card — MTD/YTD totals, pending approval, category breakdown.
+  properties:
+    mtd:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    ytd:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    pending_approval:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+        amount:
+          $ref: ./common.yaml#/MoneyResponseDTO
+    by_category_this_month:
+      type: object
+      additionalProperties:
+        $ref: ./common.yaml#/MoneyResponseDTO
+AgencyExpensesKPI:
+  type: object
+  description: Agency dashboard KPI card — monthly total, pending count, vendor aging, advance exposure.
+  properties:
+    this_month_total:
+      $ref: ./common.yaml#/MoneyResponseDTO
+    pending_count:
+      type: integer
+      format: int64
+    vendor_payables_aging:
+      $ref: ./maintenance.yaml#/VendorPayablesAging
+    advance_exposure:
+      $ref: ./financial.yaml#/AdvanceExposureSummary
+
+# ─── P0a / P0b KPI schemas ────────────────────────────────────────────────────
+KPIMoney:
+  type: object
+  description: Money value used in KPI responses (minor units, ISO 4217 currency).
+  properties:
+    amount:
+      type: integer
+      format: int64
+      description: Amount in minor units (XOF has exponent 0 so minor == whole).
+    currency:
+      type: string
+      description: ISO 4217 currency code.
+      example: XOF
+  required:
+  - amount
+  - currency
+
+PaymentCenterKPIResponse:
+  type: object
+  description: Response for GET /payments/center-kpi. All money amounts in tenant ledger currency.
+  properties:
+    period_from:
+      type: string
+      description: Actual start of the queried interval (RFC3339).
+    period_to:
+      type: string
+      description: Actual end of the queried interval (RFC3339).
+    all_time:
+      type: boolean
+      description: True when the query was unbounded (no date filter applied).
+    total_rent_collected:
+      $ref: '#/KPIMoney'
+    total_commissions:
+      $ref: '#/KPIMoney'
+    total_expenses:
+      $ref: '#/KPIMoney'
+    net_revenue:
+      $ref: '#/KPIMoney'
+    collection_rate:
+      type: number
+      format: double
+      description: Ratio of rent collected to rent due, as a percentage (0–100).
+    average_days_to_collect:
+      type: integer
+      format: int64
+      description: Average days between charge and payment for the period.
+    overdue_amount:
+      $ref: '#/KPIMoney'
+    has_data:
+      type: boolean
+      description: False when the selected period returned no transactions. Frontend uses this to show the no-data banner.
+    transaction_count:
+      type: integer
+      format: int64
+      description: Total transactions found in the period.
+    all_time_fallback:
+      $ref: '#/PaymentCenterKPIResponse'
+      description: Populated only when has_data=false and not an all_time query. Contains all-time aggregates for the frontend banner.
+
+FinancialDashboardKPIResponse:
+  type: object
+  description: Response for GET /financial/dashboard-kpi. Mirrors PaymentCenterKPIResponse with identical field semantics.
+  properties:
+    period_from:
+      type: string
+      description: Actual start of the queried interval (RFC3339).
+    period_to:
+      type: string
+      description: Actual end of the queried interval (RFC3339).
+    all_time:
+      type: boolean
+      description: True when the query was unbounded (no date filter applied).
+    total_rent_collected:
+      $ref: '#/KPIMoney'
+    total_commissions:
+      $ref: '#/KPIMoney'
+    total_expenses:
+      $ref: '#/KPIMoney'
+    net_revenue:
+      $ref: '#/KPIMoney'
+    has_data:
+      type: boolean
+      description: False when the selected period returned no transactions.
+    transaction_count:
+      type: integer
+      format: int64
+    all_time_fallback:
+      $ref: '#/FinancialDashboardKPIResponse'
+      description: Populated only when has_data=false and not an all_time query.
+
+# ─── P2 Agency period summary ─────────────────────────────────────────────────
+AgencyPeriodSummaryResponse:
+  type: object
+  description: Response for GET /accounts/agency/period-summary. Three-card summary for the agency tab header.
+  properties:
+    commission_earned:
+      $ref: '#/KPIMoney'
+      description: Sum of commission_amount on rent_collection transactions.
+    operating_outflow:
+      $ref: '#/KPIMoney'
+      description: Sum of amount on vendor_payment transactions.
+    net_position:
+      $ref: '#/KPIMoney'
+      description: commission_earned minus operating_outflow.
+    period_start:
+      type: string
+      description: Effective period start (RFC3339).
+    period_end:
+      type: string
+      description: Effective period end (RFC3339).
+
+# ─── P5 Transaction legs modal ────────────────────────────────────────────────
+TransactionLegResponse:
+  type: object
+  description: A single ledger entry leg returned by GET /transactions/{id}/legs.
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Ledger entry UUID.
+    leg_index:
+      type: [integer, "null"]
+      format: int16
+      description: Ordering index within the transaction (0-based). Entries are returned ASC.
+    account_type:
+      type: string
+      description: Which account this leg belongs to (renter, owner, agency).
+    entry_type:
+      type: string
+      enum:
+      - charge
+      - payment
+      - credit
+      - debit
+      - refund
+      - write_off
+    amount:
+      $ref: ./common.yaml#/Money
+    description:
+      type: string
+    occurred_at:
+      type: string
+      format: date-time
+    metadata:
+      type: [object, "null"]
+      additionalProperties: true
+TransactionLegsResponse:
+  type: object
+  description: Response for GET /transactions/{id}/legs.
+  properties:
+    transaction_id:
+      type: string
+      format: uuid
+    legs:
+      type: array
+      items:
+        $ref: '#/TransactionLegResponse'
+      description: All ledger entries sharing this transaction_id, ordered by leg_index ASC.
+    total_count:
+      type: integer
+      description: Total number of legs (typically 2 or 4).
+
+# ─── P6 Payment batch schemas ─────────────────────────────────────────────────
+BatchRowState:
+  type: string
+  enum:
+  - queued
+  - running
+  - succeeded
+  - failed
+  description: Per-owner row state within a payment batch.
+
+BatchStatus:
+  type: string
+  enum:
+  - pending
+  - running
+  - completed
+  - failed
+  description: Top-level payment batch status.
+
+BatchRowMoney:
+  type: object
+  description: Money value returned in batch row responses.
+  properties:
+    amount:
+      type: integer
+      format: int64
+    currency:
+      type: string
+
+BatchRowDetail:
+  type: object
+  description: Per-owner row detail within a PaymentBatchDetailResponse.
+  properties:
+    owner_id:
+      type: string
+      format: uuid
+    owner_name:
+      type: string
+    state:
+      $ref: '#/BatchRowState'
+    amount:
+      oneOf:
+      - $ref: '#/BatchRowMoney'
+      - type: "null"
+    error_code:
+      type: [string, "null"]
+      description: Machine-readable error code when state=failed.
+
+PaymentBatchDetailResponse:
+  type: object
+  description: Response for GET /payment-batches/{id}. Includes P7 completion fields.
+  properties:
+    id:
+      type: string
+      format: uuid
+    status:
+      $ref: '#/BatchStatus'
+    created_at:
+      type: string
+      format: date-time
+    total_rows:
+      type: integer
+    succeeded_rows:
+      type: integer
+    failed_rows:
+      type: integer
+    rows:
+      type: array
+      items:
+        $ref: '#/BatchRowDetail'
+    auto_deliver_statements:
+      type: boolean
+      description: When true, generated statements are automatically marked sent after batch completion.
+    completed_at:
+      type: [string, "null"]
+      format: date-time
+    payment_method:
+      type: [string, "null"]
+      description: Payment method used (e.g. "Virement bancaire").
+    external_reference:
+      type: [string, "null"]
+      description: External payment reference (e.g. "VIR-2026-05-0042").
+    statements_generated:
+      type: integer
+      description: Number of owner statements generated on batch completion.
+    statements_delivered:
+      type: integer
+      description: Number of statements auto-delivered (when auto_deliver_statements=true).
+
+RetryFailedRowsResponse:
+  type: object
+  description: Response for POST /payment-batches/{id}/retry-failed.
+  properties:
+    retried_count:
+      type: integer
+      description: Number of rows reset to queued state. 0 when there were no failed rows.
+    batch_id:
+      type: string
+      format: uuid
+
+# ─── P7 Mark batch completed ──────────────────────────────────────────────────
+MarkBatchCompletedRequest:
+  type: object
+  description: Optional body for POST /payment-batches/{id}/complete. All fields optional.
+  properties:
+    payment_method:
+      type: [string, "null"]
+      description: Payment method to record on the batch for the statement remittance block.
+    external_reference:
+      type: [string, "null"]
+      description: External reference (e.g. wire reference) to record on the batch.
+
+MarkBatchCompletedResponse:
+  type: object
+  description: Response for POST /payment-batches/{id}/complete.
+  properties:
+    batch_id:
+      type: string
+      format: uuid
+    statements_generated:
+      type: integer
+      description: Number of owner statements generated.
+    statements_delivered:
+      type: integer
+      description: Number of statements auto-delivered (when auto_deliver_statements=true).
+    statements_failed:
+      type: integer
+      description: Number of per-owner statement generation failures (loop continues past failures).

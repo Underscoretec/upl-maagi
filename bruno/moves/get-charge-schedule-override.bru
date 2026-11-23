@@ -1,0 +1,17 @@
+meta {
+  name: GET /move-events/charge-schedule/override
+  type: http
+  seq: 6
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/move-events/charge-schedule/override
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

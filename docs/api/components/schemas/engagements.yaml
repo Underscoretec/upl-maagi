@@ -1,0 +1,284 @@
+CreateEngagementRequest:
+  type: object
+  required:
+  - property_id
+  - engagement_type
+  properties:
+    property_id:
+      type: string
+      format: uuid
+      description: ID of the property this engagement covers
+      example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+    owner_id:
+      type: [string, "null"]
+      format: uuid
+      description: ID of the property owner. Optional — if omitted, auto-derived from the property's owner_id.
+      example: b2c3d4e5-f6a7-8901-bcde-f12345678901
+    engagement_type:
+      type: string
+      enum:
+      - rental
+      - sales
+      - tax
+      description: Type of management engagement
+      example: rental
+    start_date:
+      type: [string, "null"]
+      format: date
+      description: Engagement start date
+      example: '2026-03-01'
+    end_date:
+      type: [string, "null"]
+      format: date
+      description: Engagement end date
+      example: '2027-02-28'
+    commission_rate:
+      type: [number, "null"]
+      format: double
+      description: Commission rate as a percentage (0-100)
+      example: 5.0
+    metadata:
+      type: [object, "null"]
+      description: Arbitrary key-value metadata
+      example:
+        contract_ref: CTR-2026-001
+        payment_terms: monthly
+    notes:
+      type: [string, "null"]
+      description: Free-text notes about the engagement
+      example: Exclusive rental mandate for 12 months
+UpdateEngagementRequest:
+  type: object
+  description: All fields are optional; only provided fields are updated.
+  properties:
+    start_date:
+      type: [string, "null"]
+      format: date
+      example: '2026-04-01'
+    end_date:
+      type: [string, "null"]
+      format: date
+      example: '2027-03-31'
+    commission_rate:
+      type: [number, "null"]
+      format: double
+      example: 6.5
+    metadata:
+      type: [object, "null"]
+      example:
+        contract_ref: CTR-2026-002
+    notes:
+      type: [string, "null"]
+      example: Updated commission terms after renegotiation
+Engagement:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      example: c3d4e5f6-a7b8-9012-cdef-123456789012
+    tenant_id:
+      type: string
+      format: uuid
+      example: 550e8400-e29b-41d4-a716-446655440001
+    property_id:
+      type: string
+      format: uuid
+      example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+    owner_id:
+      type: string
+      format: uuid
+      example: b2c3d4e5-f6a7-8901-bcde-f12345678901
+    engagement_type:
+      type: string
+      enum:
+      - rental
+      - sales
+      - tax
+      example: rental
+    status:
+      type: string
+      enum:
+      - draft
+      - active
+      - paused
+      - closed
+      example: active
+    start_date:
+      type: [string, "null"]
+      format: date
+      example: '2026-03-01'
+    end_date:
+      type: [string, "null"]
+      format: date
+      example: '2027-02-28'
+    commission_rate:
+      type: [number, "null"]
+      format: double
+      example: 5.0
+    metadata:
+      type: [object, "null"]
+      example:
+        contract_ref: CTR-2026-001
+    notes:
+      type: string
+      example: Exclusive rental mandate for 12 months
+    property_title:
+      type: string
+      description: Property title (populated via JOIN)
+      example: Villa duplex
+    property_neighborhood:
+      type: string
+      description: Property neighborhood (populated via JOIN)
+      example: Cocody
+    property_district:
+      type: string
+      description: Property district (populated via JOIN)
+      example: Riviera 3
+    property_city:
+      type: string
+      description: Property city (populated via JOIN)
+      example: Abidjan
+    owner_name:
+      type: string
+      description: Owner display name (populated via JOIN)
+      example: N'Dri Hélène Kouassi
+    created_at:
+      type: string
+      format: date-time
+      example: '2026-01-15T10:30:00Z'
+    updated_at:
+      type: string
+      format: date-time
+      example: '2026-02-13T14:20:00Z'
+    created_by:
+      type: string
+      format: uuid
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    updated_by:
+      type: string
+      format: uuid
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+EngagementListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Engagements retrieved successfully
+    data:
+      type: object
+      properties:
+        engagements:
+          type: array
+          items:
+            $ref: ./engagements.yaml#/Engagement
+        total:
+          type: integer
+          format: int64
+          description: Total number of engagements matching the filters (ignoring pagination)
+          example: 304
+        page:
+          type: integer
+          description: Current page number (1-based)
+          example: 1
+        page_size:
+          type: integer
+          description: Number of items per page
+          example: 20
+        total_pages:
+          type: integer
+          description: Total number of pages
+          example: 16
+        has_next:
+          type: boolean
+          description: Whether there is a next page
+          example: true
+        has_previous:
+          type: boolean
+          description: Whether there is a previous page
+          example: false
+EngagementStatistics:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Engagement statistics retrieved successfully
+    data:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: Total number of engagements
+          example: 304
+        by_status:
+          type: object
+          description: Count of engagements grouped by status
+          additionalProperties:
+            type: integer
+            format: int64
+          example:
+            active: 280
+            draft: 10
+            paused: 8
+            closed: 6
+        by_type:
+          type: object
+          description: Count of engagements grouped by type
+          additionalProperties:
+            type: integer
+            format: int64
+          example:
+            rental: 200
+            sales: 60
+            tax: 44
+        by_type_and_status:
+          type: object
+          description: Nested breakdown — type → status → count
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+              format: int64
+          example:
+            rental:
+              active: 185
+              draft: 5
+              paused: 6
+              closed: 4
+            sales:
+              active: 55
+              draft: 3
+              paused: 1
+              closed: 1
+            tax:
+              active: 40
+              draft: 2
+              paused: 1
+              closed: 1
+        expiring_soon:
+          type: integer
+          format: int64
+          description: Active engagements with end_date within the next 30 days
+          example: 12
+        drafts_count:
+          type: integer
+          format: int64
+          description: Engagements in draft status (convenience field, same as by_status.draft)
+          example: 10
+EngagementSuccessResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+    data:
+      $ref: ./engagements.yaml#/Engagement

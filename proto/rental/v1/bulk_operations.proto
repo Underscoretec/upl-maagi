@@ -1,0 +1,421 @@
+syntax = "proto3";
+
+package rental.v1;
+
+option go_package = "maagi/internal/grpc/generated/rental/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+import "proto/common/v1/common.proto";
+import "proto/rental/v1/prospect.proto";
+import "proto/rental/v1/vetting.proto";
+import "proto/rental/v1/activation.proto";
+
+// BulkOperationType represents the type of bulk operation
+enum BulkOperationType {
+  BULK_OPERATION_TYPE_UNSPECIFIED = 0;
+  BULK_OPERATION_TYPE_PROSPECT_IMPORT = 1;
+  BULK_OPERATION_TYPE_VETTING_PROCESS = 2;
+  BULK_OPERATION_TYPE_RENTER_ACTIVATION = 3;
+  BULK_OPERATION_TYPE_STATUS_UPDATE = 4;
+  BULK_OPERATION_TYPE_DOCUMENT_PROCESSING = 5;
+  BULK_OPERATION_TYPE_DATA_MIGRATION = 6;
+}
+
+// BulkOperationStatus represents the status of a bulk operation
+enum BulkOperationStatus {
+  BULK_OPERATION_STATUS_UNSPECIFIED = 0;
+  BULK_OPERATION_STATUS_QUEUED = 1;        // Operation queued for processing
+  BULK_OPERATION_STATUS_STARTING = 2;      // Operation is starting up
+  BULK_OPERATION_STATUS_IN_PROGRESS = 3;   // Currently processing
+  BULK_OPERATION_STATUS_PAUSED = 4;        // Temporarily paused
+  BULK_OPERATION_STATUS_COMPLETED = 5;     // Successfully completed
+  BULK_OPERATION_STATUS_FAILED = 6;        // Failed with errors
+  BULK_OPERATION_STATUS_CANCELLED = 7;     // Manually cancelled
+  BULK_OPERATION_STATUS_PARTIAL = 8;       // Completed with some failures
+}
+
+// ==== Bulk Import Prospects ====
+
+message BulkImportProspectsRequest {
+  // Operation metadata
+  common.v1.ID tenant_id = 1;
+  common.v1.ID requested_by = 2;
+  string operation_name = 3;
+  bool validate_only = 4; // Only validate, don't import
+  
+  oneof request_type {
+    BulkImportConfig import_config = 5;
+    ProspectData prospect_data = 6;
+    BulkImportComplete complete_signal = 7;
+  }
+}
+
+message BulkImportProspectsResponse {
+  oneof response_type {
+    BulkOperationStarted operation_started = 1;
+    ProspectImportResult import_result = 2;
+    BulkImportProgress progress_update = 3;
+    BulkOperationCompleted operation_completed = 4;
+    common.v1.ErrorInfo error = 5;
+  }
+}
+
+message BulkImportConfig {
+  string file_format = 1; // csv, json, xlsx
+  map<string, string> field_mappings = 2; // Maps CSV columns to prospect fields
+  BulkImportOptions options = 3;
+  int32 batch_size = 4; // Number of records to process per batch
+  bool skip_duplicates = 5;
+  bool update_existing = 6;
+}
+
+message BulkImportOptions {
+  bool validate_emails = 1;
+  bool validate_phone_numbers = 2;
+  bool auto_assign_properties = 3;
+  string default_source = 4;
+  bool send_welcome_emails = 5;
+  bool create_user_accounts = 6;
+}
+
+message ProspectData {
+  int32 batch_number = 1;
+  repeated ProspectImportRecord records = 2;
+  bool is_final_batch = 3;
+}
+
+message ProspectImportRecord {
+  string row_number = 1; // For error reporting
+  string email = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string phone_number = 5;
+  string source = 6;
+  map<string, string> additional_fields = 7;
+  repeated string property_references = 8; // Property IDs or names
+}
+
+message BulkImportComplete {
+  string operation_id = 1;
+}
+
+message BulkOperationStarted {
+  string operation_id = 1;
+  google.protobuf.Timestamp started_at = 2;
+  int32 estimated_records = 3;
+  google.protobuf.Duration estimated_duration = 4;
+}
+
+message ProspectImportResult {
+  string operation_id = 1;
+  int32 batch_number = 2;
+  int32 processed_count = 3;
+  int32 successful_count = 4;
+  int32 failed_count = 5;
+  repeated ImportError errors = 6;
+  repeated common.v1.ID created_prospect_ids = 7;
+}
+
+message BulkImportProgress {
+  string operation_id = 1;
+  int32 total_records = 2;
+  int32 processed_records = 3;
+  int32 successful_records = 4;
+  int32 failed_records = 5;
+  double progress_percentage = 6;
+  string current_phase = 7;
+  google.protobuf.Timestamp estimated_completion = 8;
+  int32 records_per_minute = 9;
+}
+
+message BulkOperationCompleted {
+  string operation_id = 1;
+  BulkOperationStatus final_status = 2;
+  google.protobuf.Timestamp completed_at = 3;
+  google.protobuf.Duration total_duration = 4;
+  BulkOperationSummary summary = 5;
+}
+
+message ImportError {
+  string row_number = 1;
+  string field_name = 2;
+  string error_code = 3;
+  string error_message = 4;
+  string provided_value = 5;
+  string suggested_fix = 6;
+}
+
+// ==== Bulk Vetting Process ====
+
+message BulkVettingProcessRequest {
+  common.v1.ID tenant_id = 1;
+  common.v1.ID requested_by = 2;
+  
+  oneof request_type {
+    BulkVettingConfig vetting_config = 3;
+    VettingBatchData batch_data = 4;
+    BulkVettingComplete complete_signal = 5;
+  }
+}
+
+message BulkVettingProcessResponse {
+  oneof response_type {
+    BulkOperationStarted operation_started = 1;
+    VettingBatchResult batch_result = 2;
+    BulkVettingProgress progress_update = 3;
+    BulkOperationCompleted operation_completed = 4;
+    common.v1.ErrorInfo error = 5;
+  }
+}
+
+message BulkVettingConfig {
+  string operation_name = 1;
+  VettingWorkflowType default_workflow_type = 2;
+  VettingRules vetting_rules = 3;
+  int32 concurrent_workflows = 4;
+  bool auto_approve_threshold = 5;
+  double approval_score_threshold = 6;
+  bool enable_manual_review = 7;
+  int32 batch_size = 8;
+}
+
+message VettingBatchData {
+  int32 batch_number = 1;
+  repeated VettingRequest vetting_requests = 2;
+  bool is_final_batch = 3;
+}
+
+message VettingRequest {
+  common.v1.ID prospect_id = 1;
+  VettingWorkflowType workflow_type = 2;
+  VettingRules custom_rules = 3;
+  int32 priority = 4; // 1-5, 5 being highest
+  map<string, string> metadata = 5;
+}
+
+message BulkVettingComplete {
+  string operation_id = 1;
+}
+
+message VettingBatchResult {
+  string operation_id = 1;
+  int32 batch_number = 2;
+  repeated VettingResult results = 3;
+  int32 started_count = 4;
+  int32 failed_to_start_count = 5;
+}
+
+message VettingResult {
+  common.v1.ID prospect_id = 1;
+  common.v1.ID workflow_id = 2;
+  VettingStatus status = 3;
+  string message = 4;
+  google.protobuf.Timestamp started_at = 5;
+}
+
+message BulkVettingProgress {
+  string operation_id = 1;
+  int32 total_prospects = 2;
+  int32 workflows_started = 3;
+  int32 workflows_completed = 4;
+  int32 workflows_failed = 5;
+  int32 pending_manual_review = 6;
+  double progress_percentage = 7;
+  map<string, int32> status_breakdown = 8;
+  google.protobuf.Timestamp estimated_completion = 9;
+}
+
+// ==== Bulk Renter Activation ====
+
+message BulkActivateRentersRequest {
+  common.v1.ID tenant_id = 1;
+  common.v1.ID requested_by = 2;
+  
+  oneof request_type {
+    BulkActivationConfig activation_config = 3;
+    ActivationBatchData batch_data = 4;
+    BulkActivationComplete complete_signal = 5;
+  }
+}
+
+message BulkActivateRentersResponse {
+  oneof response_type {
+    BulkOperationStarted operation_started = 1;
+    ActivationBatchResult batch_result = 2;
+    BulkActivationProgress progress_update = 3;
+    BulkOperationCompleted operation_completed = 4;
+    common.v1.ErrorInfo error = 5;
+  }
+}
+
+message BulkActivationConfig {
+  string operation_name = 1;
+  bool create_user_accounts = 2;
+  bool send_welcome_emails = 3;
+  bool auto_assign_default_preferences = 4;
+  int32 batch_size = 5;
+  RentalPreferences default_preferences = 6;
+  bool validate_before_activation = 7;
+}
+
+message ActivationBatchData {
+  int32 batch_number = 1;
+  repeated ActivationRequest activation_requests = 2;
+  bool is_final_batch = 3;
+}
+
+message ActivationRequest {
+  common.v1.ID prospect_id = 1;
+  PersonalInformation personal_info = 2;
+  EmploymentInformation employment_info = 3;
+  FinancialInformation financial_info = 4;
+  RentalPreferences rental_preferences = 5;
+  string activation_notes = 6;
+  map<string, string> metadata = 7;
+}
+
+message BulkActivationComplete {
+  string operation_id = 1;
+}
+
+message ActivationBatchResult {
+  string operation_id = 1;
+  int32 batch_number = 2;
+  repeated ActivationResult results = 3;
+  int32 successful_activations = 4;
+  int32 failed_activations = 5;
+}
+
+message ActivationResult {
+  common.v1.ID prospect_id = 1;
+  bool success = 2;
+  common.v1.ID renter_profile_id = 3;
+  string message = 4;
+  repeated string validation_errors = 5;
+  google.protobuf.Timestamp activated_at = 6;
+}
+
+message BulkActivationProgress {
+  string operation_id = 1;
+  int32 total_prospects = 2;
+  int32 activations_attempted = 3;
+  int32 activations_completed = 4;
+  int32 activations_failed = 5;
+  double progress_percentage = 6;
+  google.protobuf.Timestamp estimated_completion = 7;
+  int32 activations_per_minute = 8;
+}
+
+// ==== Common Bulk Operation Messages ====
+
+message BulkOperationSummary {
+  BulkOperationType operation_type = 1;
+  BulkOperationStatus final_status = 2;
+  int32 total_records = 3;
+  int32 successful_records = 4;
+  int32 failed_records = 5;
+  int32 skipped_records = 6;
+  double success_rate = 7;
+  google.protobuf.Duration total_processing_time = 8;
+  int32 average_records_per_minute = 9;
+  repeated string top_error_messages = 10;
+  map<string, int32> error_breakdown = 11;
+  string result_file_url = 12; // URL to download detailed results
+}
+
+// ==== Bulk Operation Status and Management ====
+
+message GetBulkOperationStatusRequest {
+  string operation_id = 1;
+  common.v1.ID tenant_id = 2;
+}
+
+message GetBulkOperationStatusResponse {
+  BulkOperation operation = 1;
+  BulkOperationProgress current_progress = 2;
+  repeated BulkOperationEvent recent_events = 3;
+}
+
+message ListBulkOperationsRequest {
+  common.v1.ID tenant_id = 1;
+  BulkOperationType operation_type = 2;
+  BulkOperationStatus status_filter = 3;
+  google.protobuf.Timestamp created_after = 4;
+  google.protobuf.Timestamp created_before = 5;
+  common.v1.PaginationInfo pagination = 6;
+}
+
+message ListBulkOperationsResponse {
+  repeated BulkOperation operations = 1;
+  common.v1.PaginationInfo pagination = 2;
+  int32 total_count = 3;
+}
+
+message CancelBulkOperationRequest {
+  string operation_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID cancelled_by = 3;
+  string cancellation_reason = 4;
+}
+
+message CancelBulkOperationResponse {
+  bool cancellation_accepted = 1;
+  string message = 2;
+  BulkOperationStatus current_status = 3;
+  google.protobuf.Timestamp cancelled_at = 4;
+}
+
+// BulkOperation represents a bulk operation entity
+message BulkOperation {
+  string operation_id = 1;
+  BulkOperationType operation_type = 2;
+  string operation_name = 3;
+  BulkOperationStatus status = 4;
+  common.v1.ID tenant_id = 5;
+  common.v1.ID requested_by = 6;
+  
+  // Timing information
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp started_at = 8;
+  google.protobuf.Timestamp completed_at = 9;
+  google.protobuf.Duration estimated_duration = 10;
+  google.protobuf.Duration actual_duration = 11;
+  
+  // Progress information
+  int32 total_records = 12;
+  int32 processed_records = 13;
+  int32 successful_records = 14;
+  int32 failed_records = 15;
+  double progress_percentage = 16;
+  
+  // Configuration and metadata
+  map<string, string> configuration = 17;
+  map<string, string> metadata = 18;
+  
+  // Results and errors
+  string result_summary = 19;
+  repeated string error_messages = 20;
+  string result_file_url = 21;
+  string log_file_url = 22;
+}
+
+message BulkOperationProgress {
+  string operation_id = 1;
+  double progress_percentage = 2;
+  string current_phase = 3;
+  int32 records_processed = 4;
+  int32 records_remaining = 5;
+  int32 records_per_minute = 6;
+  google.protobuf.Timestamp estimated_completion = 7;
+  map<string, string> phase_details = 8;
+}
+
+message BulkOperationEvent {
+  string event_id = 1;
+  string operation_id = 2;
+  string event_type = 3; // started, progress, error, completed, cancelled
+  string message = 4;
+  map<string, string> event_data = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}

@@ -1,0 +1,267 @@
+syntax = "proto3";
+
+package user.v1;
+
+option go_package = "maagi/internal/grpc/generated/proto/user/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "proto/common/v1/common.proto";
+
+// RoleManagementService provides unified role-based access control operations
+service RoleManagementService {
+  // Role CRUD operations
+  rpc CreateRole(CreateRoleRequest) returns (Role);
+  rpc UpdateRole(UpdateRoleRequest) returns (Role);
+  rpc DeleteRole(DeleteRoleRequest) returns (google.protobuf.Empty);
+  rpc GetRole(GetRoleRequest) returns (Role);
+  rpc ListRoles(ListRolesRequest) returns (ListRolesResponse);
+  
+  // Permission management  
+  rpc GetEffectivePermissions(GetEffectivePermissionsRequest) 
+      returns (GetEffectivePermissionsResponse);
+  rpc CheckPermission(CheckPermissionRequest) 
+      returns (CheckPermissionResponse);
+  rpc ListPermissions(ListPermissionsRequest) returns (ListPermissionsResponse);
+  
+  // Role assignment
+  rpc AssignRole(AssignRoleRequest) returns (AssignRoleResponse);
+  rpc RevokeRole(RevokeRoleRequest) returns (RevokeRoleResponse);
+  rpc GetUserRoles(GetUserRolesRequest) returns (GetUserRolesResponse);
+  
+  // Bulk operations (streaming)
+  rpc BulkAssignRoles(stream BulkAssignRoleRequest) 
+      returns (stream BulkAssignRoleResponse);
+  rpc BulkRevokeRoles(stream BulkRevokeRoleRequest) 
+      returns (stream BulkRevokeRoleResponse);
+}
+
+// Enums
+
+enum RoleCategory {
+  ROLE_CATEGORY_UNSPECIFIED = 0;
+  ROLE_CATEGORY_SYSTEM = 1;
+  ROLE_CATEGORY_AGENCY = 2;
+  ROLE_CATEGORY_EXTERNAL = 3;
+  ROLE_CATEGORY_SERVICE = 4;
+}
+
+enum UIProfile {
+  UI_PROFILE_UNSPECIFIED = 0;
+  UI_PROFILE_ADMIN_DASHBOARD = 1;
+  UI_PROFILE_AGENCY_DASHBOARD = 2;
+  UI_PROFILE_FINANCIAL_DASHBOARD = 3;
+  UI_PROFILE_PROPERTY_DASHBOARD = 4;
+  UI_PROFILE_OWNER_PORTAL = 5;
+  UI_PROFILE_RENTER_PORTAL = 6;
+  UI_PROFILE_VENDOR_PORTAL = 7;
+}
+
+enum OrganizationLevel {
+  ORGANIZATION_LEVEL_UNSPECIFIED = 0;
+  ORGANIZATION_LEVEL_PLATFORM = 1;
+  ORGANIZATION_LEVEL_ORGANIZATION = 2;
+  ORGANIZATION_LEVEL_DEPARTMENT = 3;
+  ORGANIZATION_LEVEL_INDIVIDUAL = 4;
+}
+
+enum PermissionCategory {
+  PERMISSION_CATEGORY_UNSPECIFIED = 0;
+  PERMISSION_CATEGORY_USER_MANAGEMENT = 1;
+  PERMISSION_CATEGORY_PROPERTY_MANAGEMENT = 2;
+  PERMISSION_CATEGORY_FINANCIAL_MANAGEMENT = 3;
+  PERMISSION_CATEGORY_MAINTENANCE = 4;
+  PERMISSION_CATEGORY_REPORTING = 5;
+  PERMISSION_CATEGORY_SYSTEM_ADMIN = 6;
+}
+
+// Messages
+
+message Role {
+  string id = 1;
+  string tenant_id = 2;
+  string name = 3;
+  string slug = 4;
+  string description = 5;
+  RoleCategory category = 6;
+  UIProfile ui_profile = 7;
+  OrganizationLevel organization_level = 8;
+  string parent_role_id = 9;
+  string department = 10;
+  bool is_system_role = 11;
+  map<string, string> metadata = 12;
+  repeated Permission permissions = 13;
+  repeated Role child_roles = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp updated_at = 16;
+}
+
+message Permission {
+  string id = 1;
+  string name = 2;
+  string slug = 3;
+  string description = 4;
+  PermissionCategory category = 5;
+  map<string, string> scope = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message UserRole {
+  string user_id = 1;
+  string role_id = 2;
+  string tenant_id = 3;
+  google.protobuf.Timestamp assigned_at = 4;
+  string assigned_by = 5;
+  google.protobuf.Timestamp expires_at = 6;
+}
+
+// Request Messages
+
+message CreateRoleRequest {
+  string tenant_id = 1;
+  string name = 2;
+  string slug = 3;
+  string description = 4;
+  RoleCategory category = 5;
+  UIProfile ui_profile = 6;
+  OrganizationLevel organization_level = 7;
+  string parent_role_id = 8;
+  string department = 9;
+  map<string, string> metadata = 10;
+  repeated string permission_ids = 11;
+}
+
+message UpdateRoleRequest {
+  string id = 1;
+  string tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  UIProfile ui_profile = 5;
+  string department = 6;
+  map<string, string> metadata = 7;
+  repeated string permission_ids = 8;
+}
+
+message DeleteRoleRequest {
+  string id = 1;
+  string tenant_id = 2;
+}
+
+message GetRoleRequest {
+  string id = 1;
+  string tenant_id = 2;
+  bool include_permissions = 3;
+  bool include_child_roles = 4;
+}
+
+message ListRolesRequest {
+  string tenant_id = 1;
+  RoleCategory category = 2;
+  string department = 3;
+  bool include_system_roles = 4;
+  bool include_permissions = 5;
+  common.v1.PaginationInfo pagination = 6;
+}
+
+message ListRolesResponse {
+  repeated Role roles = 1;
+  common.v1.PaginationInfo pagination = 2;
+}
+
+message GetEffectivePermissionsRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  PermissionCategory category = 3;
+}
+
+message GetEffectivePermissionsResponse {
+  repeated Permission permissions = 1;
+  repeated string permission_slugs = 2;
+  map<string, string> computed_scopes = 3;
+}
+
+message CheckPermissionRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  string permission_slug = 3;
+  map<string, string> context = 4;
+}
+
+message CheckPermissionResponse {
+  bool has_permission = 1;
+  string reason = 2;
+  string granting_role_id = 3;
+}
+
+message ListPermissionsRequest {
+  PermissionCategory category = 1;
+  common.v1.PaginationInfo pagination = 2;
+}
+
+message ListPermissionsResponse {
+  repeated Permission permissions = 1;
+  common.v1.PaginationInfo pagination = 2;
+}
+
+message AssignRoleRequest {
+  string user_id = 1;
+  string role_id = 2;
+  string tenant_id = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message AssignRoleResponse {
+  UserRole user_role = 1;
+  string message = 2;
+}
+
+message RevokeRoleRequest {
+  string user_id = 1;
+  string role_id = 2;
+  string tenant_id = 3;
+}
+
+message RevokeRoleResponse {
+  string message = 1;
+}
+
+message GetUserRolesRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+  bool include_permissions = 3;
+  bool include_inherited = 4;
+}
+
+message GetUserRolesResponse {
+  repeated Role roles = 1;
+  repeated Permission effective_permissions = 2;
+  map<string, string> role_sources = 3; // role_id -> "direct" or "inherited"
+}
+
+// Bulk operation messages
+
+message BulkAssignRoleRequest {
+  repeated AssignRoleRequest assignments = 1;
+  string batch_id = 2;
+}
+
+message BulkAssignRoleResponse {
+  string batch_id = 1;
+  int32 processed_count = 2;
+  int32 success_count = 3;
+  int32 error_count = 4;
+  repeated string errors = 5;
+}
+
+message BulkRevokeRoleRequest {
+  repeated RevokeRoleRequest revocations = 1;
+  string batch_id = 2;
+}
+
+message BulkRevokeRoleResponse {
+  string batch_id = 1;
+  int32 processed_count = 2;
+  int32 success_count = 3;
+  int32 error_count = 4;
+  repeated string errors = 5;
+}

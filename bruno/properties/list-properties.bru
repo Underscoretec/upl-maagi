@@ -1,0 +1,22 @@
+meta {
+  name: GET /properties
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/properties
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+script:post-response {
+  const items = res.body?.data?.items || [];
+  if (items.length) bru.setVar("propertyId", items[0].id);
+}

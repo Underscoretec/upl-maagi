@@ -1,0 +1,43 @@
+{
+  "title": "Generation schedules",
+  "subtitle": "Control when the system generates renter invoices and owner statements each cycle.",
+  "mode": {
+    "label": "Timing",
+    "absolute": "Fixed day of month",
+    "relative": "Days before due date"
+  },
+  "absoluteDay": {
+    "label": "Day of month",
+    "help": "Generate on this day each month (1–28)."
+  },
+  "leadDays": {
+    "label": "Days before due",
+    "help": "Generate this many days ahead of the due date (0–90)."
+  },
+  "renter": {
+    "title": "Renter invoices",
+    "help": "Renter invoices are generated for the upcoming cycle."
+  },
+  "owner": {
+    "title": "Owner statements",
+    "help": "Owner statements cover the current (closing) cycle."
+  },
+  "save": "Save",
+  "saving": "Saving…",
+  "saveError": "Failed to save generation schedules. Please try again.",
+  "forceRun": {
+    "title": "Force a run",
+    "help": "Generate renter invoices for a chosen period now (idempotent — invoices that already exist are skipped).",
+    "period": "Period",
+    "run": "Run now",
+    "running": "Running…",
+    "result": "Done — {generated} generated, {skipped} already existed.",
+    "error": "Failed to run generation. Please try again."
+  },
+  "errors": {
+    "TENANT_INVALID_GENERATION_SCHEDULE": "The schedule is not valid. Day of month must be 1–28; days before due must be 0–90.",
+    "TENANT_GENERATION_SCHEDULE_EMPTY": "Nothing to save.",
+    "FINANCIAL_INVALID_PERIOD": "The period is not valid. Use the month picker.",
+    "FINANCIAL_INVOICE_GENERATION_UNAVAILABLE": "Invoice generation is not enabled for this deployment."
+  }
+}

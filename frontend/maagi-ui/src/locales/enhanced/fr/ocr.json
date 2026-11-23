@@ -1,0 +1,79 @@
+{
+  "uploader": {
+    "region": "Téléchargement OCR de document",
+    "inputLabel": "Télécharger {type} pour extraction automatique des données",
+    "dropPrompt": "Déposez le document ici",
+    "or": "ou",
+    "browse": "parcourir",
+    "hint": "PNG, JPG, PDF acceptés — lit automatiquement les champs du {type}",
+    "uploading": "Téléchargement…",
+    "extractingGeneric": "Lecture du document…",
+    "extracting": {
+      "receipt": "Lecture du reçu…",
+      "cheque": "Lecture du chèque…",
+      "maintenance_estimate": "Lecture du devis…",
+      "maintenance_invoice": "Lecture de la facture…",
+      "signed_form": "Lecture du formulaire…",
+      "id_document": "Lecture du document…",
+      "bank_statement": "Lecture du relevé…"
+    },
+    "failed": "Impossible de lire le document — veuillez renseigner manuellement.",
+    "tryAgain": "Réessayer"
+  },
+  "results": {
+    "title": "Données extraites",
+    "provider": "Lu par {name}",
+    "listLabel": "Champs extraits",
+    "apply": "Appliquer au formulaire",
+    "discard": "Ignorer",
+    "confidenceTitle": "{pct}% de confiance",
+    "lowConfidenceHint": "Certains champs sont incertains — veuillez vérifier avant de soumettre."
+  },
+  "confidence": {
+    "high": "Confiance élevée",
+    "medium": "Confiance moyenne — à vérifier",
+    "low": "Confiance faible — à vérifier attentivement"
+  },
+  "documentTypes": {
+    "receipt": "reçu",
+    "cheque": "chèque",
+    "maintenance_estimate": "devis de maintenance",
+    "maintenance_invoice": "facture de maintenance",
+    "signed_form": "formulaire signé",
+    "id_document": "pièce d'identité",
+    "bank_statement": "relevé bancaire"
+  },
+  "fields": {
+    "receipt": {
+      "vendor_name": "Fournisseur",
+      "vendor_tax_id": "N° fiscal",
+      "invoice_number": "N° facture",
+      "date": "Date",
+      "total_amount": "Total",
+      "tax_amount": "TVA",
+      "currency": "Devise"
+    },
+    "cheque": {
+      "bank_name": "Banque",
+      "account_number": "Compte",
+      "cheque_number": "N° chèque",
+      "payer_name": "Tireur",
+      "payee_name": "Bénéficiaire",
+      "amount_numeric": "Montant",
+      "date": "Date"
+    },
+    "maintenance_estimate": {
+      "vendor_name": "Prestataire",
+      "total_estimate": "Total estimé",
+      "labor_cost": "Main-d'œuvre",
+      "materials_cost": "Matériaux",
+      "date": "Date"
+    },
+    "maintenance_invoice": {
+      "vendor_name": "Prestataire",
+      "invoice_number": "N° facture",
+      "total_amount": "Total",
+      "date": "Date"
+    }
+  }
+}

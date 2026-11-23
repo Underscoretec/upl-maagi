@@ -1,0 +1,49 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 3: WIZARD STEP 2 - BRANDING & APPEARANCE                            │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Progress: Step 2 of 8 - Branding        ████████░░░░░░░░░░░░░░ 25%
+
+● ─ ● ─ ○ ─ ○ ─ ○ ─ ○ ─ ○ ─ ○
+1   2   3   4   5   6   7   8
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 🎨 Customize your agency's appearance                                    │
+│ Upload your logo and set your brand colors (all optional)                │
+└───────────────────────────────────────────────────────────────────────────┘
+
+AGENCY LOGO (Optional)
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                         │
+│                  ┌────────────────────────┐                             │
+│                  │                        │                             │
+│                  │    [Current Logo]      │  Currently using default    │
+│                  │    MAAGI               │  MAAGI logo                 │
+│                  │                        │                             │
+│                  └────────────────────────┘                             │
+│                                                                         │
+│              [📁 Upload Your Logo] [Remove Logo]                        │
+│                                                                         │
+│ Recommended: 256 x 128 pixels (2:1 ratio)                               │
+│ Formats: PNG, JPG, SVG (max 2MB)                                        │
+│ Used in: Portal header, emails, documents                               │
+└─────────────────────────────────────────────────────────────────────────┘
+
+FAVICON (Optional)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ ┌───┐  Browser tab icon (favicon)                                       │
+│ │ M │  [📁 Upload Favicon] - Currently using default                    │
+│ └───┘  32 x 32 pixels, PNG or ICO format                                │
+└─────────────────────────────────────────────────────────────────────────┘
+
+COLOR THEME (Coming Soon)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Primary Color: [#3B82F6] ████ Blue (default)                            │
+│ ⚠️ Custom color themes will be available in a future update             │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────┬───────────────────┬──────────────────────────────┐
+│ [← Previous]       │ [Skip This Step]  │ [Continue to Team Setup →]   │
+└────────────────────┴───────────────────┴──────────────────────────────┘
+
+ℹ️ You can skip branding and add it later          Estimated: 2-3 minutes

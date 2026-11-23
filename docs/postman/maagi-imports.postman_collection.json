@@ -1,0 +1,204 @@
+{
+  "info": {
+    "_postman_id": "d2a7e3e4-5e8b-4d6e-b9c4-b8d5e6f7a901",
+    "name": "Maagi Imports & Rental v1/v2",
+    "description": "Collection covering owner/property/renter (prospect) imports and core retrieval endpoints. Variables:\n- baseUrl: API base (e.g. https://api.dev.maagi.io)\n- bearerToken: JWT for Authorization header (omit 'Bearer ' prefix)\n\nImport endpoints are synchronous CSV processors added in v2. Prospect endpoints expose renters prior to activation; renter-profiles expose activated tenants.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080"},
+    {"key": "bearerToken", "value": "REPLACE_ME"},
+    {"key": "ownerId", "value": "00000000-0000-0000-0000-000000000000"},
+    {"key": "prospectId", "value": "00000000-0000-0000-0000-000000000000"},
+    {"key": "renterId", "value": "00000000-0000-0000-0000-000000000000"}
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [ { "key": "token", "value": "{{bearerToken}}", "type": "string" } ]
+  },
+  "item": [
+    {
+      "name": "Imports v2",
+      "description": "CSV import endpoints (owners, owners+properties, owners+renters). Upload multipart/form-data with key 'file' and CSV as value.",
+      "item": [
+        {
+          "name": "Owners Only Import",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{bearerToken}}"}
+            ],
+            "url": {"raw": "{{baseUrl}}/api/v2/imports/owners", "host": ["{{baseUrl}}"], "path": ["api","v2","imports","owners"]},
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "file", "type": "file", "src": "owners.csv", "description": "CSV with only owner columns"}
+              ]
+            },
+            "description": "POST /api/v2/imports/owners. Imports owners; creates if not existing (email optional)."
+          }
+        },
+        {
+          "name": "Owners + Properties Import",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{bearerToken}}"}
+            ],
+            "url": {"raw": "{{baseUrl}}/api/v2/imports/owners-properties", "host": ["{{baseUrl}}"], "path": ["api","v2","imports","owners-properties"]},
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "file", "type": "file", "src": "owners_properties.csv", "description": "CSV with owner + property columns"}
+              ]
+            },
+            "description": "POST /api/v2/imports/owners-properties. Owners first pass then properties linked (1:N). Unmapped columns -> metadata JSON."
+          }
+        },
+        {
+          "name": "Owners + Renters Import",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{bearerToken}}"}
+            ],
+            "url": {"raw": "{{baseUrl}}/api/v2/imports/owners-renters", "host": ["{{baseUrl}}"], "path": ["api","v2","imports","owners-renters"]},
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "file", "type": "file", "src": "owners_renters.csv", "description": "CSV with owner + renter prospect columns"}
+              ]
+            },
+            "description": "POST /api/v2/imports/owners-renters. Preloads existing owners, resolves duplicates, creates prospects with ReferrerID. Duplicate prospect emails skipped gracefully."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owners v1",
+      "item": [
+        {
+          "name": "List Owners",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/owners?limit=50&search=",
+              "host": ["{{baseUrl}}"], "path": ["api","v1","owners"],
+              "query": [ {"key": "limit", "value": "50"}, {"key": "search", "value": ""} ]
+            },
+            "description": "GET /api/v1/owners. Supports search, owner_type, limit, offset params."
+          }
+        },
+        {
+          "name": "Get Owner",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/owners/{{ownerId}}", "host": ["{{baseUrl}}"], "path": ["api","v1","owners","{{ownerId}}"]},
+            "description": "GET /api/v1/owners/{id}."
+          }
+        },
+        {
+          "name": "Owner Properties",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/owners/{{ownerId}}/properties", "host": ["{{baseUrl}}"], "path": ["api","v1","owners","{{ownerId}}","properties"]},
+            "description": "GET /api/v1/owners/{id}/properties. Lists properties associated with owner."
+          }
+        },
+        {
+          "name": "Owner Statements",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/owners/{{ownerId}}/statements", "host": ["{{baseUrl}}"], "path": ["api","v1","owners","{{ownerId}}","statements"]},
+            "description": "GET /api/v1/owners/{id}/statements. Lists financial statements."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rental Prospects",
+      "item": [
+        {
+          "name": "List Prospects",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/rental/prospects", "host": ["{{baseUrl}}"], "path": ["api","v1","rental","prospects"]},
+            "description": "GET /api/v1/rental/prospects. All renter prospects (pre-activation)."
+          }
+        },
+        {
+          "name": "Get Prospect",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/rental/prospects/{{prospectId}}", "host": ["{{baseUrl}}"], "path": ["api","v1","rental","prospects","{{prospectId}}"]},
+            "description": "GET /api/v1/rental/prospects/{id}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rental Renter Profiles",
+      "item": [
+        {
+          "name": "List Renter Profiles",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/rental/renter-profiles", "host": ["{{baseUrl}}"], "path": ["api","v1","rental","renter-profiles"]},
+            "description": "GET /api/v1/rental/renter-profiles. Activated renters with profile data."
+          }
+        },
+        {
+          "name": "Get Renter Profile",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/rental/renter-profiles/{{renterId}}", "host": ["{{baseUrl}}"], "path": ["api","v1","rental","renter-profiles","{{renterId}}"]},
+            "description": "GET /api/v1/rental/renter-profiles/{id}."
+          }
+        },
+        {
+          "name": "Renter Invoices",
+          "request": {
+            "method": "GET",
+            "header": [ {"key": "Authorization", "value": "Bearer {{bearerToken}}"} ],
+            "url": {"raw": "{{baseUrl}}/api/v1/rental/renters/{{renterId}}/invoices", "host": ["{{baseUrl}}"], "path": ["api","v1","rental","renters","{{renterId}}","invoices"]},
+            "description": "GET /api/v1/rental/renters/{renterId}/invoices. Invoices linked to renter profile."
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "// Automatically add Authorization header if bearerToken present",
+          "if (pm.collectionVariables.get('bearerToken')) {",
+          "  pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + pm.collectionVariables.get('bearerToken') });",
+          "}"
+        ],
+        "type": "text/javascript"
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// Basic status assertion for 2xx",
+          "pm.test('Status is OK', function () {",
+          "  pm.expect(pm.response.code).to.be.within(200,299);",
+          "});"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ]
+}

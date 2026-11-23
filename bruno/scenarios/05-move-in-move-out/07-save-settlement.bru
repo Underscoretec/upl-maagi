@@ -1,0 +1,34 @@
+meta {
+  name: SCENARIO move — save settlement with a restoration line
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+put {
+  url: {{baseUrl}}/move-events/{{sc_mv_moveEventId}}/settlement
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "refund_deadline": "2026-12-15",
+    "exit_inspection_ref": "{{sc_mv_reportId}}",
+    "notes": "Final settlement after exit inspection",
+    "lines": [
+      { "section": "restoration_works", "label": "Reprise peinture séjour", "amount": { "amount": 25000, "currency": "XOF" }, "source": "manual" }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.persisted: eq true
+}

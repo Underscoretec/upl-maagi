@@ -1,0 +1,22 @@
+meta {
+  name: GET /health/tenants/{id}/score (platform-admin gated)
+  type: http
+  seq: 2
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/health/tenants/{{tenantId}}/score
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Addresses a tenant by explicit :id, so it is platform-admin only (an agency admin
+  must not read another tenant's health by id). The api-test user is an Agency
+  Administrator -> 403. Happy path covered by the ops smoke (as platform admin).
+}

@@ -1,0 +1,292 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│          ALTERNATIVE 1: CUSTOM ROLES & PERMISSION BUILDER                       │
+│          Role Management with Granular Permission Control                       │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Settings > Roles & Permissions                                                  │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 🔐 Roles & Permissions                          [+ Create Custom Role]  │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Filter: ( ) All  (•) System Roles  ( ) Custom Roles                    │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ SYSTEM ROLES (Read-only)                                               │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 👑 Platform Administrator                                    🔒   │ │   │
+│  │ │    System-level • 3 users                                         │ │   │
+│  │ │    Full platform access, cross-tenant management                  │ │   │
+│  │ │    [View Details]                                                 │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🏢 Agency Administrator                                      🔒   │ │   │
+│  │ │    Agency-level • 5 users                                         │ │   │
+│  │ │    Full agency management, team oversight, billing                │ │   │
+│  │ │    [View Details]                                                 │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🏠 Property Manager                                          🔒   │ │   │
+│  │ │    Agency-level • 12 users                                        │ │   │
+│  │ │    Property operations, maintenance, tenant management            │ │   │
+│  │ │    [View Details]                                                 │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 💰 Finance Manager                                           🔒   │ │   │
+│  │ │    Agency-level • 3 users                                         │ │   │
+│  │ │    Financial operations, invoicing, reporting                     │ │   │
+│  │ │    [View Details]                                                 │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ CUSTOM ROLES                                                           │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📊 Senior Property Analyst                                    ⋮   │ │   │
+│  │ │    Custom • 2 users • Created Feb 10, 2025                        │ │   │
+│  │ │    Property view/edit, reporting, limited financial access        │ │   │
+│  │ │    [Edit] [View Permissions] [Duplicate]                          │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🔧 Maintenance Coordinator                                    ⋮   │ │   │
+│  │ │    Custom • 4 users • Created Jan 28, 2025                        │ │   │
+│  │ │    Maintenance requests, vendor management, work orders           │ │   │
+│  │ │    [Edit] [View Permissions] [Duplicate]                          │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ CREATE/EDIT CUSTOM ROLE MODAL                                                   │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  Create Custom Role                                              [✕]  │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  Step 1: Basic Information                                           │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  Role Name *                                                          │     │
+│  │  [Marketing Coordinator                                           ]   │     │
+│  │                                                                       │     │
+│  │  Display Name (Optional)                                              │     │
+│  │  [Marketing & Communications Coordinator                          ]   │     │
+│  │                                                                       │     │
+│  │  Description *                                                        │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ Manages property marketing campaigns, social media, and        │ │     │
+│  │  │ client communications. Limited property editing rights.         │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  Role Category *                                                      │     │
+│  │  ( ) Agency-level  (•) Department-level  ( ) External               │     │
+│  │                                                                       │     │
+│  │  UI Profile *                                                         │     │
+│  │  [Property Dashboard ▼]                                              │     │
+│  │    • Admin Dashboard                                                  │     │
+│  │    • Agency Dashboard                                                 │     │
+│  │    • Property Dashboard                                               │     │
+│  │    • Financial Dashboard                                              │     │
+│  │                                                                       │     │
+│  │  Organization Level (1-9)                                             │     │
+│  │  [5 ▼]   ℹ️ Determines hierarchy for data access                     │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Step 2: Permission Builder                  [Continue to Permissions]│     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PERMISSION BUILDER INTERFACE                                                    │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  Permission Builder - Marketing Coordinator                      [✕]  │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  Quick Actions: [Select All] [Clear All] [Copy from Role ▼]         │     │
+│  │                                                                       │     │
+│  │  🔍 Search permissions...                                            │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ 🏠 PROPERTY MANAGEMENT                                [Expand ▼]│ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☑ Properties                                                   │ │     │
+│  │  │   ☑ View Properties           ☑ Create Properties             │ │     │
+│  │  │   ☑ Edit Properties            ☐ Delete Properties             │ │     │
+│  │  │   ☑ Export Property Data       ☐ Import Properties             │ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☑ Listings                                                     │ │     │
+│  │  │   ☑ View Listings              ☑ Create Listings               │ │     │
+│  │  │   ☑ Edit Listings              ☑ Publish/Unpublish             │ │     │
+│  │  │   ☑ Manage Photos              ☑ Manage Descriptions           │ │     │
+│  │  │   ☐ Delete Listings                                             │ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☐ Ownership                                                    │ │     │
+│  │  │   ☐ View Owners                ☐ Add Owners                    │ │     │
+│  │  │   ☐ Edit Ownership             ☐ Transfer Ownership            │ │     │
+│  │  │                                                                 │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ 👥 USER MANAGEMENT                                  [Expand ▼]│ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☑ Team Members                                                 │ │     │
+│  │  │   ☑ View Team Members          ☐ Invite Members                │ │     │
+│  │  │   ☐ Edit Members                ☐ Remove Members                │ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☐ Roles & Permissions                                          │ │     │
+│  │  │   ☐ View Roles                 ☐ Create Roles                  │ │     │
+│  │  │   ☐ Edit Roles                 ☐ Assign Roles                  │ │     │
+│  │  │                                                                 │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ 💰 FINANCIAL MANAGEMENT                             [Collapse ▲]│ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☐ Payments                                                     │ │     │
+│  │  │   ☐ View Payments              ☐ Process Payments              │ │     │
+│  │  │   ☐ Refund Payments            ☐ Export Payment Data           │ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☐ Invoices                                                     │ │     │
+│  │  │   ☐ View Invoices              ☐ Create Invoices               │ │     │
+│  │  │   ☐ Edit Invoices              ☐ Send Invoices                 │ │     │
+│  │  │   ☐ Delete Invoices                                             │ │     │
+│  │  │                                                                 │ │     │
+│  │  │ ☐ Financial Reports                                            │ │     │
+│  │  │   ☐ View Reports               ☐ Generate Reports              │ │     │
+│  │  │   ☐ Export Reports                                              │ │     │
+│  │  │                                                                 │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ 🔧 MAINTENANCE                                      [Expand ▼]│ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ 📊 REPORTING                                        [Expand ▼]│ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ ⚙️ SYSTEM ADMINISTRATION                            [Expand ▼]│ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Summary: 12 of 87 permissions selected                             │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │                                            [Back] [Cancel] [Save Role]│     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ROLE DETAILS VIEW                                                               │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  🔧 Maintenance Coordinator                         [Edit] [Delete]   │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  Basic Information                                                    │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Role Type: Custom                                                    │     │
+│  │  Category: Agency-level                                               │     │
+│  │  UI Profile: Property Dashboard                                       │     │
+│  │  Organization Level: 5                                                │     │
+│  │  Created: Jan 28, 2025 by admin@maagi-demo.com                       │     │
+│  │  Last Modified: Feb 8, 2025                                           │     │
+│  │                                                                       │     │
+│  │  Description                                                          │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  Coordinates all maintenance activities, manages work orders,         │     │
+│  │  assigns vendors, and tracks completion status.                       │     │
+│  │                                                                       │     │
+│  │  Assigned Users (4)                                                   │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │  • Mike Johnson (mike.j@agency.com)                                  │     │
+│  │  • Sarah Lee (sarah.l@agency.com)                                    │     │
+│  │  • Tom Chen (tom.c@agency.com)                                       │     │
+│  │  • Lisa Wang (lisa.w@agency.com)                                     │     │
+│  │                                                  [Manage Assignments] │     │
+│  │                                                                       │     │
+│  │  Permissions (18 total)                                               │     │
+│  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │     │
+│  │                                                                       │     │
+│  │  MAINTENANCE (10 permissions)                                         │     │
+│  │  ✓ View Maintenance Requests    ✓ Create Work Orders                │     │
+│  │  ✓ Edit Work Orders              ✓ Assign Vendors                    │     │
+│  │  ✓ Update Status                 ✓ Add Notes/Photos                  │     │
+│  │  ✓ View Vendor List              ✓ Schedule Maintenance               │     │
+│  │  ✓ Close Work Orders             ✓ Generate Reports                  │     │
+│  │                                                                       │     │
+│  │  PROPERTY MANAGEMENT (5 permissions)                                  │     │
+│  │  ✓ View Properties               ✓ View Property Details             │     │
+│  │  ✓ Access Property Documents     ✓ View Tenants                      │     │
+│  │  ✓ View Property History                                              │     │
+│  │                                                                       │     │
+│  │  USER MANAGEMENT (2 permissions)                                      │     │
+│  │  ✓ View Team Members             ✓ View Vendor Contacts              │     │
+│  │                                                                       │     │
+│  │  REPORTING (1 permission)                                             │     │
+│  │  ✓ Generate Maintenance Reports                                       │     │
+│  │                                                                       │     │
+│  │                                            [View All Permissions ▼]  │     │
+│  │                                                                       │     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Permission Categories Available:
+
+🏠 PROPERTY MANAGEMENT (24 permissions)
+   ├─ Properties (8)
+   ├─ Listings (7)
+   ├─ Ownership (5)
+   └─ Property Documents (4)
+
+👥 USER MANAGEMENT (18 permissions)
+   ├─ Team Members (6)
+   ├─ Roles & Permissions (5)
+   ├─ Departments (4)
+   └─ User Activity (3)
+
+💰 FINANCIAL MANAGEMENT (22 permissions)
+   ├─ Payments (7)
+   ├─ Invoices (6)
+   ├─ Commissions (5)
+   └─ Financial Reports (4)
+
+🔧 MAINTENANCE (14 permissions)
+   ├─ Work Orders (7)
+   ├─ Vendors (4)
+   └─ Maintenance Reports (3)
+
+📊 REPORTING (9 permissions)
+   ├─ Dashboard Access (3)
+   ├─ Generate Reports (4)
+   └─ Export Data (2)
+
+⚙️ SYSTEM ADMINISTRATION (12 permissions)
+   ├─ Agency Settings (4)
+   ├─ Integrations (3)
+   ├─ Audit Logs (3)
+   └─ System Configuration (2)

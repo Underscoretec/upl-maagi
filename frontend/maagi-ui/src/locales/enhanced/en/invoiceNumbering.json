@@ -1,0 +1,75 @@
+{
+  "title": "Invoice Numbering",
+  "subtitle": "Configure the template used to generate invoice numbers for this agency.",
+  "apiUnavailable": "The invoice numbering API is not yet available. Default values are shown. Changes will take effect after the next backend deployment.",
+  "card": {
+    "confirmed": "Confirmed",
+    "notConfirmed": "Not confirmed",
+    "description": "Define how invoice numbers are generated. Each agency can use its own numbering format.",
+    "configure": "Configure Numbering"
+  },
+  "templateBuilder": {
+    "title": "Template Builder",
+    "template": "Template",
+    "templatePlaceholder": "e.g. INV-{RENTER_CODE}-{YYYY}-{SEQ}",
+    "templateHelp": "Use tokens from the list below to build your numbering pattern. Include {SEQ} or {RAND} so every number is unique. Keep {SEQ} continuous (yearly/never reset) for a compliant accounting sequence.",
+    "prefix": "Prefix",
+    "prefixPlaceholder": "e.g. INV",
+    "prefixHelp": "Short text inserted via the PREFIX token (max 20 characters).",
+    "seqResetMode": "Sequence Reset",
+    "resetModes": {
+      "yearly": "Yearly",
+      "monthly": "Monthly",
+      "never": "Never"
+    },
+    "seqReset": "Sequence Reset",
+    "seqResetHelp": "When the sequence counter resets to the starting number.",
+    "seqResetYearly": "Yearly",
+    "seqResetMonthly": "Monthly",
+    "seqResetNever": "Never",
+    "padding": "Padding",
+    "paddingHelp": "Minimum digit width for the SEQ token (1–10). Shorter numbers are zero-padded.",
+    "startingNumber": "Starting Number",
+    "startingNumberHelp": "First sequence value for the new scheme (applies on scheme change).",
+    "availableTokens": "Available Tokens",
+    "tokens": {
+      "PREFIX": "The prefix value defined above.",
+      "RENTER_CODE": "The renter's code (e.g. R-JJ99Z). Makes the number readable; the sequence stays continuous.",
+      "CLIENT_CODE": "The billed client's code (same as RENTER_CODE for rental invoices).",
+      "YYYY": "4-digit year (e.g. 2026).",
+      "YY": "2-digit year (e.g. 26).",
+      "MM": "2-digit month (e.g. 08).",
+      "DD": "2-digit day (e.g. 06).",
+      "SEQ": "Auto-incrementing sequence number padded to the width set above.",
+      "SEQN": "SEQ:N — sequence padded to N digits regardless of the padding setting.",
+      "RAND": "8-character random hexadecimal suffix."
+    }
+  },
+  "preview": {
+    "title": "Preview",
+    "loading": "Generating preview…",
+    "sampleLabel": "Sample invoice numbers",
+    "noSamples": "Fill in the template to see a preview."
+  },
+  "save": "Save",
+  "saving": "Saving…",
+  "saveSuccess": "Invoice numbering scheme saved successfully.",
+  "saveError": "Failed to save scheme. Please check the form and try again.",
+  "validation": {
+    "templateRequired": "Template is required.",
+    "templateTooLong": "Template must be 200 characters or fewer.",
+    "templateNoUniqueness": "Template must include {SEQ} or {RAND} so every number is unique.",
+    "prefixTooLong": "Prefix must be 20 characters or fewer.",
+    "paddingRange": "Padding must be between 1 and 10.",
+    "startingNumberMin": "Starting number must be at least 1."
+  },
+  "history": {
+    "title": "History",
+    "noHistory": "No previous schemes found.",
+    "activeLabel": "Active",
+    "effectiveFrom": "Effective from",
+    "replacedAt": "Replaced",
+    "showHistory": "Show history",
+    "hideHistory": "Hide history"
+  }
+}

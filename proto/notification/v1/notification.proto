@@ -1,0 +1,456 @@
+syntax = "proto3";
+
+package notification.v1;
+
+option go_package = "maagi/internal/grpc/generated/notification/v1;notificationpb";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/duration.proto";
+
+// NotificationService provides comprehensive notification capabilities
+service NotificationService {
+  // Email operations
+  rpc SendEmail(SendEmailRequest) returns (SendEmailResponse);
+  rpc SendBulkEmail(SendBulkEmailRequest) returns (SendBulkEmailResponse);
+  rpc SendTemplatedEmail(SendTemplatedEmailRequest) returns (SendEmailResponse);
+  rpc GetEmailDeliveryStatus(GetDeliveryStatusRequest) returns (DeliveryStatusResponse);
+  rpc ValidateEmail(ValidateEmailRequest) returns (EmailValidationResponse);
+  
+  // SMS operations
+  rpc SendSMS(SendSMSRequest) returns (SendSMSResponse);
+  rpc SendBulkSMS(SendBulkSMSRequest) returns (SendBulkSMSResponse);
+  rpc GetSMSDeliveryStatus(GetDeliveryStatusRequest) returns (DeliveryStatusResponse);
+  rpc ValidatePhoneNumber(ValidatePhoneNumberRequest) returns (PhoneValidationResponse);
+  rpc GetSMSBalance(GetSMSBalanceRequest) returns (SMSBalanceResponse);
+  
+  // Push notification operations
+  rpc SendPushNotification(SendPushRequest) returns (SendPushResponse);
+  rpc SendBulkPushNotifications(SendBulkPushRequest) returns (SendBulkPushResponse);
+  rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
+  rpc UnregisterDevice(UnregisterDeviceRequest) returns (UnregisterDeviceResponse);
+  
+  // Batch and general notification operations
+  rpc SendBatchNotifications(BatchNotificationRequest) returns (BatchNotificationResponse);
+  rpc GetNotificationStats(GetNotificationStatsRequest) returns (NotificationStatsResponse);
+  
+  // Template operations
+  rpc LoadTemplate(LoadTemplateRequest) returns (LoadTemplateResponse);
+  rpc GetTemplate(GetTemplateRequest) returns (GetTemplateResponse);
+  rpc RenderTemplate(RenderTemplateRequest) returns (RenderTemplateResponse);
+  rpc ValidateTemplate(ValidateTemplateRequest) returns (ValidateTemplateResponse);
+  
+  // Webhook for delivery status updates
+  rpc RegisterWebhook(RegisterWebhookRequest) returns (RegisterWebhookResponse);
+  rpc HandleWebhookCallback(WebhookCallbackRequest) returns (WebhookCallbackResponse);
+  
+  // In-app notification operations
+  rpc GetInAppNotificationStats(GetInAppStatsRequest) returns (InAppNotificationStatsResponse);
+}
+
+// Common types
+enum NotificationChannel {
+  CHANNEL_UNSPECIFIED = 0;
+  CHANNEL_EMAIL = 1;
+  CHANNEL_SMS = 2;
+  CHANNEL_PUSH = 3;
+  CHANNEL_IN_APP = 4;
+}
+
+enum DeliveryStatus {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_PENDING = 1;
+  STATUS_SENT = 2;
+  STATUS_DELIVERED = 3;
+  STATUS_FAILED = 4;
+  STATUS_BOUNCED = 5;
+  STATUS_OPENED = 6;
+  STATUS_CLICKED = 7;
+}
+
+// Email Messages
+message SendEmailRequest {
+  string to = 1;
+  repeated string cc = 2;
+  repeated string bcc = 3;
+  string subject = 4;
+  string body = 5;
+  bool is_html = 6;
+  map<string, string> headers = 7;
+  repeated Attachment attachments = 8;
+  string from = 9;
+  string reply_to = 10;
+}
+
+message SendBulkEmailRequest {
+  repeated SendEmailRequest requests = 1;
+  string batch_id = 2;
+}
+
+message SendBulkEmailResponse {
+  repeated SendEmailResponse responses = 1;
+  int32 total = 2;
+  int32 successful = 3;
+  int32 failed = 4;
+}
+
+message SendTemplatedEmailRequest {
+  string to = 1;
+  string subject = 2;
+  string template_id = 3;
+  google.protobuf.Struct data = 4;
+  bool is_html = 5;
+  repeated string cc = 6;
+  repeated string bcc = 7;
+  string from = 8;
+}
+
+message SendEmailResponse {
+  string message_id = 1;
+  DeliveryStatus status = 2;
+  string error = 3;
+  google.protobuf.Duration delivery_time = 4;
+  string provider = 5;
+}
+
+message Attachment {
+  string filename = 1;
+  string content_type = 2;
+  bytes content = 3;
+}
+
+message ValidateEmailRequest {
+  string email = 1;
+}
+
+message EmailValidationResponse {
+  string email = 1;
+  bool is_valid = 2;
+  string error = 3;
+  string suggestion = 4;
+}
+
+// SMS Messages
+message SendSMSRequest {
+  string to = 1;
+  string message = 2;
+  string from = 3;
+  string country_code = 4;
+}
+
+message SendBulkSMSRequest {
+  repeated SendSMSRequest requests = 1;
+  string batch_id = 2;
+}
+
+message SendBulkSMSResponse {
+  repeated SendSMSResponse responses = 1;
+  int32 total = 2;
+  int32 successful = 3;
+  int32 failed = 4;
+}
+
+message SendSMSResponse {
+  string message_id = 1;
+  DeliveryStatus status = 2;
+  string provider = 3;
+  google.protobuf.Timestamp delivered_at = 4;
+  string error_message = 5;
+  double cost = 6;
+  string currency = 7;
+}
+
+message ValidatePhoneNumberRequest {
+  string phone_number = 1;
+  string country_code = 2;
+}
+
+message PhoneValidationResponse {
+  string phone_number = 1;
+  bool is_valid = 2;
+  string country_code = 3;
+  string carrier_name = 4;
+  PhoneType phone_type = 5;
+  string error = 6;
+  string formatted_number = 7;
+}
+
+enum PhoneType {
+  PHONE_TYPE_UNSPECIFIED = 0;
+  PHONE_TYPE_MOBILE = 1;
+  PHONE_TYPE_LANDLINE = 2;
+  PHONE_TYPE_VOIP = 3;
+  PHONE_TYPE_UNKNOWN = 4;
+}
+
+message GetSMSBalanceRequest {
+  string provider = 1;
+}
+
+message SMSBalanceResponse {
+  double balance = 1;
+  string currency = 2;
+  string provider = 3;
+  int32 available_credits = 4;
+}
+
+// Push Notification Messages
+message SendPushRequest {
+  repeated string device_tokens = 1;
+  string title = 2;
+  string body = 3;
+  google.protobuf.Struct data = 4;
+  int32 badge = 5;
+  string sound = 6;
+  string category = 7;
+  string image_url = 8;
+  PushPriority priority = 9;
+  google.protobuf.Duration ttl = 10;
+}
+
+enum PushPriority {
+  PRIORITY_UNSPECIFIED = 0;
+  PRIORITY_LOW = 1;
+  PRIORITY_NORMAL = 2;
+  PRIORITY_HIGH = 3;
+}
+
+message SendBulkPushRequest {
+  repeated SendPushRequest requests = 1;
+  string batch_id = 2;
+}
+
+message SendBulkPushResponse {
+  repeated SendPushResponse responses = 1;
+  int32 total = 2;
+  int32 successful = 3;
+  int32 failed = 4;
+}
+
+message SendPushResponse {
+  string message_id = 1;
+  DeliveryStatus status = 2;
+  string error = 3;
+  google.protobuf.Duration delivery_time = 4;
+  string provider = 5;
+  int32 success_count = 6;
+  int32 failure_count = 7;
+  repeated string failed_tokens = 8;
+}
+
+message RegisterDeviceRequest {
+  string device_token = 1;
+  DevicePlatform platform = 2;
+  string user_id = 3;
+  string app_version = 4;
+  string device_name = 5;
+  string os_version = 6;
+}
+
+enum DevicePlatform {
+  PLATFORM_UNSPECIFIED = 0;
+  PLATFORM_IOS = 1;
+  PLATFORM_ANDROID = 2;
+  PLATFORM_WEB = 3;
+}
+
+message RegisterDeviceResponse {
+  bool success = 1;
+  string device_id = 2;
+  string error = 3;
+}
+
+message UnregisterDeviceRequest {
+  string device_token = 1;
+  string user_id = 2;
+}
+
+message UnregisterDeviceResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+// Batch Notification Messages
+message BatchNotificationRequest {
+  repeated NotificationRequest notifications = 1;
+  string batch_id = 2;
+  bool send_async = 3;
+  google.protobuf.Timestamp scheduled_at = 4;
+}
+
+message NotificationRequest {
+  NotificationChannel channel = 1;
+  string recipient_id = 2;
+  string type = 3;
+  string title = 4;
+  string message = 5;
+  google.protobuf.Struct data = 6;
+  string template_id = 7;
+  NotificationPriority priority = 8;
+  map<string, string> metadata = 9;
+}
+
+enum NotificationPriority {
+  NOTIFICATION_PRIORITY_UNSPECIFIED = 0;
+  NOTIFICATION_PRIORITY_LOW = 1;
+  NOTIFICATION_PRIORITY_MEDIUM = 2;
+  NOTIFICATION_PRIORITY_HIGH = 3;
+  NOTIFICATION_PRIORITY_URGENT = 4;
+}
+
+message BatchNotificationResponse {
+  string batch_id = 1;
+  int32 total = 2;
+  int32 successful = 3;
+  int32 failed = 4;
+  repeated NotificationResult results = 5;
+}
+
+message NotificationResult {
+  string notification_id = 1;
+  bool success = 2;
+  string error = 3;
+  string message_id = 4;
+  NotificationChannel channel = 5;
+}
+
+// Delivery Status Messages
+message GetDeliveryStatusRequest {
+  string message_id = 1;
+  NotificationChannel channel = 2;
+}
+
+message DeliveryStatusResponse {
+  string message_id = 1;
+  DeliveryStatus status = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  string error = 4;
+  map<string, string> metadata = 5;
+  repeated DeliveryEvent events = 6;
+}
+
+message DeliveryEvent {
+  DeliveryStatus status = 1;
+  google.protobuf.Timestamp timestamp = 2;
+  string description = 3;
+}
+
+// Template Messages
+message LoadTemplateRequest {
+  string template_id = 1;
+  string template_content = 2;
+  string template_type = 3;
+}
+
+message LoadTemplateResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message GetTemplateRequest {
+  string template_id = 1;
+}
+
+message GetTemplateResponse {
+  string template_id = 1;
+  string content = 2;
+  string template_type = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+message RenderTemplateRequest {
+  string template_id = 1;
+  google.protobuf.Struct data = 2;
+}
+
+message RenderTemplateResponse {
+  string rendered_content = 1;
+  string error = 2;
+}
+
+message ValidateTemplateRequest {
+  string template = 1;
+  string template_type = 2;
+}
+
+message ValidateTemplateResponse {
+  bool is_valid = 1;
+  repeated string errors = 2;
+  repeated string warnings = 3;
+}
+
+// Webhook Messages
+message RegisterWebhookRequest {
+  string url = 1;
+  repeated NotificationChannel channels = 2;
+  repeated DeliveryStatus events = 3;
+  map<string, string> headers = 4;
+  string secret = 5;
+}
+
+message RegisterWebhookResponse {
+  string webhook_id = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message WebhookCallbackRequest {
+  string webhook_id = 1;
+  WebhookPayload payload = 2;
+}
+
+message WebhookPayload {
+  string message_id = 1;
+  DeliveryStatus status = 2;
+  NotificationChannel channel = 3;
+  google.protobuf.Timestamp timestamp = 4;
+  string error = 5;
+  google.protobuf.Struct metadata = 6;
+}
+
+message WebhookCallbackResponse {
+  bool acknowledged = 1;
+  string error = 2;
+}
+
+// Stats Messages
+message GetNotificationStatsRequest {
+  string user_id = 1;
+  google.protobuf.Timestamp start_date = 2;
+  google.protobuf.Timestamp end_date = 3;
+  repeated NotificationChannel channels = 4;
+}
+
+message NotificationStatsResponse {
+  int64 total_sent = 1;
+  int64 total_delivered = 2;
+  int64 total_failed = 3;
+  int64 total_opened = 4;
+  int64 total_clicked = 5;
+  map<string, int64> by_channel = 6;
+  map<string, int64> by_type = 7;
+  repeated DailyStats daily_stats = 8;
+}
+
+message DailyStats {
+  google.protobuf.Timestamp date = 1;
+  int64 sent = 2;
+  int64 delivered = 3;
+  int64 failed = 4;
+  int64 opened = 5;
+  int64 clicked = 6;
+}
+
+// In-App Notification Messages
+message GetInAppStatsRequest {
+  string user_id = 1;
+}
+
+message InAppNotificationStatsResponse {
+  int64 unread_count = 1;
+  int64 total_count = 2;
+  map<string, int64> categories = 3;
+  map<string, int64> types = 4;
+  google.protobuf.Timestamp last_notification = 5;
+}

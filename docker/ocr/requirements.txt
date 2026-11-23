@@ -1,0 +1,10 @@
+numpy<2.0
+paddlepaddle==2.6.*
+paddleocr==2.7.*
+onnxruntime>=1.16,<2.0
+fastapi==0.109.*
+uvicorn[standard]==0.27.*
+pillow==10.*
+pymupdf==1.24.*
+prometheus-client==0.19.*
+python-multipart==0.0.*

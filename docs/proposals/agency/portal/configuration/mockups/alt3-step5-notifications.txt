@@ -1,0 +1,68 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 3: WIZARD STEP 5 - NOTIFICATION CONFIGURATION                       │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Progress: Step 5 of 8 - Notifications  ████████████████████░░ 62%
+
+● ─ ● ─ ● ─ ● ─ ● ─ ○ ─ ○ ─ ○
+1   2   3   4   5   6   7   8
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 🔔 Setup notification channels                                           │
+│ Configure how you communicate with tenants and owners                    │
+└───────────────────────────────────────────────────────────────────────────┘
+
+EMAIL SETTINGS (Required)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ From Email: [noreply@maagi-demo.com                                 ]   │
+│ From Name:  [MAAGI Demo Company                                     ]   │
+│                                                                         │
+│ SMTP Settings (Advanced - Optional):                                    │
+│ We'll use MAAGI's default email service unless you provide your own.    │
+│ [Configure Custom SMTP →]                                               │
+│                                                                         │
+│ ☑ Send test email to verify: admin@maagi-demo.com                      │
+└─────────────────────────────────────────────────────────────────────────┘
+
+SMS NOTIFICATIONS (Optional)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ ( ) Skip SMS for now                                                    │
+│ (•) Configure SMS with Twilio                                           │
+│                                                                         │
+│ Twilio Account SID: [AC************************                     ]   │
+│ Auth Token:         [••••••••••••••••••••••••••                    ]   │
+│ From Number:        [+221 33 XXX XXXX                              ]   │
+│                                                                         │
+│ Don't have Twilio? [Create free account →]                              │
+└─────────────────────────────────────────────────────────────────────────┘
+
+WHATSAPP BUSINESS (Optional)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ (•) Skip WhatsApp for now - I'll configure it later                     │
+│ ( ) Configure WhatsApp Business API                                     │
+│                                                                         │
+│ WhatsApp setup requires a business verification process (7-14 days).    │
+│ You can configure this later from Settings.                             │
+└─────────────────────────────────────────────────────────────────────────┘
+
+AUTOMATED SCHEDULES (Recommended)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Enable recommended notification schedules:                              │
+│                                                                         │
+│ ☑ Monthly rent invoices (1st of month at 8:00 AM)                      │
+│ ☑ Bi-monthly owner statements (11th & 20th at 9:00 AM)                 │
+│ ☑ Rent payment reminders (3 days before due)                            │
+│ ☑ Quarterly tax reminders (15 days before due)                          │
+│ ☑ Maintenance status updates (real-time)                                │
+│ ☑ Lease expiration alerts (90, 60, 30 days before)                      │
+│                                                                         │
+│ You can customize these schedules later.                                │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────┬───────────────────┬──────────────────────────────┐
+│ [← Previous]       │ [Skip Optional]   │ [Continue to Templates →]    │
+└────────────────────┴───────────────────┴──────────────────────────────┘
+
+ℹ️ Email required, SMS/WhatsApp optional           Estimated: 10-15 minutes
+
+See alt1-notifications.txt for detailed channel configuration.

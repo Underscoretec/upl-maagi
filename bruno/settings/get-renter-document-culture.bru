@@ -1,0 +1,20 @@
+meta {
+  name: GET /settings/renter-document-culture
+  type: http
+  seq: 8
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/settings/renter-document-culture
+}
+
+docs {
+  API-namespace migration (Part B): tenant self-service config now lives under /settings/*. Agency-admin test user is allowed (200). Was /tenants/current/renter-document-culture.
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,132 @@
+{
+  "payment": "Paiement",
+  "payments": "Paiements",
+  "amount": "Montant",
+  "date": "Date",
+  "method": "Méthode de paiement",
+  "status": "Statut",
+  "paid": "Payé",
+  "pending": "En attente",
+  "overdue": "En retard",
+  "failed": "Échoué",
+  "refunded": "Remboursé",
+  "partial": "Partiel",
+  "cancelled": "Annulé",
+  "overpaid": "Trop-perçu",
+  "cash": "Espèces",
+  "check": "Chèque",
+  "creditCard": "Carte de crédit",
+  "bankTransfer": "Virement bancaire",
+  "onlinePayment": "Paiement en ligne",
+  "mobilePayment": "Paiement mobile",
+  "paymentHistory": "Historique des paiements",
+  "nextPayment": "Prochain paiement",
+  "lastPayment": "Dernier paiement",
+  "totalPaid": "Total payé",
+  "balance": "Solde",
+  "lateFee": "Frais de retard",
+  "processingFee": "Frais de traitement",
+  "transactionId": "ID de transaction",
+  "reference": "Référence",
+  "cheque": {
+    "bank": "Banque",
+    "bankPlaceholder": "Sélectionner une banque",
+    "bankOther": "Autre banque",
+    "bankOtherPlaceholder": "Saisir le nom de la banque",
+    "number": "N° de Chèque",
+    "numberPlaceholder": "ex. 0073141",
+    "scan": "Scan du Chèque",
+    "scanHelp": "Télécharger une photo ou un scan du chèque",
+    "scanUploading": "Téléchargement...",
+    "ocrProcessing": "Extraction des détails du chèque...",
+    "ocrSuccess": "Détails du chèque extraits",
+    "ocrFailed": "Impossible d'extraire les détails — veuillez saisir manuellement",
+    "ocrConfidence": {
+      "high": "Confiance élevée",
+      "medium": "Vérification recommandée",
+      "low": "Saisie manuelle nécessaire"
+    }
+  },
+  "clearance": {
+    "badge": {
+      "pending_clearance": "À l'encaissement",
+      "cleared": "Payé",
+      "reversed": "Annulé"
+    },
+    "action": {
+      "mark_cleared": "Marquer comme encaissé",
+      "mark_cleared_bulk": "Marquer {n} comme encaissés",
+      "reverse": "Annuler le paiement"
+    },
+    "aged_pending_tooltip": "En attente depuis {n} jours ouvrés",
+    "unapplied_indicator": "+{amount} crédit",
+    "dialog": {
+      "clear": {
+        "reference_label": "Référence bancaire",
+        "notes_label": "Notes (optionnel)"
+      },
+      "reverse": {
+        "reason_label": "Motif"
+      }
+    }
+  },
+  "mobileMoney": {
+    "payNow": "Payer en ligne",
+    "modalTitle": "Payer en ligne",
+    "forInvoice": "Facture {number}",
+    "amountDue": "Montant dû",
+    "chooseProvider": "Choisir un moyen de paiement",
+    "phoneLabel": "Numéro de téléphone mobile money",
+    "phonePlaceholder": "+221 77 123 4567",
+    "phoneHelp": "Une confirmation de paiement vous sera demandée sur ce numéro.",
+    "returning": "Finalisation de votre paiement…",
+    "cancelledTitle": "Paiement annulé",
+    "cancelledBody": "Vous avez annulé le paiement — aucun montant n'a été prélevé. Vous pouvez réessayer quand vous le souhaitez.",
+    "amountToPay": "Montant à payer",
+    "balanceHint": "Votre solde est de {balance}. Payez la totalité ou saisissez un autre montant.",
+    "partialHint": "Ceci est un paiement partiel — le reste demeure dû et des pénalités peuvent continuer à courir.",
+    "overpayHint": "Ce montant dépasse votre solde — l'excédent sera conservé comme crédit sur votre compte.",
+    "providers": {
+      "wave": "Wave",
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo",
+      "mock_momo": "Mobile Money fictif (test)",
+      "pispi": "Paiement instantané (PI-SPI)"
+    },
+    "errors": {
+      "phoneRequired": "Saisissez votre numéro de téléphone mobile money.",
+      "phoneInvalid": "Saisissez un numéro de téléphone valide.",
+      "initiateFailed": "Impossible de démarrer ce paiement. Veuillez réessayer.",
+      "aliasRequired": "Saisissez votre alias PI-SPI.",
+      "aliasInvalid": "Saisissez l'alias PI-SPI fourni par votre banque ou votre portefeuille, pas un numéro de compte.",
+      "PISPI_ALIAS_INVALID": "Saisissez l'alias PI-SPI fourni par votre banque ou votre portefeuille, pas un numéro de compte.",
+      "LEASE_NOTHING_DUE": "Rien n'est dû sur ce bail et votre agence n'accepte pas les paiements d'avance.",
+      "ADVANCE_AMOUNT_REQUIRED": "Saisissez le montant à payer d'avance."
+    },
+    "status": {
+      "title": "Statut du paiement",
+      "checking": "Vérification du statut de votre paiement…",
+      "notFound": "Nous n'avons pas trouvé ce paiement.",
+      "pendingTitle": "En attente de confirmation",
+      "pendingBody": "Suivez les instructions sur votre téléphone pour finaliser le paiement.",
+      "completedTitle": "Paiement reçu",
+      "completedBody": "Votre paiement de {amount} a été effectué avec succès. Merci !",
+      "failedTitle": "Échec du paiement",
+      "cancelledTitle": "Paiement annulé",
+      "expiredTitle": "Paiement expiré",
+      "failedBody": "Ce paiement n'a pas abouti. Vous pouvez réessayer depuis vos factures.",
+      "timedOut": "Cela prend plus de temps que prévu. Nous vous préviendrons dès la confirmation — vous pouvez aussi vérifier maintenant.",
+      "autoRefresh": "Cette page se met à jour automatiquement.",
+      "checkAgain": "Vérifier à nouveau",
+      "qrAlt": "Scannez ce code avec votre application mobile money",
+      "backToInvoices": "Retour à mes factures",
+      "pispiPendingTitle": "Approuvez la demande dans votre application bancaire",
+      "pispiPendingBody": "Une demande de paiement de {amount} a été envoyée à votre banque ou à votre portefeuille. Ouvrez l'application et approuvez la demande pour finaliser le paiement.",
+      "mockApprovalLink": "Ouvrir l'application bancaire de test"
+    },
+    "aliasLabel": "Alias PI-SPI",
+    "aliasPlaceholder": "ex. 3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "aliasHelp": "L'alias fourni par votre banque ou votre application de portefeuille pour les paiements instantanés. La demande de paiement y sera envoyée.",
+    "payAheadHint": "Rien n'est dû pour le moment. Vous pouvez payer d'avance : le montant est conservé en avoir et utilisé pour votre prochain loyer."
+  }
+}

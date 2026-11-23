@@ -1,0 +1,74 @@
+{
+  "city": "Abidjan",
+  "statementDate": "16 octobre 2026",
+  "period": "Depuis le début du bail au 16/10/2026",
+  "currency": "XOF",
+  "renter": {
+    "name": "M. KOUAME Yao",
+    "code": "LOC-0042",
+    "phone": "07 09 96 36 92",
+    "email": "kouame.yao@example.com"
+  },
+  "lease": {
+    "propertyLocation": "Cocody Riviera Palmeraie",
+    "propertyType": "Appartement 3 pièces",
+    "contractCode": "AE0205.18/0061",
+    "monthlyRent": 450000,
+    "charges": 30000,
+    "startDate": "01/06/2024"
+  },
+  "openingDate": "01/08/2026",
+  "openingBalance": 0,
+  "transactions": [
+    {
+      "date": "01/08/2026",
+      "docType": "notice",
+      "reference": "AV-LOC0042-2026-08",
+      "label": "Loyer + charges Août 2026",
+      "debit": 450000,
+      "credit": 0,
+      "balance": 450000
+    },
+    {
+      "date": "05/08/2026",
+      "docType": "receipt",
+      "reference": "RCPT-2026-0112",
+      "label": "Règlement Août 2026 (espèces)",
+      "debit": 0,
+      "credit": 450000,
+      "balance": 0
+    },
+    {
+      "date": "01/09/2026",
+      "docType": "notice",
+      "reference": "AV-LOC0042-2026-09",
+      "label": "Loyer + charges Septembre 2026",
+      "debit": 450000,
+      "credit": 0,
+      "balance": 450000
+    },
+    {
+      "date": "07/09/2026",
+      "docType": "receipt",
+      "reference": "RCPT-2026-0145",
+      "label": "Règlement partiel Septembre 2026 (virement)",
+      "debit": 0,
+      "credit": 200000,
+      "balance": 250000
+    },
+    {
+      "date": "01/10/2026",
+      "docType": "notice",
+      "reference": "AV-LOC0042-2026-10",
+      "label": "Loyer + charges Octobre 2026",
+      "debit": 450000,
+      "credit": 0,
+      "balance": 700000
+    }
+  ],
+  "totalCharged": 1350000,
+  "totalPaid": 650000,
+  "closingBalance": 700000,
+  "closingBalanceInWords": "SEPT CENT MILLE FRANCS CFA",
+  "signatureTitle": "Service Comptabilité"
+}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You're Invited to the {{.AgencyName}} Renter Portal - MAAGI</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">MAAGI</div>
+            <div>Real Estate Management Platform</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Welcome to the Renter Portal</h1>
+
+        <p>Hello {{.RenterName}},</p>
+
+        <p>You have been invited to access the <strong>{{.AgencyName}}</strong> renter portal on MAAGI. This portal allows you to manage your lease, view payment history, submit maintenance requests, and communicate with your property management team.</p>
+
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 30px 0;">
+            <h3 style="color: #2c3e50; margin-top: 0;">What you can do:</h3>
+            <ul style="padding-left: 20px;">
+                <li style="margin-bottom: 8px;">View your lease details and documents</li>
+                <li style="margin-bottom: 8px;">Track rent payments and receipts</li>
+                <li style="margin-bottom: 8px;">Submit and follow maintenance requests</li>
+                <li style="margin-bottom: 8px;">Communicate with your property manager</li>
+            </ul>
+        </div>
+
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{.InvitationURL}}" style="display: inline-block; background-color: #007bff; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Set Up Your Account</a>
+        </div>
+
+        <div style="background: #fff3cd; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+            <p style="margin: 0; font-size: 14px;">
+                <strong>⏰ Important:</strong> This link will expire in <strong>{{.ExpiresIn}}</strong>. Please set up your account before then.
+            </p>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0; word-break: break-all; font-size: 12px; color: #6b7280;">
+            <strong>Having trouble with the button?</strong> Copy and paste this URL into your browser:<br>
+            <span style="color: #2563eb;">{{.InvitationURL}}</span>
+        </div>
+
+        <p>If you did not expect this invitation, you can safely ignore this email.</p>
+
+        <p>Questions? Contact our support team at <a href="mailto:{{.SupportEmail}}" style="color: #2563eb;">{{.SupportEmail}}</a>.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #dee2e6;">
+            <p style="font-size: 14px; color: #6c757d;">
+                Best regards,<br>
+                <strong>The MAAGI Team</strong>
+            </p>
+            <p style="font-size: 12px; color: #adb5bd;">
+                This is an automated message. Please do not reply to this email.<br>
+                &copy; {{.CurrentYear}} MAAGI. All rights reserved.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

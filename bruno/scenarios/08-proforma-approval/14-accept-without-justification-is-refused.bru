@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO proforma — accept without justification is refused
+  type: http
+  seq: 14
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/proforma
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "accept" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq APPROVAL_JUSTIFICATION_REQUIRED
+}

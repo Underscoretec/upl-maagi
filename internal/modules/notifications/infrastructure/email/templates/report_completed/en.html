@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Your {{.ReportType}} report is ready</title>
+</head>
+<body>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #2c3e50;">Your report is ready</h1>
+        <p>Hello,</p>
+        <p>Your <strong>{{.ReportType}}</strong> report (job <code>{{.JobID}}</code>) has finished processing.</p>
+        <div style="background-color: #d4edda; padding: 20px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #28a745;">
+            <h3>Report Details:</h3>
+            <ul>
+                <li><strong>Report type:</strong> {{.ReportType}}</li>
+                <li><strong>Job ID:</strong> {{.JobID}}</li>
+                <li><strong>Processing time:</strong> {{.DurationMS}} ms</li>
+                <li><strong>Available until:</strong> {{.ResultExpiresAt}}</li>
+            </ul>
+        </div>
+        <p>Use the button below to download your report. The download link is valid for 7 days and can only be used once.</p>
+        <a href="{{.ResultURL}}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Download Report</a>
+        <p style="margin-top: 30px; color: #6c757d; font-size: 12px;">If you did not request this report, please ignore this email.</p>
+        <p style="margin-top: 10px;">Best regards,<br>MAAGI Team</p>
+    </div>
+</body>
+</html>

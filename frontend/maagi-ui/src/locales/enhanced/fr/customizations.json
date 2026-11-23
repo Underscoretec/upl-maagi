@@ -1,0 +1,166 @@
+{
+  "title": "Personnalisations (Aperçu)",
+  "subtitle": "Vue parallèle du cadre de personnalisation. Comparez côte à côte avec la page Paramètres comptables existante.",
+  "previewBadge": "APERÇU",
+  "compareLink": "Ouvrir les paramètres comptables existants →",
+  "openFromClassic": "Essayer l'aperçu personnalisations →",
+  "groups": {
+    "financial": {
+      "title": "Financier",
+      "description": "Loyer, frais, commissions, allocation, solde créditeur"
+    },
+    "legal": {
+      "title": "Légal & Régulatoire",
+      "description": "Pays, déclencheurs d'activation, signature, conservation"
+    },
+    "operations": {
+      "title": "Opérations",
+      "description": "Numérotation, workflows, notifications, modèles"
+    },
+    "identity": {
+      "title": "Identité & Accès",
+      "description": "Rôles, équipes, permissions"
+    },
+    "branding": {
+      "title": "Image & Communication",
+      "description": "Logo, en-tête, langue, modèles de documents"
+    },
+    "approvals": {
+      "title": "Approbations & Audit",
+      "description": "Seuils, file d'attente, filtres d'audit"
+    },
+    "comingSoon": "Disponible dans une PR ultérieure"
+  },
+  "financial": {
+    "title": "Paramètres financiers",
+    "subtitle": "Catalogue des frais, cadence de paiement, composition du premier paiement. Les valeurs héritées proviennent des défauts pays ; vous pouvez surcharger ou réinitialiser chaque élément.",
+    "back": "← Personnalisations",
+    "loading": "Chargement…",
+    "error": "Impossible de charger les paramètres financiers.",
+    "origin": {
+      "inherited": "Hérité",
+      "custom": "Personnalisé",
+      "inheritedHint": "Provient des défauts de votre pays.",
+      "customHint": "Vous avez défini ceci pour votre agence."
+    },
+    "actions": {
+      "override": "Surcharger",
+      "reset": "Réinitialiser au défaut",
+      "edit": "Modifier",
+      "remove": "Supprimer",
+      "add": "+ Ajouter un frais personnalisé",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "confirm": "Confirmer"
+    },
+    "saving": "Enregistrement…",
+    "saveError": "Échec de l'enregistrement. {error}",
+    "actionsHint": "Surchargez pour rendre un défaut pays propre à votre agence. Réinitialisez pour supprimer votre surcharge et revenir au défaut pays.",
+    "confirmReset": {
+      "title": "Réinitialiser au défaut du pays ?",
+      "body": "Votre surcharge sera supprimée et cette valeur reviendra au défaut du pays. Vous pouvez surcharger à nouveau à tout moment.",
+      "action": "Réinitialiser"
+    },
+    "confirmRemoveFee": {
+      "title": "Supprimer ce frais personnalisé ?",
+      "body": "Supprimer ce frais signifie qu'il n'apparaîtra plus sur vos baux. Si votre pays définit le même code, vos baux utiliseront la valeur du pays à la place.",
+      "action": "Supprimer"
+    },
+    "feeModal": {
+      "addTitle": "Ajouter un frais personnalisé",
+      "addSubtitle": "Ce frais sera propre à votre agence.",
+      "editTitle": "Modifier le frais",
+      "overrideTitle": "Surcharger un défaut pays",
+      "overrideSubtitle": "Personnalisez ce frais pour votre agence. Le défaut du pays reste disponible — votre surcharge prévaut.",
+      "name": "Nom",
+      "namePlaceholder": "ex. Entretien piscine, Parking, Notaire",
+      "currency": "Devise"
+    },
+    "feeCatalog": {
+      "title": "Catalogue des frais",
+      "subtitle": "Chaque frais indique s'il est hérité des défauts de votre pays ou propre à votre agence.",
+      "columns": {
+        "code": "Code",
+        "label": "Libellé",
+        "amount": "Montant",
+        "kind": "Type"
+      },
+      "empty": "Aucun frais pour le moment.",
+      "totalCount": "{count} frais | {count} frais",
+      "kind": {
+        "fixed": "Montant fixe",
+        "percent_of_monthly_rent": "% du loyer mensuel",
+        "fixed_per_unit": "Fixe × quantité",
+        "percent_of_base": "% d'une base",
+        "rent_multiplier": "× loyer mensuel"
+      }
+    },
+    "paymentCadence": {
+      "title": "Cadence des paiements",
+      "subtitle": "Comment le loyer est facturé par défaut sur les nouveaux baux.",
+      "fields": {
+        "basis": "Base de facturation",
+        "frequency": "Fréquence",
+        "due_day": "Jour d'échéance",
+        "due_day_overflow": "Si le jour n'existe pas dans le mois",
+        "grace_days": "Période de grâce (jours)"
+      },
+      "values": {
+        "basis": {
+          "advance": "Avance — facturer au début de la période",
+          "arrears": "Échu — facturer à la fin de la période"
+        },
+        "frequency": {
+          "monthly": "Mensuel",
+          "bimonthly": "Tous les 2 mois",
+          "quarterly": "Trimestriel",
+          "quadrimonthly": "Tous les 4 mois",
+          "semi_annually": "Semestriel",
+          "annually": "Annuel"
+        },
+        "due_day_overflow": {
+          "clamp": "Utiliser le dernier jour du mois",
+          "next_month": "Reporter au 1er du mois suivant"
+        }
+      }
+    },
+    "firstPayment": {
+      "title": "Composition du premier paiement",
+      "subtitle": "Ce qui est encaissé à la signature du bail.",
+      "fields": {
+        "deposit_months": "Caution (mois de loyer)",
+        "prepaid_rent_months": "Loyer payé d'avance (mois)",
+        "fee_codes": "Codes de frais"
+      },
+      "prepaidAutoHint": "Vide = utiliser la période de la cadence (mensuel → 1, trimestriel → 3)."
+    },
+    "stubs": {
+      "commissionTitle": "Règles de commission",
+      "commissionBody": "Taux par catégorie, paliers, variantes par type de bail, plafonds, payeur.",
+      "allocationTitle": "Allocation des paiements",
+      "allocationBody": "FIFO / par catégorie / dirigée par l'opérateur ; trop-perçu vers solde créditeur.",
+      "creditTitle": "Solde créditeur locataire",
+      "creditBody": "Politique par défaut (appliquer-au-suivant / garder-en-crédit) et priorité de consommation.",
+      "stubBadge": "Câblé dans une PR ultérieure"
+    }
+  },
+  "schemas": {
+    "title": "Formulaires adaptés au pays",
+    "subtitle": "Votre pack pays déclare les champs collectés par chaque formulaire. Les modules rendent ces champs de manière transparente — vous n'avez pas à penser à la configuration pays.",
+    "count": "{count} schéma | {count} schémas",
+    "fieldCount": "{count} champ | {count} champs",
+    "previewHint": "Aperçu des champs du formulaire (saisie désactivée — aperçu en lecture seule du schéma).",
+    "selectPlaceholder": "Choisir…",
+    "emptyPack": "Votre pack pays ne déclare pas encore de schémas d'interface. Les consommateurs utiliseront leurs valeurs par défaut.",
+    "deferredNote": "L'édition de ces schémas est une opération d'administration plateforme. Les agences pourront surcharger les valeurs par défaut / indications / validations une fois que le chemin d'écriture L2 sera livré (reporté à une PR ultérieure).",
+    "names": {
+      "property_address": "Adresse du bien",
+      "property_tax_identifier": "Identifiant fiscal du bien",
+      "business_registration": "Immatriculation d'entreprise",
+      "person_identifier": "Identifiant personne",
+      "phone": "Téléphone",
+      "currency_display": "Format monétaire",
+      "postal_address": "Adresse postale"
+    }
+  }
+}

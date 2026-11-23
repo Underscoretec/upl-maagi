@@ -1,0 +1,72 @@
+meta {
+  name: SCENARIO invitations — bulk mixed party types (partial success)
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/invitations/bulk
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "invitations": [
+      {
+        "party_type": "staff",
+        "email": "inv-bulk-staff-{{invRun}}@example.com",
+        "role": "property_manager",
+        "locale": "en"
+      },
+      {
+        "party_type": "owner",
+        "email": "inv-bulk-owner-{{invRun}}@example.com",
+        "role": "property_owner",
+        "party_id": "{{invOwnerId}}",
+        "locale": "en"
+      },
+      {
+        "party_type": "renter",
+        "locale": "en"
+      }
+    ]
+  }
+}
+
+script:post-response {
+  // The batch never aborts: valid rows succeed, the invalid renter row (no
+  // party_id) lands in `failed` with its reason.
+  const data = res.body?.data || {};
+  const successful = data.successful || [];
+  const failed = data.failed || [];
+  if (successful.length < 2) {
+    throw new Error(`bulk: expected >=2 successful, got ${successful.length}`);
+  }
+  if (failed.length < 1) {
+    throw new Error(`bulk: expected >=1 failed (invalid renter row), got ${failed.length}`);
+  }
+  const renterFail = failed.find(f => f.party_type === "renter");
+  if (!renterFail) {
+    throw new Error("bulk: expected the party_id-less renter row to fail");
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+docs {
+  Bulk partial-success: a rejected row (here, a `renter` with no `party_id`)
+  never aborts the batch — it is reported in `failed` with the reason while the
+  valid `staff` and `owner` rows land in `successful`. Mixed party types in one
+  call are allowed.
+}

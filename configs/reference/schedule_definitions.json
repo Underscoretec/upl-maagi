@@ -1,0 +1,959 @@
+[
+    {
+        "name": "Close Date",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "CheckCircleIcon",
+            "color": "#059669",
+            "translationKey": "calendar.event.closeDate",
+            "supports_virtual": false,
+            "requires_location": true
+        },
+        "is_active": true,
+        "event_type": "calendar.close_date.created",
+        "description": "Track property sale or lease close dates",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_close_date",
+        "default_config": {
+            "event_type": "close_date",
+            "attendee_roles": [
+                "owner",
+                "agent",
+                "manager"
+            ],
+            "required_fields": [
+                "property_id"
+            ],
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 120,
+            "default_reminder_minutes": 2880
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "Contract Signing",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "DocumentTextIcon",
+            "color": "#8B5CF6",
+            "translationKey": "calendar.event.contractSigning",
+            "supports_virtual": true,
+            "requires_location": true
+        },
+        "is_active": true,
+        "event_type": "calendar.contract_signing.created",
+        "description": "Schedule lease or contract signing appointments",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_contract_signing",
+        "default_config": {
+            "event_type": "contract_signing",
+            "attendee_roles": [
+                "tenant",
+                "owner",
+                "agent",
+                "manager"
+            ],
+            "required_fields": [
+                "lease_id"
+            ],
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 60,
+            "default_reminder_minutes": 1440
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "Deadline Reminder",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "ExclamationCircleIcon",
+            "color": "#DC2626",
+            "translationKey": "calendar.event.deadline",
+            "supports_virtual": false,
+            "requires_location": false
+        },
+        "is_active": true,
+        "event_type": "calendar.deadline.created",
+        "description": "Track important deadlines (lease renewal, payment due, report submission)",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_deadline",
+        "default_config": {
+            "event_type": "deadline",
+            "is_all_day": true,
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 0,
+            "default_reminder_minutes": 1440
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "Follow-up Task",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "PhoneIcon",
+            "color": "#F59E0B",
+            "translationKey": "calendar.event.followUp",
+            "supports_virtual": true,
+            "requires_location": false
+        },
+        "is_active": true,
+        "event_type": "calendar.follow_up.created",
+        "description": "Schedule follow-up calls or meetings with prospects, tenants, or owners",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_follow_up",
+        "default_config": {
+            "event_type": "follow_up",
+            "attendee_roles": [
+                "agent",
+                "manager"
+            ],
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 15,
+            "default_reminder_minutes": 30
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "Property Inspection",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "ClipboardDocumentCheckIcon",
+            "color": "#EF4444",
+            "translationKey": "calendar.event.inspection",
+            "supports_virtual": false,
+            "requires_location": true
+        },
+        "is_active": true,
+        "event_type": "calendar.inspection.created",
+        "description": "Schedule routine or move-in/move-out property inspections",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_inspection",
+        "default_config": {
+            "event_type": "inspection",
+            "attendee_roles": [
+                "agent",
+                "manager",
+                "tenant",
+                "owner"
+            ],
+            "required_fields": [
+                "property_id"
+            ],
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 90,
+            "default_reminder_minutes": 1440
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "Interview Event",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "UserGroupIcon",
+            "color": "#3B82F6",
+            "translationKey": "calendar.event.interview",
+            "supports_virtual": true,
+            "requires_location": true
+        },
+        "is_active": true,
+        "event_type": "calendar.interview.created",
+        "description": "Schedule and track interviews with prospective tenants or vendors",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_interview",
+        "default_config": {
+            "event_type": "interview",
+            "attendee_roles": [
+                "prospect",
+                "agent",
+                "manager"
+            ],
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 30,
+            "default_reminder_minutes": 30
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "General Meeting",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "CalendarIcon",
+            "color": "#6366F1",
+            "translationKey": "calendar.event.meeting",
+            "supports_virtual": true,
+            "requires_location": false
+        },
+        "is_active": true,
+        "event_type": "calendar.meeting.created",
+        "description": "Schedule team meetings, client meetings, or general appointments",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_meeting",
+        "default_config": {
+            "event_type": "meeting",
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 60,
+            "default_reminder_minutes": 30
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "Property Viewing",
+        "tags": [
+        ],
+        "category": "calendar_event",
+        "metadata": {
+            "icon": "HomeIcon",
+            "color": "#10B981",
+            "translationKey": "calendar.event.viewing",
+            "supports_virtual": false,
+            "requires_location": true
+        },
+        "is_active": true,
+        "event_type": "calendar.viewing.created",
+        "description": "Schedule property viewings with prospective tenants",
+        "event_stream": "schedule-events",
+        "schedule_type": "calendar_viewing",
+        "default_config": {
+            "event_type": "viewing",
+            "attendee_roles": [
+                "prospect",
+                "agent"
+            ],
+            "required_fields": [
+                "property_id"
+            ],
+            "default_timezone": "America/New_York",
+            "default_duration_minutes": 45,
+            "default_reminder_minutes": 60
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+        },
+        "default_cron_expression": "0 0 * * *"
+    },
+    {
+        "name": "Recurring Invoice Generation",
+        "tags": [
+        ],
+        "category": "financial",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.invoice_generation.triggered",
+        "description": "Automated recurring invoice generation based on schedule configuration (migrated from legacy system)",
+        "event_stream": "financial-events",
+        "schedule_type": "invoice_generation",
+        "default_config": {
+        },
+        "available_channels": [
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "end_date": {
+                "type": "date",
+                "default": null,
+                "required": false,
+                "description": "Schedule end date (null = unlimited)"
+            },
+            "interval": {
+                "type": "integer",
+                "default": 1,
+                "validation": {
+                    "max": 12,
+                    "min": 1
+                },
+                "description": "Every X frequencies (e.g., every 2 months)"
+            },
+            "frequency": {
+                "type": "string",
+                "default": "monthly",
+                "validation": {
+                    "enum": [
+                        "weekly",
+                        "biweekly",
+                        "monthly",
+                        "quarterly",
+                        "semiannual",
+                        "annually"
+                    ]
+                },
+                "description": "Recurrence frequency"
+            },
+            "start_date": {
+                "type": "date",
+                "required": true,
+                "description": "Schedule start date"
+            },
+            "invoice_config": {
+                "type": "object",
+                "required": true,
+                "description": "Invoice-specific configuration (client, items, tax, etc.)"
+            },
+            "max_occurrences": {
+                "type": "integer",
+                "default": null,
+                "required": false,
+                "description": "Maximum number of invoices to generate (null = unlimited)"
+            }
+        },
+        "default_cron_expression": null
+    },
+    {
+        "name": "Lease Expiry Notices",
+        "tags": [
+        ],
+        "category": "notification",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.lease_expiry_notice.triggered",
+        "description": "Notifications sent to renters and owners before lease expiration",
+        "event_stream": "notification-events",
+        "schedule_type": "lease_expiry_notice",
+        "default_config": {
+        },
+        "available_channels": [
+            "email",
+            "sms",
+            "whatsapp"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "time": {
+                "type": "string",
+                "default": "09:00",
+                "description": "Time of day to send notifications (HH:MM format)"
+            },
+            "channels": {
+                "type": "array",
+                "default": [
+                    "email"
+                ],
+                "description": "Notification channels to use"
+            },
+            "days_before": {
+                "type": "array",
+                "default": [
+                    90,
+                    60,
+                    30,
+                    14,
+                    7
+                ],
+                "validation": {
+                    "max": 180,
+                    "min": 1
+                },
+                "description": "Days before lease expiry to send notices"
+            },
+            "template_id": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "description": "Message template UUID"
+            },
+            "include_owners": {
+                "type": "boolean",
+                "default": true,
+                "description": "Also notify property owners"
+            }
+        },
+        "default_cron_expression": "0 9 * * *"
+    },
+    {
+        "name": "Maintenance Update Notifications",
+        "tags": [
+        ],
+        "category": "notification",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.maintenance_update.triggered",
+        "description": "Notifications about maintenance request status updates",
+        "event_stream": "notification-events",
+        "schedule_type": "maintenance_update",
+        "default_config": {
+        },
+        "available_channels": [
+            "email",
+            "sms",
+            "whatsapp"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "channels": {
+                "type": "array",
+                "default": [
+                    "email"
+                ],
+                "description": "Notification channels to use"
+            },
+            "template_id": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "description": "Message template UUID"
+            },
+            "status_changes": {
+                "type": "array",
+                "default": [
+                    "assigned",
+                    "in_progress",
+                    "completed"
+                ],
+                "validation": {
+                    "enum": [
+                        "submitted",
+                        "assigned",
+                        "in_progress",
+                        "on_hold",
+                        "completed",
+                        "cancelled"
+                    ]
+                },
+                "description": "Which status changes to notify about"
+            }
+        },
+        "default_cron_expression": "*/30 * * * *"
+    },
+    {
+        "name": "Monthly Financial Reports",
+        "tags": [
+        ],
+        "category": "reporting",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.monthly_financial_report.triggered",
+        "description": "Automated monthly financial report generation and distribution",
+        "event_stream": "reporting-events",
+        "schedule_type": "monthly_financial_report",
+        "default_config": {
+        },
+        "available_channels": [
+            "email"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "format": {
+                "type": "string",
+                "default": "pdf",
+                "validation": {
+                    "enum": [
+                        "pdf",
+                        "excel",
+                        "both"
+                    ]
+                },
+                "description": "Report format"
+            },
+            "recipients": {
+                "type": "array",
+                "default": [
+                ],
+                "required": true,
+                "description": "Email addresses to send reports to"
+            },
+            "report_types": {
+                "type": "array",
+                "default": [
+                    "income_statement",
+                    "balance_sheet"
+                ],
+                "validation": {
+                    "enum": [
+                        "income_statement",
+                        "balance_sheet",
+                        "cash_flow",
+                        "rent_roll"
+                    ]
+                },
+                "description": "Types of reports to generate"
+            }
+        },
+        "default_cron_expression": "0 9 1 * *"
+    },
+    {
+        "name": "Monthly Owner Statements",
+        "tags": [
+        ],
+        "category": "financial",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.monthly_owner_statements.triggered",
+        "description": "Generates account statements for all active property owners at the end of each billing period",
+        "event_stream": "financial-events",
+        "schedule_type": "monthly_owner_statements",
+        "default_config": {
+        },
+        "available_channels": [
+            "document"
+        ],
+        "is_system_schedule": false,
+        "configurable_fields": {
+            "period": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "validation": {
+                    "pattern": "^[0-9]{4}-[0-9]{2}$"
+                },
+                "description": "Billing period in YYYY-MM format. Defaults to previous month if omitted."
+            },
+            "language": {
+                "type": "string",
+                "default": "fr",
+                "validation": {
+                    "enum": [
+                        "en",
+                        "fr"
+                    ]
+                },
+                "description": "Language for generated documents (en or fr)"
+            }
+        },
+        "default_cron_expression": "0 8 1 * *"
+    },
+    {
+        "name": "Monthly Rental Invoices",
+        "tags": [
+        ],
+        "category": "financial",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.monthly_rental_invoices.triggered",
+        "description": "Generates rental invoices (Avis d'Echeance) for all active leases at the beginning of each billing period",
+        "event_stream": "financial-events",
+        "schedule_type": "monthly_rental_invoices",
+        "default_config": {
+        },
+        "available_channels": [
+            "document"
+        ],
+        "is_system_schedule": false,
+        "configurable_fields": {
+            "period": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "validation": {
+                    "pattern": "^[0-9]{4}-[0-9]{2}$"
+                },
+                "description": "Billing period in YYYY-MM format. Defaults to previous month if omitted."
+            },
+            "language": {
+                "type": "string",
+                "default": "fr",
+                "validation": {
+                    "enum": [
+                        "en",
+                        "fr"
+                    ]
+                },
+                "description": "Language for generated documents (en or fr)"
+            }
+        },
+        "default_cron_expression": "0 8 1 * *"
+    },
+    {
+        "name": "Payment Confirmation Notifications",
+        "tags": [
+        ],
+        "category": "notification",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.payment_confirmation.triggered",
+        "description": "Automated payment confirmation notifications sent after successful payment processing",
+        "event_stream": "notification-events",
+        "schedule_type": "payment_confirmation",
+        "default_config": {
+        },
+        "available_channels": [
+            "email",
+            "sms"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "channels": {
+                "type": "array",
+                "default": [
+                    "email"
+                ],
+                "validation": {
+                    "enum": [
+                        "email",
+                        "sms"
+                    ]
+                },
+                "description": "Notification channels to use"
+            },
+            "template_id": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "description": "Message template UUID"
+            },
+            "include_receipt": {
+                "type": "boolean",
+                "default": true,
+                "description": "Include payment receipt PDF"
+            }
+        },
+        "default_cron_expression": "*/15 * * * *"
+    },
+    {
+        "name": "Rent Payment Reminders",
+        "tags": [
+        ],
+        "category": "notification",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "schedule.rent_reminder.triggered",
+        "description": "Automated rent payment reminder notifications sent to renters before payment due date",
+        "event_stream": "notification-events",
+        "schedule_type": "rent_reminder",
+        "default_config": {
+        },
+        "available_channels": [
+            "email",
+            "sms",
+            "whatsapp"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "time": {
+                "type": "string",
+                "default": "09:00",
+                "validation": {
+                    "pattern": "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                "description": "Time of day to send notifications (HH:MM format)"
+            },
+            "channels": {
+                "type": "array",
+                "default": [
+                    "email"
+                ],
+                "validation": {
+                    "enum": [
+                        "email",
+                        "sms",
+                        "whatsapp"
+                    ]
+                },
+                "description": "Notification channels to use"
+            },
+            "days_before": {
+                "type": "array",
+                "default": [
+                    7,
+                    3,
+                    1
+                ],
+                "validation": {
+                    "max": 30,
+                    "min": 1
+                },
+                "description": "Days before due date to send reminders"
+            },
+            "template_id": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "description": "Message template UUID"
+            }
+        },
+        "default_cron_expression": "0 9 * * *"
+    },
+    {
+        "name": "Tax Payment Due Reminders",
+        "tags": [
+        ],
+        "category": "notification",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "tax.payment.reminder.due",
+        "description": "Automated reminders for upcoming property tax payments sent to property owners before due date",
+        "event_stream": "tax-events",
+        "schedule_type": "tax_due_reminder",
+        "default_config": {
+        },
+        "available_channels": [
+            "email",
+            "sms",
+            "in_app"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "time": {
+                "type": "string",
+                "default": "09:00",
+                "validation": {
+                    "pattern": "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                "description": "Time of day to send notifications (HH:MM format)"
+            },
+            "channels": {
+                "type": "array",
+                "default": [
+                    "email",
+                    "in_app"
+                ],
+                "validation": {
+                    "enum": [
+                        "email",
+                        "sms",
+                        "in_app"
+                    ]
+                },
+                "description": "Notification channels to use"
+            },
+            "template_id": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "description": "Message template UUID"
+            },
+            "reminder_days": {
+                "type": "array",
+                "default": [
+                    7,
+                    3,
+                    1
+                ],
+                "validation": {
+                    "max": 30,
+                    "min": 1
+                },
+                "description": "Days before due date to send reminders"
+            },
+            "include_payment_link": {
+                "type": "boolean",
+                "default": true,
+                "description": "Include direct payment link in notification"
+            }
+        },
+        "default_cron_expression": "0 9 * * *"
+    },
+    {
+        "name": "Tax Payment Escalation",
+        "tags": [
+        ],
+        "category": "notification",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "tax.payment.escalation.triggered",
+        "description": "Escalation process for severely overdue tax payments with progressive notification levels",
+        "event_stream": "tax-events",
+        "schedule_type": "tax_escalation",
+        "default_config": {
+        },
+        "available_channels": [
+            "email",
+            "sms",
+            "in_app"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "time": {
+                "type": "string",
+                "default": "11:00",
+                "description": "Time of day to process escalations (HH:MM format)"
+            },
+            "channels": {
+                "type": "array",
+                "default": [
+                    "email",
+                    "in_app"
+                ],
+                "validation": {
+                    "enum": [
+                        "email",
+                        "sms",
+                        "in_app"
+                    ]
+                },
+                "description": "Notification channels for escalation notices"
+            },
+            "template_id": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "description": "Message template UUID"
+            },
+            "notify_agency": {
+                "type": "boolean",
+                "default": true,
+                "description": "Also notify agency staff about escalations"
+            },
+            "escalation_days": {
+                "type": "array",
+                "default": [
+                    7,
+                    14,
+                    30
+                ],
+                "validation": {
+                    "max_length": 5,
+                    "min_length": 1
+                },
+                "description": "Days overdue for each escalation level"
+            },
+            "escalation_levels": {
+                "type": "array",
+                "default": [
+                    1,
+                    2,
+                    3
+                ],
+                "validation": {
+                    "enum": [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5
+                    ]
+                },
+                "description": "Escalation levels (1=warning, 2=formal notice, 3=legal warning)"
+            },
+            "create_legal_proceeding": {
+                "type": "boolean",
+                "default": false,
+                "description": "Automatically create legal proceeding record at highest level"
+            }
+        },
+        "default_cron_expression": "0 11 * * 1"
+    },
+    {
+        "name": "Tax Payment Overdue Reminders",
+        "tags": [
+        ],
+        "category": "notification",
+        "metadata": {
+        },
+        "is_active": true,
+        "event_type": "tax.payment.reminder.overdue",
+        "description": "Automated reminders for overdue property tax payments with penalty information",
+        "event_stream": "tax-events",
+        "schedule_type": "tax_overdue_reminder",
+        "default_config": {
+        },
+        "available_channels": [
+            "email",
+            "sms",
+            "in_app"
+        ],
+        "is_system_schedule": true,
+        "configurable_fields": {
+            "time": {
+                "type": "string",
+                "default": "10:00",
+                "description": "Time of day to send notifications (HH:MM format)"
+            },
+            "channels": {
+                "type": "array",
+                "default": [
+                    "email",
+                    "sms",
+                    "in_app"
+                ],
+                "validation": {
+                    "enum": [
+                        "email",
+                        "sms",
+                        "in_app"
+                    ]
+                },
+                "description": "Notification channels to use"
+            },
+            "template_id": {
+                "type": "string",
+                "default": null,
+                "required": false,
+                "description": "Message template UUID"
+            },
+            "max_days_overdue": {
+                "type": "integer",
+                "default": 7,
+                "validation": {
+                    "max": 60,
+                    "min": 1
+                },
+                "description": "Maximum days overdue (after this, escalation takes over)"
+            },
+            "min_days_overdue": {
+                "type": "integer",
+                "default": 1,
+                "validation": {
+                    "max": 30,
+                    "min": 1
+                },
+                "description": "Minimum days overdue before sending reminder"
+            },
+            "include_penalty_info": {
+                "type": "boolean",
+                "default": true,
+                "description": "Include penalty amount information"
+            }
+        },
+        "default_cron_expression": "0 10 * * *"
+    }
+]

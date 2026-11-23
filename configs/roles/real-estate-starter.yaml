@@ -1,0 +1,361 @@
+# Real Estate Starter Plan Role Template
+# This template defines the default roles for new tenants on the Starter plan
+# Plan: Starter (Free/Basic)
+# Template Type: real-estate
+# Target: Small agencies (1-5 users, basic property management)
+
+template:
+  name: 'Real Estate Starter'
+  plan_type: 'starter'
+  template_type: 'real-estate'
+  description: 'Basic role set for small real estate agencies getting started'
+  version: '1.0'
+
+roles:
+  # Agency Owner - Highest agency-level role for founding user
+  - name: 'Agency Owner'
+    slug: 'agency_owner'
+    description: 'Strategic oversight and full agency control for founding members'
+    is_system_role: false
+    category: 'agency'
+    ui_profile: 'agency_dashboard'
+    organization_level: 1
+    department: 'Executive'
+    permissions:
+      - "owners:read"  # S4.7-C matrix grant
+      - "owners:create"  # S4.7-C matrix grant
+      - "owners:write"  # S4.7-C matrix grant
+      - "owners:delete"  # S4.7-C matrix grant
+      - "renters:read"  # S4.7-C matrix grant
+      - "renters:create"  # S4.7-C matrix grant
+      - "renters:write"  # S4.7-C matrix grant
+      - "renters:delete"  # S4.7-C matrix grant
+      - "leases:read"  # S4.7-C matrix grant
+      - "leases:create"  # S4.7-C matrix grant
+      - "leases:write"  # S4.7-C matrix grant
+      - "leases:approve_terms"  # approve proforma terms that differ from the defaults
+      - "payment_gateways:*"
+      # Full User Management
+      - 'users:*'
+      - 'roles:*'
+      - 'permissions:*'
+      # Full Property Management
+      - 'properties:*'
+      - 'listings:*'
+      # Full Financial Access
+      - 'financial:*'
+      - 'invoices:*'
+      - 'payments:*'
+      # Full Reporting
+      - 'reports:*'
+      - 'analytics:*'
+      # Full Settings including Billing
+      - 'settings:*'
+      - 'billing:*'
+      - 'subscription:*'
+      # Tenant Management
+      - 'tenant:*'
+      # Bulk import (bug #461 Step C — explicit; covered by tenant:* but kept for grep-ability)
+      - 'tenant:bulk_import'
+      # Async payment clearance (Wave 2 — explicit for grep-ability)
+      - 'lease:payment:clear'
+      - 'lease:payment:reverse'
+      # My Work tasks (Home Phase 4)
+      - 'tasks:*'
+    metadata:
+      features:
+        - 'full_control'
+        - 'billing_management'
+        - 'subscription_management'
+        - 'user_management'
+        - 'all_settings'
+      restrictions:
+        max_users: 5
+        max_properties: 25
+
+  # Agency Administrator - Primary admin role for tenant
+  - name: 'Agency Administrator'
+    slug: 'agency_admin'
+    description: 'Agency administration and management with full tenant access'
+    is_system_role: false
+    category: 'agency'
+    ui_profile: 'agency_dashboard'
+    organization_level: 2
+    department: 'Management'
+    permissions:
+      - "owners:read"  # S4.7-C matrix grant
+      - "owners:create"  # S4.7-C matrix grant
+      - "owners:write"  # S4.7-C matrix grant
+      - "owners:delete"  # S4.7-C matrix grant
+      - "renters:read"  # S4.7-C matrix grant
+      - "renters:create"  # S4.7-C matrix grant
+      - "renters:write"  # S4.7-C matrix grant
+      - "renters:delete"  # S4.7-C matrix grant
+      - "leases:read"  # S4.7-C matrix grant
+      - "leases:create"  # S4.7-C matrix grant
+      - "leases:write"  # S4.7-C matrix grant
+      - "payment_gateways:*"
+      # User Management
+      - 'users:read'
+      - 'users:write'
+      - 'users:delete'
+      - 'roles:read'
+      - 'roles:assign'
+      # Property Management
+      - 'properties:read'
+      - 'properties:write'
+      - 'properties:delete'
+      - 'listings:read'
+      - 'listings:write'
+      - 'listings:publish'
+      # Financial (Limited)
+      - 'financial:read'
+      # View agency financial KPIs on the Home Overview (Phase 1)
+      - 'financial:view'
+      - 'invoices:read'
+      # Reporting
+      - 'reports:read'
+      - 'reports:generate'
+      # Settings
+      - 'settings:read'
+      - 'settings:write'
+      # Bulk import (bug #461 Step C — explicit grant for agency_admin)
+      - 'tenant:bulk_import'
+      # Async payment clearance — agency_admin is the typical delegate for finance ops
+      - 'lease:payment:clear'
+      - 'lease:payment:reverse'
+      # My Work tasks (Home Phase 4)
+      - 'tasks:*'
+    metadata:
+      features:
+        - 'user_management'
+        - 'property_management'
+        - 'basic_reporting'
+        - 'tenant_settings'
+      restrictions:
+        max_users: 5
+        max_properties: 25
+
+  # Property Agent - Standard agent role
+  - name: 'Property Agent'
+    slug: 'property_agent'
+    description: 'Property leasing and management agent'
+    is_system_role: false
+    category: 'agency'
+    ui_profile: 'property_dashboard'
+    organization_level: 4
+    department: 'Leasing'
+    permissions:
+      - "owners:read"  # S4.7-C matrix grant
+      - "renters:read"  # S4.7-C matrix grant
+      - "renters:create"  # S4.7-C matrix grant
+      - "renters:write"  # S4.7-C matrix grant
+      - "leases:read"  # S4.7-C matrix grant
+      - "leases:create"  # S4.7-C matrix grant
+      - "leases:write"  # S4.7-C matrix grant
+      # Property Management
+      - 'properties:read'
+      - 'properties:write'
+      - 'listings:read'
+      - 'listings:write'
+      - 'listings:publish'
+      # Client Management
+      - 'prospects:read'
+      - 'prospects:write'
+      - 'viewings:read'
+      - 'viewings:schedule'
+      # Applications
+      - 'applications:read'
+      - 'applications:process'
+      # Basic Reporting
+      - 'reports:read'
+      # My Work tasks (Home Phase 4)
+      - 'tasks:read'
+      - 'tasks:write'
+    metadata:
+      features:
+        - 'property_listing'
+        - 'client_management'
+        - 'viewing_scheduling'
+      restrictions:
+        max_active_listings: 10
+
+  # Leasing Agent - Property listing and tenant application management
+  - name: 'Leasing Agent'
+    slug: 'leasing_agent'
+    description: 'Manage property listings and tenant applications'
+    is_system_role: false
+    category: 'agency'
+    ui_profile: 'property_dashboard'
+    organization_level: 5
+    department: 'Leasing'
+    permissions:
+      - "owners:read"  # S4.7-C matrix grant
+      - "renters:read"  # S4.7-C matrix grant
+      - "renters:create"  # S4.7-C matrix grant
+      - "renters:write"  # S4.7-C matrix grant
+      - "leases:read"  # S4.7-C matrix grant
+      - "leases:create"  # S4.7-C matrix grant
+      - "leases:write"  # S4.7-C matrix grant
+      # Property Management
+      - 'properties:read'
+      - 'listings:read'
+      - 'listings:write'
+      - 'listings:publish'
+      # Client Management
+      - 'prospects:read'
+      - 'prospects:write'
+      - 'viewings:read'
+      - 'viewings:schedule'
+      # Applications
+      - 'applications:read'
+      - 'applications:process'
+      # Basic Reporting
+      - 'reports:read'
+      # My Work tasks (Home Phase 4)
+      - 'tasks:read'
+      - 'tasks:write'
+    metadata:
+      features:
+        - 'property_listing'
+        - 'tenant_applications'
+        - 'viewing_scheduling'
+      restrictions:
+        max_active_listings: 10
+
+  # Maintenance Coordinator - Maintenance and vendor management
+  - name: 'Maintenance Coordinator'
+    slug: 'maintenance_coordinator'
+    description: 'Coordinate maintenance requests and manage vendors'
+    is_system_role: false
+    category: 'agency'
+    ui_profile: 'property_dashboard'
+    organization_level: 5
+    department: 'Maintenance'
+    permissions:
+      - "owners:read"  # S4.7-C matrix grant
+      - "renters:read"  # S4.7-C matrix grant
+      - "leases:read"  # S4.7-C matrix grant
+      # Maintenance Management
+      - 'maintenance:read'
+      - 'maintenance:write'
+      - 'maintenance:assign'
+      - 'workorders:read'
+      - 'workorders:create'
+      - 'workorders:update'
+      # Vendor Management
+      - 'vendors:read'
+      - 'vendors:write'
+      - 'vendors:assign'
+      # Property View (for context)
+      - 'properties:read'
+      # Basic Reporting
+      - 'reports:read'
+      # My Work tasks (Home Phase 4)
+      - 'tasks:read'
+      - 'tasks:write'
+    metadata:
+      features:
+        - 'maintenance_coordination'
+        - 'vendor_management'
+        - 'work_order_tracking'
+      restrictions:
+        scope: 'maintenance_operations'
+
+  # Property Owner - External owner portal access
+  - name: 'Property Owner'
+    slug: 'property_owner'
+    description: 'Property ownership and portfolio management'
+    is_system_role: false
+    category: 'external'
+    ui_profile: 'owner_portal'
+    organization_level: 5
+    department: 'Ownership'
+    permissions:
+      # Property View (Own properties only)
+      - 'properties:read:own'
+      - 'listings:read:own'
+      # Financial View
+      - 'financial:read:own'
+      - 'invoices:read:own'
+      - 'payments:read:own'
+      # Reporting
+      - 'reports:read:own'
+    metadata:
+      features:
+        - 'portfolio_view'
+        - 'financial_tracking'
+        - 'performance_reports'
+      restrictions:
+        scope: 'own_properties_only'
+
+  # Tenant/Renter - Renter portal access
+  - name: 'Renter'
+    slug: 'renter'
+    description: 'Property renter and tenant access'
+    is_system_role: false
+    category: 'external'
+    ui_profile: 'renter_portal'
+    organization_level: 6
+    department: 'Tenancy'
+    permissions:
+      # Lease Information
+      - 'lease:read:own'
+      - 'property:read:rented'
+      # Maintenance Requests
+      - 'maintenance:create'
+      - 'maintenance:read:own'
+      # Payments
+      - 'payments:read:own'
+      - 'payments:make'
+      # Communication (messaging not yet implemented)
+      # - "messages:read:own"
+      # - "messages:send"
+    metadata:
+      features:
+        - 'lease_information'
+        - 'maintenance_requests'
+        - 'rent_payments'
+        - 'document_access'
+      restrictions:
+        scope: 'own_lease_only'
+
+  - name: "Property Manager"
+    slug: "property_manager"
+    description: "Manages a property portfolio; view-only financial for own properties"
+    is_system_role: false
+    category: "agency"
+    ui_profile: "agency_dashboard"
+    organization_level: 5
+    department: "Operations"
+    permissions:
+      - "owners:read"  # S4.7-C matrix grant
+      - "owners:create"  # S4.7-C matrix grant
+      - "owners:write"  # S4.7-C matrix grant
+      - "renters:read"  # S4.7-C matrix grant
+      - "renters:create"  # S4.7-C matrix grant
+      - "renters:write"  # S4.7-C matrix grant
+      - "leases:read"  # S4.7-C matrix grant
+      - "leases:create"  # S4.7-C matrix grant
+      - "leases:write"  # S4.7-C matrix grant
+      - "collections:view"
+      - "financial:read"
+      - "financial:view"
+      - "notifications:*"
+      - "properties:read"
+      - "properties:write:assigned"
+      - "reports:read:own"
+      - "tasks:read"
+      - "tasks:write"
+    metadata: {}
+
+default_assignments:
+  # First user (tenant creator) gets agency_owner role (founding member)
+  tenant_creator_role: 'agency_owner'
+
+  # Additional users created via invitation default to property_agent
+  default_internal_role: 'property_agent'
+
+  # External users
+  default_owner_role: 'property_owner'
+  default_tenant_role: 'renter'

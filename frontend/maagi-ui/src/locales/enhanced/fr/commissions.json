@@ -1,0 +1,140 @@
+{
+  "loading": "Chargement des commissions…",
+  "calc": {
+    "percentage": "Pourcentage du loyer",
+    "fixed": "Montant fixe"
+  },
+  "form": {
+    "calcType": "Type de commission",
+    "ratePercent": "Taux (%)",
+    "amount": "Montant",
+    "currency": "Devise",
+    "from": "À partir du",
+    "allPeriods": "Appliquer à toutes les périodes (sans date de début)",
+    "allPeriodsHint": "Le premier taux s'applique à toutes les périodes, y compris passées.",
+    "fromHint": "Les périodes antérieures conservent le taux précédent. Seuls les loyers à partir de cette date utilisent le nouveau taux.",
+    "cancel": "Annuler",
+    "save": "Enregistrer le taux",
+    "saving": "Enregistrement…"
+  },
+  "card": {
+    "title": {
+      "lease": "Commission de l'agence",
+      "unit": "Commission de l'agence",
+      "property": "Commission du bien",
+      "engagement": "Commission du mandat"
+    },
+    "subtitle": {
+      "lease": "La commission prélevée par l'agence sur le loyer de ce bail, et son origine.",
+      "unit": "Le taux de commission de ce lot, et son origine.",
+      "property": "Un taux pour l'ensemble du bien. Il remplace le taux du mandat et le défaut de l'agence.",
+      "engagement": "Le taux de commission de ce mandat."
+    },
+    "appliesNow": "Taux appliqué actuellement",
+    "source": {
+      "none": "Aucune commission définie",
+      "agency": "Défaut de l'agence",
+      "unitNamed": "Du lot {unit}",
+      "own": {
+        "lease": "Défini sur ce bail",
+        "unit": "Défini sur ce lot",
+        "property": "Défini sur ce bien",
+        "engagement": "Défini sur ce mandat"
+      },
+      "from": {
+        "lease": "Du bail",
+        "unit": "Du lot",
+        "property": "Du bien",
+        "engagement": "Du mandat"
+      }
+    },
+    "noneHint": "Aucun taux de commission ne s'applique ici. Rien n'est prélevé tant qu'un taux n'est pas défini.",
+    "ownRates": {
+      "lease": "Taux définis sur ce bail",
+      "unit": "Taux définis sur ce lot",
+      "property": "Taux définis sur ce bien",
+      "engagement": "Taux définis sur ce mandat"
+    },
+    "noOwnRate": {
+      "lease": "Ce bail n'a pas de taux propre. Il utilise le taux indiqué ci-dessus.",
+      "unit": "Ce lot n'a pas de taux propre. Il utilise le taux indiqué ci-dessus.",
+      "property": "Ce bien n'a pas de taux propre. Il utilise le taux indiqué ci-dessus.",
+      "engagement": "Ce mandat n'a pas de taux propre."
+    },
+    "inEffect": "En vigueur",
+    "period": {
+      "all": "Toutes les périodes",
+      "since": "Depuis le {from}",
+      "until": "Jusqu'au {to}",
+      "range": "Du {from} au {to}"
+    },
+    "set": {
+      "lease": "Définir le taux de ce bail",
+      "unit": "Définir le taux de ce lot",
+      "property": "Définir le taux de ce bien",
+      "engagement": "Définir le taux de ce mandat"
+    },
+    "change": {
+      "lease": "Modifier le taux de ce bail",
+      "unit": "Modifier le taux de ce lot",
+      "property": "Modifier le taux de ce bien",
+      "engagement": "Modifier le taux de ce mandat"
+    },
+    "historyKept": "Les périodes antérieures conservent le taux précédent ; rien n'est écrasé.",
+    "remove": "Supprimer",
+    "confirmRemove": "Supprimer ce taux ?",
+    "confirmYes": "Oui, supprimer"
+  },
+  "agency": {
+    "title": "Commission par défaut de l'agence",
+    "subtitle": "La commission appliquée à tout bail sans taux propre. Seuls le propriétaire et les administrateurs de l'agence peuvent la modifier.",
+    "current": "Taux actuel",
+    "none": "Aucun défaut d'agence n'a encore été défini.",
+    "history": "Historique",
+    "changeButton": "Modifier le taux",
+    "helper": "Les baux, lots, biens et mandats qui ont leur propre taux ne sont pas concernés. Les périodes antérieures conservent le taux précédent."
+  },
+  "units": {
+    "title": "Taux par lot",
+    "subtitle": "Les lots de ce bien qui ont leur propre taux de commission. Un taux de lot remplace celui du bien.",
+    "empty": "Aucun lot n'a de taux propre.",
+    "unitLabel": "Lot {unit}",
+    "manage": "Modifier",
+    "view": "Voir",
+    "pickUnit": "Choisir un lot",
+    "setButton": "Définir le taux du lot"
+  },
+  "property": {
+    "engagementRate": "Taux du mandat",
+    "engagementNoRate": "Le mandat n'a pas de taux de commission.",
+    "noEngagement": "Ce bien n'a pas de mandat de location.",
+    "openEngagement": "Ouvrir le mandat",
+    "engagementHint": "Utilisé quand ni le lot, ni le bail, ni le bien n'a de taux propre. Modifiez-le sur la page du mandat."
+  },
+  "engagement": {
+    "fromHint": "Le nouveau taux s'applique à partir de cette date. Les périodes antérieures conservent le taux précédent."
+  },
+  "errors": {
+    "COMMISSION_RULE_SCOPE_ID_REQUIRED": "Sélectionnez le lot, le bail, le bien ou le mandat concerné.",
+    "COMMISSION_RULE_TENANT_SCOPE_NO_ID": "Le défaut de l'agence ne prend pas d'identifiant d'entité.",
+    "COMMISSION_RULE_INVALID_SCOPE": "Portée invalide.",
+    "COMMISSION_RULE_INVALID_SCOPE_ID": "L'identifiant de l'entité n'est pas valide.",
+    "COMMISSION_RULE_INVALID_KIND": "Type de commission invalide.",
+    "COMMISSION_RULE_RATE_REQUIRED": "Saisissez un taux de commission (0 pour aucune commission).",
+    "COMMISSION_RULE_RATE_TOO_HIGH": "Le taux de commission ne peut pas dépasser 100 %.",
+    "COMMISSION_RULE_AMOUNT_REQUIRED": "Saisissez un montant fixe supérieur à 0.",
+    "COMMISSION_RULE_FROM_REQUIRED": "Choisissez la date à partir de laquelle le nouveau taux s'applique.",
+    "COMMISSION_RULE_TIERED_UNSUPPORTED": "La commission par paliers n'est pas encore prise en charge.",
+    "COMMISSION_RULE_INVALID_CALC_TYPE": "Type de commission invalide.",
+    "COMMISSION_RULE_WINDOW_INVERTED": "La date de fin ne peut pas précéder la date de début.",
+    "COMMISSION_RULE_NOT_FOUND": "Ce taux de commission n'existe plus.",
+    "COMMISSION_RULE_AGENCY_DEFAULT_ADMIN_ONLY": "Seuls le propriétaire ou un administrateur de l'agence peuvent modifier la commission par défaut de l'agence.",
+    "COMMISSION_RULES_LOAD_FAILED": "Impossible de charger les taux de commission.",
+    "COMMISSION_RULE_LOAD_FAILED": "Impossible de charger le taux de commission.",
+    "COMMISSION_RULE_CREATE_FAILED": "Impossible d'enregistrer le taux de commission.",
+    "COMMISSION_RULE_UPDATE_FAILED": "Impossible de mettre à jour le taux de commission.",
+    "COMMISSION_RULE_DELETE_FAILED": "Impossible de supprimer le taux de commission.",
+    "COMMISSION_RULE_EFFECTIVE_FAILED": "Impossible de déterminer la commission applicable.",
+    "UNKNOWN": "Une erreur s'est produite. Veuillez réessayer."
+  }
+}

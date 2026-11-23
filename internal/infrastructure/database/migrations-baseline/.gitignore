@@ -1,0 +1,3 @@
+# The baseline is generated on demand (and at cutover) — not committed; it would go
+# stale as migrations keep landing. Regenerate: bash scripts/ops/baseline-build-and-verify.sh
+*_baseline_schema.sql

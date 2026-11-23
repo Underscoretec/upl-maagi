@@ -1,0 +1,427 @@
+{
+  "title": "Grand livre",
+  "subtitle": "Comptes locataires, propriétaires (fiducie) et agence en un coup d'œil",
+  "tabs": {
+    "renter": "Comptes locataires",
+    "owner": "Comptes propriétaires",
+    "agency": "Compte agence",
+    "renterLedgers": "Comptes locataires",
+    "renterLedgersSubtitle": "Ce que chaque locataire doit et a payé",
+    "ownerTrustLedgers": "Comptes propriétaires (fiducie)",
+    "ownerTrustLedgersSubtitle": "Ce que l'agence détient pour le compte de chaque propriétaire",
+    "agencyCashAndPnl": "Trésorerie & résultat agence",
+    "agencyCashAndPnlSubtitle": "Commissions perçues et flux opérationnels"
+  },
+  "stats": {
+    "totalRenter": "Total comptes locataires",
+    "inArrears": "En arriérés",
+    "outstanding": "impayés",
+    "totalOwner": "Total comptes propriétaires",
+    "pendingPayout": "Paiements en attente",
+    "owed": "dû aux propriétaires",
+    "netBalance": "Solde net",
+    "mtdIncome": "Revenus du mois",
+    "mtdExpenses": "Dépenses du mois",
+    "trustCash": "Trésorerie en fiducie",
+    "trustCashWarning": "Plus décaissé qu'encaissé — vérifier les données"
+  },
+  "ownerLifecycle": {
+    "draft": "Intégration",
+    "active": "Actif",
+    "dormant": "En pause",
+    "inactive": "Inactif"
+  },
+  "ownerAccountState": {
+    "active": "En règle",
+    "pending_payout": "Paiement en attente",
+    "payout_processing": "Paiement en cours",
+    "overpaid": "Surpayé",
+    "suspended": "Gelé",
+    "closed": "Clôturé"
+  },
+  "status": {
+    "current": "À jour",
+    "in_arrears": "En arriérés",
+    "settling": "En règlement",
+    "awaiting_payment": "En attente de paiement",
+    "awaiting_refund": "En attente de remboursement",
+    "in_collections": "En recouvrement",
+    "settled": "Réglé",
+    "written_off": "Passé en perte",
+    "active": "Actif",
+    "pending_payout": "Paiement en attente",
+    "payout_processing": "Paiement en cours",
+    "overpaid": "Surpayé",
+    "suspended": "Suspendu",
+    "closed": "Fermé",
+    "renter": {
+      "current": "À jour",
+      "in_arrears": "En arriérés",
+      "settling": "En règlement",
+      "awaiting_payment": "En attente de paiement",
+      "awaiting_refund": "En attente de remboursement",
+      "in_collections": "En recouvrement",
+      "settled": "Réglé",
+      "written_off": "Passé en perte"
+    },
+    "owner": {
+      "active": "Actif",
+      "pending_payout": "Paiement en attente",
+      "payout_processing": "Paiement en cours",
+      "overpaid": "Surpayé",
+      "suspended": "Suspendu",
+      "closed": "Fermé"
+    }
+  },
+  "table": {
+    "renter": "Locataire",
+    "owner": "Propriétaire",
+    "status": "Statut",
+    "balance": "Solde",
+    "deposit": "Dépôt de garantie",
+    "commission": "Commission",
+    "opened": "Ouvert",
+    "lastPayout": "Dernier paiement",
+    "actions": "Actions"
+  },
+  "filter": {
+    "status": "Statut",
+    "all": "Tous"
+  },
+
+  "filters": {
+    "title": "Filtres",
+    "clearAll": "Tout effacer",
+    "appliedBadge": "{n} actifs",
+    "dateFrom": "Du",
+    "dateTo": "Au",
+    "property": "ID du bien",
+    "propertyCode": "Code du bien",
+    "propertyCodePlaceholder": "ex. P-M9K3Y",
+    "renterCode": "Code locataire",
+    "renterCodePlaceholder": "ex. R-AB12",
+    "status": "Statut",
+    "counterparty": "Contrepartie",
+    "category": "Catégorie",
+    "entryType": "Type d'écriture",
+    "sourceType": "Type de source",
+    "sourceType_options": {
+      "import_job": "Import",
+      "expense": "Dépense",
+      "rent_payment": "Paiement de loyer",
+      "manual": "Manuel",
+      "system": "Système"
+    },
+    "search": "Recherche",
+    "searchPlaceholder": "Description, notes…",
+    "amountMin": "Montant min",
+    "amountMax": "Montant max",
+    "amountRange": "Plage de montant",
+    "presetMTD": "Ce mois",
+    "presetLastMonth": "Mois précédent",
+    "presetYTD": "Cette année",
+    "presetAllTime": "Tout l'historique"
+  },
+  "empty": {
+    "renter": "Aucun compte locataire trouvé",
+    "renterDescription": "Les comptes locataires sont créés automatiquement lors de l’activation d’un bail. Ajoutez une propriété et signez un bail pour commencer.",
+    "owner": "Aucun compte propriétaire trouvé",
+    "ownerDescription": "Les comptes propriétaires sont créés lorsqu’un propriétaire est associé à un bien géré. Ajoutez un propriétaire à une propriété pour commencer.",
+    "agency": "Aucune écriture d'agence",
+    "agencyDescription": "Les écritures d'agence sont créées automatiquement à partir des commissions ou lorsque vous enregistrez des revenus et dépenses."
+  },
+  "search": {
+    "renter": "Rechercher des comptes locataires...",
+    "owner": "Rechercher des comptes propriétaires..."
+  },
+  "actions": {
+    "view": "Voir",
+    "backToList": "Retour aux comptes",
+    "dismiss": "Fermer",
+    "cancel": "Annuler",
+    "generateStatement": "Générer un relevé",
+    "openLease": "Ouvrir le bail",
+    "viewOwnerSide": "Voir côté propriétaire",
+    "viewCommissions": "Voir les commissions",
+    "openOwnerProfile": "Profil propriétaire",
+    "viewOwnerCredit": "Voir crédit propriétaire",
+    "openExpense": "Ouvrir la dépense",
+    "viewTransaction": "Voir la transaction"
+  },
+  "transactionLegs": {
+    "title": "Détail de la transaction",
+    "empty": "Aucune écriture trouvée pour cette transaction.",
+    "error": "Impossible de charger le détail de la transaction.",
+    "columns": {
+      "leg": "Ligne",
+      "account": "Compte",
+      "entryType": "Type",
+      "amount": "Montant",
+      "description": "Description",
+      "occurredAt": "Date"
+    }
+  },
+  "detail": {
+    "openedOn": "Ouvert le",
+    "currentBalance": "Solde actuel",
+    "securityDeposit": "Dépôt de garantie retenu",
+    "leaseId": "ID du bail",
+    "currency": "Devise",
+    "commissionRate": "Taux de commission",
+    "lastPayout": "Dernier paiement",
+    "taxManagement": "Gestion fiscale",
+    "notFound": "Compte introuvable"
+  },
+  "settlement": {
+    "title": "Actions de règlement",
+    "initiate": "Initier le règlement",
+    "complete": "Terminer le règlement",
+    "escalate": "Escalader au recouvrement",
+    "dueDate": "Date d'échéance du règlement",
+    "reason": "Raison de l'escalade",
+    "confirm": "Confirmer le règlement",
+    "confirmEscalate": "Confirmer l'escalade"
+  },
+  "workflow": {
+    "actions": {
+      "initiate_settlement": "Initier le règlement",
+      "complete_settlement": "Terminer le règlement",
+      "escalate_to_collections": "Escalader au recouvrement",
+      "write_off": "Passer en perte",
+      "record_payment": "Enregistrer un paiement",
+      "issue_refund": "Émettre un remboursement",
+      "suspend": "Suspendre le compte",
+      "reinstate": "Réactiver le compte",
+      "trigger_payout": "Déclencher le versement",
+      "complete_payout": "Terminer le versement",
+      "close_account": "Fermer le compte"
+    }
+  },
+  "ledger": {
+    "title": "Entrées du grand livre",
+    "totalEntries": "{count} entrées",
+    "empty": "Aucune entrée dans le grand livre",
+    "totals": {
+      "charges": "Total facturé",
+      "payments": "Total encaissé",
+      "credits": "Total crédits",
+      "debits": "Total débits",
+      "refunds": "Total remboursé"
+    },
+    "balanceAfter": "Solde après",
+    "credit": {
+      "title": "Crédit disponible",
+      "hint": "Trop-perçus et soldes reportés. Les lignes de paiement ci-dessus n'affichent que le montant imputé à chaque facture ; tout excédent est conservé ici.",
+      "overpayment": "Crédit de trop-perçu"
+    },
+    "counterparty": "Contrepartie",
+    "renter": "Locataire",
+    "owner": "Propriétaire",
+    "postEntry": "Enregistrer une écriture",
+    "entryPosted": "Écriture enregistrée avec succès",
+    "postFailed": "Échec de l'enregistrement",
+    "filters": {
+      "title": "Filtres",
+      "date_from": "Du",
+      "date_to": "Au",
+      "property": "Bien",
+      "property_placeholder": "Tous les biens",
+      "entry_type": "Type d'écriture",
+      "entry_type_options": {
+        "rent_payment": "Paiement de loyer",
+        "commission": "Commission",
+        "payout": "Versement",
+        "opening_balance": "Solde reporté",
+        "adjustment": "Ajustement"
+      },
+      "source": "Source",
+      "source_options": {
+        "import": "Importé",
+        "manual": "Manuel",
+        "system": "Système"
+      },
+      "counterparty": "Contrepartie",
+      "counterparty_placeholder": "Toutes les contreparties",
+      "clear": "Effacer",
+      "apply": "Appliquer",
+      "no_results": "Aucune écriture ne correspond à ces filtres."
+    },
+    "errors": {
+      "invalid_entry_type": "Type d'écriture invalide",
+      "invalid_source": "Source invalide",
+      "invalid_date_range": "La date de fin doit être postérieure à la date de début",
+      "invalid_property": "ID de bien invalide",
+      "load_failed": "Échec du chargement des écritures"
+    }
+  },
+  "entryActions": {
+    "title": "Actions du grand livre",
+    "postCharge": "Enregistrer une charge",
+    "recordPayment": "Enregistrer un paiement",
+    "postRefund": "Enregistrer un remboursement",
+    "postCredit": "Enregistrer un crédit",
+    "postDebit": "Enregistrer un débit",
+    "recordPayout": "Enregistrer un versement",
+    "doubleEntryPayment": "Enregistrer un paiement (double entrée)",
+    "recordIncome": "Enregistrer un revenu",
+    "recordExpense": "Enregistrer une dépense"
+  },
+  "entryModal": {
+    "title": "Enregistrer {entryType}",
+    "amount": "Montant",
+    "amountPlaceholder": "Saisir le montant",
+    "currency": "Devise",
+    "category": "Catégorie",
+    "categoryPlaceholder": "Sélectionner une catégorie",
+    "description": "Description",
+    "descriptionPlaceholder": "Décrire cette écriture...",
+    "date": "Date",
+    "notes": "Notes",
+    "notesPlaceholder": "Notes optionnelles...",
+    "payoutReference": "Référence de versement",
+    "payoutReferencePlaceholder": "Référence du virement bancaire...",
+    "ownerAccount": "Compte propriétaire",
+    "ownerAccountPlaceholder": "Sélectionner le compte propriétaire",
+    "commissionRate": "Taux de commission (%)",
+    "overrideCommission": "Modifier",
+    "commissionFromOwner": "Taux du compte de {owner}",
+    "commissionPreview": "Aperçu de la commission",
+    "ownerReceives": "Le propriétaire reçoit",
+    "agencyCommission": "Commission de l'agence",
+    "submit": "Enregistrer l'écriture",
+    "submitting": "Enregistrement...",
+    "cancel": "Annuler",
+    "categories": {
+      "rent": "Loyer",
+      "rent_payment": "Paiement du loyer",
+      "late_fee": "Pénalité de retard",
+      "utility": "Charges",
+      "maintenance": "Maintenance",
+      "deposit": "Dépôt",
+      "refund": "Remboursement",
+      "payout": "Versement",
+      "commission_income": "Revenu de commission",
+      "management_fee": "Frais de gestion",
+      "office_expense": "Frais de bureau",
+      "marketing": "Marketing",
+      "insurance": "Assurance",
+      "legal_fees": "Frais juridiques",
+      "other": "Autre"
+    }
+  },
+  "entryType": {
+    "charge": "Charge",
+    "payment": "Paiement",
+    "credit": "Crédit",
+    "debit": "Débit",
+    "refund": "Remboursement",
+    "write_off": "Passage en perte",
+    "payout": "Versement"
+  },
+  "accountType": {
+    "renter": "Locataire",
+    "owner": "Propriétaire",
+    "agency": "Agence"
+  },
+  "movementCategory": {
+    "rent_collection": "Encaissement de loyer",
+    "owner_period_payout": "Versement au propriétaire",
+    "owner_advance_disbursement": "Avance au propriétaire",
+    "owner_advance_recoupment": "Récupération d'avance",
+    "agency_commission_earned": "Commission de l'agence",
+    "vendor_payment": "Paiement fournisseur",
+    "sales_commission": "Commission de vente",
+    "renter_refund": "Remboursement locataire",
+    "manual_adjustment": "Ajustement manuel",
+    "unknown": "Autre"
+  },
+  "entryMeta": {
+    "paymentMethod": "Mode",
+    "period": "Période",
+    "amountDue": "Dû",
+    "amountPaid": "Payé",
+    "approvalAwaiting": "En attente d'approbation",
+    "approvalApproved": "Approuvé",
+    "approvalRejected": "Rejeté",
+    "statementPeriod": "Période du relevé"
+  },
+  "paymentMethod": {
+    "cash": "Espèces",
+    "bank_transfer": "Virement bancaire",
+    "check": "Chèque",
+    "mobile_money": "Mobile money",
+    "orange_money": "Orange Money",
+    "mtn_money": "MTN Money",
+    "wave": "Wave",
+    "moov_money": "Moov Money",
+    "credit_card": "Carte de crédit",
+    "debit_card": "Carte de débit",
+    "other": "Autre"
+  },
+  "batchLedger": {
+    "title": "Opérations par lot",
+    "button": "Opérations par lot",
+    "step1Title": "Étape 1 : Sélectionner l'opération",
+    "step2Title": "Étape 2 : Sélectionner les comptes",
+    "step3Title": "Étape 3 : Détails de l'écriture",
+    "step4Title": "Étape 4 : Vérifier et confirmer",
+    "operations": {
+      "charge": {
+        "label": "Charge",
+        "description": "Enregistrer une charge sur les comptes locataires (loyer, pénalités, etc.)"
+      },
+      "payment": {
+        "label": "Paiement",
+        "description": "Enregistrer des paiements reçus des locataires"
+      },
+      "credit": {
+        "label": "Crédit",
+        "description": "Enregistrer un crédit sur les comptes propriétaires (augmente le dû)"
+      },
+      "debit": {
+        "label": "Débit",
+        "description": "Enregistrer un débit sur les comptes propriétaires (réduit le dû)"
+      },
+      "payout": {
+        "label": "Versement",
+        "description": "Enregistrer des versements aux propriétaires (virements bancaires)"
+      }
+    },
+    "selectAll": "Tout sélectionner",
+    "selected": "sélectionné(s)",
+    "noAccounts": "Aucun compte éligible trouvé",
+    "amountMode": "Mode de montant",
+    "sameForAll": "Identique pour tous",
+    "customPerAccount": "Personnalisé par compte",
+    "runningTotal": "Total en cours",
+    "account": "Compte",
+    "accounts": "comptes",
+    "totalAmount": "Montant total",
+    "back": "Retour",
+    "next": "Suivant",
+    "submit": "Envoyer le lot",
+    "submitting": "Traitement en cours...",
+    "done": "Terminé",
+    "success": "Succès",
+    "resultSummary": "{success} sur {total} écritures enregistrées avec succès"
+  },
+  "pagination": {
+    "showing": "Affichage de {from} à {to} sur {total}",
+    "page": "Page {page} sur {total}",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "agency": {
+    "readOnlyHint": "Les revenus de l'agence sont calculés automatiquement à partir des commissions sur les paiements de loyer. Les dépenses d'exploitation sont enregistrées via le module Dépenses. Les corrections manuelles passent par le flux d'ajustements soumis à approbation."
+  },
+  "agencySummary": {
+    "commissionEarned": "Commission perçue",
+    "feesEarned": "Frais perçus",
+    "operatingOutflow": "Sortie opérationnelle",
+    "netPosition": "Position nette",
+    "monthToDate": "Mois à ce jour",
+    "period": "Période",
+    "periodRange": "{from} → {to}"
+  },
+  "readOnlyLedgerHint": "Les écritures du grand livre sont créées automatiquement à partir des factures, paiements et dépenses. Les corrections manuelles se font via l'écran Ajustements."
+}

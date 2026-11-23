@@ -1,0 +1,303 @@
+{
+  "invitation": {
+    "title": "Inviter des Membres de l'Équipe",
+    "subtitle": "Constituez votre équipe en invitant des membres à collaborer",
+    "step1": {
+      "label": "Emails",
+      "emailLabel": "Adresses Email des Membres de l'Équipe",
+      "emailPlaceholder": "Entrez les adresses email (une par ligne ou séparées par des virgules)\n\nExemple:\njean{'@'}exemple.com\nmarie{'@'}exemple.com, pierre{'@'}exemple.com",
+      "emailHelp": "Entrez une ou plusieurs adresses email séparées par des virgules ou des sauts de ligne",
+      "found": "{count} adresse email valide trouvée | {count} adresses email valides trouvées"
+    },
+    "step2": {
+      "label": "Rôles",
+      "description": "Attribuez des rôles et des permissions à chaque membre de l'équipe",
+      "firstName": "Prénom (Optionnel)",
+      "lastName": "Nom (Optionnel)",
+      "role": "Rôle",
+      "selectRole": "Sélectionner un rôle",
+      "remove": "Retirer",
+      "locale": "Langue préférée",
+      "permissions": "Permissions pour ce rôle:"
+    },
+    "step3": {
+      "label": "Message",
+      "messageLabel": "Message de Bienvenue Personnalisé (Optionnel)",
+      "messagePlaceholder": "Ajoutez un message personnel à votre email d'invitation...\n\nExemple:\nBienvenue dans notre équipe! Nous sommes ravis de vous accueillir. Travaillons ensemble pour offrir des services exceptionnels de gestion immobilière.",
+      "messageHelp": "Ce message sera inclus dans l'email d'invitation",
+      "defaultMessageInfo": "Optionnel : Laissez vide pour l'invitation standard",
+      "defaultMessageDescription": "Si vous n'ajoutez pas de message personnalisé, vos membres d'équipe recevront un email d'invitation professionnel avec toutes les informations nécessaires pour rejoindre votre agence."
+    },
+    "step4": {
+      "label": "Révision",
+      "ready": "Prêt à Envoyer",
+      "readyMessage": "Vous êtes sur le point d'envoyer {count} invitation | Vous êtes sur le point d'envoyer {count} invitations",
+      "noName": "Aucun nom fourni",
+      "customMessage": "Message Personnalisé"
+    },
+    "permissions": {
+      "agency_admin": {
+        "1": "Contrôle administratif complet de la configuration de l'agence",
+        "2": "Gérer les membres de l'équipe, les rôles et les permissions",
+        "3": "Accéder à toutes les propriétés, propriétaires, locataires et données financières",
+        "4": "Configurer les paramètres de l'agence, les intégrations et la facturation"
+      },
+      "agency_manager": {
+        "1": "Accès complet à toutes les fonctionnalités et paramètres de l'agence",
+        "2": "Gérer les membres de l'équipe et attribuer des rôles",
+        "3": "Voir et gérer toutes les propriétés, propriétaires et locataires",
+        "4": "Accéder aux rapports financiers et aux analyses"
+      },
+      "property_manager": {
+        "1": "Gérer les propriétés et unités assignées",
+        "2": "Traiter les candidatures de locataires et les baux",
+        "3": "Créer et suivre les demandes de maintenance",
+        "4": "Consulter les résumés financiers des propriétés"
+      },
+      "finance_manager": {
+        "1": "Gérer les factures, paiements et transactions",
+        "2": "Générer des rapports et états financiers",
+        "3": "Traiter les paiements et commissions des propriétaires",
+        "4": "Consulter toutes les données financières des propriétés"
+      },
+      "maintenance_coordinator": {
+        "1": "Recevoir et gérer les demandes de maintenance",
+        "2": "Attribuer des ordres de travail aux fournisseurs",
+        "3": "Suivre l'achèvement et les coûts de maintenance",
+        "4": "Communiquer avec les locataires et les gestionnaires immobiliers"
+      },
+      "leasing_agent": {
+        "1": "Lister et commercialiser les propriétés disponibles",
+        "2": "Examiner les candidats locataires potentiels",
+        "3": "Créer et gérer les baux",
+        "4": "Organiser des visites de propriétés"
+      },
+      "legal_manager": {
+        "1": "Superviser les opérations juridiques et les contrats",
+        "2": "Examiner et gérer les baux",
+        "3": "Assurer la conformité réglementaire",
+        "4": "Gérer la résolution des litiges"
+      },
+      "property_agent": {
+        "1": "Gérer les annonces immobilières assignées",
+        "2": "Gérer les prospects clients et les visites",
+        "3": "Suivre ses propres commissions",
+        "4": "Communiquer avec les clients"
+      }
+    },
+    "success": {
+      "title": "Invitations Envoyées avec Succès!",
+      "message": "Nous avons envoyé {count} invitation à l'adresse email que vous avez fournie. Ils recevront un email avec des instructions pour rejoindre votre équipe. | Nous avons envoyé {count} invitations aux adresses email que vous avez fournies. Ils recevront des emails avec des instructions pour rejoindre votre équipe.",
+      "importData": "Suivant: Importer Vos Données",
+      "goToDashboard": "Aller au Tableau de Bord"
+    },
+    "error": {
+      "title": "Échec de l'Envoi des Invitations",
+      "generic": "Une erreur s'est produite lors de l'envoi des invitations. Veuillez réessayer."
+    },
+    "toast": {
+      "successTitle": "Invitations Envoyées",
+      "singleSuccess": "Invitation envoyée avec succès à {email}",
+      "bulkSuccess": "{count} invitations envoyées avec succès",
+      "errorTitle": "Échec de l'Invitation",
+      "errorMessage": "Échec de l'envoi des invitations. Veuillez réessayer."
+    },
+    "actions": {
+      "back": "Retour",
+      "cancel": "Annuler",
+      "next": "Suivant",
+      "send": "Envoyer les Invitations",
+      "sending": "Envoi en cours..."
+    }
+  },
+  "invitations": {
+    "title": "Inviter des Membres de l'Équipe",
+    "subtitle": "Ajoutez votre équipe pour collaborer à la gestion des propriétés",
+    "description": "Invitez des collègues à rejoindre votre agence et attribuez-leur des rôles appropriés pour la gestion immobilière.",
+    "skipForNow": "Passer pour l'instant",
+    "continueToNext": "Continuer à l'étape suivante",
+    "form": {
+      "title": "Ajouter des Membres de l'Équipe",
+      "emailLabel": "Adresse Email",
+      "emailPlaceholder": "collegue{'@'}exemple.com",
+      "roleLabel": "Rôle",
+      "rolePlaceholder": "Sélectionner un rôle",
+      "addAnother": "Ajouter un Autre Membre",
+      "remove": "Retirer",
+      "send": "Envoyer les Invitations",
+      "sending": "Envoi des Invitations...",
+      "emailRequired": "L'adresse email est requise",
+      "emailInvalid": "Veuillez entrer une adresse email valide",
+      "roleRequired": "La sélection du rôle est requise",
+      "duplicateEmail": "Cet email a déjà été ajouté"
+    },
+    "roles": {
+      "agency_owner": "Propriétaire d'Agence",
+      "agency_admin": "Administrateur d'Agence",
+      "agency_manager": "Gestionnaire d'Agence",
+      "finance_manager": "Gestionnaire Financier",
+      "legal_manager": "Responsable Juridique",
+      "property_manager": "Gestionnaire Immobilier",
+      "property_owner": "Propriétaire",
+      "property_agent": "Agent Immobilier",
+      "maintenance_coordinator": "Coordinateur de Maintenance",
+      "leasing_agent": "Agent de Location",
+      "vendor": "Prestataire de Services",
+      "tenant": "Locataire",
+      "office_manager": "Responsable de Bureau",
+      "team_leader": "Chef d'Équipe",
+      "accountant": "Comptable",
+      "collections_agent": "Agent de Recouvrement",
+      "senior_property_agent": "Agent Immobilier Senior",
+      "compliance_officer": "Responsable Conformité",
+      "agency_staff": "Personnel d'Agence"
+    },
+    "roleDescriptions": {
+      "agency_admin": "Accès administratif complet à la configuration de l'agence, la gestion d'équipe et toutes les opérations",
+      "agency_manager": "Accès complet à toutes les opérations et paramètres de l'agence",
+      "finance_manager": "Gérer les paiements, les factures et les rapports financiers",
+      "legal_manager": "Superviser les opérations juridiques, contrats et conformité",
+      "property_manager": "Gérer les propriétés, les baux et les demandes de maintenance",
+      "property_agent": "Agent de location et gestion immobilière",
+      "maintenance_coordinator": "Coordonner les demandes de maintenance et la gestion des fournisseurs",
+      "leasing_agent": "Gérer les annonces immobilières et les candidatures de locataires"
+    },
+    "list": {
+      "title": "Invitations Envoyées",
+      "empty": "Aucune invitation envoyée pour le moment",
+      "emptyDescription": "Les invitations que vous envoyez apparaîtront ici",
+      "table": {
+        "email": "Email",
+        "role": "Rôle",
+        "status": "Statut",
+        "sentDate": "Date d'envoi",
+        "actions": "Actions"
+      },
+      "actions": {
+        "resend": "Renvoyer",
+        "revoke": "Révoquer",
+        "delete": "Supprimer",
+        "resending": "Renvoi en cours...",
+        "revoking": "Révocation en cours..."
+      },
+      "filters": {
+        "all": "Toutes les Invitations",
+        "pending": "En Attente",
+        "accepted": "Acceptées",
+        "revoked": "Révoquées",
+        "expired": "Expirées",
+        "search": "Rechercher par email..."
+      }
+    },
+    "status": {
+      "pending": "En Attente",
+      "accepted": "Acceptée",
+      "revoked": "Révoquée",
+      "expired": "Expirée"
+    },
+    "statusDescriptions": {
+      "pending": "Invitation envoyée, en attente de réponse",
+      "accepted": "Invitation acceptée, l'utilisateur fait maintenant partie de votre équipe",
+      "revoked": "L'invitation a été annulée",
+      "expired": "L'invitation a expiré et n'est plus valide"
+    },
+    "accept": {
+      "title": "Accepter l'Invitation d'Équipe",
+      "subtitle": "Vous avez été invité(e) à rejoindre {agencyName}",
+      "loading": "Vérification de l'invitation...",
+      "authMethodTitle": "Choisissez Comment Rejoindre",
+      "authMethodSubtitle": "Sélectionnez votre méthode d'authentification préférée",
+      "namePrePopulated": "Votre nom a été pré-rempli à partir de votre profil. Cette information ne peut pas être modifiée.",
+      "namePrePopulatedManager": "Votre nom a été pré-rempli à partir des informations du gérant de votre organisation. Cette information ne peut pas être modifiée.",
+      "passwordTab": "Mot de passe",
+      "passkeyTab": "Clé d'accès",
+      "magicLinkTab": "Lien Magique",
+      "passkey": {
+        "title": "Connexion par Clé d'accès",
+        "description": "Utilisez la sécurité intégrée de votre appareil (empreinte digitale, reconnaissance faciale ou code PIN) pour créer un compte sécurisé sans mot de passe.",
+        "notSupported": "Les clés d'accès ne sont pas prises en charge dans ce navigateur",
+        "platformAvailable": "Touch ID / Face ID / Windows Hello disponible",
+        "securityNote": "Votre clé d'accès est stockée de manière sécurisée sur votre appareil et ne peut pas être hameçonnée ou volée."
+      },
+      "form": {
+        "firstName": "Prénom",
+        "firstNamePlaceholder": "Entrez votre prénom",
+        "lastName": "Nom",
+        "lastNamePlaceholder": "Entrez votre nom",
+        "password": "Mot de passe",
+        "passwordPlaceholder": "Créez un mot de passe sécurisé",
+        "confirmPassword": "Confirmer le Mot de passe",
+        "confirmPasswordPlaceholder": "Confirmez votre mot de passe",
+        "acceptButton": "Accepter l'Invitation et Rejoindre l'Équipe",
+        "accepting": "Acceptation de l'Invitation...",
+        "sendMagicLink": "Envoyer le Lien Magique",
+        "sendingMagicLink": "Envoi en cours...",
+        "registerWithPasskey": "S'inscrire avec une Clé d'accès",
+        "registeringPasskey": "Création de la Clé d'accès..."
+      },
+      "magicLink": {
+        "title": "Connexion par Lien Magique",
+        "description": "Nous vous enverrons un lien sécurisé par email. Cliquez dessus pour compléter votre inscription sans avoir besoin d'un mot de passe.",
+        "sent": "Lien Magique Envoyé!",
+        "sentDescription": "Vérifiez votre email à {email} et cliquez sur le lien pour compléter votre inscription.",
+        "checkSpam": "Vous ne le voyez pas? Vérifiez votre dossier spam.",
+        "resend": "Renvoyer le Lien Magique",
+        "verifying": "Vérification du lien magique...",
+        "accepting": "Finalisation de l'inscription...",
+        "error": "Échec de la Vérification du Lien Magique",
+        "tryAgain": "Le lien magique a peut-être expiré ou a déjà été utilisé. Veuillez en demander un nouveau depuis la page d'invitation.",
+        "backToLogin": "Retour à la Connexion",
+        "noToken": "Aucun jeton de lien magique trouvé dans l'URL",
+        "noContext": "Contexte d'Invitation Non Trouvé",
+        "noContextDescription": "Le contexte de l'invitation n'a pas été trouvé. Cela peut arriver si vous avez ouvert le lien magique dans un navigateur différent ou après avoir effacé vos données de navigation. Veuillez retourner au lien d'invitation original et réessayer.",
+        "acceptFailed": "Échec de la finalisation de l'inscription. Veuillez réessayer ou contacter le support."
+      },
+      "linkAccount": {
+        "title": "Lier votre compte",
+        "description": "Vous avez déjà un compte MAAGI. Cliquez ci-dessous pour lier {organization} à votre compte.",
+        "button": "Lier le compte",
+        "success": "Votre compte a été lié à {organization}.",
+        "authRequired": {
+          "title": "Connexion requise",
+          "description": "Vous avez déjà un compte MAAGI. Veuillez vous connecter pour lier {organization}.",
+          "button": "Se connecter"
+        }
+      },
+      "success": {
+        "title": "Bienvenue dans l'Équipe!",
+        "message": "Vous avez rejoint {agencyName} avec succès. Redirection vers votre tableau de bord...",
+        "redirecting": "Redirection..."
+      },
+      "errors": {
+        "invalidToken": "Ce lien d'invitation est invalide ou a expiré",
+        "firstNameRequired": "Le prénom est requis",
+        "lastNameRequired": "Le nom est requis",
+        "passwordRequired": "Le mot de passe est requis",
+        "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
+        "confirmPasswordRequired": "Veuillez confirmer votre mot de passe",
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "acceptFailed": "Échec de l'acceptation de l'invitation. Veuillez contacter votre administrateur.",
+        "magicLinkFailed": "Échec de l'envoi du lien magique. Veuillez réessayer."
+      }
+    },
+    "messages": {
+      "invitationSent": "Invitation envoyée à {email}",
+      "bulkInvitationsSent": "{count} invitation(s) envoyée(s) avec succès",
+      "invitationResent": "Invitation renvoyée à {email}",
+      "invitationRevoked": "Invitation révoquée avec succès",
+      "invitationDeleted": "Invitation supprimée avec succès",
+      "sendFailed": "Échec de l'envoi de l'invitation. Veuillez réessayer.",
+      "resendFailed": "Échec du renvoi de l'invitation. Veuillez réessayer.",
+      "revokeFailed": "Échec de la révocation de l'invitation. Veuillez réessayer.",
+      "deleteFailed": "Échec de la suppression de l'invitation. Veuillez réessayer."
+    },
+    "confirmations": {
+      "revokeTitle": "Révoquer l'Invitation?",
+      "revokeMessage": "Êtes-vous sûr de vouloir révoquer l'invitation pour {email}? Ils ne pourront plus l'accepter.",
+      "deleteTitle": "Supprimer l'Invitation?",
+      "deleteMessage": "Êtes-vous sûr de vouloir supprimer cette invitation? Cette action ne peut pas être annulée.",
+      "confirm": "Confirmer",
+      "cancel": "Annuler"
+    }
+  }
+}

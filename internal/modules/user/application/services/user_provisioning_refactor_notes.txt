@@ -1,0 +1,26 @@
+## ProvisionUserFromTenantCreation Refactoring Notes
+
+### Current Event Publishes (all need to be replaced with outbox pattern):
+1. Line 294: s.eventBus.Publish(ctx, domainEvent) - activation code events (in loop)
+2. Line 324: s.eventBus.Publish(ctx, userProvisionedEvent) - user provisioned event
+3. Line 347: s.eventBus.Publish(ctx, domainEvent) - user domain events (in loop)
+
+### Transaction Boundaries Required:
+Main transaction should wrap:
+- Line 196: s.userRepo.Create(ctx, user)
+- Line 245: s.activationRepo.Save(ctx, activationCode)
+- All event saves to outbox (lines 289-303, 324, 342-356)
+
+Note: onboardingProgressService.InitializeOnboarding (lines 207-228) is non-transactional and marked as non-fatal
+
+### Implementation Strategy:
+1. Start transaction after user creation
+2. Save user within transaction
+3. Save activation code within transaction (if not wizard signup)
+4. Save all events to outbox within same transaction
+5. Commit transaction
+6. Send email after transaction commit (asynchronous, can fail without rollback)
+
+### Email Sending:
+- Line 256-274: s.emailService.SendActivationEmail - should remain OUTSIDE transaction
+  (email failures should not rollback user creation)

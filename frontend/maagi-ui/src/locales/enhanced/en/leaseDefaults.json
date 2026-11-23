@@ -1,0 +1,111 @@
+{
+  "section": {
+    "title": "Lease defaults",
+    "subtitle": "Cadence + first-payment defaults applied to every new lease created in this agency. Per-lease overrides set on the lease itself take precedence."
+  },
+  "feeCatalog": {
+    "title": "Fee catalog",
+    "subtitle": "Recurring catalog of fees that can be referenced by code in lease creation forms and CSV imports. Editing a fee here does NOT change the snapshot on existing leases — the snapshot is frozen at lease-creation time.",
+    "empty": "No fees configured. Add the agency's standard fees here so they can be referenced by code in lease imports.",
+    "addButton": "Add fee",
+    "saveButton": "Save catalog",
+    "saving": "Saving…",
+    "resetButton": "Reset to country defaults",
+    "resetConfirm": "Remove this agency's fee-catalog override and inherit the country-pack defaults?",
+    "resetConfirmYes": "Reset",
+    "resetCancel": "Cancel",
+    "resetSuccess": "Reset to country defaults.",
+    "inheriting": "No custom fees — inheriting your country-pack defaults. The regulatory fees (agency, registration, stamp, etc.) and their calculation rules come from the country configuration.",
+    "columns": {
+      "code": "Code",
+      "label": "Label (FR / EN)",
+      "amount": "Default amount",
+      "kind": "Kind"
+    },
+    "kind": {
+      "fixed": "Fixed amount",
+      "percent_of_monthly_rent": "% of monthly rent",
+      "percent_of_base": "% of a base amount",
+      "fixed_per_unit": "Fixed amount per unit",
+      "fixed_per_prepaid_month": "Fixed amount per prepaid month",
+      "operator_input": "Entered per lease"
+    },
+    "feeForm": {
+      "code": "Code (machine identifier)",
+      "codeHelp": "Lowercase letters, digits, underscores; 3–41 chars. Must start with a letter.",
+      "labelEn": "English label",
+      "labelFr": "French label",
+      "labelHelp": "At least one of EN or FR is required.",
+      "amount": "Default amount",
+      "currency": "Currency (ISO 4217)",
+      "kind": "Kind",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    }
+  },
+  "profile": {
+    "title": "Payment cadence",
+    "subtitle": "How rent is billed on new leases by default. Operators can override these per lease.",
+    "basis": {
+      "label": "Billing basis",
+      "advance": "Advance — bill at the start of the consumed period",
+      "arrears": "Arrears — bill at the end of the consumed period"
+    },
+    "frequency": {
+      "label": "Frequency",
+      "monthly": "Monthly",
+      "bimonthly": "Bimonthly (every 2 months)",
+      "quarterly": "Quarterly",
+      "quadrimonthly": "Quadrimonthly (every 4 months)",
+      "semi_annually": "Semi-annually",
+      "annually": "Annually"
+    },
+    "dueDay": {
+      "label": "Due day of the month",
+      "help": "Day 1–31 the recurring rent payment is due."
+    },
+    "graceDays": {
+      "label": "Grace period (days)",
+      "help": "Days after the due day before the payment is flagged as late.",
+      "preview": "Due day {dueDay} — late after day {lateAfter}"
+    },
+    "overflow": {
+      "label": "If the day does not exist in a month",
+      "clamp": "Use the last day of the month (e.g. Feb 28)",
+      "next_month": "Roll forward to day 1 of next month"
+    },
+    "firstPayment": {
+      "title": "First-payment composition",
+      "subtitle": "What gets collected at lease creation as the onboarding artefact.",
+      "depositMonths": "Default deposit (months of rent)",
+      "depositMonthsHelp": "Operators can override the resulting money amount per lease.",
+      "prepaidRentMonths": "Default prepaid rent (months)",
+      "prepaidRentMonthsHelp": "Blank = use the cadence period length (e.g. quarterly → 3 prepaid months).",
+      "feeCodes": "Default fee codes",
+      "feeCodesHelp": "Comma-separated list of codes from the fee catalog above. Each fee gets added to the first-payment total.",
+      "feeCodesAvailable": "Also available in your catalog (not applied to the first invoice): {codes}"
+    },
+    "save": "Save lease defaults",
+    "saving": "Saving…",
+    "inheritanceBanner": "These values are inherited from your country defaults. Edit any field and save to set an agency override for new leases."
+  },
+  "save": {
+    "success": "Lease defaults updated.",
+    "error": "Could not save. Please try again."
+  },
+  "errors": {
+    "TENANT_LEASE_DEFAULTS_INVALID_BASIS": "Billing basis must be 'advance' or 'arrears'.",
+    "TENANT_LEASE_DEFAULTS_INVALID_FREQUENCY": "Unknown payment frequency.",
+    "TENANT_LEASE_DEFAULTS_INVALID_DUE_DAY": "Due day must be between 1 and 31.",
+    "TENANT_LEASE_DEFAULTS_INVALID_OVERFLOW": "Overflow rule must be 'clamp' or 'next_month'.",
+    "TENANT_LEASE_DEFAULTS_INVALID_DEPOSIT_MONTHS": "Deposit months must be between 0 and 12.",
+    "TENANT_LEASE_DEFAULTS_INVALID_PREPAID_MONTHS": "Prepaid months must be between 0 and 12.",
+    "TENANT_LEASE_DEFAULTS_UNKNOWN_FEE_CODE": "One of the fee codes is not in the catalog.",
+    "TENANT_LEASE_DEFAULTS_INVALID_FEE_CATALOG": "One of the catalog entries is invalid. Check codes, translations, and amounts."
+  },
+  "origin": {
+    "inherited": "Inherited",
+    "custom": "Agency override"
+  }
+}

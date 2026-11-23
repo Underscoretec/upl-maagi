@@ -1,0 +1,14 @@
+{
+  "workspace": {
+    "title": "Leasing",
+    "subtitle": "Leases, renters, prospects and calendar in one place",
+    "newLease": "New Lease",
+    "tabs": {
+      "overview": "Overview",
+      "leases": "Leases",
+      "renters": "Renters",
+      "prospects": "Prospects",
+      "calendar": "Calendar"
+    }
+  }
+}

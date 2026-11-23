@@ -1,0 +1,83 @@
+# Go 1.25 Garbage Collector Configuration
+# Performance optimizations for different environments
+
+environments:
+  development:
+    gc:
+      # Enable Go 1.25 experimental GC improvements
+      GOGC: "50"  # More aggressive GC for development (default: 100)
+      GOMEMLIMIT: "256MiB"  # Memory limit for development
+      GODEBUG: "gctrace=1,inittrace=1,schedtrace=1000"  # Enable detailed tracing
+      GOMAXPROCS: "auto"  # Auto-detect based on container limits
+    performance:
+      # Enable profiling endpoints
+      profiling_enabled: true
+      pprof_port: 6060
+      trace_enabled: true
+      metrics_interval: "10s"
+
+  testing:
+    gc:
+      GOGC: "100"  # Standard GC for testing
+      GOMEMLIMIT: "512MiB"
+      GODEBUG: "gctrace=0"  # Disable tracing for cleaner test output
+      GOMAXPROCS: "auto"
+    performance:
+      profiling_enabled: false
+      trace_enabled: false
+      metrics_interval: "30s"
+
+  production:
+    gc:
+      GOGC: "75"  # Balanced GC for production
+      GOMEMLIMIT: "2GiB"  # Production memory limit
+      GODEBUG: ""  # No debug output in production
+      GOMAXPROCS: "auto"
+    performance:
+      profiling_enabled: false  # Disable profiling in production
+      trace_enabled: false
+      metrics_interval: "60s"
+
+  high_performance:
+    gc:
+      GOGC: "200"  # Less frequent GC for high performance
+      GOMEMLIMIT: "4GiB"
+      GODEBUG: ""
+      GOMAXPROCS: "auto"
+    performance:
+      profiling_enabled: false
+      trace_enabled: false
+      metrics_interval: "60s"
+
+# Go 1.25 specific optimizations
+go_1_25_features:
+  # Enable new experimental features
+  experimental_gc: true
+  # Use improved memory allocator
+  improved_allocator: true
+  # Enable better container resource detection
+  container_aware: true
+  # Use optimized runtime scheduler
+  optimized_scheduler: true
+
+# Memory management settings
+memory:
+  # Enable automatic memory limit detection from cgroups
+  auto_detect_limits: true
+  # Soft memory limit as percentage of available memory
+  soft_limit_percent: 80
+  # Hard memory limit as percentage of available memory
+  hard_limit_percent: 90
+  # Enable memory pressure monitoring
+  pressure_monitoring: true
+
+# Container-specific optimizations
+container:
+  # Automatically adjust GOMAXPROCS based on CPU limits
+  auto_gomaxprocs: true
+  # Respect cgroup memory limits
+  respect_memory_limits: true
+  # Use container-aware networking
+  container_networking: true
+  # Enable efficient container I/O
+  optimized_io: true

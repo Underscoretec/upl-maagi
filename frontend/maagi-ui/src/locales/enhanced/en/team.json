@@ -1,0 +1,303 @@
+{
+  "invitation": {
+    "title": "Invite Team Members",
+    "subtitle": "Build your team by inviting members to collaborate",
+    "step1": {
+      "label": "Emails",
+      "emailLabel": "Team Member Email Addresses",
+      "emailPlaceholder": "Enter email addresses (one per line or comma-separated)\n\nExample:\njohn{'@'}example.com\njane{'@'}example.com, bob{'@'}example.com",
+      "emailHelp": "Enter one or more email addresses separated by commas or line breaks",
+      "found": "Found {count} valid email address | Found {count} valid email addresses"
+    },
+    "step2": {
+      "label": "Roles",
+      "description": "Assign roles and permissions to each team member",
+      "firstName": "First Name (Optional)",
+      "lastName": "Last Name (Optional)",
+      "role": "Role",
+      "selectRole": "Select a role",
+      "remove": "Remove",
+      "locale": "Preferred Language",
+      "permissions": "Permissions for this role:"
+    },
+    "step3": {
+      "label": "Message",
+      "messageLabel": "Custom Welcome Message (Optional)",
+      "messagePlaceholder": "Add a personal message to your invitation email...\n\nExample:\nWelcome to our team! We're excited to have you on board. Let's work together to deliver exceptional property management services.",
+      "messageHelp": "This message will be included in the invitation email",
+      "defaultMessageInfo": "Optional: Leave blank for standard invitation",
+      "defaultMessageDescription": "If you don't add a custom message, your team members will receive a professional invitation email with all the necessary information to join your agency."
+    },
+    "step4": {
+      "label": "Review",
+      "ready": "Ready to Send",
+      "readyMessage": "You're about to send {count} invitation | You're about to send {count} invitations",
+      "noName": "No name provided",
+      "customMessage": "Custom Message"
+    },
+    "permissions": {
+      "agency_admin": {
+        "1": "Full administrative control over agency configuration",
+        "2": "Manage team members, roles, and permissions",
+        "3": "Access all properties, owners, tenants, and financial data",
+        "4": "Configure agency settings, integrations, and billing"
+      },
+      "agency_manager": {
+        "1": "Full access to all agency features and settings",
+        "2": "Manage team members and assign roles",
+        "3": "View and manage all properties, owners, and tenants",
+        "4": "Access financial reports and analytics"
+      },
+      "property_manager": {
+        "1": "Manage assigned properties and units",
+        "2": "Handle tenant applications and lease agreements",
+        "3": "Create and track maintenance requests",
+        "4": "View property financial summaries"
+      },
+      "finance_manager": {
+        "1": "Manage invoices, payments, and transactions",
+        "2": "Generate financial reports and statements",
+        "3": "Process owner payments and commissions",
+        "4": "View all financial data across properties"
+      },
+      "maintenance_coordinator": {
+        "1": "Receive and manage maintenance requests",
+        "2": "Assign work orders to vendors",
+        "3": "Track maintenance completion and costs",
+        "4": "Communicate with tenants and property managers"
+      },
+      "leasing_agent": {
+        "1": "List and market available properties",
+        "2": "Screen prospective tenants",
+        "3": "Create and manage lease agreements",
+        "4": "Conduct property showings and tours"
+      },
+      "legal_manager": {
+        "1": "Oversee legal operations and contracts",
+        "2": "Review and manage lease agreements",
+        "3": "Ensure regulatory compliance",
+        "4": "Handle dispute resolution"
+      },
+      "property_agent": {
+        "1": "Manage assigned property listings",
+        "2": "Handle client prospects and viewings",
+        "3": "Track own commissions",
+        "4": "Communicate with clients"
+      }
+    },
+    "success": {
+      "title": "Invitations Sent Successfully!",
+      "message": "We've sent {count} invitation to the email address you provided. They'll receive an email with instructions to join your team. | We've sent {count} invitations to the email addresses you provided. They'll receive emails with instructions to join your team.",
+      "importData": "Next: Import Your Data",
+      "goToDashboard": "Go to Dashboard"
+    },
+    "error": {
+      "title": "Failed to Send Invitations",
+      "generic": "Something went wrong while sending invitations. Please try again."
+    },
+    "toast": {
+      "successTitle": "Invitations Sent",
+      "singleSuccess": "Invitation sent successfully to {email}",
+      "bulkSuccess": "{count} invitations sent successfully",
+      "errorTitle": "Invitation Failed",
+      "errorMessage": "Failed to send invitations. Please try again."
+    },
+    "actions": {
+      "back": "Back",
+      "cancel": "Cancel",
+      "next": "Next",
+      "send": "Send Invitations",
+      "sending": "Sending..."
+    }
+  },
+  "invitations": {
+    "title": "Invite Team Members",
+    "subtitle": "Add your team to collaborate on managing properties",
+    "description": "Invite colleagues to join your agency and assign them appropriate roles for property management.",
+    "skipForNow": "Skip for Now",
+    "continueToNext": "Continue to Next Step",
+    "form": {
+      "title": "Add Team Members",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "colleague{'@'}example.com",
+      "roleLabel": "Role",
+      "rolePlaceholder": "Select a role",
+      "addAnother": "Add Another Member",
+      "remove": "Remove",
+      "send": "Send Invitations",
+      "sending": "Sending Invitations...",
+      "emailRequired": "Email address is required",
+      "emailInvalid": "Please enter a valid email address",
+      "roleRequired": "Role selection is required",
+      "duplicateEmail": "This email has already been added"
+    },
+    "roles": {
+      "agency_owner": "Agency Owner",
+      "agency_admin": "Agency Administrator",
+      "agency_manager": "Agency Manager",
+      "finance_manager": "Finance Manager",
+      "legal_manager": "Legal Manager",
+      "property_manager": "Property Manager",
+      "property_owner": "Property Owner",
+      "property_agent": "Property Agent",
+      "maintenance_coordinator": "Maintenance Coordinator",
+      "leasing_agent": "Leasing Agent",
+      "vendor": "Service Provider",
+      "tenant": "Tenant",
+      "office_manager": "Office Manager",
+      "team_leader": "Team Leader",
+      "accountant": "Accountant",
+      "collections_agent": "Collections Agent",
+      "senior_property_agent": "Senior Property Agent",
+      "compliance_officer": "Compliance Officer",
+      "agency_staff": "Agency Staff"
+    },
+    "roleDescriptions": {
+      "agency_admin": "Full administrative access to agency configuration, team management, and all operations",
+      "agency_manager": "Full access to all agency operations and settings",
+      "finance_manager": "Handle payments, invoices, and financial reports",
+      "legal_manager": "Oversee legal operations, contracts, and compliance",
+      "property_manager": "Manage properties, leases, and maintenance requests",
+      "property_agent": "Property leasing and management agent",
+      "maintenance_coordinator": "Coordinate maintenance requests and vendor management",
+      "leasing_agent": "Manage property listings and tenant applications"
+    },
+    "list": {
+      "title": "Sent Invitations",
+      "empty": "No invitations sent yet",
+      "emptyDescription": "Invitations you send will appear here",
+      "table": {
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "sentDate": "Sent Date",
+        "actions": "Actions"
+      },
+      "actions": {
+        "resend": "Resend",
+        "revoke": "Revoke",
+        "delete": "Delete",
+        "resending": "Resending...",
+        "revoking": "Revoking..."
+      },
+      "filters": {
+        "all": "All Invitations",
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "revoked": "Revoked",
+        "expired": "Expired",
+        "search": "Search by email..."
+      }
+    },
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "revoked": "Revoked",
+      "expired": "Expired"
+    },
+    "statusDescriptions": {
+      "pending": "Invitation sent, awaiting response",
+      "accepted": "Invitation accepted, user is now part of your team",
+      "revoked": "Invitation has been cancelled",
+      "expired": "Invitation has expired and is no longer valid"
+    },
+    "accept": {
+      "title": "Accept Team Invitation",
+      "subtitle": "You've been invited to join {agencyName}",
+      "loading": "Verifying invitation...",
+      "authMethodTitle": "Choose How to Join",
+      "authMethodSubtitle": "Select your preferred authentication method",
+      "namePrePopulated": "Your name has been pre-filled from your profile. This cannot be changed.",
+      "namePrePopulatedManager": "Your name has been pre-filled from your organization's manager details. This cannot be changed.",
+      "passwordTab": "Password",
+      "passkeyTab": "Passkey",
+      "magicLinkTab": "Magic Link",
+      "passkey": {
+        "title": "Sign in with Passkey",
+        "description": "Use your device's built-in security (fingerprint, face recognition, or PIN) to create a secure account without a password.",
+        "notSupported": "Passkeys are not supported in this browser",
+        "platformAvailable": "Touch ID / Face ID / Windows Hello available",
+        "securityNote": "Your passkey is securely stored on your device and cannot be phished or stolen."
+      },
+      "form": {
+        "firstName": "First Name",
+        "firstNamePlaceholder": "Enter your first name",
+        "lastName": "Last Name",
+        "lastNamePlaceholder": "Enter your last name",
+        "password": "Password",
+        "passwordPlaceholder": "Create a secure password",
+        "confirmPassword": "Confirm Password",
+        "confirmPasswordPlaceholder": "Confirm your password",
+        "acceptButton": "Accept Invitation & Join Team",
+        "accepting": "Accepting Invitation...",
+        "sendMagicLink": "Send Magic Link",
+        "sendingMagicLink": "Sending...",
+        "registerWithPasskey": "Register with Passkey",
+        "registeringPasskey": "Creating Passkey..."
+      },
+      "magicLink": {
+        "title": "Sign in with Magic Link",
+        "description": "We'll send a secure link to your email. Click it to complete your registration without needing a password.",
+        "sent": "Magic Link Sent!",
+        "sentDescription": "Check your email at {email} and click the link to complete your registration.",
+        "checkSpam": "Don't see it? Check your spam folder.",
+        "resend": "Resend Magic Link",
+        "verifying": "Verifying magic link...",
+        "accepting": "Completing registration...",
+        "error": "Magic Link Verification Failed",
+        "tryAgain": "The magic link may have expired or already been used. Please request a new one from the invitation page.",
+        "backToLogin": "Back to Login",
+        "noToken": "No magic link token found in the URL",
+        "noContext": "Invitation Context Not Found",
+        "noContextDescription": "The invitation context was not found. This may happen if you opened the magic link in a different browser or after clearing your browser data. Please return to the original invitation link and try again.",
+        "acceptFailed": "Failed to complete registration. Please try again or contact support."
+      },
+      "linkAccount": {
+        "title": "Link Your Account",
+        "description": "You already have a MAAGI account. Click below to link {organization} to your account.",
+        "button": "Link Account",
+        "success": "Your account has been linked to {organization}.",
+        "authRequired": {
+          "title": "Sign In Required",
+          "description": "You already have a MAAGI account. Please sign in to link {organization}.",
+          "button": "Sign In"
+        }
+      },
+      "success": {
+        "title": "Welcome to the Team!",
+        "message": "You've successfully joined {agencyName}. Redirecting to your dashboard...",
+        "redirecting": "Redirecting..."
+      },
+      "errors": {
+        "invalidToken": "This invitation link is invalid or has expired",
+        "firstNameRequired": "First name is required",
+        "lastNameRequired": "Last name is required",
+        "passwordRequired": "Password is required",
+        "passwordTooShort": "Password must be at least 8 characters",
+        "confirmPasswordRequired": "Please confirm your password",
+        "passwordMismatch": "Passwords do not match",
+        "acceptFailed": "Failed to accept invitation. Please contact your administrator.",
+        "magicLinkFailed": "Failed to send magic link. Please try again."
+      }
+    },
+    "messages": {
+      "invitationSent": "Invitation sent to {email}",
+      "bulkInvitationsSent": "{count} invitation(s) sent successfully",
+      "invitationResent": "Invitation resent to {email}",
+      "invitationRevoked": "Invitation revoked successfully",
+      "invitationDeleted": "Invitation deleted successfully",
+      "sendFailed": "Failed to send invitation. Please try again.",
+      "resendFailed": "Failed to resend invitation. Please try again.",
+      "revokeFailed": "Failed to revoke invitation. Please try again.",
+      "deleteFailed": "Failed to delete invitation. Please try again."
+    },
+    "confirmations": {
+      "revokeTitle": "Revoke Invitation?",
+      "revokeMessage": "Are you sure you want to revoke the invitation for {email}? They will no longer be able to accept it.",
+      "deleteTitle": "Delete Invitation?",
+      "deleteMessage": "Are you sure you want to delete this invitation? This action cannot be undone.",
+      "confirm": "Confirm",
+      "cancel": "Cancel"
+    }
+  }
+}

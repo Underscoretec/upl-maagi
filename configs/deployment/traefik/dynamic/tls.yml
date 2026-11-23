@@ -1,0 +1,23 @@
+# TLS Configuration for Tailscale Certificates
+# Certificates are pre-generated on the host using: sudo tailscale cert <hostname>
+# and mounted into the container at /certs/
+#
+# To regenerate certificates (they expire every 90 days):
+#   sudo tailscale cert <your-tailscale-hostname>.ts.net
+#
+# The certificate files are stored at:
+#   /var/lib/tailscale/certs/<hostname>.crt
+#   /var/lib/tailscale/certs/<hostname>.key
+#
+# IMPORTANT: Replace __TAILSCALE_HOSTNAME__ with your actual hostname
+# The CI/CD workflow will do this automatically using sed
+
+tls:
+  certificates:
+    - certFile: /certs/__TAILSCALE_HOSTNAME__.crt
+      keyFile: /certs/__TAILSCALE_HOSTNAME__.key
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /certs/__TAILSCALE_HOSTNAME__.crt
+        keyFile: /certs/__TAILSCALE_HOSTNAME__.key

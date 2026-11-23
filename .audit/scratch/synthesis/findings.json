@@ -1,0 +1,3827 @@
+[
+{
+"id": "AUTH-01",
+"sev": "Critical",
+"area": "AuthN/Tenant",
+"title": "Public `POST /api/v1/auth/register` creates an active user in any tenant with any role \u2014 including `platform_admin` in the system tenant",
+"conf": "Confirmed",
+"file": "auth/interfaces/http/routes.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-02",
+"sev": "Critical",
+"area": "AuthZ/Tenant",
+"title": "L1 chain: agency owner/admin turns their own token into a platform-admin token",
+"conf": "Confirmed",
+"file": "",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-03",
+"sev": "Critical",
+"area": "AuthN",
+"title": "Passkey registration binds the credential to any `user_id` in the request body",
+"conf": "Confirmed",
+"file": "auth/interfaces/http/routes.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-04",
+"sev": "Critical",
+"area": "AuthN",
+"title": "L2 chain (code side): self-asserted claims, no server-side session/user check, optional expiry",
+"conf": "Confirmed",
+"file": "config.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-05",
+"sev": "High",
+"area": "AuthZ",
+"title": "Any authenticated user can invite a new `agency_owner` (or any role)",
+"conf": "Confirmed",
+"file": "bootstrap/modules/user.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-06",
+"sev": "High",
+"area": "AuthZ",
+"title": "`PATCH /api/v1/users/:id` lets any tenant user change any user's status and profile",
+"conf": "Confirmed",
+"file": "bootstrap/modules/user.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-07",
+"sev": "High",
+"area": "AuthZ",
+"title": "Role create/update/assign accept privileged names, slugs and categories",
+"conf": "Confirmed",
+"file": "role_management_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-08",
+"sev": "High",
+"area": "AuthZ",
+"title": "Platform authority comes from free-text role strings in the token",
+"conf": "Confirmed",
+"file": "shadow.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-09",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Casbin catalog and enforcement parity problems",
+"conf": "Confirmed",
+"file": "repo_loader.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-10",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Staff directory, roles and invitations exposed to persona tokens",
+"conf": "Confirmed",
+"file": "bootstrap/modules/user.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-11",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "No role-hierarchy enforcement inside an agency",
+"conf": "Confirmed",
+"file": "role_management_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-12",
+"sev": "Medium",
+"area": "AuthN/DoS",
+"title": "Password-reset confirmation scans and burns all live tokens",
+"conf": "Confirmed",
+"file": "password_reset_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-13",
+"sev": "Medium",
+"area": "Secrets/Logging",
+"title": "Live credentials persisted outside credential stores",
+"conf": "Confirmed",
+"file": "password_reset_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-14",
+"sev": "Medium",
+"area": "Enumeration",
+"title": "Unauthenticated account and membership discovery",
+"conf": "Confirmed",
+"file": "discovery_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-15",
+"sev": "Medium",
+"area": "AuthN",
+"title": "No account-level brute-force protection; inconsistent password policy",
+"conf": "Confirmed",
+"file": "auth/interfaces/http/routes.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-16",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Role claims differ by issuance path and by middleware",
+"conf": "Confirmed",
+"file": "authentication_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-17",
+"sev": "Low",
+"area": "Error handling",
+"title": "Raw error text returned by auth/user handlers",
+"conf": "Confirmed",
+"file": "presentation/errors.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-18",
+"sev": "Low",
+"area": "CORS (L3)",
+"title": "Reflective credentialed CORS appended engine-wide",
+"conf": "Confirmed",
+"file": "auth_middleware.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-19",
+"sev": "Low",
+"area": "Session",
+"title": "Weak session lifecycle",
+"conf": "Confirmed",
+"file": "authentication_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-20",
+"sev": "Low",
+"area": "AuthN",
+"title": "Passkey and magic-link logins skip tenant status checks",
+"conf": "Confirmed",
+"file": "authentication_service.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-21",
+"sev": "Low",
+"area": "AuthZ",
+"title": "`HasRole` wildcard on a role named `admin`",
+"conf": "Confirmed",
+"file": "auth_middleware.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-22",
+"sev": "Low",
+"area": "AuthN",
+"title": "OTP flow: SMS pumping and non-functional login",
+"conf": "Confirmed",
+"file": "otp.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-23",
+"sev": "Low",
+"area": "Tokens",
+"title": "Plaintext token storage, non-atomic magic-link consume",
+"conf": "Confirmed",
+"file": "magic_link.sql",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-24",
+"sev": "Info",
+"area": "Tokens (L13)",
+"title": "Wizard status endpoints",
+"conf": "Confirmed",
+"file": "magic_link_handler.go",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AUTH-25",
+"sev": "Info",
+"area": "Dead/retired code\nUnifiedAuthorizationService is not on the request path (`bootstrap/modules/auth.go:170-174`); cross-tenant access grants have a repo but no HTTP route (only consumed by tenant switching); `audit/interfaces/http` handlers and `user/presentation/*` handlers/routes are not wired; `user/presentation/middleware/auth_middleware.go` (only cookie reader, own JWT parser) is unused.\n\n## 4. AuthZ matrix (this slice's route groups)",
+"title": "Route group | Route-level gate | Handler/service check | Renter | Owner | Vendor | Other tenant |",
+"conf": "",
+"file": "",
+"report": "10-backend-auth-user.md"
+},
+{
+"id": "AZA-01",
+"sev": "Critical",
+"area": "Documents",
+"title": "Template versions readable across tenants",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/modules/documents.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-02",
+"sev": "High",
+"area": "Messaging",
+"title": "Persona gate missing; renters and owners can run agency announcements and message templates",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/modules/messaging.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-03",
+"sev": "High",
+"area": "Messaging",
+"title": "Conversations and messages readable without being a participant",
+"conf": "Confirmed",
+"file": "conversation_handler.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-04",
+"sev": "High",
+"area": "Scheduling",
+"title": "Personas can manage agency schedules and trigger run-now / run-due",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/modules/scheduling.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-05",
+"sev": "High",
+"area": "Workflows",
+"title": "Personas can rewrite agency workflow configuration",
+"conf": "Confirmed",
+"file": "internal/shared/presentation/routes/workflow_routes.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-06",
+"sev": "High",
+"area": "Files",
+"title": "Renter and owner file grants plus tenant-only checks expose every file of the agency",
+"conf": "Confirmed",
+"file": "routes.yaml",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-07",
+"sev": "Medium",
+"area": "AuthZ (staff)",
+"title": "No staff permission gates; catalog cannot express them",
+"conf": "Confirmed",
+"file": "maintenance_routes.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-08",
+"sev": "Medium",
+"area": "Documents",
+"title": "`documents.templates` system-tenant rows writable by any tenant (latent)",
+"conf": "Needs verification",
+"file": "sqlc/queries/template.sql",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-09",
+"sev": "Low",
+"area": "Entitlements/Health",
+"title": "Agency and platform counters readable by personas",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/modules/entitlement.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-10",
+"sev": "Low",
+"area": "Maintenance",
+"title": "Renter scope includes predecessors' requests and pending-lease units",
+"conf": "Confirmed",
+"file": "internal/modules/maintenance/application/services/renter_maintenance_service.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZA-11",
+"sev": "Info",
+"area": "Files",
+"title": "Dead admin checks and non-functional public and secure routes",
+"conf": "Confirmed",
+"file": "auth_middleware.go",
+"report": "10-backend-authz-sweep-a.md"
+},
+{
+"id": "AZB-01",
+"sev": "High",
+"area": "AuthZ",
+"title": "Agreements group has no persona gate and no permission check",
+"conf": "Confirmed",
+"file": "internal/modules/owner/presentation/routes/agreement_routes.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-02",
+"sev": "High",
+"area": "AuthZ",
+"title": "Owner agency routes mostly auth-only (bank accounts, approvals, statements, transfer orders)",
+"conf": "Confirmed",
+"file": "internal/modules/owner/presentation/routes/owner_routes.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-03",
+"sev": "High",
+"area": "AuthZ",
+"title": "Property and unit writes auth-only; status gate bypassable; scoped permissions never enforced",
+"conf": "Confirmed",
+"file": "internal/modules/property/presentation/routes/property_routes.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-04",
+"sev": "High",
+"area": "AuthZ",
+"title": "OCR routes reachable by persona tokens; job and cache reads not creator-scoped",
+"conf": "Confirmed",
+"file": "internal/shared/infrastructure/ocr/routes/ocr_routes.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-05",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Tax writes and unmasked reads gated only by `tax:view`",
+"conf": "Confirmed",
+"file": "tax_routes.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-06",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "A's `RequirePermission` under B: Casbin never consulted; legacy matcher drops scope and tenant",
+"conf": "Confirmed",
+"file": "auth_middleware.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-07",
+"sev": "Medium",
+"area": "AuthN",
+"title": "No session revocation on B groups; stale claims drive persona decisions",
+"conf": "Confirmed",
+"file": "auth.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-08",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Role and persona detection by hard-coded strings; financial-manager restriction is dead",
+"conf": "Confirmed",
+"file": "data_access.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-09",
+"sev": "Low",
+"area": "IDOR",
+"title": "Owner portal mark-as-read is not owner-scoped",
+"conf": "Confirmed",
+"file": "owner_portal_messages.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-10",
+"sev": "Info",
+"area": "Tenant",
+"title": "Tax SECURITY DEFINER by-ID functions are not HTTP-reachable",
+"conf": "Confirmed",
+"file": "consolidated_tax_installments.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "AZB-11",
+"sev": "Info",
+"area": "Docs/Inventory",
+"title": "No public search surface",
+"conf": "Confirmed",
+"file": "search_routes.go",
+"report": "10-backend-authz-sweep-b.md"
+},
+{
+"id": "DOC-01",
+"sev": "High",
+"area": "Files/Documents",
+"title": "Client-supplied storage addressing: any bucket and key can be presigned or inlined",
+"conf": "Confirmed",
+"file": "docs/application/services/brand_management_service.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-02",
+"sev": "High",
+"area": "Files",
+"title": "SVG (or any client-declared type) stored and re-served inline from the API origin: stored XSS on the SPA origin, plantable by a renter",
+"conf": "Confirmed",
+"file": "files/infrastructure/storage/file_validation.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-03",
+"sev": "High",
+"area": "Documents",
+"title": "Template stored XSS: nothing is validated on save, the render-time blacklist is bypassable, the sanitiser is disabled, previews run in unsandboxed iframes",
+"conf": "Confirmed",
+"file": "docs/application/commands/setup_template_command.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-04",
+"sev": "High",
+"area": "Documents/Payments",
+"title": "`POST /documents/:id/pay`: client amount, document never loaded, orphan `document` payment (business-logic follow-up to AZA lead 3)",
+"conf": "Confirmed",
+"file": "docs/interfaces/http/document_handler.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-05",
+"sev": "High",
+"area": "Documents",
+"title": "`POST /documents/:id/regenerate` replaces an issued document with an empty render and deletes the old file records",
+"conf": "Confirmed",
+"file": "docs/application/services/document_generation_lifecycle.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-06",
+"sev": "High",
+"area": "Files",
+"title": "`DELETE /files/bulk`: any staff user hard-deletes any file of the agency",
+"conf": "Confirmed",
+"file": "files/presentation/handlers/file_handler.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-07",
+"sev": "High",
+"area": "Files",
+"title": "Image decompression bomb reachable by a renter and by any staff user",
+"conf": "Likely",
+"file": "files/infrastructure/storage/image_processing.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-08",
+"sev": "High",
+"area": "Tooling",
+"title": "`cmd/encrypt-documents` marks real files as encrypted without touching storage",
+"conf": "Confirmed",
+"file": "cmd/encrypt-documents/main.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-09",
+"sev": "Medium",
+"area": "Documents",
+"title": "Headless Chrome PDF rendering: JS on, `--no-sandbox`, blind SSRF, no concurrency cap",
+"conf": "Confirmed",
+"file": "docs/infrastructure/rendering/pdf_converter_chromedp.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-10",
+"sev": "Medium",
+"area": "Documents",
+"title": "Template engine has no bounds: nested `{{#each}}` over request data",
+"conf": "Confirmed",
+"file": "rendering_service.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-11",
+"sev": "Medium",
+"area": "Documents",
+"title": "Client `data` overrides assembled entity data: official documents can be forged; `related_entity` attaches the PDF anywhere",
+"conf": "Confirmed",
+"file": "document_generation_lifecycle.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-12",
+"sev": "Medium",
+"area": "Files",
+"title": "`ValidateTenantAccess` is weak and rarely called",
+"conf": "Confirmed",
+"file": "s3_storage.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-13",
+"sev": "Medium",
+"area": "Files",
+"title": "Upload validation: extension and client MIME only; stub scanner; unsanitised `category` and `bucket`",
+"conf": "Confirmed",
+"file": "file_validation.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-14",
+"sev": "Medium",
+"area": "Files",
+"title": "Upload resource limits",
+"conf": "Confirmed",
+"file": "file_handler.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-15",
+"sev": "Medium",
+"area": "Documents",
+"title": "`POST /documents/:id/send`: arbitrary recipient, side effect before state check, header injection",
+"conf": "Confirmed",
+"file": "document_generation_lifecycle.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-16",
+"sev": "Medium",
+"area": "Tooling",
+"title": "`cmd/file-migrate` is not safe to run with `-delete-after`",
+"conf": "Confirmed",
+"file": "files/infrastructure/migration/migrator.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-17",
+"sev": "Medium",
+"area": "Files/Docs",
+"title": "Storage security claims not implemented",
+"conf": "Confirmed",
+"file": "CLAUDE-STORAGE.md",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-18",
+"sev": "Medium",
+"area": "OCR",
+"title": "Sidecar and pipeline hardening",
+"conf": "Confirmed",
+"file": "docker-compose.production-infra.yml",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-19",
+"sev": "Medium",
+"area": "Documents/Events",
+"title": "`document.generated` leaks to every tenant subscriber",
+"conf": "Likely",
+"file": "docs/infrastructure/events/document_event_handlers.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-20",
+"sev": "Medium",
+"area": "Documents",
+"title": "Pipeline integrity: duplicates, gaps, double storage, orphans",
+"conf": "Confirmed",
+"file": "document_generation_lifecycle.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-21",
+"sev": "Medium",
+"area": "Errors",
+"title": "Raw `err.Error()` in responses",
+"conf": "Confirmed",
+"file": "shared/presentation/errors.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-22",
+"sev": "Medium",
+"area": "Secrets",
+"title": "Garage S3 key pair printed in `CLAUDE-STORAGE.md`",
+"conf": "Confirmed",
+"file": "CLAUDE-STORAGE.md",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-23",
+"sev": "Low",
+"area": "Files",
+"title": "Quota accounting",
+"conf": "Confirmed",
+"file": "file_service.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-24",
+"sev": "Low",
+"area": "Files",
+"title": "Internal storage fields exposed to personas",
+"conf": "Confirmed",
+"file": "files/domain/file.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-25",
+"sev": "Low",
+"area": "Documents",
+"title": "Presigned expiry uncapped",
+"conf": "Confirmed",
+"file": "document_handler.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-26",
+"sev": "Low",
+"area": "Documents",
+"title": "Brand image handling",
+"conf": "Confirmed",
+"file": "brand_management_service.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-27",
+"sev": "Info",
+"area": "Documents/Files",
+"title": "Dead and unmounted code",
+"conf": "Confirmed",
+"file": "document_handler.go",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "DOC-28",
+"sev": "Info",
+"area": "Documents/Files/OCR",
+"title": "Controls verified as sound",
+"conf": "",
+"file": "",
+"report": "10-backend-documents-files.md"
+},
+{
+"id": "FBIL-01",
+"sev": "High",
+"area": "AuthZ",
+"title": "`POST /recurring-schedules/generate-and-schedule` has no permission gate",
+"conf": "Confirmed",
+"file": "internal/modules/financial/presentation/routes/financial_routes.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-02",
+"sev": "High",
+"area": "Money/Dates",
+"title": "Legacy schedule next-run drifts and can re-bill",
+"conf": "Confirmed",
+"file": "internal/modules/financial/domain/recurring_schedule.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-03",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "Legacy schedule generation is not atomic or locked",
+"conf": "Confirmed",
+"file": "recurring_invoice_generation_service.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-04",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "`trigger-generation` is a write gated on `financial:read`",
+"conf": "Confirmed",
+"file": "financial_routes.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-05",
+"sev": "Medium",
+"area": "Money",
+"title": "Manual \"paid\" paths bypass settlement and the ledger",
+"conf": "Confirmed",
+"file": "domain/invoice.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-06",
+"sev": "Medium",
+"area": "Money/Events",
+"title": "Cancel has no financial reversal and blocks re-billing",
+"conf": "Confirmed",
+"file": "domain/invoice.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-07",
+"sev": "Medium",
+"area": "Money",
+"title": "`overdue` invoices vanish from arrears and overdue figures",
+"conf": "Confirmed",
+"file": "invoice_service_write.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-08",
+"sev": "Medium",
+"area": "Money",
+"title": "Float line math and dual numeric/JSON storage",
+"conf": "Confirmed",
+"file": "dto/invoice_dto.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-09",
+"sev": "Medium",
+"area": "Money",
+"title": "Fee catalog currency ignored",
+"conf": "Confirmed",
+"file": "fee_composition.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-10",
+"sev": "Medium",
+"area": "Validation",
+"title": "Force-run accepts any future period",
+"conf": "Confirmed",
+"file": "invoice_run_handler.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-11",
+"sev": "Medium",
+"area": "AuthZ/Money",
+"title": "Non-tenant commission rules writable with `leases:write`",
+"conf": "Confirmed",
+"file": "commission_rule_routes.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-12",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "Duplicate rent notices on concurrent delivery",
+"conf": "Likely",
+"file": "renter_statement_issuer.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-13",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "Invoice status writes are last-writer-wins",
+"conf": "Likely",
+"file": "invoice.sql",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-14",
+"sev": "Medium",
+"area": "Errors",
+"title": "Raw error text in billing responses",
+"conf": "Confirmed",
+"file": "internal/shared/presentation/errors.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-15",
+"sev": "Low",
+"area": "Events",
+"title": "Fire-and-forget charge posting on send",
+"conf": "Confirmed",
+"file": "invoice_service_write.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-16",
+"sev": "Low",
+"area": "Dates",
+"title": "Due day counts as overdue",
+"conf": "Confirmed",
+"file": "domain/invoice.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-17",
+"sev": "Low",
+"area": "Numbering",
+"title": "Counter rewind and server-local clock",
+"conf": "Confirmed",
+"file": "internal/shared/numbering/service.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-18",
+"sev": "Low",
+"area": "Validation",
+"title": "Assorted validation gaps",
+"conf": "Confirmed",
+"file": "domain/invoice.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-19",
+"sev": "Low",
+"area": "Money",
+"title": "Commission computation rounding/currency",
+"conf": "Confirmed",
+"file": "domain/commission_rule.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-20",
+"sev": "Low",
+"area": "AuthZ",
+"title": "Ungated numbering reads; arrears currency mixing",
+"conf": "Confirmed",
+"file": "numbering_routes.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-21",
+"sev": "Info",
+"area": "AuthZ",
+"title": "Owner scope grant passes `financial:read`",
+"conf": "Confirmed",
+"file": "internal/shared/authz/model.conf",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-22",
+"sev": "Info",
+"area": "Money",
+"title": "Penalties and pro-rata not implemented on the invoice-first side",
+"conf": "Confirmed",
+"file": "invoice_service_render.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FBIL-23",
+"sev": "Info",
+"area": "Positive",
+"title": "What is correct",
+"conf": "Confirmed",
+"file": "recurring_invoice_generator.go",
+"report": "10-backend-financial-billing.md"
+},
+{
+"id": "FLED-01",
+"sev": "Critical",
+"area": "Money",
+"title": "Owner-advance amounts multiplied by 100 regardless of currency",
+"conf": "Confirmed",
+"file": "internal/modules/financial/presentation/handlers/owner_advance_handler.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-02",
+"sev": "Critical",
+"area": "Money",
+"title": "Recurring expense schedules store \u00d7100; every generated expense is \u00d7100 for XOF",
+"conf": "Confirmed",
+"file": "recurring_expense_schedule_handler.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-03",
+"sev": "Critical",
+"area": "Ledger / Payout",
+"title": "Owner balance recomputed from the ledger with the wrong sign convention, dropping adjustments",
+"conf": "Confirmed",
+"file": "ledger_service_rent.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-04",
+"sev": "High",
+"area": "AuthZ / IDOR",
+"title": "Owner portal reads any owner's advance in the tenant; \"me\" is the user id",
+"conf": "Confirmed",
+"file": "financial_routes.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-05",
+"sev": "High",
+"area": "Ledger integrity",
+"title": "No enforceable double-entry invariant",
+"conf": "Confirmed",
+"file": "ledger_projector_derive.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-06",
+"sev": "High",
+"area": "Ledger integrity / Docs",
+"title": "P5 \"revoke app_user ledger writes\" is ineffective; the ledger is not append-only",
+"conf": "Confirmed",
+"file": "migrations/manual/20260520000001_revoke_app_user_ledger_writes.sql",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-07",
+"sev": "High",
+"area": "Ledger integrity",
+"title": "Ledger rebuild double-applies balances and loses legs",
+"conf": "Confirmed",
+"file": "ledger_rebuild_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-08",
+"sev": "High",
+"area": "Payout",
+"title": "Failing a deposited disbursement does not reverse its ledger legs",
+"conf": "Confirmed",
+"file": "disbursement_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-09",
+"sev": "High",
+"area": "AuthZ / Payout",
+"title": "Owner payouts skip the approval workflow; no idempotency",
+"conf": "Confirmed",
+"file": "financial_routes.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-10",
+"sev": "High",
+"area": "Concurrency",
+"title": "Ledger-adjustment post and owner-advance approve can double-post",
+"conf": "Likely",
+"file": "ledger_adjustment_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-11",
+"sev": "High",
+"area": "Tenant isolation",
+"title": "Tenant user can trigger the cross-tenant expense generation sweep",
+"conf": "Likely",
+"file": "financial_routes.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-12",
+"sev": "Medium",
+"area": "Payout",
+"title": "Clearance gate: default off, incomplete, bypassable, and UpdateDraft lost-update",
+"conf": "Confirmed",
+"file": "internal/shared/config/feature_flags.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-13",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "No maker-checker on disbursements and adjustments",
+"conf": "Confirmed",
+"file": "financial_routes.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-14",
+"sev": "Medium",
+"area": "Events",
+"title": "Projector double-applies balances on concurrent redelivery",
+"conf": "Likely",
+"file": "ledger_projector_pgx.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-15",
+"sev": "Medium",
+"area": "Payout",
+"title": "Advance recoupment is not idempotent or atomic",
+"conf": "Likely",
+"file": "owner_advance_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-16",
+"sev": "Medium",
+"area": "Money",
+"title": "Inconsistent rounding and float math in commission and payout paths",
+"conf": "Confirmed",
+"file": "ledger_service_rent.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-17",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "Recurring expense generation is not idempotent",
+"conf": "Confirmed",
+"file": "recurring_expense_schedule_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-18",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "Per-tenant agency account has no unique constraint",
+"conf": "Likely",
+"file": "owner_advance_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-19",
+"sev": "Medium",
+"area": "Errors",
+"title": "Raw error text returned on 500s",
+"conf": "Confirmed",
+"file": "internal/shared/presentation/errors.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-20",
+"sev": "Low",
+"area": "Validation",
+"title": "Batch ledger endpoints are unbounded and non-atomic",
+"conf": "Confirmed",
+"file": "ledger_service_batch.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-21",
+"sev": "Low",
+"area": "Data quality",
+"title": "Tenant id used as a placeholder property id",
+"conf": "Confirmed",
+"file": "disbursement_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-22",
+"sev": "Low",
+"area": "Robustness",
+"title": "Byte slicing of UTF-8 reason text",
+"conf": "Confirmed",
+"file": "owner_advance_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-23",
+"sev": "Info",
+"area": "gRPC",
+"title": "Owner gRPC services unregistered; server has no auth",
+"conf": "Confirmed",
+"file": "internal/grpc/server/server.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FLED-24",
+"sev": "Info",
+"area": "Payout",
+"title": "Disbursement transitions are well guarded (positive)",
+"conf": "Confirmed",
+"file": "disbursement_service.go",
+"report": "10-backend-financial-ledger.md"
+},
+{
+"id": "FPAY-01",
+"sev": "Critical",
+"area": "Payments/Webhook",
+"title": "Webhook signature is forgeable when a gateway credential is enabled without a webhook secret (HMAC with empty key)",
+"conf": "Confirmed",
+"file": "fin/application/services/payment_provider_credential_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-02",
+"sev": "High",
+"area": "Payments/Config",
+"title": "Mock and sandbox credentials settle real invoices",
+"conf": "Confirmed",
+"file": "payment_provider_credential_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-03",
+"sev": "High",
+"area": "Payments/Reconciliation",
+"title": "Reconciliation sweeper expires staged cheque/bank payments after 24 h, so clearance becomes impossible",
+"conf": "Confirmed",
+"file": "internal/infrastructure/database/migrations/20261103201816_baseline_schema.sql",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-04",
+"sev": "High",
+"area": "Money/Concurrency",
+"title": "Concurrent payments to the same invoice lose updates",
+"conf": "Likely",
+"file": "fin/infrastructure/sqlc/queries/invoice.sql",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-05",
+"sev": "Medium",
+"area": "Payments/Webhook",
+"title": "Webhook provider is not bound to the payment's provider or method",
+"conf": "Confirmed",
+"file": "fin/application/services/payment_service_webhook.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-06",
+"sev": "Medium",
+"area": "Payments/Webhook",
+"title": "Real Orange Money signature does not cover the reference that selects the payment",
+"conf": "Likely",
+"file": "fin/infrastructure/gateways/orange_money_gateway.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-07",
+"sev": "Medium",
+"area": "Payments/Webhook",
+"title": "No replay protection or event-id idempotency; webhook can move completed \u2192 refunded without reversal",
+"conf": "Confirmed",
+"file": "mock_wave_gateway.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-08",
+"sev": "Medium",
+"area": "Money/Webhook",
+"title": "Provider-reported amount and currency are never checked",
+"conf": "Confirmed",
+"file": "fin/application/services/webhook.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-09",
+"sev": "Medium",
+"area": "Concurrency/Events",
+"title": "Webhook and sweeper can both settle the same payment",
+"conf": "Likely",
+"file": "fin/infrastructure/sqlc/queries/payment.sql",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-10",
+"sev": "Medium",
+"area": "Error handling/Webhook",
+"title": "Unauthenticated webhook is a reference oracle and returns raw error text",
+"conf": "Confirmed",
+"file": "fin/presentation/handlers/payment_handler.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-11",
+"sev": "Medium",
+"area": "Reconciliation",
+"title": "Sweeper head-of-line blocking across all tenants",
+"conf": "Likely",
+"file": "fin/domain/payment.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-12",
+"sev": "Medium",
+"area": "SSRF",
+"title": "Tenant admin controls gateway URLs; the server calls them and reflects response text",
+"conf": "Confirmed",
+"file": "fin/domain/payment_provider_fields.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-13",
+"sev": "Medium",
+"area": "Public payment links",
+"title": "Links are multi-use, push payment requests to any phone, allow uncapped overpay, and have no idempotency key",
+"conf": "Confirmed",
+"file": "fin/presentation/handlers/payment_link_handler.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-14",
+"sev": "Medium",
+"area": "Config/Payments",
+"title": "Mock mode has no production guard; mock confirm endpoints are unauthenticated with 32-bit tokens; reflected XSS on mock page",
+"conf": "Needs verification",
+"file": "cmd/api/bootstrap/modules/financial_startup.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-15",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Enterprise agency owner/admin can write the global bank catalog",
+"conf": "Likely",
+"file": "financial_routes.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-16",
+"sev": "Medium",
+"area": "Money",
+"title": "Staff refund only flips status; ignores amount; nil-pointer panic",
+"conf": "Confirmed",
+"file": "fin/application/services/payment_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-17",
+"sev": "Medium",
+"area": "Payouts",
+"title": "Editing a payout destination keeps it \"verified\"; the same permission edits and verifies",
+"conf": "Confirmed",
+"file": "fin/application/services/payment_destination_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-18",
+"sev": "Medium",
+"area": "Money",
+"title": "Payment Center vendor payments / renter refunds lack approval, idempotency and balance checks",
+"conf": "Confirmed",
+"file": "fin/application/services/payment_center_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-19",
+"sev": "Low",
+"area": "Money",
+"title": "Float commission math and `/100` formatting",
+"conf": "Confirmed",
+"file": "payment_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-20",
+"sev": "Low",
+"area": "Payments",
+"title": "Initiation writes gateway status without transition guard or settle-then-post",
+"conf": "Confirmed",
+"file": "payment_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-21",
+"sev": "Low",
+"area": "Logging",
+"title": "Payment-link tokens appear in access logs and traces",
+"conf": "Likely",
+"file": "cmd/api/bootstrap/router.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-22",
+"sev": "Low",
+"area": "Errors/Events",
+"title": "Raw gateway errors reach renters; completed payment on a cancelled invoice is a poison event",
+"conf": "Confirmed",
+"file": "payment_service.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "FPAY-23",
+"sev": "Info",
+"area": "Payments/Webhook",
+"title": "Stripe verification accepts everything (currently unreachable)",
+"conf": "Confirmed",
+"file": "fin/infrastructure/gateways/stripe/stripe_gateway.go",
+"report": "10-backend-financial-payments.md"
+},
+{
+"id": "GAP-01",
+"sev": "High",
+"area": "Tax / Money",
+"title": "Quarterly installments are created with an empty `tenant_id`: they land under the nil tenant (or fail RLS), so the tenant never sees them and payments never reach them",
+"conf": "Likely",
+"file": "internal/modules/tax/application/services/consolidated_tax_installments.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-02",
+"sev": "High",
+"area": "Tax / Reminders",
+"title": "Pre-due reminders, overdue reminders and escalations never select installments in status `due`, which is the status the daily sweeper puts every installment into 30 days before the due date",
+"conf": "Confirmed",
+"file": "consolidated_tax_installments.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-03",
+"sev": "High",
+"area": "Tax / Events",
+"title": "`expense.paid \u2192 installment paid` handler cannot run (no tenant in ctx) and, if it could, is not idempotent: redelivery doubles `paid_amount`",
+"conf": "Likely",
+"file": "internal/shared/infrastructure/events/nats_event_bus_consume.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-04",
+"sev": "High",
+"area": "Tax / Money",
+"title": "`RecordTaxPayment` has no idempotency key, no status/currency/overpayment guard and a lost-update installment write; a double submit books the payment twice",
+"conf": "Confirmed",
+"file": "consolidated_tax_payments.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-05",
+"sev": "High",
+"area": "Tax / Data loss",
+"title": "Deleting a tax account or declaration hard-deletes payments and installment history through FK cascades; legal proceedings are also hard-deleted",
+"conf": "Confirmed",
+"file": "property_tax_account_repository.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-10",
+"sev": "High",
+"area": "Engagement + Sales / Events",
+"title": "Engagement and sales domain events are never published; every `engagement.*` and `sales.*` subscriber (listing withdrawal on close, viewing cancellation, offer rejection, tax-account close, financial reconciliation, auto-listing) is dead",
+"conf": "Confirmed",
+"file": "engagement/domain/engagement.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-11",
+"sev": "High",
+"area": "Sales / State machine + Concurrency",
+"title": "`AcceptOffer` is a chain of autocommit steps with blind whole-row writes: two offers can be accepted on one listing, an offer can be left `accepted` while the listing is not sold, and a stale write can revert a listing's status",
+"conf": "Confirmed",
+"file": "sales_offer_service.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-12",
+"sev": "High",
+"area": "Sales / Money",
+"title": "Accepting a countered offer sells the property at the buyer's original `offer_amount`; the counter price is ignored for the listing sale price and the commission basis",
+"conf": "Confirmed",
+"file": "sales/domain/offer.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-17",
+"sev": "High",
+"area": "Property / State",
+"title": "Property and unit lifecycle guards test legacy status strings instead of leases: a property with active leases can be deactivated, and a leased unit can be flipped to `available`, leased twice, or deleted",
+"conf": "Confirmed",
+"file": "property_service.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-19",
+"sev": "High",
+"area": "Property / gRPC",
+"title": "The gRPC PropertyService and ListingService are real, unauthenticated, take `tenant_id`/`user_id` from the message and reach the property/listing/viewing tables the REST layer no longer exposes",
+"conf": "Likely",
+"file": "internal/grpc/server/server.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-28",
+"sev": "High",
+"area": "Audit / Availability",
+"title": "Audit partitions end in January 2027 and nothing creates new ones: from 1 February 2027 every audit insert fails, silently",
+"conf": "Confirmed",
+"file": "audit_service.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-06",
+"sev": "Medium",
+"area": "Tax / Money",
+"title": "Declarations, installments and payments are keyed on (account, year), not on the declaration: balances, dashboard and reports mis-count when an owner has several properties",
+"conf": "Confirmed",
+"file": "consolidated_tax_declarations.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-07",
+"sev": "Medium",
+"area": "Tax / State machine",
+"title": "Declarations are created already `accepted` with client-supplied arrears and penalties; there is no submit/approve/void flow and penalties/interest are never computed",
+"conf": "Confirmed",
+"file": "consolidated_tax_declarations.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-08",
+"sev": "Medium",
+"area": "Tax / Notifications",
+"title": "Reminder and escalation email/SMS show amounts `/100.0` \u2014 XOF/XAF owners are told they owe 100 times less",
+"conf": "Confirmed",
+"file": "tax_notification_handler.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-13",
+"sev": "Medium",
+"area": "Sales / State machine",
+"title": "`POST /sales/listings/:id/sold` (and `PATCH {\"action\":\"sold\"}`) sells without an accepted offer and posts nothing; listing edits are unguarded after sale",
+"conf": "Confirmed",
+"file": "sales_listing_service.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-14",
+"sev": "Medium",
+"area": "Sales / Integrity",
+"title": "Offer/viewing `engagement_id` comes from the request body and is never tied to the listing; offer amounts are unvalidated raw JSON; offer expiry is never enforced",
+"conf": "Confirmed",
+"file": "sales_offer_handler.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-15",
+"sev": "Medium",
+"area": "Engagement + Sales / Events",
+"title": "Pause/close handlers swallow per-item failures and mark the event processed; pausing leaves pending offers acceptable",
+"conf": "Confirmed",
+"file": "engagement_paused_handler.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-18",
+"sev": "Medium",
+"area": "Property / Ownership",
+"title": "Property ownership transfer replaces all co-owners with one 100 % owner, swallows junction errors, leaves engagements / tax accounts / units on the old owner, and keeps no history",
+"conf": "Confirmed",
+"file": "domain/property.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-20",
+"sev": "Medium",
+"area": "Property / Create",
+"title": "`CreateProperty` is a non-atomic multi-step write; quota check races; `status` and `owner_id` are taken from the body",
+"conf": "Confirmed",
+"file": "property_service.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-23",
+"sev": "Medium",
+"area": "Reporting / Money",
+"title": "Roll-up aggregators hard-code XOF and add raw minor units across currencies; the owner-disbursement period drops its last day",
+"conf": "Confirmed",
+"file": "owner_disbursements_aggregator.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-25",
+"sev": "Medium",
+"area": "Search / Fabricated data",
+"title": "`GET /search/analytics` returns hard-coded figures; popular terms are a fixed Senegal list; query text is logged; shortcut routes are broken; a dead SQL sink remains",
+"conf": "Confirmed",
+"file": "postgres_search_repository.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-26",
+"sev": "Medium",
+"area": "Reporting / Fabricated data",
+"title": "The legacy UI silently falls back to the mock `/analytics/*` endpoints, which return the same USD figures to every agency",
+"conf": "Confirmed",
+"file": "analyticsService.ts",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-29",
+"sev": "Medium",
+"area": "Audit / Integrity",
+"title": "Audit rows are not append-only for the application role, and client-controlled values are recorded as facts",
+"conf": "Confirmed",
+"file": "audit_middleware.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-09",
+"sev": "Low",
+"area": "Tax / Money",
+"title": "Quarterly split truncates (`total/4`), the remainder is lost; account/legal records have unvalidated ids and a status filter that does not exist",
+"conf": "Confirmed",
+"file": "consolidated_tax_installments.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-16",
+"sev": "Low",
+"area": "Engagement / Validation",
+"title": "Engagement commission fields and owner are unvalidated; `sales.transactions` flow is dead code",
+"conf": "Confirmed",
+"file": "engagement_service.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-21",
+"sev": "Low",
+"area": "Property / Codes",
+"title": "Property code generation is probabilistic and its \"tenant prefix\" changes per property; regeneration overwrites an identifier used elsewhere",
+"conf": "Confirmed",
+"file": "property_code_service.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-24",
+"sev": "Low",
+"area": "Reporting / Authz",
+"title": "Report jobs are not owner-scoped: any holder of the group gate can list, read and delete every user's financial roll-up job",
+"conf": "Confirmed",
+"file": "api/routes/reporting_routes.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-27",
+"sev": "Low",
+"area": "Messaging",
+"title": "Several small consistency gaps in announcements and conversations",
+"conf": "Confirmed",
+"file": "announcement_handler.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-30",
+"sev": "Low",
+"area": "Health",
+"title": "Assuming the SystemAdminOnly gate is passed (AUTH-02), the health internals expose cross-tenant aggregates and can persist recomputed scores \u2014 nothing more",
+"conf": "Confirmed",
+"file": "tenant_health_handlers.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "GAP-22",
+"sev": "Info",
+"area": "Property / Dead code",
+"title": "Large parts of the property module are unwired: bulk, import, search, analytics, audited and event-publishing services, listing/viewing/application HTTP code",
+"conf": "Confirmed",
+"file": "property_routes.go",
+"report": "10-backend-gaps.md"
+},
+{
+"id": "IMP-01",
+"sev": "High",
+"area": "Job lifecycle",
+"title": "Whole import job runs in one ambient DB transaction",
+"conf": "Confirmed",
+"file": "import_event_handler.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-02",
+"sev": "High",
+"area": "Job lifecycle",
+"title": "Cancel is cosmetic and can corrupt the finished job",
+"conf": "Likely",
+"file": "import_orchestrator_jobs.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-03",
+"sev": "High",
+"area": "Tenant isolation / concurrency",
+"title": "Singleton processors with per-job mutable state",
+"conf": "Confirmed",
+"file": "import.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-04",
+"sev": "High",
+"area": "Tenant isolation",
+"title": "Stale ZIP archive reused across jobs and tenants",
+"conf": "Confirmed",
+"file": "document_import_processor.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-05",
+"sev": "High",
+"area": "Availability",
+"title": "Unrecovered panic in the job goroutine takes down the API",
+"conf": "Confirmed",
+"file": "import_event_handler.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-06",
+"sev": "High",
+"area": "Idempotency / money",
+"title": "Re-import doubles legacy renter payments and ledger postings",
+"conf": "Confirmed",
+"file": "renter_payment_import_core.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-07",
+"sev": "High",
+"area": "Money",
+"title": "`parseAmount` locale and unit handling",
+"conf": "Confirmed",
+"file": "infrastructure/processors/validation_utils.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-08",
+"sev": "High",
+"area": "Encryption / data loss",
+"title": "Import envelope applied to documents served by the Files module",
+"conf": "Confirmed",
+"file": "import.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-09",
+"sev": "Medium",
+"area": "Admin",
+"title": "`post-pending-payments` always fails with 500",
+"conf": "Confirmed",
+"file": "admin_handler.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-10",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "Long transaction blocks live numbering and bloats subtransactions",
+"conf": "Likely",
+"file": "shared/numbering/pgx_repository.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-11",
+"sev": "Medium",
+"area": "Idempotency",
+"title": "No job-level idempotency; dedup is row-heuristic",
+"conf": "Confirmed",
+"file": "import_handler_v2.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-12",
+"sev": "Medium",
+"area": "AuthZ (in-tenant)",
+"title": "Ledger post/skip not bound to the import job",
+"conf": "Confirmed",
+"file": "import_handler_v2.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-13",
+"sev": "Medium",
+"area": "Error handling",
+"title": "Dropped rows and swallowed hook errors",
+"conf": "Confirmed",
+"file": "import_orchestrator_jobs.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-14",
+"sev": "Medium",
+"area": "Validation",
+"title": "Request options are not honoured",
+"conf": "Confirmed",
+"file": "import_orchestrator_jobs.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-15",
+"sev": "Medium",
+"area": "DoS / uploads",
+"title": "Memory amplification and weak upload limits",
+"conf": "Confirmed",
+"file": "import_handler_v2.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-16",
+"sev": "Medium",
+"area": "Error handling",
+"title": "Raw errors and raw cell values returned and stored",
+"conf": "Confirmed",
+"file": "shared/presentation/errors.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-17",
+"sev": "Medium",
+"area": "PII in logs",
+"title": "Raw `fmt.Printf` logging",
+"conf": "Confirmed",
+"file": "tax_record_import_processing.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-18",
+"sev": "Medium",
+"area": "Money",
+"title": "Currency defaults and float conversion",
+"conf": "Confirmed",
+"file": "legacy_combo_entities.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-19",
+"sev": "Medium",
+"area": "Dates",
+"title": "Silent date substitution",
+"conf": "Confirmed",
+"file": "renter_payment_invoice_import_processor.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-20",
+"sev": "Medium",
+"area": "Data integrity",
+"title": "Owner identity merge and silent identity-doc drop",
+"conf": "Confirmed",
+"file": "owner_import_processor.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-21",
+"sev": "Medium",
+"area": "Notifications",
+"title": "Import WebSocket events never delivered",
+"conf": "Confirmed",
+"file": "import.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-22",
+"sev": "Medium",
+"area": "Events / resumability",
+"title": "Non-durable start and no recovery",
+"conf": "Confirmed",
+"file": "import.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-23",
+"sev": "Medium",
+"area": "Data integrity",
+"title": "Tenant-wide owner status rewrite after legacy combo",
+"conf": "Confirmed",
+"file": "legacy_combo_lifecycle.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-24",
+"sev": "Medium",
+"area": "Concurrency / load",
+"title": "Pending-payment drain loop",
+"conf": "Confirmed",
+"file": "import.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-25",
+"sev": "Low",
+"area": "Encryption",
+"title": "At-rest scheme weaknesses",
+"conf": "Confirmed",
+"file": "shared/infrastructure/encryption/document_encryptor.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-26",
+"sev": "Low",
+"area": "Validation",
+"title": "Document manifest rows unvalidated",
+"conf": "Confirmed",
+"file": "document_import_processor.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-27",
+"sev": "Low",
+"area": "Parsing",
+"title": "Header mapping and encoding",
+"conf": "Confirmed",
+"file": "import_orchestrator.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-28",
+"sev": "Low",
+"area": "API",
+"title": "List/paging and numbering quirks",
+"conf": "Confirmed",
+"file": "import_orchestrator_jobs.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-29",
+"sev": "Low",
+"area": "Output safety",
+"title": "CSV formula injection downstream",
+"conf": "Likely",
+"file": "import_handler_v2.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-30",
+"sev": "Low",
+"area": "Data hygiene",
+"title": "Retention and attribution",
+"conf": "Confirmed",
+"file": "import.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-31",
+"sev": "Low",
+"area": "Money",
+"title": "Commission rate round-trip",
+"conf": "Likely",
+"file": "ledger_posting_service.go",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-32",
+"sev": "Info",
+"area": "AuthZ",
+"title": "`tenant:bulk_import` scope",
+"conf": "",
+"file": "",
+"report": "10-backend-import.md"
+},
+{
+"id": "IMP-33",
+"sev": "Info",
+"area": "Tenant isolation",
+"title": "RLS-only lookups",
+"conf": "",
+"file": "",
+"report": "10-backend-import.md"
+},
+{
+"id": "ENV-01",
+"sev": "High",
+"area": "Config/Auth",
+"title": "Staging never sets `SERVER_ENV`, so the app treats staging as \"development\"",
+"conf": "Confirmed",
+"file": "docker-compose.vps.yml",
+"report": "10-backend-l1l2-env.md"
+},
+{
+"id": "ENV-02",
+"sev": "High",
+"area": "Config/Auth",
+"title": "A public default JWT signing secret ships in code and in `.env.example`, with a fail-closed guard keyed on one exact string",
+"conf": "Confirmed",
+"file": "config.go",
+"report": "10-backend-l1l2-env.md"
+},
+{
+"id": "ENV-03",
+"sev": "Medium",
+"area": "Observability/PII",
+"title": "Per-request JWT claims are printed to stdout and kept in unrotated Docker logs on the host",
+"conf": "Confirmed",
+"file": "auth.go",
+"report": "10-backend-l1l2-env.md"
+},
+{
+"id": "ENV-04",
+"sev": "Medium",
+"area": "Deploy/Secrets",
+"title": "Staging deploy expands secrets into the SSH command line with host-key checking disabled",
+"conf": "Confirmed",
+"file": ".github/workflows/deploy-vps-self-hosted.yml",
+"report": "10-backend-l1l2-env.md"
+},
+{
+"id": "ENV-05",
+"sev": "Low",
+"area": "CORS",
+"title": "Localhost dev origins are always allow-listed, including production",
+"conf": "Confirmed",
+"file": "config.go",
+"report": "10-backend-l1l2-env.md"
+},
+{
+"id": "MNT-01",
+"sev": "High",
+"area": "Events / Money",
+"title": "Work-order-completed expense posting is not idempotent",
+"conf": "Confirmed",
+"file": "internal/modules/maintenance/application/services/work_order_service.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-02",
+"sev": "High",
+"area": "Work orders",
+"title": "Work-order number collides across tenants and under concurrency",
+"conf": "Confirmed",
+"file": "work_order_repository.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-03",
+"sev": "High",
+"area": "Request lifecycle",
+"title": "Auto-created work order is orphaned on every non-approval request",
+"conf": "Confirmed",
+"file": "maintenance_request_service_lifecycle.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-04",
+"sev": "Medium",
+"area": "Request lifecycle",
+"title": "Config-driven transitions disagree with the domain guards and the dispatch switch",
+"conf": "Confirmed",
+"file": "maintenance_request_service.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-05",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "No optimistic locking; lost updates on requests, work orders, contractors",
+"conf": "Confirmed",
+"file": "maintenance_request.sql",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-06",
+"sev": "Medium",
+"area": "Money / approvals",
+"title": "Budget approval and cost are advisory",
+"conf": "Confirmed",
+"file": "domain/work_order.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-07",
+"sev": "Medium",
+"area": "Audit trail",
+"title": "Approver identity is client-asserted; placeholder actors everywhere",
+"conf": "Confirmed",
+"file": "maintenance_request_handler_lifecycle.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-08",
+"sev": "Medium",
+"area": "AuthZ (My Work)",
+"title": "Agency-wide work queue bypasses the `tasks:read` gate",
+"conf": "Confirmed",
+"file": "reporting_routes.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-09",
+"sev": "Medium",
+"area": "Renter portal",
+"title": "Renter can cancel a request in any non-terminal state",
+"conf": "Confirmed",
+"file": "",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-10",
+"sev": "Medium",
+"area": "Renter portal",
+"title": "Renter responses expose the full request aggregate",
+"conf": "Confirmed",
+"file": "maintenance_request_service.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-11",
+"sev": "Medium",
+"area": "Contractors",
+"title": "Rating is the last rating; unlimited re-rating",
+"conf": "Confirmed",
+"file": "domain/contractor.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-12",
+"sev": "Medium",
+"area": "Preventive / onboarding",
+"title": "Stub features answer success without persisting",
+"conf": "Confirmed",
+"file": "preventive_maintenance_handler.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-13",
+"sev": "Medium",
+"area": "Money",
+"title": "Cross-currency totals as float; float rates",
+"conf": "Confirmed",
+"file": "statistics.sql",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-14",
+"sev": "Low",
+"area": "Events",
+"title": "Event catalogue inconsistencies",
+"conf": "Confirmed",
+"file": "domain/events.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-15",
+"sev": "Low",
+"area": "Data integrity",
+"title": "Reference IDs are not validated",
+"conf": "Confirmed",
+"file": "maintenance_request_service.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-16",
+"sev": "Low",
+"area": "Dates",
+"title": "Recurrence and scheduling date math",
+"conf": "Confirmed",
+"file": "",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-17",
+"sev": "Low",
+"area": "Tasks",
+"title": "Tenant-scoped, not assignee-scoped; assorted gaps",
+"conf": "Confirmed",
+"file": "tasks/interfaces/http/routes.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-18",
+"sev": "Low",
+"area": "Tasks",
+"title": "Reminder sweep semantics",
+"conf": "Confirmed",
+"file": "reminder_sweep_service.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-19",
+"sev": "Low",
+"area": "Errors",
+"title": "Raw error text returned in `details`",
+"conf": "Confirmed",
+"file": "shared/presentation/errors.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-20",
+"sev": "Low",
+"area": "Performance / correctness",
+"title": "Truncated or unbounded scans",
+"conf": "Confirmed",
+"file": "my_work_adapters.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "MNT-21",
+"sev": "Info",
+"area": "Vendor workflow",
+"title": "How vendors actually work",
+"conf": "Confirmed",
+"file": "maintenance_routes.go",
+"report": "10-backend-maintenance-tasks.md"
+},
+{
+"id": "OWN-01",
+"sev": "Critical",
+"area": "Tenant isolation",
+"title": "Owner bank accounts live in a table with no `tenant_id` and no RLS: any staff user can read (masked, and decrypted for allow-listed roles), create, re-primary, rewrite or deactivate another agency's owner bank account by UUID",
+"conf": "Confirmed",
+"file": "20261103201816_baseline_schema.sql",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-02",
+"sev": "High",
+"area": "Data protection",
+"title": "Owner bank accounts created or edited through the API are stored in plaintext; the \"encrypted\" variant is dead code, never nulls the plaintext columns, and the migration tool leaves plaintext behind",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/modules/owner.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-03",
+"sev": "High",
+"area": "Statements / integrity",
+"title": "Review \u2192 finalize \u2192 send lifecycle is never persisted: `finalized_at/by`, `snapshot_line_items`, defer/annotate data, supersede links, `payment_batch_id` and the other ~20 lifecycle columns are not written by any SQL",
+"conf": "Confirmed",
+"file": "statement.sql",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-04",
+"sev": "High",
+"area": "Money / Statements",
+"title": "Recording an expense, adjustment or rental income, or opening a statement for review, recomputes totals from persisted child rows that the generator never writes, zeroing gross income and commission; none of these endpoints checks the statement status",
+"conf": "Confirmed",
+"file": "owner_financial_repository.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-05",
+"sev": "High",
+"area": "Statements / AuthZ",
+"title": "Destructive and settlement operations have no status guard: `DELETE statement` soft-deletes paid, finalized, sent or batched statements; `MarkStatementPaid` SQL ignores status and `deleted_at`",
+"conf": "Confirmed",
+"file": "owner_statement_lifecycle.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-06",
+"sev": "High",
+"area": "Statements / Idempotency",
+"title": "Rent-payment events create empty draft \"stub\" statements; the scheduled monthly run then skips every owner that has one, so those owners never get a real statement",
+"conf": "Likely",
+"file": "statement.sql",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-07",
+"sev": "High",
+"area": "Notifications / Statements",
+"title": "\"Send statement\" delivers nothing and reports success; no statement issued/sent/paid event is ever emitted",
+"conf": "Confirmed",
+"file": "owner_statement_lifecycle.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-08",
+"sev": "High",
+"area": "Account takeover",
+"title": "Owner portal linking trusts `metadata.owner_id` of an invitation that any authenticated user can create; the accept-time event links the accepting user to that owner without checking email or inviter",
+"conf": "Likely",
+"file": "user/interfaces/http/handlers/invitation_handler.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-09",
+"sev": "Medium",
+"area": "Statements / Reliability",
+"title": "Generation silently under-reports on partial failure and truncates at 100 properties",
+"conf": "Confirmed",
+"file": "owner_statement_service.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-10",
+"sev": "Medium",
+"area": "Statements / Dates / Validation",
+"title": "Manual generation has no duplicate/overlap guard and accepts arbitrary period, type and currency; scheduled default generates the current month before it closes",
+"conf": "Confirmed",
+"file": "owner_financial_handler.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-11",
+"sev": "Medium",
+"area": "Payments / Cross-module",
+"title": "Bank-account update and delete are not mirrored to the payment destination; create mirrors before the account is persisted",
+"conf": "Confirmed",
+"file": "bank_account_service.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-12",
+"sev": "Medium",
+"area": "AuthZ / Information disclosure",
+"title": "Owner portal resolves \"me\" by JWT e-mail when the user has no linked owner; owners may share an e-mail",
+"conf": "Likely",
+"file": "owner_portal_handler.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-13",
+"sev": "Medium",
+"area": "Statements / Information disclosure",
+"title": "Owners can list and download statements that are under review, discarded or never published, and PDFs are regenerated from live data",
+"conf": "Confirmed",
+"file": "owner_portal_handler_finance.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-14",
+"sev": "Medium",
+"area": "Agreements",
+"title": "Agreement state machine and terms: signing allowed in any status, edits after the owner signed, activation ignores the start date, agency id from the body, no overlap, commission terms never used for payouts",
+"conf": "Confirmed",
+"file": "domain/agreement.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-15",
+"sev": "Medium",
+"area": "Owner CRUD / Validation",
+"title": "`validate:` tags are never enforced; PUT changes status/e-mail without `owners:approve`; delete ignores balances, agreements and open statements; identity data is silently dropped when encryption is unavailable",
+"conf": "Confirmed",
+"file": "owner_dto.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-16",
+"sev": "Medium",
+"area": "Ownership model / Data integrity",
+"title": "Property ownership links and percentages are modelled but unused or unenforced; owner portal and statements read different tables; the payment-status table is never written",
+"conf": "Confirmed",
+"file": "property_repository.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-17",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Full-data access to bank accounts and identity data is decided by a hard-coded list of role names/slugs; it omits `agency_owner` and can be forged by naming a role",
+"conf": "Confirmed",
+"file": "sensitive_data_service.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-18",
+"sev": "Medium",
+"area": "Money",
+"title": "Owner financial summary and balance mix minor/major units: `/100` and `*100` on XOF/XAF, `CalculateCommission` fixed \u00d7100, truncating float commissions and tax",
+"conf": "Confirmed",
+"file": "financial_integration_service.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-19",
+"sev": "Medium",
+"area": "Events",
+"title": "Owner event plumbing: ~40 `owner.*` event types are not bound to any stream; typed-switch handlers cannot match bus-delivered envelopes; first failed subscription aborts the rest",
+"conf": "Likely",
+"file": "event_streams.json",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-24",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "Owner and statement updates are last-write-wins full-row overwrites: `UpdateOwner` writes status, verification, `user_id`, invitation and encrypted identity columns with no version predicate",
+"conf": "Confirmed",
+"file": "owner.sql",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-20",
+"sev": "Low",
+"area": "Authorization ordering",
+"title": "Statement review endpoints check that the statement belongs to the `:id` owner after the mutation has been committed",
+"conf": "Confirmed",
+"file": "owner_statement_review_handler.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-21",
+"sev": "Low",
+"area": "Errors / Hygiene",
+"title": "Raw error text, CSV formula injection, mock handlers and hard-coded locale",
+"conf": "Confirmed",
+"file": "shared/presentation/errors.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-22",
+"sev": "Low",
+"area": "Crypto hygiene",
+"title": "Single global data key, no AAD binding, unused audit table, unaudited identity decrypts",
+"conf": "Confirmed",
+"file": "field_encryptor.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "OWN-23",
+"sev": "Info",
+"area": "Dead / unreachable code",
+"title": "Owner-side payment batches, transfer orders, Temporal statement workflow, gRPC owner services",
+"conf": "Confirmed",
+"file": "temporal.go",
+"report": "10-backend-owner.md"
+},
+{
+"id": "PLT-01",
+"sev": "Critical",
+"area": "Realtime",
+"title": "WebSocket hub relays every tenant's domain events, including password-reset URLs and invitation tokens, to any authenticated user who subscribes",
+"conf": "Confirmed",
+"file": "realtime_routes.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-02",
+"sev": "Critical",
+"area": "Search",
+"title": "SQL injection in `ORDER BY` through `sort_by` on `/api/v1/search*`",
+"conf": "Confirmed",
+"file": "search_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-03",
+"sev": "Critical",
+"area": "Sales / Money",
+"title": "`AcceptOffer` posts the full sale price as agency cash-in and commission revenue",
+"conf": "Confirmed",
+"file": "sales_offer_service.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-04",
+"sev": "High",
+"area": "Realtime",
+"title": "Topic authorization is bypassed by wildcard patterns and its role checks never match real roles",
+"conf": "Confirmed",
+"file": "client.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-05",
+"sev": "High",
+"area": "Realtime",
+"title": "Any authenticated user can crash or freeze the in-process hub",
+"conf": "Likely",
+"file": "client.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-06",
+"sev": "High",
+"area": "Messaging / Email",
+"title": "Announcement and message emails inject raw user text into HTML and the `Subject:` header",
+"conf": "Confirmed",
+"file": "email_notification_adapter.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-07",
+"sev": "High",
+"area": "Tax / Scheduling",
+"title": "Tax reminder schedules ignore the schedule's tenant and notify owners of every tenant",
+"conf": "Likely",
+"file": "tax/integration/scheduler_action_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-08",
+"sev": "Medium",
+"area": "Realtime / AuthN",
+"title": "WS and SSE accept a bare JWT in the URL: no revocation, no expiry on open sockets, token in logs",
+"conf": "Confirmed",
+"file": "authentication_service.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-09",
+"sev": "Medium",
+"area": "Realtime SSE",
+"title": "Owner/renter dashboard streams over-deliver inside a tenant",
+"conf": "Confirmed",
+"file": "agency_rollup_event_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-10",
+"sev": "Medium",
+"area": "Messaging",
+"title": "Announcement audience is unvalidated and resolved through the bypass-RLS user repository",
+"conf": "Confirmed",
+"file": "announcement_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-11",
+"sev": "Medium",
+"area": "Messaging / Events",
+"title": "Events published after commit with errors swallowed; failed deliveries are marked processed",
+"conf": "Confirmed",
+"file": "announcement_delivery_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-12",
+"sev": "Medium",
+"area": "Notifications",
+"title": "`POST /notifications` and `/bulk` are an open mail relay",
+"conf": "Confirmed",
+"file": "notification_routes.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-13",
+"sev": "Medium",
+"area": "Tax / Money",
+"title": "Installment-due \u2192 owner expense creation can duplicate",
+"conf": "Confirmed",
+"file": "tax_installment_due_expense_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-14",
+"sev": "Medium",
+"area": "Scheduling",
+"title": "Retried River jobs re-run side-effecting handlers",
+"conf": "Confirmed",
+"file": "schedule_dispatch.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-15",
+"sev": "Medium",
+"area": "Reporting",
+"title": "`/api/v1/analytics/*` return hard-coded mock numbers",
+"conf": "Confirmed",
+"file": "reporting_routes.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-16",
+"sev": "Medium",
+"area": "Exports",
+"title": "CSV exports lack formula-injection neutralisation",
+"conf": "Confirmed",
+"file": "property_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-17",
+"sev": "Medium",
+"area": "Property",
+"title": "Property updates are whole-row last-write-wins; ownership transfer is unchecked",
+"conf": "Confirmed",
+"file": "property_pgx_writer.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-18",
+"sev": "Medium",
+"area": "Search",
+"title": "Sensitive fields to every staff role; cache key ignores filters",
+"conf": "Confirmed",
+"file": "postgres_search_repository.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-19",
+"sev": "Medium",
+"area": "Health / Outbox",
+"title": "Platform-admin gates are role-name matches (TEN-01 amplifier)",
+"conf": "Confirmed",
+"file": "outbox_routes.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-20",
+"sev": "Medium",
+"area": "Entitlement",
+"title": "Plan-module gating is applied to one route group",
+"conf": "Confirmed",
+"file": "financial_routes.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-21",
+"sev": "Low",
+"area": "Realtime",
+"title": "Weak `CheckOrigin`",
+"conf": "Confirmed",
+"file": "websocket_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-22",
+"sev": "Low",
+"area": "Realtime",
+"title": "No connection limits; hub counters exposed",
+"conf": "Confirmed",
+"file": "websocket_handler.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-23",
+"sev": "Low",
+"area": "Messaging DB",
+"title": "Child tables without tenant column or RLS; comments claim otherwise",
+"conf": "Confirmed",
+"file": "message.sql",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-24",
+"sev": "Low",
+"area": "Health",
+"title": "Disclosure and retention",
+"conf": "Confirmed",
+"file": "register_routes.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-25",
+"sev": "Low",
+"area": "Tax / Money",
+"title": "Float math and hard-coded exponents",
+"conf": "Confirmed",
+"file": "consolidated_tax_account.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-26",
+"sev": "Low",
+"area": "Engagement / Money",
+"title": "Fixed commission handling",
+"conf": "Confirmed",
+"file": "20261112082139_engagement_commission_type.sql",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-27",
+"sev": "Low",
+"area": "Email",
+"title": "Encoding and consent",
+"conf": "Confirmed",
+"file": "email_service.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-28",
+"sev": "Low",
+"area": "Audit",
+"title": "Narrow audit coverage",
+"conf": "Confirmed",
+"file": "register_routes.go",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "PLT-29",
+"sev": "Info",
+"area": "Dead / stub code\n- SMS: only the `mock` provider works, Twilio/AWS/Orange/MTN return \"not implemented\" (`sms_service.go:100-110`); WhatsApp likewise (`whatsapp_service.go:70`); push sends to an empty token list (`notification_service.go:589-608`). SMS cost abuse is therefore latent.\n- `POST /api/v1/notifications/webhooks/{email,sms,push}/:provider` are public stubs that ignore the body and return 200 (`notification_routes.go:124-159`); the template endpoints return 501.\n- `MessageNotificationHandler` is never registered (only `AnnouncementDeliveryHandler`, `messaging.go:272`).\n- Property: listing/viewing handlers and `rental_listing_repository` have no routes (`property_routes.go` registers none), `UnitStatusEventHandler`/`PropertyStatusEventHandler` are never constructed (grep), so unit occupancy is not driven by lease events from this module.\n- `SaleCompletedHandler` consumes `sales.transaction.completed` and does nothing (`sale_completed_handler.go:60-100`); `SalesFinancialAdapter` (float commission math) has no caller.\n- Property-code service: codes are hash-derived, `PropertyCodeExists` runs under RLS so it cannot see other tenants' codes while the column is globally unique (TEN-08); 32^10 space makes a collision unlikely. `ReservePropertyCode` only checks existence (not atomic).\n\n## 4. AuthZ matrix (route groups in this slice; rows already covered by AZA/AZB are referenced, not repeated)\n\nLegend: \u2705 blocked, \u274c reachable, \u26a0\ufe0f partial. Vendor tokens are refused at login (`authentication_service.go:511`), so the vendor column is \u2705 everywhere (\"no token\").",
+"title": "Route group | Route-level gate | Handler/service check | renter | owner | vendor | other tenant |",
+"conf": "",
+"file": "",
+"report": "10-backend-platform-misc.md"
+},
+{
+"id": "RLEA-01",
+"sev": "Critical",
+"area": "Invitations / Auth",
+"title": "Renter-invitation accept issues tokens for any existing account matching the renter's (staff-editable) email, without its password",
+"conf": "Confirmed",
+"file": "internal/modules/rental/presentation/handlers/renter_handler_invitations.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-02",
+"sev": "High",
+"area": "AuthZ",
+"title": "Lease lifecycle, bulk status, parties, amendments, transfers, prospects and proforma actions are auth-only; read-only staff roles can mutate them, and ungated aliases bypass the gated PATCH",
+"conf": "Confirmed",
+"file": "rental_routes.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-03",
+"sev": "High",
+"area": "AuthZ / PII",
+"title": "`PUT /renters/:id/identity` has no permission check \u2014 any staff can overwrite passport / national ID",
+"conf": "Confirmed",
+"file": "rental_routes.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-04",
+"sev": "High",
+"area": "IDOR",
+"title": "Renter portal `documents/:id/download?type=invoice` is not scoped to the calling renter",
+"conf": "Confirmed",
+"file": "renter_portal_repo_interactions.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-05",
+"sev": "High",
+"area": "State machine",
+"title": "`POST /leases/:id/transition` (the UI path) skips activation/termination side effects; `renew` marks a lease renewed with no successor",
+"conf": "Confirmed",
+"file": "lease_lifecycle.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-06",
+"sev": "High",
+"area": "State machine",
+"title": "`RenewLease` ignores `Lease.Renew`'s error and swaps its arguments",
+"conf": "Confirmed",
+"file": "lease_lifecycle.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-07",
+"sev": "High",
+"area": "Money / State",
+"title": "`PATCH /leases/:id` rewrites rent, currency, renter, unit, dates on active leases; amendments apply immediately",
+"conf": "Confirmed",
+"file": "lease_crud.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-08",
+"sev": "Medium",
+"area": "AuthZ / Business control",
+"title": "`leases:approve_terms` only guards the proforma path",
+"conf": "Confirmed",
+"file": "rental_routes.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-09",
+"sev": "Medium",
+"area": "Events",
+"title": "Lease termination never publishes `rental.lease.terminated`; renter demotion is dead; termination is not transactional",
+"conf": "Confirmed",
+"file": "infrastructure/events/event_publisher.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-10",
+"sev": "Medium",
+"area": "Events",
+"title": "Rental's property-event handlers are never constructed; property module never publishes status/ownership events",
+"conf": "Confirmed",
+"file": "rental_event_handlers.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-11",
+"sev": "Medium",
+"area": "Tenant integrity",
+"title": "Body-supplied renter/unit/property IDs are not checked against the tenant",
+"conf": "Likely",
+"file": "lease_crud.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-12",
+"sev": "Medium",
+"area": "Concurrency",
+"title": "No optimistic locking or row locks on lease updates",
+"conf": "Confirmed",
+"file": "lease_pgx_writer.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-13",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "Full-identity access uses a hard-coded role-name allowlist",
+"conf": "Confirmed",
+"file": "renter_sensitive_data_service.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-14",
+"sev": "Medium",
+"area": "Storage",
+"title": "Renter portal pre-signs stored paths with no tenant-prefix validation",
+"conf": "Needs verification",
+"file": "renter_portal_handler.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-15",
+"sev": "Medium",
+"area": "Broken flow",
+"title": "`GET /renters/:id/invoices` always returns 400",
+"conf": "Confirmed",
+"file": "rental_routes.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-16",
+"sev": "Medium",
+"area": "Auth / Sessions",
+"title": "Neither middleware checks session revocation",
+"conf": "Confirmed",
+"file": "auth_service.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-17",
+"sev": "Low",
+"area": "Broken flow",
+"title": "Auto-renewal never runs; bulk terminate without a date always fails",
+"conf": "Confirmed",
+"file": "lease_auto_renewal_service.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-18",
+"sev": "Low",
+"area": "Money",
+"title": "Money sums ignore component currency",
+"conf": "Confirmed",
+"file": "domain/lease.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-19",
+"sev": "Low",
+"area": "Invitations",
+"title": "Token storage and accept hygiene",
+"conf": "Confirmed",
+"file": "renter_invitation_service.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-20",
+"sev": "Low",
+"area": "Errors",
+"title": "Systematic raw error text in responses",
+"conf": "Confirmed",
+"file": "shared/presentation/errors.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-21",
+"sev": "Info",
+"area": "AuthZ",
+"title": "Persona default-deny confines external personas",
+"conf": "",
+"file": "data_access.go",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "RLEA-22",
+"sev": "Info",
+"area": "Events / Temporal\n- `ActivateLease` writes lease + unit + `rental.lease.activated` outbox row in one tx (`lease_lifecycle.go:163-170`); Temporal starter uses a deterministic workflow ID with `REJECT_DUPLICATE` (`internal/workflows/starter/consumer.go:252,283`) \u2192 idempotent; tenant comes from the outbox event.\n- `PortalInviteEventHandler` is never registered: `register_routes.go:581` passes `nil` email service, so portal invites only come from the Temporal workflow (when Temporal is enabled).\n- `AcceptRenterInvitation` (links any `user_id` from the body) is not routed \u2014 dead code; keep it unrouted or delete it.\n\n## 4. AuthZ matrix\n\nLegend: \u2705 blocked \u00b7 \u274c reachable \u00b7 \u26a0\ufe0f partial. \"Owner\"/\"vendor\"/\"renter\" = persona tokens of the same agency; \"other-tenant\" = staff token of another agency.",
+"title": "Route group | Route-level gate | Handler/service check | Renter | Owner | Vendor | Read-only staff (maint./finance/collections/accountant) | Other tenant |",
+"conf": "",
+"file": "",
+"report": "10-backend-rental-leases.md"
+},
+{
+"id": "ROPS-01",
+"sev": "High",
+"area": "AuthZ",
+"title": "Rent-payment writes have no effective permission check; the PATCH per-action checks are permissive because the authz service is never wired",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/modules/rental.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-02",
+"sev": "High",
+"area": "Concurrency/Money",
+"title": "Rent-payment transitions are unlocked read-modify-write with no idempotency key: retries or concurrency double-record payments",
+"conf": "Confirmed",
+"file": "payment_lifecycle.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-03",
+"sev": "High",
+"area": "Money/Events",
+"title": "Reverse, refund and late fee change `rental.rent_payments` only; a reversed payment still reads \"paid\"",
+"conf": "Confirmed",
+"file": "payment_lifecycle.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-04",
+"sev": "High",
+"area": "AuthZ/Integrity",
+"title": "A renter can rewrite the agency's signed exit/entry inspection through the renter portal",
+"conf": "Confirmed",
+"file": "renter_move_routes.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-05",
+"sev": "High",
+"area": "Money/Validation",
+"title": "Move-out settlement lines are fully client-controlled",
+"conf": "Confirmed",
+"file": "lease_settlement_service.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-06",
+"sev": "High",
+"area": "Concurrency/Events",
+"title": "Settlement finalize is not atomic",
+"conf": "Confirmed",
+"file": "lease_settlement_service.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-07",
+"sev": "High",
+"area": "Correctness",
+"title": "Rent reminders are never delivered",
+"conf": "Confirmed",
+"file": "rental.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-08",
+"sev": "High",
+"area": "Events/Idempotency",
+"title": "Rental domain events return a random id from `GetEventID()`, defeating consumer inbox dedup",
+"conf": "Likely",
+"file": "events_payment.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-09",
+"sev": "Medium",
+"area": "Money",
+"title": "Settlement math double-counts late fees and silently drops deductions",
+"conf": "Confirmed",
+"file": "settlement_service.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-10",
+"sev": "Medium",
+"area": "AuthZ/Correctness",
+"title": "Legacy `/leases/:id/settlement/*` is auth-only and stateless; \"finalize\" does nothing",
+"conf": "Confirmed",
+"file": "rental_routes.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-11",
+"sev": "Medium",
+"area": "Money/Concurrency",
+"title": "Overpayment hold-as-credit / apply-to-next is non-atomic and not idempotent",
+"conf": "Confirmed",
+"file": "payment_lifecycle.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-12",
+"sev": "Medium",
+"area": "AuthZ/Integrity",
+"title": "Staff can sign a condition report as the renter; signature/photo file ids are not validated",
+"conf": "Confirmed",
+"file": "move_event_service.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-13",
+"sev": "Medium",
+"area": "Dates/Money",
+"title": "Dunning logic: late fee on the due date, partial payments fall out of dunning, workflow closes on any payment",
+"conf": "Confirmed",
+"file": "payment_lifecycle.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-14",
+"sev": "Medium",
+"area": "Events/Tenant",
+"title": "Move-in/move-out events carry the renter id as `tenant_id`",
+"conf": "Confirmed",
+"file": "move_event_service.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-15",
+"sev": "Medium",
+"area": "Error handling",
+"title": "Raw error text returned to clients across the slice",
+"conf": "Confirmed",
+"file": "shared/presentation/errors.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-16",
+"sev": "Low",
+"area": "Money",
+"title": "`ApplyLateFee` accepts any non-negative amount, on any status, with no event",
+"conf": "Confirmed",
+"file": "domain/rent_payment.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-17",
+"sev": "Low",
+"area": "Correctness",
+"title": "Settlement/inspection edge cases",
+"conf": "Confirmed",
+"file": "lease_settlement_service.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-18",
+"sev": "Low",
+"area": "Money",
+"title": "Generated documents and aggregates assume exponent 0 / a single currency",
+"conf": "Confirmed",
+"file": "documentgen/move_settlement_assembler.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-19",
+"sev": "Low",
+"area": "Validation",
+"title": "Assorted validation gaps",
+"conf": "Confirmed",
+"file": "rent_payment_repository.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-20",
+"sev": "Info",
+"area": "AuthZ/gRPC",
+"title": "Rental gRPC service is unauthenticated and takes the tenant from the message \u2014 currently stubs only",
+"conf": "Confirmed",
+"file": "grpc/server/server.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-21",
+"sev": "Info",
+"area": "Maintainability",
+"title": "Dead code in this slice",
+"conf": "Confirmed",
+"file": "rental/domain/bulk_import_job.go",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "ROPS-22",
+"sev": "Info",
+"area": "Docs/DB",
+"title": "`rent_payments` schema comment cites a non-existent trigger; legacy numeric mirrors are never written",
+"conf": "Confirmed",
+"file": "",
+"report": "10-backend-rental-ops.md"
+},
+{
+"id": "TEN-01",
+"sev": "Critical",
+"area": "Tenant isolation / AuthZ",
+"title": "Platform-admin power keyed on the role display name \"Platform Administrator\", which agency admins control",
+"conf": "Likely",
+"file": "auth_middleware.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-02",
+"sev": "High",
+"area": "DB / RLS",
+"title": "`financial.payment_batches` / `payment_batch_rows` RLS keyed on a GUC the app never sets",
+"conf": "Confirmed",
+"file": "pgx_unit_of_work.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-03",
+"sev": "High",
+"area": "AuthZ",
+"title": "Tenant creation open to every authenticated persona",
+"conf": "Confirmed",
+"file": "tenant/presentation/routes/tenant_routes.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-04",
+"sev": "High",
+"area": "AuthZ",
+"title": "Agency configuration and profile writes reachable by renter / property_owner / vendor tokens",
+"conf": "Confirmed",
+"file": "data_access.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-05",
+"sev": "Medium",
+"area": "DB config",
+"title": "RLS silently off when `DB_APP_USER` / `DB_EXECUTION_ROLE` are unset; no startup guard",
+"conf": "Confirmed",
+"file": "config.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-06",
+"sev": "Medium",
+"area": "Tx consistency",
+"title": "`PgxUoW` committed after the response is written",
+"conf": "Confirmed",
+"file": "shared/presentation/middleware/tenant_context.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-07",
+"sev": "Medium",
+"area": "DB / RLS",
+"title": "`identity.user_roles` and `identity.role_permissions` are `FOR ALL USING (true)`; alignment trigger only warns",
+"conf": "Confirmed",
+"file": "",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-08",
+"sev": "Medium",
+"area": "DB schema",
+"title": "Global UNIQUE constraints on tenant-scoped business numbers",
+"conf": "Confirmed",
+"file": "",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-09",
+"sev": "Medium",
+"area": "Info disclosure",
+"title": "`GET /tenants/current` returns the whole agency aggregate to every persona",
+"conf": "Confirmed",
+"file": "tenant_routes.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-10",
+"sev": "Medium",
+"area": "Error handling",
+"title": "Raw DB errors in client responses; wrapped domain errors become 500",
+"conf": "Confirmed",
+"file": "shared/presentation/errors.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-11",
+"sev": "Medium",
+"area": "AuthZ",
+"title": "`DataAccessMiddleware` role lists don't match the seeded role names",
+"conf": "Confirmed",
+"file": "data_access.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-12",
+"sev": "Low",
+"area": "Tenant status",
+"title": "Suspension enforcement gaps",
+"conf": "Confirmed",
+"file": "tenant_context.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-13",
+"sev": "Low",
+"area": "DB / GUC",
+"title": "Session-scoped `audit.set_tenant_context` on pooled super-pool connections",
+"conf": "Confirmed",
+"file": "audit/infrastructure/repositories/postgres_audit_repository.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-14",
+"sev": "Low",
+"area": "DB / RLS",
+"title": "4 tables RLS-enabled but not FORCE",
+"conf": "Confirmed",
+"file": "",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-15",
+"sev": "Low",
+"area": "DB",
+"title": "SECURITY DEFINER functions keep PUBLIC EXECUTE",
+"conf": "Confirmed",
+"file": "20261115113810_payment_links.sql",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-16",
+"sev": "Low",
+"area": "Tenant isolation design",
+"title": "\"No tenant in ctx \u21d2 cross-tenant read\" fallbacks",
+"conf": "Confirmed",
+"file": "tenant/infrastructure/repositories/helpers_sqlc.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-17",
+"sev": "Low",
+"area": "Concurrency",
+"title": "Numbering scheme update is not atomic; counters can be rewound",
+"conf": "Confirmed",
+"file": "shared/numbering/service.go",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-18",
+"sev": "Info",
+"area": "DB context",
+"title": "What holds at the DB-context layer",
+"conf": "",
+"file": "",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "TEN-19",
+"sev": "Info",
+"area": "Docs/comments",
+"title": "Stale or misleading comments in the DB-context layer",
+"conf": "",
+"file": "",
+"report": "10-backend-tenant-dbcontext.md"
+},
+{
+"id": "OPS-01",
+"sev": "Medium",
+"area": "Migrations / Deploy",
+"title": "Production pre-flight `migrate up` runs as the Postgres superuser; `migration_role` is never used by Goose in prod",
+"conf": "Confirmed",
+"file": ".github/workflows/deploy-production-hetzner.yml",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-02",
+"sev": "Medium",
+"area": "Secrets / DB roles",
+"title": "The prod API process holds and uses the Postgres superuser credential",
+"conf": "Confirmed",
+"file": "config.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-03",
+"sev": "High",
+"area": "Migrations / DR",
+"title": "A fresh or rebuilt production database cannot be bootstrapped from the repo",
+"conf": "Confirmed",
+"file": "20261103201816_baseline_schema.sql",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-04",
+"sev": "Medium",
+"area": "Migrations",
+"title": "No migration lock; deploy workflows have no `concurrency` group",
+"conf": "Confirmed",
+"file": "goose_migrator.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-05",
+"sev": "Medium",
+"area": "DB / Audit",
+"title": "`audit.audit_events` partitions end 2027-01-31 and nothing creates new ones",
+"conf": "Confirmed",
+"file": "postgres_audit_repository.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-06",
+"sev": "Medium",
+"area": "Migrations / Money",
+"title": "Ledger write lock-down is a manual, unrecorded step with a wrong runbook; fresh DBs re-grant the writes",
+"conf": "Likely",
+"file": "migrations/manual/20260520000001_revoke_app_user_ledger_writes.sql",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-07",
+"sev": "Medium",
+"area": "Config / Transport",
+"title": "DB connections are unencrypted in every environment; the deploy passes a variable nothing reads",
+"conf": "Confirmed",
+"file": "config.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-08",
+"sev": "Medium",
+"area": "Data / Secrets",
+"title": "A migration encodes that the demo tenant and `admin@maagi-demo.com` exist on production",
+"conf": "Needs verification",
+"file": "20261105190043_fix_demo_agency_admin_primary_role.sql",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-09",
+"sev": "Low",
+"area": "Docs / Scripts",
+"title": "Stale or dangerous migration documentation and tooling",
+"conf": "Confirmed",
+"file": "migrations-baseline/README.md",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-10",
+"sev": "Medium",
+"area": "Availability",
+"title": "HTTP server has no timeouts or body limits and is never shut down gracefully",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/server.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-11",
+"sev": "Medium",
+"area": "Performance / Connections",
+"title": "All tenant traffic shares a 5-connection pool; blue+green budget is \u224842 of Postgres' default 100",
+"conf": "Likely",
+"file": "pgx_pilot_pool.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-12",
+"sev": "Medium",
+"area": "Performance / Validation",
+"title": "36 of 53 ad-hoc list handlers accept an uncapped client `limit`",
+"conf": "Confirmed",
+"file": "property_handler_crud.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-13",
+"sev": "Medium",
+"area": "Performance",
+"title": "`GET /statements` without `party_type` loads and sorts every statement in memory",
+"conf": "Confirmed",
+"file": "internal/shared/statements/reader.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-14",
+"sev": "Medium",
+"area": "Performance / Correctness",
+"title": "N+1 and silent truncation in hot services",
+"conf": "Confirmed",
+"file": "owner_statement_aggregator.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-15",
+"sev": "Medium",
+"area": "Performance / SQL",
+"title": "Unbounded list queries, JSON money aggregates without indexes, leading-wildcard `ILIKE` with one trigram index",
+"conf": "Confirmed",
+"file": "ledger_entry.sql",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-16",
+"sev": "Low",
+"area": "Performance / Schema",
+"title": "Missing tenant-leading and FK indexes",
+"conf": "Confirmed",
+"file": "",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-17",
+"sev": "Low",
+"area": "Reliability",
+"title": "Outbound HTTP calls without a timeout in request paths",
+"conf": "Confirmed",
+"file": "owner_financial_handler.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-18",
+"sev": "Low",
+"area": "Ingress",
+"title": "Edge rate-limit and resilience middlewares are crude or unattached",
+"conf": "Confirmed",
+"file": "middlewares.yml",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-19",
+"sev": "Info",
+"area": "Observability",
+"title": "OTel sampling is 100 % by default and ignores the parent decision",
+"conf": "Confirmed",
+"file": "otel.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-20",
+"sev": "High",
+"area": "Observability",
+"title": "Effectively no alerting on a payments system",
+"conf": "Confirmed",
+"file": "observability-alerts.yml",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-21",
+"sev": "Medium",
+"area": "Observability / Deploy",
+"title": "Readiness is a DB ping; the load balancer and staging healthcheck use a static 200",
+"conf": "Confirmed",
+"file": "register_routes.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-22",
+"sev": "Medium",
+"area": "Observability",
+"title": "Logs are mixed-format, uncontrollable and cannot be correlated",
+"conf": "Confirmed",
+"file": "logger.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-23",
+"sev": "Medium",
+"area": "Observability / PII",
+"title": "Secrets and personal data written to logs (excluding ENV-03)",
+"conf": "Confirmed",
+"file": "",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-24",
+"sev": "High",
+"area": "Audit",
+"title": "Sensitive actions are not audited; the audit table is mutable and covers only auth routes",
+"conf": "Confirmed",
+"file": "register_routes.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-25",
+"sev": "Low",
+"area": "Observability",
+"title": "No HTTP RED metrics; tenant label; `/metrics` public",
+"conf": "Confirmed",
+"file": "internal/shared/infrastructure/events/metrics.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-26",
+"sev": "High",
+"area": "Backup",
+"title": "The nightly dump very likely cannot be produced with the credentials the design gives it, and nobody would notice",
+"conf": "Likely",
+"file": "docker-compose.production-db.yml",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-27",
+"sev": "High",
+"area": "Restore / DR",
+"title": "No documented or tested restore of `maagi_db`; nightly dump format drops owners, ACLs and roles",
+"conf": "Confirmed",
+"file": "backup.sh",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-28",
+"sev": "Medium",
+"area": "Backup / Consistency",
+"title": "RPO 24 h with no WAL archiving; restore leaves outbox/inbox, NATS, River, Temporal and provider state inconsistent",
+"conf": "Likely",
+"file": "event_streams.json",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-29",
+"sev": "High",
+"area": "Backup",
+"title": "Vault data, Temporal DBs and JetStream/Redis state are not backed up (docs claim they are)",
+"conf": "Confirmed",
+"file": "backup.sh",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-30",
+"sev": "Medium",
+"area": "Backup",
+"title": "Dumps are unencrypted, retention is broken and the backup bucket shares the app's S3 endpoint/provider",
+"conf": "Likely",
+"file": "backup.sh",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-31",
+"sev": "Medium",
+"area": "Backup",
+"title": "Staging has no scheduled backup",
+"conf": "Confirmed",
+"file": "docker-compose.vps.yml",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-32",
+"sev": "High",
+"area": "gRPC",
+"title": "Unauthenticated, plaintext, reflection-enabled gRPC API is enabled in production and bypasses the self-signup flag",
+"conf": "Confirmed",
+"file": "internal/grpc/server/server.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-33",
+"sev": "Low",
+"area": "Dead code / Docs",
+"title": "Large unused gRPC layer and contradictory docs",
+"conf": "Confirmed",
+"file": "configs/feature_flags.json",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-34",
+"sev": "Low",
+"area": "Dead / duplicate code",
+"title": "Parallel auth middlewares, unwired routes, event-definition drift, TODO debt",
+"conf": "Confirmed",
+"file": "route_config.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-35",
+"sev": "Low",
+"area": "API lifecycle",
+"title": "Eight deprecation sunsets have passed and the endpoints are still served",
+"conf": "Confirmed",
+"file": "property_routes.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-36",
+"sev": "Medium",
+"area": "Tests / CI",
+"title": "131 test files (\u224854 k LOC) never run in CI",
+"conf": "Confirmed",
+"file": "integration_coverage_test.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-37",
+"sev": "High",
+"area": "Tests",
+"title": "Security- and money-critical paths have no test at the layer where the defect lives",
+"conf": "Confirmed",
+"file": "auth.go",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "OPS-38",
+"sev": "Medium",
+"area": "CI",
+"title": "Gaps in what CI verifies",
+"conf": "Confirmed",
+"file": "ci-pr.yml",
+"report": "20-crosscutting-ops.md"
+},
+{
+"id": "SCAN-01",
+"sev": "High",
+"area": "Dependencies",
+"title": "Reachable `golang.org/x/image` TIFF/BMP decoder DoS in the upload path; fixes need v0.43.0",
+"conf": "Confirmed",
+"file": "",
+"report": "20-crosscutting-scans.md"
+},
+{
+"id": "SCAN-02",
+"sev": "Medium",
+"area": "Dependencies",
+"title": "Go toolchain and HTTP/2 stack behind the fixed versions; gRPC server enabled by default",
+"conf": "Confirmed",
+"file": "configs/features/feature_flags.json",
+"report": "20-crosscutting-scans.md"
+},
+{
+"id": "SCAN-03",
+"sev": "Medium",
+"area": "Build/Supply chain",
+"title": "Test harness (testcontainers + Docker client) is compiled into the production API binary",
+"conf": "Confirmed",
+"file": "internal/shared/integration_tests/testbed.go",
+"report": "20-crosscutting-scans.md"
+},
+{
+"id": "SCAN-04",
+"sev": "Medium",
+"area": "Frontend deps",
+"title": "`maagi-ui` bundles axios and vue-i18n with known high advisories, hidden by their devDependencies classification",
+"conf": "Confirmed",
+"file": "frontend/maagi-ui/package.json",
+"report": "20-crosscutting-scans.md"
+},
+{
+"id": "SCAN-05",
+"sev": "Medium",
+"area": "Frontend deps",
+"title": "`maagi-ui-final` (served at `/v2/`): 97 advisories, Handlebars JS-injection in code that compiles templates",
+"conf": "Confirmed",
+"file": "",
+"report": "20-crosscutting-scans.md"
+},
+{
+"id": "SCAN-06",
+"sev": "Low",
+"area": "Secrets",
+"title": "Git history holds 276 secret-scanner hits, none a currently valid credential; one committed browser auth state",
+"conf": "Confirmed",
+"file": "frontend/maagi-ui-final/e2e/fixtures/.auth/agency.json",
+"report": "20-crosscutting-scans.md"
+},
+{
+"id": "SCAN-07",
+"sev": "Medium",
+"area": "Events",
+"title": "18 emitted event types are bound to none of the three stream definitions; 39 more are bound in only some",
+"conf": "Confirmed",
+"file": "configs/events/event_streams.json",
+"report": "20-crosscutting-scans.md"
+},
+{
+"id": "SEC-01",
+"sev": "High",
+"area": "Seed/Auth",
+"title": "Platform-admin and demo accounts with a known default password exist in every environment that predates the baseline, including production",
+"conf": "Confirmed",
+"file": "internal/infrastructure/database/migrations/archive/pre-baseline-20261103/20251021000001_fix_admin_user_tenant_and_roles.sql",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-02",
+"sev": "High",
+"area": "gRPC",
+"title": "gRPC server is on in every deployed environment and has no authentication, TLS or tenant binding",
+"conf": "Confirmed",
+"file": "configs/features/feature_flags.json",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-03",
+"sev": "High",
+"area": "Deploy/Vault",
+"title": "Production Vault speaks plaintext HTTP on all interfaces and keeps its unseal keys and root token on the same host",
+"conf": "Confirmed",
+"file": "configs/vault/vault.hcl",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-04",
+"sev": "Medium",
+"area": "Deploy/DB",
+"title": "Production database port is published on all interfaces and the app\u2194DB link is unencrypted",
+"conf": "Confirmed",
+"file": "docker-compose.production-db.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-05",
+"sev": "Medium",
+"area": "Auth",
+"title": "Password login has no brute-force protection and a weak password policy; the YAML that claims otherwise is dead",
+"conf": "Confirmed",
+"file": "internal/modules/auth/interfaces/http/routes.go",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-06",
+"sev": "Medium",
+"area": "Vault",
+"title": "The API's Vault policy is a wildcard over every secret, including those the API has no reason to read",
+"conf": "Confirmed",
+"file": "docker/vault/policies/maagi-api.hcl",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-07",
+"sev": "Medium",
+"area": "Backup",
+"title": "Database backups are unencrypted dumps in object storage",
+"conf": "Confirmed",
+"file": "docker/backup/backup.sh",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-08",
+"sev": "Medium",
+"area": "CI",
+"title": "The Go merge gate has no vet/lint/vuln scan and the security scanner cannot fail",
+"conf": "Confirmed",
+"file": "integration-tests.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-09",
+"sev": "Medium",
+"area": "CI/Supply chain",
+"title": "Mutable references everywhere in the build/deploy path",
+"conf": "Confirmed",
+"file": "security-scan.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-10",
+"sev": "Medium",
+"area": "CI/Secrets",
+"title": "Deploy secrets travel on command lines, host keys are never verified, and staging echoes its secrets (extends ENV-04)",
+"conf": "Confirmed",
+"file": "deploy-production-hetzner.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-11",
+"sev": "Medium",
+"area": "CI/Gating",
+"title": "The production workflow's gates can be sidestepped and its inputs reach shell unquoted",
+"conf": "Confirmed",
+"file": "deploy-production-hetzner.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-12",
+"sev": "Medium",
+"area": "Container",
+"title": "Headless Chromium runs without its sandbox inside the API container",
+"conf": "Confirmed",
+"file": "internal/modules/documents/infrastructure/rendering/pdf_converter_chromedp.go",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-13",
+"sev": "Medium",
+"area": "Edge",
+"title": "No effective Content-Security-Policy; nginx's own security headers are dropped; the legacy VPS nginx is HTTP-only",
+"conf": "Confirmed",
+"file": "middlewares.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-14",
+"sev": "Medium",
+"area": "Logging",
+"title": "One-time tokens in URLs are written to request logs",
+"conf": "Confirmed",
+"file": "password_reset_service.go",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-15",
+"sev": "Medium",
+"area": "Staging",
+"title": "Staging Vault runs in dev mode with a default root token that is in the repo",
+"conf": "Confirmed",
+"file": "docker-compose.vps.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-16",
+"sev": "Medium",
+"area": "Docs/Config",
+"title": "`configs/app/*.yaml` is dead configuration that advertises security controls",
+"conf": "Confirmed",
+"file": "production.yaml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-17",
+"sev": "Medium",
+"area": "Docs",
+"title": "Security claims contradicted by code (consolidated)",
+"conf": "Confirmed",
+"file": "",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-18",
+"sev": "Low",
+"area": "Config",
+"title": "Startup validation barely validates",
+"conf": "Confirmed",
+"file": "internal/shared/config/config.go",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-19",
+"sev": "Low",
+"area": "Secrets",
+"title": "Garage key pair committed in docs and `.env.example`",
+"conf": "Confirmed",
+"file": "CLAUDE-STORAGE.md",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-20",
+"sev": "Low",
+"area": "Secrets",
+"title": "Playwright storage state with JWTs is tracked in git",
+"conf": "Confirmed",
+"file": "frontend/maagi-ui-final/e2e/fixtures/.auth/agency.json",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-21",
+"sev": "Low",
+"area": "Secrets/History",
+"title": "A database dump and a real `.env` remain in history",
+"conf": "Confirmed",
+"file": "",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-22",
+"sev": "Low",
+"area": "Edge",
+"title": "Dashboard basic-auth hash committed with a low bcrypt cost",
+"conf": "Confirmed",
+"file": "configs/deployment/traefik/dynamic/middlewares.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-23",
+"sev": "Low",
+"area": "Edge",
+"title": "Trusted-proxy list lets Tailnet/private clients spoof their IP",
+"conf": "Confirmed",
+"file": "cmd/api/bootstrap/router.go",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-24",
+"sev": "Low",
+"area": "Realtime",
+"title": "WebSocket origin check is a substring match",
+"conf": "Confirmed",
+"file": "internal/modules/realtime/handlers/websocket_handler.go",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-25",
+"sev": "Low",
+"area": "Config",
+"title": "Dev stack exposes everything on all interfaces with default credentials",
+"conf": "Confirmed",
+"file": "docker-compose.dev.yml",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-26",
+"sev": "Low",
+"area": "Dependencies",
+"title": "Libraries worth a closer look (needs govulncheck / npm audit confirmation)",
+"conf": "Likely",
+"file": "",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-27",
+"sev": "Low",
+"area": "Edge",
+"title": "Smaller hygiene items",
+"conf": "Confirmed",
+"file": "configs/deployment/nginx.conf",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-28",
+"sev": "Info",
+"area": "Secrets",
+"title": "Hard-coded credentials in helpers",
+"conf": "",
+"file": "",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-29",
+"sev": "Info",
+"area": "Auth",
+"title": "Token lifetimes and revocation",
+"conf": "",
+"file": "",
+"report": "20-crosscutting-secrets-config.md"
+},
+{
+"id": "SEC-30",
+"sev": "Info",
+"area": "Positive",
+"title": "Controls that hold up",
+"conf": "",
+"file": "",
+"report": "20-crosscutting-secrets-config.md"
+}
+]

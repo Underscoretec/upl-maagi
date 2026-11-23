@@ -1,0 +1,113 @@
+{
+  "title": "Gestion du Personnel",
+  "subtitle": "Gérez vos membres d'équipe, leurs rôles et leurs permissions",
+  "inviteMember": "Inviter un Membre",
+  "inviteFirstMember": "Inviter le Premier Membre",
+  "stats": {
+    "totalMembers": "Total des Membres",
+    "active": "Actifs",
+    "pending": "En Attente",
+    "inactive": "Inactifs"
+  },
+  "filters": {
+    "searchLabel": "Recherche",
+    "searchPlaceholder": "Rechercher par nom ou email...",
+    "statusLabel": "Statut",
+    "allStatuses": "Tous les Statuts",
+    "roleLabel": "Rôle",
+    "allRoles": "Tous les Rôles"
+  },
+  "loading": "Chargement des membres du personnel...",
+  "empty": {
+    "title": "Aucun membre du personnel trouvé",
+    "description": "Commencez par inviter votre premier membre d'équipe."
+  },
+  "table": {
+    "member": "Membre",
+    "role": "Rôle",
+    "status": "Statut",
+    "lastActive": "Dernière Activité",
+    "actions": "Actions"
+  },
+  "invitationPending": "(Invitation en Attente)",
+  "noRoleAssigned": "Aucun rôle attribué",
+  "awaitingResponse": "En attente de réponse",
+  "statuses": {
+    "active": "Actif",
+    "pending": "En attente",
+    "invited": "Invité",
+    "inactive": "Inactif",
+    "suspended": "Suspendu"
+  },
+  "tooltips": {
+    "resendInvitation": "Renvoyer l'invitation",
+    "revokeInvitation": "Révoquer l'invitation",
+    "editUser": "Modifier l'utilisateur",
+    "moreActions": "Plus d'actions"
+  },
+  "actions": {
+    "deactivate": "Désactiver",
+    "activate": "Activer",
+    "resetPassword": "Réinitialiser le Mot de Passe"
+  },
+  "pagination": {
+    "previous": "Précédent",
+    "next": "Suivant",
+    "showing": "Affichage",
+    "to": "à",
+    "of": "sur",
+    "results": "résultats"
+  },
+  "editModal": {
+    "title": "Modifier l'Utilisateur",
+    "subtitle": "Mettre à jour les informations et les permissions de l'utilisateur",
+    "emailLabel": "Adresse Email",
+    "emailReadOnly": "L'email ne peut pas être modifié",
+    "firstNameLabel": "Prénom",
+    "lastNameLabel": "Nom de Famille",
+    "phoneLabel": "Numéro de Téléphone",
+    "roleLabel": "Rôle",
+    "selectRole": "Sélectionner un rôle...",
+    "statusLabel": "Statut",
+    "selectStatus": "Sélectionner un statut...",
+    "cancel": "Annuler",
+    "saving": "Enregistrement...",
+    "saveChanges": "Enregistrer les Modifications",
+    "validation": {
+      "firstNameRequired": "Le prénom est obligatoire",
+      "lastNameRequired": "Le nom de famille est obligatoire",
+      "roleRequired": "Le rôle est obligatoire",
+      "statusRequired": "Le statut est obligatoire"
+    }
+  },
+  "revokeModal": {
+    "title": "Révoquer l'Invitation",
+    "message": "Êtes-vous sûr de vouloir révoquer l'invitation pour {email} ? Ils ne pourront plus l'accepter.",
+    "confirm": "Révoquer",
+    "cancel": "Annuler"
+  },
+  "confirmations": {
+    "deactivate": "Êtes-vous sûr de vouloir désactiver {name} ?",
+    "activate": "Êtes-vous sûr de vouloir activer {name} ?",
+    "resetPassword": "Un email de réinitialisation du mot de passe serait envoyé à {email}"
+  },
+  "toasts": {
+    "invitationResentTitle": "Invitation Renvoyée",
+    "invitationResentMessage": "L'email d'invitation a été renvoyé",
+    "resendFailedTitle": "Échec du Renvoi",
+    "resendFailedMessage": "Impossible de renvoyer l'invitation. Veuillez réessayer.",
+    "invitationRevokedTitle": "Invitation Révoquée",
+    "invitationRevokedMessage": "L'invitation pour {email} a été révoquée",
+    "revokeFailedTitle": "Échec de la Révocation",
+    "revokeFailedMessage": "Impossible de révoquer l'invitation. Veuillez réessayer.",
+    "userUpdatedSuccess": "Utilisateur {email} mis à jour avec succès",
+    "updateFailedMessage": "Impossible de mettre à jour l'utilisateur. Veuillez réessayer."
+  },
+  "dates": {
+    "never": "Jamais",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "daysAgo": "Il y a {count} jours",
+    "weeksAgo": "Il y a {count} semaines"
+  }
+}

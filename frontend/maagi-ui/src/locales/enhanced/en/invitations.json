@@ -1,0 +1,86 @@
+{
+  "hub": {
+    "title": "Invitations",
+    "subtitle": "Invite and manage staff, owners, renters, and vendors",
+    "tabsAria": "Invitation categories"
+  },
+  "tabs": {
+    "staff": "Staff",
+    "owners": "Owners",
+    "renters": "Renters",
+    "vendors": "Vendors"
+  },
+  "panel": {
+    "invite": "Invite",
+    "stats": {
+      "total": "Total invitations",
+      "pending": "Pending"
+    },
+    "table": {
+      "invitee": "Invitee",
+      "role": "Role",
+      "status": "Status",
+      "sent": "Sent",
+      "actions": "Actions"
+    },
+    "revoke": "Revoke",
+    "resend": "Resend",
+    "resetPassword": "Reset password",
+    "deactivate": "Deactivate (block access)",
+    "activate": "Activate",
+    "noActions": "No actions available",
+    "confirmActivate": "Restore portal access for {email}?",
+    "confirmDeactivate": "Block portal access for {email}?",
+    "revoking": "Revoking...",
+    "resending": "Resending...",
+    "empty": "No invitations yet",
+    "loading": "Loading...",
+    "statuses": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "cancelled": "Cancelled",
+      "none": "None"
+    }
+  },
+  "selector": {
+    "title": {
+      "owner": "Invite owners",
+      "renter": "Invite renters",
+      "vendor": "Invite vendors"
+    },
+    "subtitle": "Only active parties without an account are shown.",
+    "search": "Search by name or email...",
+    "selectAll": "Select all",
+    "selected": "{count} selected",
+    "empty": "No eligible records to invite",
+    "send": "Send invitations",
+    "sending": "Sending...",
+    "cancel": "Cancel",
+    "loading": "Loading..."
+  },
+  "toasts": {
+    "sentTitle": "Invitation sent",
+    "sentMessage": "Invitation sent to {email}",
+    "bulkSentTitle": "Invitations sent",
+    "bulkSentMessage": "{count} invitation(s) sent",
+    "partialTitle": "Some invitations failed",
+    "failedTitle": "Invitation failed",
+    "failedMessage": "Could not send the invitation",
+    "revokedTitle": "Invitation revoked",
+    "revokedMessage": "Invitation to {email} revoked",
+    "resentTitle": "Invitation resent",
+    "resentMessage": "Invitation resent to {email}",
+    "resetPasswordUnavailable": "Password reset isn't available yet for {email}.",
+    "deactivatedTitle": "Access blocked",
+    "deactivatedMessage": "Portal access blocked for {email}",
+    "activatedTitle": "Access restored",
+    "activatedMessage": "Portal access restored for {email}",
+    "actionFailedTitle": "Action failed"
+  },
+  "vendors": {
+    "comingSoonTitle": "Vendors are not active yet",
+    "comingSoonBody": "Vendor invitations will be available once the vendor directory is enabled. The invitation service already supports the vendor party type, so no rework is needed at activation."
+  }
+}

@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO p2r — approve
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_p2r_prospectId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "approve", "reason": "Passed vetting", "auto_convert": false }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.prospect.status: eq approved
+}

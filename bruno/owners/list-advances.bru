@@ -1,0 +1,22 @@
+meta {
+  name: GET /owners/advances
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/owners/advances
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+script:post-response {
+  const items = res.body?.data?.items || [];
+  if (items.length) bru.setVar("advanceId", items[0].id);
+}

@@ -1,0 +1,18 @@
+meta {
+  name: GET /leases/{id}
+  type: http
+  seq: 4
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/leases/{{leaseId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.lease.id: isDefined
+}

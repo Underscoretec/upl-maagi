@@ -1,0 +1,12 @@
+# Config direct-read ratchet baseline (config reorg axis A2).
+#
+# Files OUTSIDE the resolver/owner packages that still read per-tenant config
+# fields directly off the TenantSettings struct / sibling columns instead of
+# through a Resolve[T]-backed getter. This list may only SHRINK: adding a new
+# direct read fails TestConfigFieldsNotReadDirectly_Ratchet; migrating a reader
+# onto a resolver (axis A1) removes its file here.
+#
+# One repo-relative file path per line. See config_resolver_contract_test.go.
+# Burn-down complete (CFG.3b-4): payment_handler.go's inline RegulatoryProfile read
+# was repointed onto the overlay-aware GetRegulatoryProfile getter (the FindByID
+# existence guard stays), so no file reads TenantSettings config fields directly.

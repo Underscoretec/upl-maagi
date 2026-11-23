@@ -1,0 +1,84 @@
+{
+  "title": "Payment methods",
+  "subtitle": "Choose which payment methods renters and owners can use.",
+  "unavailable": "Payment method catalog is not available right now. Please try again later.",
+  "loadError": "Could not load payment methods. Please try again.",
+  "loading": "Loading payment methods…",
+  "empty": "No payment methods configured.",
+  "addButton": "Add custom method",
+  "saveButton": "Save changes",
+  "saving": "Saving…",
+  "resetAll": "Reset to default",
+  "columns": {
+    "method": "Payment method",
+    "type": "Type",
+    "settlement": "Settlement",
+    "available": "Available",
+    "connection": "Connection"
+  },
+  "settlement": {
+    "immediate": "Immediate",
+    "pending": "Pending clearance",
+    "immediateHelp": "Funds are treated as available as soon as the payment is recorded.",
+    "pendingHelp": "Funds are held as pending clearance until an operator confirms the bank has cleared them."
+  },
+  "type": {
+    "manual": "Manual",
+    "bank": "Bank",
+    "mobile_money": "Mobile money",
+    "card": "Card",
+    "crypto": "Crypto",
+    "other": "Other"
+  },
+  "desc": {
+    "cash": "Cash payment at the agency or on site",
+    "bank_transfer": "Bank transfer to the agency account",
+    "bank_deposit": "Deposit at a bank branch",
+    "orange_money": "Mobile money payment (Orange)",
+    "moov_money": "Mobile money payment (Moov)",
+    "wave": "Mobile money payment (Wave)",
+    "mtn_momo": "Mobile money payment (MTN)",
+    "check": "Payment by check",
+    "card": "Card payment (POS or online)",
+    "other": "Other approved payment method",
+    "pispi": "Instant payment through PI-SPI (BCEAO), approved in the payer's bank or wallet app"
+  },
+  "connection": {
+    "connected": "Connected",
+    "setUp": "Set up"
+  },
+  "menu": {
+    "rename": "Rename",
+    "reset": "Reset to default",
+    "undoReset": "Undo reset",
+    "configure": "Set up integration",
+    "delete": "Delete"
+  },
+  "actions": {
+    "toggleOn": "Enable {method}",
+    "toggleOff": "Disable {method}"
+  },
+  "resetPending": "Will revert to the inherited method on save.",
+  "addForm": {
+    "namePlaceholder": "Display name (e.g. Mobile wallet)",
+    "save": "Add",
+    "cancel": "Cancel"
+  },
+  "about": {
+    "title": "About payment methods",
+    "body": "Enable the methods your agency accepts. Renters will see only the available methods when they make a payment.",
+    "b1": "Support local payment options",
+    "b2": "Add agency-specific methods",
+    "b3": "Disable methods you do not use",
+    "settlementNote": "Settlement and anti-fraud controls are managed by MAAGI to keep payments secure and compliant."
+  },
+  "save": {
+    "success": "Payment methods updated.",
+    "error": "Could not save. Please try again."
+  },
+  "errors": {
+    "TENANT_PAYMENT_METHOD_CATALOG_EMPTY_CODE": "Every payment method needs a code.",
+    "TENANT_PAYMENT_METHOD_CATALOG_DUPLICATE_CODE": "Two payment methods have the same code. Codes must be unique.",
+    "TENANT_PAYMENT_METHOD_CATALOG_UNAVAILABLE": "Payment method catalog is not available right now. Please try again later."
+  }
+}

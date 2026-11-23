@@ -1,0 +1,366 @@
+SalesListing:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    property_id:
+      type: string
+      format: uuid
+    engagement_id:
+      type: string
+      format: uuid
+    listing_type:
+      type: string
+      enum:
+      - sale
+      - auction
+      - tender
+      default: sale
+    status:
+      type: string
+      enum:
+      - draft
+      - active
+      - paused
+      - sold
+      - expired
+      - withdrawn
+    title:
+      type: string
+    description:
+      type: string
+    asking_price:
+      $ref: ./common.yaml#/MoneyAmount
+    minimum_offer:
+      $ref: ./common.yaml#/MoneyAmount
+    commission_rate:
+      type: number
+      description: Commission percentage (0-100)
+    bedrooms:
+      type: integer
+    bathrooms:
+      type: integer
+    area_sqm:
+      type: number
+    year_built:
+      type: integer
+    features:
+      type: array
+      items:
+        type: string
+    photos:
+      type: array
+      items:
+        type: string
+    contact_info:
+      type: object
+    viewing_rules:
+      type: object
+    published:
+      type: boolean
+    published_at:
+      type: string
+      format: date-time
+    view_count:
+      type: integer
+    inquiry_count:
+      type: integer
+    viewing_count:
+      type: integer
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+    updated_by:
+      type: string
+      format: uuid
+CreateSalesListingRequest:
+  type: object
+  required:
+  - property_id
+  - engagement_id
+  properties:
+    property_id:
+      type: string
+      format: uuid
+    engagement_id:
+      type: string
+      format: uuid
+    listing_type:
+      type: string
+      enum:
+      - sale
+      - auction
+      - tender
+      default: sale
+    title:
+      type: string
+    description:
+      type: string
+    asking_price:
+      $ref: ./common.yaml#/MoneyAmount
+    minimum_offer:
+      $ref: ./common.yaml#/MoneyAmount
+    commission_rate:
+      type: number
+    bedrooms:
+      type: integer
+    bathrooms:
+      type: integer
+    area_sqm:
+      type: number
+    year_built:
+      type: integer
+UpdateSalesListingRequest:
+  type: object
+  properties:
+    title:
+      type: string
+    description:
+      type: string
+    asking_price:
+      $ref: ./common.yaml#/MoneyAmount
+    minimum_offer:
+      $ref: ./common.yaml#/MoneyAmount
+    commission_rate:
+      type: number
+    bedrooms:
+      type: integer
+    bathrooms:
+      type: integer
+    area_sqm:
+      type: number
+    year_built:
+      type: integer
+SalesViewing:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    listing_id:
+      type: string
+      format: uuid
+    engagement_id:
+      type: string
+      format: uuid
+    viewer_name:
+      type: string
+    viewer_phone:
+      type: string
+    viewer_email:
+      type: string
+    viewer_id:
+      type: string
+      format: uuid
+    scheduled_at:
+      type: string
+      format: date-time
+    duration_minutes:
+      type: integer
+    viewing_type:
+      type: string
+      enum:
+      - in_person
+      - virtual
+      - self_guided
+    status:
+      type: string
+      enum:
+      - scheduled
+      - confirmed
+      - completed
+      - cancelled
+      - no_show
+    feedback:
+      type: string
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+    agent_notes:
+      type: string
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+    updated_by:
+      type: string
+      format: uuid
+ScheduleViewingRequest:
+  type: object
+  required:
+  - listing_id
+  - engagement_id
+  - viewer_name
+  - scheduled_at
+  properties:
+    listing_id:
+      type: string
+      format: uuid
+    engagement_id:
+      type: string
+      format: uuid
+    viewer_name:
+      type: string
+    viewer_phone:
+      type: string
+    viewer_email:
+      type: string
+    scheduled_at:
+      type: string
+      format: date-time
+    duration_minutes:
+      type: integer
+      default: 30
+    viewing_type:
+      type: string
+      enum:
+      - in_person
+      - virtual
+      - self_guided
+      default: in_person
+    agent_notes:
+      type: string
+CompleteViewingRequest:
+  type: object
+  properties:
+    feedback:
+      type: string
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+SalesOffer:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    listing_id:
+      type: string
+      format: uuid
+    engagement_id:
+      type: string
+      format: uuid
+    buyer_name:
+      type: string
+    buyer_phone:
+      type: string
+    buyer_email:
+      type: string
+    buyer_id:
+      type: string
+      format: uuid
+    offer_amount:
+      $ref: ./common.yaml#/MoneyAmount
+    status:
+      type: string
+      enum:
+      - pending
+      - accepted
+      - rejected
+      - countered
+      - withdrawn
+      - expired
+    conditions:
+      type: string
+    cash_offer:
+      type: boolean
+    financing_type:
+      type: string
+    down_payment:
+      $ref: ./common.yaml#/MoneyAmount
+    counter_amount:
+      $ref: ./common.yaml#/MoneyAmount
+    submitted_at:
+      type: string
+      format: date-time
+    expires_at:
+      type: string
+      format: date-time
+    responded_at:
+      type: string
+      format: date-time
+    agent_notes:
+      type: string
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+    updated_by:
+      type: string
+      format: uuid
+SubmitOfferRequest:
+  type: object
+  required:
+  - listing_id
+  - engagement_id
+  - buyer_name
+  - offer_amount
+  properties:
+    listing_id:
+      type: string
+      format: uuid
+    engagement_id:
+      type: string
+      format: uuid
+    buyer_name:
+      type: string
+    buyer_phone:
+      type: string
+    buyer_email:
+      type: string
+    offer_amount:
+      $ref: ./common.yaml#/MoneyAmount
+    conditions:
+      type: string
+    cash_offer:
+      type: boolean
+    financing_type:
+      type: string
+    down_payment:
+      $ref: ./common.yaml#/MoneyAmount
+    expires_at:
+      type: string
+      format: date-time
+    agent_notes:
+      type: string
+CounterOfferRequest:
+  type: object
+  required:
+  - counter_amount
+  properties:
+    counter_amount:
+      $ref: ./common.yaml#/MoneyAmount

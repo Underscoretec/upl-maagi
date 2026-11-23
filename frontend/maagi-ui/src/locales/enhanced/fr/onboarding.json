@@ -1,0 +1,52 @@
+{
+  "welcome": {
+    "title": "Bienvenue chez MAAGI!",
+    "subtitle": "Commençons par quelques étapes rapides"
+  },
+  "progress": {
+    "label": "Votre progression"
+  },
+  "milestones": {
+    "title": "Liste de vérification de démarrage",
+    "teamInvited": {
+      "title": "Invitez votre équipe",
+      "description": "Ajoutez des membres d'équipe pour collaborer sur la gestion immobilière"
+    },
+    "firstOwnerAdded": {
+      "title": "Ajoutez votre premier propriétaire",
+      "description": "Créez un profil de propriétaire pour commencer à gérer ses propriétés"
+    },
+    "firstPropertyAdded": {
+      "title": "Ajoutez votre première propriété",
+      "description": "Inscrivez une propriété pour commencer à gérer les locations et les opérations"
+    },
+    "firstLeaseCreated": {
+      "title": "Créez votre premier bail",
+      "description": "Configurez un contrat de location pour suivre les loyers et les locataires"
+    },
+    "subscriptionSetup": {
+      "title": "Configurez votre abonnement",
+      "description": "Choisissez un forfait adapté aux besoins de votre entreprise"
+    }
+  },
+  "actions": {
+    "dismiss": "Ignorer l'intégration",
+    "goToTask": "Commencer"
+  },
+  "completion": {
+    "title": "Félicitations! Tout est prêt!",
+    "message": "Vous avez terminé le processus d'intégration. Vous pouvez maintenant gérer vos propriétés efficacement."
+  },
+  "nextStep": {
+    "label": "Prochaine étape recommandée"
+  },
+  "steps": {
+    "welcome": "Bienvenue chez MAAGI",
+    "team_invitation": "Invitez les membres de votre équipe",
+    "first_owner": "Ajoutez votre premier propriétaire",
+    "first_property": "Ajoutez votre première propriété",
+    "first_lease": "Créez votre premier bail",
+    "manual_entry": "Saisissez les détails de votre organisation",
+    "complete": "Configuration terminée"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "title": "Payment terms",
+  "subtitle": "Cadence + first-payment values resolved from agency defaults plus per-lease overrides. Fields tagged 'default' inherit from the tenant settings.",
+  "edit": "Override",
+  "editHelp": "Leave any field blank to inherit the agency default. Setting a value here overrides the default for this lease only. Note: changes do NOT regenerate the recurring schedule in v1.",
+  "save": "Save override",
+  "saving": "Saving…",
+  "cancel": "Cancel",
+  "defaultChip": "default",
+  "useDefault": "Use agency default",
+  "inheritedLabel": "Default: {value}",
+  "prepaidAuto": "auto (cadence)",
+  "gracePreview": "{graceDays} day(s) — late after day {lateAfter} (due day {dueDay})",
+  "fields": {
+    "basis": "Billing basis",
+    "frequency": "Frequency",
+    "dueDay": "Due day",
+    "overflow": "Overflow rule",
+    "graceDays": "Grace period (days)",
+    "depositMonths": "Deposit (months of rent)",
+    "prepaidMonths": "Prepaid rent (months)",
+    "feeCodes": "Fee codes"
+  },
+  "basis": {
+    "advance": "Advance",
+    "arrears": "Arrears"
+  },
+  "frequency": {
+    "monthly": "Monthly",
+    "bimonthly": "Bimonthly",
+    "quarterly": "Quarterly",
+    "quadrimonthly": "Quadrimonthly",
+    "semi_annually": "Semi-annually",
+    "annually": "Annually"
+  },
+  "overflow": {
+    "clamp": "Clamp to end of month",
+    "next_month": "Roll to next month"
+  }
+}

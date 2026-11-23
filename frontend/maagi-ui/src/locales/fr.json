@@ -1,0 +1,1659 @@
+{
+  "auth": {
+    "signInToAccount": "Connectez-vous à votre compte",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "signIn": "Se connecter",
+    "signUp": "S'inscrire",
+    "signingIn": "Connexion en cours...",
+    "forgotPassword": "Mot de passe oublié ?",
+    "rememberMe": "Se souvenir de moi",
+    "noAccount": "Vous n'avez pas de compte ?",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "createAccount": "Créer un compte",
+    "firstName": "Prénom",
+    "lastName": "Nom de famille",
+    "confirmPassword": "Confirmer le mot de passe",
+    "phoneNumber": "Numéro de téléphone",
+    "acceptTerms": "J'accepte les conditions générales",
+    "loginSuccess": "Connexion réussie",
+    "loginFailed": "Échec de la connexion",
+    "invalidCredentials": "E-mail ou mot de passe invalide",
+    "accountCreated": "Compte créé avec succès",
+    "passwordReset": "E-mail de réinitialisation envoyé",
+    "logout": "Se déconnecter",
+    "newToMAAGI": "Nouveau sur MAAGI ?",
+    "getStarted": "Commencer",
+    "joinAs": "Rejoindre en tant que",
+    "multiAuth": {
+      "continueWithMagicLink": "Continuer avec Lien Magique",
+      "continueWithPasskey": "Continuer avec Passkey",
+      "signInWithPassword": "Se connecter avec mot de passe"
+    },
+    "passkey": {
+      "title": "Se connecter avec Passkey",
+      "description": "Utilisez la sécurité intégrée de votre appareil (empreinte digitale, reconnaissance faciale ou code PIN) pour une authentification sécurisée sans mot de passe.",
+      "platformAvailable": "Authentificateur d'appareil disponible",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "vous{'@'}agence.com",
+      "emailHint": "Entrez l'adresse e-mail associée à votre passkey",
+      "securityNote": "Votre passkey reste sur votre appareil et n'est jamais partagé. Cela offre le plus haut niveau de sécurité.",
+      "signInButton": "Se connecter avec Passkey",
+      "signingIn": "Authentification en cours...",
+      "errors": {
+        "failed": "L'authentification par passkey a échoué. Veuillez réessayer ou utiliser une autre méthode de connexion."
+      }
+    },
+    "magicLink": {
+      "success": {
+        "title": "Vérifiez votre e-mail",
+        "message": "Nous avons envoyé un lien magique à {email}. Cliquez sur le lien pour vous connecter."
+      },
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "vous{'@'}agence.com",
+      "sendButton": "Envoyer le lien magique",
+      "sending": "Envoi en cours...",
+      "backToOptions": "Retour aux options de connexion"
+    }
+  },
+  "NAVIGATION": {
+    "QUICKACTIONS": "Actions rapides"
+  },
+  "navigation": {
+    "systemOverview": "Vue d'Ensemble du Système",
+    "quickActions": {
+      "toggle": "Basculer le menu des actions rapides"
+    },
+    "badges": {
+      "new": "NOUVEAU"
+    }
+  },
+  "maintenanceRequest": {
+    "title": "Demande de maintenance",
+    "description": "Veuillez fournir les détails du problème de maintenance que vous rencontrez",
+    "form": {
+      "requestTitle": "Titre de la demande",
+      "requestTitlePlaceholder": "Brève description du problème",
+      "category": "Catégorie",
+      "priority": "Priorité",
+      "selectCategory": "Sélectionner une catégorie",
+      "selectPriority": "Sélectionner le niveau de priorité",
+      "description": "Description",
+      "descriptionPlaceholder": "Veuillez décrire le problème de maintenance en détail",
+      "location": "Emplacement",
+      "locationPlaceholder": "Spécifiez l'emplacement du problème",
+      "preferredContact": "Méthode de contact préférée",
+      "contactPhone": "Téléphone de contact",
+      "contactPhonePlaceholder": "Entrez votre numéro de téléphone",
+      "images": "Joindre des images",
+      "imagesHelper": "Téléchargez des photos pour aider à décrire le problème",
+      "cancel": "Annuler",
+      "submit": "Soumettre la demande"
+    },
+    "categories": {
+      "plumbing": "Plomberie",
+      "electrical": "Électricité",
+      "hvac": "Chauffage/Climatisation",
+      "appliance": "Électroménager",
+      "carpentry": "Menuiserie",
+      "painting": "Peinture",
+      "flooring": "Revêtement de sol",
+      "roofing": "Toiture",
+      "landscaping": "Aménagement paysager",
+      "security": "Sécurité",
+      "cleaning": "Nettoyage",
+      "general": "Général",
+      "emergency": "Urgence"
+    },
+    "priorities": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Élevée",
+      "urgent": "Urgente"
+    },
+    "contactMethods": {
+      "email": "Email",
+      "phone": "Téléphone",
+      "sms": "SMS"
+    },
+    "timeSlots": {
+      "morning": "Matin (8h - 12h)",
+      "afternoon": "Après-midi (12h - 17h)",
+      "evening": "Soir (17h - 20h)",
+      "flexible": "Flexible"
+    }
+  },
+  "dashboard": {
+    "welcome": "Bienvenue sur MAAGI",
+    "renterWelcome": "Bienvenue dans votre espace locataire, {name} !",
+    "tenantWelcome": "Bienvenue dans votre tableau de bord locataire, {name} !",
+    "ownerWelcome": "Bienvenue dans votre tableau de bord propriétaire, {name} !",
+    "agencyWelcome": "Bienvenue dans votre tableau de bord agence, {name} !",
+    "adminWelcome": "Bienvenue dans le tableau de bord administrateur, {name} !",
+    "vendorWelcome": "Bienvenue dans votre tableau de bord fournisseur, {name} !",
+    "propertyManagerWelcome": "Bienvenue dans votre tableau de bord de gestion immobilière, {name} !",
+    "financeManagerWelcome": "Bienvenue dans votre tableau de bord financier, {name} !",
+    "overview": "Aperçu",
+    "quickActions": "Actions rapides",
+    "recentActivity": "Activité récente",
+    "statistics": "Statistiques",
+    "totalProperties": "Biens totaux",
+    "activeLeases": "Baux actifs",
+    "pendingPayments": "Paiements en attente",
+    "maintenanceRequests": "Demandes de maintenance",
+    "monthlyRevenue": "Revenus mensuels",
+    "occupancyRate": "Taux d'occupation",
+    "propertiesUnderManagement": "Biens sous gestion",
+    "tenantsActive": "Locataires actifs",
+    "upcomingPayments": "Paiements à venir",
+    "overduePayments": "Paiements en retard",
+    "pendingMaintenance": "Maintenance en attente",
+    "completedMaintenance": "Maintenance terminée",
+    "stats": {
+      "sectionLabel": "Section des statistiques du tableau de bord",
+      "sparkline": "Graphique de tendance {label}",
+      "empty": {
+        "title": "Aucune Statistique Disponible",
+        "message": "Les statistiques apparaîtront ici une fois que les données seront disponibles"
+      },
+      "autoRefresh": "Actualisation automatique des statistiques",
+      "statValue": "{label}: {value}",
+      "trendUp": "En hausse de {value}",
+      "trendDown": "En baisse de {value}",
+      "trendNeutral": "Aucun changement ({value})",
+      "title": "Statistiques",
+      "totalProperties": "Biens Totaux",
+      "activeRenters": "Locataires Actifs",
+      "activeTenants": "Locataires Actifs",
+      "pendingApplications": "Candidatures en Attente",
+      "monthlyRevenue": "Revenus Mensuels",
+      "maintenanceRequests": "Demandes de Maintenance",
+      "propertyOwners": "Propriétaires",
+      "managingProperties": "Gérant {count} biens"
+    }
+  },
+  "actions": {
+    "create": "Créer",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "save": "Sauvegarder",
+    "cancel": "Annuler",
+    "submit": "Soumettre",
+    "view": "Voir",
+    "download": "Télécharger",
+    "upload": "Téléverser",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "sort": "Trier",
+    "export": "Exporter",
+    "import": "Importer",
+    "print": "Imprimer",
+    "refresh": "Actualiser",
+    "update": "Mettre à jour",
+    "confirm": "Confirmer",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "assign": "Assigner",
+    "unassign": "Désassigner",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "send": "Envoyer",
+    "receive": "Recevoir",
+    "pay": "Payer",
+    "request": "Demander",
+    "schedule": "Planifier",
+    "complete": "Terminer",
+    "viewDetails": "Voir les détails",
+    "makePayment": "Effectuer un paiement",
+    "requestMaintenance": "Demander la maintenance",
+    "addProperty": "Ajouter un bien",
+    "addTenant": "Ajouter un locataire",
+    "addLease": "Ajouter un bail",
+    "generateReport": "Générer un rapport"
+  },
+  "properties": {
+    "property": "Bien",
+    "properties": "Biens",
+    "address": "Adresse",
+    "type": "Type",
+    "bedrooms": "Chambres",
+    "bathrooms": "Salles de bains",
+    "area": "Superficie",
+    "rent": "Loyer",
+    "status": "Statut",
+    "available": "Disponible",
+    "occupied": "Occupé",
+    "maintenance": "En maintenance",
+    "unavailable": "Indisponible",
+    "apartment": "Appartement",
+    "house": "Maison",
+    "condo": "Copropriété",
+    "townhouse": "Maison de ville",
+    "studio": "Studio",
+    "commercial": "Commercial",
+    "description": "Description",
+    "amenities": "Équipements",
+    "utilities": "Services publics",
+    "parking": "Stationnement",
+    "petPolicy": "Politique animaux",
+    "leaseDuration": "Durée du bail",
+    "securityDeposit": "Dépôt de garantie",
+    "monthlyRent": "Loyer mensuel",
+    "yearlyRent": "Loyer annuel",
+    "detail": {
+      "tabs": {
+        "overview": "Aperçu",
+        "units": "Unités",
+        "leases": "Baux",
+        "financials": "Finances",
+        "renters": "Locataires",
+        "maintenance": "Maintenance",
+        "documents": "Documents"
+      }
+    }
+  },
+  "leases": {
+    "lease": "Bail",
+    "leases": "Baux",
+    "tenant": "Locataire",
+    "unknownProperty": "Bien Inconnu",
+    "unknownRenter": "Locataire Inconnu",
+    "unitLabel": "Unité {unit}",
+    "startDate": "Date de début",
+    "endDate": "Date de fin",
+    "renewalDate": "Date de renouvellement",
+    "active": "Actif",
+    "expired": "Expiré",
+    "terminated": "Résilié",
+    "pending": "En attente",
+    "signed": "Signé",
+    "draft": "Brouillon",
+    "terms": "Conditions",
+    "conditions": "Conditions",
+    "renewalOptions": "Options de renouvellement",
+    "terminationClause": "Clause de résiliation",
+    "rentAmount": "Montant du loyer",
+    "paymentFrequency": "Fréquence de paiement",
+    "dueDate": "Date d'échéance",
+    "title": "Gestion des Baux",
+    "subtitle": "Gérez vos baux immobiliers",
+    "createLease": "Créer un Bail",
+    "exportCsv": "Exporter CSV",
+    "export": {
+      "title": "Exporter les baux en CSV",
+      "subtitle": "Choisissez les éléments à inclure dans l'export.",
+      "scope_label": "Portée",
+      "active_only": "Baux actifs uniquement",
+      "active_only_hint": "Exclut les baux en brouillon, expirés, résiliés et renouvelés.",
+      "columns_label": "Colonnes à inclure",
+      "include_renter": "Locataire (nom, code, contact)",
+      "include_property": "Bien et unité",
+      "include_owner": "Propriétaire (nom, code, e-mail)",
+      "include_legacy_ids": "Identifiants hérités",
+      "include_legacy_ids_hint": "Identifiants internes pour la migration de données héritées. Nécessite la permission d'import en masse.",
+      "confirm": "Exporter",
+      "exporting": "Export en cours…",
+      "error_forbidden_legacy_ids": "Vous n'avez pas l'autorisation d'inclure les identifiants hérités dans l'export.",
+      "error_generic": "Échec de l'export des baux."
+    },
+    "editLease": "Modifier le Bail",
+    "viewLease": "Voir le Bail",
+    "deleteLease": "Supprimer le Bail",
+    "leaseDetails": "Détails du Bail",
+    "leaseNumber": "Numéro de Bail",
+    "property": {
+      "totalLeases": "Total des Baux",
+      "activeLeases": "Baux Actifs",
+      "expiringSoon": "Expire Bientôt",
+      "monthlyRent": "Loyer Mensuel",
+      "leasesList": "Baux de ce Bien",
+      "noLeases": "Aucun Bail",
+      "noLeasesHint": "Créez un bail pour associer des locataires à ce bien"
+    },
+    "unit": "Unité",
+    "renter": "Locataire",
+    "monthlyRent": "Loyer Mensuel",
+    "securityDeposit": "Dépôt de Garantie",
+    "leaseDuration": "Durée du Bail",
+    "daysRemaining": "Jours Restants",
+    "status": {
+      "draft": "Brouillon",
+      "pending": "En Attente",
+      "pending_approval": "En Attente d'Approbation",
+      "active": "Actif",
+      "expiring_soon": "Expire Bientôt",
+      "expired": "Expiré",
+      "terminated": "Résilié",
+      "renewed": "Renouvelé",
+      "cancelled": "Annulé"
+    },
+    "filters": {
+      "all": "Tous les Baux",
+      "active": "Actifs",
+      "expiringSoon": "Expirent Bientôt",
+      "draft": "Brouillons",
+      "needsAttention": "Nécessite Attention",
+      "searchPlaceholder": "Rechercher des baux...",
+      "filterByStatus": "Filtrer par Statut",
+      "filterByProperty": "Filtrer par Bien",
+      "filterByRenter": "Filtrer par Locataire",
+      "clearFilters": "Effacer les Filtres"
+    },
+    "actions": {
+      "view": "Voir",
+      "viewAll": "Voir Tout",
+      "viewAllExpiring": "Tous les Expirants",
+      "viewAllRenewals": "Tous les Renouvellements",
+      "create": "Nouveau Bail",
+      "createFirst": "Créer le Premier Bail",
+      "renew": "Renouveler",
+      "terminate": "Résilier le Bail",
+      "viewProperty": "Voir le Bien",
+      "viewUnit": "Voir l'Unité",
+      "viewRenter": "Voir le Locataire",
+      "downloadAgreement": "Télécharger le Contrat",
+      "sendReminder": "Envoyer un Rappel",
+      "recordPayment": "Enregistrer un Paiement"
+    },
+    "dashboard": {
+      "sectionTitle": "Gestion des Baux",
+      "overview": {
+        "title": "Aperçu des Baux",
+        "subtitle": "Résumé de l'activité des baux",
+        "totalLeases": "Total des Baux",
+        "activeLeases": "Baux Actifs",
+        "expiringSoon": "Expirant Bientôt",
+        "draftLeases": "Brouillons",
+        "monthlyRent": "Loyer Mensuel",
+        "occupancyRate": "Occupation",
+        "renewalRate": "Taux de Renouvellement"
+      },
+      "expiring": {
+        "title": "Baux Expirant",
+        "subtitle": "{days} prochains jours",
+        "noExpiring": "Aucun bail n'expire",
+        "allGood": "Tous les baux sont en règle",
+        "expiresOn": "Expire le {date}",
+        "showMore": "Voir {count} autres expirants"
+      },
+      "renewals": {
+        "title": "Renouvellements Récents",
+        "subtitle": "{days} derniers jours",
+        "noRenewals": "Aucun renouvellement récent",
+        "noRenewalsHint": "Les baux renouvelés apparaîtront ici",
+        "renewed": "Renouvelé",
+        "showMore": "Voir {count} autres renouvellements"
+      },
+      "totalLeases": "Total des Baux",
+      "activeLeases": "Baux Actifs",
+      "expiringLeases": "Baux Expirant",
+      "draftLeases": "Brouillons",
+      "monthlyRevenue": "Revenus Mensuels",
+      "averageRent": "Loyer Moyen",
+      "occupancyRate": "Taux d'Occupation",
+      "renewalRate": "Taux de Renouvellement",
+      "expiringWidget": {
+        "title": "Baux Expirant",
+        "subtitle": "Baux expirant dans les 30 jours",
+        "noExpiring": "Aucun bail n'expire bientôt",
+        "daysLeft": "{days} jours restants",
+        "expiresToday": "Expire aujourd'hui",
+        "expired": "Expiré",
+        "critical": "Critique",
+        "warning": "Attention",
+        "notice": "Avis"
+      },
+      "renewalsWidget": {
+        "title": "Renouvellements Récents",
+        "subtitle": "Renouvellements de baux ce mois",
+        "noRenewals": "Aucun renouvellement récent",
+        "renewedOn": "Renouvelé le {date}",
+        "rentChange": "{change}% de changement de loyer"
+      },
+      "quickActions": {
+        "title": "Actions Rapides",
+        "createLease": "Créer un Nouveau Bail",
+        "viewExpiring": "Voir les Expirants",
+        "viewDrafts": "Voir les Brouillons"
+      }
+    },
+    "detail": {
+      "leaseInformation": "Informations du Bail",
+      "propertyDetails": "Détails du Bien",
+      "renterDetails": "Détails du Locataire",
+      "financialDetails": "Détails Financiers",
+      "documents": "Documents",
+      "paymentHistory": "Historique des Paiements",
+      "timeline": "Chronologie",
+      "notes": "Notes"
+    },
+    "form": {
+      "selectProperty": "Sélectionner un Bien",
+      "selectUnit": "Sélectionner une Unité",
+      "selectRenter": "Sélectionner un Locataire",
+      "leaseType": "Type de Bail",
+      "startDateLabel": "Date de Début",
+      "endDateLabel": "Date de Fin",
+      "rentAmountLabel": "Montant du Loyer Mensuel",
+      "depositLabel": "Dépôt de Garantie",
+      "paymentDayLabel": "Jour d'Échéance",
+      "autoRenewal": "Renouvellement Automatique",
+      "specialConditions": "Conditions Spéciales",
+      "attachDocuments": "Joindre des Documents"
+    },
+    "messages": {
+      "createSuccess": "Bail créé avec succès",
+      "updateSuccess": "Bail mis à jour avec succès",
+      "deleteSuccess": "Bail supprimé avec succès",
+      "renewSuccess": "Bail renouvelé avec succès",
+      "terminateSuccess": "Bail résilié avec succès",
+      "reminderSent": "Rappel envoyé avec succès"
+    },
+    "errors": {
+      "fetchFailed": "Échec du chargement des baux",
+      "fetchOneFailed": "Échec du chargement des détails du bail",
+      "statsFailed": "Échec du chargement des statistiques",
+      "expiringFailed": "Échec du chargement des baux expirants",
+      "createFailed": "Échec de la création du bail",
+      "updateFailed": "Échec de la mise à jour du bail",
+      "deleteFailed": "Échec de la suppression du bail",
+      "renewFailed": "Échec du renouvellement du bail",
+      "terminateFailed": "Échec de la résiliation du bail"
+    },
+    "empty": {
+      "title": "Aucun Bail Pour le Moment",
+      "description": "Commencez par créer votre premier contrat de bail",
+      "noLeases": "Aucun bail trouvé",
+      "noLeasesDescription": "Créez votre premier bail pour commencer",
+      "noMatchingLeases": "Aucun bail ne correspond à vos filtres",
+      "noMatchingDescription": "Essayez d'ajuster vos critères de recherche"
+    },
+    "navigation": {
+      "backToLeases": "Retour aux Baux",
+      "backToProperty": "Retour au Bien",
+      "backToRenter": "Retour au Locataire"
+    },
+    "perMonth": "/mois",
+    "fields": {
+      "renter": "Locataire",
+      "unit": "Unité",
+      "period": "Période",
+      "rent": "Loyer",
+      "status": "Statut"
+    },
+    "renterSection": {
+      "title": "Informations sur le Bail",
+      "noLeases": "Aucun Bail Actif",
+      "noLeasesHint": "Ce locataire n'a aucun bail actif",
+      "expiringSoonWarning": "Ce bail expire bientôt",
+      "viewAllLeases": "Voir Tous les Baux"
+    }
+  },
+  "payments": {
+    "payment": "Paiement",
+    "payments": "Paiements",
+    "amount": "Montant",
+    "date": "Date",
+    "method": "Méthode de paiement",
+    "status": "Statut",
+    "paid": "Payé",
+    "pending": "En attente",
+    "overdue": "En retard",
+    "failed": "Échoué",
+    "refunded": "Remboursé",
+    "partial": "Partiel",
+    "cash": "Espèces",
+    "check": "Chèque",
+    "creditCard": "Carte de crédit",
+    "bankTransfer": "Virement bancaire",
+    "onlinePayment": "Paiement en ligne",
+    "mobilePayment": "Paiement mobile",
+    "paymentHistory": "Historique des paiements",
+    "nextPayment": "Prochain paiement",
+    "lastPayment": "Dernier paiement",
+    "totalPaid": "Total payé",
+    "balance": "Solde",
+    "lateFee": "Frais de retard",
+    "processingFee": "Frais de traitement",
+    "transactionId": "ID de transaction",
+    "reference": "Référence"
+  },
+  "maintenance": {
+    "maintenance": "Maintenance",
+    "request": "Demande",
+    "requests": "Demandes",
+    "issue": "Problème",
+    "priority": "Priorité",
+    "high": "Élevée",
+    "medium": "Moyenne",
+    "low": "Faible",
+    "urgent": "Urgent",
+    "category": "Catégorie",
+    "plumbing": "Plomberie",
+    "electrical": "Électricité",
+    "hvac": "Chauffage/Climatisation",
+    "appliance": "Électroménager",
+    "carpentry": "Menuiserie",
+    "painting": "Peinture",
+    "cleaning": "Nettoyage",
+    "landscaping": "Aménagement paysager",
+    "pest": "Lutte antiparasitaire",
+    "security": "Sécurité",
+    "other": "Autre",
+    "description": "Description",
+    "location": "Emplacement",
+    "reportedBy": "Signalé par",
+    "assignedTo": "Assigné à",
+    "scheduledDate": "Date prévue",
+    "completedDate": "Date d'achèvement",
+    "cost": "Coût",
+    "notes": "Notes",
+    "photos": "Photos",
+    "workOrder": "Ordre de travail",
+    "vendor": "Fournisseur",
+    "contractor": "Prestataire"
+  },
+  "common": {
+    "loading": "Chargement...",
+    "noData": "Aucune donnée disponible",
+    "error": "Une erreur s'est produite",
+    "success": "Succès",
+    "warning": "Avertissement",
+    "info": "Information",
+    "required": "Requis",
+    "optional": "Optionnel",
+    "yes": "Oui",
+    "no": "Non",
+    "true": "Vrai",
+    "false": "Faux",
+    "all": "Tout",
+    "none": "Aucun",
+    "select": "Sélectionner",
+    "choose": "Choisir",
+    "browse": "Parcourir",
+    "close": "Fermer",
+    "clear": "Effacer",
+    "open": "Ouvrir",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "first": "Premier",
+    "last": "Dernier",
+    "page": "Page",
+    "of": "de",
+    "collapse": "Réduire",
+    "expand": "Développer",
+    "total": "Total",
+    "subtotal": "Sous-total",
+    "tax": "Taxe",
+    "fee": "Frais",
+    "discount": "Remise",
+    "currency": "XOF",
+    "date": "Date",
+    "time": "Heure",
+    "name": "Nom",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "address": "Adresse",
+    "city": "Ville",
+    "state": "État",
+    "country": "Pays",
+    "zipCode": "Code postal",
+    "share": "Partager",
+    "ytd": "Cumul annuel",
+    "notAvailable": "N/D",
+    "average": "Moyenne",
+    "retry": "Réessayer",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "daysAgo": "Il y a {count} jour | Il y a {count} jours",
+    "weeksAgo": "Il y a {count} semaine | Il y a {count} semaines",
+    "showFilters": "Afficher les Filtres",
+    "hideFilters": "Masquer les Filtres",
+    "tableView": "Vue Tableau",
+    "cardView": "Vue Cartes",
+    "moreActions": "Plus d'Actions",
+    "comingSoon": "Bientôt Disponible",
+    "months": "mois",
+    "monthly": "Mensuel",
+    "ofMonth": "de chaque mois",
+    "showing": "Affichage de",
+    "status": "Statut",
+    "back": "Retour",
+    "edit": "Modifier",
+    "more": "Plus",
+    "refresh": "Actualiser",
+    "dismiss": "Ignorer",
+    "details": "Détails",
+    "items": "éléments",
+    "viewAll": "Voir Tout",
+    "thisMonth": "ce mois-ci",
+    "lastUpdated": "Dernière mise à jour",
+    "actions": "Actions",
+    "owner": "Propriétaire",
+    "payments": "paiements"
+  },
+  "signup": {
+    "landing": {
+      "title": "Rejoignez la communauté MAAGI",
+      "subtitle": "Commencez votre parcours de gestion immobilière aujourd'hui"
+    },
+    "userTypes": {
+      "agency": {
+        "title": "Créer votre agence",
+        "description": "Gérez plusieurs propriétés et propriétaires avec notre plateforme complète"
+      },
+      "owner": {
+        "title": "Propriétaire immobilier",
+        "description": "Gérez vos propriétés et connectez-vous avec des agences de confiance"
+      },
+      "renter": {
+        "title": "Trouvez votre chez-vous",
+        "description": "Découvrez des propriétés et gérez votre expérience locative",
+        "navigation": {
+          "financial": "Financier",
+          "paymentDashboard": "Tableau de Bord des Paiements",
+          "paymentHistory": "Historique des Paiements",
+          "paymentMethods": "Méthodes de Paiement",
+          "maintenance": "Maintenance",
+          "maintenanceDashboard": "Tableau de Bord Maintenance",
+          "requestHistory": "Historique des Demandes"
+        },
+        "dashboard": {
+          "propertyLeased": "Bien Loué",
+          "propertiesLeased": "Biens Loués",
+          "totalMonthlyRent": "Loyer Mensuel Total",
+          "due": "Dû",
+          "nextDueDate": "Prochaine Date d'Échéance",
+          "nextPaymentDue": "Prochain Paiement Dû"
+        }
+      }
+    }
+  },
+  "errors": {
+    "api": {
+      "config_change_reason_required": "Un motif est obligatoire pour toute modification de configuration. Saisissez une justification puis réessayez.",
+      "process_failed": "Échec du traitement du paiement. Vérifiez le montant, la méthode et les détails du chèque, puis réessayez.",
+      "invalid_payment_amount": "Montant de paiement invalide. Le montant doit être supérieur à zéro.",
+      "payment_not_found": "Paiement introuvable.",
+      "payment_already_paid": "Ce paiement a déjà été réglé.",
+      "payment_already_reversed": "Ce paiement a déjà été annulé.",
+      "payment_not_pending_clearance": "Ce paiement n'est pas en attente d'encaissement.",
+      "clearance_failed": "Échec de l'encaissement. Vérifiez la référence bancaire et réessayez.",
+      "reverse_failed": "Échec de l'annulation du paiement.",
+      "refund_failed": "Échec du remboursement.",
+      "apply_late_fee_failed": "Échec de l'application de la pénalité de retard.",
+      "forbidden": "Vous n'avez pas la permission d'effectuer cette action.",
+      "unknown_action": "Action inconnue.",
+      "body_mixes_transition_and_edit": "Une transition d'état et une modification de champ ne peuvent pas être envoyées dans la même requête.",
+      "not_implemented": "Cette action n'est pas encore disponible.",
+      "maintenance_not_your_unit": "Vous ne pouvez signaler une intervention que pour un logement que vous louez.",
+      "maintenance_request_not_found": "Demande de maintenance introuvable.",
+      "statement_already_superseded": "Ce relevé a déjà été remplacé par une révision corrigée.",
+      "invalid_statement_transition": "Cette transition de relevé n'est pas autorisée dans l'état actuel.",
+      "property_no_rental_engagement": "Le bien sélectionné n'a aucun engagement de location actif. Ajoutez un engagement de location au bien (ou choisissez un bien qui en possède déjà un) avant de créer le bail.",
+      "invalid_first_payment_inputs": "Les paramètres de la 1re facture sont invalides (nombre de pages de timbres ou pas-de-porte négatif ou mal formé). Vérifiez les champs de composition et réessayez.",
+      "invalid_overpayment_policy": "Choisissez le traitement de l'excédent — l'appliquer à la prochaine période ou le conserver en crédit.",
+      "receipt_already_applied": "Cet encaissement a déjà été appliqué au bail.",
+      "no_next_period_available": "Aucune période suivante programmée — l'excédent doit être conservé en crédit.",
+      "credit_currency_mismatch": "La devise du crédit ne correspond pas à celle du bail.",
+      "first_payment_composition_mismatch": "La composition du premier paiement ne correspond pas au montant attendu.",
+      "proforma_terms_locked": "Les conditions sont verrouillées tant que la proforma est envoyée ou acceptée. Révisez d'abord la proforma pour les modifier.",
+      "proforma_invalid_transition": "Cette action n'est pas autorisée dans l'état actuel de la proforma. Actualisez et réessayez.",
+      "proforma_prospect_not_approved": "Le prospect doit être approuvé avant l'envoi d'une proforma.",
+      "proforma_not_agreed": "La proforma n'a pas encore été acceptée. Enregistrez l'accord du prospect avant de créer le bail.",
+      "approval_justification_required": "Une justification est requise pour demander l'approbation.",
+      "proforma_extend_date_invalid": "La nouvelle date de validité doit être postérieure à la date actuelle.",
+      "draft_lease_locked": "Le bail brouillon est verrouillé par sa proforma. Révisez la proforma pour le modifier."
+    },
+    "invalidInput": "Saisie invalide",
+    "required": "Ce champ est requis",
+    "invalidEmail": "Adresse e-mail invalide",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
+    "passwordMismatch": "Les mots de passe ne correspondent pas",
+    "networkError": "Erreur réseau",
+    "serverError": "Erreur serveur",
+    "unauthorized": "Accès non autorisé",
+    "forbidden": "Accès interdit",
+    "notFound": "Ressource non trouvée",
+    "conflict": "Conflit de ressource",
+    "validationError": "Erreur de validation",
+    "unexpectedError": "Erreur inattendue"
+  },
+  "tenant": {
+    "operationsCenter": {
+      "title": "Centre d'Opérations",
+      "subtitle": "Gestion et surveillance centralisées des locataires"
+    },
+    "expressCreation": {
+      "title": "Création Express de Locataire",
+      "subtitle": "Créez rapidement un nouveau locataire avec une configuration minimale",
+      "steps": {
+        "basic": "Informations de Base",
+        "configuration": "Configuration",
+        "review": "Révision et Création",
+        "template": "Sélection de Modèle"
+      },
+      "form": {
+        "organizationName": {
+          "label": "Nom de l'Organisation",
+          "placeholder": "Entrez le nom de l'organisation"
+        },
+        "adminEmail": {
+          "label": "Email Administrateur",
+          "placeholder": "Entrez l'adresse email de l'administrateur"
+        },
+        "planType": {
+          "label": "Type de Plan",
+          "placeholder": "Sélectionnez un type de plan",
+          "options": {
+            "starter": "Plan de Démarrage",
+            "professional": "Plan Professionnel",
+            "pro": "Plan Pro",
+            "enterprise": "Plan Entreprise"
+          },
+          "descriptions": {
+            "starter": "Parfait pour les petites équipes et la gestion immobilière de base",
+            "pro": "Fonctionnalités avancées pour les entreprises de gestion immobilière en croissance"
+          }
+        },
+        "domain": {
+          "label": "Domaine",
+          "suffix": ".maagi.com",
+          "autoGenerated": "Généré automatiquement basé sur le nom de l'organisation"
+        },
+        "template": {
+          "label": "Modèle",
+          "optional": "Optionnel",
+          "placeholder": "Choisissez un modèle (optionnel)"
+        },
+        "language": {
+          "label": "Langue",
+          "placeholder": "Sélectionnez la langue",
+          "options": {
+            "en": "Anglais",
+            "fr": "Français"
+          }
+        },
+        "currency": {
+          "label": "Devise",
+          "placeholder": "Sélectionnez la devise"
+        },
+        "adminDetails": {
+          "label": "Détails de l'Administrateur",
+          "firstName": {
+            "label": "Prénom",
+            "placeholder": "Entrez le prénom"
+          },
+          "lastName": {
+            "label": "Nom de famille",
+            "placeholder": "Entrez le nom de famille"
+          }
+        },
+        "configuration": {
+          "label": "Configuration",
+          "timeZone": {
+            "label": "Fuseau Horaire",
+            "placeholder": "Sélectionnez le fuseau horaire"
+          },
+          "enableFeatures": {
+            "label": "Activer les Fonctionnalités"
+          }
+        }
+      },
+      "preview": {
+        "title": "Aperçu de la Configuration",
+        "organization": "Organisation",
+        "access": "Accès Administrateur",
+        "createButton": "Créer le Locataire",
+        "summary": {
+          "title": "Résumé de la Configuration",
+          "organization": "Organisation",
+          "domain": "Domaine",
+          "admin": "Administrateur",
+          "plan": "Plan",
+          "template": "Modèle",
+          "language": "Langue",
+          "currency": "Devise"
+        }
+      },
+      "actions": {
+        "continue": "Continuer",
+        "back": "Retour",
+        "cancel": "Annuler",
+        "create": "Créer",
+        "skip": "Ignorer"
+      },
+      "validation": {
+        "organizationRequired": "Le nom de l'organisation est requis",
+        "emailRequired": "L'email administrateur est requis",
+        "invalidEmail": "Veuillez entrer une adresse email valide",
+        "planRequired": "Veuillez sélectionner un type de plan"
+      }
+    },
+    "templates": {
+      "title": "Modèles de Locataires",
+      "subtitle": "Configurations prédéfinies pour un déploiement rapide des locataires",
+      "loading": "Chargement des modèles...",
+      "createDescription": "Créer un nouveau modèle pour rationaliser les processus de configuration des locataires",
+      "empty": {
+        "title": "Aucun modèle trouvé",
+        "description": "Créez votre premier modèle pour commencer"
+      },
+      "categories": {
+        "all": "Tous les Modèles",
+        "realEstate": "Immobilier",
+        "propertyManagement": "Gestion Immobilière",
+        "custom": "Personnalisé"
+      },
+      "actions": {
+        "create": "Créer un Modèle",
+        "createFirst": "Créer le Premier Modèle",
+        "preview": "Aperçu",
+        "use": "Utiliser le Modèle"
+      },
+      "form": {
+        "name": "Nom du Modèle",
+        "namePlaceholder": "Entrez le nom du modèle",
+        "description": "Description",
+        "descriptionPlaceholder": "Décrivez ce que ce modèle inclut",
+        "category": "Catégorie",
+        "features": "Fonctionnalités"
+      },
+      "features": {
+        "propertyListings": "Listes de Biens",
+        "clientManagement": "Gestion des Clients",
+        "transactionTracking": "Suivi des Transactions",
+        "documentManagement": "Gestion des Documents",
+        "financialReporting": "Reporting Financier",
+        "tenantPortal": "Portail Locataire",
+        "maintenanceTracking": "Suivi de la Maintenance",
+        "rentCollection": "Collecte des Loyers"
+      },
+      "preview": {
+        "configuration": "Configuration",
+        "basicSetup": "Configuration de Base",
+        "userManagement": "Gestion des Utilisateurs",
+        "sampleData": "Données d'Exemple",
+        "visualPreview": "Aperçu Visuel",
+        "estimatedSetupTime": "Temps de Configuration Estimé",
+        "features": "Fonctionnalités",
+        "commonNav": "Navigation Commune",
+        "users": "Utilisateurs",
+        "limits": "Limites",
+        "limitDescription": "Limites maximales pour ce modèle",
+        "common": {
+          "nav": {
+            "users": "Utilisateurs"
+          }
+        }
+      },
+      "used": "fois utilisé"
+    },
+    "actions": {
+      "createExpress": "Créer un Locataire Express",
+      "export": "Exporter les Données"
+    },
+    "list": {
+      "title": "Locataires",
+      "search": {
+        "placeholder": "Rechercher des locataires...",
+        "noResults": "Aucun locataire trouvé correspondant à votre recherche"
+      },
+      "empty": {
+        "description": "Aucun locataire disponible"
+      },
+      "columns": {
+        "organization": "Organisation",
+        "status": "Statut",
+        "health": "Santé",
+        "users": "Utilisateurs",
+        "actions": "Actions",
+        "plan": "Plan"
+      },
+      "actions": {
+        "view": "Voir",
+        "health": "Santé"
+      }
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "suspended": "Suspendu",
+      "onboarding": "Intégration",
+      "trial": "Essai"
+    },
+    "bulkOperations": {
+      "title": "Opérations en Lot"
+    },
+    "performance": {
+      "title": "Métriques de Performance",
+      "averageResponseTime": "Temps de Réponse Moyen",
+      "uptime": "Disponibilité",
+      "userSatisfaction": "Satisfaction Utilisateur",
+      "errorRate": "Taux d'Erreur"
+    },
+    "health": {
+      "monitoring": "Surveillance de la Santé",
+      "subtitle": "Surveiller la santé et les performances du système des locataires",
+      "loading": "Chargement des données de santé...",
+      "noAlerts": "Aucune alerte",
+      "fromPrevious": "par rapport au précédent",
+      "score": "Score de Santé",
+      "lastUpdated": "Dernière mise à jour",
+      "metrics": {
+        "overallHealth": "Santé Globale",
+        "activeTenants": "Locataires Actifs",
+        "criticalAlerts": "Alertes Critiques",
+        "averageResponse": "Temps de Réponse Moyen"
+      },
+      "details": {
+        "lastUpdated": "Dernière mise à jour {time}"
+      },
+      "actions": {
+        "viewDetails": "Voir Détails",
+        "resolveAlerts": "Résoudre Alertes"
+      },
+      "filters": {
+        "all": "Tous",
+        "healthy": "En Bonne Santé",
+        "warning": "Avertissement",
+        "critical": "Critique"
+      },
+      "search": {
+        "placeholder": "Rechercher des locataires..."
+      },
+      "empty": {
+        "title": "Aucune donnée de santé disponible",
+        "description": "Les données de surveillance de santé apparaîtront ici une fois que les locataires seront actifs"
+      },
+      "tenantList": {
+        "title": "Aperçu de la Santé des Locataires"
+      },
+      "table": {
+        "tenant": "Locataire",
+        "healthScore": "Score de Santé",
+        "status": "Statut",
+        "alerts": "Alertes",
+        "lastCheck": "Dernière Vérification",
+        "actions": "Actions"
+      },
+      "timeRange": {
+        "lastHour": "Dernière Heure",
+        "last24Hours": "Dernières 24 Heures",
+        "last7Days": "7 Derniers Jours",
+        "last30Days": "30 Derniers Jours"
+      },
+      "overview": {
+        "totalTenants": "Total Locataires",
+        "healthyTenants": "Locataires en Bonne Santé",
+        "warningTenants": "Locataires en Avertissement",
+        "criticalTenants": "Locataires Critiques",
+        "averageHealthScore": "Score de Santé Moyen",
+        "averageHealthScoreDescription": "Santé globale du système basée sur toutes les métriques des locataires",
+        "trend24h": "Tendance 24h"
+      },
+      "alerts": {
+        "activeAlerts": "Alertes Actives",
+        "noAlerts": "Aucune Alerte",
+        "noAlertsDescription": "Tous les systèmes fonctionnent normalement",
+        "exportReport": "Exporter Rapport"
+      }
+    },
+    "analytics": {
+      "title": "Analyses des Locataires",
+      "subtitle": "Informations complètes et rapports sur les performances des locataires",
+      "loading": "Chargement des données d'analyse...",
+      "comparedTo": "par rapport à",
+      "timeRange": {
+        "last7Days": "7 Derniers Jours",
+        "last30Days": "30 Derniers Jours",
+        "last90Days": "90 Derniers Jours",
+        "lastYear": "Dernière Année",
+        "previousWeek": "semaine précédente",
+        "previousMonth": "mois précédent",
+        "previous3Months": "3 mois précédents",
+        "previousYear": "année précédente"
+      },
+      "actions": {
+        "export": "Exporter le Rapport"
+      },
+      "metrics": {
+        "totalTenants": "Total Locataires",
+        "activeTenants": "Locataires Actifs",
+        "averageHealth": "Santé Moyenne",
+        "totalUsers": "Total Utilisateurs"
+      },
+      "charts": {
+        "tenantGrowth": {
+          "title": "Croissance des Locataires",
+          "description": "Suivre l'acquisition et l'activation des locataires au fil du temps",
+          "total": "Total",
+          "active": "Actif",
+          "new": "Nouveau",
+          "totalGrowth": "Croissance Totale",
+          "activeRate": "Taux d'Activité",
+          "avgNew": "Moy Nouveau/Jour"
+        },
+        "healthDistribution": {
+          "title": "Distribution des Scores de Santé",
+          "description": "Distribution des scores de santé des locataires sur la plateforme",
+          "total": "Total",
+          "healthy": "En Bonne Santé (80%+)",
+          "avgScore": "Score Moyen",
+          "tenants": "locataires",
+          "percentage": "pourcentage"
+        },
+        "resourceUsage": {
+          "title": "Utilisation des Ressources"
+        },
+        "planDistribution": {
+          "title": "Distribution des Plans",
+          "tenants": "locataires"
+        },
+        "activityHeatmap": {
+          "title": "Carte de Chaleur d'Activité",
+          "less": "Moins",
+          "more": "Plus"
+        }
+      },
+      "tables": {
+        "topPerforming": {
+          "title": "Locataires les Plus Performants"
+        },
+        "recentActivity": {
+          "title": "Activité Récente"
+        },
+        "score": "Score",
+        "users": "Utilisateurs"
+      },
+      "activities": {
+        "tenantCreated": "Nouveau locataire créé",
+        "planUpgraded": "Plan mis à niveau vers Enterprise",
+        "healthAlert": "Score de santé tombé sous le seuil",
+        "tenantActivated": "Locataire activé après intégration",
+        "tenantSuspended": "Locataire suspendu pour non-paiement",
+        "portalNotAvailable": "L'accès pour votre type de compte n'est pas encore disponible. Veuillez contacter votre agence."
+      },
+      "alerts": {
+        "title": "Alertes Système",
+        "acknowledge": "Accusé de Réception",
+        "highResourceUsage": "Utilisation Élevée des Ressources Détectée",
+        "highResourceUsageDesc": "Plusieurs locataires approchent des limites de ressources",
+        "scheduledMaintenance": "Fenêtre de Maintenance Programmée",
+        "scheduledMaintenanceDesc": "Maintenance de la plateforme programmée demain 2h-4h du matin"
+      },
+      "errors": {
+        "fetchFailed": "Échec du chargement des données d'analyse"
+      }
+    }
+  },
+  "admin": {
+    "operationsCenter": {
+      "title": "Centre d'Opérations",
+      "subtitle": "Centre de commande pour la gestion et la supervision de la plateforme",
+      "metrics": {
+        "activeTenants": "Locataires Actifs",
+        "activeUsers": "Utilisateurs Actifs",
+        "avgHealthScore": "Score de Santé Moyen",
+        "systemUptime": "Disponibilité Système"
+      },
+      "tiles": {
+        "tenantOps": {
+          "title": "Opérations Locataires",
+          "subtitle": "Locataires Actifs",
+          "description": "Gérer le cycle de vie et les opérations des locataires"
+        },
+        "security": {
+          "title": "Centre de Sécurité",
+          "subtitle": "Alertes Actives",
+          "description": "Surveiller l'état de sécurité et de conformité"
+        },
+        "platformIntel": {
+          "title": "Intelligence Plateforme",
+          "subtitle": "Disponibilité",
+          "description": "Performance système et analytiques"
+        },
+        "healthy": "En Bonne Santé",
+        "score": "Score",
+        "users": "utilisateurs"
+      },
+      "platformStatus": {
+        "title": "État de la Plateforme en Temps Réel",
+        "responseTime": "Temps de Réponse API",
+        "dbLoad": "Charge Base de Données",
+        "storage": "Utilisation Stockage",
+        "sessions": "Sessions Actives"
+      },
+      "recentRegistrations": {
+        "title": "Auto-Inscriptions Récentes",
+        "empty": "Aucune inscription récente"
+      },
+      "tenantHealth": {
+        "title": "Matrice de Santé des Locataires",
+        "healthy": "En Bonne Santé",
+        "warning": "Avertissement",
+        "critical": "Critique",
+        "distribution": "Distribution de Santé"
+      },
+      "activeAlerts": {
+        "title": "Alertes Actives",
+        "noAlerts": "Tous les systèmes fonctionnent normalement"
+      },
+      "status": {
+        "healthy": "En Bonne Santé",
+        "warning": "Avertissement",
+        "critical": "Critique"
+      }
+    },
+    "quickActions": {
+      "title": "Actions Rapides",
+      "manageTenants": "Gérer les Locataires",
+      "manageTenantsDesc": "Centre d'opérations",
+      "manageUsers": "Gérer les Utilisateurs",
+      "manageUsersDesc": "Gestion des utilisateurs",
+      "healthCheck": "Vérification de Santé",
+      "healthCheckDesc": "Santé des locataires",
+      "systemStatus": "État du Système",
+      "systemStatusDesc": "Vue d'ensemble",
+      "maintenance": "Maintenance",
+      "maintenanceDesc": "Configuration plateforme"
+    },
+    "navigation": {
+      "sections": {
+        "tenantManagement": "GESTION DES LOCATAIRES",
+        "userAdministration": "ADMINISTRATION UTILISATEURS",
+        "securityCompliance": "SÉCURITÉ & CONFORMITÉ",
+        "systemAdministration": "ADMINISTRATION SYSTÈME"
+      },
+      "tenantManagement": {
+        "overview": "Vue d'Ensemble Locataires",
+        "quickSetup": "Configuration Rapide",
+        "healthMonitoring": "Surveillance Santé",
+        "usageAnalytics": "Analytiques d'Utilisation"
+      },
+      "userAdministration": {
+        "userManagement": "Gestion Utilisateurs",
+        "rolePermissions": "Rôles & Permissions",
+        "userAnalytics": "Analytiques Utilisateurs",
+        "accessAudit": "Audit d'Accès"
+      },
+      "securityCompliance": {
+        "securityDashboard": "Tableau de Bord Sécurité",
+        "auditTrail": "Piste d'Audit"
+      },
+      "systemAdministration": {
+        "platformSettings": "Paramètres Plateforme",
+        "systemOverview": "Vue d'Ensemble Système",
+        "performanceMonitoring": "Surveillance Performance",
+        "systemReports": "Rapports Système"
+      }
+    },
+    "systemOverview": {
+      "title": "Vue d'Ensemble du Système",
+      "subtitle": "Surveiller la santé du système, les performances et l'activité des utilisateurs dans toutes les organisations",
+      "stats": {
+        "totalOrganizations": "Total des Organisations",
+        "totalUsers": "Total des Utilisateurs",
+        "activeSessions": "Sessions Actives",
+        "systemHealth": "Santé du Système"
+      },
+      "health": {
+        "healthy": "En Bonne Santé",
+        "warning": "Avertissement",
+        "critical": "Critique"
+      },
+      "charts": {
+        "userGrowth": "Croissance des Utilisateurs",
+        "systemPerformance": "Performance du Système",
+        "placeholder": "La visualisation graphique sera implémentée ici"
+      },
+      "performance": {
+        "cpu": "Utilisation CPU",
+        "memory": "Utilisation Mémoire",
+        "database": "Charge Base de Données"
+      },
+      "recentActivity": {
+        "title": "Activité Récente"
+      },
+      "systemAlerts": {
+        "title": "Alertes Système",
+        "noAlerts": "Tous les systèmes fonctionnent normalement"
+      }
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Bienvenue sur MAAGI",
+      "subtitle": "Choisissez comment vous souhaitez commencer avec notre plateforme de gestion immobilière",
+      "agency": {
+        "title": "Agence Immobilière",
+        "description": "Gérez les propriétés, les locataires et les propriétaires avec une solution complète de gestion d'agence",
+        "ariaLabel": "S'inscrire en tant qu'agence immobilière"
+      },
+      "owner": {
+        "title": "Propriétaire",
+        "description": "Gérez vos propriétés locatives et suivez les performances financières",
+        "ariaLabel": "S'inscrire en tant que propriétaire"
+      },
+      "renter": {
+        "title": "Locataire",
+        "description": "Accédez à votre bail, effectuez des paiements et soumettez des demandes d'entretien",
+        "ariaLabel": "S'inscrire en tant que locataire"
+      },
+      "alreadyHaveAccount": "Vous avez déjà un compte?",
+      "signIn": "Se connecter"
+    },
+    "agencySignup": {
+      "title": "Créer Votre Compte d'Agence",
+      "subtitle": "Choisissez votre méthode d'authentification préférée pour commencer",
+      "selectAuthMethod": "Sélectionner la Méthode d'Authentification",
+      "selectMethodPrompt": "Veuillez sélectionner une méthode d'authentification ci-dessus pour continuer"
+    },
+    "authMethods": {
+      "magicLink": {
+        "title": "Lien Magique",
+        "description": "Connectez-vous en toute sécurité par e-mail sans mot de passe"
+      },
+      "password": {
+        "title": "Mot de Passe",
+        "description": "Authentification traditionnelle par e-mail et mot de passe",
+        "comingSoon": "Authentification par mot de passe bientôt disponible",
+        "useStandardRegistration": "Utiliser l'inscription standard à la place"
+      }
+    },
+    "magicLink": {
+      "title": "Se Connecter avec un Lien Magique",
+      "subtitle": "Nous vous enverrons un lien sécurisé pour vous connecter",
+      "emailLabel": "Adresse E-mail",
+      "emailPlaceholder": "vous{'@'}agence.com",
+      "sendButton": "Envoyer le Lien Magique",
+      "sending": "Envoi en cours...",
+      "helperText": "Vérifiez votre e-mail pour un lien de connexion. Le lien expire dans 15 minutes."
+    },
+    "verification": {
+      "verifying": "Vérification de Votre Compte",
+      "pleaseWait": "Veuillez patienter pendant que nous vérifions votre lien magique...",
+      "success": "Vérification Réussie!",
+      "redirecting": "Redirection vers l'assistant de configuration...",
+      "failed": "Échec de la Vérification",
+      "retry": "Demander un Nouveau Lien"
+    },
+    "setupWizard": {
+      "title": "Configurer Votre Agence",
+      "steps": {
+        "basics": "Bases",
+        "plan": "Plan",
+        "team": "Équipe",
+        "finish": "Terminer"
+      },
+      "agencyBasics": {
+        "title": "Parlez-nous de Votre Agence",
+        "agencyName": "Nom de l'Agence",
+        "agencyNamePlaceholder": "Agence Immobilière Acme",
+        "firstName": "Votre Prénom",
+        "firstNamePlaceholder": "Jean",
+        "lastName": "Votre Nom",
+        "lastNamePlaceholder": "Dupont"
+      },
+      "planSelection": {
+        "title": "Choisissez Votre Plan",
+        "starter": {
+          "title": "Débutant",
+          "feature1": "Jusqu'à 5 utilisateurs",
+          "feature2": "Jusqu'à 50 propriétés",
+          "feature3": "Rapports de base"
+        },
+        "professional": {
+          "title": "Professionnel",
+          "feature1": "Utilisateurs illimités",
+          "feature2": "Jusqu'à 500 propriétés",
+          "feature3": "Analyses avancées"
+        },
+        "enterprise": {
+          "title": "Entreprise",
+          "feature1": "Tout illimité",
+          "feature2": "Support prioritaire",
+          "feature3": "Intégrations personnalisées"
+        }
+      },
+      "teamSize": {
+        "title": "Parlez-nous de Votre Équipe",
+        "question": "Combien de personnes utiliseront MAAGI?",
+        "options": {
+          "solo": "Juste moi",
+          "2-10": "2-10 membres d'équipe",
+          "10+": "Plus de 10 membres d'équipe"
+        },
+        "hasMigrationData": "J'ai des données à importer d'un autre système",
+        "migrationDataHelper": "Nous vous aiderons à importer vos propriétés, locataires et données financières existantes"
+      },
+      "completeSetup": "Terminer la Configuration",
+      "complete": {
+        "title": "Vous êtes Prêt!",
+        "subtitle": "Votre compte d'agence a été créé avec succès",
+        "getStarted": "Aller au Tableau de Bord"
+      }
+    },
+    "notifications": {
+      "reports": {
+        "completed": {
+          "title": "Rapport prêt : {{reportType}}",
+          "body": "Votre rapport {{reportType}} (tâche {{jobId}}) s'est terminé en {{durationMs}} ms. Cliquez pour télécharger.",
+          "email_subject": "Votre rapport {{reportType}} est prêt",
+          "email_body": "Votre rapport {{reportType}} (tâche {{jobId}}) s'est terminé en {{durationMs}} ms. Téléchargement : {{resultUrl}}. Disponible jusqu'au {{resultExpiresAt}}.",
+          "download_button": "Télécharger le rapport",
+          "expires_notice": "Disponible jusqu'au {{resultExpiresAt}}",
+          "once_only_warning": "Ce lien de téléchargement ne peut être utilisé qu'une seule fois."
+        }
+      }
+    }
+  },
+  "reports": {
+    "title": "Rapports",
+    "submit_button": "Soumettre un rapport",
+    "list": {
+      "empty": "Aucun rapport pour l'instant.",
+      "column": {
+        "report_type": "Rapport",
+        "submitted_at": "Soumis le",
+        "status": "Statut",
+        "duration": "Durée",
+        "format": "Format",
+        "action": "Action"
+      },
+      "kpi": {
+        "total": "Rapports au total",
+        "ready_page": "Prêts (cette page)",
+        "failed_page": "Échoués (cette page)",
+        "running_page": "En cours (cette page)"
+      },
+      "search_placeholder": "Rechercher par nom, format ou statut…",
+      "filter_status_all": "Tous les statuts",
+      "matching_count": "{count} sur {total} rapports de cette page",
+      "no_match": "Aucun rapport de cette page ne correspond aux filtres."
+    },
+    "status": {
+      "pending": "En attente",
+      "queued": "En attente",
+      "running": "En cours",
+      "completed": "Prêt",
+      "failed": "Échoué"
+    },
+    "action": {
+      "download": "Télécharger",
+      "view": "Voir",
+      "delete": "Supprimer",
+      "delete_confirm_title": "Supprimer le rapport ?",
+      "delete_confirm": "Supprimer ce rapport ({name}) ? Cette action est irréversible.",
+      "downloaded": "Déjà téléchargé",
+      "export_csv": "Exporter CSV",
+      "export_csv_submit_toast": "Export CSV soumis. Le téléchargement sera prêt dans un instant sur la page du rapport.",
+      "export_csv_downloading": "Export CSV prêt — votre téléchargement démarre.",
+      "export_csv_no_active_job": "Export impossible — aucun rapport actif chargé.",
+      "export_csv_failed": "Échec de la soumission de l'export CSV."
+    },
+    "detail": {
+      "in_progress": "Votre rapport est en cours de préparation. Vous serez notifié lorsqu'il sera prêt.",
+      "failed": "Ce rapport a échoué : {error}",
+      "already_downloaded": "Ce résultat a déjà été téléchargé. Soumettez un nouveau rapport pour obtenir une copie actualisée.",
+      "started": "Démarré",
+      "completed": "Terminé",
+      "rows": "Lignes",
+      "expires": "Expire le",
+      "csv_ready": "Votre rapport est prêt. Cliquez ci-dessous pour le télécharger. Ce lien ne peut être utilisé qu'une seule fois.",
+      "csv_ready_repeatable": "Votre rapport est prêt. Utilisez le bouton ci-dessous pour le télécharger — le lien est valide jusqu'à l'expiration du résultat."
+    },
+    "submit": {
+      "title": "Soumettre un rapport",
+      "report_type": "Type de rapport",
+      "granularity_label": "Niveau de détail",
+      "granularity": {
+        "rollup": "Résumé",
+        "detail": "Lignes détaillées"
+      },
+      "format_label": "Format",
+      "format": {
+        "json": "JSON (interactif)",
+        "csv": "CSV (téléchargement)"
+      },
+      "params": {
+        "start_date": "Du",
+        "end_date": "Au",
+        "status": "Statut (multiple)",
+        "min_outstanding": "Montant impayé minimal",
+        "disbursement_mode": "Mode de versement",
+        "bearer_type": "Type de responsable",
+        "categories": "Catégories (multiple)",
+        "categories_hint": "Laisser vide pour inclure toutes les catégories.",
+        "page_size": "Taille de page"
+      },
+      "submit_button": "Soumettre",
+      "queued_toast": "Rapport en file d'attente. Vous serez notifié lorsqu'il sera prêt.",
+      "too_many_jobs": "Trop de rapports en cours. Veuillez réessayer dans {seconds}s.",
+      "status": {
+        "pending": "En attente",
+        "partial": "Partiel",
+        "paid": "Payé",
+        "overdue": "En retard",
+        "waived": "Annulé"
+      },
+      "disbursement_mode": {
+        "all": "Tous",
+        "advances_only": "Avances uniquement",
+        "ledger_only": "Grand livre uniquement"
+      },
+      "bearer_type": {
+        "all": "Tous",
+        "owner": "Propriétaire",
+        "renter": "Locataire",
+        "agency": "Agence",
+        "passthrough": "Refacturation"
+      },
+      "category": {
+        "maintenance": "Maintenance",
+        "repair": "Réparation",
+        "utilities": "Charges",
+        "office_rent": "Loyer du bureau",
+        "office_supplies": "Fournitures de bureau",
+        "security": "Sécurité",
+        "software_subscription": "Logiciel / abonnement",
+        "bank_fees": "Frais bancaires",
+        "cleaning": "Nettoyage",
+        "property_tax": "Taxe foncière",
+        "tax": "Taxes",
+        "travel": "Déplacement",
+        "professional_legal": "Honoraires juridiques",
+        "professional_accounting": "Honoraires comptables",
+        "insurance": "Assurance",
+        "management": "Gestion",
+        "marketing": "Marketing",
+        "other": "Autre"
+      },
+      "detail_pagination_notice": "Les résultats JSON détaillés sont paginés (500 lignes max par page)."
+    },
+    "agency": {
+      "renter_balances": {
+        "display_name": "Soldes locataires",
+        "description": "Montants dus, payés et impayés par locataire, ventilés par année."
+      },
+      "owner_disbursements": {
+        "display_name": "Versements aux propriétaires",
+        "description": "Versements par propriétaire (avances et débits du grand livre), ventilés par année."
+      },
+      "expenses_by_bearer": {
+        "display_name": "Dépenses par responsable",
+        "description": "Dépenses regroupées par responsable (propriétaire/locataire/agence) et par année, avec détail par catégorie."
+      }
+    },
+    "renter_balances": {
+      "agency_totals": "Totaux agence",
+      "renters": "Locataires",
+      "total_due": "Total dû",
+      "total_paid": "Total payé",
+      "outstanding": "Solde impayé",
+      "col_renter": "Locataire",
+      "col_renter_code": "Code",
+      "col_leases": "Baux",
+      "col_due": "Dû",
+      "col_paid": "Payé",
+      "col_outstanding": "Impayé",
+      "col_links": "Liens",
+      "col_year": "Année",
+      "link_profile": "Profil",
+      "link_leases": "Baux",
+      "link_payments": "Paiements",
+      "csv_lease_number": "N° bail",
+      "csv_scope": "Portée",
+      "expanded_leases_label": "Baux",
+      "expanded_lease_label": "Bail",
+      "expanded_renter_total": "Total locataire (tous baux confondus)",
+      "search_placeholder": "Rechercher un locataire, code ou n° de bail…",
+      "filter_outstanding_only": "Afficher uniquement les locataires avec solde impayé",
+      "matching_count": "{count} sur {total} locataires",
+      "no_match": "Aucun locataire ne correspond aux filtres actifs.",
+      "insights": "Points clés",
+      "insight_collection_rate": "Taux de recouvrement",
+      "insight_collection_rate_hint": "Total payé ÷ total dû sur la période",
+      "insight_with_balance": "Locataires avec solde impayé",
+      "insight_with_balance_hint": "Nombre de locataires ayant un solde",
+      "insight_top_debtor": "Solde impayé le plus élevé",
+      "insight_avg_outstanding": "Solde moyen (débiteurs)",
+      "insight_avg_outstanding_hint": "Moyenne par locataire avec solde"
+    },
+    "owner_disbursements": {
+      "agency_totals": "Totaux agence",
+      "owners": "Propriétaires",
+      "total_disbursed": "Total versé",
+      "col_owner": "Propriétaire",
+      "col_properties": "Biens",
+      "col_total_disbursed": "Total versé",
+      "col_links": "Liens",
+      "col_year": "Année",
+      "col_disbursed": "Versé",
+      "col_advances": "Avances",
+      "col_ledger_debits": "Débits du grand livre",
+      "csv_owner_code": "Code",
+      "link_profile": "Profil",
+      "link_ledger": "Grand livre",
+      "link_advances": "Avances",
+      "search_placeholder": "Rechercher un propriétaire ou un code…",
+      "matching_count": "{count} sur {total} propriétaires",
+      "no_match": "Aucun propriétaire ne correspond aux filtres actifs.",
+      "insights": "Points clés",
+      "insight_avg_per_owner": "Versement moyen par propriétaire",
+      "insight_avg_per_owner_hint": "Total versé ÷ nombre de propriétaires",
+      "insight_top_owner": "Versement le plus élevé",
+      "insight_total_properties": "Biens sous gestion",
+      "insight_total_properties_hint": "Somme des biens (exclut résiliés/vendus/inactifs)"
+    },
+    "expenses_by_bearer": {
+      "agency_totals": "Totaux agence",
+      "total_expenses": "Total des dépenses",
+      "entries_count": "{count} entrées",
+      "col_bearer": "Responsable",
+      "col_type": "Type",
+      "col_total": "Total",
+      "col_links": "Liens",
+      "col_year": "Année",
+      "col_category": "Catégorie",
+      "col_amount": "Montant",
+      "link_profile": "Profil",
+      "link_unavailable": "Aucune page de détail disponible",
+      "search_placeholder": "Rechercher un responsable ou un type…",
+      "filter_all_types": "Tous les types",
+      "matching_count": "{count} sur {total} responsables",
+      "no_match": "Aucun responsable ne correspond aux filtres actifs.",
+      "insights": "Points clés",
+      "insight_top_bearer": "Responsable principal",
+      "insight_top_category": "Catégorie principale",
+      "insight_distinct_categories": "Catégories distinctes",
+      "insight_distinct_categories_hint": "Nombre de catégories avec au moins une dépense"
+    }
+  },
+  "lease": {
+    "payment": {
+      "badge": {
+        "pending_clearance": "À l'encaissement",
+        "cleared": "Payé",
+        "reversed": "Annulé"
+      },
+      "action": {
+        "mark_cleared": "Marquer comme encaissé",
+        "mark_cleared_bulk": "Marquer {n} comme encaissés",
+        "mark_this_cleared": "Encaisser uniquement ce paiement",
+        "reverse": "Annuler le paiement"
+      },
+      "aged_pending_tooltip": "En attente depuis {n} jours ouvrés",
+      "unapplied_indicator": "+{amount} crédit",
+      "pending_subtitle": "{amount} en attente",
+      "timeline": {
+        "aria_label": "Détails du paiement",
+        "open_aria": "Voir l'historique du paiement",
+        "close": "Fermer",
+        "due_label": "Échéance",
+        "pending_short": "en attente",
+        "summary": "Résumé",
+        "history": "Historique",
+        "notes": "Notes",
+        "amount_due": "Montant dû",
+        "amount_paid": "Montant payé",
+        "pending_amount": "Montant en attente",
+        "unapplied": "Crédit disponible",
+        "method": "Méthode",
+        "cheque_details": "Chèque",
+        "multi_cheque_note": "Lorsque plusieurs chèques sont reçus avant l'encaissement, le montant en attente est cumulé mais seul le dernier chèque est tracé ici. L'historique complet par chèque arrive bientôt.",
+        "multi_pending_clear_all_note": "Plusieurs paiements sont en attente sur ce loyer. « Marquer comme encaissé » encaissera l'ensemble du montant en attente en une fois — l'encaissement sélectif par chèque arrivera dans une future mise à jour.",
+        "event": {
+          "created": "Paiement créé",
+          "due_amount": "Montant dû : {amount}",
+          "pending_recorded": "Chèque enregistré (en attente d'encaissement)",
+          "pending_recorded_with_method": "{method} enregistré (en attente d'encaissement)",
+          "payment_recorded_with_method": "Paiement enregistré ({method})",
+          "late_fee_applied": "Pénalité de retard appliquée",
+          "cleared": "Encaissé",
+          "reversed": "Annulé",
+          "refunded": "Remboursé",
+          "reference": "Référence : {ref}"
+        }
+      },
+      "dialog": {
+        "clear": {
+          "title": "Marquer le paiement comme encaissé",
+          "summary": "Vous êtes sur le point d'encaisser {amount} ({method}). Cela appliquera le montant au solde du bail et publiera les écritures comptables.",
+          "summary_selective": "Vous êtes sur le point d'encaisser uniquement le paiement sélectionné. Les autres paiements en attente sur ce loyer resteront à l'encaissement.",
+          "reference_label": "Référence bancaire",
+          "reference_placeholder": "ex. dépôt BIAO #2026-04-15",
+          "reference_hint": "Référence du dépôt bancaire ou du bordereau d'encaissement (optionnel mais recommandé pour la traçabilité).",
+          "notes_label": "Notes (optionnel)",
+          "submitting": "Encaissement…",
+          "failed": "Échec de l'encaissement. Réessayez."
+        },
+        "reverse": {
+          "title": "Annuler le paiement",
+          "summary": "Cette opération annulera le paiement de {amount} et inversera les écritures comptables associées. Si un relevé propriétaire émis inclut ce paiement, une version corrigée sera générée.",
+          "warning": "Action irréversible. Utilisez en cas de chèque sans provision ou d'erreur de saisie.",
+          "reason_label": "Motif",
+          "reason_placeholder": "ex. chèque retourné sans provision",
+          "submitting": "Annulation…",
+          "failed": "Échec de l'annulation. Réessayez."
+        }
+      }
+    },
+    "header": {
+      "kpi": {
+        "pending_clearance": {
+          "label": "À l'encaissement",
+          "body": "{n} paiements · {total}"
+        }
+      }
+    }
+  },
+  "statement": {
+    "revision": {
+      "chip": "Révision {n}",
+      "original": "Version originale"
+    }
+  }
+}

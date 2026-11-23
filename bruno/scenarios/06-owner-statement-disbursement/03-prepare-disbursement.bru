@@ -1,0 +1,43 @@
+meta {
+  name: SCENARIO payout — prepare disbursement (draft)
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/disbursements
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "payee_type": "owner",
+    "payee_id": "{{sc_osd_ownerId}}",
+    "amount": { "amount": 150000, "currency": "XOF" },
+    "method": "bank_transfer",
+    "reference_period_start": "2026-09-01",
+    "reference_period_end": "2026-09-30",
+    "linked_artefact_type": "owner_statement",
+    "linked_artefact_id": "{{sc_osd_statementId}}",
+    "notes": "E2E scenario payout for Sept 2026 statement"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("payout: disbursement id missing");
+  bru.setVar("sc_osd_disbursementId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.status: eq draft
+}

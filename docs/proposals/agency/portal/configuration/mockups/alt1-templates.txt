@@ -1,0 +1,353 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│          ALTERNATIVE 1: DOCUMENT TEMPLATES MANAGEMENT                           │
+│          Handlebars-Based Template Builder & Auto-Generation                    │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Settings > Document Templates                                                   │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 📄 Document Templates                       [+ Create Template]         │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Filter by type: [All ▼]   🔍 Search templates...                       │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ LEASE & RENTAL DOCUMENTS                                                │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📝 Residential Lease Agreement                  ✅ Active      ⋮ │ │   │
+│  │ │    Type: Lease Agreement • Version: 3.2 • Last updated: Jan 15   │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Format: PDF • Language: English, French                           │ │   │
+│  │ │ Usage: 127 documents generated this month                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Auto-generation: ☑ Enabled                                        │ │   │
+│  │ │ Trigger: New lease created                                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Preview] [Duplicate] [Download]                          │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📋 Lease Renewal Notice                         ✅ Active      ⋮ │ │   │
+│  │ │    Type: Notice • Version: 2.1 • Last updated: Dec 3, 2024       │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Format: PDF, DOCX • Language: English, French                    │ │   │
+│  │ │ Usage: 34 documents generated this month                          │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Auto-generation: ☑ Enabled                                        │ │   │
+│  │ │ Trigger: 90 days before lease expiration                          │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Preview] [Duplicate] [Download]                          │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ FINANCIAL DOCUMENTS                                                     │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 💰 Monthly Rent Invoice                         ✅ Active      ⋮ │ │   │
+│  │ │    Type: Invoice • Version: 4.0 • Last updated: Feb 1, 2025      │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Format: PDF • Language: English, French                           │ │   │
+│  │ │ Usage: 542 invoices generated this month                          │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Auto-generation: ☑ Enabled                                        │ │   │
+│  │ │ Schedule: 1st of every month at 8:00 AM                          │ │   │
+│  │ │ Recipients: Active tenants                                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Preview] [Generation History]                            │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 📊 Owner Financial Statement                    ✅ Active      ⋮ │ │   │
+│  │ │    Type: Statement • Version: 2.5 • Last updated: Jan 20, 2025  │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Format: PDF • Language: English, French                           │ │   │
+│  │ │ Usage: 218 statements generated (last run: Feb 11)               │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Auto-generation: ☑ Enabled                                        │ │   │
+│  │ │ Schedule: Bi-monthly (11th & 20th) at 9:00 AM                   │ │   │
+│  │ │ Recipients: Property owners                                       │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Preview] [Generation History]                            │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🧾 Payment Receipt                              ✅ Active      ⋮ │ │   │
+│  │ │    Type: Receipt • Version: 3.1 • Last updated: Nov 12, 2024    │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Format: PDF • Language: English, French                           │ │   │
+│  │ │ Usage: 1,245 receipts generated this month                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Auto-generation: ☑ Enabled                                        │ │   │
+│  │ │ Trigger: Payment received and confirmed                           │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Preview] [Duplicate]                                     │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ PROPERTY & MAINTENANCE                                                  │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🔧 Maintenance Work Order                       ✅ Active      ⋮ │ │   │
+│  │ │    Type: Work Order • Version: 2.0 • Last updated: Oct 5, 2024  │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Format: PDF • Language: English, French                           │ │   │
+│  │ │ Usage: 89 work orders generated this month                        │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Auto-generation: ☑ Enabled                                        │ │   │
+│  │ │ Trigger: New maintenance request created                          │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Preview] [Duplicate]                                     │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ 🏡 Property Inspection Report                   ⏸️ Draft       ⋮ │ │   │
+│  │ │    Type: Report • Version: 1.0 • Created: Feb 10, 2025          │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Format: PDF • Language: English                                   │ │   │
+│  │ │ Status: Not yet published                                         │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ Auto-generation: ☐ Disabled                                       │ │   │
+│  │ │                                                                   │ │   │
+│  │ │ [Edit] [Preview] [Publish]                                       │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ TEMPLATE BUILDER - CREATE/EDIT INTERFACE                                        │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  Template Builder - Monthly Rent Invoice                        [✕]  │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  Toolbar: [Preview] [Save Draft] [Publish]  Last saved: 2 min ago   │     │
+│  │                                                                       │     │
+│  │  ┌──────────────────┬─────────────────────────────────────────────┐  │     │
+│  │  │ Template Info    │                                             │  │     │
+│  │  │                  │  ┌───────────────────────────────────────┐  │  │     │
+│  │  │ Basic Settings   │  │ HANDLEBARS EDITOR                     │  │  │     │
+│  │  │ ━━━━━━━━━━━━━━  │  ├───────────────────────────────────────┤  │  │     │
+│  │  │                  │  │                                       │  │  │     │
+│  │  │ Template Name    │  │ <div class="invoice-header">          │  │  │     │
+│  │  │ [Monthly Rent    │  │   <h1>Rent Invoice</h1>               │  │  │     │
+│  │  │  Invoice     ]   │  │   <p>Invoice #{{invoice.number}}</p>  │  │  │     │
+│  │  │                  │  │   <p>Date: {{invoice.date}}</p>       │  │  │     │
+│  │  │ Document Type    │  │ </div>                                │  │  │     │
+│  │  │ [Invoice ▼]      │  │                                       │  │  │     │
+│  │  │                  │  │ <div class="tenant-info">             │  │  │     │
+│  │  │ Output Format    │  │   <h2>Bill To:</h2>                   │  │  │     │
+│  │  │ ☑ PDF            │  │   <p>{{tenant.fullName}}</p>          │  │  │     │
+│  │  │ ☐ DOCX           │  │   <p>{{tenant.email}}</p>             │  │  │     │
+│  │  │ ☐ HTML           │  │   <p>{{property.address}}</p>         │  │  │     │
+│  │  │                  │  │   <p>Unit: {{unit.number}}</p>        │  │  │     │
+│  │  │ Language         │  │ </div>                                │  │  │     │
+│  │  │ ☑ English        │  │                                       │  │  │     │
+│  │  │ ☑ French         │  │ <table class="charges">               │  │  │     │
+│  │  │                  │  │   <thead>                             │  │  │     │
+│  │  │ Version          │  │     <tr>                              │  │  │     │
+│  │  │ [4.0         ]   │  │       <th>Description</th>            │  │  │     │
+│  │  │                  │  │       <th>Amount</th>                 │  │  │     │
+│  │  │ ━━━━━━━━━━━━━━  │  │     </tr>                             │  │  │     │
+│  │  │ Auto-Generation  │  │   </thead>                            │  │  │     │
+│  │  │ ━━━━━━━━━━━━━━  │  │   <tbody>                             │  │  │     │
+│  │  │                  │  │   {{#each invoice.lineItems}}         │  │  │     │
+│  │  │ ☑ Enable auto    │  │     <tr>                              │  │  │     │
+│  │  │   generation     │  │       <td>{{this.description}}</td>   │  │  │     │
+│  │  │                  │  │       <td>{{formatCurrency            │  │  │     │
+│  │  │ Trigger          │  │            this.amount}}</td>         │  │  │     │
+│  │  │ [Schedule ▼]     │  │     </tr>                             │  │  │     │
+│  │  │                  │  │   {{/each}}                           │  │  │     │
+│  │  │ Schedule:        │  │   </tbody>                            │  │  │     │
+│  │  │ [Monthly ▼]      │  │   <tfoot>                             │  │  │     │
+│  │  │ Day: [1 ▼]       │  │     <tr>                              │  │  │     │
+│  │  │ Time: [08:00 ▼]  │  │       <th>Total Due:</th>             │  │  │     │
+│  │  │                  │  │       <th>{{formatCurrency            │  │  │     │
+│  │  │ Recipients       │  │            invoice.totalAmount}}</th> │  │  │     │
+│  │  │ [Active tenants  │  │     </tr>                             │  │  │     │
+│  │  │     ▼]           │  │   </tfoot>                            │  │  │     │
+│  │  │                  │  │ </table>                              │  │  │     │
+│  │  │ ━━━━━━━━━━━━━━  │  │                                       │  │  │     │
+│  │  │ Variables        │  │ <div class="payment-info">            │  │  │     │
+│  │  │ ━━━━━━━━━━━━━━  │  │   <h3>Payment Instructions</h3>       │  │  │     │
+│  │  │                  │  │   <p>Due Date: {{invoice.dueDate}}</p>│  │  │     │
+│  │  │ [Show Available  │  │   <p>Payment Methods:</p>             │  │  │     │
+│  │  │  Variables ▼]    │  │   {{#each paymentMethods}}            │  │  │     │
+│  │  │                  │  │     <p>• {{this.name}}</p>            │  │  │     │
+│  │  │ • tenant.*       │  │   {{/each}}                           │  │  │     │
+│  │  │ • property.*     │  │ </div>                                │  │  │     │
+│  │  │ • invoice.*      │  │                                       │  │  │     │
+│  │  │ • payment.*      │  │                                       │  │  │     │
+│  │  │ • agency.*       │  │ Line: 45, Column: 12                  │  │  │     │
+│  │  │                  │  │                                       │  │  │     │
+│  │  └──────────────────┴─────────────────────────────────────────────┘  │     │
+│  │                                                                       │     │
+│  │  Tabs: [Editor] [CSS Styles] [Helper Functions] [Preview]            │     │
+│  │                                                                       │     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ AVAILABLE VARIABLES PANEL                                                       │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐     │
+│  │  Template Variables                                              [✕]  │     │
+│  ├───────────────────────────────────────────────────────────────────────┤     │
+│  │                                                                       │     │
+│  │  🔍 Search variables...                                              │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ TENANT INFORMATION                                              │ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │ {{tenant.id}}                    Tenant ID                      │ │     │
+│  │  │ {{tenant.fullName}}              Full name                      │ │     │
+│  │  │ {{tenant.firstName}}             First name                     │ │     │
+│  │  │ {{tenant.lastName}}              Last name                      │ │     │
+│  │  │ {{tenant.email}}                 Email address                  │ │     │
+│  │  │ {{tenant.phone}}                 Phone number                   │ │     │
+│  │  │ {{tenant.language}}              Preferred language             │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ PROPERTY INFORMATION                                            │ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │ {{property.id}}                  Property ID                    │ │     │
+│  │  │ {{property.address}}             Full address                   │ │     │
+│  │  │ {{property.city}}                City                           │ │     │
+│  │  │ {{property.region}}              State/Province                 │ │     │
+│  │  │ {{property.postalCode}}          ZIP/Postal code                │ │     │
+│  │  │ {{unit.number}}                  Unit number                    │ │     │
+│  │  │ {{unit.bedrooms}}                Number of bedrooms             │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ INVOICE/PAYMENT                                                 │ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │ {{invoice.number}}               Invoice number                 │ │     │
+│  │  │ {{invoice.date}}                 Invoice date                   │ │     │
+│  │  │ {{invoice.dueDate}}              Due date                       │ │     │
+│  │  │ {{invoice.totalAmount}}          Total amount                   │ │     │
+│  │  │ {{invoice.lineItems}}            Array of line items            │ │     │
+│  │  │ {{payment.method}}               Payment method                 │ │     │
+│  │  │ {{payment.status}}               Payment status                 │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ AGENCY INFORMATION                                              │ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │ {{agency.name}}                  Agency name                    │ │     │
+│  │  │ {{agency.email}}                 Contact email                  │ │     │
+│  │  │ {{agency.phone}}                 Contact phone                  │ │     │
+│  │  │ {{agency.address}}               Agency address                 │ │     │
+│  │  │ {{agency.logo}}                  Agency logo URL                │ │     │
+│  │  │ {{agency.website}}               Agency website                 │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │  ┌─────────────────────────────────────────────────────────────────┐ │     │
+│  │  │ HELPER FUNCTIONS                                                │ │     │
+│  │  ├─────────────────────────────────────────────────────────────────┤ │     │
+│  │  │ {{formatCurrency value}}         Format as currency             │ │     │
+│  │  │ {{formatDate date format}}       Format date                    │ │     │
+│  │  │ {{uppercase text}}               Convert to uppercase           │ │     │
+│  │  │ {{lowercase text}}               Convert to lowercase           │ │     │
+│  │  │ {{#each array}}...{{/each}}      Loop through array             │ │     │
+│  │  │ {{#if condition}}...{{/if}}      Conditional rendering          │ │     │
+│  │  └─────────────────────────────────────────────────────────────────┘ │     │
+│  │                                                                       │     │
+│  │                                                    [Copy to Clipboard]│     │
+│  └───────────────────────────────────────────────────────────────────────┘     │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Template Preview Mode:
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Preview with Sample Data                                    [PDF] [Close]│
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│                         MAAGI Property Management                       │
+│                         ━━━━━━━━━━━━━━━━━━━━━━━                      │
+│                                                                         │
+│                              Rent Invoice                               │
+│                         Invoice #INV-2025-02-001                       │
+│                            Date: Feb 1, 2025                            │
+│                                                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│  Bill To:                                                               │
+│  John Smith                                                             │
+│  john.smith@email.com                                                   │
+│  123 Main Street, Apt 4B                                                │
+│  Unit: 4B                                                               │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│                                                                         │
+│  ┌─────────────────────────────────────────────────────────────────┐  │
+│  │ Description                              Amount                 │  │
+│  ├─────────────────────────────────────────────────────────────────┤  │
+│  │ Monthly Rent - February 2025             $1,500.00              │  │
+│  │ Parking Space Fee                        $100.00                │  │
+│  │ Pet Fee                                  $50.00                 │  │
+│  ├─────────────────────────────────────────────────────────────────┤  │
+│  │ Total Due:                               $1,650.00              │  │
+│  └─────────────────────────────────────────────────────────────────┘  │
+│                                                                         │
+│  Payment Instructions                                                   │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│  Due Date: Feb 28, 2025                                                 │
+│                                                                         │
+│  Payment Methods:                                                       │
+│  • Credit Card (Stripe)                                                 │
+│  • Orange Money                                                         │
+│  • Wave                                                                 │
+│  • Bank Transfer                                                        │
+│                                                                         │
+│  For questions, contact: billing@maagi-agency.com                      │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+
+Auto-Generation Rules Configuration:
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Configure Auto-Generation                                               │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ Trigger Type: (•) Schedule  ( ) Event  ( ) Manual Only                 │
+│                                                                         │
+│ Schedule Configuration:                                                 │
+│ ┌─────────────────────────────────────────────────────────────────────┐ │
+│ │ Frequency: [Monthly ▼]                                              │ │
+│ │ Day of month: [1 ▼]                                                 │ │
+│ │ Time: [08:00 AM ▼]                                                  │ │
+│ │ Timezone: [America/New_York ▼]                                      │ │
+│ │                                                                     │ │
+│ │ ☑ Skip weekends (move to next business day)                        │ │
+│ │ ☑ Skip holidays                                                     │ │
+│ └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                         │
+│ Recipient Filter:                                                       │
+│ ┌─────────────────────────────────────────────────────────────────────┐ │
+│ │ Generate for: [Active tenants ▼]                                   │ │
+│ │                                                                     │ │
+│ │ Additional conditions:                                              │ │
+│ │ ☑ Only tenants with active leases                                  │ │
+│ │ ☑ Exclude tenants with autopay enabled                             │ │
+│ │ ☐ Only specific properties                                         │ │
+│ └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                         │
+│ Delivery Options:                                                       │
+│ ┌─────────────────────────────────────────────────────────────────────┐ │
+│ │ ☑ Email PDF to recipient                                           │ │
+│ │ ☑ Store in recipient's document portal                             │ │
+│ │ ☑ Send notification after generation                               │ │
+│ │ ☐ Print and mail physical copy                                     │ │
+│ └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                         │
+│                                                  [Cancel] [Save Rules]  │
+└─────────────────────────────────────────────────────────────────────────┘

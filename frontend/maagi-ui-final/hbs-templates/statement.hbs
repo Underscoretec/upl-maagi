@@ -1,0 +1,310 @@
+{{!-- Statement template aligned with UrbanNest invoice style but using backend statement data shape --}}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1a1a1a;
+    line-height: 1.5;
+    margin: 0;
+    padding: 40px;
+    background-color: #fff;
+    font-size: 12px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    border-bottom: 2px solid #f4f4f4;
+    padding-bottom: 16px;
+  }
+
+  .company-logo img {
+    max-height: 50px;
+    margin-bottom: 6px;
+  }
+
+  .company-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0d2c25;
+    letter-spacing: -0.5px;
+  }
+
+  .statement-meta {
+    text-align: right;
+    color: #666;
+    font-weight: 500;
+  }
+
+  .statement-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+
+  .tagline {
+    font-size: 11px;
+    color: #718096;
+  }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 24px 0 28px;
+  }
+
+  .summary-card {
+    background: #f9fafb;
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid #edf2f7;
+  }
+
+  .summary-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #718096;
+    margin-bottom: 4px;
+  }
+
+  .summary-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a202c;
+  }
+
+  .summary-sub {
+    font-size: 11px;
+    color: #a0aec0;
+    margin-top: 2px;
+  }
+
+  .tenant-box {
+    background-color: #f9fafb;
+    padding: 16px 18px;
+    border-radius: 8px;
+    width: 46%;
+    margin-bottom: 24px;
+    border: 1px solid #edf2f7;
+  }
+
+  .tenant-box .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #718096;
+    margin-bottom: 4px;
+  }
+
+  .tenant-box .name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a202c;
+  }
+
+  .tenant-box .line {
+    font-size: 11px;
+    color: #4a5568;
+  }
+
+  .transactions-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 18px 0 8px;
+  }
+
+  .transactions-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    background: #ffffff;
+  }
+
+  .transactions-table thead {
+    background-color: #f9fafb;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .transactions-table th {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #718096;
+    font-weight: 600;
+  }
+
+  .transactions-table th.amount,
+  .transactions-table td.amount {
+    text-align: right;
+  }
+
+  .transactions-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #edf2f7;
+    font-size: 11px;
+    color: #4a5568;
+  }
+
+  .transactions-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-credit {
+    background-color: #e6fffa;
+    color: #2c7a7b;
+  }
+
+  .badge-debit {
+    background-color: #fff5f5;
+    color: #c53030;
+  }
+
+  .badge-rent {
+    background-color: #ebf8ff;
+    color: #2b6cb0;
+  }
+
+  .footer-note {
+    margin-top: 18px;
+    font-size: 10px;
+    color: #a0aec0;
+  }
+
+  .footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid #edf2f7;
+    text-align: center;
+    color: #a0aec0;
+    font-size: 10px;
+  }
+
+  .footer p { margin: 2px 0; }
+</style>
+
+<body>
+  <div class="header">
+    <div class="header-left">
+      {{#if branding.logo_url}}
+      <div class="company-logo">
+        <img src="{{branding.logo_url}}" alt="{{branding.company_name}}">
+      </div>
+      {{/if}}
+      <div class="company-name">{{branding.company_name}}</div>
+    </div>
+    <div class="header-right">
+      <div class="statement-meta">
+        <div class="statement-title">Account Statement</div>
+        <div class="tagline">
+          Period: {{data.period}}<br />
+          Generated: {{formatDate data.generatedAt "DD/MM/YYYY"}}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:16px; margin-bottom:24px;">
+    <div class="tenant-box" style="flex:1;">
+      <div class="label">Agency / Organization</div>
+      <div class="name">{{data.tenant.name}}</div>
+      {{#if data.tenant.code}}<div class="line">Tax ID: {{data.tenant.code}}</div>{{/if}}
+      {{#if data.tenant.address}}<div class="line">{{data.tenant.address}}</div>{{/if}}
+      {{#if data.tenant.phone}}<div class="line">Tel: {{data.tenant.phone}}</div>{{/if}}
+      {{#if data.tenant.email}}<div class="line">{{data.tenant.email}}</div>{{/if}}
+    </div>
+    {{#if data.renter}}
+    <div class="tenant-box" style="flex:1;">
+      <div class="label">Renter</div>
+      <div class="name">{{data.renter.name}}</div>
+      {{#if data.renter.code}}<div class="line">Code: {{data.renter.code}}</div>{{/if}}
+      {{#if data.renter.property}}
+      <div class="line">Property: {{data.renter.property}}</div>
+      {{/if}}
+    </div>
+    {{/if}}
+  </div>
+
+  <div class="summary-strip">
+    <div class="summary-card">
+      <div class="summary-label">Opening Balance</div>
+      <div class="summary-value">{{formatCurrency data.openingBalance data.currency}}</div>
+      <div class="summary-sub">As of start of period</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Total Charges</div>
+      <div class="summary-value">{{formatCurrency data.totalCharges data.currency}}</div>
+      <div class="summary-sub">Rent & fees this period</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Closing Balance</div>
+      <div class="summary-value">{{formatCurrency data.closingBalance data.currency}}</div>
+      <div class="summary-sub">As of end of period</div>
+    </div>
+  </div>
+
+  <div class="transactions-title">Statement of Account</div>
+
+  <table class="transactions-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Reference</th>
+        <th>Description</th>
+        <th class="amount">Debit</th>
+        <th class="amount">Credit</th>
+        <th class="amount">Balance</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each data.transactions}}
+      <tr>
+        <td>{{formatDate this.date "DD/MM/YYYY"}}</td>
+        <td>{{this.reference}}</td>
+        <td>
+          {{this.description}}
+          {{#if this.type}}
+          <span class="badge {{#if (eq this.type 'rent')}}badge-rent{{else if (eq this.type 'debit')}}badge-debit{{else}}badge-credit{{/if}}">
+            {{this.type}}
+          </span>
+          {{/if}}
+        </td>
+        <td class="amount amount-debit">{{#if this.debit}}{{formatCurrency this.debit ../data.currency}}{{/if}}</td>
+        <td class="amount amount-credit">{{#if this.credit}}{{formatCurrency this.credit ../data.currency}}{{/if}}</td>
+        <td class="amount">{{formatCurrency this.balance ../data.currency}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+
+  <div class="footer-note">
+    This statement is provided for your records. Please contact the agency if you see any discrepancies.
+  </div>
+
+  <div class="footer">
+    {{#if branding.footer_text}}<p>{{branding.footer_text}}</p>{{/if}}
+    <p><strong>{{branding.companyName}}</strong></p>
+    {{#if branding.company_address}}<p>{{branding.company_address}}</p>{{/if}}
+    {{#if branding.company_phone}}<p>Phone: {{branding.company_phone}}</p>{{/if}}
+    {{#if branding.company_website}}<p>{{branding.company_website}}</p>{{/if}}
+  </div>
+</body>
+

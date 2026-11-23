@@ -1,0 +1,648 @@
+version: "3.8"
+
+# Log rotation defaults — cap per-container json-file logs so they cannot fill the host disk.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # Traefik Reverse Proxy
+  # Handles TLS termination (via Tailscale), routing, and load balancing
+  traefik:
+    logging: *default-logging
+    image: traefik:v3.6
+    container_name: maagi-traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Explicitly tell Traefik where to find the Tailscale socket
+      - TS_SOCKET=/var/run/tailscale/tailscaled.sock
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Tailscale certificates (pre-generated on host via: sudo tailscale cert <hostname>)
+      - /var/lib/tailscale/certs:/certs:ro
+      - ./configs/deployment/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./configs/deployment/traefik/dynamic:/etc/traefik/dynamic:ro
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      # Dashboard route (accessible via Tailscale network)
+      # Note: Using Host rule to help Tailscale cert resolver identify the domain
+      - "traefik.http.routers.dashboard.rule=PathPrefix(`/traefik`)"
+      - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.tls.certResolver=tailscale"
+      - "traefik.http.routers.dashboard.middlewares=strip-traefik,dashboard-auth@file"
+      - "traefik.http.middlewares.strip-traefik.stripprefix.prefixes=/traefik"
+      # Dummy service to prevent Traefik auto-discovery issues
+      - "traefik.http.services.traefik-maagi.loadbalancer.server.port=80"
+
+  # MAAGI Backend API
+  maagi-api:
+    logging: *default-logging
+    image: ${BACKEND_IMAGE:-ghcr.io/your-org/maagi/backend:latest}
+    container_name: maagi-api
+    restart: unless-stopped
+    environment:
+      - APP_ENV=production
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8080
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${DB_NAME:-maagi_db}
+      - DB_USER=${DB_USER:-maagi_user}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # Migration credentials (dev/prod role parity Phase 2).
+      # Empty → falls back to DB_USER/DB_PASSWORD (preserves the historical
+      # one-role-for-everything behaviour). Phase 5 populates them from
+      # Vault KV secret/data/maagi/migration via the deploy workflow.
+      - DB_MIGRATION_USER=${DB_MIGRATION_USER:-}
+      - DB_MIGRATION_PASSWORD=${DB_MIGRATION_PASSWORD:-}
+      # Application runtime role (mirrors dev's .env.local pattern). When
+      # set, the API pool authenticates as DB_APP_USER and SET ROLEs to
+      # DB_EXECUTION_ROLE on every query — defense in depth even on the
+      # superuser connection. Empty → falls back to DB_USER on the runtime
+      # pool too.
+      - DB_APP_USER=${DB_APP_USER:-}
+      - DB_APP_PASSWORD=${DB_APP_PASSWORD:-}
+      - DB_EXECUTION_ROLE=${DB_EXECUTION_ROLE:-}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - NATS_URL=nats://nats:4222
+      - JWT_SECRET=${JWT_SECRET}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost,https://yourdomain.com}
+      # S3 Storage Configuration (Garage)
+      - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID}
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY}
+      - S3_ENDPOINT=${S3_ENDPOINT:-http://garage:3902}
+      - S3_REGION=${S3_REGION:-garage}
+      - S3_BUCKET_DOCUMENTS=${S3_BUCKET_DOCUMENTS:-maagi-storage}
+      - S3_BUCKET_FILES=${S3_BUCKET_FILES:-maagi-storage}
+      - S3_USE_SSL=${S3_USE_SSL:-false}
+      - S3_FORCE_PATH_STYLE=${S3_FORCE_PATH_STYLE:-true}
+      # OpenTelemetry Configuration
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=maagi-api
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-observability:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      # Vault Configuration (for sensitive data encryption)
+      - VAULT_ADDR=http://vault:8200
+      - VAULT_TOKEN=${VAULT_TOKEN:-staging-root-token}
+      - USE_VAULT_ENCRYPTION=${USE_VAULT_ENCRYPTION:-true}
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/var/app/storage
+      - ./logs:/var/log/maagi
+      - ./configs/events/event_streams.json:/home/appuser/configs/events/event_streams.json:ro
+    # ports:
+    #   - "127.0.0.1:8080:8080"  # Traefik handles external access
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_started
+      vault:
+        condition: service_healthy
+      garage:
+        # Changed to service_started - backend handles S3 unavailability gracefully
+        # Garage health check requires layout configuration which may not be immediate
+        condition: service_started
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "traefik.enable=true"
+      # API routes - MUST explicitly link router to service
+      - "traefik.http.routers.api.rule=PathPrefix(`/api`)"
+      - "traefik.http.routers.api.entrypoints=websecure"
+      - "traefik.http.routers.api.tls.certResolver=tailscale"
+      - "traefik.http.routers.api.middlewares=api-ratelimit@file,security-headers@file"
+      - "traefik.http.routers.api.priority=20"
+      - "traefik.http.routers.api.service=api"
+      - "traefik.http.services.api.loadbalancer.server.port=8080"
+      - "traefik.http.services.api.loadbalancer.healthcheck.path=/health"
+      - "traefik.http.services.api.loadbalancer.healthcheck.interval=10s"
+      # WebSocket routes - MUST explicitly link router to service
+      - "traefik.http.routers.ws.rule=PathPrefix(`/ws`)"
+      - "traefik.http.routers.ws.entrypoints=websecure"
+      - "traefik.http.routers.ws.tls.certResolver=tailscale"
+      - "traefik.http.routers.ws.priority=30"
+      - "traefik.http.routers.ws.service=ws"
+      - "traefik.http.services.ws.loadbalancer.server.port=8080"
+
+  # MAAGI Frontend
+  maagi-frontend:
+    logging: *default-logging
+    image: ${FRONTEND_IMAGE:-ghcr.io/your-org/maagi/frontend:latest}
+    container_name: maagi-frontend
+    restart: unless-stopped
+    # ports:  # Traefik handles external access
+    #   - "80:80"
+    #   - "443:443"
+    volumes:
+      # Use simplified nginx config (static files only, Traefik handles routing)
+      - ./configs/deployment/nginx-static-only.conf:/etc/nginx/nginx.conf:ro
+      - nginx-logs:/var/log/nginx
+    depends_on:
+      maagi-api:
+        condition: service_healthy
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.frontend.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.frontend.entrypoints=websecure"
+      - "traefik.http.routers.frontend.tls.certResolver=tailscale"
+      - "traefik.http.routers.frontend.priority=1"
+      - "traefik.http.routers.frontend.service=frontend"
+      - "traefik.http.routers.frontend.middlewares=compress@file,security-headers@file"
+      - "traefik.http.services.frontend.loadbalancer.server.port=80"
+
+  # MAAGI Frontend Final (Second UI at /v2)
+  maagi-frontend-final:
+    logging: *default-logging
+    image: ${FRONTEND_FINAL_IMAGE:-ghcr.io/your-org/maagi/frontend-final:latest}
+    container_name: maagi-frontend-final
+    restart: unless-stopped
+    # Note: Using baked-in nginx config from Dockerfile (runs as non-root nginx user)
+    # Do NOT mount nginx-static-only.conf here - it conflicts with non-root setup
+    depends_on:
+      maagi-api:
+        condition: service_healthy
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.frontend-v2.rule=PathPrefix(`/v2`)"
+      - "traefik.http.routers.frontend-v2.entrypoints=websecure"
+      - "traefik.http.routers.frontend-v2.tls.certResolver=tailscale"
+      - "traefik.http.routers.frontend-v2.priority=10"
+      - "traefik.http.routers.frontend-v2.service=frontend-v2"
+      - "traefik.http.routers.frontend-v2.middlewares=strip-v2@file,compress@file,security-headers@file"
+      - "traefik.http.services.frontend-v2.loadbalancer.server.port=80"
+
+  # PostgreSQL Database
+  postgres:
+    logging: *default-logging
+    image: postgres:17-alpine
+    container_name: maagi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-maagi_db}
+      POSTGRES_USER: ${DB_USER:-maagi_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    ports:
+      - "127.0.0.1:5432:5432" # Only accessible locally
+    networks:
+      - maagi-network
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-maagi_user} -d ${DB_NAME:-maagi_db}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Redis Cache
+  redis:
+    logging: *default-logging
+    image: redis:7-alpine
+    container_name: maagi-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:6379:6379" # Only accessible locally
+    networks:
+      - maagi-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "--no-auth-warning",
+          "-a",
+          "${REDIS_PASSWORD}",
+          "ping",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # NATS JetStream
+  nats:
+    logging: *default-logging
+    image: nats:2-alpine
+    container_name: maagi-nats
+    restart: unless-stopped
+    command: "--jetstream --store_dir=/data --http_port=8222"
+    volumes:
+      - nats-data:/data
+    ports:
+      - "127.0.0.1:4222:4222" # Only accessible locally
+    networks:
+      - maagi-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8222/healthz",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Unified Observability Stack (Loki + Grafana + Tempo + Mimir)
+  # Replaces separate Prometheus, Grafana, Loki, and Jaeger containers
+  # See: https://github.com/grafana/docker-otel-lgtm
+  observability:
+    logging: *default-logging
+    image: grafana/otel-lgtm:0.28.0
+    container_name: maagi-observability
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      # Retention — see docs/proposals/observability/lgtm-upgrade-and-tailscale-exposure.md
+      # Same 10 GB envelope as prod since the Pi 5 has even tighter disk.
+      - PROMETHEUS_EXTRA_ARGS=--storage.tsdb.retention.time=15d --storage.tsdb.retention.size=2GB
+      # Grafana sub-path serving so links render correctly when accessed
+      # via https://<vps-tailscale-name>/grafana
+      # Compose fails loud if TAILSCALE_HOSTNAME isn't set in .env.
+      - GF_SERVER_ROOT_URL=https://${TAILSCALE_HOSTNAME:?TAILSCALE_HOSTNAME must be set in .env — run `tailscale status --json | jq -r .Self.DNSName | sed s/.$//` on the App Server to find it}/grafana
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+    volumes:
+      - observability-data:/data
+      # Grafana dashboard provisioning (LGTM uses /otel-lgtm/grafana/conf/provisioning/)
+      - ./monitoring/grafana/provisioning/dashboards.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/maagi-dashboards.yaml:ro
+      - ./monitoring/grafana/dashboards:/otel-lgtm/maagi-dashboards:ro
+      # Bundled Prometheus config override — adds scrape jobs for maagi-api
+      # (single-color on staging) and maagi-vault. Replaces the otel-collector
+      # sidecar's prometheus receiver. See configs/monitoring/observability/.
+      - ./monitoring/observability/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      # Retention overlays — same 3-day prod values as the Hetzner deployment.
+      # Copied to the host by the deploy workflows (with rename from
+      # *-prod.yaml → loki-retention.yaml / tempo-retention.yaml).
+      - ./monitoring/loki/loki-retention.yaml:/otel-lgtm/loki-config.yaml:ro
+      - ./monitoring/tempo/tempo-retention.yaml:/otel-lgtm/tempo-config.yaml:ro
+      # Grafana-provisioned alert rule (disk-pressure on /data)
+      - ./monitoring/grafana/alerting/observability-alerts.yml:/otel-lgtm/grafana/conf/provisioning/alerting/observability-alerts.yaml:ro
+    ports:
+      - "127.0.0.1:3001:3000"   # Grafana UI
+      - "127.0.0.1:4317:4317"   # OTLP gRPC receiver
+      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver
+    networks:
+      - maagi-network
+    labels:
+      # Tailscale-only exposure for Grafana. The Tailscale cert is served via
+      # static config (dynamic/tls.yml) on a wildcard SNI match for the
+      # *.ts.net hostname, so public-IP probes fail at TLS handshake.
+      # tls=true is required on websecure-entrypoint routers (without it,
+      # Traefik silently skips the router — see Wave 4 postmortem).
+      # Native subpath serving (GF_SERVER_SERVE_FROM_SUB_PATH=true above) means
+      # no stripprefix middleware — Grafana receives /grafana/... intact.
+      - "traefik.enable=true"
+      - "traefik.http.routers.grafana.rule=PathPrefix(`/grafana`)"
+      - "traefik.http.routers.grafana.entrypoints=websecure"
+      - "traefik.http.routers.grafana.tls=true"
+      - "traefik.http.routers.grafana.service=grafana"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+      # Temporal UI router — keep commented until temporal-ui actually deploys
+      # (Wave 5, gated on prod Temporal infra). Same native-subpath pattern as
+      # Grafana: TEMPORAL_UI_PUBLIC_PATH=/temporal on the UI container, no
+      # stripprefix here.
+      # - "traefik.http.routers.temporal-ui.rule=PathPrefix(`/temporal`)"
+      # - "traefik.http.routers.temporal-ui.entrypoints=websecure"
+      # - "traefik.http.routers.temporal-ui.tls=true"
+      # - "traefik.http.routers.temporal-ui.service=temporal-ui"
+      # - "traefik.http.routers.temporal-ui.middlewares=dashboard-auth@file"
+      # - "traefik.http.services.temporal-ui.loadbalancer.server.port=8080"
+    healthcheck:
+      # LGTM 0.28's image strips wget — use the readiness sentinel that
+      # run-all.sh writes after all bundled services come up.
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+
+  # OTel Collector — hostmetrics-only sidecar (restored after PR #536).
+  # Pushes VPS-level CPU/memory/disk/network as OTLP to LGTM. App + Vault
+  # scraping lives in the bundled Prometheus override. ~30 MB RAM.
+  otel-collector:
+    logging: *default-logging
+    image: otel/opentelemetry-collector-contrib:0.141.0
+    container_name: maagi-otel-collector
+    restart: unless-stopped
+    command: ['--config=/etc/otelcol/otel-collector.yml']
+    volumes:
+      - ./monitoring/otel-collector/otel-collector.yml:/etc/otelcol/otel-collector.yml:ro
+      - /:/hostfs:ro
+    depends_on:
+      observability:
+        condition: service_started
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "/otelcol-contrib", "components"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # -------------------------------------------------------------------------
+  # Temporal stack (Wave 5A) — staging parity with prod
+  # -------------------------------------------------------------------------
+  # Three services: temporal-schema (one-shot init), temporal (single-node
+  # cluster), temporal-ui (web UI behind Tailnet at /temporal).
+  #
+  # Staging postgres is in-compose (`postgres` service), so SQL_HOST=postgres.
+  # Staging .env carries DB_PASSWORD (the staging Vault runs in -dev mode and
+  # is not the source of truth for the DB password — see line 80 maagi-api
+  # VAULT_TOKEN=staging-root-token pattern). This mirrors how postgres,
+  # backup, and the existing maagi-api consume credentials on this VPS.
+  #
+  # Uses configs/temporal/dynamicconfig/prod.yaml (conservative throttles)
+  # so staging exercises the same Temporal tuning that prod will see.
+  temporal-schema:
+    logging: *default-logging
+    image: temporalio/admin-tools:1.31.0
+    container_name: maagi-temporal-schema
+    restart: "no"
+    environment:
+      SQL_PLUGIN: postgres12_pgx
+      SQL_HOST: postgres
+      SQL_PORT: "5432"
+      # Dedicated temporal_app role owns the temporal + temporal_visibility
+      # databases (parity with prod's Vault-backed model). Pre-deploy
+      # prereq: CREATE ROLE temporal_app + CREATE DATABASE ... OWNER
+      # temporal_app on the staging Pi's postgres.
+      SQL_USER: ${TEMPORAL_DB_USER:-temporal_app}
+      SQL_PASSWORD: ${TEMPORAL_DB_PASSWORD:?TEMPORAL_DB_PASSWORD must be set in staging .env}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        echo "temporal-schema: waiting for postgres at $$SQL_HOST:$$SQL_PORT..."
+        for i in $$(seq 1 60); do
+          if nc -z "$$SQL_HOST" "$$SQL_PORT" 2>/dev/null; then
+            echo "temporal-schema: postgres reachable"; break
+          fi
+          if [ "$$i" = "60" ]; then
+            echo "temporal-schema: postgres unreachable after 120s — aborting" >&2; exit 1
+          fi
+          sleep 2
+        done
+        temporal-sql-tool --plugin postgres12_pgx --ep "$$SQL_HOST" -u "$$SQL_USER" \
+          --pw "$$SQL_PASSWORD" --db temporal create-database || true
+        temporal-sql-tool --plugin postgres12_pgx --ep "$$SQL_HOST" -u "$$SQL_USER" \
+          --pw "$$SQL_PASSWORD" --db temporal_visibility create-database || true
+        temporal-sql-tool --plugin postgres12_pgx --ep "$$SQL_HOST" -u "$$SQL_USER" \
+          --pw "$$SQL_PASSWORD" --db temporal setup-schema -v 0.0
+        temporal-sql-tool --plugin postgres12_pgx --ep "$$SQL_HOST" -u "$$SQL_USER" \
+          --pw "$$SQL_PASSWORD" --db temporal update-schema \
+          -d /etc/temporal/schema/postgresql/v12/temporal/versioned
+        temporal-sql-tool --plugin postgres12_pgx --ep "$$SQL_HOST" -u "$$SQL_USER" \
+          --pw "$$SQL_PASSWORD" --db temporal_visibility setup-schema -v 0.0
+        temporal-sql-tool --plugin postgres12_pgx --ep "$$SQL_HOST" -u "$$SQL_USER" \
+          --pw "$$SQL_PASSWORD" --db temporal_visibility update-schema \
+          -d /etc/temporal/schema/postgresql/v12/visibility/versioned
+        echo "temporal-schema: setup complete"
+    networks:
+      - maagi-network
+    labels:
+      service: "temporal-schema"
+      component: "workflows"
+
+  temporal:
+    image: temporalio/server:1.31.0
+    container_name: maagi-temporal
+    restart: unless-stopped
+    depends_on:
+      temporal-schema:
+        condition: service_completed_successfully
+    environment:
+      SERVICES: frontend,history,matching,worker
+      DB: postgres12_pgx
+      DB_PORT: 5432
+      POSTGRES_USER: ${TEMPORAL_DB_USER:-temporal_app}
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?TEMPORAL_DB_PASSWORD must be set in staging .env}
+      POSTGRES_SEEDS: postgres
+      DBNAME: temporal
+      DBNAME_VISIBILITY: temporal_visibility
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamicconfig/prod.yaml
+      PROMETHEUS_ENDPOINT: 0.0.0.0:9091
+      LOG_LEVEL: info
+      BIND_ON_IP: "0.0.0.0"
+    volumes:
+      - ./configs/temporal/dynamicconfig/prod.yaml:/etc/temporal/dynamicconfig/prod.yaml:ro
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ['CMD', 'nc', '-z', 'localhost', '7233']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      service: "temporal"
+      component: "workflows"
+
+  temporal-ui:
+    logging: *default-logging
+    image: temporalio/ui:2.51.0
+    container_name: maagi-temporal-ui
+    restart: unless-stopped
+    depends_on:
+      temporal:
+        condition: service_healthy
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_UI_PUBLIC_PATH: /temporal
+    networks:
+      - maagi-network
+    # Tailnet-only exposure at /temporal. Same native-subpath pattern as
+    # Grafana (no stripprefix). Belt+suspenders auth: Tailnet-gated
+    # entrypoint + dashboard-auth middleware on top.
+    labels:
+      - "service=temporal-ui"
+      - "component=workflows"
+      - "traefik.enable=true"
+      - "traefik.http.routers.temporal-ui.rule=PathPrefix(`/temporal`)"
+      - "traefik.http.routers.temporal-ui.entrypoints=websecure"
+      - "traefik.http.routers.temporal-ui.tls=true"
+      - "traefik.http.routers.temporal-ui.service=temporal-ui"
+      - "traefik.http.routers.temporal-ui.middlewares=dashboard-auth@file"
+      - "traefik.http.services.temporal-ui.loadbalancer.server.port=8080"
+
+  # Backup Service (run on schedule)
+  backup:
+    logging: *default-logging
+    image: postgres:17-alpine
+    container_name: maagi-backup
+    restart: "no"
+    environment:
+      POSTGRES_DB: ${DB_NAME:-maagi_db}
+      POSTGRES_USER: ${DB_USER:-maagi_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      PGPASSWORD: ${DB_PASSWORD}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup.sh:/usr/local/bin/backup.sh:ro
+    entrypoint: ["/usr/local/bin/backup.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - maagi-network
+    profiles:
+      - backup
+
+  # HashiCorp Vault for secrets management
+  vault:
+    logging: *default-logging
+    image: hashicorp/vault:1.21
+    container_name: maagi-vault
+    restart: unless-stopped
+    cap_add:
+      - IPC_LOCK
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+      VAULT_API_ADDR: http://127.0.0.1:8200
+      VAULT_LOG_LEVEL: info
+      # For staging, use dev mode; for production, use proper unsealing
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN:-}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    volumes:
+      - vault-data:/vault/file
+      - vault-logs:/vault/logs
+      - ./vault/config:/vault/config:ro
+    ports:
+      - "127.0.0.1:8200:8200"  # Only accessible locally
+    networks:
+      - maagi-network
+    # Use dev mode for staging, file backend for production
+    # For production: change to "server -config=/vault/config/vault.hcl"
+    command: server -dev -dev-root-token-id=${VAULT_DEV_ROOT_TOKEN:-staging-root-token}
+    healthcheck:
+      test: ["CMD", "sh", "-c", "VAULT_ADDR=http://127.0.0.1:8200 vault status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # Garage S3-compatible object storage
+  garage:
+    logging: *default-logging
+    image: dxflrs/garage:v2.1.0
+    container_name: maagi-garage
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3900:3900"  # Admin API (local only)
+      - "127.0.0.1:3901:3901"  # K2V API (local only)
+      - "127.0.0.1:3902:3902"  # S3 API (local only)
+      - "127.0.0.1:3903:3903"  # Web UI (local only)
+    environment:
+      RUST_LOG: garage=info
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN}
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?GARAGE_RPC_SECRET is not set (GitHub secret GARAGE_RPC_SECRET)}
+    volumes:
+      - garage-data:/var/lib/garage/data
+      - garage-meta:/var/lib/garage/meta
+      - ./storage/garage/garage.toml:/etc/garage.toml:ro
+    networks:
+      - maagi-network
+    healthcheck:
+      # The garage image is distroless (no curl, wget or sh), so a curl check
+      # always fails. The binary's own status subcommand queries the local node
+      # and exits non-zero if it is unreachable. Same check as docker-compose.dev.yml.
+      test: ["CMD", "/garage", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local
+  nats-data:
+    driver: local
+  observability-data:
+    driver: local
+  nginx-logs:
+    driver: local
+  garage-data:
+    driver: local
+  garage-meta:
+    driver: local
+  vault-data:
+    driver: local
+  vault-logs:
+    driver: local
+
+networks:
+  maagi-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

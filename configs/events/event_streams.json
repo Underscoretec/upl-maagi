@@ -1,0 +1,2141 @@
+{
+  "version": "1.0",
+  "streams": [
+    {
+      "name": "property-events",
+      "description": "Property lifecycle and management events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "property.registered",
+        "property.updated",
+        "property.status-changed",
+        "property.characteristics-updated",
+        "property.document-uploaded",
+        "property.image-added",
+        "property.ownership-transferred"
+      ]
+    },
+    {
+      "name": "listing-events",
+      "description": "Property listing and advertisement events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "listing.created",
+        "listing.updated",
+        "listing.status-changed",
+        "listing.expired",
+        "listing.deleted"
+      ]
+    },
+    {
+      "name": "user-events",
+      "description": "User account and authentication events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "user.registered",
+        "user.password-changed",
+        "user.password_changed",
+        "user.profile-updated",
+        "user.profile_updated",
+        "user.activated",
+        "user.deactivated",
+        "user.suspended",
+        "user.logged-in",
+        "user.logged_in",
+        "user.email-verified",
+        "user.email_verified",
+        "user.role-added",
+        "user.role_added",
+        "user.role-removed",
+        "user.role_removed",
+        "user.invitation.created",
+        "user.invitation.accepted",
+        "user.invitation.revoked",
+        "user.provisioned",
+        "user.primary_role_changed",
+        "user.role.created",
+        "user.role.updated",
+        "user.role.deleted",
+        "user.role.permission_added",
+        "user.role.permission_removed",
+        "user.policy.created",
+        "user.policy.activated",
+        "user.policy.deactivated",
+        "user.password_reset_requested",
+        "user.password_reset_completed",
+        "user.password_reset_failed"
+      ]
+    },
+    {
+      "name": "auth-events",
+      "description": "Role-based access control, policy events, and authorization cache management",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "role.created",
+        "role.updated",
+        "role.deleted",
+        "role.permission-added",
+        "role.permission-removed",
+        "role.hierarchy_changed",
+        "role.department_changed",
+        "role.category_changed",
+        "role.ui_profile_changed",
+        "policy.created",
+        "policy.activated",
+        "policy.deactivated",
+        "authorization.cache.invalidate"
+      ]
+    },
+    {
+      "name": "financial-events",
+      "description": "Financial transactions, invoicing, and revenue events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "invoice.created",
+        "invoice.updated",
+        "invoice.status-changed",
+        "invoice.sent",
+        "invoice.paid",
+        "invoice.cancelled",
+        "invoice.overdue",
+        "payment.initiated",
+        "payment.completed",
+        "payment.failed",
+        "payment.refunded",
+        "payment.cancelled",
+        "transaction.created",
+        "transaction.updated",
+        "transaction.approved",
+        "transaction.cancelled",
+        "commission.calculated",
+        "commission.approved",
+        "commission.paid",
+        "commission.disputed",
+        "revenue.recognized",
+        "revenue.adjusted",
+        "revenue.projected",
+        "schedule.*.triggered",
+        "account.renter.opened",
+        "account.renter.status_changed",
+        "account.renter.settled",
+        "account.refund.overdue",
+        "account.sent_to_collections",
+        "account.owner.opened",
+        "account.owner.reopened",
+        "account.owner.status_changed",
+        "account.agency.opened",
+        "account.agency.status_changed",
+        "ledger.entries.posted",
+        "expense.created",
+        "expense.submitted",
+        "expense.approved",
+        "expense.rejected",
+        "expense.paid",
+        "expense.voided",
+        "vendor.created",
+        "vendor.updated",
+        "vendor.status_changed"
+      ]
+    },
+    {
+      "name": "rental-events",
+      "description": "Rental operations, lease management, and tenant interactions",
+      "retention_policy": "interest",
+      "max_messages": 2000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 48,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "rental.prospect.created",
+        "rental.application.submitted",
+        "rental.prospect.approved",
+        "rental.prospect.rejected",
+        "rental.vetting.workflow_started",
+        "rental.vetting.workflow_completed",
+        "rental.renter.activated",
+        "rental.bulk_import.progress",
+        "rental.bulk_import.completed",
+        "rental.document.uploaded",
+        "rental.document.verified",
+        "rental.lease.created",
+        "rental.lease.activated",
+        "rental.lease.signed",
+        "rental.lease.terminated",
+        "rental.lease.renewed",
+        "rental.payment.due",
+        "rental.payment.overdue",
+        "rental.payment.received",
+        "rental.payment.scheduled",
+        "rental.tenant.move_in",
+        "rental.tenant.move_out",
+        "rental.property.status_changed",
+        "rental.maintenance.requested",
+        "rental.lease.expiration_warning",
+        "rental.lease.settlement_calculated"
+      ]
+    },
+    {
+      "name": "tenant-events",
+      "description": "Multi-tenant system configuration and onboarding events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "tenant.created",
+        "tenant.updated",
+        "tenant.activated",
+        "tenant.deactivated",
+        "tenant.suspended",
+        "tenant.deleted",
+        "tenant.billing-updated",
+        "tenant.subscription-changed",
+        "tenant.onboarding.started",
+        "tenant.onboarding.completed",
+        "tenant.configuration.updated",
+        "tenant.settings.updated"
+      ]
+    },
+    {
+      "name": "import-events",
+      "description": "Data import and migration job events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "import.job.created",
+        "import.job.status_changed",
+        "import.job.completed",
+        "import.record.processed"
+      ]
+    },
+    {
+      "name": "kpi-events",
+      "description": "Key Performance Indicator tracking and analytics events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "kpi.owner.count_changed",
+        "kpi.property.count_changed",
+        "kpi.renter.count_changed",
+        "kpi.maintenance.count_changed",
+        "kpi.revenue.changed"
+      ]
+    },
+    {
+      "name": "maintenance-events",
+      "description": "Maintenance request and work order management events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "maintenance.request.created",
+        "maintenance.request.updated",
+        "maintenance.request.approved",
+        "maintenance.request.rejected",
+        "maintenance.request.assigned",
+        "maintenance.request.completed",
+        "maintenance.request.cancelled",
+        "maintenance.workorder.created",
+        "maintenance.workorder.updated",
+        "maintenance.workorder.status_changed",
+        "maintenance.workorder.assigned",
+        "maintenance.workorder.scheduled",
+        "maintenance.workorder.started",
+        "maintenance.workorder.completed",
+        "maintenance.workorder.cancelled",
+        "maintenance.workorder.onhold",
+        "maintenance.workorder.resumed",
+        "maintenance.contractor.created",
+        "maintenance.contractor.updated",
+        "maintenance.contractor.activated",
+        "maintenance.contractor.deactivated",
+        "maintenance.contractor.suspended",
+        "maintenance.contractor.blacklisted",
+        "maintenance.contractor.rating_updated",
+        "maintenance.contractor.insurance_expiring",
+        "maintenance.contractor.certification_expiring",
+        "maintenance.schedule.generated",
+        "maintenance.report.generated",
+        "maintenance.budget.exceeded",
+        "maintenance.emergency.alert",
+        "maintenance.overdue.alert"
+      ]
+    },
+    {
+      "name": "owner-events",
+      "description": "Property owner lifecycle and agreement management events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "owner.created",
+        "owner.status_changed",
+        "owner.verified",
+        "owner.contact_updated",
+        "owner.agreement.created",
+        "owner.agreement.submitted_for_signature",
+        "owner.agreement.signed_by_owner",
+        "owner.agreement.signed_by_agency",
+        "owner.agreement.activated",
+        "owner.agreement.terminated",
+        "owner.agreement.expired",
+        "owner.agreement.property_added",
+        "owner.agreement.property_removed"
+      ]
+    },
+    {
+      "name": "activation-events",
+      "description": "User account activation and code management events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "activation_code.created",
+        "activation_code.used",
+        "activation_code.expired",
+        "activation_code.revoked",
+        "activation_code.attempt_failed",
+        "activation_code.suspended"
+      ]
+    },
+    {
+      "name": "messaging-events",
+      "description": "Messaging, announcements, and communication events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "messaging.announcement.created",
+        "messaging.announcement.updated",
+        "messaging.announcement.published",
+        "messaging.announcement.scheduled",
+        "messaging.announcement.cancelled",
+        "messaging.message.sent"
+      ]
+    },
+    {
+      "name": "tax-events",
+      "description": "Property tax account, declaration, installment, and payment events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "tax.property_tax_account.created",
+        "tax.property_tax_account.updated",
+        "tax.property_tax_account.suspended",
+        "tax.property_tax_account.activated",
+        "tax.property_tax_account.deleted",
+        "tax.declaration.created",
+        "tax.declaration.updated",
+        "tax.declaration.filed",
+        "tax.installment.created",
+        "tax.installment.updated",
+        "tax.installment.paid",
+        "tax.installment.overdue",
+        "tax.payment.created",
+        "tax.payment.recorded",
+        "tax.payment.cancelled",
+        "tax.legal_proceeding.created",
+        "tax.legal_proceeding.updated",
+        "tax.legal_proceeding.closed"
+      ]
+    },
+    {
+      "name": "sales-events",
+      "description": "Sales module lifecycle events (listings, offers, viewings, transactions)",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 48,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "sales.listing.created",
+        "sales.listing.published",
+        "sales.listing.paused",
+        "sales.listing.sold",
+        "sales.listing.withdrawn",
+        "sales.offer.submitted",
+        "sales.offer.accepted",
+        "sales.offer.rejected",
+        "sales.offer.countered",
+        "sales.viewing.scheduled",
+        "sales.viewing.completed",
+        "sales.viewing.cancelled",
+        "sales.transaction.completed"
+      ]
+    },
+    {
+      "name": "document-events",
+      "description": "Document generation, delivery, and template management events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "document.generated",
+        "document.sent",
+        "document.archived",
+        "template.published"
+      ]
+    },
+    {
+      "name": "engagement-events",
+      "description": "Engagement lifecycle events (rental, sales, tax management)",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "engagement.created",
+        "engagement.activated",
+        "engagement.paused",
+        "engagement.closed"
+      ]
+    },
+    {
+      "name": "calendar-events",
+      "description": "Calendar/agenda events emitted by the scheduler (meetings, viewings, inspections, deadlines, follow-ups, etc.). Subjects are schedule-driven (definition.EventType), so a wildcard binds them all.",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "calendar.>"
+      ]
+    }
+  ],
+  "event_types": {
+    "property.registered": {
+      "version": 1,
+      "category": "property",
+      "stream": "property-events",
+      "description": "Emitted when a new property is registered in the system",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "property_type": {
+            "type": "string",
+            "enum": ["residential", "commercial", "industrial", "land"]
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["property_id", "title", "property_type", "owner_id"]
+      },
+      "consumers": ["FinancialModule", "KPIModule", "NotificationModule"]
+    },
+    "property.updated": {
+      "version": 1,
+      "category": "property",
+      "stream": "property-events",
+      "description": "Emitted when property details are modified"
+    },
+    "property.status-changed": {
+      "version": 1,
+      "category": "property",
+      "stream": "property-events",
+      "description": "Emitted when property status changes"
+    },
+    "property.characteristics-updated": {
+      "version": 1,
+      "category": "property",
+      "stream": "property-events",
+      "description": "Emitted when property characteristics are updated"
+    },
+    "property.document-uploaded": {
+      "version": 1,
+      "category": "property",
+      "stream": "property-events",
+      "description": "Emitted when a document is uploaded for a property"
+    },
+    "property.image-added": {
+      "version": 1,
+      "category": "property",
+      "stream": "property-events",
+      "description": "Emitted when an image is added to a property"
+    },
+    "property.ownership-transferred": {
+      "version": 1,
+      "category": "property",
+      "stream": "property-events",
+      "description": "Emitted when property ownership is transferred"
+    },
+    "listing.created": {
+      "version": 1,
+      "category": "listing",
+      "stream": "listing-events",
+      "description": "Emitted when a new property listing is created"
+    },
+    "listing.updated": {
+      "version": 1,
+      "category": "listing",
+      "stream": "listing-events",
+      "description": "Emitted when a listing is updated"
+    },
+    "listing.status-changed": {
+      "version": 1,
+      "category": "listing",
+      "stream": "listing-events",
+      "description": "Emitted when listing status changes"
+    },
+    "listing.expired": {
+      "version": 1,
+      "category": "listing",
+      "stream": "listing-events",
+      "description": "Emitted when a listing expires"
+    },
+    "listing.deleted": {
+      "version": 1,
+      "category": "listing",
+      "stream": "listing-events",
+      "description": "Emitted when a listing is deleted"
+    },
+    "user.registered": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a new user registers"
+    },
+    "user.password-changed": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when user changes password"
+    },
+    "user.profile-updated": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when user profile is updated"
+    },
+    "user.activated": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when user account is activated"
+    },
+    "user.deactivated": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when user account is deactivated"
+    },
+    "user.suspended": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when user account is suspended"
+    },
+    "user.logged-in": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when user logs in"
+    },
+    "user.email-verified": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when user email is verified"
+    },
+    "user.role-added": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a role is added to user"
+    },
+    "user.role-removed": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a role is removed from user"
+    },
+    "user.invitation.created": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a team invitation is created",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "invitation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string"
+          },
+          "invited_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inviter_name": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitation_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["invitation_id", "email", "role", "invited_by", "tenant_id", "invitation_url", "expires_at"]
+      },
+      "consumers": ["NotificationModule", "EmailModule"]
+    },
+    "user.invitation.accepted": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a team invitation is accepted and user is created",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "invitation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["invitation_id", "user_id", "email", "role", "tenant_id"]
+      },
+      "consumers": ["UserModule", "NotificationModule"]
+    },
+    "user.invitation.revoked": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a team invitation is revoked",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "invitation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "revoked_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["invitation_id", "email", "revoked_by", "tenant_id"]
+      },
+      "consumers": ["NotificationModule"]
+    },
+    "role.created": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a new role is created"
+    },
+    "role.updated": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a role is updated"
+    },
+    "role.deleted": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a role is deleted"
+    },
+    "role.permission-added": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a permission is added to a role"
+    },
+    "role.permission-removed": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a permission is removed from a role"
+    },
+    "policy.created": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a new policy is created"
+    },
+    "policy.activated": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a policy is activated"
+    },
+    "policy.deactivated": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a policy is deactivated"
+    },
+    "invoice.created": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a new invoice is created"
+    },
+    "invoice.updated": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an invoice is updated"
+    },
+    "invoice.status-changed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when invoice status changes"
+    },
+    "invoice.sent": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an invoice is sent"
+    },
+    "invoice.paid": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an invoice is paid"
+    },
+    "invoice.cancelled": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an invoice is cancelled"
+    },
+    "invoice.overdue": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an invoice becomes overdue"
+    },
+    "payment.initiated": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a payment is initiated"
+    },
+    "payment.completed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a payment is completed"
+    },
+    "payment.failed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a payment fails"
+    },
+    "payment.refunded": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a payment is refunded"
+    },
+    "payment.cancelled": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a payment is cancelled"
+    },
+    "transaction.created": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a new transaction is created"
+    },
+    "transaction.updated": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a transaction is updated"
+    },
+    "transaction.approved": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a transaction is approved"
+    },
+    "transaction.cancelled": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a transaction is cancelled"
+    },
+    "commission.calculated": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when commission is calculated"
+    },
+    "commission.approved": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when commission is approved"
+    },
+    "commission.paid": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when commission is paid"
+    },
+    "commission.disputed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when commission is disputed"
+    },
+    "revenue.recognized": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when revenue is recognized"
+    },
+    "revenue.adjusted": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when revenue is adjusted"
+    },
+    "revenue.projected": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when revenue is projected"
+    },
+    "schedule.invoice_generation.triggered": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a recurring schedule triggers an invoice document generation",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "execution_id": { "type": "string", "format": "uuid" },
+          "schedule_id": { "type": "string", "format": "uuid" },
+          "definition_id": { "type": "string", "format": "uuid" },
+          "schedule_type": { "type": "string" },
+          "event_stream": { "type": "string" },
+          "triggered_by": { "type": "string" },
+          "triggered_at": { "type": "string", "format": "date-time" },
+          "config": { "type": "object" }
+        }
+      }
+    },
+    "account.renter.opened": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a renter account is created for a lease",
+      "consumers": ["NotificationModule"]
+    },
+    "account.renter.status_changed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a renter account status changes"
+    },
+    "account.renter.settled": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a renter account is fully settled and closed"
+    },
+    "account.refund.overdue": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a renter refund passes the 30-day deadline",
+      "consumers": ["NotificationModule"]
+    },
+    "account.sent_to_collections": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a renter account is escalated to legal/collections",
+      "consumers": ["NotificationModule"]
+    },
+    "account.owner.opened": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner account is created"
+    },
+    "account.owner.status_changed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner account status changes"
+    },
+    "account.owner.reopened": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a previously-closed owner account is reopened"
+    },
+    "account.agency.opened": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an agency account is opened (one-per-tenant)"
+    },
+    "account.agency.status_changed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an agency account status changes"
+    },
+    "ledger.entries.posted": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when entries are posted to the ledger (double-entry)"
+    },
+    "expense.created": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an expense is recorded"
+    },
+    "expense.submitted": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an expense is submitted for approval"
+    },
+    "expense.approved": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an expense is approved"
+    },
+    "expense.rejected": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an expense is rejected"
+    },
+    "expense.paid": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an expense is marked paid"
+    },
+    "expense.voided": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an expense is voided"
+    },
+    "vendor.created": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a vendor is created"
+    },
+    "vendor.updated": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a vendor's details are updated"
+    },
+    "vendor.status_changed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a vendor's status changes (active/inactive/suspended)"
+    },
+    "rental.prospect.created": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a new rental prospect is created"
+    },
+    "rental.application.submitted": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a rental application is submitted"
+    },
+    "rental.prospect.approved": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a rental prospect is approved"
+    },
+    "rental.prospect.rejected": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a rental prospect is rejected"
+    },
+    "rental.vetting.workflow_started": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when vetting workflow starts"
+    },
+    "rental.vetting.workflow_completed": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when vetting workflow completes"
+    },
+    "rental.renter.activated": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when renter is activated"
+    },
+    "rental.bulk_import.progress": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted during bulk import progress"
+    },
+    "rental.bulk_import.completed": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when bulk import completes"
+    },
+    "rental.document.uploaded": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when rental document is uploaded"
+    },
+    "rental.document.verified": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when rental document is verified"
+    },
+    "rental.lease.created": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a new lease is created"
+    },
+    "rental.lease.activated": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a lease is activated"
+    },
+    "rental.lease.signed": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a lease is signed"
+    },
+    "rental.lease.terminated": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a lease is terminated"
+    },
+    "rental.lease.renewed": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a lease is renewed"
+    },
+    "rental.payment.due": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when rental payment is due"
+    },
+    "rental.payment.overdue": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when rental payment is overdue"
+    },
+    "rental.payment.received": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when rental payment is received"
+    },
+    "rental.payment.scheduled": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted once per scheduled rent payment row when a lease's payment schedule is generated (lease activation / re-generation). Consumed by the Workflow Starter to spawn a PaymentCycleWorkflow (Wave 5B.3)."
+    },
+    "rental.tenant.move_in": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when tenant moves in"
+    },
+    "rental.tenant.move_out": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when tenant moves out"
+    },
+    "rental.property.status_changed": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when rental property status changes"
+    },
+    "rental.maintenance.requested": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when maintenance is requested for rental"
+    },
+    "rental.lease.expiration_warning": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when lease expiration approaches"
+    },
+    "rental.lease.settlement_calculated": {
+      "version": 1,
+      "category": "rental",
+      "stream": "rental-events",
+      "description": "Emitted when a lease settlement (solde de tout compte) is finalized, triggering financial module processing",
+      "consumers": ["FinancialModule.AccountEventHandler"]
+    },
+    "tenant.created": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when a new tenant is created"
+    },
+    "tenant.updated": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant details are updated"
+    },
+    "tenant.activated": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant is activated"
+    },
+    "tenant.deactivated": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant is deactivated"
+    },
+    "tenant.suspended": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant is suspended"
+    },
+    "tenant.deleted": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant is deleted"
+    },
+    "tenant.billing-updated": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant billing information is updated"
+    },
+    "tenant.subscription-changed": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant subscription changes"
+    },
+    "tenant.onboarding.started": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant onboarding starts"
+    },
+    "tenant.onboarding.completed": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant onboarding completes"
+    },
+    "tenant.configuration.updated": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant configuration is updated"
+    },
+    "tenant.settings.updated": {
+      "version": 1,
+      "category": "tenant",
+      "stream": "tenant-events",
+      "description": "Emitted when tenant settings are updated"
+    },
+    "import.job.created": {
+      "version": 1,
+      "category": "import",
+      "stream": "import-events",
+      "description": "Emitted when an import job is created"
+    },
+    "import.job.status_changed": {
+      "version": 1,
+      "category": "import",
+      "stream": "import-events",
+      "description": "Emitted when import job status changes"
+    },
+    "import.job.completed": {
+      "version": 1,
+      "category": "import",
+      "stream": "import-events",
+      "description": "Emitted when an import job completes"
+    },
+    "import.record.processed": {
+      "version": 1,
+      "category": "import",
+      "stream": "import-events",
+      "description": "Emitted when an import record is processed"
+    },
+    "kpi.owner.count_changed": {
+      "version": 1,
+      "category": "kpi",
+      "stream": "kpi-events",
+      "description": "Emitted when owner count changes"
+    },
+    "kpi.property.count_changed": {
+      "version": 1,
+      "category": "kpi",
+      "stream": "kpi-events",
+      "description": "Emitted when property count changes"
+    },
+    "kpi.renter.count_changed": {
+      "version": 1,
+      "category": "kpi",
+      "stream": "kpi-events",
+      "description": "Emitted when renter count changes"
+    },
+    "kpi.maintenance.count_changed": {
+      "version": 1,
+      "category": "kpi",
+      "stream": "kpi-events",
+      "description": "Emitted when maintenance count changes"
+    },
+    "kpi.revenue.changed": {
+      "version": 1,
+      "category": "kpi",
+      "stream": "kpi-events",
+      "description": "Emitted when revenue metrics change"
+    },
+    "maintenance.request.created": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance request is created"
+    },
+    "maintenance.request.updated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance request is updated"
+    },
+    "maintenance.request.approved": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance request is approved"
+    },
+    "maintenance.request.rejected": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance request is rejected"
+    },
+    "maintenance.request.assigned": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance request is assigned"
+    },
+    "maintenance.request.completed": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance request is completed"
+    },
+    "maintenance.request.cancelled": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance request is cancelled"
+    },
+    "maintenance.workorder.created": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is created"
+    },
+    "maintenance.workorder.updated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is updated"
+    },
+    "maintenance.workorder.status_changed": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order's status changes"
+    },
+    "maintenance.workorder.assigned": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is assigned"
+    },
+    "maintenance.workorder.scheduled": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is scheduled"
+    },
+    "maintenance.workorder.started": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is started"
+    },
+    "maintenance.workorder.completed": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is completed"
+    },
+    "maintenance.workorder.cancelled": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is cancelled"
+    },
+    "maintenance.workorder.onhold": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is placed on hold"
+    },
+    "maintenance.workorder.resumed": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a work order is resumed from hold"
+    },
+    "maintenance.schedule.generated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance schedule is generated"
+    },
+    "maintenance.report.generated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance report is generated"
+    },
+    "maintenance.budget.exceeded": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a maintenance budget is exceeded"
+    },
+    "maintenance.emergency.alert": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted on an emergency maintenance alert"
+    },
+    "maintenance.overdue.alert": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted on an overdue maintenance alert"
+    },
+    "maintenance.contractor.created": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor is created"
+    },
+    "maintenance.contractor.updated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor is updated"
+    },
+    "maintenance.contractor.activated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor is activated"
+    },
+    "maintenance.contractor.deactivated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor is deactivated"
+    },
+    "maintenance.contractor.suspended": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor is suspended"
+    },
+    "maintenance.contractor.blacklisted": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor is blacklisted"
+    },
+    "maintenance.contractor.rating_updated": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor rating is updated"
+    },
+    "maintenance.contractor.insurance_expiring": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor insurance is expiring"
+    },
+    "maintenance.contractor.certification_expiring": {
+      "version": 1,
+      "category": "maintenance",
+      "stream": "maintenance-events",
+      "description": "Emitted when a contractor certification is expiring"
+    },
+    "user.provisioned": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a user is provisioned from tenant creation"
+    },
+    "user.primary_role_changed": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a user's primary role is changed"
+    },
+    "user.role.created": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a role is created by user module"
+    },
+    "user.role.updated": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a role is updated by user module"
+    },
+    "user.role.deleted": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a role is deleted by user module"
+    },
+    "user.role.permission_added": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a permission is added to a role"
+    },
+    "user.role.permission_removed": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a permission is removed from a role"
+    },
+    "user.policy.created": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a policy is created"
+    },
+    "user.policy.activated": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a policy is activated"
+    },
+    "user.policy.deactivated": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a policy is deactivated"
+    },
+    "user.password_reset_requested": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a user requests a password reset",
+      "consumers": ["AuthModule", "EmailModule"]
+    },
+    "user.password_reset_completed": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a password reset is successfully completed",
+      "consumers": ["AuthModule", "EmailModule"]
+    },
+    "user.password_reset_failed": {
+      "version": 1,
+      "category": "user",
+      "stream": "user-events",
+      "description": "Emitted when a password reset attempt fails",
+      "consumers": ["AuthModule"]
+    },
+    "role.hierarchy_changed": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a role's hierarchy changes"
+    },
+    "role.department_changed": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a role's department changes"
+    },
+    "role.category_changed": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a role's category changes"
+    },
+    "role.ui_profile_changed": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when a role's UI profile changes"
+    },
+    "authorization.cache.invalidate": {
+      "version": 1,
+      "category": "auth",
+      "stream": "auth-events",
+      "description": "Emitted when permission cache needs to be invalidated due to role/permission changes",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": ["INSERT", "UPDATE", "DELETE"],
+            "description": "Database operation that triggered the invalidation"
+          },
+          "table": {
+            "type": "string",
+            "enum": ["user_roles", "role_permissions"],
+            "description": "Table that was modified"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "User ID affected (for user_roles changes)"
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Role ID affected (for role_permissions changes)"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the change occurred"
+          }
+        },
+        "required": ["operation", "table", "timestamp"]
+      },
+      "consumers": ["AuthModule.CacheInvalidationHandler"],
+      "triggers": ["user_management.user_roles INSERT/UPDATE/DELETE", "user_management.role_permissions INSERT/UPDATE/DELETE"]
+    },
+    "owner.created": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when a new property owner is created"
+    },
+    "owner.status_changed": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an owner's status changes"
+    },
+    "owner.verified": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an owner is verified"
+    },
+    "owner.contact_updated": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an owner's contact information is updated"
+    },
+    "owner.agreement.created": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when a management agreement is created"
+    },
+    "owner.agreement.submitted_for_signature": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an agreement is submitted for signature"
+    },
+    "owner.agreement.signed_by_owner": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an agreement is signed by the owner"
+    },
+    "owner.agreement.signed_by_agency": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an agreement is signed by the agency"
+    },
+    "owner.agreement.activated": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an agreement becomes active"
+    },
+    "owner.agreement.terminated": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an agreement is terminated"
+    },
+    "owner.agreement.expired": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an agreement expires"
+    },
+    "owner.agreement.property_added": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when a property is added to an agreement"
+    },
+    "owner.agreement.property_removed": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when a property is removed from an agreement"
+    },
+    "activation_code.created": {
+      "version": 1,
+      "category": "activation",
+      "stream": "activation-events",
+      "description": "Emitted when an activation code is created",
+      "consumers": ["NotificationModule", "EmailModule"]
+    },
+    "activation_code.used": {
+      "version": 1,
+      "category": "activation",
+      "stream": "activation-events",
+      "description": "Emitted when an activation code is successfully used"
+    },
+    "activation_code.expired": {
+      "version": 1,
+      "category": "activation",
+      "stream": "activation-events",
+      "description": "Emitted when an activation code expires"
+    },
+    "activation_code.revoked": {
+      "version": 1,
+      "category": "activation",
+      "stream": "activation-events",
+      "description": "Emitted when an activation code is revoked"
+    },
+    "activation_code.attempt_failed": {
+      "version": 1,
+      "category": "activation",
+      "stream": "activation-events",
+      "description": "Emitted when an activation code validation fails"
+    },
+    "activation_code.suspended": {
+      "version": 1,
+      "category": "activation",
+      "stream": "activation-events",
+      "description": "Emitted when an activation code is suspended due to too many failed attempts"
+    },
+    "messaging.announcement.created": {
+      "version": 1,
+      "category": "messaging",
+      "stream": "messaging-events",
+      "description": "Emitted when an announcement is created"
+    },
+    "messaging.announcement.updated": {
+      "version": 1,
+      "category": "messaging",
+      "stream": "messaging-events",
+      "description": "Emitted when an announcement is updated"
+    },
+    "messaging.announcement.published": {
+      "version": 1,
+      "category": "messaging",
+      "stream": "messaging-events",
+      "description": "Emitted when an announcement is published",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "announcement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["normal", "important", "urgent"]
+          },
+          "target_audience": {
+            "type": "object"
+          },
+          "delivery_channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["announcement_id", "tenant_id"]
+      },
+      "consumers": ["MessagingModule.AnnouncementDeliveryHandler", "NotificationModule"]
+    },
+    "messaging.announcement.scheduled": {
+      "version": 1,
+      "category": "messaging",
+      "stream": "messaging-events",
+      "description": "Emitted when an announcement is scheduled for future publishing"
+    },
+    "messaging.announcement.cancelled": {
+      "version": 1,
+      "category": "messaging",
+      "stream": "messaging-events",
+      "description": "Emitted when an announcement is cancelled"
+    },
+    "messaging.message.sent": {
+      "version": 1,
+      "category": "messaging",
+      "stream": "messaging-events",
+      "description": "Emitted when a message is sent in a conversation"
+    },
+    "tax.property_tax_account.created": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a property tax account is created",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "account_id": { "type": "string", "format": "uuid" },
+          "owner_id": { "type": "string", "format": "uuid" },
+          "owner_code": { "type": "string" },
+          "jurisdiction_code": { "type": "string" },
+          "tax_center": { "type": "string" },
+          "tenant_id": { "type": "string", "format": "uuid" }
+        },
+        "required": ["account_id", "owner_id", "tenant_id"]
+      }
+    },
+    "tax.property_tax_account.updated": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a property tax account is updated"
+    },
+    "tax.property_tax_account.suspended": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a property tax account is suspended"
+    },
+    "tax.property_tax_account.activated": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a property tax account is activated"
+    },
+    "tax.property_tax_account.deleted": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a property tax account is deleted"
+    },
+    "tax.declaration.created": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax declaration is created"
+    },
+    "tax.declaration.updated": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax declaration is updated"
+    },
+    "tax.declaration.filed": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax declaration is filed"
+    },
+    "tax.installment.created": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax installment is created"
+    },
+    "tax.installment.updated": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax installment is updated"
+    },
+    "tax.installment.paid": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax installment is paid"
+    },
+    "tax.installment.overdue": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax installment becomes overdue"
+    },
+    "tax.payment.created": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax payment record is created"
+    },
+    "tax.payment.recorded": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax payment is recorded"
+    },
+    "tax.payment.cancelled": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax payment is cancelled"
+    },
+    "tax.legal_proceeding.created": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax legal proceeding is created"
+    },
+    "tax.legal_proceeding.updated": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax legal proceeding is updated"
+    },
+    "tax.legal_proceeding.closed": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a tax legal proceeding is closed"
+    },
+    "sales.listing.created": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a new sales listing is created",
+      "consumers": ["EngagementModule"]
+    },
+    "sales.listing.published": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a sales listing is published and active"
+    },
+    "sales.listing.paused": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a sales listing is paused"
+    },
+    "sales.listing.sold": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a listing is sold",
+      "consumers": ["FinancialModule", "EngagementModule"]
+    },
+    "sales.listing.withdrawn": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a sales listing is withdrawn"
+    },
+    "sales.offer.submitted": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when an offer is submitted on a listing",
+      "consumers": ["NotificationModule"]
+    },
+    "sales.offer.accepted": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when an offer is accepted",
+      "consumers": ["NotificationModule", "FinancialModule"]
+    },
+    "sales.offer.rejected": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when an offer is rejected",
+      "consumers": ["NotificationModule"]
+    },
+    "sales.offer.countered": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when an offer is countered with a new amount",
+      "consumers": ["NotificationModule"]
+    },
+    "sales.viewing.scheduled": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a property viewing is scheduled",
+      "consumers": ["NotificationModule"]
+    },
+    "sales.viewing.completed": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a property viewing is completed"
+    },
+    "sales.viewing.cancelled": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a property viewing is cancelled"
+    },
+    "sales.transaction.completed": {
+      "version": 1,
+      "category": "sales",
+      "stream": "sales-events",
+      "description": "Emitted when a sale transaction is completed",
+      "consumers": ["FinancialModule.LedgerService", "EngagementModule"]
+    },
+    "engagement.created": {
+      "version": 1,
+      "category": "engagement",
+      "stream": "engagement-events",
+      "description": "Emitted when a new engagement is created",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "engagement_id": { "type": "string", "format": "uuid" },
+          "property_id": { "type": "string", "format": "uuid" },
+          "owner_id": { "type": "string", "format": "uuid" },
+          "tenant_id": { "type": "string", "format": "uuid" },
+          "engagement_type": { "type": "string", "enum": ["rental", "sales", "tax"] }
+        },
+        "required": ["engagement_id", "property_id", "owner_id", "tenant_id", "engagement_type"]
+      }
+    },
+    "engagement.activated": {
+      "version": 1,
+      "category": "engagement",
+      "stream": "engagement-events",
+      "description": "Emitted when an engagement is activated"
+    },
+    "engagement.paused": {
+      "version": 1,
+      "category": "engagement",
+      "stream": "engagement-events",
+      "description": "Emitted when an engagement is paused"
+    },
+    "engagement.closed": {
+      "version": 1,
+      "category": "engagement",
+      "stream": "engagement-events",
+      "description": "Emitted when an engagement is closed"
+    },
+    "document.generated": {
+      "version": 1,
+      "category": "document",
+      "stream": "document-events",
+      "description": "Emitted when a document is generated from a template",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "document_number": { "type": "string" },
+          "document_type": { "type": "string" },
+          "pdf_path": { "type": "string" }
+        },
+        "required": ["document_number", "document_type"]
+      },
+      "consumers": ["NotificationModule"]
+    },
+    "document.sent": {
+      "version": 1,
+      "category": "document",
+      "stream": "document-events",
+      "description": "Emitted when a document is sent to a recipient"
+    },
+    "document.archived": {
+      "version": 1,
+      "category": "document",
+      "stream": "document-events",
+      "description": "Emitted when a document is archived"
+    },
+    "template.published": {
+      "version": 1,
+      "category": "document",
+      "stream": "document-events",
+      "description": "Emitted when a template version is published"
+    }
+  }
+}

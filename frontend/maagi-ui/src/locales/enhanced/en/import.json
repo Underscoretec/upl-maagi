@@ -1,0 +1,702 @@
+{
+  "dataManagement": {
+    "title": "Data Management",
+    "subtitle": "Import, migrate, and manage your agency data",
+    "newImport": "New import",
+    "tabs": {
+      "imports": "Imports",
+      "history": "Import history",
+      "templates": "Templates"
+    },
+    "banner": {
+      "title": "Import data safely",
+      "body": "Files are validated before anything is added to MAAGI.",
+      "dismiss": "Dismiss"
+    },
+    "searchPlaceholder": "Find an import type…",
+    "noResults": "No import types match your search.",
+    "groups": {
+      "portfolio": "Portfolio",
+      "leasing": "Leasing",
+      "financialHistory": "Financial history",
+      "migrationDocuments": "Migration & Documents"
+    },
+    "historicalBadge": "Historical data",
+    "dependenciesNote": "Dependencies will be checked",
+    "import": "Import",
+    "startMigration": "Start migration",
+    "cards": {
+      "owners": { "title": "Owners", "description": "Contacts, tax details, and ownership information" },
+      "properties_with_units": { "title": "Properties & Units", "description": "Properties, addresses, buildings, and units" },
+      "prospects": { "title": "Prospects", "description": "Prospect and lead information" },
+      "lease_onboarding": { "title": "Leases & Renters", "description": "Create renters and their lease history together" },
+      "invoices": { "title": "Invoices", "description": "Legacy invoices with line items, correlated to payments" },
+      "renter_payments": { "title": "Renter Payments", "description": "Rent payments with optional receipts and inline invoices (ZIP)" },
+      "owner_disbursements": { "title": "Owner Disbursements", "description": "Owner payout records with optional document attachments (ZIP)" },
+      "expenses": { "title": "Expenses", "description": "Expense records with optional receipts; auto-creates vendors" },
+      "tax_records": { "title": "Tax Records", "description": "Property tax assessments and payment records" },
+      "legacy_combo": { "title": "Migrate from another system", "description": "Guided migration for owners, properties, units, renters, leases, and financial history" },
+      "documents": { "title": "Bulk Documents", "description": "Upload a ZIP archive and link documents to existing records" }
+    },
+    "recent": {
+      "title": "Recent imports",
+      "empty": "No imports yet. Choose an import type above to get started.",
+      "file": "File",
+      "type": "Type",
+      "records": "Records",
+      "status": "Status",
+      "date": "Date",
+      "actions": "Actions",
+      "viewDetails": "View details",
+      "rowsPerPage": "Rows per page",
+      "range": "{from}–{to} of {total}"
+    },
+    "derivedStatus": {
+      "needsReview": "Needs review"
+    },
+    "templatesTab": {
+      "title": "Import templates",
+      "description": "Download a CSV template with the expected columns and a sample row for each import type.",
+      "download": "Download template"
+    },
+    "flow": {
+      "breadcrumbSettings": "Settings",
+      "importTitle": "Import {type}",
+      "pickTypeTitle": "What would you like to import?",
+      "pickTypeSubtitle": "Choose a dataset to begin.",
+      "steps": {
+        "upload": "Upload",
+        "validate": "Validate & map",
+        "review": "Review",
+        "import": "Import"
+      },
+      "upload": {
+        "subtitle": "Upload {type} records into your portfolio.",
+        "dropHint": "Drop your {type} file here",
+        "accepted": "CSV · up to {size}",
+        "acceptedZip": "ZIP · up to {size}",
+        "acceptedCsvZip": "CSV or ZIP · up to {size}",
+        "chooseFile": "Choose file",
+        "startingFresh": "Starting fresh?",
+        "startingFreshBody": "Use the optional template with MAAGI's recommended columns and field order.",
+        "downloadTemplate": "Download template",
+        "includedFields": "Included fields",
+        "includedFieldsEmpty": "Download the template to see the expected columns."
+      },
+      "validate": {
+        "autoTitle": "Your file is ready to import",
+        "autoBody": "Columns are matched automatically from the template, and every row is validated during import — invalid rows are reported and skipped, nothing is overwritten.",
+        "running": "Validating your file…",
+        "passedTitle": "Validation passed",
+        "passedBody": "{ready} of {total} rows are ready to import.",
+        "warnBody": "{ready} ready · {rejected} need attention.",
+        "failedTitle": "Validation found problems",
+        "failedBody": "Fix the flagged rows and re-upload, or continue to import only the valid rows.",
+        "noMapping": "Columns are matched automatically from the template. Manual column mapping isn't required for this import type.",
+        "downloadErrors": "Download error report"
+      },
+      "review": {
+        "title": "Review before import",
+        "file": "File",
+        "type": "Type",
+        "size": "Size",
+        "rows": "Rows",
+        "ready": "Ready to import",
+        "options": "Options",
+        "skipDuplicates": "Skip records that already exist",
+        "continueOnError": "Continue importing valid rows if some rows fail",
+        "financialNote": "This is historical financial data. Existing ledger entries are never overwritten; dependencies are checked during import.",
+        "legacyOptions": "Migration options",
+        "invoiceIds": "Legacy invoice numbers",
+        "invoiceIdsHint": "How to number the invoices created by this import.",
+        "idMode": "Invoice number",
+        "idRegenerate": "Generate new numbers from the tenant scheme (keep the legacy id for correlation)",
+        "idPreserve": "Preserve the legacy invoice number as-is",
+        "onCollision": "If a preserved number already exists",
+        "collisionError": "Fail the row",
+        "collisionSkip": "Reuse the existing invoice",
+        "collisionSuffix": "Append a suffix (-2, -3, …)"
+      },
+      "importStep": {
+        "starting": "Starting import…",
+        "startedTitle": "Import started",
+        "startedBody": "Your {type} import is running in the background. Track its progress in the Import history tab — you can safely close this window.",
+        "startedAutoClose": "This window will close automatically.",
+        "completeTitle": "Import complete",
+        "completeBody": "{count} records imported.",
+        "withErrorsTitle": "Imported with issues",
+        "withErrorsBody": "{ok} imported · {failed} need review.",
+        "failedTitle": "Import failed",
+        "async": "This import runs in the background — you can safely close this window and track progress in Import history."
+      },
+      "buttons": {
+        "cancel": "Cancel",
+        "back": "Back",
+        "continue": "Continue",
+        "startImport": "Start import",
+        "revalidate": "Re-validate",
+        "done": "Done",
+        "viewHistory": "View in history"
+      }
+    }
+  },
+  "title": "Import Data",
+  "subtitle": "Import your existing data into MAAGI",
+  "description": "Migrate your property, owner, and lease data from your previous system using CSV files.",
+  "wizard": {
+    "title": "Bulk Import Wizard",
+    "step": "Step",
+    "previous": "Previous",
+    "next": "Next",
+    "cancel": "Cancel",
+    "startImport": "Start Import",
+    "steps": {
+      "template": "Download Template",
+      "upload": "Upload File",
+      "validate": "Validate Data",
+      "import": "Import Progress",
+      "results": "Review Results",
+      "selectType": "Select Type",
+      "downloadTemplate": "Download Template",
+      "uploadFile": "Upload File",
+      "validateData": "Validate Data",
+      "mapColumns": "Map Columns",
+      "reviewImport": "Review & Import",
+      "importProgress": "Import Progress"
+    },
+    "navigation": {
+      "back": "Back",
+      "next": "Next",
+      "startImport": "Start Import",
+      "finish": "Finish",
+      "skip": "Skip Import"
+    },
+    "selectType": {
+      "title": "What would you like to import?",
+      "description": "Choose the type of data you want to import into the system",
+      "dataImportSection": "Data Import (CSV)",
+      "documentImportSection": "Document Import (ZIP)"
+    },
+    "downloadTemplate": {
+      "title": "Download CSV Template",
+      "description": "Use our template to ensure your data is formatted correctly",
+      "infoTitle": "Template Information",
+      "infoMessage": "Download the CSV template for your import type. The template includes all required columns and sample data to help you format your file correctly.",
+      "button": "Download Template",
+      "skipMessage": "Already have a formatted file? Continue to upload it"
+    },
+    "uploadFile": {
+      "title": "Upload Your CSV File",
+      "description": "Select or drag and drop your CSV file to upload",
+      "parsing": "Analyzing file..."
+    },
+    "validateData": {
+      "title": "Validating Your Data",
+      "description": "We're checking your file for errors and inconsistencies",
+      "validating": "Validating your CSV file..."
+    },
+    "reviewImport": {
+      "title": "Review & Start Import",
+      "description": "Review your import details and start the import process",
+      "importType": "Import Type",
+      "fileName": "File Name",
+      "fileSize": "File Size",
+      "totalRecords": "Total Records",
+      "validRecords": "Valid Records",
+      "asyncInfoTitle": "Background Processing",
+      "asyncInfoMessage": "Your import will be processed in the background. You can continue working while the import runs. You'll be notified when it completes.",
+      "warningTitle": "Important",
+      "warningMessage": "This action will import all records into the system. Any validation errors will be reported after processing."
+    },
+    "starting": "Starting...",
+    "legacyCombo": {
+      "paymentScheduleHeading": "Payment schedule generation",
+      "paymentScheduleGenerateAll": "Generate full schedule (default)",
+      "paymentScheduleSkip": "Skip — I will provide payments separately",
+      "paymentScheduleFromDate": "Generate from a specific date",
+      "paymentScheduleFromDateLabel": "Generate payments starting from",
+      "paymentScheduleHelpSkip": "Use this when you will import payment history via the Renter Payments flow afterwards.",
+      "paymentScheduleHelpFromDate": "Use this for a hybrid migration: legacy payments before the date, MAAGI-managed after.",
+      "dryRunLabel": "Run as preview (no changes saved)",
+      "dryRunHelp": "Reports what would be created without persisting anything. Catches validation issues, missing data, and payment-schedule impact before you commit."
+    },
+    "preview": {
+      "banner": "This was a preview run. No data was saved.",
+      "summary": "Summary",
+      "totalRows": "Total rows",
+      "validRows": "Valid rows",
+      "rejectedRows": "Rejected rows",
+      "wouldCreate": "Would create",
+      "wouldUseExisting": "Would use existing",
+      "owners": "Owners",
+      "properties": "Properties",
+      "units": "Units",
+      "renters": "Renters",
+      "leases": "Leases",
+      "paymentSchedule": "Payment schedule",
+      "totalPayments": "Total payments",
+      "totalAmount": "Total amount due",
+      "earliestDueDate": "Earliest due date",
+      "latestDueDate": "Latest due date",
+      "suppressedLeases": "Leases with schedule suppressed",
+      "rejectionReasons": "Rejection reasons",
+      "warnings": "Warnings"
+    },
+    "zipInstructions": {
+      "title": "How to Prepare Your ZIP Archive",
+      "description": "Create a ZIP file containing your documents and a manifest.csv that maps each file to an entity.",
+      "structure": "ZIP Structure",
+      "structureExample": "your-archive.zip\n  manifest.csv\n  documents/\n    invoice_001.pdf\n    contract_002.pdf\n    photo_003.jpg",
+      "manifestColumns": "Manifest Columns",
+      "requiredColumns": "Required: file_name (full path in ZIP, e.g. documents/invoice.pdf), entity_type, entity_id",
+      "optionalColumns": "Optional: category, description, security_classification",
+      "downloadManifest": "Download Manifest Template",
+      "entityTypes": "Supported entity types: owner, property, renter, lease",
+      "maxSize": "Maximum ZIP size: 200 MB"
+    }
+  },
+  "toast": {
+    "importStartedTitle": "Import Started",
+    "importStarted": "Processing {fileName}. You'll be notified when complete.",
+    "importCompletedTitle": "Import Completed",
+    "importCompleted": "{fileName}: Successfully imported {count} records.",
+    "importCompletedWithErrors": "{fileName}: Imported {successCount} records, {failedCount} failed.",
+    "importFailedTitle": "Import Failed",
+    "importFailed": "Failed to start import. Please try again.",
+    "importJobFailed": "{fileName} failed: {error}",
+    "importTimeoutTitle": "Import Timeout",
+    "importTimeout": "{fileName} is taking longer than expected. Check the import history for status.",
+    "viewErrors": "View Errors"
+  },
+  "templates": {
+    "title": "Select Import Type",
+    "subtitle": "Choose what you'd like to import and download the template",
+    "types": {
+      "owners": "Owners",
+      "properties": "Properties",
+      "properties_with_units": "Properties with Units",
+      "leases": "Leases & Tenants"
+    }
+  },
+  "fileUploader": {
+    "title": "Drop your CSV file here",
+    "dragAndDrop": "or click to browse",
+    "acceptedFormats": "CSV files only",
+    "browseFiles": "Browse Files",
+    "maxSize": "Maximum file size: {size}",
+    "preview": "File Preview",
+    "showingFirst": "Showing first {count} rows",
+    "removeFile": "Remove file",
+    "fileInput": "File input",
+    "dropZoneLabel": "Click or drop CSV file to upload",
+    "titleZip": "Drop your ZIP file here",
+    "titleCsvOrZip": "Drop your CSV or ZIP file here",
+    "acceptedFormatsZip": "ZIP files only (.zip)",
+    "acceptedFormatsCsvOrZip": "CSV or ZIP files (.csv, .zip)",
+    "dropZoneLabelZip": "Click or drop ZIP file to upload",
+    "dropZoneLabelCsvOrZip": "Click or drop CSV or ZIP file to upload",
+    "errors": {
+      "invalidType": "Please upload a valid CSV file",
+      "invalidTypeZip": "Please upload a valid ZIP file",
+      "invalidTypeCsvOrZip": "Please upload a valid CSV or ZIP file",
+      "fileTooLarge": "File size exceeds maximum allowed size of {size}",
+      "emptyFile": "The uploaded file is empty"
+    }
+  },
+  "types": {
+    "owners": {
+      "label": "Owners",
+      "description": "Import owners with contact and tax information"
+    },
+    "properties": {
+      "label": "Properties",
+      "description": "Import properties with addresses and details"
+    },
+    "leases": {
+      "label": "Lease Agreements",
+      "description": "Import lease agreements with renter and payment info"
+    },
+    "prospects": {
+      "label": "Prospects",
+      "description": "Import prospect leads for rental applications"
+    },
+    "renters": {
+      "label": "Renters",
+      "description": "Import renter profiles and tenant information"
+    },
+    "properties_with_units": {
+      "label": "Properties with Units",
+      "description": "Import multi-unit properties with apartments, condos, or commercial units"
+    },
+    "lease_onboarding": {
+      "label": "Leases with Renters",
+      "description": "Import leases with renter information in a single file - creates renters and leases together"
+    },
+    "tax_records": {
+      "label": "Tax Records",
+      "description": "Import property tax assessments and payment records from government spreadsheets"
+    },
+    "invoices": {
+      "label": "Invoices",
+      "description": "Import historical (legacy) invoices as first-class obligations. Run before renter payments so payments can correlate."
+    },
+    "renter_payments": {
+      "label": "Renter Payments",
+      "description": "Import historical renter payment records with optional receipt attachments via ZIP",
+      "leaseResolutionHint": "Use lease_id (UUID or lease number) for unambiguous matching. Alternatively, use renter_code with property_id and unit_id for multi-unit buildings."
+    },
+    "owner_disbursements": {
+      "label": "Owner Disbursements",
+      "description": "Import historical owner disbursement records with optional document attachments via ZIP"
+    },
+    "expenses": {
+      "label": "Expenses",
+      "description": "Import historical expense records with optional receipt attachments via ZIP. Supports auto-creation of vendors."
+    },
+    "documents": {
+      "label": "Bulk Documents",
+      "description": "Upload a ZIP archive with a manifest to import documents linked to existing entities"
+    },
+    "legacy_combo": {
+      "label": "Legacy System Import",
+      "description": "Import owners, properties, units, renters, and leases from a legacy system in a single file",
+      "uploadDescription": "Upload a CSV file containing owners, properties, units, renters, and leases from your legacy system. The importer will automatically detect record types and create entities in the correct order.",
+      "features": {
+        "owners": "Owners",
+        "properties": "Properties & Units",
+        "renters": "Renters",
+        "leases": "Leases"
+      },
+      "rowTypes": {
+        "owner_only": "Owner Only",
+        "property_only": "Owner + Property",
+        "renter_only": "Renter Only",
+        "full_lease": "Full Lease",
+        "historical_lease": "Historical Lease",
+        "unknown": "Unknown"
+      }
+    }
+  },
+  "status": {
+    "pending": "Pending",
+    "validating": "Validating",
+    "processing": "Processing",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "templates": {
+    "title": "Select Import Type",
+    "subtitle": "Choose what you'd like to import and download the template",
+    "descriptions": {
+      "owners": "Import property owner contact information and details",
+      "properties": "Import property listings, addresses, and specifications",
+      "properties_with_units": "Import multi-unit properties with apartments, condos, or commercial spaces",
+      "leases": "Import lease agreements and renter information"
+    },
+    "download": {
+      "button": "Download Template",
+      "downloading": "Downloading...",
+      "success": "Template downloaded successfully",
+      "failed": "Failed to download template. Please try again."
+    },
+    "preview": {
+      "title": "Template Preview",
+      "requiredFields": "Required Fields",
+      "optionalFields": "Optional Fields",
+      "sampleData": "Sample Data",
+      "headers": "Column Headers"
+    },
+    "instructions": {
+      "title": "Import Instructions",
+      "step1": "Download the CSV template for your import type",
+      "step2": "Fill in your data following the template format",
+      "step3": "Ensure all required fields are completed",
+      "step4": "Upload the completed file for validation",
+      "step5": "Review any errors and make corrections",
+      "step6": "Start the import process"
+    }
+  },
+  "upload": {
+    "title": "Upload Your CSV File",
+    "subtitle": "Drag and drop or click to select your file",
+    "dropzone": {
+      "idle": "Drop your CSV file here, or click to browse",
+      "active": "Drop file here...",
+      "reject": "Invalid file type. Please upload a CSV file.",
+      "maxSize": "Maximum file size: {size}MB"
+    },
+    "fileInfo": {
+      "name": "File Name",
+      "size": "File Size",
+      "type": "File Type",
+      "records": "Estimated Records",
+      "remove": "Remove File",
+      "change": "Change File"
+    },
+    "preview": {
+      "title": "File Preview",
+      "subtitle": "First {count} rows of your file",
+      "loading": "Loading preview...",
+      "error": "Unable to preview file"
+    },
+    "validation": {
+      "csvOnly": "Only CSV files are supported",
+      "maxSizeExceeded": "File size exceeds {max}MB limit",
+      "emptyFile": "File is empty",
+      "invalidFormat": "Invalid CSV format"
+    },
+    "buttons": {
+      "validate": "Validate File",
+      "validating": "Validating...",
+      "upload": "Upload File",
+      "uploading": "Uploading..."
+    }
+  },
+  "validation": {
+    "title": "Validation Results",
+    "subtitle": "Review and fix any issues before importing",
+    "totalRecords": "Total Records",
+    "validRecords": "Valid Records",
+    "errors": "Errors",
+    "warnings": "Warnings",
+    "successTitle": "Validation Successful",
+    "successMessage": "Your file has been validated successfully and is ready to import",
+    "errorDetails": "Error Details",
+    "downloadErrors": "Download Errors",
+    "row": "Row",
+    "field": "Field",
+    "value": "Value",
+    "error": "Error",
+    "warning": "Warning",
+    "severity": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "showMore": "Show {count} more errors",
+    "showLess": "Show less",
+    "warningDetails": "Warning Details",
+    "summary": {
+      "totalRecords": "Total Records",
+      "validRecords": "Valid Records",
+      "invalidRecords": "Invalid Records",
+      "warnings": "Warnings"
+    },
+    "status": {
+      "valid": "All validations passed",
+      "invalid": "Validation errors found",
+      "warning": "Warnings detected"
+    },
+    "actions": {
+      "downloadErrors": "Download Error Report",
+      "fixAndReupload": "Fix Issues & Re-upload",
+      "proceedAnyway": "Proceed with Valid Records",
+      "cancelImport": "Cancel Import"
+    }
+  },
+  "progress": {
+    "title": "Import in Progress",
+    "subtitle": "Please do not close this window",
+    "processing": "Processing",
+    "total": "Total",
+    "processed": "Processed",
+    "successful": "Successful",
+    "skipped": "Skipped",
+    "skippedTooltip": "Records intentionally not imported (e.g. duplicates / already exists)",
+    "failed": "Failed",
+    "started": "Started",
+    "completed": "Completed",
+    "elapsed": "Elapsed",
+    "validatingTitle": "Validating Data",
+    "validatingMessage": "Please wait while we validate your data...",
+    "processingTitle": "Importing Records",
+    "processingMessage": "Processing {current} of {total} records...",
+    "completedTitle": "Import Completed Successfully",
+    "completedMessage": "{successful} of {total} records imported successfully",
+    "completedMessageWithSkipped": "{successful} imported, {skipped} skipped, {failed} failed",
+    "completedSummary": "Your import has completed successfully",
+    "failedTitle": "Import Failed",
+    "failedMessage": "The import process encountered errors and could not complete",
+    "failedSummary": "Please review the error report and try again",
+    "pendingTitle": "Import Pending",
+    "pendingMessage": "Your import is queued and will begin shortly",
+    "downloadErrorReport": "Download Error Report",
+    "errorDetailsTitle": "Error details ({count})",
+    "errorTable": {
+      "row": "Row",
+      "field": "Field",
+      "value": "Value",
+      "message": "Message"
+    },
+    "downloadSkippedReport": "Download Skipped Report",
+    "skippedDetailsTitle": "Skipped details ({count})",
+    "skippedTable": {
+      "row": "Row",
+      "identifier": "Identifier",
+      "reason": "Reason"
+    },
+    "viewImportedRecords": "View Imported Records",
+    "startNewImport": "Start New Import",
+    "retry": "Retry Import",
+    "status": {
+      "pending": "Preparing import...",
+      "validating": "Validating records...",
+      "processing": "Importing records...",
+      "completed": "Import completed successfully",
+      "failed": "Import failed",
+      "cancelled": "Import cancelled"
+    },
+    "stats": {
+      "progress": "Progress",
+      "processed": "Processed",
+      "successful": "Successful",
+      "failed": "Failed",
+      "remaining": "Remaining",
+      "estimatedTime": "Estimated Time Remaining"
+    },
+    "messages": {
+      "processing": "Processing record {current} of {total}...",
+      "cancelling": "Cancelling import...",
+      "doNotClose": "Do not close or refresh this page"
+    },
+    "actions": {
+      "cancel": "Cancel Import",
+      "pause": "Pause",
+      "resume": "Resume",
+      "viewDetails": "View Details"
+    }
+  },
+  "results": {
+    "title": "Import Results",
+    "subtitle": "Your import has completed",
+    "summary": {
+      "title": "Summary",
+      "totalRecords": "Total Records Processed",
+      "successful": "Successfully Imported",
+      "failed": "Failed to Import",
+      "skipped": "Skipped",
+      "duration": "Import Duration"
+    },
+    "success": {
+      "title": "Import Completed Successfully",
+      "message": "{count} record(s) imported successfully"
+    },
+    "partial": {
+      "title": "Import Partially Completed",
+      "message": "{successful} of {total} records imported. {failed} records failed."
+    },
+    "failed": {
+      "title": "Import Failed",
+      "message": "The import could not be completed. Please review the errors and try again."
+    },
+    "actions": {
+      "viewRecords": "View Imported Records",
+      "downloadReport": "Download Full Report",
+      "downloadErrors": "Download Error Report",
+      "importMore": "Import More Data",
+      "backToDashboard": "Back to Dashboard",
+      "retry": "Retry Failed Records"
+    },
+    "report": {
+      "title": "Detailed Report",
+      "errors": "Import Errors",
+      "warnings": "Import Warnings",
+      "successful": "Successfully Imported Records",
+      "downloadCsv": "Download CSV Report",
+      "downloadPdf": "Download PDF Report"
+    }
+  },
+  "history": {
+    "title": "Import History",
+    "subtitle": "View your previous imports",
+    "description": "View and manage your CSV import jobs",
+    "filterByType": "Filter by type",
+    "filterByStatus": "Filter by status",
+    "allTypes": "All Types",
+    "allStatuses": "All Statuses",
+    "clearFilters": "Clear Filters",
+    "loading": "Loading import history...",
+    "noJobs": "No Import Jobs",
+    "noJobsDescription": "You haven't performed any imports yet",
+    "detailsTitle": "Import Job Details",
+    "table": {
+      "fileName": "File Name",
+      "type": "Type",
+      "records": "Records",
+      "status": "Status",
+      "date": "Date",
+      "progress": "Progress",
+      "actions": "Actions",
+      "viewDetails": "View Details"
+    },
+    "actions": {
+      "viewReport": "View Report",
+      "downloadReport": "Download Report",
+      "retry": "Retry"
+    },
+    "empty": "No import history available",
+    "filters": {
+      "all": "All Imports",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
+  },
+  "errors": {
+    "loadTemplatesFailed": "Failed to load import templates",
+    "downloadTemplateFailed": "Failed to download template",
+    "uploadFailed": "File upload failed",
+    "validationFailed": "File validation failed",
+    "importFailed": "Import failed",
+    "cancelFailed": "Failed to cancel import",
+    "reportFailed": "Failed to generate report",
+    "networkError": "Network error. Please check your connection.",
+    "serverError": "Server error. Please try again later.",
+    "unknownError": "An unexpected error occurred",
+    "csvParseFailed": "Failed to parse CSV file. Please ensure the file is valid."
+  },
+  "fieldMapper": {
+    "title": "Map Your Columns",
+    "subtitle": "Match your file columns to system fields. Fields with a green checkmark were auto-detected.",
+    "sourceColumn": "Your Column",
+    "targetField": "Maps To",
+    "preview": "Preview",
+    "skip": "-- Skip this column --",
+    "autoDetected": "Auto-detected",
+    "required": "required",
+    "optional": "Optional",
+    "alreadyMapped": "Already mapped",
+    "columnsDetected": "columns detected",
+    "previewRows": "preview rows",
+    "missingRequired": "Required fields are missing. Please map all required fields before continuing.",
+    "groups": {
+      "identification": "Identification",
+      "location": "Location",
+      "taxAccount": "Tax Account",
+      "financial": "Financial",
+      "monthly": "Monthly Payments",
+      "additional": "Additional"
+    }
+  },
+  "taxOptions": {
+    "title": "Tax Import Options",
+    "taxYear": "Tax Year",
+    "taxYearHelp": "Apply this tax year to all imported records (overrides file data if specified)",
+    "jurisdiction": "Default Jurisdiction",
+    "selectJurisdiction": "Select a jurisdiction",
+    "jurisdictionHelp": "Used when no jurisdiction is specified in the file",
+    "updateExisting": "Update existing records",
+    "updateExistingHelp": "If a tax account already exists for this owner, update it with new data",
+    "skipNotFound": "Skip records with missing owners",
+    "skipNotFoundHelp": "Skip records where the owner code doesn't match an existing owner"
+  },
+  "messages": {
+    "templateDownloaded": "Template downloaded successfully",
+    "fileValidated": "File validated successfully",
+    "importStarted": "Import started successfully",
+    "importCompleted": "Import completed successfully",
+    "importCancelled": "Import cancelled",
+    "reportDownloaded": "Report downloaded successfully"
+  }
+}

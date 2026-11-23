@@ -1,0 +1,111 @@
+{
+  "_revision_history": [
+    "v4: new KCRA raw schema (V4_Paiement_locataire_*.csv). Column renames vs v3: date_appel_fin→date_fin_appel, mois_couverts→periode_mois (now a DATE = billed month, not a count), montant_total_paye→montant_total_loyer_paye, id_recouvrement→idrec. NEW: mntloyer/mntcharge (rent + charges reference), montant_recu_periode (amount received for THIS period). The invoice period is derived from periode_mois (the actual billed month) — NOT from date_appel/date_fin_appel, which encode the agency's convoluted arrears-vs-advance handling and are unreliable. date_appel remains the invoice ISSUE date.",
+    "v4.1: INVOICE GRAIN = one invoice per rent-call (numero_appel), following the lease billing cycle (a quarterly renter's appel carries 3 periode_mois rows = ONE invoice). Implemented via row_aggregation, which collapses the per-(appel,month) source rows into one row BEFORE mapping: invoice_total/amount_due = MAX(montant_total_du) (the balance called — captures real arrears, e.g. a renter behind by a prior month), amount_paid = SUM(montant_total_loyer_paye) (authoritative total paid; diverges from Σmontant_recu_periode on 124 appels, so this is the confirmed source), invoice period = MIN(periode_mois)→MONTH_END(MAX(periode_mois)), paid_date = MAX(datepaiement), late_fee = SUM(mntpenalite). Balance due = total − paid falls out naturally (partial/paid status is derived by the backend from the allocated payment).",
+    "v4 OPEN ITEMS (source still has known issues — confirm with agency): (a) 125 appels are OVERPAID (Σmontant_total_loyer_paye > MAX(montant_total_du)); these import as overpayment → renter credit (e.g. AE0526.23/0028 pays 1,000,000 on a 500,000 call). (b) appels whose MAX(montant_total_du)=0 have no billable total and are rejected as 'amount_due must be positive'. (c) 95 source rows have a blank numero_appel and import payment-only (no invoice). (d) montant_total_du on an arrears appel can include months outside this Jan–Mai slice, so an invoice total may exceed the sum of its visible periods — intended per the agency (real balance due)."
+  ],
+  "customer": {
+    "name": "KCRA Homes",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null
+  },
+
+  "renter_payments": {
+    "_columns_note": "V4 schema. One invoice per numero_appel (see row_aggregation). Invoice period comes from periode_mois (actual billed months). All KCRA leases are residential monthly_rent; the period spans the appel's covered months regardless of monthly/quarterly cadence because it uses MIN→MAX of the actual periode_mois rows.",
+    "row_aggregation": {
+      "_comment": "Collapse the per-(appel,month) rows into ONE rent-call invoice. Runs on raw rows before mapping. ops overwrite a column with its aggregate; emit adds min/max periode_mois for the invoice period span.",
+      "group_key": "numero_appel",
+      "ops": {
+        "montant_total_du":         "max",
+        "montant_total_loyer_paye": "sum",
+        "montant_recu_periode":     "sum",
+        "mntpenalite":              "sum",
+        "datepaiement":             "max"
+      },
+      "emit": {
+        "periode_mois_start": { "source": "periode_mois", "op": "min" },
+        "periode_mois_end":   { "source": "periode_mois", "op": "max" }
+      }
+    },
+    "columns": {
+      "iddem":               { "target": "legacy_renter_id" },
+      "id_bien":             { "target": "legacy_unit_id" },
+      "idpro":               { "target": "legacy_owner_id" },
+
+      "montant_total_du":    [
+        { "target": "amount_due" },
+        { "target": "invoice_total" }
+      ],
+      "montant_total_loyer_paye": { "target": "amount_paid" },
+      "mntpenalite":         { "target": "late_fee_amount" },
+
+      "numero_appel":        { "target": "legacy_invoice_id" },
+      "date_appel":          [
+        { "target": "due_date",           "date_format": "YYYY-MM-DD" },
+        { "target": "invoice_issue_date", "date_format": "YYYY-MM-DD" },
+        { "target": "invoice_due_date",   "date_format": "YYYY-MM-DD" }
+      ],
+      "periode_mois_start":  { "target": "invoice_period_start", "date_format": "YYYY-MM-DD", "derive": "month_start" },
+      "periode_mois_end":    { "target": "invoice_period_end",   "date_format": "YYYY-MM-DD", "derive": "month_end" },
+
+      "datepaiement":        { "target": "paid_date", "date_format": "YYYY-MM-DD" },
+      "modepaiement":        { "target": "payment_method", "value_map": "payment_methods" },
+      "idrec":               { "target": "transaction_reference" },
+
+      "type_paiement":       [
+        { "target": "payment_kind",         "value_map": "payment_kinds" },
+        { "target": "invoice_billing_role", "value_map": "billing_roles" }
+      ]
+    },
+    "defaults": {
+      "currency": "XOF",
+      "skip_ledger": "false",
+      "status": "paid"
+    },
+    "opening_balance": {
+      "enabled": false,
+      "source": "calculated"
+    }
+  },
+
+  "value_maps": {
+    "payment_methods": {
+      "WAVE":                 "wave",
+      "ESPECES":              "cash",
+      "VIREMENT":             "bank_transfer",
+      "CHEQUE":               "check",
+      "ORANGE":               "orange_money",
+      "MTN":                  "mtn_momo",
+      "CARTE":                "card",
+      "ORANGE MONEY":         "orange_money",
+      "VIREMENT BANCAIRE":    "bank_transfer",
+      "VERSEMENT SUR COMPTE": "bank_deposit",
+      "WESTERN UNION":        "other",
+      "FLOOZ":                "moov_money",
+      "MTN MONEY":            "mtn_momo",
+      "":                     "other"
+    },
+    "payment_kinds": {
+      "premiere_facture": "first_payment",
+      "PREMIERE_FACTURE": "first_payment",
+      "loyer":            "recurring",
+      "LOYER":            "recurring",
+      "penalite":         "recurring",
+      "PENALITE":         "recurring",
+      "frais_isole":      "recurring",
+      "FRAIS_ISOLE":      "recurring"
+    },
+    "billing_roles": {
+      "_comment": "type_paiement → invoice BillingRole (first | recurring | renewal | penalty | adjustment | ad_hoc).",
+      "premiere_facture": "first",
+      "PREMIERE_FACTURE": "first",
+      "loyer":            "recurring",
+      "LOYER":            "recurring",
+      "penalite":         "penalty",
+      "PENALITE":         "penalty",
+      "frais_isole":      "ad_hoc",
+      "FRAIS_ISOLE":      "ad_hoc"
+    }
+  }
+}

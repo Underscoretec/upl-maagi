@@ -1,0 +1,55 @@
+meta {
+  name: SCENARIO proforma — create prospect (interested in the fixture property)
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/prospects
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "e2e-proforma-{{$timestamp}}@smoke.maagi.test",
+    "first_name": "E2E",
+    "last_name": "Proforma",
+    "phone_number": "+225{{$timestamp}}",
+    "engagement_type": "rental",
+    "source": "agent",
+    "interested_properties": [
+      "{{sc_pfa_propertyId}}"
+    ],
+    "budget_range": {
+      "min": {
+        "amount": 150000,
+        "currency": "XOF"
+      },
+      "max": {
+        "amount": 220000,
+        "currency": "XOF"
+      }
+    },
+    "tags": [
+      "e2e"
+    ]
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.prospect?.id;
+  if (!id) throw new Error("pfa: prospect id missing");
+  bru.setVar("sc_pfa_prospectId", id);
+}
+
+assert {
+  res.status: eq 201
+}

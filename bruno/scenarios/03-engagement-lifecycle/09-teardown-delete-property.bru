@@ -1,0 +1,26 @@
+meta {
+  name: SCENARIO engagement — teardown: delete property
+  type: http
+  seq: 9
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/properties/{{sc_eng_propertyId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "reason": "E2E scenario teardown" }
+}
+
+assert {
+  res.status: lt 300
+}

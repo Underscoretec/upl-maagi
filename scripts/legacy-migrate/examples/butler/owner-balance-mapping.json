@@ -1,0 +1,20 @@
+{
+  "customer": {
+    "name": "Butler — Owner Opening Balances (Dry-Run A2 solde)",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null,
+    "_schema_note": "A2 'solde proprietaires' → owner_opening_balances. One row per owner; solde = Net proprietaire − Montant reverse (what the agency still owes the owner). Emitted balance = −solde (A2 sign is inverted): negative → owner-account credit (agency owes owner); positive → debit (owner owes agency); 0 → skipped. Owner resolved server-side via legacy_owner_id (idpro) — no bundle. The 2 leading '#'-annotation rows are auto-dropped by read_csv, so --skip-rows 0. See owner-opening-balances-import.md."
+  },
+  "owner_opening_balances": {
+    "columns": {
+      "idpro": { "target": "legacy_owner_id" },
+      "solde": { "target": "balance", "scale": -1 },
+      "Date": { "target": "as_of_date", "date_format": "YYYY-MM-DD" },
+      "Propriétaire": { "target": "notes" }
+    },
+    "defaults": {
+      "currency": "XOF"
+    }
+  }
+}

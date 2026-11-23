@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Property Alert</title>
+</head>
+<body>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #2c3e50;">Property Alert</h1>
+        <p>Hello {{.UserName}},</p>
+        <p>{{.AlertMessage}}</p>
+        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0;">
+            <h3>Property Details:</h3>
+            <ul>
+                <li><strong>Title:</strong> {{.PropertyTitle}}</li>
+                <li><strong>Location:</strong> {{.PropertyLocation}}</li>
+                <li><strong>Type:</strong> {{.PropertyType}}</li>
+                <li><strong>Status:</strong> {{.PropertyStatus}}</li>
+            </ul>
+        </div>
+        <a href="{{.PropertyURL}}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">View Property</a>
+        <p style="margin-top: 30px;">Best regards,<br>MAAGI Team</p>
+    </div>
+</body>
+</html>

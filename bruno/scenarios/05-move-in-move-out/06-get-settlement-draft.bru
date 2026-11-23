@@ -1,0 +1,18 @@
+meta {
+  name: SCENARIO move — draft/get settlement (solde de tout compte)
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/move-events/{{sc_mv_moveEventId}}/settlement
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.lease_id: eq {{sc_mv_leaseId}}
+}

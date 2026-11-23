@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO move — find an active lease (fixture reuse)
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/leases?status=active&page_size=1
+}
+
+script:post-response {
+  const l = (res.body?.data?.items || [])[0];
+  if (l?.id) bru.setVar("sc_mv_leaseId", l.id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

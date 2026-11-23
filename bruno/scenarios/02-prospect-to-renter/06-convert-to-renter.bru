@@ -1,0 +1,39 @@
+meta {
+  name: SCENARIO p2r — convert to renter
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_p2r_prospectId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "action": "convert_to_renter",
+    "property_id": "{{sc_p2r_propertyId}}",
+    "move_in_date": "2026-11-01T00:00:00Z",
+    "notes": "Converted via E2E scenario"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.prospect?.renter_profile_id;
+  if (id) bru.setVar("sc_p2r_renterProfileId", id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.prospect.status: eq renter
+  res.body.data.prospect.renter_profile_id: isDefined
+}

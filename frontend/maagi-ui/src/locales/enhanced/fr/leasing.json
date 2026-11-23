@@ -1,0 +1,14 @@
+{
+  "workspace": {
+    "title": "Location",
+    "subtitle": "Baux, locataires, prospects et calendrier au même endroit",
+    "newLease": "Nouveau bail",
+    "tabs": {
+      "overview": "Aperçu",
+      "leases": "Baux",
+      "renters": "Locataires",
+      "prospects": "Prospects",
+      "calendar": "Calendrier"
+    }
+  }
+}

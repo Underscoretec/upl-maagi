@@ -1,0 +1,25 @@
+meta {
+  name: SCENARIO maintenance — find property with an active rental engagement
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/engagements?type=rental&status=active&page_size=1
+}
+
+script:post-response {
+  // A property whose rental engagement is ACTIVE accepts new maintenance
+  // requests; one with a CLOSED engagement rejects them (409). Pick an active one.
+  const e = (res.body?.data?.items || [])[0];
+  if (e?.property_id) bru.setVar("sc_mnt_propertyId", e.property_id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

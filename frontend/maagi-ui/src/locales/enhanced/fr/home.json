@@ -1,0 +1,246 @@
+{
+  "overview": {
+    "title": "Tableau de bord",
+    "subtitle": "Votre portefeuille, vos performances et vos priorités en un coup d'œil.",
+    "live": "En direct",
+    "offline": "Hors ligne",
+    "lastUpdated": "Mis à jour {time}",
+    "loading": "Chargement de l'aperçu…",
+    "errorTitle": "Impossible de charger l'aperçu",
+    "errorRetry": "Réessayer",
+    "attention": {
+      "title": "Nécessite votre attention",
+      "empty": "Vous êtes à jour — rien ne requiert votre attention pour le moment.",
+      "urgentMaintenance": "Maintenance urgente",
+      "ownerDecisions": "Décisions propriétaire en attente",
+      "leasesExpiring": "Baux expirant bientôt",
+      "statementsNotDistributed": "Relevés à distribuer",
+      "overdueAccounts": "Comptes en retard"
+    },
+    "toWatch": {
+      "title": "À surveiller",
+      "empty": "Tout est à jour — rien ne requiert votre attention pour le moment.",
+      "leasesExpiring60d": "Baux expirant ≤ 60 jours",
+      "urgentMaintenance": "Maintenance urgente",
+      "newMaintenance": "Nouvelles demandes de maintenance"
+    },
+    "quickActions": {
+      "title": "Actions rapides",
+      "newLease": "Nouveau bail",
+      "addOwner": "Ajouter un propriétaire",
+      "addProperty": "Ajouter un bien",
+      "newMaintenance": "Nouvelle maintenance",
+      "newEngagement": "Nouveau mandat",
+      "recordExpense": "Saisir une dépense",
+      "recordPayment": "Saisir un paiement",
+      "createWorkOrder": "Créer un ordre de travail"
+    },
+    "kpis": {
+      "activeOwners": "Propriétaires actifs",
+      "managedProperties": "Biens gérés",
+      "occupancyRate": "Taux d'occupation",
+      "activeLeases": "Baux actifs",
+      "units": "Unités"
+    },
+    "trend": {
+      "pts": "pts",
+      "thisMonth": "ce mois",
+      "pp": "pp"
+    },
+    "portfolio": {
+      "title": "Portefeuille",
+      "occupancy": "Occupation",
+      "rented": "Loué",
+      "vacant": "Vacant",
+      "maintenance": "Maintenance",
+      "other": "Autre",
+      "availableSoon": "Bientôt disponible",
+      "unitsOccupied": "Unités occupées",
+      "units": "unités",
+      "unitsOf": "{rented} / {total} unités",
+      "occupiedUnits": "Unités occupées",
+      "vacantUnits": "Unités vacantes",
+      "totalUnits": "Total des unités",
+      "reservedUnits": "Réservées"
+    },
+    "leasing": {
+      "title": "Location et engagements",
+      "activeProspects": "Prospects actifs",
+      "viewingsThisWeek": "Visites cette semaine",
+      "applicationsUnderReview": "Dossiers en cours d'examen",
+      "plannedMoveIns": "Emménagements prévus",
+      "leasesExpiring60d": "Baux expirant sous 60 j",
+      "prospects": "Prospects",
+      "viewings": "Visites",
+      "applications": "Demandes",
+      "moveIns": "Emménagements"
+    },
+    "mandates": {
+      "title": "Mandats par type",
+      "badge": "Conservé",
+      "rental": "Location",
+      "sales": "Vente",
+      "tax": "Fiscal",
+      "management": "Gestion",
+      "empty": "Aucun mandat actif.",
+      "expiringSoon": "Bientôt expirés",
+      "status": {
+        "active": "Actifs",
+        "setup": "En cours",
+        "closed": "Clôturés / Terminés"
+      }
+    },
+    "financialCycle": {
+      "title": "Cycle financier",
+      "requiresPermission": "Nécessite financial:view",
+      "rentCollectionRate": "Recouvrement des loyers",
+      "overdueAccounts": "Comptes en retard",
+      "transactionsToReconcile": "Transactions à rapprocher"
+    },
+    "recentActivity": {
+      "title": "Activité récente",
+      "empty": "Aucune activité récente",
+      "someone": "Quelqu’un",
+      "maintenanceRequestCreated": "{requester} a signalé « {title} »",
+      "maintenanceRequestCreatedUnit": "{requester} a signalé « {title} », unité {unit}",
+      "maintenanceRequestCreatedProperty": "{requester} a signalé « {title} », {property}"
+    },
+    "viewDetails": "Voir les détails"
+  },
+  "myWork": {
+    "title": "Mon travail",
+    "subtitle": "Vos tâches, dossiers et agenda",
+    "live": "En direct",
+    "lastUpdated": "Mis à jour {time}",
+    "loading": "Chargement de votre travail…",
+    "kpis": {
+      "toDoToday": "À faire aujourd'hui",
+      "thisWeek": "Cette semaine",
+      "overdue": "En retard",
+      "awaitingThirdParty": "En attente d'un tiers",
+      "myOpen": "Mes tâches ouvertes",
+      "dueToday": "Échéance aujourd’hui",
+      "agencyQueue": "File de l’agence"
+    },
+    "files": {
+      "title": "Mes dossiers",
+      "maintenance": "Maintenance",
+      "workOrders": "Ordres de travail",
+      "ownerDecisions": "Décisions propriétaire",
+      "collection": "Recouvrement",
+      "moveInOut": "Entrée / sortie",
+      "disputes": "Litiges",
+      "empty": "Aucun dossier ouvert pour le moment."
+    },
+    "agenda": {
+      "title": "Mon agenda",
+      "empty": "Rien de prévu",
+      "allDay": "Toute la journée"
+    },
+    "activity": {
+      "title": "Activité du portefeuille",
+      "empty": "Aucune activité récente"
+    },
+    "categories": {
+      "maintenance": "Maintenance",
+      "owner_decision": "Décision propriétaire",
+      "collection": "Recouvrement",
+      "move_in_out": "Entrée / sortie",
+      "dispute": "Litige",
+      "rental": "Location",
+      "general": "Général"
+    },
+    "priorities": {
+      "low": "Basse",
+      "medium": "Moyenne",
+      "high": "Haute",
+      "critical": "Critique"
+    },
+    "assign": {
+      "title": "Réattribuer la tâche",
+      "assignTo": "Attribuer à",
+      "save": "Réattribuer",
+      "saving": "Réattribution…"
+    },
+    "board": {
+      "title": "File de travail",
+      "loading": "Chargement du travail…",
+      "emptyColumn": "Rien ici",
+      "empty": "Rien ici — vous êtes à jour.",
+      "live": "en direct",
+      "today": "Aujourd'hui",
+      "urgent": "Urgent",
+      "until": "Jusqu'au {time}",
+      "columns": {
+        "open": "À faire",
+        "in_progress": "En cours",
+        "snoozed": "En pause",
+        "done": "Terminé"
+      },
+      "col": {
+        "task": "Tâche",
+        "workType": "Type de travail",
+        "priority": "Priorité",
+        "due": "Échéance",
+        "actions": "",
+        "property": "Bien / Unité"
+      },
+      "scope": {
+        "mine": "Mon travail",
+        "all": "File de l'agence",
+        "unassigned": "Non assignées",
+        "mineHint": "Travail qui vous est assigné",
+        "allHint": "Tout le travail ouvert de l'agence",
+        "unassignedHint": "Travail ouvert que personne n'a encore pris"
+      },
+      "tasksCount": "{count} éléments",
+      "actions": {
+        "start": "Démarrer",
+        "complete": "Terminer",
+        "reassign": "Réattribuer",
+        "snooze": "Reporter",
+        "cancel": "Annuler",
+        "open": "Ouvrir la demande"
+      },
+      "showing": "Affichage",
+      "of": "sur",
+      "unit": "Unité {n}",
+      "menu": "Actions",
+      "noActions": "Aucune action"
+    },
+    "priority": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Haute",
+      "critical": "Critique"
+    },
+    "workType": {
+      "maintenance": "Maintenance",
+      "leasing": "Location",
+      "finance": "Finance",
+      "collection": "Recouvrement",
+      "dispute": "Litige",
+      "general": "Général"
+    },
+    "newTask": {
+      "title": "Nouvelle tâche",
+      "create": "Nouvelle tâche",
+      "creating": "Création…",
+      "fields": {
+        "title": "Titre",
+        "titlePlaceholder": "Que faut-il faire ?",
+        "category": "Catégorie",
+        "priority": "Priorité",
+        "assignee": "Responsable",
+        "assigneeMe": "Moi",
+        "dueDate": "Échéance",
+        "description": "Description"
+      }
+    },
+    "filters": {
+      "allWorkTypes": "Tous les types",
+      "allPriorities": "Toutes les priorités",
+      "search": "Rechercher…"
+    }
+  }
+}

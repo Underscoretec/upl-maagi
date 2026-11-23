@@ -1,0 +1,37 @@
+meta {
+  name: SCENARIO invitations — unified read lists current invitations by party_type
+  type: http
+  seq: 9
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/invitations?party_type=owner
+}
+
+script:post-response {
+  // The owner invitation created earlier this run must appear in the owner listing.
+  const items = res.body?.data?.invitations || [];
+  if (!Array.isArray(items)) throw new Error("list: data.invitations is not an array");
+  const allOwners = items.every(i => i.party_type === 'owner');
+  if (!allOwners) throw new Error("list: party_type=owner filter leaked a non-owner row");
+  const run = bru.getVar('invRun');
+  const expected = 'inv-owner-' + run + '@example.com';
+  const mine = items.find(i => (i.email || '') === expected);
+  if (!mine) throw new Error("list: the owner invitation created this run (" + expected + ") is not listed");
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+docs {
+  Unified read (GET /api/v1/invitations) aggregates team-store (staff/owner/vendor)
+  and renter-entity invitations, normalized, filterable by party_type/status. Here
+  we assert the owner filter returns only owner rows and includes the owner invited
+  in step 04.
+}

@@ -1,0 +1,22 @@
+{
+  "address": {
+    "street": "Street",
+    "city": "City",
+    "country": "Country",
+    "commune_ci": "Commune",
+    "landmark_ci": "Landmark",
+    "landmark_ci_hint": "e.g. across from the Sainte-Marie pharmacy",
+    "lot_ci": "Lot #",
+    "ilot_ci": "Block",
+    "parcelle_ci": "Parcel #",
+    "groups": {
+      "cadastral_ci": "Cadastral information"
+    }
+  },
+  "phone": {
+    "label_ci": "Phone",
+    "hint_ci": "Local format e.g. 07 12 34 56 78, or +33… for overseas numbers",
+    "label_fr": "Phone",
+    "hint_fr": "Local format e.g. 06 12 34 56 78, or +225… for overseas numbers"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "title": "Paramètres",
+  "subtitle": "Gérez les paramètres et préférences de votre compte",
+  "tabs": {
+    "profile": "Profil",
+    "notifications": "Notifications",
+    "security": "Sécurité",
+    "privacy": "Confidentialité"
+  },
+  "profile": {
+    "heading": "Informations du profil",
+    "description": "Mettez à jour vos informations personnelles et les détails de votre profil.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "Adresse e-mail",
+    "phone": "Numéro de téléphone",
+    "timezone": {
+      "label": "Fuseau horaire",
+      "options": {
+        "eastern": "Heure de l'Est",
+        "central": "Heure du Centre",
+        "mountain": "Heure des Montagnes",
+        "pacific": "Heure du Pacifique",
+        "utc": "UTC"
+      }
+    },
+    "language": {
+      "label": "Langue",
+      "options": {
+        "en": "Anglais",
+        "es": "Espagnol",
+        "fr": "Français",
+        "de": "Allemand"
+      }
+    },
+    "bio": {
+      "label": "Biographie",
+      "placeholder": "Brève description à propos de vous..."
+    }
+  },
+  "notifications": {
+    "heading": "Préférences de notification",
+    "description": "Choisissez comment vous souhaitez être informé des mises à jour et activités.",
+    "email": {
+      "heading": "Notifications par e-mail",
+      "enableLabel": "Activer les notifications par e-mail",
+      "enableDescription": "Recevoir les notifications par e-mail",
+      "propertyUpdates": "Mises à jour des biens",
+      "systemAlerts": "Alertes système",
+      "maintenanceNotifications": "Notifications de maintenance",
+      "financialReports": "Rapports financiers"
+    },
+    "push": {
+      "heading": "Notifications push",
+      "enableLabel": "Activer les notifications push",
+      "enableDescription": "Recevoir les notifications dans votre navigateur",
+      "propertyUpdates": "Mises à jour des biens",
+      "systemAlerts": "Alertes système"
+    }
+  },
+  "security": {
+    "heading": "Paramètres de sécurité",
+    "description": "Gérez la sécurité de votre compte et vos préférences d'authentification.",
+    "twoFactor": {
+      "label": "Authentification à deux facteurs",
+      "description": "Ajoutez une couche de sécurité supplémentaire à votre compte"
+    },
+    "loginNotifications": {
+      "label": "Notifications de connexion",
+      "description": "Soyez averti lorsque quelqu'un se connecte à votre compte"
+    },
+    "sessionTimeout": {
+      "label": "Délai d'expiration de session",
+      "description": "Déconnexion automatique après cette période d'inactivité",
+      "options": {
+        "min15": "15 minutes",
+        "min30": "30 minutes",
+        "hour1": "1 heure",
+        "hour2": "2 heures",
+        "hour8": "8 heures"
+      }
+    }
+  },
+  "privacy": {
+    "heading": "Paramètres de confidentialité",
+    "description": "Contrôlez vos préférences de confidentialité et de partage de données.",
+    "profileVisibility": {
+      "label": "Visibilité du profil",
+      "description": "Qui peut voir les informations de votre profil",
+      "options": {
+        "public": "Public",
+        "team": "Équipe uniquement",
+        "private": "Privé"
+      }
+    },
+    "activityTracking": {
+      "label": "Suivi de l'activité",
+      "description": "Autoriser le suivi de votre activité à des fins d'analyse"
+    },
+    "dataSharing": {
+      "label": "Partage de données",
+      "description": "Partager des données anonymisées pour aider à améliorer la plateforme"
+    }
+  },
+  "comingSoon": "Cette section sera bientôt disponible",
+  "success": "Paramètres enregistrés avec succès !",
+  "actions": {
+    "save": "Enregistrer",
+    "saving": "Enregistrement..."
+  },
+  "header": {
+    "language": {
+      "switchToEnglish": "Switch to English",
+      "switchToFrench": "Passer en Français"
+    }
+  }
+}

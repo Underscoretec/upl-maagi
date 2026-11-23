@@ -1,0 +1,379 @@
+# MAAGI Production Configuration - Go 1.25 Optimized
+# This file contains production environment settings optimized for Go 1.25 features
+
+# Server Configuration - Go 1.25 optimized
+server:
+  host: "0.0.0.0"
+  port: 8080
+  read_timeout: "30s"
+  write_timeout: "30s"
+  idle_timeout: "120s"
+  shutdown_timeout: "10s"
+  max_header_size: "1MB"
+  # Go 1.25 optimizations
+  enable_go125_features: true
+  max_concurrent_connections: 10000  # Improved with Go 1.25 runtime
+  keep_alive_timeout: "15m"
+
+# Go 1.25 Runtime Configuration
+runtime:
+  # Enable experimental garbage collector
+  enable_experimental_gc: true
+  # Container-aware GOMAXPROCS (auto-enabled in Go 1.25)
+  container_aware_maxprocs: true
+  # Memory management
+  gc_percent: 75  # Optimized for production workload
+  memory_limit: "2GiB"
+  # Disable debug tracing in production
+  gc_trace: false
+  # Enable stack allocation optimizations
+  stack_optimization: true
+  # DWARF v5 support enabled by default
+  debug_info: "dwarf5"
+
+# Database Configuration - Go 1.25 optimized
+database:
+  host: "${DB_HOST}"
+  port: 5432
+  username: "${DB_USERNAME}"
+  password: "${DB_PASSWORD}"
+  database: "${DB_NAME}"
+  ssl_mode: "require"
+  # Optimized for Go 1.25 performance improvements
+  max_open_connections: 150  # Increased due to better resource management
+  max_idle_connections: 15
+  connection_max_lifetime: "45m"  # Reduced for better connection health
+  connection_max_idle_time: "20m"
+  log_level: "warn"
+  # Go 1.25 database optimizations
+  prepared_statement_cache: true
+  connection_pooling_optimized: true
+
+# Redis Configuration (for caching) - Go 1.25 optimized
+redis:
+  host: "${REDIS_HOST}"
+  port: 6379
+  password: "${REDIS_PASSWORD}"
+  db: 0
+  # Increased pool size due to better connection management
+  pool_size: 20
+  min_idle_connections: 8
+  max_retries: 3
+  dial_timeout: "3s"  # Reduced due to faster networking
+  read_timeout: "2s"
+  write_timeout: "2s"
+  # Go 1.25 optimizations
+  enable_pipelining: true
+  connection_multiplexing: true
+
+# gRPC Configuration - Go 1.25 optimized
+grpc:
+  server:
+    enabled: true
+    port: 9090
+    # Go 1.25 gRPC improvements
+    max_concurrent_streams: 1000
+    max_receive_message_size: "16MB"
+    max_send_message_size: "16MB"
+    # Improved connection management
+    keepalive_time: "30s"
+    keepalive_timeout: "5s"
+    keepalive_enforcement:
+      min_time: "5s"
+      permit_without_stream: true
+    # Go 1.25 performance features
+    enable_reflection: false  # Disabled in production
+    compression: "gzip"
+    # Enhanced security
+    tls_enabled: true
+    mutual_tls: true
+  client:
+    # Connection pooling optimizations
+    max_connections_per_target: 10
+    keepalive_time: "30s"
+    keepalive_timeout: "5s"
+    retry_policy:
+      max_attempts: 3
+      initial_backoff: "1s"
+      max_backoff: "30s"
+      backoff_multiplier: 1.6
+
+# JSON Processing - Go 1.25 optimized
+json:
+  # Enable experimental JSON v2 for performance (if stable)
+  enable_jsonv2: false  # Keep false until fully stable
+  # Standard JSON optimizations
+  enable_streaming: true
+  buffer_pool_size: 1000
+  max_decode_depth: 32
+
+# Authentication & Security - Go 1.25 optimized
+auth:
+  jwt_secret: "${JWT_SECRET}"
+  jwt_expiry: "24h"
+  refresh_token_expiry: "168h"  # 7 days
+  bcrypt_cost: 12
+  session_timeout: "2h"
+  max_login_attempts: 5
+  lockout_duration: "15m"
+  # Go 1.25 security enhancements
+  enable_csrf_protection: true
+  cross_origin_protection: true
+  # Enhanced session management
+  session_store: "redis"
+  session_cleanup_interval: "1h"
+
+# File Storage Configuration
+file_storage:
+  provider: "s3"
+  max_file_size: "50MB"
+  allowed_extensions: [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".doc", ".docx", ".xlsx", ".xls"]
+  default_bucket: "maagi-files-production"
+  # Go 1.25 I/O optimizations
+  concurrent_uploads: true
+  max_concurrent_uploads: 10
+  buffer_size: "64KB"
+  use_memory_mapping: true
+
+  s3:
+    region: "${AWS_REGION}"
+    bucket: "${S3_BUCKET_NAME}"
+    access_key: "${AWS_ACCESS_KEY_ID}"
+    secret_key: "${AWS_SECRET_ACCESS_KEY}"
+    endpoint: ""
+    force_path_style: false
+    # Enhanced with Go 1.25 HTTP client improvements
+    max_retries: 3
+    retry_mode: "adaptive"
+    http_client_timeout: "30s"
+
+# CDN Configuration
+cdn:
+  enabled: true
+  provider: "cloudflare"
+  base_url: "${CDN_BASE_URL}"
+  cache_max_age: 31536000  # 1 year
+  # Go 1.25 HTTP/2 optimizations
+  enable_http2_push: true
+  compression_enabled: true
+
+  cloudflare:
+    zone_id: "${CLOUDFLARE_ZONE_ID}"
+    api_token: "${CLOUDFLARE_API_TOKEN}"
+    domain: "${CDN_DOMAIN}"
+    # Enhanced caching with Go 1.25
+    edge_cache_ttl: 86400
+    browser_cache_ttl: 3600
+
+# Image Processing - Go 1.25 optimized
+image_processing:
+  enabled: true
+  thumbnail_sizes: [150, 300, 600, 1200]
+  quality: 85
+  max_dimension: 4096
+  format: "webp"
+  # Go 1.25 performance improvements
+  concurrent_processing: true
+  max_workers: 8
+  memory_limit_per_worker: "256MB"
+  use_hardware_acceleration: true
+
+# Email Configuration
+email:
+  provider: "sendgrid"
+  from_address: "${EMAIL_FROM_ADDRESS}"
+  from_name: "MAAGI Platform"
+  # Go 1.25 SMTP optimizations
+  connection_pooling: true
+  max_connections: 10
+  keepalive_duration: "30m"
+
+  sendgrid:
+    api_key: "${SENDGRID_API_KEY}"
+    # Enhanced with Go 1.25 HTTP client
+    retry_attempts: 3
+    timeout: "30s"
+
+# Payment Gateway Configuration
+payment:
+  providers:
+    orange_money:
+      enabled: true
+      api_url: "${ORANGE_MONEY_API_URL}"
+      merchant_id: "${ORANGE_MONEY_MERCHANT_ID}"
+      api_key: "${ORANGE_MONEY_API_KEY}"
+      webhook_secret: "${ORANGE_MONEY_WEBHOOK_SECRET}"
+      # Go 1.25 webhook processing optimizations
+      webhook_timeout: "10s"
+      concurrent_webhook_processing: true
+
+    stripe:
+      enabled: true
+      public_key: "${STRIPE_PUBLIC_KEY}"
+      secret_key: "${STRIPE_SECRET_KEY}"
+      webhook_secret: "${STRIPE_WEBHOOK_SECRET}"
+      # Enhanced HTTP client settings
+      api_timeout: "30s"
+      webhook_timeout: "10s"
+
+# Logging Configuration - Go 1.25 optimized
+logging:
+  level: "info"
+  format: "json"
+  output: "stdout"
+  file_path: "/var/log/maagi/app.log"
+  max_size: "100MB"
+  max_backups: 10
+  max_age: "30d"
+  compress: true
+  # Go 1.25 logging optimizations
+  async_logging: true
+  buffer_size: 1024
+  flush_interval: "5s"
+  # Structured logging enhancements
+  include_caller: false  # Disabled for performance in production
+  include_stacktrace: false
+
+# Monitoring & Metrics - Go 1.25 enhanced
+monitoring:
+  enabled: true
+  metrics_port: 9090
+  health_check_path: "/health"
+  ready_check_path: "/ready"
+
+  # Go 1.25 specific metrics
+  go_metrics:
+    gc_metrics: true
+    memory_metrics: true
+    goroutine_metrics: true
+    runtime_metrics: true
+    # New Go 1.25 metrics
+    container_metrics: true
+    scheduler_metrics: true
+
+  prometheus:
+    enabled: true
+    endpoint: "/metrics"
+    # Enhanced metric collection
+    collection_interval: "15s"
+    histogram_buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+
+  tracing:
+    enabled: true
+    endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT}"
+    service_name: "maagi-api"
+    service_version: "${APP_VERSION}"
+    # Go 1.25 tracing improvements
+    sampling_rate: 0.1  # 10% sampling in production
+    batch_timeout: "1s"
+    max_export_batch_size: 512
+
+# Rate Limiting - Go 1.25 optimized
+rate_limiting:
+  enabled: true
+  global_limit: 2000  # Increased due to performance improvements
+  per_user_limit: 200
+  per_tenant_limit: 1000
+  storage: "redis"
+  # Go 1.25 optimizations
+  sliding_window: true
+  distributed_limiting: true
+  cache_size: 10000
+
+# Security Headers - Go 1.25 enhanced
+security:
+  cors:
+    allowed_origins: ["${FRONTEND_URL}"]
+    allowed_methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+    allowed_headers: ["Authorization", "Content-Type", "X-Requested-With"]
+    exposed_headers: ["Content-Length", "X-Request-Id"]
+    max_age: "86400"
+    allow_credentials: true
+    # Go 1.25 CORS optimizations
+    preflight_cache: true
+
+  csp:
+    enabled: true
+    policy: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:"
+
+  headers:
+    x_frame_options: "DENY"
+    x_content_type_options: "nosniff"
+    x_xss_protection: "1; mode=block"
+    strict_transport_security: "max-age=31536000; includeSubDomains; preload"
+    # Go 1.25 security headers
+    referrer_policy: "strict-origin-when-cross-origin"
+    permissions_policy: "geolocation=(), microphone=(), camera=()"
+
+# Concurrency & Performance - Go 1.25 specific
+performance:
+  # Worker pool configurations
+  background_workers: 20  # Increased due to better scheduler
+  max_concurrent_requests: 1000
+  request_timeout: "30s"
+
+  # Go 1.25 specific optimizations
+  enable_work_stealing: true  # Improved scheduler feature
+  goroutine_pool_size: 1000
+  channel_buffer_size: 100
+
+  # Memory optimizations
+  enable_memory_ballast: false  # Not needed with GOMEMLIMIT
+  gc_target_percentage: 75
+  stack_size_limit: "8MB"
+
+  # I/O optimizations
+  read_buffer_size: "64KB"
+  write_buffer_size: "64KB"
+  tcp_keepalive: "15m"
+  tcp_user_timeout: "30s"
+
+# Business Logic Configuration
+business:
+  file_retention_days: 2555  # 7 years
+  max_files_per_property: 50
+  max_storage_per_tenant: "10GB"
+  property_image_limit: 20
+  property_document_limit: 30
+  commission_rate: 0.05
+  late_fee_percentage: 0.02
+  grace_period_days: 3
+
+# Backup Configuration
+backup:
+  enabled: true
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  retention_days: 30
+  s3_bucket: "${BACKUP_S3_BUCKET}"
+  encryption_enabled: true
+  # Go 1.25 backup optimizations
+  compression_enabled: true
+  concurrent_backup_jobs: 3
+  backup_timeout: "2h"
+
+# Feature Flags - Go 1.25 specific
+features:
+  # Core features
+  file_versioning: false
+  bulk_operations: true
+  ai_processing: false
+  advanced_analytics: true
+  mobile_app_support: false
+
+  # Go 1.25 specific features
+  experimental_gc: true
+  jsonv2_support: false  # Keep disabled until stable
+  enhanced_profiling: false  # Disabled in production
+  container_optimizations: true
+  improved_scheduler: true
+
+  # Performance features
+  connection_pooling: true
+  async_processing: true
+  memory_optimization: true
+  cpu_optimization: true
+
+# Environment-specific overrides
+environment: "production"
+version: "go1.25"
+deployment_strategy: "blue_green"

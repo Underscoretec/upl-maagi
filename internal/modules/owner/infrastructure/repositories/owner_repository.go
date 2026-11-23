@@ -1,0 +1,670 @@
+package repositories
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"maagi/internal/modules/owner/application/interfaces"
+	ownerDomain "maagi/internal/modules/owner/domain"
+	ownerdb "maagi/internal/modules/owner/infrastructure/sqlc/gen"
+	"maagi/internal/shared/domain"
+	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/infrastructure/database/pgconv"
+)
+
+// owner_repository.go — pgx implementation of the owner repository (owner
+// GORM-exit Phase 2, owner-core). Owner CRUD + lookups run on the RLS-fenced
+// pgx pilot pool via database.RunInTenantTx. Owner Create/Update reuse the
+// CreateCtx/UpdateCtx primitives in owner_pgx_writer.go. Property-ownership
+// methods delegate to the pgx PropertyOwnerRepository (owner.property_owners).
+//
+// Three legacy method groups return domain.ErrNotSupported rather than being
+// ported: bank accounts (owner-scoped path used financial.bank_accounts, which
+// has no owner_id — superseded by the owner_financial_accounts path), and
+// insurance/document (owner.insurances / owner.documents were never created).
+// All three errored at runtime with swallowed errors before the exit; the typed
+// error is the honest equivalent. See the ErrNotSupported doc in the domain.
+type ownerRepository struct {
+	pilotPool *pgxpool.Pool
+}
+
+// NewOwnerRepository creates a new pgx-based owner repository.
+func NewOwnerRepository(pilotPool *pgxpool.Pool) ownerDomain.OwnerRepository {
+	return &ownerRepository{pilotPool: pilotPool}
+}
+
+func (r *ownerRepository) tx(ctx context.Context, tenantID domain.ID, fn func(ctx context.Context, tx pgx.Tx) error) error {
+	ctx = database.ContextWithTenant(ctx, tenantID.String())
+	return database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx), fn)
+}
+
+func (r *ownerRepository) ctxTx(ctx context.Context, fn func(ctx context.Context, tx pgx.Tx) error) error {
+	return database.InTenantTx(ctx, r.pilotPool, database.TenantFromContext(ctx), database.UserRoleFromContext(ctx), fn)
+}
+
+// ownerColumns is the 40-column projection (aliased `o`) mirroring the writer's
+// INSERT in owner_pgx_writer.go; nullable text is COALESCEd so pgx scans into string.
+const ownerColumns = `
+	o.id, o.tenant_id, o.created_by, o.updated_by, COALESCE(o.created_at,now()), COALESCE(o.updated_at,now()), COALESCE(o.version,0),
+	COALESCE(o.first_name,''), COALESCE(o.last_name,''), COALESCE(o.company_name,''), COALESCE(o.manager_name,''),
+	o.email, COALESCE(o.phone,''), COALESCE(o.secondary_phone,''), COALESCE(o.original_email,''), COALESCE(o.email_is_synthetic,false),
+	o.owner_code, o.owner_code_version,
+	COALESCE(o.owner_type,''), COALESCE(o.status,'active'), COALESCE(o.verification_status,'pending'), COALESCE(o.id_verification_status,'pending'),
+	o.user_id, COALESCE(o.invitation_status,'none'), COALESCE(o.profession,''), COALESCE(o.nationality,''), o.date_of_birth, COALESCE(o.place_of_birth,''),
+	o.passport_number_encrypted, o.national_id_encrypted, o.tax_id_encrypted, o.identity_key_version,
+	COALESCE(o.address_street,''), COALESCE(o.address_city,''), COALESCE(o.address_postal_code,''), COALESCE(o.address_country,''),
+	COALESCE(o.tax_management_preference,'agency'), COALESCE(o.default_commission_type,'percentage'), COALESCE(o.default_commission_value,0),
+	COALESCE(o.metadata,'{}'::jsonb)`
+
+func scanOwner(row pgx.Row) (*ownerDomain.Owner, error) {
+	var (
+		o                  ownerDomain.Owner
+		updatedBy          *string
+		ownerCode          *string
+		ownerCodeVersion   *int
+		userID             *string
+		dob                *time.Time
+		identityKeyVersion *int
+	)
+	if err := row.Scan(
+		&o.ID, &o.TenantID, &o.CreatedBy, &updatedBy, &o.CreatedAt, &o.UpdatedAt, &o.Version,
+		&o.FirstName, &o.LastName, &o.CompanyName, &o.ManagerName,
+		&o.Email, &o.Phone, &o.SecondaryPhone, &o.OriginalEmail, &o.EmailIsSynthetic,
+		&ownerCode, &ownerCodeVersion,
+		&o.OwnerType, &o.Status, &o.VerificationStatus, &o.IDVerificationStatus,
+		&userID, &o.InvitationStatus, &o.Profession, &o.Nationality, &dob, &o.PlaceOfBirth,
+		&o.PassportNumberEncrypted, &o.NationalIDEncrypted, &o.TaxIDEncrypted, &identityKeyVersion,
+		&o.AddressStreet, &o.AddressCity, &o.AddressPostalCode, &o.AddressCountry,
+		&o.TaxManagementPreference, &o.DefaultCommissionType, &o.DefaultCommissionValue,
+		&o.Metadata,
+	); err != nil {
+		return nil, err
+	}
+	o.OwnerCode = ownerCode
+	o.OwnerCodeVersion = ownerCodeVersion
+	o.IdentityKeyVersion = identityKeyVersion
+	if updatedBy != nil && *updatedBy != "" {
+		if id, err := domain.ParseID(*updatedBy); err == nil {
+			o.UpdatedBy = id
+		}
+	}
+	if userID != nil && *userID != "" {
+		if id, err := domain.ParseID(*userID); err == nil {
+			o.UserID = &id
+		}
+	}
+	o.DateOfBirth = dob
+	return &o, nil
+}
+
+// ownerFromRow maps a sqlc owner row to the domain aggregate. All static read
+// queries share this (COALESCEd) projection, so their Row types are converted to
+// GetOwnerByIDRow before mapping. PropertiesCount is enriched by the caller.
+func ownerFromRow(r ownerdb.GetOwnerByIDRow) *ownerDomain.Owner {
+	o := &ownerDomain.Owner{
+		Version:                 int(r.Version),
+		FirstName:               r.FirstName,
+		LastName:                r.LastName,
+		CompanyName:             r.CompanyName,
+		ManagerName:             r.ManagerName,
+		Email:                   r.Email,
+		Phone:                   r.Phone,
+		SecondaryPhone:          r.SecondaryPhone,
+		OriginalEmail:           r.OriginalEmail,
+		EmailIsSynthetic:        r.EmailIsSynthetic,
+		OwnerType:               r.OwnerType,
+		Status:                  r.Status,
+		VerificationStatus:      r.VerificationStatus,
+		IDVerificationStatus:    r.IDVerificationStatus,
+		InvitationStatus:        r.InvitationStatus,
+		Profession:              r.Profession,
+		Nationality:             r.Nationality,
+		PlaceOfBirth:            r.PlaceOfBirth,
+		PassportNumberEncrypted: r.PassportNumberEncrypted,
+		NationalIDEncrypted:     r.NationalIDEncrypted,
+		TaxIDEncrypted:          r.TaxIDEncrypted,
+		AddressStreet:           r.AddressStreet,
+		AddressCity:             r.AddressCity,
+		AddressPostalCode:       r.AddressPostalCode,
+		AddressCountry:          r.AddressCountry,
+		TaxManagementPreference: r.TaxManagementPreference,
+		DefaultCommissionType:   r.DefaultCommissionType,
+		DefaultCommissionValue:  pgconv.NumericToFloat(r.DefaultCommissionValue),
+		Metadata:                r.Metadata,
+	}
+	o.ID = pgconv.PgUUIDToID(r.ID)
+	o.TenantID = pgconv.PgUUIDToID(r.TenantID)
+	o.CreatedBy = pgconv.PgUUIDToID(r.CreatedBy)
+	o.UpdatedBy = pgconv.PgUUIDToID(r.UpdatedBy)
+	o.CreatedAt = pgconv.TimeFromTz(r.CreatedAt)
+	o.UpdatedAt = pgconv.TimeFromTz(r.UpdatedAt)
+	o.OwnerCode = pgconv.PgTextPtr(r.OwnerCode)
+	o.OwnerCodeVersion = pgconv.IntPtrFromPg(r.OwnerCodeVersion)
+	o.UserID = pgconv.PgUUIDToIDPtr(r.UserID)
+	o.DateOfBirth = pgconv.DateToTimePtr(r.DateOfBirth)
+	o.IdentityKeyVersion = pgconv.IntPtrFromPg(r.IdentityKeyVersion)
+	return o
+}
+
+// ---- Owner reads ----------------------------------------------------------
+
+func (r *ownerRepository) GetByID(ctx context.Context, tenantID, ownerID domain.ID) (*ownerDomain.Owner, error) {
+	return r.oneOwner(ctx, tenantID, true, func(ctx context.Context, q *ownerdb.Queries) (ownerdb.GetOwnerByIDRow, error) {
+		return q.GetOwnerByID(ctx, ownerdb.GetOwnerByIDParams{
+			ID: pgconv.IDToPgUUID(ownerID), TenantID: pgconv.IDToPgUUID(tenantID),
+		})
+	})
+}
+
+func (r *ownerRepository) GetByEmail(ctx context.Context, tenantID domain.ID, email string) (*ownerDomain.Owner, error) {
+	return r.oneOwner(ctx, tenantID, false, func(ctx context.Context, q *ownerdb.Queries) (ownerdb.GetOwnerByIDRow, error) {
+		row, err := q.GetOwnerByEmail(ctx, ownerdb.GetOwnerByEmailParams{Email: email, TenantID: pgconv.IDToPgUUID(tenantID)})
+		return ownerdb.GetOwnerByIDRow(row), err
+	})
+}
+
+func (r *ownerRepository) GetByUserID(ctx context.Context, tenantID, userID domain.ID) (*ownerDomain.Owner, error) {
+	return r.oneOwner(ctx, tenantID, false, func(ctx context.Context, q *ownerdb.Queries) (ownerdb.GetOwnerByIDRow, error) {
+		row, err := q.GetOwnerByUserID(ctx, ownerdb.GetOwnerByUserIDParams{UserID: pgconv.IDToPgUUID(userID), TenantID: pgconv.IDToPgUUID(tenantID)})
+		return ownerdb.GetOwnerByIDRow(row), err
+	})
+}
+
+func (r *ownerRepository) GetByPhone(ctx context.Context, tenantID domain.ID, phone string) (*ownerDomain.Owner, error) {
+	if phone == "" {
+		return nil, nil
+	}
+	return r.oneOwner(ctx, tenantID, false, func(ctx context.Context, q *ownerdb.Queries) (ownerdb.GetOwnerByIDRow, error) {
+		row, err := q.GetOwnerByPhone(ctx, ownerdb.GetOwnerByPhoneParams{Phone: pgconv.PgText(phone), TenantID: pgconv.IDToPgUUID(tenantID)})
+		return ownerdb.GetOwnerByIDRow(row), err
+	})
+}
+
+func (r *ownerRepository) GetByEmailOrOriginalEmail(ctx context.Context, tenantID domain.ID, email string) (*ownerDomain.Owner, error) {
+	if email == "" {
+		return nil, nil
+	}
+	return r.oneOwner(ctx, tenantID, false, func(ctx context.Context, q *ownerdb.Queries) (ownerdb.GetOwnerByIDRow, error) {
+		row, err := q.GetOwnerByEmailOrOriginalEmail(ctx, ownerdb.GetOwnerByEmailOrOriginalEmailParams{Email: email, TenantID: pgconv.IDToPgUUID(tenantID)})
+		return ownerdb.GetOwnerByIDRow(row), err
+	})
+}
+
+func (r *ownerRepository) GetByOwnerCode(ctx context.Context, tenantID domain.ID, ownerCode string) (*ownerDomain.Owner, error) {
+	if ownerCode == "" {
+		return nil, nil
+	}
+	return r.oneOwner(ctx, tenantID, false, func(ctx context.Context, q *ownerdb.Queries) (ownerdb.GetOwnerByIDRow, error) {
+		row, err := q.GetOwnerByOwnerCode(ctx, ownerdb.GetOwnerByOwnerCodeParams{OwnerCode: pgconv.PgText(ownerCode), TenantID: pgconv.IDToPgUUID(tenantID)})
+		return ownerdb.GetOwnerByIDRow(row), err
+	})
+}
+
+// oneOwner runs a single-owner sqlc query, enriches PropertiesCount, and maps
+// no-rows to (nil,nil) — except notFoundIsError=true (GetByID) which errors.
+func (r *ownerRepository) oneOwner(ctx context.Context, tenantID domain.ID, notFoundIsError bool, fetch func(ctx context.Context, q *ownerdb.Queries) (ownerdb.GetOwnerByIDRow, error)) (*ownerDomain.Owner, error) {
+	var result *ownerDomain.Owner
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		row, err := fetch(ctx, ownerdb.New(tx))
+		if errors.Is(err, pgx.ErrNoRows) {
+			if notFoundIsError {
+				return errors.New("owner not found")
+			}
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		o := ownerFromRow(row)
+		o.PropertiesCount = countPropertiesTx(ctx, tx, o.ID)
+		result = o
+		return nil
+	})
+	return result, err
+}
+
+func (r *ownerRepository) OwnerCodeExists(ctx context.Context, tenantID domain.ID, ownerCode string) (bool, error) {
+	if ownerCode == "" {
+		return false, nil
+	}
+	var count int64
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		n, err := ownerdb.New(tx).OwnerCodeExists(ctx, ownerdb.OwnerCodeExistsParams{
+			OwnerCode: pgconv.PgText(ownerCode), TenantID: pgconv.IDToPgUUID(tenantID),
+		})
+		count = n
+		return err
+	})
+	return count > 0, err
+}
+
+func (r *ownerRepository) FindByTenant(ctx context.Context, tenantID domain.ID, limit, offset int) ([]*ownerDomain.Owner, int64, error) {
+	var owners []*ownerDomain.Owner
+	var total int64
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		q := ownerdb.New(tx)
+		n, err := q.CountOwnersByTenant(ctx, pgconv.IDToPgUUID(tenantID))
+		if err != nil {
+			return err
+		}
+		total = n
+		rows, err := q.ListOwnersByTenant(ctx, ownerdb.ListOwnersByTenantParams{
+			TenantID: pgconv.IDToPgUUID(tenantID), Limit: int32(limit), Offset: int32(offset),
+		})
+		if err != nil {
+			return err
+		}
+		converted := make([]ownerdb.GetOwnerByIDRow, len(rows))
+		for i, row := range rows {
+			converted[i] = ownerdb.GetOwnerByIDRow(row)
+		}
+		owners, err = ownersFromRows(ctx, tx, converted)
+		return err
+	})
+	return owners, total, err
+}
+
+func (r *ownerRepository) FindByStatus(ctx context.Context, status string, tenantID domain.ID, limit, offset int) ([]*ownerDomain.Owner, int64, error) {
+	var owners []*ownerDomain.Owner
+	var total int64
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		q := ownerdb.New(tx)
+		n, err := q.CountOwnersByStatus(ctx, ownerdb.CountOwnersByStatusParams{Status: pgconv.PgText(status), TenantID: pgconv.IDToPgUUID(tenantID)})
+		if err != nil {
+			return err
+		}
+		total = n
+		rows, err := q.ListOwnersByStatus(ctx, ownerdb.ListOwnersByStatusParams{
+			Status: pgconv.PgText(status), TenantID: pgconv.IDToPgUUID(tenantID), Limit: int32(limit), Offset: int32(offset),
+		})
+		if err != nil {
+			return err
+		}
+		owners = make([]*ownerDomain.Owner, 0, len(rows))
+		converted := make([]ownerdb.GetOwnerByIDRow, len(rows))
+		for i, row := range rows {
+			converted[i] = ownerdb.GetOwnerByIDRow(row)
+		}
+		owners, err = ownersFromRows(ctx, tx, converted)
+		return err
+	})
+	return owners, total, err
+}
+
+func (r *ownerRepository) FindByVerificationStatus(ctx context.Context, status string, tenantID domain.ID, limit, offset int) ([]*ownerDomain.Owner, int64, error) {
+	var owners []*ownerDomain.Owner
+	var total int64
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		q := ownerdb.New(tx)
+		n, err := q.CountOwnersByVerificationStatus(ctx, ownerdb.CountOwnersByVerificationStatusParams{VerificationStatus: pgconv.PgText(status), TenantID: pgconv.IDToPgUUID(tenantID)})
+		if err != nil {
+			return err
+		}
+		total = n
+		rows, err := q.ListOwnersByVerificationStatus(ctx, ownerdb.ListOwnersByVerificationStatusParams{
+			VerificationStatus: pgconv.PgText(status), TenantID: pgconv.IDToPgUUID(tenantID), Limit: int32(limit), Offset: int32(offset),
+		})
+		if err != nil {
+			return err
+		}
+		converted := make([]ownerdb.GetOwnerByIDRow, len(rows))
+		for i, row := range rows {
+			converted[i] = ownerdb.GetOwnerByIDRow(row)
+		}
+		owners, err = ownersFromRows(ctx, tx, converted)
+		return err
+	})
+	return owners, total, err
+}
+
+func (r *ownerRepository) FindByProperty(ctx context.Context, propertyID domain.ID) ([]*ownerDomain.Owner, error) {
+	var owners []*ownerDomain.Owner
+	err := r.ctxTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := ownerdb.New(tx).ListOwnersByPropertyCtx(ctx, pgconv.IDToPgUUID(propertyID))
+		if err != nil {
+			return err
+		}
+		converted := make([]ownerdb.GetOwnerByIDRow, len(rows))
+		for i, row := range rows {
+			converted[i] = ownerdb.GetOwnerByIDRow(row)
+		}
+		owners, err = ownersFromRows(ctx, tx, converted)
+		return err
+	})
+	return owners, err
+}
+
+func (r *ownerRepository) GetOwnersByProperty(ctx context.Context, tenantID, propertyID domain.ID) ([]ownerDomain.Owner, error) {
+	var owners []ownerDomain.Owner
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := ownerdb.New(tx).ListOwnersByProperty(ctx, ownerdb.ListOwnersByPropertyParams{
+			PropertyID: pgconv.IDToPgUUID(propertyID), TenantID: pgconv.IDToPgUUID(tenantID),
+		})
+		if err != nil {
+			return err
+		}
+		converted := make([]ownerdb.GetOwnerByIDRow, len(rows))
+		for i, row := range rows {
+			converted[i] = ownerdb.GetOwnerByIDRow(row)
+		}
+		list, err := ownersFromRows(ctx, tx, converted)
+		if err != nil {
+			return err
+		}
+		for _, o := range list {
+			owners = append(owners, *o)
+		}
+		return nil
+	})
+	return owners, err
+}
+
+// ownersFromRows maps sqlc owner rows and enriches PropertiesCount for each (the
+// rows are already fully drained by sqlc, so the per-owner count is safe).
+func ownersFromRows(ctx context.Context, tx pgx.Tx, rows []ownerdb.GetOwnerByIDRow) ([]*ownerDomain.Owner, error) {
+	out := make([]*ownerDomain.Owner, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, ownerFromRow(row))
+	}
+	for _, o := range out {
+		o.PropertiesCount = countPropertiesTx(ctx, tx, o.ID)
+	}
+	return out, nil
+}
+
+// collectOwners scans a set of owner rows and enriches PropertiesCount for each.
+// The rows are drained first (a nested count query cannot share the same rows cursor).
+func collectOwners(ctx context.Context, tx pgx.Tx, rows pgx.Rows) ([]*ownerDomain.Owner, error) {
+	defer rows.Close()
+	var out []*ownerDomain.Owner
+	for rows.Next() {
+		o, err := scanOwner(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, o := range out {
+		o.PropertiesCount = countPropertiesTx(ctx, tx, o.ID)
+	}
+	return out, nil
+}
+
+func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters ownerDomain.OwnerFilters) (*ownerDomain.PaginatedOwners, error) {
+	where := "o.tenant_id = $1 AND o.status <> 'deleted'"
+	args := []interface{}{tenantID.String()}
+	if filters.Search != "" {
+		args = append(args, "%"+strings.ToLower(filters.Search)+"%")
+		p := len(args)
+		where += fmt.Sprintf(` AND (
+			LOWER(o.first_name) LIKE $%d OR LOWER(o.last_name) LIKE $%d OR LOWER(o.company_name) LIKE $%d OR
+			LOWER(o.email) LIKE $%d OR LOWER(COALESCE(o.owner_code,'')) LIKE $%d OR
+			LOWER(CONCAT(o.first_name,' ',o.last_name)) LIKE $%d OR LOWER(CONCAT(o.last_name,' ',o.first_name)) LIKE $%d)`,
+			p, p, p, p, p, p, p)
+	}
+	addEq := func(col, val string) {
+		if val == "" {
+			return
+		}
+		args = append(args, val)
+		where += fmt.Sprintf(" AND %s = $%d", col, len(args))
+	}
+	addEq("o.owner_type", string(filters.OwnerType))
+	addEq("o.status", filters.Status)
+	addEq("o.verification_status", filters.VerificationStatus)
+	addEq("o.id_verification_status", filters.IDVerificationStatus)
+	addEq("o.address_city", filters.City)
+	addEq("o.address_country", filters.Country)
+	if filters.CreatedAfter != nil {
+		args = append(args, *filters.CreatedAfter)
+		where += fmt.Sprintf(" AND o.created_at >= $%d", len(args))
+	}
+	if filters.CreatedBefore != nil {
+		args = append(args, *filters.CreatedBefore)
+		where += fmt.Sprintf(" AND o.created_at <= $%d", len(args))
+	}
+
+	sortCol := ownerSortColumns[filters.SortBy]
+	if sortCol == "" {
+		sortCol = "created_at"
+	}
+	sortDir := "ASC"
+	if filters.SortOrder == "desc" || filters.SortOrder == "DESC" {
+		sortDir = "DESC"
+	}
+	if filters.SortBy == "" {
+		sortCol, sortDir = "created_at", "DESC"
+	}
+	limit := filters.Limit
+	if limit <= 0 {
+		limit = 20
+	}
+	page := filters.Page
+	if page <= 0 {
+		page = 1
+	}
+	offset := (page - 1) * limit
+
+	out := &ownerDomain.PaginatedOwners{Page: filters.Page, Limit: filters.Limit}
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM owner.owners o WHERE `+where, args...).Scan(&out.Total); err != nil {
+			return err
+		}
+		q := fmt.Sprintf(`SELECT %s FROM owner.owners o WHERE %s ORDER BY o.%s %s LIMIT $%d OFFSET $%d`,
+			ownerColumns, where, sortCol, sortDir, len(args)+1, len(args)+2)
+		rows, err := tx.Query(ctx, q, append(args, limit, offset)...)
+		if err != nil {
+			return err
+		}
+		list, err := collectOwners(ctx, tx, rows)
+		if err != nil {
+			return err
+		}
+		for _, o := range list {
+			out.Owners = append(out.Owners, *o)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if filters.Limit > 0 {
+		out.TotalPages = int(math.Ceil(float64(out.Total) / float64(filters.Limit)))
+	}
+	out.HasNext = filters.Page < out.TotalPages
+	out.HasPrevious = filters.Page > 1
+	return out, nil
+}
+
+var ownerSortColumns = map[string]string{
+	"created_at": "created_at", "updated_at": "updated_at", "first_name": "first_name",
+	"last_name": "last_name", "email": "email", "owner_type": "owner_type", "status": "status",
+}
+
+func (r *ownerRepository) Search(ctx context.Context, criteria interfaces.OwnerSearchCriteria) ([]*ownerDomain.Owner, int64, error) {
+	where := "o.tenant_id = $1 AND o.status <> 'deleted'"
+	args := []interface{}{criteria.TenantID.String()}
+	if criteria.Query != "" {
+		args = append(args, "%"+criteria.Query+"%")
+		p := len(args)
+		where += fmt.Sprintf(" AND (LOWER(o.first_name) LIKE $%d OR LOWER(o.last_name) LIKE $%d OR LOWER(o.company_name) LIKE $%d OR LOWER(o.email) LIKE $%d)", p, p, p, p)
+	}
+	if criteria.OwnerType != nil {
+		args = append(args, string(*criteria.OwnerType))
+		where += fmt.Sprintf(" AND o.owner_type = $%d", len(args))
+	}
+	if criteria.Status != nil {
+		args = append(args, *criteria.Status)
+		where += fmt.Sprintf(" AND o.status = $%d", len(args))
+	}
+	if criteria.VerificationStatus != nil {
+		args = append(args, *criteria.VerificationStatus)
+		where += fmt.Sprintf(" AND o.verification_status = $%d", len(args))
+	}
+	if criteria.IDVerificationStatus != nil {
+		args = append(args, *criteria.IDVerificationStatus)
+		where += fmt.Sprintf(" AND o.id_verification_status = $%d", len(args))
+	}
+
+	var owners []*ownerDomain.Owner
+	var total int64
+	err := r.tx(ctx, criteria.TenantID, func(ctx context.Context, tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM owner.owners o WHERE `+where, args...).Scan(&total); err != nil {
+			return err
+		}
+		q := fmt.Sprintf(`SELECT %s FROM owner.owners o WHERE %s ORDER BY o.created_at DESC LIMIT $%d OFFSET $%d`,
+			ownerColumns, where, len(args)+1, len(args)+2)
+		rows, err := tx.Query(ctx, q, append(args, criteria.Limit, criteria.Offset)...)
+		if err != nil {
+			return err
+		}
+		owners, err = collectOwners(ctx, tx, rows)
+		return err
+	})
+	return owners, total, err
+}
+
+func (r *ownerRepository) CountProperties(ctx context.Context, ownerID domain.ID) (int64, error) {
+	var count int64
+	err := r.ctxTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		count = countPropertiesTx(ctx, tx, ownerID)
+		return nil
+	})
+	return count, err
+}
+
+// countPropertiesTx counts an owner's active ownerships whose property still
+// exists (INNER JOIN property.properties). Errors resolve to 0 — matching the
+// GORM path, which swallowed count errors into a zero count.
+func countPropertiesTx(ctx context.Context, tx pgx.Tx, ownerID domain.ID) int64 {
+	count, err := ownerdb.New(tx).CountOwnerActiveProperties(ctx, pgconv.IDToPgUUID(ownerID))
+	if err != nil {
+		return 0
+	}
+	return count
+}
+
+// ---- Owner writes ---------------------------------------------------------
+
+func (r *ownerRepository) Create(ctx context.Context, owner *ownerDomain.Owner) error {
+	return r.CreateCtx(ctx, owner)
+}
+
+func (r *ownerRepository) Update(ctx context.Context, owner *ownerDomain.Owner) error {
+	return r.UpdateCtx(ctx, owner)
+}
+
+func (r *ownerRepository) Delete(ctx context.Context, tenantID, ownerID domain.ID) error {
+	return r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		n, err := ownerdb.New(tx).SoftDeleteOwner(ctx, ownerdb.SoftDeleteOwnerParams{
+			ID: pgconv.IDToPgUUID(ownerID), TenantID: pgconv.IDToPgUUID(tenantID),
+		})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return errors.New("owner not found or access denied")
+		}
+		return nil
+	})
+}
+
+func (r *ownerRepository) LinkUserByEmail(ctx context.Context, tenantID, userID domain.ID, email string) (int, error) {
+	var affected int64
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		n, err := ownerdb.New(tx).LinkOwnerUserByEmail(ctx, ownerdb.LinkOwnerUserByEmailParams{
+			UserID: pgconv.IDToPgUUID(userID), TenantID: pgconv.IDToPgUUID(tenantID), Lower: email,
+		})
+		affected = n
+		return err
+	})
+	return int(affected), err
+}
+
+// ---- Property ownership (delegates to the pgx PropertyOwnerRepository) -----
+
+func (r *ownerRepository) CreatePropertyOwnership(ctx context.Context, po *ownerDomain.PropertyOwner) error {
+	return NewPropertyOwnerRepository(r.pilotPool).Create(ctx, po)
+}
+
+func (r *ownerRepository) UpdatePropertyOwnership(ctx context.Context, po *ownerDomain.PropertyOwner) error {
+	return NewPropertyOwnerRepository(r.pilotPool).Update(ctx, po)
+}
+
+func (r *ownerRepository) DeletePropertyOwnership(ctx context.Context, tenantID, propertyOwnershipID domain.ID) error {
+	return NewPropertyOwnerRepository(r.pilotPool).Delete(ctx, propertyOwnershipID)
+}
+
+func (r *ownerRepository) GetPropertyOwnerships(ctx context.Context, tenantID, ownerID domain.ID) ([]ownerDomain.PropertyOwner, error) {
+	list, err := NewPropertyOwnerRepository(r.pilotPool).FindByOwner(ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ownerDomain.PropertyOwner, 0, len(list))
+	for _, po := range list {
+		if po != nil {
+			out = append(out, *po)
+		}
+	}
+	return out, nil
+}
+
+// ---- Retired legacy paths (return domain.ErrNotSupported) ------------------
+
+func (r *ownerRepository) CreateBankAccount(ctx context.Context, _ *ownerDomain.BankAccount) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) UpdateBankAccount(ctx context.Context, _ *ownerDomain.BankAccount) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) DeleteBankAccount(ctx context.Context, _, _ domain.ID) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) GetBankAccounts(ctx context.Context, _, _ domain.ID) ([]ownerDomain.BankAccount, error) {
+	return nil, ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) SetPrimaryBankAccount(ctx context.Context, _, _, _ domain.ID) error {
+	return ownerDomain.ErrNotSupported
+}
+
+func (r *ownerRepository) CreateInsurance(ctx context.Context, _ *ownerDomain.Insurance) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) UpdateInsurance(ctx context.Context, _ *ownerDomain.Insurance) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) DeleteInsurance(ctx context.Context, _, _ domain.ID) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) GetInsurances(ctx context.Context, _, _ domain.ID) ([]ownerDomain.Insurance, error) {
+	return nil, ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) GetExpiringInsurances(ctx context.Context, _ domain.ID, _ int) ([]ownerDomain.Insurance, error) {
+	return nil, ownerDomain.ErrNotSupported
+}
+
+func (r *ownerRepository) CreateDocument(ctx context.Context, _ *ownerDomain.Document) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) UpdateDocument(ctx context.Context, _ *ownerDomain.Document) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) DeleteDocument(ctx context.Context, _, _ domain.ID) error {
+	return ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) GetDocuments(ctx context.Context, _, _ domain.ID, _ string) ([]ownerDomain.Document, error) {
+	return nil, ownerDomain.ErrNotSupported
+}
+func (r *ownerRepository) GetExpiringDocuments(ctx context.Context, _ domain.ID, _ int) ([]ownerDomain.Document, error) {
+	return nil, ownerDomain.ErrNotSupported
+}

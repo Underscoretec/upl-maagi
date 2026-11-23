@@ -1,0 +1,33 @@
+meta {
+  name: SCENARIO proforma — create rental engagement (fixture)
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/engagements
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "property_id": "{{sc_pfa_propertyId}}", "owner_id": "{{sc_pfa_ownerId}}", "engagement_type": "rental", "commission_rate": 10 }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("lease: engagement id missing");
+  bru.setVar("sc_pfa_engagementId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.engagement_type: eq rental
+}

@@ -1,0 +1,35 @@
+meta {
+  name: GET /files
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/files
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+script:post-response {
+  // ListFiles returns the slice directly as `data` (file_handler.go). Capture
+  // the first id for the detail requests, and the first entity-associated file
+  // for the by-entity request.
+  const items = res.body?.data || [];
+  if (items.length) bru.setVar("fileId", items[0].id);
+  const ent = items.find((f) => f.entity_type && f.entity_id);
+  if (ent) {
+    bru.setVar("fileEntityType", ent.entity_type);
+    bru.setVar("fileEntityId", ent.entity_id);
+  }
+}
+
+docs {
+  Reads `storage.files` (schema renamed from `files`). Coverage added with the
+  files→storage rename so `make api-test` catches a future silent drift.
+}

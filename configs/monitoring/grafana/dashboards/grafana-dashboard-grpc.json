@@ -1,0 +1,208 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "MAAGI gRPC Migration Dashboard",
+    "tags": ["grpc", "microservices", "migration"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "gRPC Migration Progress",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "grpc_migration_progress",
+            "legendFormat": "gRPC Traffic %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Request Rate Comparison",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(bridge_requests_total{implementation=\"grpc\"}[5m])",
+            "legendFormat": "gRPC Requests/sec"
+          },
+          {
+            "expr": "rate(bridge_requests_total{implementation=\"legacy\"}[5m])",
+            "legendFormat": "Legacy Requests/sec"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Requests/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 6, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Error Rate Comparison",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(bridge_errors_total{implementation=\"grpc\"}[5m]) / rate(bridge_requests_total{implementation=\"grpc\"}[5m]) * 100",
+            "legendFormat": "gRPC Error Rate %"
+          },
+          {
+            "expr": "rate(bridge_errors_total{implementation=\"legacy\"}[5m]) / rate(bridge_requests_total{implementation=\"legacy\"}[5m]) * 100",
+            "legendFormat": "Legacy Error Rate %"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Error Rate %",
+            "min": 0,
+            "max": 100
+          }
+        ],
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 0}
+      },
+      {
+        "id": 4,
+        "title": "Latency Comparison (P95)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(bridge_request_duration_seconds_bucket{implementation=\"grpc\"}[5m]))",
+            "legendFormat": "gRPC P95 Latency"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(bridge_request_duration_seconds_bucket{implementation=\"legacy\"}[5m]))",
+            "legendFormat": "Legacy P95 Latency"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Seconds",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+      },
+      {
+        "id": 5,
+        "title": "Fallback Events",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(grpc_fallback_total[5m])",
+            "legendFormat": "Fallbacks/sec - {{reason}}"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Fallbacks/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+      },
+      {
+        "id": 6,
+        "title": "gRPC Request Methods",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "sum by (method) (rate(grpc_server_requests_total[5m]))",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 16}
+      },
+      {
+        "id": 7,
+        "title": "gRPC Message Sizes",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(grpc_server_message_size_bytes_bucket{direction=\"received\"}[5m]))",
+            "legendFormat": "P95 Request Size"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(grpc_server_message_size_bytes_bucket{direction=\"sent\"}[5m]))",
+            "legendFormat": "P95 Response Size"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Bytes",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 9, "x": 6, "y": 16}
+      },
+      {
+        "id": 8,
+        "title": "Active gRPC Connections",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "grpc_server_active_connections",
+            "legendFormat": "Active Connections"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Connections",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 9, "x": 15, "y": 16}
+      },
+      {
+        "id": 9,
+        "title": "Top gRPC Errors",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "sum by (method, code) (rate(grpc_server_errors_total[5m]))",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24}
+      },
+      {
+        "id": 10,
+        "title": "Migration Progress",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(bridge_requests_total{implementation=\"grpc\"}[5m])) / (sum(rate(bridge_requests_total{implementation=\"grpc\"}[5m])) + sum(rate(bridge_requests_total{implementation=\"legacy\"}[5m]))) * 100",
+            "legendFormat": "Actual gRPC Traffic %"
+          },
+          {
+            "expr": "grpc_traffic_split_ratio",
+            "legendFormat": "Configured gRPC Traffic %"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Percentage",
+            "min": 0,
+            "max": 100
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24}
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "refresh": "5s"
+  }
+}

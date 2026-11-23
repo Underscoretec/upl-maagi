@@ -1,0 +1,165 @@
+FileMetadata:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: File unique identifier
+    tenant_id:
+      type: string
+      format: uuid
+      description: Tenant identifier
+    entity_type:
+      type: string
+      description: Type of entity this file belongs to
+      example: property
+    entity_id:
+      type: string
+      format: uuid
+      description: ID of the entity this file belongs to
+    file_name:
+      type: string
+      description: Original file name
+    file_path:
+      type: string
+      description: Storage path
+    file_type:
+      type: string
+      description: MIME type
+      example: image/jpeg
+    file_size:
+      type: integer
+      description: File size in bytes
+    storage_provider:
+      type: string
+      enum:
+      - local
+      - s3
+      - azure
+      description: Storage backend
+    is_public:
+      type: boolean
+      description: Whether file is publicly accessible
+    uploaded_by:
+      type: string
+      format: uuid
+      description: User ID who uploaded the file
+    uploaded_at:
+      type: string
+      format: date-time
+    metadata:
+      type: object
+      description: Additional file metadata (dimensions, duration, etc.)
+SignedURL:
+  type: object
+  properties:
+    url:
+      type: string
+      format: uri
+      description: Signed URL with temporary access token
+    expires_at:
+      type: string
+      format: date-time
+      description: URL expiration timestamp
+    file_id:
+      type: string
+      format: uuid
+CSVTemplate:
+  type: object
+  properties:
+    type:
+      type: string
+      enum:
+      - properties
+      - owners
+      - renters
+    headers:
+      type: array
+      items:
+        type: string
+      description: CSV column headers
+    sample_data:
+      type: array
+      items:
+        type: object
+      description: Sample rows
+    required_fields:
+      type: array
+      items:
+        type: string
+    optional_fields:
+      type: array
+      items:
+        type: string
+    field_descriptions:
+      type: object
+      description: Description of each field
+OCRSubmitJobRequest:
+  type: object
+  required:
+  - file_id
+  - document_type
+  properties:
+    file_id:
+      type: string
+      format: uuid
+    document_type:
+      type: string
+      description: Type of document (e.g. invoice, receipt, lease)
+    language:
+      type: string
+      description: ISO 639-1 language hint
+    metadata:
+      type: object
+      additionalProperties:
+        type: string
+OCRExtractSyncRequest:
+  type: object
+  required:
+  - file_id
+  - document_type
+  properties:
+    file_id:
+      type: string
+      format: uuid
+    document_type:
+      type: string
+    language:
+      type: string
+    metadata:
+      type: object
+      additionalProperties:
+        type: string
+OCRJob:
+  type: object
+  description: Status and result of an OCR extraction job.
+  properties:
+    id:
+      type: string
+      format: uuid
+    status:
+      type: string
+      enum:
+      - pending
+      - processing
+      - completed
+      - failed
+    progress:
+      type: integer
+      minimum: 0
+      maximum: 100
+    provider:
+      type: string
+    latency_ms:
+      type: integer
+    result:
+      type: [object, "null"]
+      description: Extracted fields (structure depends on document_type)
+    error:
+      type: [string, "null"]
+    created_at:
+      type: string
+      format: date-time
+    finished_at:
+      type: [string, "null"]
+      format: date-time

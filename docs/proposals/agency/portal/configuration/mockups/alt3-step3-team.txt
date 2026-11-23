@@ -1,0 +1,69 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 3: WIZARD STEP 3 - TEAM SETUP                                       │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Progress: Step 3 of 8 - Team Setup      ████████████░░░░░░░░░░ 37%
+
+● ─ ● ─ ● ─ ○ ─ ○ ─ ○ ─ ○ ─ ○
+1   2   3   4   5   6   7   8
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 👥 Invite your team members                                              │
+│ Send invitations to team members who will manage properties              │
+└───────────────────────────────────────────────────────────────────────────┘
+
+INVITATION METHOD
+( ) Invite team members now
+(•) Skip for now - I'll invite team members later
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ QUICK INVITE (Send invitations later from Settings)                     │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ How many team members do you plan to invite?                            │
+│ [Select number ▼]  Recommended: 3-5 for small agencies                 │
+│   • 1-2 members (Solo agent with assistant)                             │
+│   • 3-5 members (Small agency) ✓                                        │
+│   • 6-10 members (Medium agency)                                        │
+│   • 11+ members (Large agency)                                          │
+│                                                                         │
+│ Typical team structure for small agencies:                              │
+│ • 1 Agency Administrator                                                │
+│ • 2-3 Property Managers                                                 │
+│ • 1 Finance Manager                                                     │
+│                                                                         │
+│ [Continue - I'll invite later →]                                        │
+└─────────────────────────────────────────────────────────────────────────┘
+
+OR
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ INVITE NOW (Recommended for faster setup)                               │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ Invitation #1                                                           │
+│ ├─ Email:    [sarah@agency.com                                      ]   │
+│ ├─ Name:     [Sarah Johnson                                         ]   │
+│ └─ Role:     [Property Manager ▼                                    ]   │
+│                                                                         │
+│ Invitation #2                                                           │
+│ ├─ Email:    [mike@agency.com                                       ]   │
+│ ├─ Name:     [Mike Chen                                             ]   │
+│ └─ Role:     [Finance Manager ▼                                     ]   │
+│                                                                         │
+│ [+ Add Another Invitation]                                              │
+│                                                                         │
+│ Invitations will be sent after you complete the wizard.                 │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+
+BULK INVITE OPTION
+[📎 Or upload CSV with team list] - For 10+ team members
+
+┌────────────────────┬───────────────────┬──────────────────────────────┐
+│ [← Previous]       │ [Skip This Step]  │ [Continue to Roles →]        │
+└────────────────────┴───────────────────┴──────────────────────────────┘
+
+ℹ️ You can invite team members later from Settings  Estimated: 5-10 minutes
+
+See alt1-team-management.txt for detailed invitation interfaces.

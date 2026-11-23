@@ -1,0 +1,179 @@
+{
+  "owner": {
+    "unnamed": "Propriétaire sans nom"
+  },
+  "actions": {
+    "includeEmpty": "Inclure les biens sans activité sur la période",
+    "includeEmptyTooltip": "Coché : les biens avec bail actif apparaissent même sans loyer recouvré. Décoché : seuls les biens avec loyer perçu sont affichés."
+  },
+  "review": {
+    "title": "Revue du relevé",
+    "subtitle": "Examinez et finalisez ce relevé avant de l'envoyer au propriétaire",
+    "header": {
+      "owner": "Propriétaire",
+      "period": "Période",
+      "netPayable": "Net à payer",
+      "lastRefreshed": "Dernière actualisation",
+      "status": "Statut"
+    },
+    "sections": {
+      "rentIncome": "Revenus locatifs",
+      "commissions": "Commissions agence",
+      "expenses": "Dépenses",
+      "advanceRecoupments": "Récupérations d'avances",
+      "adjustments": "Ajustements"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "pending_review": "En cours de révision",
+      "finalized": "Finalisé",
+      "sent": "Envoyé",
+      "discarded": "Annulé",
+      "reopened": "Réouvert"
+    },
+    "actions": {
+      "openReview": "Ouvrir pour révision",
+      "refresh": "Actualiser depuis le grand livre",
+      "finalize": "Finaliser le relevé",
+      "markSent": "Marquer comme envoyé",
+      "discard": "Annuler",
+      "reopen": "Rouvrir le relevé",
+      "defer": "Reporter à la période suivante",
+      "annotate": "Ajouter une note",
+      "save": "Enregistrer la note",
+      "cancel": "Annuler"
+    },
+    "banner": {
+      "sent": "Ce relevé a été envoyé au propriétaire. Seul un administrateur peut le rouvrir pour corrections.",
+      "finalized": "Ce relevé a été finalisé. Vérifiez-le attentivement avant l'envoi.",
+      "discarded": "Ce relevé a été annulé et n'est plus actif."
+    },
+    "modals": {
+      "finalizeTitle": "Finaliser le relevé",
+      "finalizeMessage": "Êtes-vous sûr de vouloir finaliser ce relevé ? Une fois finalisé, les lignes seront verrouillées et le relevé sera prêt à être envoyé.",
+      "discardTitle": "Annuler le relevé",
+      "discardMessage": "Êtes-vous sûr de vouloir annuler ce relevé ? Cette action est irréversible.",
+      "discardReason": "Motif d'annulation",
+      "reopenTitle": "Rouvrir le relevé",
+      "reopenMessage": "Veuillez indiquer la raison de la réouverture de ce relevé envoyé.",
+      "reopenReason": "Motif de réouverture",
+      "deferTitle": "Reporter une ligne",
+      "deferMessage": "Cette entrée sera exclue du relevé actuel et reportée à la période suivante.",
+      "deferReason": "Motif du report",
+      "annotateTitle": "Ajouter une note",
+      "annotateNote": "Note pour cette ligne (visible sur le PDF)"
+    },
+    "table": {
+      "description": "Description",
+      "amount": "Montant",
+      "date": "Date",
+      "reference": "Référence",
+      "status": "Statut",
+      "notes": "Notes",
+      "actions": "Actions"
+    },
+    "empty": {
+      "expenses": "Aucune dépense pour cette période",
+      "income": "Aucun revenu locatif enregistré",
+      "adjustments": "Aucun ajustement"
+    },
+    "errors": {
+      "loadFailed": "Impossible de charger le relevé",
+      "actionFailed": "L'action n'a pas pu être effectuée",
+      "reasonRequired": "Un motif est obligatoire"
+    },
+    "success": {
+      "openedForReview": "Relevé ouvert pour révision",
+      "refreshed": "Totaux du relevé actualisés depuis le grand livre",
+      "finalized": "Relevé finalisé avec succès",
+      "sent": "Relevé marqué comme envoyé",
+      "discarded": "Relevé annulé",
+      "reopened": "Relevé rouvert pour modification",
+      "deferred": "Ligne reportée à la période suivante",
+      "annotated": "Note enregistrée"
+    }
+  },
+  "workspace": {
+    "navLabel": "Relevés",
+    "title": "Relevés",
+    "subtitle": "Relevés de paiement propriétaires et relevés de compte locataires, réunis",
+    "tabs": {
+      "all": "Tous",
+      "owners": "Propriétaires",
+      "renters": "Locataires"
+    },
+    "search": {
+      "placeholder": "Rechercher par nom ou code…",
+      "clear": "Effacer la recherche"
+    },
+    "table": {
+      "party": "Partie",
+      "number": "N° de relevé",
+      "period": "Période",
+      "amountDue": "Montant dû"
+    },
+    "empty": "Aucun relevé trouvé",
+    "emptyHint": "Les relevés apparaîtront ici une fois générés pour les propriétaires ou les locataires",
+    "noMatches": "Aucun relevé ne correspond à votre recherche ou vos filtres",
+    "loadFailed": "Impossible de charger les relevés"
+  },
+  "accountStatement": {
+    "title": "Relevé de compte",
+    "renter": "Locataire",
+    "lease": "Bail",
+    "name": "Nom",
+    "code": "Code",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "property": "Bien",
+    "contractCode": "N° de contrat",
+    "monthlyRent": "Loyer mensuel",
+    "charges": "Charges",
+    "startDate": "Date de début",
+    "period": "Période",
+    "statementDate": "Date du relevé",
+    "openingBalance": "Report à nouveau",
+    "totals": "Totaux",
+    "totalCharged": "Total facturé",
+    "totalPaid": "Total payé",
+    "balanceDue": "Solde dû",
+    "creditBalance": "Solde créditeur",
+    "creditAvailable": "Avoir disponible",
+    "settled": "Réglé",
+    "noTransactions": "Aucune opération pour cette période",
+    "downloadPdf": "Télécharger le PDF",
+    "viewPdf": "Consulter le relevé",
+    "preview": "Aperçu",
+    "previewTitle": "Relevé de compte — {name}",
+    "previewFailed": "Impossible de charger l'aperçu du relevé",
+    "from": "Du",
+    "to": "Au",
+    "ariaLabel": "Grand livre du relevé de compte locataire",
+    "loadFailed": "Impossible de charger le relevé de compte",
+    "pdfFailed": "Impossible de générer le PDF",
+    "periodRangeSinceLeaseStart": "Depuis le début du bail ({start}) au {end}",
+    "table": {
+      "date": "Date",
+      "reference": "Référence",
+      "label": "Description",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "balance": "Solde"
+    },
+    "docType": {
+      "notice": "Avis d'échéance",
+      "receipt": "Reçu",
+      "adjustment": "Ajustement",
+      "credit": "Avoir",
+      "credit_applied": "Règlement par avoir"
+    },
+    "multiLeaseNote": {
+      "multiple_active_leases": "Ce locataire a plusieurs baux actifs — affichage du bail le plus récent."
+    }
+  },
+  "renterPortal": {
+    "navLabel": "Mon relevé de compte",
+    "title": "Mon relevé de compte",
+    "subtitle": "Vos charges locatives, paiements et solde courant"
+  }
+}

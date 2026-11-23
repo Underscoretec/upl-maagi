@@ -1,0 +1,118 @@
+{
+  "language": "Language",
+  "loading": "Loading your payment…",
+  "greeting": "Hello {name},",
+  "amountDue": "Amount due",
+  "penalty": "penalty",
+  "amountToPay": "Amount to pay",
+  "partialHint": "This is a partial payment: the rest stays owed.",
+  "overpayHint": "This is more than you owe: the extra is kept as credit.",
+  "chooseMethod": "How do you want to pay?",
+  "useSavedAlias": "Use my saved alias {masked}",
+  "useOtherAlias": "Use another alias",
+  "useSavedPhone": "Use my saved number {masked}",
+  "useOtherPhone": "Use another number",
+  "pay": "Pay {amount}",
+  "submitting": "Starting the payment…",
+  "expires": "This link is valid until {date}.",
+  "secure": "Personal payment link from {agency}. No account or password needed. Don't share this link.",
+  "waiting": {
+    "title": "Waiting for confirmation",
+    "body": "Follow the instructions on your phone to complete the payment. This page updates on its own.",
+    "pispiTitle": "Approve the request in your banking app",
+    "pispiBody": "We sent a payment request of {amount} to your bank or wallet app. Open it and approve the request.",
+    "slow": "This is taking longer than usual.",
+    "checkAgain": "Check again"
+  },
+  "paid": {
+    "title": "Payment received",
+    "body": "Your payment of {amount} was received. Thank you!",
+    "bodyNoAmount": "This link was already used to pay. Thank you!",
+    "downloadReceipt": "Download the receipt (PDF)",
+    "receiptNumber": "Receipt {number}",
+    "receiptPending": "Your receipt is being prepared…",
+    "receiptError": "The receipt could not be downloaded. Try again in a moment."
+  },
+  "nothing": {
+    "title": "Nothing to pay, {name}",
+    "body": "Your account is up to date. Nothing is due on this lease right now."
+  },
+  "outcome": {
+    "cancelled": "The payment was cancelled. No money was taken. You can try again.",
+    "failed": "The payment did not go through. You can try again.",
+    "expired": "The payment request expired. You can send a new one."
+  },
+  "unusable": {
+    "invalid": {
+      "title": "This link is not valid",
+      "body": "Check that you opened the full link, or ask your agency for a new one."
+    },
+    "error": {
+      "title": "We could not load this payment",
+      "body": "Check your connection and reload the page."
+    },
+    "expired": {
+      "title": "This link has expired",
+      "body": "Ask your agency to send you a new payment link."
+    },
+    "revoked": {
+      "title": "This link was replaced",
+      "body": "Your agency sent you a newer link. Use the most recent one."
+    }
+  },
+  "errors": {
+    "generic": "We could not start the payment. Please try again.",
+    "PISPI_ALIAS_INVALID": "Enter the PI-SPI alias from your bank or wallet app, not an account number.",
+    "payment_link_expired": "This link has expired. Ask your agency for a new one.",
+    "payment_link_used": "This link was already used to pay.",
+    "payment_link_revoked": "This link was replaced by a newer one.",
+    "rate_limited": "Too many attempts. Wait a minute and try again.",
+    "ADVANCE_AMOUNT_REQUIRED": "Enter the amount you want to pay ahead.",
+    "LEASE_NOTHING_DUE": "Nothing is due on this lease, and your agency does not accept payments ahead."
+  },
+  "agency": {
+    "title": "Payment link",
+    "subtitle": "Send the renter a secure link to pay this lease's balance without signing in.",
+    "state": {
+      "active": "Active",
+      "used": "Paid",
+      "expired": "Expired",
+      "revoked": "Replaced or withdrawn"
+    },
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "sms": "SMS",
+      "email": "Email",
+      "none": "Link to copy"
+    },
+    "sentVia": "Sent by {channel} to {to} on {date}",
+    "createdOnly": "Created to copy on {date}",
+    "opened": "Opened on {date}",
+    "notOpened": "Not opened yet",
+    "paid": "Paid on {date}",
+    "expires": "Valid until {date}",
+    "revoke": "Withdraw this link",
+    "none": "No link sent yet.",
+    "sendBy": "Send by",
+    "send": "Send link",
+    "resend": "Send a new link",
+    "replaceNote": "A new link replaces the current one.",
+    "sent": "Link sent by {channel} to {to}.",
+    "copyHint": "Copy this link now: it is shown only once.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "errors": {
+      "generic": "The link could not be sent. Please try again.",
+      "payment_link_no_recipient": "The renter has no contact for this channel. Add it to the renter's record, or choose another channel.",
+      "payment_link_channel_unavailable": "This channel is not available yet.",
+      "payment_link_delivery_failed": "The message could not be delivered. The link was withdrawn; try again or choose another channel.",
+      "payment_link_lease_not_found": "This lease has no renter to send a link to."
+    },
+    "withNotice": "With rent notice"
+  },
+  "advance": {
+    "title": "Nothing is due right now.",
+    "body": "You can pay ahead: the amount is kept as credit on your lease and used for your next rent.",
+    "hint": "Enter the amount you want to pay ahead."
+  }
+}

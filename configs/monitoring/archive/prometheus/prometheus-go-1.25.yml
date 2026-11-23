@@ -1,0 +1,189 @@
+# Prometheus Configuration for Go 1.25 MAAGI Deployment
+# Enhanced monitoring for Go 1.25 specific metrics and performance indicators
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'maagi-production'
+    environment: 'production'
+    go_version: '1.25'
+
+# Alerting configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+# Rules for Go 1.25 specific alerts
+rule_files:
+  - "rules/go-1.25-alerts.yml"
+  - "rules/database-alerts.yml"
+  - "rules/application-alerts.yml"
+
+# Scrape configurations
+scrape_configs:
+  # MAAGI API Server - Go 1.25 Enhanced Metrics
+  - job_name: 'maagi-api-go1.25'
+    static_configs:
+      - targets: ['maagi-api:8080']
+    metrics_path: /metrics
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    honor_labels: true
+    params:
+      format: ['prometheus']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'maagi-api-go1.25'
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'maagi-api'
+      - target_label: go_version
+        replacement: '1.25'
+
+  # Go 1.25 Runtime Metrics (Enhanced)
+  - job_name: 'go-runtime-metrics'
+    static_configs:
+      - targets: ['maagi-api:8080']
+    metrics_path: /debug/metrics
+    scrape_interval: 5s
+    scrape_timeout: 3s
+    metric_relabel_configs:
+      # Go 1.25 specific metrics
+      - source_labels: [__name__]
+        regex: 'go_gc_.*'
+        target_label: metric_category
+        replacement: 'garbage_collection'
+      - source_labels: [__name__]
+        regex: 'go_memstats_.*'
+        target_label: metric_category
+        replacement: 'memory_management'
+      - source_labels: [__name__]
+        regex: 'go_goroutines.*'
+        target_label: metric_category
+        replacement: 'concurrency'
+      - source_labels: [__name__]
+        regex: 'go_threads.*'
+        target_label: metric_category
+        replacement: 'system_threads'
+
+  # gRPC Metrics - Go 1.25 Optimized
+  - job_name: 'grpc-metrics'
+    static_configs:
+      - targets: ['maagi-api:9090']
+    metrics_path: /metrics
+    scrape_interval: 10s
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'grpc_.*'
+        target_label: protocol
+        replacement: 'grpc'
+      - source_labels: [grpc_method]
+        target_label: method
+      - source_labels: [grpc_service]
+        target_label: service
+
+  # Database Metrics
+  - job_name: 'postgres-exporter'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 30s
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'pg_.*'
+        target_label: metric_category
+        replacement: 'database'
+
+  # Redis Metrics
+  - job_name: 'redis-exporter'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 30s
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'redis_.*'
+        target_label: metric_category
+        replacement: 'cache'
+
+  # NATS JetStream Metrics
+  - job_name: 'nats-metrics'
+    static_configs:
+      - targets: ['nats:8222']
+    metrics_path: /metrics
+    scrape_interval: 30s
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'nats_.*'
+        target_label: metric_category
+        replacement: 'messaging'
+
+  # Container Metrics
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    scrape_interval: 30s
+    metric_relabel_configs:
+      - source_labels: [container_label_com_docker_compose_service]
+        target_label: service_name
+      - source_labels: [__name__]
+        regex: 'container_.*'
+        target_label: metric_category
+        replacement: 'container'
+
+  # Node Exporter for System Metrics
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 30s
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'node_.*'
+        target_label: metric_category
+        replacement: 'system'
+
+  # Traefik Load Balancer Metrics
+  - job_name: 'traefik'
+    static_configs:
+      - targets: ['traefik:8080']
+    metrics_path: /metrics
+    scrape_interval: 30s
+
+  # Prometheus Self-Monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    scrape_interval: 30s
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'prometheus_.*'
+        target_label: metric_category
+        replacement: 'monitoring'
+
+# Remote write configuration for long-term storage (optional)
+remote_write:
+  - url: "http://victoria-metrics:8428/api/v1/write"
+    queue_config:
+      max_samples_per_send: 10000
+      batch_send_deadline: 5s
+      min_shards: 1
+      max_shards: 200
+      capacity: 2500
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'go_.*|http_.*|grpc_.*|maagi_.*'
+        action: keep
+
+# Storage configuration
+storage:
+  tsdb:
+    path: /prometheus
+    retention.time: 30d
+    retention.size: 10GB
+    wal-compression: true
+    # Go 1.25 optimizations
+    min-block-duration: 2h
+    max-block-duration: 25h
+    no-lockfile: false

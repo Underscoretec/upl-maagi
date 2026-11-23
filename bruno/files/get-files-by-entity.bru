@@ -1,0 +1,32 @@
+meta {
+  name: GET /files/entity/{entity_type}/{entity_id}
+  type: http
+  seq: 4
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/files/entity/{{fileEntityType}}/{{fileEntityId}}
+}
+
+script:post-response {
+  // Only assert when list-files captured an entity-associated file. Some tenants
+  // (or a prod smoke target) may have none, in which case there is nothing to
+  // exercise here — don't fail the suite on seed shape.
+  const et = bru.getVar("fileEntityType");
+  const ei = bru.getVar("fileEntityId");
+  if (!et || !ei) {
+    return;
+  }
+  if (res.status !== 200) {
+    throw new Error(`files-by-entity: expected 200, got ${res.status}`);
+  }
+  if (res.body?.success !== true) {
+    throw new Error("files-by-entity: success != true");
+  }
+  if (res.body?.data?.files === undefined) {
+    throw new Error("files-by-entity: data.files missing");
+  }
+}

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Facture Proforma {{data.invoiceNumber}}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      font-size: 10px;
+      line-height: 1.5;
+      color: #2d3748;
+      max-width: 210mm;
+    }
+
+    /* ── Top accent bar ── */
+    .accent-bar {
+      height: 5px;
+      background: linear-gradient(90deg,
+        {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}},
+        {{#if branding.secondary_color}}{{branding.secondary_color}}{{else}}#3b82f6{{/if}}
+      );
+    }
+
+    /* ── Content wrapper ── */
+    .content {
+      padding: 22px 32px 16px 32px;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+    .header-left { flex: 0 0 auto; }
+    .company-logo img {
+      max-height: 50px;
+      max-width: 150px;
+      display: block;
+    }
+    .company-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+    }
+    .company-tagline {
+      font-size: 9px;
+      color: #94a3b8;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+    .header-right { text-align: right; }
+    .doc-badge {
+      display: inline-block;
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      color: #fff;
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 4px 14px;
+      border-radius: 3px;
+    }
+    .doc-number {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 5px;
+    }
+    .doc-date {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* ── Contacts row ── */
+    .contacts-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 14px;
+    }
+    .correspondent-card {
+      flex: 1;
+      font-size: 10px;
+    }
+    .card-label {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .correspondent-card .name {
+      font-weight: 600;
+      color: #1e293b;
+      font-size: 11px;
+    }
+    .correspondent-card .phone {
+      color: #64748b;
+      margin-top: 1px;
+    }
+    .prospect-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 16px;
+      max-width: 260px;
+      text-align: right;
+    }
+    .prospect-card .name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 2px;
+    }
+    .prospect-card .detail {
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    /* ── Object line ── */
+    .object-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 6px 14px;
+      background: #f8fafc;
+      border-left: 3px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      border-radius: 0 4px 4px 0;
+      font-size: 11px;
+      color: #1e293b;
+    }
+    .object-line .label {
+      font-weight: 600;
+      color: #64748b;
+    }
+    .object-line .value {
+      font-weight: 700;
+    }
+
+    /* ── Descriptif table ── */
+    .descriptif {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 14px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .descriptif th {
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      color: #fff;
+      font-size: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 6px 14px;
+      text-align: left;
+    }
+    .descriptif td {
+      padding: 5px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+      font-size: 10px;
+    }
+    .descriptif tr:last-child td { border-bottom: none; }
+    .descriptif td:first-child {
+      font-weight: 600;
+      width: 42%;
+      background: #f8fafc;
+      color: #64748b;
+    }
+    .descriptif td:last-child {
+      color: #1e293b;
+      font-weight: 500;
+    }
+    .descriptif td.value {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    /* ── Line items table ── */
+    .line-items {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 4px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .line-items thead th {
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      color: #fff;
+      padding: 7px 12px;
+      text-align: left;
+      font-size: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .line-items thead th.amount { text-align: right; }
+    .line-items thead th.center { text-align: center; }
+    .line-items tbody td {
+      padding: 5px 12px;
+      font-size: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #334155;
+    }
+    .line-items tbody td.label { font-weight: 600; color: #1e293b; }
+    .line-items tbody td.center { text-align: center; }
+    .line-items tbody td.amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .line-items tbody tr:last-child td { border-bottom: none; }
+    .line-items tfoot td {
+      padding: 8px 12px;
+      font-weight: 700;
+      background: #f8fafc;
+      border-top: 2px solid #e2e8f0;
+      font-size: 10px;
+    }
+    .line-items tfoot td.total-label {
+      text-align: right;
+      color: #475569;
+      text-transform: uppercase;
+      font-size: 9px;
+      letter-spacing: 0.5px;
+    }
+    .line-items tfoot td.total-amount {
+      text-align: right;
+      font-size: 12px;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Amount in words ── */
+    .amount-words {
+      margin: 12px 0;
+      padding: 8px 14px;
+      background: #f8fafc;
+      border-left: 3px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      border-radius: 0 4px 4px 0;
+      font-size: 10px;
+      color: #475569;
+    }
+    .amount-words strong {
+      display: block;
+      margin-top: 2px;
+      color: #1e293b;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    /* ── Notes ── */
+    .notes {
+      margin-bottom: 10px;
+      padding: 8px 14px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      font-size: 9px;
+      color: #92400e;
+      line-height: 1.5;
+    }
+    .notes strong { color: #78350f; }
+
+    /* ── Signature + Stamp ── */
+    .signature-area {
+      margin-top: 60px;
+      text-align: right;
+      padding-right: 20px;
+      position: relative;
+    }
+    .sig-name {
+      font-weight: 700;
+      font-size: 11px;
+      color: #1e293b;
+    }
+    .sig-title {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+    .sig-line {
+      width: 140px;
+      height: 1px;
+      background: #cbd5e1;
+      margin-left: auto;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .sig-stamp {
+      margin-top: 2px;
+      text-align: right;
+    }
+    .sig-stamp img {
+      max-height: 80px;
+      max-width: 120px;
+      opacity: 0.85;
+    }
+    /* Fallback stamp when no image is provided */
+    .stamp-placeholder {
+      display: inline-block;
+      width: 90px;
+      height: 90px;
+      border: 3px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      border-radius: 50%;
+      position: relative;
+      margin-top: 2px;
+      opacity: 0.7;
+    }
+    .stamp-placeholder::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+      border: 1.5px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      border-radius: 50%;
+    }
+    .stamp-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      text-align: center;
+      line-height: 1.3;
+      width: 60px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 8px 32px;
+      border-top: 2px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      background: #f8fafc;
+      font-size: 7px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .footer a { color: #64748b; text-decoration: none; }
+
+    @media print {
+      body { padding: 0; }
+      .notes { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top accent bar -->
+  <div class="accent-bar"></div>
+
+  <div class="content">
+
+    <!-- ═══ 1. HEADER ═══ -->
+    <div class="header">
+      <div class="header-left">
+        {{#if branding.logo_url}}
+        <div class="company-logo">
+          <img src="{{branding.logo_url}}" alt="{{data.agency.name}}">
+        </div>
+        {{else}}
+        <div class="company-name">{{data.agency.name}}</div>
+        {{/if}}
+        {{#if data.agency.tagline}}
+        <div class="company-tagline">{{data.agency.tagline}}</div>
+        {{/if}}
+      </div>
+      <div class="header-right">
+        <div class="doc-badge">Facture Proforma</div>
+        <div class="doc-number">{{data.invoiceNumber}}</div>
+        <div class="doc-date">{{data.agency.city}}, le {{data.invoiceDate}}</div>
+      </div>
+    </div>
+
+    <!-- ═══ 2. CONTACTS ═══ -->
+    <div class="contacts-row">
+      <div class="correspondent-card">
+        <div class="card-label">Votre correspondant</div>
+        <div class="name">{{data.correspondent.name}}</div>
+        <div class="phone">Tel : {{data.correspondent.phone}}</div>
+      </div>
+      <div class="prospect-card">
+        <div class="card-label" style="text-align: right;">Prospect</div>
+        <div class="name">{{data.prospect.civility}} {{data.prospect.name}}</div>
+        <div class="detail">Tel : {{data.prospect.phone}}</div>
+        {{#if data.prospect.email}}
+        <div class="detail">{{data.prospect.email}}</div>
+        {{/if}}
+      </div>
+    </div>
+
+    <!-- ═══ 3. OBJECT ═══ -->
+    <div class="object-line">
+      <span class="label">Objet :</span>
+      <span class="value">{{data.reason}}</span>
+    </div>
+
+    <!-- ═══ 4. DESCRIPTIF ═══ -->
+    <table class="descriptif">
+      <thead>
+        <tr><th colspan="2">Descriptif du bien</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Situation g&eacute;ographique</td><td>{{data.property.location}}</td></tr>
+        <tr><td>Nature du bien</td><td>{{data.property.type}}</td></tr>
+        <tr><td>Nombre de pi&egrave;ces</td><td>{{data.property.rooms}}</td></tr>
+        <tr><td>Type de bail</td><td>{{data.lease.type}}</td></tr>
+        <tr><td>Dur&eacute;e du bail</td><td>{{data.lease.duration}}</td></tr>
+        <tr><td>Date de prise d'effet</td><td>{{data.lease.startDate}}</td></tr>
+        <tr><td>Loyer mensuel hors charges</td><td class="value">{{data.lease.rentAmount}} {{data.currency}}</td></tr>
+        <tr><td>Charges locatives</td><td class="value">{{data.lease.chargesAmount}} {{data.currency}}</td></tr>
+        <tr><td>Modalit&eacute; de paiement</td><td>{{data.lease.paymentFrequency}}</td></tr>
+      </tbody>
+    </table>
+
+    <!-- ═══ 5. LINE ITEMS ═══ -->
+    <table class="line-items">
+      <thead>
+        <tr>
+          <th>D&eacute;signation</th>
+          <th class="center">Qt&eacute;/Taux</th>
+          <th class="amount">P.U.</th>
+          <th class="amount">Montant ({{data.currency}})</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each data.lineItems}}
+        <tr>
+          <td class="label">{{this.designation}}</td>
+          <td class="center">{{this.quantity}}</td>
+          <td class="amount">{{this.unitPrice}}</td>
+          <td class="amount">{{this.amount}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="total-label">Montant Net &agrave; Payer</td>
+          <td class="total-amount">{{data.totalAmount}} {{data.currency}}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <!-- ═══ 6. AMOUNT IN WORDS ═══ -->
+    <div class="amount-words">
+      Arr&ecirc;t&eacute; la pr&eacute;sente facture &agrave; la somme de :
+      <strong>{{data.totalAmountInWords}}</strong>
+    </div>
+
+    <!-- ═══ 7. NOTES ═══ -->
+    {{#if data.notes}}
+    <div class="notes">
+      <strong>NB :</strong> {{data.notes}}
+    </div>
+    {{/if}}
+
+    <!-- ═══ 8. SIGNATURE + STAMP ═══ -->
+    <div class="signature-area">
+      <div class="sig-name">{{data.signatory.name}}</div>
+      <div class="sig-title">{{data.signatory.title}}</div>
+      <div class="sig-line"></div>
+      {{#if data.signatory.stampUrl}}
+      <div class="sig-stamp">
+        <img src="{{data.signatory.stampUrl}}" alt="Cachet et signature">
+      </div>
+      {{else}}
+      <div class="sig-stamp">
+        <div class="stamp-placeholder">
+          <div class="stamp-text">{{data.agency.name}}</div>
+        </div>
+      </div>
+      {{/if}}
+    </div>
+
+  </div>
+
+  <!-- ═══ 9. FOOTER ═══ -->
+  <div class="footer">
+    {{data.agency.legalInfo}}
+    {{#if data.agency.website}}<br>{{data.agency.website}}{{/if}}
+  </div>
+
+</body>
+</html>

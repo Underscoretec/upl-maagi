@@ -1,0 +1,381 @@
+{
+  "title": {
+    "AGENCY_DASHBOARD": "Gestion des Ventes",
+    "ADMIN_DASHBOARD": "Ventes Système",
+    "default": "Ventes"
+  },
+  "subtitle": {
+    "AGENCY_DASHBOARD": "Gérez votre pipeline de vente et vos transactions",
+    "ADMIN_DASHBOARD": "Vue d'ensemble des ventes système",
+    "default": "Aperçu de la gestion des ventes"
+  },
+  "sections": {
+    "pipeline": "Pipeline de Vente",
+    "leads": "Gestion des Prospects",
+    "transactions": "Traitement des Transactions",
+    "commissions": "Suivi des Commissions",
+    "performance": "Analyse de Performance",
+    "reports": "Rapports de Vente"
+  },
+  "pipeline": {
+    "title": "Pipeline de Vente",
+    "stages": {
+      "inquiry": "Demande Initiale",
+      "qualified": "Prospect Qualifié",
+      "viewing": "Visite du Bien",
+      "offer": "Offre Soumise",
+      "negotiation": "En Négociation",
+      "accepted": "Offre Acceptée",
+      "inspection": "Période d'Inspection",
+      "financing": "Approbation Financement",
+      "closing": "Processus de Clôture",
+      "closed": "Vente Conclue",
+      "cancelled": "Annulée"
+    },
+    "stageActions": {
+      "inquiry": "Qualifier le Prospect",
+      "qualified": "Programmer Visite",
+      "viewing": "Suivi",
+      "offer": "Examiner l'Offre",
+      "negotiation": "Continuer Négociation",
+      "accepted": "Programmer Inspection",
+      "inspection": "Traiter les Résultats",
+      "financing": "Surveiller Progrès",
+      "closing": "Finaliser Documents",
+      "closed": "Archiver",
+      "cancelled": "Archiver"
+    },
+    "metrics": {
+      "conversionRate": "Taux de Conversion",
+      "averageTimeToClose": "Temps Moyen de Clôture",
+      "totalValue": "Valeur Totale Pipeline",
+      "expectedRevenue": "Revenus Attendus",
+      "wonDeals": "Affaires Gagnées",
+      "lostDeals": "Affaires Perdues"
+    },
+    "filters": {
+      "all": "Toutes les Étapes",
+      "active": "Actif Seulement",
+      "hot": "Prospects Chauds",
+      "thisWeek": "Cette Semaine",
+      "thisMonth": "Ce Mois",
+      "thisQuarter": "Ce Trimestre"
+    }
+  },
+  "leads": {
+    "title": "Gestion des Prospects",
+    "sources": {
+      "website": "Demande Site Web",
+      "referral": "Référence Client",
+      "advertising": "Publicité",
+      "social": "Médias Sociaux",
+      "walkIn": "Visite Spontanée",
+      "coldCall": "Appel à Froid",
+      "openHouse": "Maison Ouverte",
+      "other": "Autre"
+    },
+    "status": {
+      "new": "Nouveau Prospect",
+      "contacted": "Contacté",
+      "qualified": "Qualifié",
+      "nurturing": "En Maturation",
+      "cold": "Froid",
+      "converted": "Converti",
+      "lost": "Perdu"
+    },
+    "priority": {
+      "high": "Haute Priorité",
+      "medium": "Priorité Moyenne",
+      "low": "Faible Priorité"
+    },
+    "actions": {
+      "contact": "Contacter le Prospect",
+      "qualify": "Qualifier le Prospect",
+      "schedule": "Programmer Rencontre",
+      "followUp": "Suivi",
+      "convert": "Convertir en Client",
+      "archive": "Archiver Prospect"
+    },
+    "scoring": {
+      "title": "Score du Prospect",
+      "hot": "Prospect Chaud",
+      "warm": "Prospect Tiède",
+      "cold": "Prospect Froid",
+      "factors": {
+        "budget": "Budget Confirmé",
+        "timeline": "Calendrier Prêt",
+        "authority": "Décideur",
+        "need": "Besoin Clair",
+        "engagement": "Engagement Élevé"
+      }
+    }
+  },
+  "transactions": {
+    "title": "Traitement des Transactions",
+    "types": {
+      "sale": "Vente de Bien",
+      "purchase": "Achat de Bien",
+      "lease": "Transaction de Bail",
+      "renewal": "Renouvellement de Bail"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "pending": "En Attente d'Examen",
+      "approved": "Approuvé",
+      "inProgress": "En Cours",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "onHold": "En Suspens"
+    },
+    "documents": {
+      "contract": "Contrat de Vente",
+      "disclosure": "Divulgation du Bien",
+      "inspection": "Rapport d'Inspection",
+      "appraisal": "Évaluation du Bien",
+      "financing": "Documents Financement",
+      "closing": "État de Clôture",
+      "deed": "Acte de Propriété"
+    },
+    "milestones": {
+      "contractSigned": "Contrat Signé",
+      "depositReceived": "Dépôt Reçu",
+      "inspectionCompleted": "Inspection Terminée",
+      "financingApproved": "Financement Approuvé",
+      "finalWalkthrough": "Visite Finale",
+      "closingScheduled": "Clôture Programmée",
+      "fundsTransferred": "Fonds Transférés",
+      "keysDelivered": "Clés Remises"
+    },
+    "actions": {
+      "viewDetails": "Voir Détails",
+      "editTransaction": "Modifier Transaction",
+      "uploadDocument": "Télécharger Document",
+      "scheduleClosing": "Programmer Clôture",
+      "processPayment": "Traiter Paiement",
+      "generateReport": "Générer Rapport"
+    }
+  },
+  "commissions": {
+    "title": "Suivi des Commissions",
+    "types": {
+      "listing": "Commission Inscription",
+      "selling": "Commission Vente",
+      "referral": "Commission Référence",
+      "bonus": "Bonus Performance"
+    },
+    "status": {
+      "pending": "En Attente",
+      "calculated": "Calculé",
+      "approved": "Approuvé",
+      "paid": "Payé",
+      "disputed": "Contesté"
+    },
+    "calculations": {
+      "gross": "Commission Brute",
+      "splits": "Partage Commission",
+      "deductions": "Déductions",
+      "net": "Commission Nette",
+      "taxes": "Retenue Fiscale",
+      "final": "Paiement Final"
+    },
+    "periods": {
+      "weekly": "Hebdomadaire",
+      "biweekly": "Bimensuel",
+      "monthly": "Mensuel",
+      "quarterly": "Trimestriel"
+    },
+    "reports": {
+      "summary": "Résumé Commission",
+      "detailed": "Ventilation Détaillée",
+      "yearToDate": "Année à ce Jour",
+      "comparative": "Analyse Comparative"
+    }
+  },
+  "performance": {
+    "title": "Performance des Ventes",
+    "metrics": {
+      "totalSales": "Ventes Totales",
+      "salesVolume": "Volume des Ventes",
+      "averageSalePrice": "Prix Vente Moyen",
+      "daysOnMarket": "Jours Marché Moyen",
+      "listingToSaleRatio": "Ratio Liste-Vente",
+      "closingRate": "Taux de Clôture"
+    },
+    "periods": {
+      "today": "Aujourd'hui",
+      "thisWeek": "Cette Semaine",
+      "thisMonth": "Ce Mois",
+      "thisQuarter": "Ce Trimestre",
+      "thisYear": "Cette Année",
+      "lastYear": "Année Dernière"
+    },
+    "comparisons": {
+      "previousPeriod": "vs Période Précédente",
+      "sameTimeLast Year": "vs Même Époque Année Dernière",
+      "teamAverage": "vs Moyenne Équipe",
+      "marketAverage": "vs Moyenne Marché"
+    },
+    "goals": {
+      "title": "Objectifs de Vente",
+      "volume": "Objectif Volume",
+      "units": "Objectif Unités",
+      "commission": "Objectif Commission",
+      "progress": "Progrès",
+      "remaining": "Restant",
+      "onTrack": "Sur la Bonne Voie",
+      "ahead": "Devant l'Objectif",
+      "behind": "Derrière l'Objectif"
+    }
+  },
+  "clients": {
+    "title": "Gestion Clientèle",
+    "types": {
+      "buyer": "Acheteur",
+      "seller": "Vendeur",
+      "both": "Acheteur et Vendeur",
+      "investor": "Investisseur",
+      "tenant": "Locataire"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "prospect": "Prospect",
+      "closed": "Fermé",
+      "referral": "Source de Référence"
+    },
+    "preferences": {
+      "title": "Préférences Client",
+      "budget": "Fourchette Budgétaire",
+      "location": "Lieu Préféré",
+      "propertyType": "Type de Bien",
+      "timeline": "Calendrier",
+      "financing": "Type de Financement"
+    },
+    "communications": {
+      "lastContact": "Dernier Contact",
+      "nextFollowUp": "Prochain Suivi",
+      "preferredMethod": "Méthode Préférée",
+      "frequency": "Fréquence Contact"
+    }
+  },
+  "listings": {
+    "title": "Inscriptions de Biens",
+    "status": {
+      "draft": "Brouillon",
+      "active": "Actif",
+      "pending": "Vente Pending",
+      "sold": "Vendu",
+      "expired": "Expiré",
+      "withdrawn": "Retiré"
+    },
+    "marketing": {
+      "title": "Activités Marketing",
+      "photography": "Photos Professionnelles",
+      "virtualTour": "Visite Virtuelle",
+      "floorPlan": "Plan d'Étage",
+      "brochure": "Brochure Marketing",
+      "onlineAds": "Publicité en Ligne",
+      "signage": "Panneau du Bien",
+      "openHouse": "Maison Ouverte"
+    },
+    "exposure": {
+      "mls": "Inscription MLS",
+      "website": "Site Web Entreprise",
+      "portals": "Portails Immobiliers",
+      "social": "Médias Sociaux",
+      "email": "Marketing Courriel",
+      "print": "Publicité Imprimée"
+    }
+  },
+  "analytics": {
+    "title": "Analyses des Ventes",
+    "dashboards": {
+      "overview": "Tableau de Bord Aperçu",
+      "pipeline": "Analyse Pipeline",
+      "performance": "Métriques Performance",
+      "market": "Analyse Marché",
+      "forecasting": "Prévision Ventes"
+    },
+    "reports": {
+      "daily": "Rapport Ventes Quotidien",
+      "weekly": "Résumé Hebdomadaire",
+      "monthly": "Analyse Mensuelle",
+      "quarterly": "Revue Trimestrielle",
+      "annual": "Rapport Annuel"
+    },
+    "insights": {
+      "trends": "Tendances Marché",
+      "opportunities": "Opportunités",
+      "challenges": "Défis",
+      "recommendations": "Recommandations"
+    }
+  },
+  "actions": {
+    "create": "Créer Nouveau",
+    "edit": "Modifier",
+    "view": "Voir Détails",
+    "delete": "Supprimer",
+    "archive": "Archiver",
+    "export": "Exporter Données",
+    "import": "Importer Données",
+    "print": "Imprimer Rapport",
+    "share": "Partager",
+    "duplicate": "Dupliquer",
+    "schedule": "Programmer",
+    "contact": "Contacter",
+    "followUp": "Suivi",
+    "convert": "Convertir",
+    "assign": "Assigner Agent",
+    "reassign": "Réassigner",
+    "escalate": "Escalader",
+    "approve": "Approuver",
+    "reject": "Rejeter"
+  },
+  "filters": {
+    "all": "Tout",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "pending": "En Attente",
+    "completed": "Terminé",
+    "thisWeek": "Cette Semaine",
+    "thisMonth": "Ce Mois",
+    "thisQuarter": "Ce Trimestre",
+    "myItems": "Mes Éléments",
+    "teamItems": "Éléments Équipe",
+    "highValue": "Haute Valeur",
+    "urgent": "Urgent"
+  },
+  "messages": {
+    "success": {
+      "created": "Enregistrement de vente créé avec succès",
+      "updated": "Enregistrement de vente mis à jour avec succès",
+      "deleted": "Enregistrement de vente supprimé avec succès",
+      "assigned": "Vente assignée avec succès",
+      "approved": "Vente approuvée avec succès",
+      "completed": "Vente terminée avec succès"
+    },
+    "errors": {
+      "notFound": "Enregistrement de vente non trouvé",
+      "accessDenied": "Accès refusé aux données de vente",
+      "validationFailed": "Veuillez vérifier tous les champs requis",
+      "saveFailed": "Échec de sauvegarde des données de vente",
+      "loadFailed": "Échec de chargement des données de vente"
+    },
+    "confirmations": {
+      "delete": "Êtes-vous sûr de vouloir supprimer cet enregistrement de vente?",
+      "archive": "Êtes-vous sûr de vouloir archiver cet enregistrement de vente?",
+      "approve": "Êtes-vous sûr de vouloir approuver cette vente?",
+      "reject": "Êtes-vous sûr de vouloir rejeter cette vente?"
+    }
+  },
+  "placeholders": {
+    "search": "Rechercher ventes...",
+    "filterBy": "Filtrer par...",
+    "selectAgent": "Sélectionner agent...",
+    "selectClient": "Sélectionner client...",
+    "selectProperty": "Sélectionner propriété...",
+    "notes": "Ajouter notes...",
+    "amount": "Entrer montant...",
+    "date": "Sélectionner date..."
+  }
+}

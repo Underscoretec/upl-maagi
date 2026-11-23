@@ -1,0 +1,34 @@
+{
+  "title": "Paramètres Comptables",
+  "subtitle": "Configurez la façon dont les paiements sont attribués dans les relevés propriétaires.",
+  "renterPolicy": {
+    "title": "Politique de paiement des locataires",
+    "subtitle": "Définit comment les locataires peuvent régler leur solde depuis le portail. Les deux sont autorisés par défaut.",
+    "allowPartial": "Autoriser les paiements partiels",
+    "allowPartialHelp": "Le locataire peut payer moins que le solde total ; le reste demeure dû.",
+    "allowOverpay": "Autoriser le trop-perçu",
+    "allowOverpayHelp": "Le locataire peut payer plus que le solde ; l'excédent est conservé comme crédit."
+  },
+  "attributionMode": {
+    "label": "Mode d'attribution",
+    "options": {
+      "clearance": "Compensation",
+      "deposit": "Dépôt"
+    },
+    "help": {
+      "clearance": "Un paiement est comptabilisé dans la période où il est compensé en banque (base caisse ; conservateur).",
+      "deposit": "Un paiement est comptabilisé dans la période où il a été déposé ou enregistré (base quasi-accruals ; correspond aux dates du relevé bancaire)."
+    }
+  },
+  "save": "Enregistrer",
+  "saving": "Enregistrement…",
+  "saveSuccess": "Paramètres comptables enregistrés avec succès.",
+  "saveError": "Échec de l'enregistrement des paramètres comptables. Veuillez réessayer.",
+  "errors": {
+    "TENANT_INVALID_ATTRIBUTION_MODE": "Le mode d'attribution sélectionné n'est pas valide. Veuillez choisir Compensation ou Dépôt."
+  },
+  "card": {
+    "description": "Définissez comment les paiements sont comptabilisés dans les relevés propriétaires — par date de compensation (base caisse) ou date de dépôt (base quasi-accruals).",
+    "configure": "Configurer la Comptabilité"
+  }
+}

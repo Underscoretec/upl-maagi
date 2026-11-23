@@ -1,0 +1,214 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│          ALTERNATIVE 2: MODULAR CONFIGURATION DASHBOARD                         │
+│          Card-Based Dashboard with Visual Status Indicators                     │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Agency Configuration                                                            │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 🏢 MAAGI Demo Company                                                   │   │
+│  │ Configuration Dashboard                                                 │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │  Overall Configuration Health:  ████████░░ 82% Complete                │   │
+│  │                                                                         │   │
+│  │  🟢 Fully Configured: 4 modules  •  ⚠️ Needs Attention: 2 modules      │   │
+│  │                                                                         │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌──────────────────────────────────┬──────────────────────────────────────┐   │
+│  │  ┌────────────────────────────┐  │  ┌────────────────────────────────┐ │   │
+│  │  │ 🏢 General Settings        │  │  │ 👥 Team Management             │ │   │
+│  │  │                        🟢  │  │  │                            🟢  │ │   │
+│  │  ├────────────────────────────┤  │  ├────────────────────────────────┤ │   │
+│  │  │ Configure agency basics,   │  │  │ Manage team members and        │ │   │
+│  │  │ regional settings, and     │  │  │ send invitations              │ │   │
+│  │  │ branding                   │  │  │                                │ │   │
+│  │  │                            │  │  │                                │ │   │
+│  │  │ ✅ Currency: XOF           │  │  │ ✅ 12 Active Members           │ │   │
+│  │  │ ✅ Timezone: Africa/Dakar  │  │  │ ⏳ 4 Pending Invitations       │ │   │
+│  │  │ ✅ Language: French        │  │  │ ✅ 3 Departments               │ │   │
+│  │  │ ✅ Logo Uploaded           │  │  │                                │ │   │
+│  │  │                            │  │  │ Last updated: 2 days ago       │ │   │
+│  │  │ Last updated: 5 days ago   │  │  │                                │ │   │
+│  │  │                            │  │  │                                │ │   │
+│  │  │           [Configure →]    │  │  │           [Manage Team →]      │ │   │
+│  │  └────────────────────────────┘  │  └────────────────────────────────┘ │   │
+│  └──────────────────────────────────┴──────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌──────────────────────────────────┬──────────────────────────────────────┐   │
+│  │  ┌────────────────────────────┐  │  ┌────────────────────────────────┐ │   │
+│  │  │ 🔐 Roles & Permissions     │  │  │ 🔔 Notification Center         │ │   │
+│  │  │                        ⚠️  │  │  │                            🟢  │ │   │
+│  │  ├────────────────────────────┤  │  ├────────────────────────────────┤ │   │
+│  │  │ Create custom roles and    │  │  │ Configure notification         │ │   │
+│  │  │ manage permissions         │  │  │ channels and schedules         │ │   │
+│  │  │                            │  │  │                                │ │   │
+│  │  │ ✅ 7 System Roles          │  │  │ ✅ Email: Active               │ │   │
+│  │  │ ✅ 2 Custom Roles          │  │  │ ⚠️ SMS: Testing Mode           │ │   │
+│  │  │ ⚠️ 1 Role Needs Review     │  │  │ ❌ WhatsApp: Not Setup         │ │   │
+│  │  │                            │  │  │ ✅ 8 Active Schedules          │ │   │
+│  │  │ Recommended: Create role   │  │  │                                │ │   │
+│  │  │ for junior agents          │  │  │ Last updated: 1 day ago        │ │   │
+│  │  │                            │  │  │                                │ │   │
+│  │  │           [Setup Roles →]  │  │  │           [Configure →]        │ │   │
+│  │  └────────────────────────────┘  │  └────────────────────────────────┘ │   │
+│  └──────────────────────────────────┴──────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌──────────────────────────────────┬──────────────────────────────────────┐   │
+│  │  ┌────────────────────────────┐  │  ┌────────────────────────────────┐ │   │
+│  │  │ 📄 Document Templates      │  │  │ 💳 Payment Gateways            │ │   │
+│  │  │                        🟢  │  │  │                            ⚠️  │ │   │
+│  │  ├────────────────────────────┤  │  ├────────────────────────────────┤ │   │
+│  │  │ Manage document templates  │  │  │ Configure payment methods      │ │   │
+│  │  │ and auto-generation        │  │  │ and processors                 │ │   │
+│  │  │                            │  │  │                                │ │   │
+│  │  │ ✅ 8 Active Templates      │  │  │ ✅ Stripe: Connected           │ │   │
+│  │  │ ✅ 3 Auto-generation Rules │  │  │ ✅ Orange Money: Active        │ │   │
+│  │  │ 📊 542 Docs Generated      │  │  │ ✅ Wave: Active                │ │   │
+│  │  │    this month              │  │  │ ⚠️ MTN: Pending Setup          │ │   │
+│  │  │                            │  │  │                                │ │   │
+│  │  │ Last updated: 3 days ago   │  │  │ Last updated: 6 days ago       │ │   │
+│  │  │                            │  │  │                                │ │   │
+│  │  │           [Manage →]       │  │  │           [Setup Payments →]   │ │   │
+│  │  └────────────────────────────┘  │  └────────────────────────────────┘ │   │
+│  └──────────────────────────────────┴──────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 📊 Configuration Activity Feed                                          │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ • Feb 15, 10:30 AM - admin@maagi-demo.com updated Team Management      │   │
+│  │   Added new member: lisa@agency.com with role "Agent"                  │   │
+│  │                                                                         │   │
+│  │ • Feb 14, 3:45 PM - admin@maagi-demo.com tested Stripe connection      │   │
+│  │   Test successful ✅                                                    │   │
+│  │                                                                         │   │
+│  │ • Feb 13, 11:20 AM - finance@maagi-demo.com activated SMS notifications│   │
+│  │   Switched Twilio to testing mode                                      │   │
+│  │                                                                         │   │
+│  │ • Feb 11, 9:00 AM - System generated 218 owner statements              │   │
+│  │   Scheduled task completed successfully                                │   │
+│  │                                                                         │   │
+│  │                                                    [View All Activity →]│   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ MOBILE/RESPONSIVE LAYOUT                                                        │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌──────────────────────────┐                                                  │
+│  │ 🏢 MAAGI Demo Company    │                                                  │
+│  │ Configuration            │                                                  │
+│  ├──────────────────────────┤                                                  │
+│  │                          │                                                  │
+│  │ Overall Health:          │                                                  │
+│  │ ████████░░ 82%           │                                                  │
+│  │                          │                                                  │
+│  │ 🟢 4 modules  ⚠️ 2 need │                                                  │
+│  │    configured    attention│                                                  │
+│  │                          │                                                  │
+│  ├──────────────────────────┤                                                  │
+│  │ ┌────────────────────┐   │                                                  │
+│  │ │ 🏢 General     🟢  │   │  Single column layout for mobile                │
+│  │ ├────────────────────┤   │  Cards stack vertically                         │
+│  │ │ ✅ Currency: XOF   │   │  Touch-optimized buttons                        │
+│  │ │ ✅ Timezone set    │   │  Collapsible sections                           │
+│  │ │ ✅ Logo uploaded   │   │  Swipe gestures supported                       │
+│  │ │                    │   │                                                  │
+│  │ │   [Configure →]    │   │                                                  │
+│  │ └────────────────────┘   │                                                  │
+│  │                          │                                                  │
+│  │ ┌────────────────────┐   │                                                  │
+│  │ │ 👥 Team        🟢  │   │                                                  │
+│  │ ├────────────────────┤   │                                                  │
+│  │ │ ✅ 12 Members      │   │                                                  │
+│  │ │ ⏳ 4 Pending       │   │                                                  │
+│  │ │                    │   │                                                  │
+│  │ │ [Manage Team →]    │   │                                                  │
+│  │ └────────────────────┘   │                                                  │
+│  │                          │                                                  │
+│  │ ┌────────────────────┐   │                                                  │
+│  │ │ 🔐 Roles       ⚠️  │   │                                                  │
+│  │ ├────────────────────┤   │                                                  │
+│  │ │ ⚠️ 1 Needs Review  │   │                                                  │
+│  │ │                    │   │                                                  │
+│  │ │  [Setup Roles →]   │   │                                                  │
+│  │ └────────────────────┘   │                                                  │
+│  │          ⋮               │                                                  │
+│  └──────────────────────────┘                                                  │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Status Indicator Legend:
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Module Health Status                                                    │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ 🟢 Fully Configured   - All required settings completed                │
+│ 🟡 Partially Setup    - Basic setup done, advanced features available  │
+│ ⚠️ Needs Attention    - Some required settings missing or need review  │
+│ ❌ Not Configured     - Module not set up, action required              │
+│ 🔵 Optional           - Module is optional, not critical                │
+│                                                                         │
+│ Item Status Indicators:                                                 │
+│ ✅ Configured          - Item is properly configured                    │
+│ ⏳ In Progress         - Item is being configured                       │
+│ ⚠️ Warning            - Item needs attention or review                  │
+│ ❌ Not Setup          - Item is not configured                          │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+
+Quick Actions Panel (Top Right):
+┌─────────────────────────────────────────────────────────────────┐
+│ Quick Actions                                              [✕]  │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│ ⚡ Commonly Used:                                               │
+│ • [+ Invite Team Member]                                        │
+│ • [+ Create Custom Role]                                        │
+│ • [+ Add Document Template]                                     │
+│ • [💳 Test Payment Gateway]                                     │
+│                                                                 │
+│ 🔔 Pending Actions (2):                                         │
+│ • Complete MTN Mobile Money setup                               │
+│ • Review "Marketing Coordinator" role permissions               │
+│                                                                 │
+│ 📊 Quick Stats:                                                 │
+│ • 530 total transactions this month                             │
+│ • 98.3% notification delivery rate                              │
+│ • 542 documents auto-generated                                  │
+│                                                                 │
+│                                         [View Full Dashboard →] │
+└─────────────────────────────────────────────────────────────────┘
+
+Card Interaction Patterns:
+┌─────────────────────────────────────────────────────────────────┐
+│ Module Card Behaviors                                           │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│ Hover State:                                                    │
+│ • Card elevates with subtle shadow                              │
+│ • Border highlights with primary color                          │
+│ • "Configure" button becomes more prominent                     │
+│                                                                 │
+│ Click Actions:                                                  │
+│ • Click card body → Navigate to module detail                   │
+│ • Click "Configure" button → Open configuration modal           │
+│ • Click status indicator → Show status details tooltip          │
+│                                                                 │
+│ Status Updates:                                                 │
+│ • Real-time status updates via WebSocket                        │
+│ • Smooth animations for status changes                          │
+│ • Toast notifications for important changes                     │
+│                                                                 │
+│ Keyboard Navigation:                                            │
+│ • Tab to navigate between cards                                 │
+│ • Enter to activate focused card                                │
+│ • Arrow keys to move focus within card grid                     │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘

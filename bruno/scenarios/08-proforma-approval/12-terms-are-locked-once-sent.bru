@@ -1,0 +1,71 @@
+meta {
+  name: SCENARIO proforma — terms are locked once sent
+  type: http
+  seq: 12
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+put {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/lease-terms
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "property_id": "{{sc_pfa_propertyId}}",
+    "unit_id": "{{sc_pfa_unitId}}",
+    "monthly_rent": {
+      "amount": 150000,
+      "currency": "XOF"
+    },
+    "start_date": "2027-01-01T00:00:00Z",
+    "end_date": "2027-12-31T00:00:00Z",
+    "lease_type": "residential",
+    "composition_choice": "enregistrement",
+    "settings": {
+      "first_payment": {
+        "fee_quantities": {
+          "stamp_duty": 22
+        },
+        "fee_amounts": {
+          "recurring_fees": 10000
+        }
+      },
+      "payment_profile": {
+        "first_payment": {
+          "deposit_months": 3
+        }
+      }
+    },
+    "security_deposit": {
+      "amount": 450000,
+      "currency": "XOF"
+    },
+    "rental_conditions": {
+      "fees": {
+        "one_time_fees": [
+          {
+            "name": "Peinture",
+            "amount": {
+              "amount": 15000,
+              "currency": "XOF"
+            },
+            "fee_type": "one_time"
+          }
+        ]
+      }
+    }
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq PROFORMA_TERMS_LOCKED
+}

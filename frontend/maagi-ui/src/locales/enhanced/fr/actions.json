@@ -1,0 +1,105 @@
+{
+  "create": {
+    "ADMIN_DASHBOARD": "Créer",
+    "AGENCY_DASHBOARD": "Ajouter",
+    "PROPERTY_DASHBOARD": "Nouveau",
+    "default": "Créer"
+  },
+  "edit": {
+    "ADMIN_DASHBOARD": "Modifier",
+    "AGENCY_DASHBOARD": "Éditer",
+    "PROPERTY_DASHBOARD": "Mettre à Jour",
+    "default": "Éditer"
+  },
+  "delete": {
+    "ADMIN_DASHBOARD": "Supprimer",
+    "AGENCY_DASHBOARD": "Retirer",
+    "PROPERTY_DASHBOARD": "Effacer",
+    "default": "Supprimer"
+  },
+  "save": {
+    "ADMIN_DASHBOARD": "Sauvegarder",
+    "AGENCY_DASHBOARD": "Enregistrer",
+    "default": "Enregistrer"
+  },
+  "cancel": {
+    "default": "Annuler"
+  },
+  "submit": {
+    "ADMIN_DASHBOARD": "Soumettre",
+    "AGENCY_DASHBOARD": "Envoyer",
+    "PROPERTY_DASHBOARD": "Soumettre",
+    "VENDOR_PORTAL": "Envoyer",
+    "RENTER_PORTAL": "Soumettre Demande",
+    "default": "Soumettre"
+  },
+  "approve": {
+    "ADMIN_DASHBOARD": "Approuver",
+    "AGENCY_DASHBOARD": "Valider",
+    "PROPERTY_DASHBOARD": "Accepter",
+    "default": "Approuver"
+  },
+  "reject": {
+    "ADMIN_DASHBOARD": "Rejeter",
+    "AGENCY_DASHBOARD": "Refuser",
+    "PROPERTY_DASHBOARD": "Décliner",
+    "default": "Rejeter"
+  },
+  "assign": {
+    "ADMIN_DASHBOARD": "Assigner",
+    "AGENCY_DASHBOARD": "Attribuer",
+    "PROPERTY_DASHBOARD": "Assigner à",
+    "VENDOR_PORTAL": "Accepter Travail",
+    "default": "Assigner"
+  },
+  "retry": {
+    "ADMIN_DASHBOARD": "Réessayer",
+    "AGENCY_DASHBOARD": "Réessayer",
+    "PROPERTY_DASHBOARD": "Réessayer",
+    "OWNER_PORTAL": "Réessayer",
+    "VENDOR_PORTAL": "Réessayer",
+    "RENTER_PORTAL": "Réessayer",
+    "default": "Réessayer"
+  },
+  "complete": {
+    "PROPERTY_DASHBOARD": "Marquer Terminé",
+    "VENDOR_PORTAL": "Travail Terminé",
+    "RENTER_PORTAL": "Marquer Résolu",
+    "default": "Terminer"
+  },
+  "view": {
+    "default": "Voir"
+  },
+  "download": {
+    "OWNER_PORTAL": "Télécharger",
+    "RENTER_PORTAL": "Télécharger Document",
+    "default": "Télécharger"
+  },
+  "upload": {
+    "ADMIN_DASHBOARD": "Téléverser",
+    "PROPERTY_DASHBOARD": "Ajouter Document",
+    "VENDOR_PORTAL": "Joindre Fichier",
+    "default": "Téléverser"
+  },
+  "contact": {
+    "PROPERTY_DASHBOARD": "Contacter",
+    "OWNER_PORTAL": "Contacter Gestionnaire",
+    "RENTER_PORTAL": "Envoyer Message",
+    "default": "Contacter"
+  },
+  "pay": {
+    "RENTER_PORTAL": "Payer Maintenant",
+    "OWNER_PORTAL": "Effectuer Paiement",
+    "default": "Payer"
+  },
+  "payMobileMoney": {
+    "RENTER_PORTAL": "Payer en ligne",
+    "default": "Payer en ligne"
+  },
+  "schedule": {
+    "PROPERTY_DASHBOARD": "Programmer",
+    "VENDOR_PORTAL": "Planifier Visite",
+    "RENTER_PORTAL": "Programmer Rendez-vous",
+    "default": "Programmer"
+  }
+}

@@ -1,0 +1,20 @@
+meta {
+  name: GET /commission-rules/:id
+  type: http
+  seq: 2
+  tags: [
+    write
+  ]
+}
+
+get {
+  url: {{baseUrl}}/commission-rules/{{commissionRuleId}}
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.id: eq {{commissionRuleId}}
+  res.body.data.rate_percent: eq 15
+}

@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO owner portal — home
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/owners/me/home
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_op_token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

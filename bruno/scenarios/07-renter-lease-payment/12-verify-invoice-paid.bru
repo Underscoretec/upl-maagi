@@ -1,0 +1,18 @@
+meta {
+  name: SCENARIO lease — verify first invoice paid
+  type: http
+  seq: 12
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/invoices/{{sc_rlp_invoiceId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq paid
+}

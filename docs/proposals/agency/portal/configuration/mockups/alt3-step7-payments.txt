@@ -1,0 +1,82 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 3: WIZARD STEP 7 - PAYMENT GATEWAYS                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Progress: Step 7 of 8 - Payments       ████████████████████████████░░ 87%
+
+● ─ ● ─ ● ─ ● ─ ● ─ ● ─ ● ─ ○
+1   2   3   4   5   6   7   8
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 💳 Configure payment methods                                             │
+│ Setup payment gateways to collect rent and other payments                │
+└───────────────────────────────────────────────────────────────────────────┘
+
+CREDIT/DEBIT CARDS (Recommended)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Stripe - Accept credit/debit cards globally                             │
+│                                                                         │
+│ (•) Configure Stripe now (Recommended)                                  │
+│ ( ) Skip Stripe - I'll configure it later                               │
+│                                                                         │
+│ Publishable Key: [pk_live_**************************            ] 🔒    │
+│ Secret Key:      [sk_live_**************************            ] 🔒    │
+│                                                                         │
+│ Don't have a Stripe account? [Create free account →]                    │
+│                                                                         │
+│ Supported: Visa, Mastercard, Amex, Discover, Bank transfers            │
+│ Fees: 2.9% + $0.30 per transaction                                     │
+│                                                                         │
+│ [Test Connection]                                                       │
+└─────────────────────────────────────────────────────────────────────────┘
+
+MOBILE MONEY (West Africa)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Enable mobile money payments:                                           │
+│                                                                         │
+│ ☑ Orange Money (Senegal, Côte d'Ivoire, Mali, etc.)                    │
+│   Merchant Code: [OM-SN-XXXX                                        ]   │
+│   API Key:       [••••••••••••••••••••••••••                       ]   │
+│                                                                         │
+│ ☑ Wave Mobile Money (Senegal, Côte d'Ivoire)                           │
+│   Merchant ID:   [WV-XXXX                                           ]   │
+│   API Key:       [••••••••••••••••••••••••••                       ]   │
+│                                                                         │
+│ ☐ MTN Mobile Money - Skip for now                                       │
+│   (Requires additional verification)                                    │
+│                                                                         │
+│ [Configure Mobile Money →] or [Skip All Mobile Money]                   │
+└─────────────────────────────────────────────────────────────────────────┘
+
+BANK TRANSFER (Optional)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ ☑ Enable manual bank transfer option                                    │
+│                                                                         │
+│ Bank Details (shown to tenants for transfers):                          │
+│ Bank Name:       [Banque de l'Habitat du Sénégal               ]       │
+│ Account Name:    [MAAGI Demo Company SARL                       ]       │
+│ Account Number:  [0012345678901                                 ]       │
+│ SWIFT/BIC:       [BHSNSNDAXXX                                   ]       │
+│                                                                         │
+│ ☑ Require payment reference in transfer                                 │
+│ ☑ Send payment instructions via email                                   │
+└─────────────────────────────────────────────────────────────────────────┘
+
+DEFAULT PAYMENT METHOD
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Select default payment method shown to tenants:                         │
+│ (•) Stripe (Credit/Debit Cards)                                         │
+│ ( ) Orange Money                                                        │
+│ ( ) Wave                                                                │
+│ ( ) Bank Transfer                                                       │
+│                                                                         │
+│ Tenants can choose from all enabled payment methods.                    │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────┬───────────────────┬──────────────────────────────┐
+│ [← Previous]       │ [Skip Optional]   │ [Continue to Review →]       │
+└────────────────────┴───────────────────┴──────────────────────────────┘
+
+ℹ️ At least one payment method required            Estimated: 10-15 minutes
+
+See alt1-payments.txt for detailed gateway configuration interfaces.

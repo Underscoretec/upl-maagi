@@ -1,0 +1,47 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 2: DOCUMENT TEMPLATES MODULE (references alt1-templates.txt)        │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Configuration > Document Templates                         [← Back to Dashboard]
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 📄 Document Templates                                            🟢 Active  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Module Health: ████████████ 100%                                           │
+│ ✅ 8 Active Templates  •  ✅ 3 Auto-Gen Rules  •  📊 542 Generated This Month│
+│ Quick Actions: [+ New Template] [Import] [View Generated Docs]             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+Tab Navigation: [Templates] [Auto-Generation] [Generated Documents] [Statistics]
+
+See alt1-templates.txt for detailed template builder interface, variable mapping,
+and generation rules configuration. Alternative 2 adds visual enhancements:
+
+TEMPLATE LIBRARY (Card View):
+┌──────────────┬──────────────┬──────────────┬──────────────┐
+│ 📝 Lease     │ 💰 Invoice   │ 📊 Statement │ 🧾 Receipt   │
+│ Agreement    │              │              │              │
+│ ✅ Active    │ ✅ Active    │ ✅ Active    │ ✅ Active    │
+│ 127 used     │ 542 used     │ 218 used     │ 1,245 used   │
+│ [Edit]       │ [Edit]       │ [Edit]       │ [Edit]       │
+└──────────────┴──────────────┴──────────────┴──────────────┘
+
+Module Statistics (Right Sidebar):
+┌───────────────────────────────────────────┐
+│ Template Analytics                        │
+├───────────────────────────────────────────┤
+│ This Month:                               │
+│ • 542 documents generated                 │
+│ • 98.5% success rate                      │
+│ • Avg generation time: 2.3s               │
+│                                           │
+│ Most Used:                                │
+│ 1. Payment Receipt (1,245)                │
+│ 2. Monthly Invoice (542)                  │
+│ 3. Owner Statement (218)                  │
+│                                           │
+│ Auto-Generation:                          │
+│ • 3 active schedules                      │
+│ • Next run: Feb 20 at 9:00 AM             │
+│ • Last run: Success (Feb 11)              │
+└───────────────────────────────────────────┘

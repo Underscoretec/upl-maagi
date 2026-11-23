@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO p2r — start vetting
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_p2r_prospectId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "start_vetting", "workflow_type": "standard" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

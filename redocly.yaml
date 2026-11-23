@@ -1,0 +1,49 @@
+# Redocly configuration for the MAAGI OpenAPI spec.
+# Tunes `redocly lint` (and the `make api-drift` bundle) so that ERRORS are
+# genuinely must-fix and WARNINGS are real signal rather than boilerplate noise.
+#
+# Rationale for the muted rules:
+#   - operation-operationId: the spec intentionally omits operationId on most
+#     operations (~2000 would otherwise be flagged); duplicates are still caught.
+#   - operation-4xx-response: not every op documents every 4xx; informational.
+#   - operation-summary (length) / tag niceties: style, not correctness.
+# Structural/correctness rules stay at error.
+apis:
+  maagi@v1:
+    root: docs/api/openapi.yaml
+extends:
+  - recommended
+rules:
+  # --- correctness: keep strict ---
+  struct: error
+  no-unresolved-refs: error
+  no-ambiguous-paths: warn
+  operation-operationId-unique: error
+  path-params-defined: error
+  # --- noise: the spec's established conventions, not defects ---
+  operation-operationId: off
+  operation-4xx-response: off
+  operation-description: off
+  tags-alphabetical: off
+  security-defined: warn
+  # --- MAAGI conventions (advisory; non-gating) ---
+  # Path/query parameter names must be snake_case (matches the JSON body
+  # convention). Ported from the retired .spectral.yaml; stays `warn` while a
+  # few legacy camelCase params remain in the spec.
+  rule/snake-case-params:
+    severity: warn
+    subject:
+      type: Parameter
+      property: name
+    where:
+      - subject:
+          type: Parameter
+          property: in
+        assertions:
+          enum: [path, query]
+    assertions:
+      pattern: /^[a-z][a-z0-9_]*$/
+    message: Path/query parameter '{{value}}' should be snake_case.
+  # NOTE: the no-action-verbs-in-paths advisory (was `warn` in .spectral.yaml)
+  # is not ported — Redocly's assertion model has no clean handle on the path
+  # template key. It remains tracked as BACKLOG B15 (PATCH-with-action sweep).

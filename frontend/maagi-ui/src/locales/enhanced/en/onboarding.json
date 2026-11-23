@@ -1,0 +1,52 @@
+{
+  "welcome": {
+    "title": "Welcome to MAAGI!",
+    "subtitle": "Let's get you started with a few quick steps"
+  },
+  "progress": {
+    "label": "Your Progress"
+  },
+  "milestones": {
+    "title": "Getting Started Checklist",
+    "teamInvited": {
+      "title": "Invite your team",
+      "description": "Add team members to collaborate on property management"
+    },
+    "firstOwnerAdded": {
+      "title": "Add your first property owner",
+      "description": "Create a property owner profile to start managing their properties"
+    },
+    "firstPropertyAdded": {
+      "title": "Add your first property",
+      "description": "List a property to begin managing rentals and operations"
+    },
+    "firstLeaseCreated": {
+      "title": "Create your first lease",
+      "description": "Set up a lease agreement to start tracking rent and tenants"
+    },
+    "subscriptionSetup": {
+      "title": "Set up your subscription",
+      "description": "Choose a plan that fits your business needs"
+    }
+  },
+  "actions": {
+    "dismiss": "Dismiss onboarding",
+    "goToTask": "Start"
+  },
+  "completion": {
+    "title": "Congratulations! You're all set!",
+    "message": "You've completed the onboarding process. You can now manage your properties efficiently."
+  },
+  "nextStep": {
+    "label": "Next recommended step"
+  },
+  "steps": {
+    "welcome": "Welcome to MAAGI",
+    "team_invitation": "Invite your team members",
+    "first_owner": "Add your first property owner",
+    "first_property": "Add your first property",
+    "first_lease": "Create your first lease",
+    "manual_entry": "Enter your organization details",
+    "complete": "Setup complete"
+  }
+}

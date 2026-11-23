@@ -1,0 +1,118 @@
+{
+  "language": "Langue",
+  "loading": "Chargement de votre paiement…",
+  "greeting": "Bonjour {name},",
+  "amountDue": "Montant dû",
+  "penalty": "pénalité",
+  "amountToPay": "Montant à payer",
+  "partialHint": "Paiement partiel : le reste reste dû.",
+  "overpayHint": "C'est plus que le montant dû : l'excédent est conservé en avoir.",
+  "chooseMethod": "Comment voulez-vous payer ?",
+  "useSavedAlias": "Utiliser mon alias enregistré {masked}",
+  "useOtherAlias": "Utiliser un autre alias",
+  "useSavedPhone": "Utiliser mon numéro enregistré {masked}",
+  "useOtherPhone": "Utiliser un autre numéro",
+  "pay": "Payer {amount}",
+  "submitting": "Lancement du paiement…",
+  "expires": "Ce lien est valable jusqu'au {date}.",
+  "secure": "Lien de paiement personnel de {agency}. Aucun compte ni mot de passe nécessaire. Ne partagez pas ce lien.",
+  "waiting": {
+    "title": "En attente de confirmation",
+    "body": "Suivez les instructions sur votre téléphone pour finaliser le paiement. Cette page se met à jour toute seule.",
+    "pispiTitle": "Approuvez la demande dans votre application bancaire",
+    "pispiBody": "Une demande de paiement de {amount} a été envoyée à votre banque ou à votre portefeuille. Ouvrez l'application et approuvez la demande.",
+    "slow": "Cela prend plus de temps que d'habitude.",
+    "checkAgain": "Vérifier à nouveau"
+  },
+  "paid": {
+    "title": "Paiement reçu",
+    "body": "Votre paiement de {amount} a bien été reçu. Merci !",
+    "bodyNoAmount": "Ce lien a déjà servi à payer. Merci !",
+    "downloadReceipt": "Télécharger le reçu (PDF)",
+    "receiptNumber": "Reçu {number}",
+    "receiptPending": "Votre reçu est en cours de préparation…",
+    "receiptError": "Le reçu n’a pas pu être téléchargé. Réessayez dans un instant."
+  },
+  "nothing": {
+    "title": "Rien à payer, {name}",
+    "body": "Votre compte est à jour. Rien n'est dû sur ce bail pour le moment."
+  },
+  "outcome": {
+    "cancelled": "Le paiement a été annulé. Aucun montant n'a été prélevé. Vous pouvez réessayer.",
+    "failed": "Le paiement n'a pas abouti. Vous pouvez réessayer.",
+    "expired": "La demande de paiement a expiré. Vous pouvez en envoyer une nouvelle."
+  },
+  "unusable": {
+    "invalid": {
+      "title": "Ce lien n'est pas valide",
+      "body": "Vérifiez que vous avez ouvert le lien complet, ou demandez-en un nouveau à votre agence."
+    },
+    "error": {
+      "title": "Impossible de charger ce paiement",
+      "body": "Vérifiez votre connexion et rechargez la page."
+    },
+    "expired": {
+      "title": "Ce lien a expiré",
+      "body": "Demandez à votre agence de vous envoyer un nouveau lien de paiement."
+    },
+    "revoked": {
+      "title": "Ce lien a été remplacé",
+      "body": "Votre agence vous a envoyé un lien plus récent. Utilisez le dernier reçu."
+    }
+  },
+  "errors": {
+    "generic": "Le paiement n'a pas pu être lancé. Veuillez réessayer.",
+    "PISPI_ALIAS_INVALID": "Saisissez l'alias PI-SPI fourni par votre banque ou votre portefeuille, pas un numéro de compte.",
+    "payment_link_expired": "Ce lien a expiré. Demandez-en un nouveau à votre agence.",
+    "payment_link_used": "Ce lien a déjà servi à payer.",
+    "payment_link_revoked": "Ce lien a été remplacé par un plus récent.",
+    "rate_limited": "Trop de tentatives. Patientez une minute puis réessayez.",
+    "ADVANCE_AMOUNT_REQUIRED": "Saisissez le montant à payer d'avance.",
+    "LEASE_NOTHING_DUE": "Rien n'est dû sur ce bail et votre agence n'accepte pas les paiements d'avance."
+  },
+  "agency": {
+    "title": "Lien de paiement",
+    "subtitle": "Envoyez au locataire un lien sécurisé pour payer le solde de ce bail sans se connecter.",
+    "state": {
+      "active": "Actif",
+      "used": "Payé",
+      "expired": "Expiré",
+      "revoked": "Remplacé ou retiré"
+    },
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "sms": "SMS",
+      "email": "E-mail",
+      "none": "Lien à copier"
+    },
+    "sentVia": "Envoyé par {channel} à {to} le {date}",
+    "createdOnly": "Créé pour copie le {date}",
+    "opened": "Ouvert le {date}",
+    "notOpened": "Pas encore ouvert",
+    "paid": "Payé le {date}",
+    "expires": "Valable jusqu'au {date}",
+    "revoke": "Retirer ce lien",
+    "none": "Aucun lien envoyé pour l'instant.",
+    "sendBy": "Envoyer par",
+    "send": "Envoyer le lien",
+    "resend": "Envoyer un nouveau lien",
+    "replaceNote": "Un nouveau lien remplace le lien actuel.",
+    "sent": "Lien envoyé par {channel} à {to}.",
+    "copyHint": "Copiez ce lien maintenant : il n'est affiché qu'une fois.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "errors": {
+      "generic": "Le lien n'a pas pu être envoyé. Veuillez réessayer.",
+      "payment_link_no_recipient": "Le locataire n'a pas de contact pour ce canal. Ajoutez-le à sa fiche ou choisissez un autre canal.",
+      "payment_link_channel_unavailable": "Ce canal n'est pas encore disponible.",
+      "payment_link_delivery_failed": "Le message n'a pas pu être remis. Le lien a été retiré ; réessayez ou choisissez un autre canal.",
+      "payment_link_lease_not_found": "Ce bail n'a pas de locataire à qui envoyer un lien."
+    },
+    "withNotice": "Avec l'avis d'échéance"
+  },
+  "advance": {
+    "title": "Rien n'est dû pour le moment.",
+    "body": "Vous pouvez payer d'avance : le montant est conservé en avoir sur votre bail et utilisé pour votre prochain loyer.",
+    "hint": "Saisissez le montant à payer d'avance."
+  }
+}

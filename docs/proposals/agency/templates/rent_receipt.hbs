@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quittance de Loyer {{data.receiptNumber}}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 14mm 12mm 12mm 12mm;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #333;
+      padding: 20px 24px;
+      max-width: 210mm;
+      position: relative;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+    .header-left { flex: 0 0 auto; }
+    .company-logo img {
+      max-height: 48px;
+      max-width: 140px;
+      display: block;
+    }
+    .company-name {
+      font-size: 14px;
+      font-weight: bold;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      margin-top: 4px;
+    }
+    .header-center {
+      flex: 1;
+      text-align: center;
+    }
+    .receipt-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #222;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .header-right {
+      flex: 0 0 auto;
+      text-align: right;
+      font-size: 11px;
+      color: #333;
+      font-weight: 600;
+    }
+
+    /* ── Info Grid ── */
+    .info-grid {
+      display: flex;
+      border: 1.5px solid #999;
+      margin: 14px 0 10px 0;
+    }
+    .info-left {
+      flex: 1;
+      padding: 10px 14px;
+      border-right: 1.5px solid #999;
+    }
+    .info-right {
+      flex: 1;
+      padding: 10px 14px;
+    }
+    .info-row {
+      margin-bottom: 3px;
+      font-size: 11px;
+    }
+    .info-label {
+      font-weight: 600;
+      color: #555;
+    }
+    .info-value {
+      color: #222;
+    }
+
+    /* ── Payment Table ── */
+    .payment-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+    }
+    .payment-table thead th {
+      background: #f0f0f0;
+      border: 1px solid #bbb;
+      padding: 7px 12px;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      text-align: left;
+    }
+    .payment-table thead th:last-child {
+      text-align: right;
+    }
+    .payment-table tbody td {
+      border: 1px solid #bbb;
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+    .payment-table tbody td:last-child {
+      text-align: right;
+      font-weight: 600;
+    }
+    .payment-table tfoot td {
+      border: 1px solid #bbb;
+      padding: 7px 12px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .payment-table tfoot td:last-child {
+      text-align: right;
+    }
+
+    /* ── Summary Section ── */
+    .summary {
+      margin: 14px 0;
+      font-size: 11px;
+    }
+    .summary-row {
+      display: flex;
+      margin-bottom: 4px;
+    }
+    .summary-label {
+      font-weight: 600;
+      min-width: 200px;
+      color: #444;
+    }
+    .summary-value {
+      color: #222;
+    }
+    .summary-highlight {
+      display: inline-block;
+      border: 1.5px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      padding: 2px 10px;
+      font-weight: bold;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      background: #f0f6ff;
+    }
+    .summary-highlight-danger {
+      display: inline-block;
+      border: 1.5px solid #dc2626;
+      padding: 2px 10px;
+      font-weight: bold;
+      color: #fff;
+      background: #dc2626;
+    }
+
+    /* ── Signatures ── */
+    .signatures {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 50px;
+      padding-top: 10px;
+    }
+    .sig-block {
+      text-align: center;
+      min-width: 160px;
+    }
+    .sig-title {
+      font-size: 10px;
+      color: #666;
+      font-style: italic;
+      margin-bottom: 4px;
+    }
+    .sig-name {
+      font-size: 12px;
+      font-weight: bold;
+      color: #222;
+    }
+
+    /* ── Side Watermark ── */
+    .side-watermark {
+      position: fixed;
+      right: 6px;
+      top: 0;
+      bottom: 0;
+      width: 20px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: #aaa;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 12mm;
+      right: 12mm;
+      padding-top: 8px;
+      border-top: 1.5px solid #999;
+      font-size: 8px;
+      color: #777;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    @media print {
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Side watermark -->
+  <div class="side-watermark">
+    E-reçu de paiement - généré par {{branding.company_name}} le, {{data.printedDate}}
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      {{#if branding.logo_url}}
+      <div class="company-logo">
+        <img src="{{branding.logo_url}}" alt="{{branding.company_name}}">
+      </div>
+      {{else}}
+      <div class="company-name">{{branding.company_name}}</div>
+      {{/if}}
+    </div>
+    <div class="header-center">
+      <div class="receipt-title">QUITTANCE DE LOYER n&deg; {{data.receiptNumber}}</div>
+    </div>
+    <div class="header-right">
+      Du {{data.receiptDate}}
+    </div>
+  </div>
+
+  <!-- Tenant & Rental Info Grid -->
+  <div class="info-grid">
+    <div class="info-left">
+      <div class="info-row">
+        <span class="info-label">Locataire :</span>
+        <span class="info-value">{{data.tenantName}}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Situation :</span>
+        <span class="info-value">{{data.propertyLocation}}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Descriptif :</span>
+        <span class="info-value">{{data.propertyDescription}}</span>
+      </div>
+    </div>
+    <div class="info-right">
+      <div class="info-row">
+        <span class="info-label">P&eacute;riode Appel :</span>
+        <span class="info-value">{{data.billingPeriod}}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Montant Appel :</span>
+        <span class="info-value">{{data.billingAmount}} {{data.currency}}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Loyer mensuel :</span>
+        <span class="info-value">{{data.monthlyRent}} {{data.currency}}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Table -->
+  <table class="payment-table">
+    <thead>
+      <tr>
+        <th>LOYER</th>
+        <th>MONTANT</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each data.lineItems}}
+      <tr>
+        <td>{{this.period}}</td>
+        <td>{{this.amount}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>TOTAL</td>
+        <td>{{data.totalAmount}}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="summary-row">
+      <span class="summary-label">Montant Total r&eacute;gl&eacute; :</span>
+      <span class="summary-value">{{data.totalAmountWords}}</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Mode de r&egrave;glement :</span>
+      <span class="summary-value">{{data.paymentMethod}}</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Reste &agrave; payer :</span>
+      {{#if data.hasRemainingBalance}}
+      <span class="summary-highlight-danger">{{data.remainingBalanceDisplay}}</span>
+      {{else}}
+      <span class="summary-highlight">{{data.remainingBalance}} {{data.currency}}</span>
+      {{/if}}
+    </div>
+  </div>
+
+  <!-- Signatures (no stamp) -->
+  <div class="signatures">
+    <div class="sig-block">
+      <div class="sig-title">Agent</div>
+      <div class="sig-name">{{data.agentName}}</div>
+    </div>
+    <div class="sig-block">
+      <div class="sig-title">Service Recouvrement</div>
+    </div>
+    <div class="sig-block">
+      <div class="sig-title">Locataire</div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    {{#if branding.company_address}}
+    {{branding.company_name}} — {{branding.company_address}}<br>
+    {{/if}}
+    {{#if branding.company_phone}}Std: {{branding.company_phone}}{{/if}}
+    {{#if branding.tax_id}} — {{branding.tax_id}}{{/if}}
+    {{#if branding.company_website}} — Site Web: {{branding.company_website}}{{/if}}
+  </div>
+
+</body>
+</html>

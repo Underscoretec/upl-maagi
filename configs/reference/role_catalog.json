@@ -1,0 +1,3972 @@
+[
+    {
+        "name": "Real Estate Enterprise",
+        "roles": [
+            {
+                "name": "Accountant",
+                "slug": "accountant",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "invoice_management",
+                        "payment_processing",
+                        "financial_reporting"
+                    ]
+                },
+                "department": "Finance",
+                "ui_profile": "financial_dashboard",
+                "description": "Accounting and bookkeeping operations",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:read:finance"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:calculate"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:prepare"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:process"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reconciliation:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*:finance"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 4
+            },
+            {
+                "name": "Agency Administrator",
+                "slug": "agency_admin",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "unlimited_user_management",
+                        "multi_office_management",
+                        "advanced_integrations",
+                        "white_label_branding",
+                        "api_full_access",
+                        "audit_logs",
+                        "sso_saml",
+                        "custom_workflows"
+                    ],
+                    "restrictions": {
+                        "max_users": -1,
+                        "max_properties": -1
+                    }
+                },
+                "department": "Management",
+                "ui_profile": "agency_dashboard",
+                "description": "Enterprise agency administration with full system access",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "*:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:bulk_import"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 2
+            },
+            {
+                "name": "Agency Manager",
+                "slug": "agency_manager",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "multi_office_oversight",
+                        "regional_reporting",
+                        "team_performance_analytics",
+                        "budget_management"
+                    ],
+                    "restrictions": {
+                        "scope": "office_or_region"
+                    }
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Multi-office operations management with regional oversight",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "dashboards:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:prepare"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:assign:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:write:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:manage:region"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 3
+            },
+            {
+                "name": "Agency Owner",
+                "slug": "agency_owner",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "full_control",
+                        "billing_management",
+                        "subscription_management",
+                        "unlimited_user_management",
+                        "multi_office_management",
+                        "advanced_integrations",
+                        "white_label_branding",
+                        "api_full_access",
+                        "audit_logs",
+                        "sso_saml",
+                        "custom_workflows"
+                    ],
+                    "restrictions": {
+                        "max_users": -1,
+                        "max_properties": -1
+                    }
+                },
+                "department": "Executive",
+                "ui_profile": "agency_dashboard",
+                "description": "Strategic oversight and full agency control for founding members",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:approve_terms"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "*:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:bulk_import"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 1
+            },
+            {
+                "name": "Agency Staff",
+                "slug": "agency_staff",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Baseline internal staff access (no specialized function)",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 8
+            },
+            {
+                "name": "Collections Agent",
+                "slug": "collections_agent",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Finance",
+                "ui_profile": "financial_dashboard",
+                "description": "Works renter collections and arrears cases",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reconciliation:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            },
+            {
+                "name": "Compliance Officer",
+                "slug": "compliance_officer",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "regulatory_compliance",
+                        "audit_trails",
+                        "document_verification",
+                        "risk_assessment"
+                    ]
+                },
+                "department": "Compliance",
+                "ui_profile": "agency_dashboard",
+                "description": "Legal compliance and regulatory oversight",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "audit:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "compliance:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "documents:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "documents:verify"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:audit"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:audit"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*:compliance"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:audit"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 3
+            },
+            {
+                "name": "Finance Manager",
+                "slug": "finance_manager",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "full_financial_control",
+                        "multi_currency",
+                        "automated_reconciliation",
+                        "tax_reporting",
+                        "audit_compliance"
+                    ]
+                },
+                "department": "Finance",
+                "ui_profile": "financial_dashboard",
+                "description": "Enterprise financial operations and accounting",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "audit:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "budgets:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "compliance:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:prepare"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "expenses:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_close:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "forecasting:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reconciliation:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "revenues:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 3
+            },
+            {
+                "name": "Leasing Agent",
+                "slug": "leasing_agent",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "property_listing",
+                        "tenant_applications",
+                        "viewing_scheduling",
+                        "client_communication"
+                    ],
+                    "restrictions": {
+                        "max_active_listings": 75
+                    }
+                },
+                "department": "Leasing",
+                "ui_profile": "property_dashboard",
+                "description": "Manage property listings and tenant applications",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:clients"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:*:own"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 7
+            },
+            {
+                "name": "Legal Manager",
+                "slug": "legal_manager",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Legal",
+                "ui_profile": "agency_dashboard",
+                "description": "Legal and arrears case management (service juridique)",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:audit"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 4
+            },
+            {
+                "name": "Maintenance Coordinator",
+                "slug": "maintenance_coordinator",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "maintenance_coordination",
+                        "vendor_management",
+                        "work_order_tracking",
+                        "service_level_monitoring",
+                        "preventive_maintenance"
+                    ]
+                },
+                "department": "Maintenance",
+                "ui_profile": "property_dashboard",
+                "description": "Coordinate maintenance requests and manage vendors",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:vendors"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:generate:maintenance"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "vendors:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "workorders:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 7
+            },
+            {
+                "name": "Office Manager",
+                "slug": "office_manager",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "office_team_management",
+                        "office_performance_tracking",
+                        "local_inventory_management"
+                    ]
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Single office management and team coordination",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:read:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:*:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:*:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:assign:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read:office"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:write:office"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 4
+            },
+            {
+                "name": "Property Agent",
+                "slug": "property_agent",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "property_listing",
+                        "client_management",
+                        "commission_tracking"
+                    ],
+                    "restrictions": {
+                        "max_active_listings": 100
+                    }
+                },
+                "department": "Leasing",
+                "ui_profile": "property_dashboard",
+                "description": "Property leasing and management agent",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:clients"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:*:own"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 7
+            },
+            {
+                "name": "Property Manager",
+                "slug": "property_manager",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Manages a property portfolio; view-only financial for own properties",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Property Owner",
+                "slug": "property_owner",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "portfolio_analytics",
+                        "roi_tracking",
+                        "automated_reporting",
+                        "api_integration",
+                        "custom_dashboards"
+                    ]
+                },
+                "department": "Ownership",
+                "ui_profile": "owner_portal",
+                "description": "Property ownership with enterprise-grade portfolio management",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "api:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "forecasting:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:update:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*:own"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Renter",
+                "slug": "renter",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "digital_lease_signing",
+                        "automated_rent_payment",
+                        "maintenance_tracking",
+                        "amenity_booking",
+                        "community_portal"
+                    ]
+                },
+                "department": "Tenancy",
+                "ui_profile": "renter_portal",
+                "description": "Premium tenant access with enhanced digital experience",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "amenities:book"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "amenities:manage:bookings"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "documents:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "property:read:rented"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            },
+            {
+                "name": "Senior Property Agent",
+                "slug": "senior_property_agent",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "unlimited_listings",
+                        "advanced_crm",
+                        "market_analytics",
+                        "junior_mentoring",
+                        "api_integration"
+                    ],
+                    "restrictions": {
+                        "max_active_listings": -1
+                    }
+                },
+                "department": "Leasing",
+                "ui_profile": "property_dashboard",
+                "description": "Senior agent with mentoring and advanced capabilities",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "api:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "market_data:access"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:*:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "training:access"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:coach:junior"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            },
+            {
+                "name": "Team Leader",
+                "slug": "team_leader",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "team_coaching",
+                        "performance_monitoring",
+                        "lead_distribution"
+                    ]
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Team or department leadership with member oversight",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:read:team"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:read:team"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:assign:team"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read:team"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read:team"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:team"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:coach:team"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read:team"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Vendor",
+                "slug": "vendor",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "work_order_automation",
+                        "service_level_agreements",
+                        "performance_metrics",
+                        "electronic_invoicing"
+                    ]
+                },
+                "department": "Maintenance",
+                "ui_profile": "vendor_portal",
+                "description": "Enterprise service provider and vendor portal",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:complete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:read:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:schedule"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:update:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            }
+        ],
+        "version": 1,
+        "is_active": true,
+        "plan_type": "enterprise",
+        "assignments": [
+            {
+                "role_slug": "compliance_officer",
+                "assignment_key": "default_compliance_role"
+            },
+            {
+                "role_slug": "finance_manager",
+                "assignment_key": "default_finance_role"
+            },
+            {
+                "role_slug": "property_agent",
+                "assignment_key": "default_internal_role"
+            },
+            {
+                "role_slug": "agency_manager",
+                "assignment_key": "default_manager_role"
+            },
+            {
+                "role_slug": "property_owner",
+                "assignment_key": "default_owner_role"
+            },
+            {
+                "role_slug": "renter",
+                "assignment_key": "default_tenant_role"
+            },
+            {
+                "role_slug": "vendor",
+                "assignment_key": "default_vendor_role"
+            },
+            {
+                "role_slug": "agency_owner",
+                "assignment_key": "tenant_creator_role"
+            }
+        ],
+        "description": "Enterprise-grade role set for large real estate organizations",
+        "template_type": "real-estate"
+    },
+    {
+        "name": "Real Estate Professional",
+        "roles": [
+            {
+                "name": "Accountant",
+                "slug": "accountant",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "invoice_management",
+                        "payment_processing",
+                        "financial_reporting"
+                    ]
+                },
+                "department": "Finance",
+                "ui_profile": "financial_dashboard",
+                "description": "Accounting and bookkeeping operations",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:read:finance"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:calculate"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:prepare"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:process"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reconciliation:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*:finance"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 4
+            },
+            {
+                "name": "Agency Administrator",
+                "slug": "agency_admin",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "full_user_management",
+                        "advanced_property_management",
+                        "financial_management",
+                        "advanced_reporting",
+                        "api_access",
+                        "integrations"
+                    ],
+                    "restrictions": {
+                        "max_users": 25,
+                        "max_properties": 200
+                    }
+                },
+                "department": "Management",
+                "ui_profile": "agency_dashboard",
+                "description": "Agency administration and management with full tenant access",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "billing:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "integrations:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "permissions:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:bulk_import"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 2
+            },
+            {
+                "name": "Agency Manager",
+                "slug": "agency_manager",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "team_management",
+                        "property_oversight",
+                        "financial_reporting",
+                        "performance_analytics"
+                    ],
+                    "restrictions": {
+                        "scope": "department_or_team"
+                    }
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Agency operations management with team oversight",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:prepare"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 3
+            },
+            {
+                "name": "Agency Owner",
+                "slug": "agency_owner",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "full_control",
+                        "billing_management",
+                        "subscription_management",
+                        "user_management",
+                        "all_settings",
+                        "api_access",
+                        "integrations"
+                    ],
+                    "restrictions": {
+                        "max_users": 25,
+                        "max_properties": 200
+                    }
+                },
+                "department": "Executive",
+                "ui_profile": "agency_dashboard",
+                "description": "Strategic oversight and full agency control for founding members",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:approve_terms"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "billing:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "integrations:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "permissions:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "subscription:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:bulk_import"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 1
+            },
+            {
+                "name": "Agency Staff",
+                "slug": "agency_staff",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Baseline internal staff access (no specialized function)",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 8
+            },
+            {
+                "name": "Collections Agent",
+                "slug": "collections_agent",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Finance",
+                "ui_profile": "financial_dashboard",
+                "description": "Works renter collections and arrears cases",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reconciliation:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            },
+            {
+                "name": "Finance Manager",
+                "slug": "finance_manager",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "financial_management",
+                        "commission_processing",
+                        "revenue_reporting",
+                        "audit_trails"
+                    ]
+                },
+                "department": "Finance",
+                "ui_profile": "financial_dashboard",
+                "description": "Financial operations and accounting management",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "agency_financials:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "disbursements:prepare"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_close:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial_control:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reconciliation:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "revenues:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 3
+            },
+            {
+                "name": "Leasing Agent",
+                "slug": "leasing_agent",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "property_listing",
+                        "tenant_applications",
+                        "viewing_scheduling",
+                        "client_communication"
+                    ],
+                    "restrictions": {
+                        "max_active_listings": 30
+                    }
+                },
+                "department": "Leasing",
+                "ui_profile": "property_dashboard",
+                "description": "Manage property listings and tenant applications",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:generate:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Maintenance Coordinator",
+                "slug": "maintenance_coordinator",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "maintenance_coordination",
+                        "vendor_management",
+                        "work_order_tracking",
+                        "service_scheduling"
+                    ]
+                },
+                "department": "Maintenance",
+                "ui_profile": "property_dashboard",
+                "description": "Coordinate maintenance requests and manage vendors",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:generate:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "vendors:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "workorders:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Property Agent",
+                "slug": "property_agent",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "advanced_listing_tools",
+                        "client_crm",
+                        "automated_viewings",
+                        "commission_tracking"
+                    ],
+                    "restrictions": {
+                        "max_active_listings": 50
+                    }
+                },
+                "department": "Leasing",
+                "ui_profile": "property_dashboard",
+                "description": "Property leasing and management agent with advanced tools",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "commissions:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:generate:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 4
+            },
+            {
+                "name": "Property Manager",
+                "slug": "property_manager",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Manages a property portfolio; view-only financial for own properties",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "move:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Property Owner",
+                "slug": "property_owner",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "portfolio_management",
+                        "financial_tracking",
+                        "maintenance_approval",
+                        "performance_analytics",
+                        "document_management"
+                    ]
+                },
+                "department": "Ownership",
+                "ui_profile": "owner_portal",
+                "description": "Property ownership and portfolio management with advanced features",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:schedule"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:generate:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Renter",
+                "slug": "renter",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "lease_management",
+                        "maintenance_requests",
+                        "online_payments",
+                        "automated_reminders",
+                        "document_portal"
+                    ]
+                },
+                "department": "Tenancy",
+                "ui_profile": "renter_portal",
+                "description": "Property renter and tenant access with enhanced features",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "documents:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "documents:upload"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:renew"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "messages:*:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:make"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:schedule"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "property:read:rented"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            },
+            {
+                "name": "Vendor",
+                "slug": "vendor",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "work_order_management",
+                        "service_invoicing",
+                        "communication_portal"
+                    ]
+                },
+                "department": "Maintenance",
+                "ui_profile": "vendor_portal",
+                "description": "Service provider and vendor access for maintenance work",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:create:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:complete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:read:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:update:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read:assigned"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            }
+        ],
+        "version": 1,
+        "is_active": true,
+        "plan_type": "professional",
+        "assignments": [
+            {
+                "role_slug": "finance_manager",
+                "assignment_key": "default_finance_role"
+            },
+            {
+                "role_slug": "property_agent",
+                "assignment_key": "default_internal_role"
+            },
+            {
+                "role_slug": "agency_manager",
+                "assignment_key": "default_manager_role"
+            },
+            {
+                "role_slug": "property_owner",
+                "assignment_key": "default_owner_role"
+            },
+            {
+                "role_slug": "renter",
+                "assignment_key": "default_tenant_role"
+            },
+            {
+                "role_slug": "vendor",
+                "assignment_key": "default_vendor_role"
+            },
+            {
+                "role_slug": "agency_owner",
+                "assignment_key": "tenant_creator_role"
+            }
+        ],
+        "description": "Comprehensive role set for professional real estate agencies",
+        "template_type": "real-estate"
+    },
+    {
+        "name": "Real Estate Starter",
+        "roles": [
+            {
+                "name": "Agency Administrator",
+                "slug": "agency_admin",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "user_management",
+                        "property_management",
+                        "basic_reporting",
+                        "tenant_settings"
+                    ],
+                    "restrictions": {
+                        "max_users": 5,
+                        "max_properties": 25
+                    }
+                },
+                "department": "Management",
+                "ui_profile": "agency_dashboard",
+                "description": "Agency administration and management with full tenant access",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:publish"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:generate"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:assign"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:bulk_import"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 2
+            },
+            {
+                "name": "Agency Owner",
+                "slug": "agency_owner",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "full_control",
+                        "billing_management",
+                        "subscription_management",
+                        "user_management",
+                        "all_settings"
+                    ],
+                    "restrictions": {
+                        "max_users": 5,
+                        "max_properties": 25
+                    }
+                },
+                "department": "Executive",
+                "ui_profile": "agency_dashboard",
+                "description": "Strategic oversight and full agency control for founding members",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:approve_terms"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "analytics:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "billing:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:clear"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:payment:reverse"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "permissions:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:delete"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "roles:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "settings:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "subscription:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tenant:bulk_import"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "users:*"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 1
+            },
+            {
+                "name": "Leasing Agent",
+                "slug": "leasing_agent",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "property_listing",
+                        "tenant_applications",
+                        "viewing_scheduling"
+                    ],
+                    "restrictions": {
+                        "max_active_listings": 10
+                    }
+                },
+                "department": "Leasing",
+                "ui_profile": "property_dashboard",
+                "description": "Manage property listings and tenant applications",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:process"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:publish"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:schedule"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Maintenance Coordinator",
+                "slug": "maintenance_coordinator",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "maintenance_coordination",
+                        "vendor_management",
+                        "work_order_tracking"
+                    ],
+                    "restrictions": {
+                        "scope": "maintenance_operations"
+                    }
+                },
+                "department": "Maintenance",
+                "ui_profile": "property_dashboard",
+                "description": "Coordinate maintenance requests and manage vendors",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:assign"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "vendors:assign"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "vendors:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "vendors:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "workorders:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "workorders:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "workorders:update"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Property Agent",
+                "slug": "property_agent",
+                "category": "agency",
+                "metadata": {
+                    "features": [
+                        "property_listing",
+                        "client_management",
+                        "viewing_scheduling"
+                    ],
+                    "restrictions": {
+                        "max_active_listings": 10
+                    }
+                },
+                "department": "Leasing",
+                "ui_profile": "property_dashboard",
+                "description": "Property leasing and management agent",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:process"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "applications:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:publish"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "prospects:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "viewings:schedule"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 4
+            },
+            {
+                "name": "Property Manager",
+                "slug": "property_manager",
+                "category": "agency",
+                "metadata": {
+                },
+                "department": "Operations",
+                "ui_profile": "agency_dashboard",
+                "description": "Manages a property portfolio; view-only financial for own properties",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "collections:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:view"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "leases:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "notifications:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "owners:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:write:assigned"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "renters:write"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:read"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tasks:write"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Property Owner",
+                "slug": "property_owner",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "portfolio_view",
+                        "financial_tracking",
+                        "performance_reports"
+                    ],
+                    "restrictions": {
+                        "scope": "own_properties_only"
+                    }
+                },
+                "department": "Ownership",
+                "ui_profile": "owner_portal",
+                "description": "Property ownership and portfolio management",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "invoices:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "listings:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "properties:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "reports:read:own"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 5
+            },
+            {
+                "name": "Renter",
+                "slug": "renter",
+                "category": "external",
+                "metadata": {
+                    "features": [
+                        "lease_information",
+                        "maintenance_requests",
+                        "rent_payments",
+                        "document_access"
+                    ],
+                    "restrictions": {
+                        "scope": "own_lease_only"
+                    }
+                },
+                "department": "Tenancy",
+                "ui_profile": "renter_portal",
+                "description": "Property renter and tenant access",
+                "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "lease:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:create"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "maintenance:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:make"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "payments:read:own"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "property:read:rented"
+                    }
+                ],
+                "is_system_role": false,
+                "organization_level": 6
+            }
+        ],
+        "version": 1,
+        "is_active": true,
+        "plan_type": "starter",
+        "assignments": [
+            {
+                "role_slug": "property_agent",
+                "assignment_key": "default_internal_role"
+            },
+            {
+                "role_slug": "property_owner",
+                "assignment_key": "default_owner_role"
+            },
+            {
+                "role_slug": "renter",
+                "assignment_key": "default_tenant_role"
+            },
+            {
+                "role_slug": "agency_owner",
+                "assignment_key": "tenant_creator_role"
+            }
+        ],
+        "description": "Basic role set for small real estate agencies getting started",
+        "template_type": "real-estate"
+    }
+]

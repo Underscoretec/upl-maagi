@@ -1,0 +1,48 @@
+{
+  "title": {
+    "save": "Confirm change",
+    "reset": "Reset to inherited value",
+    "rollback": "Confirm rollback",
+    "delete": "Confirm deletion"
+  },
+  "label": "Reason for this change",
+  "placeholder": "Why are you making this change?",
+  "help": "Required, 5 to 500 characters. It is recorded with your name in the settings history.",
+  "inheritNote": "This removes your custom value. The setting goes back to the inherited value (country, then platform default).",
+  "errors": {
+    "required": "A reason is required.",
+    "tooShort": "The reason must be at least 5 characters."
+  },
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "summary": {
+    "leaseDefaults": "Update the lease defaults",
+    "feeCatalog": "Update the fee catalog",
+    "feeCatalogReset": "Remove all custom fees from the catalog",
+    "paymentMethods": "Update the payment method catalog",
+    "renterPaymentPolicy": "Update the renter payment policy",
+    "closeChecklist": "Update the control center close checklist",
+    "accounting": "Update the accounting settings",
+    "generationSchedules": "Update the generation schedules",
+    "settings": "Update settings",
+    "workflowSave": "Save workflow overrides for {name}",
+    "workflowReset": "Reset the workflow {name} to its default",
+    "inspectionSave": "Save the move-in/out inspection template",
+    "inspectionReset": "Reset the inspection template to the default",
+    "rollback": "Roll the settings back to version {version}",
+    "platformSet": "Set the platform value of {key}",
+    "platformClear": "Clear the platform override of {key}",
+    "countrySet": "Replace the {section} section of {code}",
+    "countryClear": "Clear the {section} section of {code}",
+    "countryRollback": "Roll {code} back to version {version}",
+    "lineOrder": "Save the first invoice line order",
+    "lineOrderReset": "Reset the first invoice line order to the default",
+    "fieldOverride": "Set {field}",
+    "fieldReset": "Reset {field}",
+    "feeUpsert": "Save the fee {code}",
+    "feeRemove": "Remove the fee {code}"
+  },
+  "history": {
+    "by": "by {user}"
+  }
+}

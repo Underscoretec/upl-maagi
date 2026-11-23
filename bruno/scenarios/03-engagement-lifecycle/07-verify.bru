@@ -1,0 +1,19 @@
+meta {
+  name: SCENARIO engagement — verify active
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/engagements/{{sc_eng_engagementId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: eq {{sc_eng_engagementId}}
+  res.body.data.status: eq active
+}

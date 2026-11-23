@@ -1,0 +1,69 @@
+name: PR Frontend Build Check
+
+# Verifies frontend builds succeed before merge.
+# Backend is already covered by integration-tests.yml and security-scan.yml.
+
+# Cancel superseded runs on the same PR (new push) to save CI minutes.
+concurrency:
+  group: ci-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/maagi-ui/**'
+      - 'frontend/maagi-ui-final/**'
+      - 'docker/frontend/**'
+      - 'docker/frontend-final/**'
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      frontend_final: ${{ steps.filter.outputs.frontend_final }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Detect changed paths
+        uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'frontend/maagi-ui/**'
+              - 'docker/frontend/**'
+            frontend_final:
+              - 'frontend/maagi-ui-final/**'
+              - 'docker/frontend-final/**'
+
+  build:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.frontend_final == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ">=24"
+
+      # Frontend
+      - name: Build frontend
+        if: needs.changes.outputs.frontend == 'true'
+        working-directory: frontend/maagi-ui
+        run: |
+          npm ci
+          npm run build-only
+
+      # Frontend-Final
+      - name: Build frontend-final
+        if: needs.changes.outputs.frontend_final == 'true'
+        working-directory: frontend/maagi-ui-final
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build-only

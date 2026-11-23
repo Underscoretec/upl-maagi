@@ -1,0 +1,10 @@
+email,first_name,last_name,phone_number,source,interested_properties,tags,notes
+john.doe@example.com,John,Doe,+221771234567,website,,urgent,Interested in 2-3 bedroom apartments in Almadies
+sarah.johnson@example.com,Sarah,Johnson,+221772345678,agent,550e8400-e29b-41d4-a716-446655440302,high-priority,Referred by agent - looking for furnished properties
+mike.brown@example.com,Mike,Brown,+221773456789,referral,,,Friend referred - needs parking space
+marie.ndiaye@example.com,Marie,Ndiaye,+221774567890,walk_in,550e8400-e29b-41d4-a716-446655440303|550e8400-e29b-41d4-a716-446655440304,urgent|verified,Walked into office - interested in multiple properties
+david.smith@example.com,David,Smith,+221775678901,social_media,,,Found us on Facebook - first-time renter
+lisa.williams@example.com,Lisa,Williams,+221776789012,advertisement,,,Saw our ad in newspaper - looking for commercial space
+amadou.diop@example.com,Amadou,Diop,+221777890123,unknown,,,Contacted via email - needs more information
+fatou.traore@example.com,Fatou,Traore,+221778901234,website,550e8400-e29b-41d4-a716-446655440302,verified,Online inquiry - prefers ground floor with garden
+

@@ -1,0 +1,2623 @@
+/maintenance/requests:
+  post:
+    summary: Create maintenance request
+    description: Create a new maintenance request for property maintenance issues
+    tags:
+    - Maintenance Requests
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - property_id
+            - title
+            - description
+            - priority
+            properties:
+              property_id:
+                type: string
+                format: uuid
+                description: ID of the property for which the maintenance request is being created
+                example: d4e5f6a7-b8c9-0123-def0-123456789abc
+              unit_id:
+                type: [string, "null"]
+                format: uuid
+                description: ID of the specific unit within a multi-unit property. Omit for single-unit properties or when the issue affects the entire building.
+                example: f6a7b8c9-0123-4567-def0-456789012345
+              title:
+                type: string
+                description: Short title describing the maintenance issue
+                example: Leaking faucet in bathroom
+              description:
+                type: string
+                description: Detailed description of the maintenance issue
+                example: The bathroom faucet has been leaking for two days and is causing water damage.
+              priority:
+                type: string
+                enum:
+                - low
+                - medium
+                - high
+                - emergency
+                description: Priority level of the maintenance request
+                example: medium
+              category:
+                type: string
+                description: Category of the maintenance issue (e.g., plumbing, electrical, hvac)
+                example: plumbing
+          examples:
+            multi_unit_property:
+              summary: Request for a specific unit in a multi-unit building
+              value:
+                property_id: d4e5f6a7-b8c9-0123-def0-123456789abc
+                unit_id: f6a7b8c9-0123-4567-def0-456789012345
+                title: Leaking faucet in bathroom
+                description: The bathroom faucet has been leaking for two days.
+                priority: medium
+                category: plumbing
+            single_unit_property:
+              summary: Request for a single-unit property (no unit_id required)
+              value:
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                title: Broken window latch
+                description: The latch on the living room window is broken and cannot be locked.
+                priority: high
+                category: general
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List maintenance requests
+    description: Retrieve paginated list of maintenance requests
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: unitId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Filter maintenance requests by unit ID. Useful for multi-unit properties to retrieve requests for a specific unit.
+      example: f6a7b8c9-0123-4567-def0-456789012345
+    - name: propertyId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Filter maintenance requests by property ID
+      example: d4e5f6a7-b8c9-0123-def0-123456789abc
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - pending
+        - approved
+        - in_progress
+        - completed
+        - rejected
+        - cancelled
+      description: Filter by request status
+    - name: priority
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - low
+        - medium
+        - high
+        - emergency
+      description: Filter by priority level
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      description: Page number for pagination
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      description: Number of results per page
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/{id}:
+  get:
+    summary: Get maintenance request details
+    description: Retrieve detailed information about a specific maintenance request
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        description: Unique identifier of the maintenance request
+                      property_id:
+                        type: string
+                        format: uuid
+                        description: ID of the associated property
+                      unit_id:
+                        type: [string, "null"]
+                        format: uuid
+                        description: ID of the specific unit within a multi-unit property. Null for single-unit properties.
+                        example: f6a7b8c9-0123-4567-def0-456789012345
+                      unit_number:
+                        type: [string, "null"]
+                        description: Enriched unit display number resolved from unit_id (e.g., '4', 'A1', '101'). Populated when unit_id is set.
+                        example: '101'
+                      title:
+                        type: string
+                        description: Short title describing the maintenance issue
+                      description:
+                        type: string
+                        description: Detailed description of the maintenance issue
+                      priority:
+                        type: string
+                        enum:
+                        - low
+                        - medium
+                        - high
+                        - emergency
+                        description: Priority level of the maintenance request
+                      status:
+                        type: string
+                        enum:
+                        - pending
+                        - approved
+                        - in_progress
+                        - completed
+                        - rejected
+                        - cancelled
+                        description: Current status of the maintenance request
+                      category:
+                        type: string
+                        description: Category of the maintenance issue
+                      created_at:
+                        type: string
+                        format: date-time
+                        description: Timestamp when the request was created
+                      updated_at:
+                        type: string
+                        format: date-time
+                        description: Timestamp when the request was last updated
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update maintenance request
+    description: Update details of an existing maintenance request
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              unit_id:
+                type: [string, "null"]
+                format: uuid
+                description: ID of the specific unit within a multi-unit property. Set to null to disassociate from a unit.
+                example: f6a7b8c9-0123-4567-def0-456789012345
+              title:
+                type: string
+                description: Updated title describing the maintenance issue
+                example: Leaking faucet in bathroom - urgent
+              description:
+                type: string
+                description: Updated detailed description of the maintenance issue
+                example: The bathroom faucet has been leaking and is now causing significant water damage.
+              priority:
+                type: string
+                enum:
+                - low
+                - medium
+                - high
+                - emergency
+                description: Updated priority level of the maintenance request
+                example: high
+              category:
+                type: string
+                description: Updated category of the maintenance issue
+                example: plumbing
+          examples:
+            update_with_unit:
+              summary: Update request to associate with a specific unit
+              value:
+                unit_id: f6a7b8c9-0123-4567-def0-456789012345
+                priority: high
+                description: The bathroom faucet has been leaking and is now causing significant water damage.
+            update_without_unit:
+              summary: Update request details without changing unit association
+              value:
+                title: Broken window latch - confirmed
+                priority: medium
+                description: Confirmed the latch is broken, needs replacement part.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        description: Unique identifier of the maintenance request
+                      property_id:
+                        type: string
+                        format: uuid
+                        description: ID of the associated property
+                      unit_id:
+                        type: [string, "null"]
+                        format: uuid
+                        description: ID of the specific unit within a multi-unit property. Null for single-unit properties.
+                        example: f6a7b8c9-0123-4567-def0-456789012345
+                      unit_number:
+                        type: [string, "null"]
+                        description: Enriched unit display number resolved from unit_id (e.g., '4', 'A1', '101'). Populated when unit_id is set.
+                        example: '101'
+                      title:
+                        type: string
+                        description: Title describing the maintenance issue
+                      priority:
+                        type: string
+                        enum:
+                        - low
+                        - medium
+                        - high
+                        - emergency
+                        description: Priority level of the maintenance request
+                      status:
+                        type: string
+                        enum:
+                        - pending
+                        - approved
+                        - in_progress
+                        - completed
+                        - rejected
+                        - cancelled
+                        description: Current status of the maintenance request
+                      updated_at:
+                        type: string
+                        format: date-time
+                        description: Timestamp when the request was last updated
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/{id}/approve:
+  post:
+    deprecated: true
+    summary: Approve maintenance request
+    description: Approve a pending maintenance request
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/{id}/reject:
+  post:
+    deprecated: true
+    summary: Reject maintenance request
+    description: Reject a pending maintenance request
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/{id}/assign:
+  post:
+    deprecated: true
+    summary: Assign maintenance request
+    description: Assign a maintenance request to a contractor or work order
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/{id}/complete:
+  post:
+    deprecated: true
+    summary: Complete maintenance request
+    description: Mark a maintenance request as completed
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/{id}/cancel:
+  post:
+    deprecated: true
+    summary: Cancel maintenance request
+    description: Cancel an active maintenance request
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/{id}/rating:
+  post:
+    summary: Set satisfaction rating
+    description: Set satisfaction rating for a completed maintenance request
+    tags:
+    - Maintenance Requests
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/overdue:
+  get:
+    summary: Get overdue maintenance requests
+    description: Retrieve all overdue maintenance requests
+    tags:
+    - Maintenance Requests
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/emergency:
+  get:
+    summary: Get emergency maintenance requests
+    description: Retrieve all emergency priority maintenance requests
+    tags:
+    - Maintenance Requests
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/requests/search:
+  post:
+    deprecated: true
+    summary: Search maintenance requests (deprecated)
+    description: Search maintenance requests with advanced filtering criteria. Deprecated — use GET with query params.
+    tags:
+    - Maintenance Requests
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders:
+  post:
+    summary: Create work order
+    description: Create a new work order for maintenance execution
+    tags:
+    - Work Orders
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List work orders
+    description: Retrieve paginated list of work orders
+    tags:
+    - Work Orders
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}:
+  get:
+    summary: Get work order details
+    description: Retrieve detailed information about a specific work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update work order
+    description: Update details of an existing work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/assign:
+  post:
+    deprecated: true
+    summary: Assign work order
+    description: Assign a work order to a contractor
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/schedule:
+  post:
+    deprecated: true
+    summary: Schedule work order
+    description: Schedule a work order for execution at a specific time
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/start:
+  post:
+    deprecated: true
+    summary: Start work order
+    description: Mark a work order as started and in-progress
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/complete:
+  post:
+    deprecated: true
+    summary: Complete work order
+    description: Mark a work order as completed with final details
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/cancel:
+  post:
+    deprecated: true
+    summary: Cancel work order
+    description: Cancel an active work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/suspend:
+  post:
+    deprecated: true
+    summary: Suspend work order
+    description: Temporarily suspend an in-progress work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/resume:
+  post:
+    deprecated: true
+    summary: Resume work order
+    description: Resume a suspended work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/approve-budget:
+  post:
+    summary: Approve work order budget
+    description: Approve the budget for a work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/rating:
+  post:
+    summary: Set work order quality rating
+    description: Set quality rating for a completed work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/progress:
+  post:
+    summary: Update work order progress
+    description: Update progress percentage and details of an in-progress work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/{id}/timeline:
+  get:
+    summary: Get work order timeline
+    description: Retrieve complete timeline of events for a work order
+    tags:
+    - Work Orders
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/overdue:
+  get:
+    summary: Get overdue work orders
+    description: Retrieve all overdue work orders
+    tags:
+    - Work Orders
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/search:
+  post:
+    deprecated: true
+    summary: Search work orders (deprecated)
+    description: Search work orders with advanced filtering criteria. Deprecated — use GET with query params.
+    tags:
+    - Work Orders
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/auto-schedule:
+  post:
+    summary: Auto-schedule work orders
+    description: Automatically schedule multiple work orders based on optimization criteria
+    tags:
+    - Work Orders
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/recurring-template:
+  post:
+    summary: Create recurring work order template
+    description: Create a template for recurring maintenance work orders
+    tags:
+    - Work Orders
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/routes/optimize/{contractor_id}:
+  get:
+    summary: Optimize contractor routes
+    description: Optimize work order routes for a specific contractor
+    tags:
+    - Work Orders
+    parameters:
+    - name: contractor_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/work-orders/batch:
+  post:
+    summary: Create work order batch
+    description: Create multiple work orders in a single batch operation
+    tags:
+    - Work Orders
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors:
+  post:
+    summary: Create contractor
+    description: Register a new contractor in the system
+    tags:
+    - Contractors
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List contractors
+    description: Retrieve paginated list of contractors
+    tags:
+    - Contractors
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/{id}:
+  get:
+    summary: Get contractor details
+    description: Retrieve detailed information about a specific contractor
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update contractor
+    description: Update details of an existing contractor
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/{id}/activate:
+  post:
+    deprecated: true
+    summary: Activate contractor
+    description: Activate a contractor account to allow work assignments
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/{id}/deactivate:
+  post:
+    deprecated: true
+    summary: Deactivate contractor
+    description: Deactivate a contractor account to prevent new work assignments
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/{id}/suspend:
+  post:
+    deprecated: true
+    summary: Suspend contractor
+    description: Temporarily suspend a contractor for performance or compliance issues
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/{id}/blacklist:
+  post:
+    deprecated: true
+    summary: Blacklist contractor
+    description: Permanently blacklist a contractor from the system
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/{id}/rating:
+  post:
+    summary: Update contractor rating
+    description: Update performance rating for a contractor
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/{id}/availability:
+  put:
+    summary: Update contractor availability
+    description: Update availability schedule and capacity for a contractor
+    tags:
+    - Contractors
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/search:
+  post:
+    deprecated: true
+    summary: Search contractors (deprecated)
+    description: Search contractors with advanced filtering criteria. Deprecated — use GET with query params.
+    tags:
+    - Contractors
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/available:
+  get:
+    summary: Find available contractors
+    description: Find contractors currently available for work assignment
+    tags:
+    - Contractors
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/emergency:
+  get:
+    summary: Find emergency contractors
+    description: Find contractors available for emergency maintenance work
+    tags:
+    - Contractors
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/expiring-insurance:
+  get:
+    summary: Get contractors with expiring insurance
+    description: Retrieve contractors whose insurance is expiring soon
+    tags:
+    - Contractors
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/expiring-certifications:
+  get:
+    summary: Get contractors with expiring certifications
+    description: Retrieve contractors whose certifications are expiring soon
+    tags:
+    - Contractors
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/find-best:
+  post:
+    summary: Find best contractors
+    description: Find best-matching contractors based on work requirements and performance
+    tags:
+    - Contractor Performance
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/performance/report:
+  post:
+    summary: Generate contractor performance report
+    description: Generate comprehensive performance report for contractors
+    tags:
+    - Contractor Performance
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/onboarding:
+  get:
+    summary: List pending contractor onboardings
+    description: Retrieve list of contractors in onboarding process
+    tags:
+    - Contractor Onboarding
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/onboarding/{id}:
+  get:
+    summary: Get contractor onboarding status
+    description: Retrieve detailed onboarding status and progress for a contractor
+    tags:
+    - Contractor Onboarding
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/onboarding/{id}/advance:
+  post:
+    summary: Advance contractor onboarding stage
+    description: Move contractor to next stage in onboarding process
+    tags:
+    - Contractor Onboarding
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/contractors/onboarding/{id}/reject:
+  post:
+    summary: Reject contractor onboarding
+    description: Reject a contractor's onboarding application
+    tags:
+    - Contractor Onboarding
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/preventive/schedules:
+  post:
+    summary: Create preventive maintenance schedule
+    description: Create a new preventive maintenance schedule
+    tags:
+    - Preventive Maintenance
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List preventive maintenance schedules
+    description: Retrieve all preventive maintenance schedules
+    tags:
+    - Preventive Maintenance
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/preventive/schedules/{id}:
+  get:
+    summary: Get preventive maintenance schedule
+    description: Retrieve detailed information about a specific schedule
+    tags:
+    - Preventive Maintenance
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update preventive maintenance schedule
+    description: Update details of an existing preventive maintenance schedule
+    tags:
+    - Preventive Maintenance
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete preventive maintenance schedule
+    description: Delete an existing preventive maintenance schedule
+    tags:
+    - Preventive Maintenance
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/preventive/schedules/{id}/execute:
+  post:
+    summary: Execute preventive maintenance
+    description: Execute a preventive maintenance schedule immediately
+    tags:
+    - Preventive Maintenance
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/preventive/schedules/{id}/history:
+  get:
+    summary: Get schedule execution history
+    description: Retrieve execution history for a preventive maintenance schedule
+    tags:
+    - Preventive Maintenance
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/preventive/schedules/{id}/effectiveness:
+  get:
+    summary: Analyze maintenance effectiveness
+    description: Analyze effectiveness of preventive maintenance schedule
+    tags:
+    - Preventive Maintenance
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/preventive/generate-work-orders:
+  post:
+    summary: Generate preventive work orders
+    description: Generate work orders from preventive maintenance schedules
+    tags:
+    - Preventive Maintenance
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/preventive/calendar:
+  get:
+    summary: Get maintenance calendar
+    description: Retrieve calendar view of all preventive maintenance schedules
+    tags:
+    - Preventive Maintenance
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/reports/generate:
+  post:
+    summary: Generate maintenance report
+    description: Generate comprehensive maintenance report based on criteria
+    tags:
+    - Maintenance Reporting
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/reports/history:
+  get:
+    summary: Get report history
+    description: Retrieve history of generated maintenance reports
+    tags:
+    - Maintenance Reporting
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/reports/{report_id}/export:
+  post:
+    summary: Export maintenance report
+    description: Export a generated report in specified format (PDF, Excel, CSV)
+    tags:
+    - Maintenance Reporting
+    parameters:
+    - name: report_id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/analytics:
+  get:
+    summary: Get maintenance analytics
+    description: Retrieve comprehensive maintenance analytics and insights
+    tags:
+    - Maintenance Reporting
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/analytics/metrics:
+  get:
+    summary: Get maintenance metrics
+    description: Retrieve key performance metrics for maintenance operations
+    tags:
+    - Maintenance Reporting
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/analytics/kpis:
+  get:
+    summary: Get maintenance KPIs
+    description: Retrieve key performance indicators for maintenance dashboard
+    tags:
+    - Maintenance Reporting
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/maintenance/dashboard:
+  get:
+    summary: Get maintenance dashboard data
+    description: Retrieve comprehensive data for maintenance management dashboard
+    tags:
+    - Maintenance Reporting
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/vendors:
+  get:
+    tags:
+    - Vendors
+    summary: List vendors
+    description: 'Paginated list of vendors for the current tenant. Supports filtering by kind, status,
+
+      and free-text search over display_name / legal_name.
+
+      '
+    security:
+    - BearerAuth: []
+    parameters:
+    - $ref: ../components/parameters/common.yaml#/PageParam
+    - $ref: ../components/parameters/common.yaml#/PageSizeParam
+    - name: kind
+      in: query
+      schema:
+        type: string
+        enum:
+        - contractor
+        - utility
+        - insurer
+        - tax_authority
+        - software
+        - professional_services
+        - landlord
+        - hoa
+        - other
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - active
+        - inactive
+        - suspended
+        - blacklisted
+    - name: search
+      in: query
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Paginated list of vendors
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/maintenance.yaml#/Vendor
+                    total:
+                      type: integer
+                      format: int64
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+                    total_pages:
+                      type: integer
+                    has_next:
+                      type: boolean
+                    has_previous:
+                      type: boolean
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+  post:
+    tags:
+    - Vendors
+    summary: Create vendor
+    description: 'Create a new vendor. A zero-balance VendorAccount is automatically created in the
+
+      same transaction. vendor_kind=contractor is explicitly rejected — contractors must
+
+      be created via POST /maintenance/contractors, which transparently writes a matching
+
+      row to financial.vendors.
+
+      '
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/maintenance.yaml#/CreateVendorRequest
+    responses:
+      '200':
+        description: Vendor created
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/maintenance.yaml#/Vendor
+      '400':
+        description: Validation error
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '409':
+        description: 'Business rule violation. Notably: vendor_kind=contractor raises
+
+          `contractor_must_use_contractor_endpoint`.
+
+          '
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/vendors/{id}:
+  parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      type: string
+      format: uuid
+  get:
+    tags:
+    - Vendors
+    summary: Get vendor by ID
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Vendor retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/maintenance.yaml#/Vendor
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Vendor not found
+  patch:
+    tags:
+    - Vendors
+    summary: Update vendor
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/maintenance.yaml#/UpdateVendorRequest
+    responses:
+      '200':
+        description: Vendor updated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/maintenance.yaml#/Vendor
+      '400':
+        description: Validation error
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Vendor not found
+/vendors/{id}/account:
+  parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      type: string
+      format: uuid
+  get:
+    tags:
+    - Vendors
+    summary: Get vendor account (payable balance)
+    description: Returns the VendorAccount auto-created when the vendor was registered.
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Vendor account retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/maintenance.yaml#/VendorAccount
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Vendor or account not found
+/vendors/{id}/expenses:
+  parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      type: string
+      format: uuid
+  get:
+    tags:
+    - Vendors
+    summary: List expenses for a vendor
+    description: Paginated list of expenses attributed to this vendor.
+    security:
+    - BearerAuth: []
+    parameters:
+    - $ref: ../components/parameters/common.yaml#/PageParam
+    - $ref: ../components/parameters/common.yaml#/PageSizeParam
+    responses:
+      '200':
+        description: Paginated list of vendor expenses
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/financial.yaml#/ExpenseListResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Vendor not found
+/vendors/payables/aging:
+  get:
+    tags:
+    - Vendors
+    - Dashboards
+    summary: Vendor payables aging
+    description: 'Outstanding vendor payables bucketed by age (0-30, 31-60, 61-90, 90+ days)
+
+      with per-vendor detail.
+
+      '
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: as_of
+      in: query
+      description: Reference date YYYY-MM-DD (default today)
+      schema:
+        type: string
+        format: date
+    responses:
+      '200':
+        description: Vendor payables aging report
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/maintenance.yaml#/VendorPayablesAging
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/maintenance/activity:
+  get:
+    summary: Get recent maintenance activity
+    description: Retrieve a recent activity feed across maintenance requests and work orders.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Maintenance Reporting
+/maintenance/requests/{id}/transitions:
+  get:
+    summary: Get available maintenance request transitions
+    description: List the state transitions available for a maintenance request from its current status.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Maintenance Requests
+/maintenance/requests/{id}/transition:
+  post:
+    summary: Transition maintenance request state
+    description: Apply a state transition to a maintenance request.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Maintenance Requests
+/maintenance/requests/{id}/attachments:
+  post:
+    summary: Add maintenance request attachments
+    description: Upload one or more attachments to a maintenance request.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Maintenance Requests

@@ -1,0 +1,79 @@
+{
+  "uploader": {
+    "region": "Document OCR uploader",
+    "inputLabel": "Upload {type} for automatic data extraction",
+    "dropPrompt": "Drop document here",
+    "or": "or",
+    "browse": "browse files",
+    "hint": "Supports PNG, JPG, PDF — automatically reads {type} fields",
+    "uploading": "Uploading…",
+    "extractingGeneric": "Reading document…",
+    "extracting": {
+      "receipt": "Reading receipt…",
+      "cheque": "Reading cheque…",
+      "maintenance_estimate": "Reading estimate…",
+      "maintenance_invoice": "Reading invoice…",
+      "signed_form": "Reading form…",
+      "id_document": "Reading document…",
+      "bank_statement": "Reading statement…"
+    },
+    "failed": "Could not read the document — please fill in manually.",
+    "tryAgain": "Try again"
+  },
+  "results": {
+    "title": "Extracted data",
+    "provider": "Read by {name}",
+    "listLabel": "Extracted fields",
+    "apply": "Apply to form",
+    "discard": "Discard",
+    "confidenceTitle": "{pct}% confidence",
+    "lowConfidenceHint": "Some fields are uncertain — please verify before submitting."
+  },
+  "confidence": {
+    "high": "High confidence",
+    "medium": "Medium confidence — verify",
+    "low": "Low confidence — verify carefully"
+  },
+  "documentTypes": {
+    "receipt": "receipt",
+    "cheque": "cheque",
+    "maintenance_estimate": "maintenance estimate",
+    "maintenance_invoice": "maintenance invoice",
+    "signed_form": "signed form",
+    "id_document": "ID document",
+    "bank_statement": "bank statement"
+  },
+  "fields": {
+    "receipt": {
+      "vendor_name": "Vendor",
+      "vendor_tax_id": "Tax ID",
+      "invoice_number": "Invoice #",
+      "date": "Date",
+      "total_amount": "Total",
+      "tax_amount": "VAT",
+      "currency": "Currency"
+    },
+    "cheque": {
+      "bank_name": "Bank",
+      "account_number": "Account",
+      "cheque_number": "Cheque #",
+      "payer_name": "Payer",
+      "payee_name": "Payee",
+      "amount_numeric": "Amount",
+      "date": "Date"
+    },
+    "maintenance_estimate": {
+      "vendor_name": "Vendor",
+      "total_estimate": "Total estimate",
+      "labor_cost": "Labour",
+      "materials_cost": "Materials",
+      "date": "Date"
+    },
+    "maintenance_invoice": {
+      "vendor_name": "Vendor",
+      "invoice_number": "Invoice #",
+      "total_amount": "Total",
+      "date": "Date"
+    }
+  }
+}

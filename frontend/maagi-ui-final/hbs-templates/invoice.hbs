@@ -1,0 +1,319 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1a1a1a;
+    line-height: 1.5;
+    margin: 0;
+    padding: 40px;
+    background-color: #fff;
+    font-size: 12px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 40px;
+    border-bottom: 2px solid #f4f4f4;
+    padding-bottom: 20px;
+  }
+
+  .company-logo img {
+    max-height: 50px;
+    margin-bottom: 8px;
+  }
+
+  .company-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0d2c25;
+    letter-spacing: -0.5px;
+  }
+
+  .date-city {
+    text-align: right;
+    color: #666;
+    font-weight: 500;
+  }
+
+  .tenant-box {
+    background-color: #f9fafb;
+    padding: 20px;
+    border-radius: 8px;
+    width: 45%;
+    margin-bottom: 30px;
+    border: 1px solid #edf2f7;
+  }
+
+  .tenant-box .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #718096;
+    margin-bottom: 4px;
+  }
+
+  .tenant-box .name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a202c;
+  }
+
+  .invoice-meta {
+    margin-bottom: 30px;
+  }
+
+  .invoice-meta .title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 8px;
+  }
+
+  .invoice-meta .ref {
+    color: #4a5568;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+
+  .property-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 30px;
+    background: #ffffff;
+  }
+
+  .property-table td {
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .property-table td:first-child {
+    color: #718096;
+    width: 30%;
+  }
+
+  .property-table td:last-child {
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+  }
+
+  .items-table th {
+    background-color: #0d2c25;
+    color: white;
+    text-align: left;
+    padding: 12px 15px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  .items-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .amount {
+    text-align: right;
+  }
+
+  .total-row {
+    background-color: #f8fafc;
+    font-weight: 700;
+  }
+
+  .total-row td {
+    border-bottom: 2px solid #0d2c25;
+    color: #0d2c25;
+    font-size: 14px;
+  }
+
+  .total-words {
+    margin: 20px 0;
+    padding: 15px;
+    border-left: 4px solid #0d2c25;
+    background: #f1f5f9;
+    font-style: italic;
+  }
+
+  .signature-area {
+    margin-top: 50px;
+    text-align: right;
+  }
+
+  .signature-area .title {
+    font-weight: 700;
+    margin-bottom: 60px;
+    text-decoration: underline;
+  }
+
+  .penalty-notice {
+    margin-top: 30px;
+    font-size: 11px;
+    color: #e53e3e;
+    background: #fff5f5;
+    padding: 10px;
+    border-radius: 4px;
+  }
+
+  .footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid #edf2f7;
+    text-align: center;
+    color: #a0aec0;
+    font-size: 10px;
+  }
+
+  .footer p { margin: 2px 0; }
+
+  .currency-note {
+    font-size: 10px;
+    color: #718096;
+    text-align: right;
+    margin-bottom: 8px;
+  }
+</style>
+
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      {{#if branding.logo_url}}
+      <div class="company-logo">
+        <img src="{{branding.logo_url}}" alt="{{branding.company_name}}">
+      </div>
+      {{/if}}
+      <div class="company-name">{{branding.company_name}}</div>
+    </div>
+    <div class="header-right">
+      <div class="date-city">
+        {{#if data.city}}{{data.city}}{{/if}}{{#if data.invoiceDateLong}}, {{data.invoiceDateLong}}{{/if}}
+      </div>
+    </div>
+  </div>
+
+  <div class="tenant-box">
+    <div class="label">Tenant Code: {{data.tenant.code}}</div>
+    <div class="name">{{data.tenant.name}}</div>
+    {{#if data.tenant.phone}}
+    <div class="line">Tel: {{data.tenant.phone}}</div>
+    {{/if}}
+  </div>
+
+  <div class="invoice-meta">
+    <div class="title">Rent Invoice / Payment Notice</div>
+    <div class="ref">No: {{data.invoiceNumber}}</div>
+    <div class="ref">Period: {{data.period}}</div>
+    <div class="ref">Due Date: {{data.dueDateShort}}</div>
+  </div>
+
+  <table class="property-table">
+    <tr>
+      <td>Landlord Code</td>
+      <td>{{data.property.ownerCode}}</td>
+    </tr>
+    <tr>
+      <td>Property Type</td>
+      <td>{{data.property.type}}</td>
+    </tr>
+    <tr>
+      <td>Location</td>
+      <td>{{data.property.location}}</td>
+    </tr>
+    {{#if data.property.contractCode}}
+    <tr>
+      <td>Contract Ref</td>
+      <td>{{data.property.contractCode}}</td>
+    </tr>
+    {{/if}}
+    <tr>
+      <td>Effective Date</td>
+      <td>{{data.property.startDateShort}}</td>
+    </tr>
+    <tr>
+      <td>Lease Duration</td>
+      <td>{{data.property.duration}}</td>
+    </tr>
+    <tr>
+      <td>Monthly Rent</td>
+      <td>{{data.monthlyRentNum}}{{#if data.currencyLabel}} {{data.currencyLabel}}{{/if}}</td>
+    </tr>
+    {{#if data.property.charges}}
+    <tr>
+      <td>Service Charges</td>
+      <td>{{data.property.charges}}{{#if data.currencyLabel}} {{data.currencyLabel}}{{/if}}</td>
+    </tr>
+    {{/if}}
+    <tr>
+      <td>Payment Method</td>
+      <td>{{data.property.paymentMode}}</td>
+    </tr>
+  </table>
+
+  {{#if data.currencyLabel}}
+  <p class="currency-note">All amounts in {{data.currencyLabel}}</p>
+  {{/if}}
+
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th class="amount">Rent</th>
+        <th class="amount">Charges</th>
+        <th class="amount">Penalties</th>
+        <th class="amount">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each data.items}}
+      <tr>
+        <td>{{this.label}}</td>
+        <td class="amount">{{this.rentNum}}</td>
+        <td class="amount">{{this.chargesNum}}</td>
+        <td class="amount">{{this.penaltiesNum}}</td>
+        <td class="amount">{{this.totalNum}}</td>
+      </tr>
+      {{/each}}
+
+      <tr class="total-row">
+        <td>Total Amount Due</td>
+        <td class="amount">{{data.totalRentNum}}</td>
+        <td class="amount">{{data.totalChargesNum}}</td>
+        <td class="amount">{{data.totalPenaltiesNum}}</td>
+        <td class="amount">{{data.totalNum}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="total-words">
+    Total amount payable in words: <strong>{{data.totalInWords}}</strong>
+  </div>
+
+  <div class="signature-area">
+    <div class="title">{{#if data.signatureTitle}}{{data.signatureTitle}}{{else}}Accounts Department{{/if}}</div>
+    <div class="stamp-space">[ Authorized Signature & Stamp ]</div>
+  </div>
+
+  {{#if data.penaltyRate}}
+  <div class="penalty-notice">
+    <p><strong>NOTE:</strong> Per your lease agreement, any payment received after the due date will incur a penalty of <strong>{{data.penaltyRate}}%</strong> of the monthly rent, amounting to <strong>{{data.penaltyAmountNum}}{{#if data.currencyLabel}} {{data.currencyLabel}}{{/if}}</strong> per month of delay.</p>
+  </div>
+  {{/if}}
+
+  <div class="footer">
+    {{#if branding.footer_text}}<p>{{branding.footer_text}}</p>{{/if}}
+    <p><strong>{{branding.company_name}}</strong></p>
+    {{#if branding.company_address}}<p>{{branding.company_address}}</p>{{/if}}
+    {{#if branding.company_phone}}<p>Phone: {{branding.company_phone}}</p>{{/if}}
+    {{#if branding.company_website}}<p>{{branding.company_website}}</p>{{/if}}
+  </div>
+
+</body>

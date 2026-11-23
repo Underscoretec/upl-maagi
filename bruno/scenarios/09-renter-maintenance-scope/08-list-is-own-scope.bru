@@ -1,0 +1,31 @@
+meta {
+  name: SCENARIO renter maintenance — the renter list is own-scope only
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters/me/maintenance?limit=100
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+script:post-response {
+  const items = res.body?.data?.items ?? [];
+  const ids = new Set([bru.getVar("sc_rms_userId"), bru.getVar("sc_rms_profileId")]);
+  const units = new Set(JSON.parse(bru.getVar("sc_rms_units") || "[]"));
+  const stray = items.filter((r) => !(ids.has(r.requestor_id) || (r.unit_id && units.has(r.unit_id))));
+  if (stray.length) throw new Error("rms: list leaks " + stray.length + " request(s), e.g. " + stray[0].id);
+  if (!items.some((r) => r.id === bru.getVar("sc_rms_requestId"))) throw new Error("rms: the new request is missing from the list");
+}
+
+assert {
+  res.status: eq 200
+}

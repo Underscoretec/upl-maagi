@@ -1,0 +1,108 @@
+# Ignore development files and build artifacts
+.git
+.gitignore
+README.md
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Ignore test files
+*_test.go
+**/testdata/**
+**/mocks/**
+
+# Ignore build artifacts
+bin/
+dist/
+build/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Ignore OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Ignore dependency directories
+vendor/
+node_modules/
+
+# Ignore log files
+*.log
+logs/
+
+# Ignore temporary files
+tmp/
+temp/
+*.tmp
+
+# Ignore documentation that's not needed in container
+docs/
+*.md
+LICENSE
+
+# Ignore CI/CD files
+.github/
+.gitlab-ci.yml
+.travis.yml
+Jenkinsfile
+
+# Ignore environment files
+.env*
+!.env.example
+
+# Ignore coverage files
+coverage.out
+*.cover
+
+# Ignore profiling files
+*.prof
+*.pprof
+
+# Ignore other development tools
+Makefile
+scripts/
+bruno/
+# frontend/ - commented out to allow frontend Docker builds
+
+# Ignore all migration files except the ones in internal (keep for Goose)
+scripts/sql-seeds/
+backup_*.sql
+
+# Ignore test and example files
+**/*_test.go
+**/testdata/
+**/examples/
+**/fixtures/
+
+# Ignore development containers and configs
+docker-compose*.yml
+Dockerfile*
+!docker/backend/Dockerfile
+!docker/frontend/Dockerfile
+
+# Ignore large binary files and media
+*.mp4
+*.mov
+*.avi
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.pdf
+*.zip
+*.tar.gz

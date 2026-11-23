@@ -1,0 +1,2594 @@
+openapi: 3.2.1
+info:
+  title: MAAGI Real Estate Management System API
+  version: 1.35.0
+  description: 'Comprehensive REST API for the MAAGI Real Estate Management System.
+
+
+    Version history is maintained in docs/api/CHANGELOG.md (not inlined here).
+
+    This API provides complete functionality for property management, including:
+
+    - **Authentication & User Management**: Multi-tenant authentication with JWT, role-based access control
+
+    - **Engagement Management**: Property engagement lifecycle (rental, sales, tax mandates) with statistics
+
+    - **Sales Management**: Dedicated sales listing lifecycle, viewing scheduling, and offer management
+
+    - **Property Management**: Property listings, ownership, sales, and rentals
+
+    - **Unit Management**: Multi-unit property support for apartments, condos, and mixed-use buildings
+
+    - **Financial Management**: Invoices, payments, commissions, recurring billing, tax management
+
+    - **Rental Management**: Lease agreements, renter profiles, rental payments
+
+    - **Maintenance**: Work orders, contractor management, preventive maintenance schedules
+
+    - **Reporting & Analytics**: Dashboards, custom reports, business intelligence
+
+    - **Real-time Features**: WebSocket connections, SSE streams, live notifications
+
+    - **File Management**: Secure file uploads, storage, and serving
+
+    - **Bulk Operations**: CSV imports for properties, owners, renters, and tenants
+
+    - **Invoice Module**: Health monitoring and event processing statistics for the invoice module
+
+    - **Event Catalog & Discovery**: Runtime event type discovery, stream introspection, event system health
+
+
+    ## Authentication
+
+
+    All endpoints (except login and health checks) require JWT Bearer authentication:
+
+
+    ```
+
+    Authorization: Bearer <your-jwt-token>
+
+    ```
+
+
+    Obtain tokens via the `/auth/login` endpoint with valid credentials.
+
+
+    ## Multi-tenancy
+
+
+    The system supports multi-tenant operations. The tenant context is determined from the JWT token.
+
+
+    ## Pagination
+
+
+    List endpoints support pagination with query parameters:
+
+    - `page`: Page number (default: 1)
+
+    - `page_size`: Items per page (default: 20, max: 100). Some older endpoints
+    still accept `limit`; pagination style is being unified on `page`/`page_size`
+    returning `PaginatedData` (see docs/proposals/api-simplification).
+
+
+    ## Role-Based Access Control
+
+
+    The system implements 7 UI profiles with granular permissions:
+
+    - **ADMIN_DASHBOARD**: System administration
+
+    - **AGENCY_DASHBOARD**: Agency management
+
+    - **PROPERTY_DASHBOARD**: Property operations
+
+    - **FINANCIAL_DASHBOARD**: Financial oversight
+
+    - **OWNER_PORTAL**: Property owner interface
+
+    - **VENDOR_PORTAL**: Service provider workbench
+
+    - **RENTER_PORTAL**: Tenant self-service
+
+
+    ## API Versioning
+
+
+    Current version: `v1` (prefix: `/api/v1/`)
+
+    '
+  contact:
+    name: MAAGI Support
+    email: support@maagi.com
+    url: https://maagi.com/support
+servers:
+- url: http://localhost:8080/api/v1
+  description: Development server
+- url: https://api.maagi.com/v1
+  description: Production server
+security:
+- BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from /auth/login endpoint
+    QueryAuth:
+      type: apiKey
+      in: query
+      name: token
+      description: JWT token passed as query parameter (for WebSocket connections)
+  parameters:
+    PageParam:
+      $ref: ./components/parameters/common.yaml#/PageParam
+    PageSizeParam:
+      $ref: ./components/parameters/common.yaml#/PageSizeParam
+  schemas:
+    # Unified configuration (config-endpoints consolidation)
+    ConfigKnobDef:
+      $ref: ./components/schemas/config.yaml#/ConfigKnobDef
+    EffectiveKnob:
+      $ref: ./components/schemas/config.yaml#/EffectiveKnob
+    EffectiveConfig:
+      $ref: ./components/schemas/config.yaml#/EffectiveConfig
+    ConfigWriteSingle:
+      $ref: ./components/schemas/config.yaml#/ConfigWriteSingle
+    ConfigWriteBatch:
+      $ref: ./components/schemas/config.yaml#/ConfigWriteBatch
+    SettingsVersion:
+      $ref: ./components/schemas/config.yaml#/SettingsVersion
+    NumberingScheme:
+      $ref: ./components/schemas/config.yaml#/NumberingScheme
+    LoginRequest:
+      $ref: ./components/schemas/auth.yaml#/LoginRequest
+    LoginResponse:
+      $ref: ./components/schemas/auth.yaml#/LoginResponse
+    MagicLinkRequest:
+      $ref: ./components/schemas/auth.yaml#/MagicLinkRequest
+    PasswordChangeRequest:
+      $ref: ./components/schemas/auth.yaml#/PasswordChangeRequest
+    PasswordResetRequest:
+      $ref: ./components/schemas/auth.yaml#/PasswordResetRequest
+    RefreshTokenRequest:
+      $ref: ./components/schemas/auth.yaml#/RefreshTokenRequest
+    RegisterRequest:
+      $ref: ./components/schemas/auth.yaml#/RegisterRequest
+    APIResponse:
+      $ref: ./components/schemas/common.yaml#/APIResponse
+    DaySchedule:
+      $ref: ./components/schemas/common.yaml#/DaySchedule
+    Direction:
+      $ref: ./components/schemas/common.yaml#/Direction
+    EmploymentInfo:
+      $ref: ./components/schemas/common.yaml#/EmploymentInfo
+    ErrorResponse:
+      $ref: ./components/schemas/common.yaml#/ErrorResponse
+    FieldChange:
+      $ref: ./components/schemas/common.yaml#/FieldChange
+    Language:
+      $ref: ./components/schemas/common.yaml#/Language
+    Money:
+      $ref: ./components/schemas/common.yaml#/Money
+    MoneyInput:
+      $ref: ./components/schemas/common.yaml#/MoneyInput
+    MoneyAmount:
+      $ref: ./components/schemas/common.yaml#/MoneyAmount
+    MoneyDTO:
+      $ref: ./components/schemas/common.yaml#/MoneyDTO
+    MoneyResponseDTO:
+      $ref: ./components/schemas/common.yaml#/MoneyResponseDTO
+    PaginatedData:
+      $ref: ./components/schemas/common.yaml#/PaginatedData
+    Pagination:
+      $ref: ./components/schemas/common.yaml#/Pagination
+    Priority:
+      $ref: ./components/schemas/common.yaml#/Priority
+    SuccessMessage:
+      $ref: ./components/schemas/common.yaml#/SuccessMessage
+    Theme:
+      $ref: ./components/schemas/common.yaml#/Theme
+    UpdateWorkingHoursRequest:
+      $ref: ./components/schemas/common.yaml#/UpdateWorkingHoursRequest
+    ValidationError:
+      $ref: ./components/schemas/common.yaml#/ValidationError
+    WorkingHours:
+      $ref: ./components/schemas/common.yaml#/WorkingHours
+    CSVTemplate:
+      $ref: ./components/schemas/documents.yaml#/CSVTemplate
+    FileMetadata:
+      $ref: ./components/schemas/documents.yaml#/FileMetadata
+    OCRExtractSyncRequest:
+      $ref: ./components/schemas/documents.yaml#/OCRExtractSyncRequest
+    OCRJob:
+      $ref: ./components/schemas/documents.yaml#/OCRJob
+    OCRSubmitJobRequest:
+      $ref: ./components/schemas/documents.yaml#/OCRSubmitJobRequest
+    SignedURL:
+      $ref: ./components/schemas/documents.yaml#/SignedURL
+    CreateEngagementRequest:
+      $ref: ./components/schemas/engagements.yaml#/CreateEngagementRequest
+    Engagement:
+      $ref: ./components/schemas/engagements.yaml#/Engagement
+    EngagementListResponse:
+      $ref: ./components/schemas/engagements.yaml#/EngagementListResponse
+    EngagementStatistics:
+      $ref: ./components/schemas/engagements.yaml#/EngagementStatistics
+    EngagementSuccessResponse:
+      $ref: ./components/schemas/engagements.yaml#/EngagementSuccessResponse
+    UpdateEngagementRequest:
+      $ref: ./components/schemas/engagements.yaml#/UpdateEngagementRequest
+    AdvanceAgingReport:
+      $ref: ./components/schemas/financial.yaml#/AdvanceAgingReport
+    AdvanceExposureSummary:
+      $ref: ./components/schemas/financial.yaml#/AdvanceExposureSummary
+    AdvanceRecoupmentEntry:
+      $ref: ./components/schemas/financial.yaml#/AdvanceRecoupmentEntry
+    AdvanceStatistics:
+      $ref: ./components/schemas/financial.yaml#/AdvanceStatistics
+    AgencyAccount:
+      $ref: ./components/schemas/financial.yaml#/AgencyAccount
+    AgencyExpensesKPI:
+      $ref: ./components/schemas/financial.yaml#/AgencyExpensesKPI
+    AgencyStats:
+      $ref: ./components/schemas/financial.yaml#/AgencyStats
+    AnnotateLineItemRequest:
+      $ref: ./components/schemas/financial.yaml#/AnnotateLineItemRequest
+    AttachAdjustmentDocumentRequest:
+      $ref: ./components/schemas/financial.yaml#/AttachAdjustmentDocumentRequest
+    AttachReceiptRequest:
+      $ref: ./components/schemas/financial.yaml#/AttachReceiptRequest
+    BatchLedgerEntryItem:
+      $ref: ./components/schemas/financial.yaml#/BatchLedgerEntryItem
+    BatchLedgerRequest:
+      $ref: ./components/schemas/financial.yaml#/BatchLedgerRequest
+    BatchLedgerResponse:
+      $ref: ./components/schemas/financial.yaml#/BatchLedgerResponse
+    CancelRecurringExpenseScheduleRequest:
+      $ref: ./components/schemas/financial.yaml#/CancelRecurringExpenseScheduleRequest
+    ComplianceReport:
+      $ref: ./components/schemas/financial.yaml#/ComplianceReport
+    CreateExpenseRequest:
+      $ref: ./components/schemas/financial.yaml#/CreateExpenseRequest
+    CreateLedgerAdjustmentRequest:
+      $ref: ./components/schemas/financial.yaml#/CreateLedgerAdjustmentRequest
+    CreateOwnerAccountDTO:
+      $ref: ./components/schemas/financial.yaml#/CreateOwnerAccountDTO
+    CreateOwnerAdvanceRequest:
+      $ref: ./components/schemas/financial.yaml#/CreateOwnerAdvanceRequest
+    CreateRecurringExpenseScheduleRequest:
+      $ref: ./components/schemas/financial.yaml#/CreateRecurringExpenseScheduleRequest
+    DeferLineItemRequest:
+      $ref: ./components/schemas/financial.yaml#/DeferLineItemRequest
+    DepositAction:
+      $ref: ./components/schemas/financial.yaml#/DepositAction
+    DiscardStatementRequest:
+      $ref: ./components/schemas/financial.yaml#/DiscardStatementRequest
+    Expense:
+      $ref: ./components/schemas/financial.yaml#/Expense
+    ExpenseListResponse:
+      $ref: ./components/schemas/financial.yaml#/ExpenseListResponse
+    ExpenseStatisticsResponse:
+      $ref: ./components/schemas/financial.yaml#/ExpenseStatisticsResponse
+    FinancialExpensesSummary:
+      $ref: ./components/schemas/financial.yaml#/FinancialExpensesSummary
+    FinancialUpdate:
+      $ref: ./components/schemas/financial.yaml#/FinancialUpdate
+    InitiateSettlementDTO:
+      $ref: ./components/schemas/financial.yaml#/InitiateSettlementDTO
+    InvoiceModuleHealth:
+      $ref: ./components/schemas/financial.yaml#/InvoiceModuleHealth
+    LedgerAdjustment:
+      $ref: ./components/schemas/financial.yaml#/LedgerAdjustment
+    LedgerEntriesResponse:
+      $ref: ./components/schemas/financial.yaml#/LedgerEntriesResponse
+    LedgerEntry:
+      $ref: ./components/schemas/financial.yaml#/LedgerEntry
+    LedgerEntryResponse:
+      $ref: ./components/schemas/financial.yaml#/LedgerEntryResponse
+    MarkExpensePaidRequest:
+      $ref: ./components/schemas/financial.yaml#/MarkExpensePaidRequest
+    PauseRecurringExpenseScheduleRequest:
+      $ref: ./components/schemas/financial.yaml#/PauseRecurringExpenseScheduleRequest
+    PendingPayoutsResponse:
+      $ref: ./components/schemas/financial.yaml#/PendingPayoutsResponse
+    PostAgencyLedgerRequest:
+      $ref: ./components/schemas/financial.yaml#/PostAgencyLedgerRequest
+    PostDoubleEntryPaymentRequest:
+      $ref: ./components/schemas/financial.yaml#/PostDoubleEntryPaymentRequest
+    PostEntryDTO:
+      $ref: ./components/schemas/financial.yaml#/PostEntryDTO
+    PostOwnerLedgerRequest:
+      $ref: ./components/schemas/financial.yaml#/PostOwnerLedgerRequest
+    PostOwnerPayoutRequest:
+      $ref: ./components/schemas/financial.yaml#/PostOwnerPayoutRequest
+    RecurringExpenseSchedule:
+      $ref: ./components/schemas/financial.yaml#/RecurringExpenseSchedule
+    RejectAdvanceRequest:
+      $ref: ./components/schemas/financial.yaml#/RejectAdvanceRequest
+    RejectExpenseRequest:
+      $ref: ./components/schemas/financial.yaml#/RejectExpenseRequest
+    RejectLedgerAdjustmentRequest:
+      $ref: ./components/schemas/financial.yaml#/RejectLedgerAdjustmentRequest
+    RenterAccount:
+      $ref: ./components/schemas/financial.yaml#/RenterAccount
+    RenterAccountResponse:
+      $ref: ./components/schemas/financial.yaml#/RenterAccountResponse
+    RenterAccountStatsResponse:
+      $ref: ./components/schemas/financial.yaml#/RenterAccountStatsResponse
+    RenterAccountsResponse:
+      $ref: ./components/schemas/financial.yaml#/RenterAccountsResponse
+    ReopenStatementRequest:
+      $ref: ./components/schemas/financial.yaml#/ReopenStatementRequest
+    UpdateExpenseRequest:
+      $ref: ./components/schemas/financial.yaml#/UpdateExpenseRequest
+    UpdateLedgerAdjustmentRequest:
+      $ref: ./components/schemas/financial.yaml#/UpdateLedgerAdjustmentRequest
+    UpdateRecurringExpenseScheduleRequest:
+      $ref: ./components/schemas/financial.yaml#/UpdateRecurringExpenseScheduleRequest
+    VoidExpenseRequest:
+      $ref: ./components/schemas/financial.yaml#/VoidExpenseRequest
+    WriteOffAdvanceRequest:
+      $ref: ./components/schemas/financial.yaml#/WriteOffAdvanceRequest
+    WriteOffDTO:
+      $ref: ./components/schemas/financial.yaml#/WriteOffDTO
+    CreateImportJobRequest:
+      $ref: ./components/schemas/imports.yaml#/CreateImportJobRequest
+    ImportJob:
+      $ref: ./components/schemas/imports.yaml#/ImportJob
+    ProcessingError:
+      $ref: ./components/schemas/imports.yaml#/ProcessingError
+    CreateVendorRequest:
+      $ref: ./components/schemas/maintenance.yaml#/CreateVendorRequest
+    EscalateDTO:
+      $ref: ./components/schemas/maintenance.yaml#/EscalateDTO
+    MaintenanceUpdate:
+      $ref: ./components/schemas/maintenance.yaml#/MaintenanceUpdate
+    SecurityFlag:
+      $ref: ./components/schemas/maintenance.yaml#/SecurityFlag
+    UpdateVendorRequest:
+      $ref: ./components/schemas/maintenance.yaml#/UpdateVendorRequest
+    Vendor:
+      $ref: ./components/schemas/maintenance.yaml#/Vendor
+    VendorAccount:
+      $ref: ./components/schemas/maintenance.yaml#/VendorAccount
+    VendorBankDetailsDTO:
+      $ref: ./components/schemas/maintenance.yaml#/VendorBankDetailsDTO
+    VendorPayablesAging:
+      $ref: ./components/schemas/maintenance.yaml#/VendorPayablesAging
+    Channel:
+      $ref: ./components/schemas/notifications.yaml#/Channel
+    CommunicationType:
+      $ref: ./components/schemas/notifications.yaml#/CommunicationType
+    DeliveryMetrics:
+      $ref: ./components/schemas/notifications.yaml#/DeliveryMetrics
+    MessageStatus:
+      $ref: ./components/schemas/notifications.yaml#/MessageStatus
+    NotificationEvent:
+      $ref: ./components/schemas/notifications.yaml#/NotificationEvent
+    SubscriberStatus:
+      $ref: ./components/schemas/notifications.yaml#/SubscriberStatus
+    TrackCommunicationRequest:
+      $ref: ./components/schemas/notifications.yaml#/TrackCommunicationRequest
+    UpdateNotificationPreferencesRequest:
+      $ref: ./components/schemas/notifications.yaml#/UpdateNotificationPreferencesRequest
+    UsageStats:
+      $ref: ./components/schemas/notifications.yaml#/UsageStats
+    BankInfo:
+      $ref: ./components/schemas/owners.yaml#/BankInfo
+    Owner:
+      $ref: ./components/schemas/owners.yaml#/Owner
+    OwnerAccount:
+      $ref: ./components/schemas/owners.yaml#/OwnerAccount
+    OwnerAccountResponse:
+      $ref: ./components/schemas/owners.yaml#/OwnerAccountResponse
+    OwnerAccountStatsResponse:
+      $ref: ./components/schemas/owners.yaml#/OwnerAccountStatsResponse
+    OwnerAccountsResponse:
+      $ref: ./components/schemas/owners.yaml#/OwnerAccountsResponse
+    OwnerAdvance:
+      $ref: ./components/schemas/owners.yaml#/OwnerAdvance
+    CreatePropertyRequest:
+      $ref: ./components/schemas/properties.yaml#/CreatePropertyRequest
+    Property:
+      $ref: ./components/schemas/properties.yaml#/Property
+    PropertyEngagementsResponse:
+      $ref: ./components/schemas/properties.yaml#/PropertyEngagementsResponse
+    PropertyListResponse:
+      $ref: ./components/schemas/properties.yaml#/PropertyListResponse
+    PropertyManagerExpensesKPI:
+      $ref: ./components/schemas/properties.yaml#/PropertyManagerExpensesKPI
+    PropertyUpdate:
+      $ref: ./components/schemas/properties.yaml#/PropertyUpdate
+    EventStats:
+      $ref: ./components/schemas/realtime.yaml#/EventStats
+    SSEEvent:
+      $ref: ./components/schemas/realtime.yaml#/SSEEvent
+    WebSocketInfo:
+      $ref: ./components/schemas/realtime.yaml#/WebSocketInfo
+    WebSocketMessage:
+      $ref: ./components/schemas/realtime.yaml#/WebSocketMessage
+    AddLeasePartyRequest:
+      $ref: ./components/schemas/rental.yaml#/AddLeasePartyRequest
+    AddReferenceRequest:
+      $ref: ./components/schemas/rental.yaml#/AddReferenceRequest
+    AddRentalHistoryRequest:
+      $ref: ./components/schemas/rental.yaml#/AddRentalHistoryRequest
+    AmendmentStatus:
+      $ref: ./components/schemas/rental.yaml#/AmendmentStatus
+    AmendmentType:
+      $ref: ./components/schemas/rental.yaml#/AmendmentType
+    ApproveAmendmentRequest:
+      $ref: ./components/schemas/rental.yaml#/ApproveAmendmentRequest
+    ApproveProspectRequest:
+      $ref: ./components/schemas/rental.yaml#/ApproveProspectRequest
+    BulkUpdateLeaseStatusRequest:
+      $ref: ./components/schemas/rental.yaml#/BulkUpdateLeaseStatusRequest
+    BulkUpdateLeaseStatusResponse:
+      $ref: ./components/schemas/rental.yaml#/BulkUpdateLeaseStatusResponse
+    CancelLeaseRequest:
+      $ref: ./components/schemas/rental.yaml#/CancelLeaseRequest
+    CreateAmendmentRequest:
+      $ref: ./components/schemas/rental.yaml#/CreateAmendmentRequest
+    CreateLeaseRequest:
+      $ref: ./components/schemas/rental.yaml#/CreateLeaseRequest
+    CreateProspectRequest:
+      $ref: ./components/schemas/rental.yaml#/CreateProspectRequest
+    CreateRenterAccountDTO:
+      $ref: ./components/schemas/rental.yaml#/CreateRenterAccountDTO
+    CreateRenterMaintenanceRequest:
+      $ref: ./components/schemas/rental.yaml#/CreateRenterMaintenanceRequest
+    CreateRenterRequest:
+      $ref: ./components/schemas/rental.yaml#/CreateRenterRequest
+    CreateTransferRequest:
+      $ref: ./components/schemas/rental.yaml#/CreateTransferRequest
+    EmergencyContact:
+      $ref: ./components/schemas/rental.yaml#/EmergencyContact
+    Lease:
+      $ref: ./components/schemas/rental.yaml#/Lease
+    LeaseAmendment:
+      $ref: ./components/schemas/rental.yaml#/LeaseAmendment
+    LeaseAmendmentListResponse:
+      $ref: ./components/schemas/rental.yaml#/LeaseAmendmentListResponse
+    LeaseAmendmentResponse:
+      $ref: ./components/schemas/rental.yaml#/LeaseAmendmentResponse
+    LeasePartiesResponse:
+      $ref: ./components/schemas/rental.yaml#/LeasePartiesResponse
+    LeaseParty:
+      $ref: ./components/schemas/rental.yaml#/LeaseParty
+    LeasePartyResponse:
+      $ref: ./components/schemas/rental.yaml#/LeasePartyResponse
+    LeaseResponse:
+      $ref: ./components/schemas/rental.yaml#/LeaseResponse
+    LeaseSearchCriteria:
+      $ref: ./components/schemas/rental.yaml#/LeaseSearchCriteria
+    LeaseTerms:
+      $ref: ./components/schemas/rental.yaml#/LeaseTerms
+    LeaseTransfer:
+      $ref: ./components/schemas/rental.yaml#/LeaseTransfer
+    LeaseTransferListResponse:
+      $ref: ./components/schemas/rental.yaml#/LeaseTransferListResponse
+    LeaseTransferResponse:
+      $ref: ./components/schemas/rental.yaml#/LeaseTransferResponse
+    LeaseValidationResponse:
+      $ref: ./components/schemas/rental.yaml#/LeaseValidationResponse
+    LeasesListResponse:
+      $ref: ./components/schemas/rental.yaml#/LeasesListResponse
+    NextPaymentInfo:
+      $ref: ./components/schemas/rental.yaml#/NextPaymentInfo
+    OnboardingProgress:
+      $ref: ./components/schemas/rental.yaml#/OnboardingProgress
+    OptOutRenewalRequest:
+      $ref: ./components/schemas/rental.yaml#/OptOutRenewalRequest
+    Prospect:
+      $ref: ./components/schemas/rental.yaml#/Prospect
+    ProspectResponse:
+      $ref: ./components/schemas/rental.yaml#/ProspectResponse
+    ProspectsListResponse:
+      $ref: ./components/schemas/rental.yaml#/ProspectsListResponse
+    RecentPaymentInfo:
+      $ref: ./components/schemas/rental.yaml#/RecentPaymentInfo
+    Reference:
+      $ref: ./components/schemas/rental.yaml#/Reference
+    RejectAmendmentRequest:
+      $ref: ./components/schemas/rental.yaml#/RejectAmendmentRequest
+    RejectProspectRequest:
+      $ref: ./components/schemas/rental.yaml#/RejectProspectRequest
+    RejectRenterIdentityRequest:
+      $ref: ./components/schemas/rental.yaml#/RejectRenterIdentityRequest
+    RejectRenterRequest:
+      $ref: ./components/schemas/rental.yaml#/RejectRenterRequest
+    RejectTransferRequest:
+      $ref: ./components/schemas/rental.yaml#/RejectTransferRequest
+    RenewLeaseRequest:
+      $ref: ./components/schemas/rental.yaml#/RenewLeaseRequest
+    RentalConditions:
+      $ref: ./components/schemas/rental.yaml#/RentalConditions
+    RentalHistoryEntry:
+      $ref: ./components/schemas/rental.yaml#/RentalHistoryEntry
+    RentalPreferences:
+      $ref: ./components/schemas/rental.yaml#/RentalPreferences
+    Renter:
+      $ref: ./components/schemas/rental.yaml#/Renter
+    RenterDashboardData:
+      $ref: ./components/schemas/rental.yaml#/RenterDashboardData
+    RenterDashboardLease:
+      $ref: ./components/schemas/rental.yaml#/RenterDashboardLease
+    RenterDocument:
+      $ref: ./components/schemas/rental.yaml#/RenterDocument
+    RenterDocumentInfo:
+      $ref: ./components/schemas/rental.yaml#/RenterDocumentInfo
+    RenterIdentity:
+      $ref: ./components/schemas/rental.yaml#/RenterIdentity
+    RenterIdentityFullResponse:
+      $ref: ./components/schemas/rental.yaml#/RenterIdentityFullResponse
+    RenterIdentityRejectionResponse:
+      $ref: ./components/schemas/rental.yaml#/RenterIdentityRejectionResponse
+    RenterIdentityResponse:
+      $ref: ./components/schemas/rental.yaml#/RenterIdentityResponse
+    RenterIdentityUpdateResponse:
+      $ref: ./components/schemas/rental.yaml#/RenterIdentityUpdateResponse
+    RenterIdentityVerificationResponse:
+      $ref: ./components/schemas/rental.yaml#/RenterIdentityVerificationResponse
+    RenterLeaseDetail:
+      $ref: ./components/schemas/rental.yaml#/RenterLeaseDetail
+    RenterMaintenanceInfo:
+      $ref: ./components/schemas/rental.yaml#/RenterMaintenanceInfo
+    RenterMessageInfo:
+      $ref: ./components/schemas/rental.yaml#/RenterMessageInfo
+    RenterPaymentDetail:
+      $ref: ./components/schemas/rental.yaml#/RenterPaymentDetail
+    RenterProfile:
+      $ref: ./components/schemas/rental.yaml#/RenterProfile
+    RenterResponse:
+      $ref: ./components/schemas/rental.yaml#/RenterResponse
+    RenterSearchCriteria:
+      $ref: ./components/schemas/rental.yaml#/RenterSearchCriteria
+    RentersListResponse:
+      $ref: ./components/schemas/rental.yaml#/RentersListResponse
+    SendRenterMessageRequest:
+      $ref: ./components/schemas/rental.yaml#/SendRenterMessageRequest
+    SetEmploymentInfoRequest:
+      $ref: ./components/schemas/rental.yaml#/SetEmploymentInfoRequest
+    SetFinancialInfoRequest:
+      $ref: ./components/schemas/rental.yaml#/SetFinancialInfoRequest
+    SetRentalPreferencesRequest:
+      $ref: ./components/schemas/rental.yaml#/SetRentalPreferencesRequest
+    SignLeaseRequest:
+      $ref: ./components/schemas/rental.yaml#/SignLeaseRequest
+    SubmitApplicationRequest:
+      $ref: ./components/schemas/rental.yaml#/SubmitApplicationRequest
+    TerminateLeaseRequest:
+      $ref: ./components/schemas/rental.yaml#/TerminateLeaseRequest
+    TransferStatus:
+      $ref: ./components/schemas/rental.yaml#/TransferStatus
+    TransferType:
+      $ref: ./components/schemas/rental.yaml#/TransferType
+    UpdateAmendmentRequest:
+      $ref: ./components/schemas/rental.yaml#/UpdateAmendmentRequest
+    UpdateLeasePartyRequest:
+      $ref: ./components/schemas/rental.yaml#/UpdateLeasePartyRequest
+    UpdateLeaseRequest:
+      $ref: ./components/schemas/rental.yaml#/UpdateLeaseRequest
+    UpdateProspectRequest:
+      $ref: ./components/schemas/rental.yaml#/UpdateProspectRequest
+    UpdateRenterIdentityRequest:
+      $ref: ./components/schemas/rental.yaml#/UpdateRenterIdentityRequest
+    UpdateRenterRequest:
+      $ref: ./components/schemas/rental.yaml#/UpdateRenterRequest
+    UpdateTransferRequest:
+      $ref: ./components/schemas/rental.yaml#/UpdateTransferRequest
+    UploadRenterDocumentRequest:
+      $ref: ./components/schemas/rental.yaml#/UploadRenterDocumentRequest
+    UrgencyBannerInfo:
+      $ref: ./components/schemas/rental.yaml#/UrgencyBannerInfo
+    VerifyRenterIdentityRequest:
+      $ref: ./components/schemas/rental.yaml#/VerifyRenterIdentityRequest
+    VerifyRenterRequest:
+      $ref: ./components/schemas/rental.yaml#/VerifyRenterRequest
+    VettingStatusResponse:
+      $ref: ./components/schemas/rental.yaml#/VettingStatusResponse
+    CompleteViewingRequest:
+      $ref: ./components/schemas/sales.yaml#/CompleteViewingRequest
+    CounterOfferRequest:
+      $ref: ./components/schemas/sales.yaml#/CounterOfferRequest
+    CreateSalesListingRequest:
+      $ref: ./components/schemas/sales.yaml#/CreateSalesListingRequest
+    SalesListing:
+      $ref: ./components/schemas/sales.yaml#/SalesListing
+    SalesOffer:
+      $ref: ./components/schemas/sales.yaml#/SalesOffer
+    SalesViewing:
+      $ref: ./components/schemas/sales.yaml#/SalesViewing
+    ScheduleViewingRequest:
+      $ref: ./components/schemas/sales.yaml#/ScheduleViewingRequest
+    SubmitOfferRequest:
+      $ref: ./components/schemas/sales.yaml#/SubmitOfferRequest
+    UpdateSalesListingRequest:
+      $ref: ./components/schemas/sales.yaml#/UpdateSalesListingRequest
+    AddSavedSearchRequest:
+      $ref: ./components/schemas/search.yaml#/AddSavedSearchRequest
+    SavedSearch:
+      $ref: ./components/schemas/search.yaml#/SavedSearch
+    TenantResetResult:
+      $ref: ./components/schemas/tenants.yaml#/TenantResetResult
+    TenantVerificationResponse:
+      $ref: ./components/schemas/tenants.yaml#/TenantVerificationResponse
+    TenantWorkflowOverrides:
+      $ref: ./components/schemas/tenants.yaml#/TenantWorkflowOverrides
+    CreateUnitRequest:
+      $ref: ./components/schemas/units.yaml#/CreateUnitRequest
+    Unit:
+      $ref: ./components/schemas/units.yaml#/Unit
+    UnitResponse:
+      $ref: ./components/schemas/units.yaml#/UnitResponse
+    UnitStatisticsResponse:
+      $ref: ./components/schemas/units.yaml#/UnitStatisticsResponse
+    UnitsListResponse:
+      $ref: ./components/schemas/units.yaml#/UnitsListResponse
+    UnitWithProperty:
+      $ref: ./components/schemas/units.yaml#/UnitWithProperty
+    UnitWithPropertyListResponse:
+      $ref: ./components/schemas/units.yaml#/UnitWithPropertyListResponse
+    UpdateUnitRequest:
+      $ref: ./components/schemas/units.yaml#/UpdateUnitRequest
+    UpdateUnitStatusRequest:
+      $ref: ./components/schemas/units.yaml#/UpdateUnitStatusRequest
+    ActivityCategory:
+      $ref: ./components/schemas/users.yaml#/ActivityCategory
+    ActivitySeverity:
+      $ref: ./components/schemas/users.yaml#/ActivitySeverity
+    ActivityStatus:
+      $ref: ./components/schemas/users.yaml#/ActivityStatus
+    TrackActivityRequest:
+      $ref: ./components/schemas/users.yaml#/TrackActivityRequest
+    UpdateUIPreferencesRequest:
+      $ref: ./components/schemas/users.yaml#/UpdateUIPreferencesRequest
+    User:
+      $ref: ./components/schemas/users.yaml#/User
+    UserActivity:
+      $ref: ./components/schemas/users.yaml#/UserActivity
+    UserCommunication:
+      $ref: ./components/schemas/users.yaml#/UserCommunication
+    UserPreferences:
+      $ref: ./components/schemas/users.yaml#/UserPreferences
+    EffectiveWorkflowResponse:
+      $ref: ./components/schemas/workflows.yaml#/EffectiveWorkflowResponse
+    SaveOverridesRequest:
+      $ref: ./components/schemas/workflows.yaml#/SaveOverridesRequest
+    StageConfig:
+      $ref: ./components/schemas/workflows.yaml#/StageConfig
+    WorkflowDefinitionFull:
+      $ref: ./components/schemas/workflows.yaml#/WorkflowDefinitionFull
+    WorkflowDefinitionRequest:
+      $ref: ./components/schemas/workflows.yaml#/WorkflowDefinitionRequest
+    WorkflowDefinitionSummary:
+      $ref: ./components/schemas/workflows.yaml#/WorkflowDefinitionSummary
+paths:
+  # Statements + Arrears/Collections
+  /statements:
+    $ref: ./paths/statements.yaml#/~1statements
+  /statements/{party_type}/{id}:
+    $ref: ./paths/statements.yaml#/~1statements~1{party_type}~1{id}
+  /arrears:
+    $ref: ./paths/arrears.yaml#/~1arrears
+  /arrears/promises:
+    $ref: ./paths/arrears.yaml#/~1arrears~1promises
+  /arrears/promises/{id}:
+    $ref: ./paths/arrears.yaml#/~1arrears~1promises~1{id}
+  # Move-in / Move-out (PR #1205)
+  /move-events:
+    $ref: ./paths/moves.yaml#/~1move-events
+  /move-events/summary:
+    $ref: ./paths/moves.yaml#/~1move-events~1summary
+  /move-events/inspection-template:
+    $ref: ./paths/moves.yaml#/~1move-events~1inspection-template
+  /move-events/inspection-template/override:
+    $ref: ./paths/moves.yaml#/~1move-events~1inspection-template~1override
+  /move-events/{id}:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}
+  /move-events/{id}/condition-report:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}~1condition-report
+  /move-events/{id}/condition-report/sign:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}~1condition-report~1sign
+  /move-events/{id}/meter-readings:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}~1meter-readings
+  /move-events/{id}/keys:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}~1keys
+  /move-events/charge-schedule:
+    $ref: ./paths/moves.yaml#/~1move-events~1charge-schedule
+  /move-events/charge-schedule/override:
+    $ref: ./paths/moves.yaml#/~1move-events~1charge-schedule~1override
+  /move-events/{id}/settlement:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}~1settlement
+  /move-events/{id}/settlement/finalize:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}~1settlement~1finalize
+  /move-events/{id}/settlement/lines/{lineId}/repair:
+    $ref: ./paths/moves.yaml#/~1move-events~1{id}~1settlement~1lines~1{lineId}~1repair
+  /renters/me/move-events:
+    $ref: ./paths/moves.yaml#/~1renters~1me~1move-events
+  /renters/me/move-events/inspection-template:
+    $ref: ./paths/moves.yaml#/~1renters~1me~1move-events~1inspection-template
+  /renters/me/move-events/{id}:
+    $ref: ./paths/moves.yaml#/~1renters~1me~1move-events~1{id}
+  /renters/me/move-events/{id}/condition-report:
+    $ref: ./paths/moves.yaml#/~1renters~1me~1move-events~1{id}~1condition-report
+  /renters/me/move-events/{id}/condition-report/sign:
+    $ref: ./paths/moves.yaml#/~1renters~1me~1move-events~1{id}~1condition-report~1sign
+  /admin/config/workflow-definitions:
+    $ref: ./paths/admin.yaml#/~1admin~1config~1workflow-definitions
+  /admin/config/workflow-definitions/{id}:
+    $ref: ./paths/admin.yaml#/~1admin~1config~1workflow-definitions~1{id}
+  /health/outbox:
+    $ref: ./paths/admin.yaml#/~1health~1outbox
+  /admin/outbox/dlq:
+    $ref: ./paths/outbox.yaml#/~1admin~1outbox~1dlq
+  /admin/outbox/dlq/{id}:
+    $ref: ./paths/outbox.yaml#/~1admin~1outbox~1dlq~1{id}
+  /admin/outbox/metrics:
+    $ref: ./paths/outbox.yaml#/~1admin~1outbox~1metrics
+  /auth/activate:
+    $ref: ./paths/auth.yaml#/~1auth~1activate
+  /auth/available-tenants:
+    $ref: ./paths/auth.yaml#/~1auth~1available-tenants
+  /auth/login:
+    $ref: ./paths/auth.yaml#/~1auth~1login
+  /auth/logout:
+    $ref: ./paths/auth.yaml#/~1auth~1logout
+  /auth/magic-link/complete-signup:
+    $ref: ./paths/auth.yaml#/~1auth~1magic-link~1complete-signup
+  /auth/magic-link/request:
+    $ref: ./paths/auth.yaml#/~1auth~1magic-link~1request
+  /auth/magic-link/verify:
+    $ref: ./paths/auth.yaml#/~1auth~1magic-link~1verify
+  /auth/refresh:
+    $ref: ./paths/auth.yaml#/~1auth~1refresh
+  /auth/register:
+    $ref: ./paths/auth.yaml#/~1auth~1register
+  /auth/resend-activation:
+    $ref: ./paths/auth.yaml#/~1auth~1resend-activation
+  /auth/switch-tenant:
+    $ref: ./paths/auth.yaml#/~1auth~1switch-tenant
+  /auth/wizard-status/{correlation_id}:
+    $ref: ./paths/auth.yaml#/~1auth~1wizard-status~1{correlation_id}
+  /auth/wizard-status/{correlation_id}/stream:
+    $ref: ./paths/auth.yaml#/~1auth~1wizard-status~1{correlation_id}~1stream
+  /public/files/{filepath}:
+    $ref: ./paths/auth.yaml#/~1public~1files~1{filepath}
+  /secure/files/{fileId}:
+    $ref: ./paths/auth.yaml#/~1secure~1files~1{fileId}
+  /secure/files/{fileId}/signed-url:
+    $ref: ./paths/auth.yaml#/~1secure~1files~1{fileId}~1signed-url
+  /secure/files/{fileId}/thumbnail:
+    $ref: ./paths/auth.yaml#/~1secure~1files~1{fileId}~1thumbnail
+  # === v1.16.0 — Payment Center disbursements (Phase 1) ===
+  /disbursements:
+    $ref: ./paths/disbursements.yaml#/~1disbursements
+  /disbursements/{id}:
+    $ref: ./paths/disbursements.yaml#/~1disbursements~1{id}
+  /disbursements/kpis:
+    $ref: ./paths/disbursements.yaml#/~1disbursements~1kpis
+  /payment-destinations:
+    $ref: ./paths/disbursements.yaml#/~1payment-destinations
+  /payment-destinations/{id}:
+    $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}
+  /payment-destinations/{id}/verify:
+    $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}~1verify
+  /documents:
+    $ref: ./paths/documents.yaml#/~1documents
+  /documents/by-number/{number}:
+    $ref: ./paths/documents.yaml#/~1documents~1by-number~1{number}
+  /documents/generate:
+    $ref: ./paths/documents.yaml#/~1documents~1generate
+  /documents/setup:
+    $ref: ./paths/documents.yaml#/~1documents~1setup
+  /documents/{id}:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}
+  /documents/{id}/archive:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}~1archive
+  /documents/{id}/regenerate:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}~1regenerate
+  /documents/{id}/send:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}~1send
+  /files:
+    $ref: ./paths/documents.yaml#/~1files
+  /files/entity/{entity_type}/{entity_id}:
+    $ref: ./paths/documents.yaml#/~1files~1entity~1{entity_type}~1{entity_id}
+  /files/stats/usage:
+    $ref: ./paths/documents.yaml#/~1files~1stats~1usage
+  /files/{id}:
+    $ref: ./paths/documents.yaml#/~1files~1{id}
+  /files/{id}/download:
+    $ref: ./paths/documents.yaml#/~1files~1{id}~1download
+  /files/{id}/url:
+    $ref: ./paths/documents.yaml#/~1files~1{id}~1url
+  /ocr/cache:
+    $ref: ./paths/documents.yaml#/~1ocr~1cache
+  /ocr/extract:
+    $ref: ./paths/documents.yaml#/~1ocr~1extract
+  /ocr/jobs:
+    $ref: ./paths/documents.yaml#/~1ocr~1jobs
+  /ocr/jobs/{id}:
+    $ref: ./paths/documents.yaml#/~1ocr~1jobs~1{id}
+  /engagements:
+    $ref: ./paths/engagements.yaml#/~1engagements
+  /engagements/statistics:
+    $ref: ./paths/engagements.yaml#/~1engagements~1statistics
+  /engagements/{id}:
+    $ref: ./paths/engagements.yaml#/~1engagements~1{id}
+  /engagements/{id}/activate:
+    $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1activate
+  /engagements/{id}/close:
+    $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1close
+  /engagements/{id}/pause:
+    $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1pause
+  /engagements/{id}/sales/listings:
+    $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1sales~1listings
+  /engagements/{id}/sales/offers:
+    $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1sales~1offers
+  /engagements/{id}/sales/viewings:
+    $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1sales~1viewings
+  /accounts/agency:
+    $ref: ./paths/financial.yaml#/~1accounts~1agency
+  /accounts/agency/ledger:
+    $ref: ./paths/financial.yaml#/~1accounts~1agency~1ledger
+  /accounts/agency/ledger/expense:
+    $ref: ./paths/financial.yaml#/~1accounts~1agency~1ledger~1expense
+  /accounts/agency/ledger/income:
+    $ref: ./paths/financial.yaml#/~1accounts~1agency~1ledger~1income
+  /accounts/agency/stats:
+    $ref: ./paths/financial.yaml#/~1accounts~1agency~1stats
+  /accounts/owners:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners
+  /accounts/owners/ledger/batch:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1ledger~1batch
+  /accounts/owners/pending-payout:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1pending-payout
+  /accounts/owners/stats:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1stats
+  /accounts/owners/{id}:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1{id}
+  /accounts/owners/{id}/ledger:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1{id}~1ledger
+  /accounts/owners/{id}/ledger/credits:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1{id}~1ledger~1credits
+  /accounts/owners/{id}/ledger/debits:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1{id}~1ledger~1debits
+  /accounts/owners/{id}/ledger/payouts:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1{id}~1ledger~1payouts
+  /accounts/renters:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters
+  /accounts/renters/ledger/batch:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1ledger~1batch
+  /accounts/renters/stats:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1stats
+  /accounts/renters/{id}:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}
+  /accounts/renters/{id}/complete-settlement:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1complete-settlement
+  /accounts/renters/{id}/escalate:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1escalate
+  /accounts/renters/{id}/initiate-settlement:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1initiate-settlement
+  /accounts/renters/{id}/ledger:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1ledger
+  /accounts/renters/{id}/ledger/charges:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1ledger~1charges
+  /accounts/renters/{id}/ledger/double-entry-payment:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1ledger~1double-entry-payment
+  /accounts/renters/{id}/ledger/payments:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1ledger~1payments
+  /accounts/renters/{id}/write-off:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1write-off
+  /expenses:
+    $ref: ./paths/financial.yaml#/~1expenses
+  /expenses/schedules:
+    $ref: ./paths/financial.yaml#/~1expenses~1schedules
+  /expenses/schedules/run-now:
+    $ref: ./paths/financial.yaml#/~1expenses~1schedules~1run-now
+  /expenses/schedules/{id}:
+    $ref: ./paths/financial.yaml#/~1expenses~1schedules~1{id}
+  /expenses/statistics:
+    $ref: ./paths/financial.yaml#/~1expenses~1statistics
+  /expenses/{id}:
+    $ref: ./paths/financial.yaml#/~1expenses~1{id}
+  /expenses/{id}/receipts:
+    $ref: ./paths/financial.yaml#/~1expenses~1{id}~1receipts
+  /expenses/{id}/receipts/{file_id}:
+    $ref: ./paths/financial.yaml#/~1expenses~1{id}~1receipts~1{file_id}
+  /invoices:
+    $ref: ./paths/financial.yaml#/~1invoices
+  /invoices/preview:
+    $ref: ./paths/financial.yaml#/~1invoices~1preview
+  /invoices/process-overdue:
+    $ref: ./paths/financial.yaml#/~1invoices~1process-overdue
+  /invoices/stats:
+    $ref: ./paths/financial.yaml#/~1invoices~1stats
+  /invoices/{id}:
+    $ref: ./paths/financial.yaml#/~1invoices~1{id}
+  /invoices/{id}/preview:
+    $ref: ./paths/financial.yaml#/~1invoices~1{id}~1preview
+  /invoices/{id}/status:
+    $ref: ./paths/financial.yaml#/~1invoices~1{id}~1status
+  /ledger-adjustments:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments
+  /ledger-adjustments/pending:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1pending
+  /ledger-adjustments/{id}:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}
+  /ledger-adjustments/{id}/approve:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}~1approve
+  /ledger-adjustments/{id}/documents:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}~1documents
+  /ledger-adjustments/{id}/post:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}~1post
+  /ledger-adjustments/{id}/reject:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}~1reject
+  /ledger-adjustments/{id}/reverse:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}~1reverse
+  /ledger-adjustments/{id}/second-approve:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}~1second-approve
+  /ledger-adjustments/{id}/submit:
+    $ref: ./paths/financial.yaml#/~1ledger-adjustments~1{id}~1submit
+  /payments:
+    $ref: ./paths/financial.yaml#/~1payments
+  /payments/method-analytics:
+    $ref: ./paths/financial.yaml#/~1payments~1method-analytics
+  /payments/methods:
+    $ref: ./paths/financial.yaml#/~1payments~1methods
+  /payments/stats:
+    $ref: ./paths/financial.yaml#/~1payments~1stats
+  /payments/webhooks/{provider}:
+    $ref: ./paths/financial.yaml#/~1payments~1webhooks~1{provider}
+  /payments/{id}:
+    $ref: ./paths/financial.yaml#/~1payments~1{id}
+  /payments/{id}/refund:
+    $ref: ./paths/financial.yaml#/~1payments~1{id}~1refund
+  /recurring-schedules:
+    $ref: ./paths/financial.yaml#/~1recurring-schedules
+  /recurring-schedules/stats:
+    $ref: ./paths/financial.yaml#/~1recurring-schedules~1stats
+  /recurring-schedules/{id}:
+    $ref: ./paths/financial.yaml#/~1recurring-schedules~1{id}
+  /recurring-schedules/{id}/preview:
+    $ref: ./paths/financial.yaml#/~1recurring-schedules~1{id}~1preview
+  /revenue:
+    $ref: ./paths/financial.yaml#/~1revenue
+  /revenue/category-report:
+    $ref: ./paths/financial.yaml#/~1revenue~1category-report
+  /revenue/growth-analysis:
+    $ref: ./paths/financial.yaml#/~1revenue~1growth-analysis
+  /revenue/projections:
+    $ref: ./paths/financial.yaml#/~1revenue~1projections
+  /revenue/report:
+    $ref: ./paths/financial.yaml#/~1revenue~1report
+  /revenue/stats:
+    $ref: ./paths/financial.yaml#/~1revenue~1stats
+  /revenue/time-series:
+    $ref: ./paths/financial.yaml#/~1revenue~1time-series
+  /imports/post-pending-payments:
+    $ref: ./paths/imports.yaml#/~1imports~1post-pending-payments
+  /imports/jobs:
+    $ref: ./paths/imports.yaml#/~1imports~1jobs
+  /imports/jobs/{id}:
+    $ref: ./paths/imports.yaml#/~1imports~1jobs~1{id}
+  /imports/jobs/{id}/report:
+    $ref: ./paths/imports.yaml#/~1imports~1jobs~1{id}~1report
+  /maintenance/analytics:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1analytics
+  /maintenance/analytics/kpis:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1analytics~1kpis
+  /maintenance/analytics/metrics:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1analytics~1metrics
+  /maintenance/contractors:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors
+  /maintenance/contractors/available:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1available
+  /maintenance/contractors/emergency:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1emergency
+  /maintenance/contractors/expiring-certifications:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1expiring-certifications
+  /maintenance/contractors/expiring-insurance:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1expiring-insurance
+  /maintenance/contractors/find-best:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1find-best
+  /maintenance/contractors/onboarding:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1onboarding
+  /maintenance/contractors/onboarding/{id}:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1onboarding~1{id}
+  /maintenance/contractors/onboarding/{id}/advance:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1onboarding~1{id}~1advance
+  /maintenance/contractors/onboarding/{id}/reject:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1onboarding~1{id}~1reject
+  /maintenance/contractors/performance/report:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1performance~1report
+  /maintenance/contractors/search:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1search
+  /maintenance/contractors/{id}:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1{id}
+  /maintenance/contractors/{id}/activate:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1{id}~1activate
+  /maintenance/contractors/{id}/availability:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1{id}~1availability
+  /maintenance/contractors/{id}/blacklist:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1{id}~1blacklist
+  /maintenance/contractors/{id}/deactivate:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1{id}~1deactivate
+  /maintenance/contractors/{id}/rating:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1{id}~1rating
+  /maintenance/contractors/{id}/suspend:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1contractors~1{id}~1suspend
+  /maintenance/dashboard:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1dashboard
+  /maintenance/preventive/calendar:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1preventive~1calendar
+  /maintenance/preventive/generate-work-orders:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1preventive~1generate-work-orders
+  /maintenance/preventive/schedules:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1preventive~1schedules
+  /maintenance/preventive/schedules/{id}:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1preventive~1schedules~1{id}
+  /maintenance/preventive/schedules/{id}/effectiveness:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1preventive~1schedules~1{id}~1effectiveness
+  /maintenance/preventive/schedules/{id}/execute:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1preventive~1schedules~1{id}~1execute
+  /maintenance/preventive/schedules/{id}/history:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1preventive~1schedules~1{id}~1history
+  /maintenance/reports/generate:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1reports~1generate
+  /maintenance/reports/history:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1reports~1history
+  /maintenance/reports/{report_id}/export:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1reports~1{report_id}~1export
+  /maintenance/requests:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests
+  /maintenance/requests/emergency:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1emergency
+  /maintenance/requests/overdue:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1overdue
+  /maintenance/requests/search:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1search
+  /maintenance/requests/{id}:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}
+  /maintenance/requests/{id}/approve:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1approve
+  /maintenance/requests/{id}/assign:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1assign
+  /maintenance/requests/{id}/cancel:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1cancel
+  /maintenance/requests/{id}/complete:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1complete
+  /maintenance/requests/{id}/rating:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1rating
+  /maintenance/requests/{id}/reject:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1reject
+  /maintenance/work-orders:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders
+  /maintenance/work-orders/auto-schedule:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1auto-schedule
+  /maintenance/work-orders/batch:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1batch
+  /maintenance/work-orders/overdue:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1overdue
+  /maintenance/work-orders/recurring-template:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1recurring-template
+  /maintenance/work-orders/routes/optimize/{contractor_id}:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1routes~1optimize~1{contractor_id}
+  /maintenance/work-orders/search:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1search
+  /maintenance/work-orders/{id}:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}
+  /maintenance/work-orders/{id}/approve-budget:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1approve-budget
+  /maintenance/work-orders/{id}/assign:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1assign
+  /maintenance/work-orders/{id}/cancel:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1cancel
+  /maintenance/work-orders/{id}/complete:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1complete
+  /maintenance/work-orders/{id}/progress:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1progress
+  /maintenance/work-orders/{id}/rating:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1rating
+  /maintenance/work-orders/{id}/resume:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1resume
+  /maintenance/work-orders/{id}/schedule:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1schedule
+  /maintenance/work-orders/{id}/start:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1start
+  /maintenance/work-orders/{id}/suspend:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1suspend
+  /maintenance/work-orders/{id}/timeline:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1work-orders~1{id}~1timeline
+  /vendors:
+    $ref: ./paths/maintenance.yaml#/~1vendors
+  /vendors/payables/aging:
+    $ref: ./paths/maintenance.yaml#/~1vendors~1payables~1aging
+  /vendors/{id}:
+    $ref: ./paths/maintenance.yaml#/~1vendors~1{id}
+  /vendors/{id}/account:
+    $ref: ./paths/maintenance.yaml#/~1vendors~1{id}~1account
+  /vendors/{id}/expenses:
+    $ref: ./paths/maintenance.yaml#/~1vendors~1{id}~1expenses
+  /notifications:
+    $ref: ./paths/notifications.yaml#/~1notifications
+  /notifications/bulk:
+    $ref: ./paths/notifications.yaml#/~1notifications~1bulk
+  /notifications/bulk-read:
+    $ref: ./paths/notifications.yaml#/~1notifications~1bulk-read
+  /notifications/health:
+    $ref: ./paths/notifications.yaml#/~1notifications~1health
+  /notifications/preferences:
+    $ref: ./paths/notifications.yaml#/~1notifications~1preferences
+  /notifications/preferences/channels:
+    $ref: ./paths/notifications.yaml#/~1notifications~1preferences~1channels
+  /notifications/preferences/reset:
+    $ref: ./paths/notifications.yaml#/~1notifications~1preferences~1reset
+  /notifications/preferences/types:
+    $ref: ./paths/notifications.yaml#/~1notifications~1preferences~1types
+  /notifications/stats:
+    $ref: ./paths/notifications.yaml#/~1notifications~1stats
+  /notifications/templates:
+    $ref: ./paths/notifications.yaml#/~1notifications~1templates
+  /notifications/templates/{id}:
+    $ref: ./paths/notifications.yaml#/~1notifications~1templates~1{id}
+  /notifications/unread-count:
+    $ref: ./paths/notifications.yaml#/~1notifications~1unread-count
+  /notifications/{id}:
+    $ref: ./paths/notifications.yaml#/~1notifications~1{id}
+  /notifications/{id}/read:
+    $ref: ./paths/notifications.yaml#/~1notifications~1{id}~1read
+  /agreements:
+    $ref: ./paths/owners.yaml#/~1agreements
+  /agreements/expiring:
+    $ref: ./paths/owners.yaml#/~1agreements~1expiring
+  /agreements/{id}:
+    $ref: ./paths/owners.yaml#/~1agreements~1{id}
+  /agreements/{id}/calculate-fee:
+    $ref: ./paths/owners.yaml#/~1agreements~1{id}~1calculate-fee
+  /agreements/{id}/sign/agency:
+    $ref: ./paths/owners.yaml#/~1agreements~1{id}~1sign~1agency
+  /agreements/{id}/sign/owner:
+    $ref: ./paths/owners.yaml#/~1agreements~1{id}~1sign~1owner
+  /agreements/{id}/submit:
+    $ref: ./paths/owners.yaml#/~1agreements~1{id}~1submit
+  /agreements/{id}/terminate:
+    $ref: ./paths/owners.yaml#/~1agreements~1{id}~1terminate
+  /owners:
+    $ref: ./paths/owners.yaml#/~1owners
+  /owners/adjustments/{adjustment_id}/approve:
+    $ref: ./paths/owners.yaml#/~1owners~1adjustments~1{adjustment_id}~1approve
+  /owners/advances:
+    $ref: ./paths/owners.yaml#/~1owners~1advances
+  /owners/advances/aging:
+    $ref: ./paths/owners.yaml#/~1owners~1advances~1aging
+  /owners/advances/exposure-summary:
+    $ref: ./paths/owners.yaml#/~1owners~1advances~1exposure-summary
+  /owners/advances/statistics:
+    $ref: ./paths/owners.yaml#/~1owners~1advances~1statistics
+  /owners/expenses/{expense_id}/approve:
+    $ref: ./paths/owners.yaml#/~1owners~1expenses~1{expense_id}~1approve
+  /owners/groups:
+    $ref: ./paths/owners.yaml#/~1owners~1groups
+  /owners/groups/{group_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1groups~1{group_id}
+  /owners/groups/{group_id}/members:
+    $ref: ./paths/owners.yaml#/~1owners~1groups~1{group_id}~1members
+  /owners/groups/{group_id}/members/{owner_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1groups~1{group_id}~1members~1{owner_id}
+  /owners/me/activities:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1activities
+  /owners/me/activities/recent:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1activities~1recent
+  /owners/me/activities/urgent:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1activities~1urgent
+  /owners/me/agreements:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1agreements
+  /owners/me/agreements/{id}:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1agreements~1{id}
+  /owners/me/documents:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1documents
+  /owners/me/documents/search:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1documents~1search
+  /owners/me/financial/advances:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1advances
+  /owners/me/financial/advances/{advance_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1advances~1{advance_id}
+  /owners/me/financial/advances/{advance_id}/recoupments:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1advances~1{advance_id}~1recoupments
+  /owners/me/financial/balance:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1balance
+  /owners/me/financial/statements:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1statements
+  /owners/me/financial/summary:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1summary
+  /owners/me/home:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1home
+  /owners/me/messages:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1messages
+  /owners/me/messages/threads/{parent_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1messages~1threads~1{parent_id}
+  /owners/me/messages/unread-count:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1messages~1unread-count
+  /owners/me/messages/{id}/read:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1messages~1{id}~1read
+  /owners/me/payments:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1payments
+  /owners/me/payments/overdue:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1payments~1overdue
+  /owners/me/properties:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1properties
+  /owners/payment-waves/process:
+    $ref: ./paths/owners.yaml#/~1owners~1payment-waves~1process
+  /owners/payment-waves/schedule:
+    $ref: ./paths/owners.yaml#/~1owners~1payment-waves~1schedule
+  /owners/pending-statements:
+    $ref: ./paths/owners.yaml#/~1owners~1pending-statements
+  /owners/transfer-orders:
+    $ref: ./paths/owners.yaml#/~1owners~1transfer-orders
+  /owners/{id}:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}
+  /owners/{id}/advances:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances
+  /owners/{id}/advances/{advance_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}
+  /owners/{id}/advances/{advance_id}/approve:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}~1approve
+  /owners/{id}/advances/{advance_id}/ledger:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}~1ledger
+  /owners/{id}/advances/{advance_id}/recoupments:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}~1recoupments
+  /owners/{id}/advances/{advance_id}/reject:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}~1reject
+  /owners/{id}/advances/{advance_id}/write-off:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}~1write-off
+  /owners/{id}/balance:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1balance
+  /owners/{id}/bank-accounts:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1bank-accounts
+  /owners/{id}/bank-accounts/{account_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1bank-accounts~1{account_id}
+  /owners/{id}/documents:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1documents
+  /owners/{id}/analytics:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1analytics
+  /owners/{id}/financial-summary:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1financial-summary
+  /owners/{id}/identity/reject:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1identity~1reject
+  /owners/{id}/identity/verify:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1identity~1verify
+  /owners/{id}/payment-schedule:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1payment-schedule
+  /owners/{id}/properties:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1properties
+  /owners/{id}/properties/stats:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1properties~1stats
+  /owners/{id}/reject:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1reject
+  /owners/{id}/statements:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements
+  /owners/{id}/statements/{statement_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}
+  /owners/{id}/statements/{statement_id}/adjustments:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1adjustments
+  /owners/{id}/statements/{statement_id}/annotate-line:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1annotate-line
+  /owners/{id}/statements/{statement_id}/defer-line:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1defer-line
+  /owners/{id}/statements/{statement_id}/discard:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1discard
+  /owners/{id}/statements/{statement_id}/expenses:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1expenses
+  /owners/{id}/statements/{statement_id}/finalize:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1finalize
+  /owners/{id}/statements/{statement_id}/mark-sent:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1mark-sent
+  /owners/{id}/statements/{statement_id}/open-review:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1open-review
+  /owners/{id}/statements/{statement_id}/refresh:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1refresh
+  /owners/{id}/statements/{statement_id}/rental-income:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1rental-income
+  /owners/{id}/statements/{statement_id}/reopen:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1reopen
+  /owners/{id}/statements/{statement_id}/send:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1send
+  /owners/{id}/verify:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1verify
+  /properties:
+    $ref: ./paths/properties.yaml#/~1properties
+  /properties/codes/formats:
+    $ref: ./paths/properties.yaml#/~1properties~1codes~1formats
+  /properties/codes/{code}:
+    $ref: ./paths/properties.yaml#/~1properties~1codes~1{code}
+  /properties/codes/{code}/validate:
+    $ref: ./paths/properties.yaml#/~1properties~1codes~1{code}~1validate
+  /properties/owner/{owner_id}:
+    $ref: ./paths/properties.yaml#/~1properties~1owner~1{owner_id}
+  /properties/owner/{owner_id}/stats:
+    $ref: ./paths/properties.yaml#/~1properties~1owner~1{owner_id}~1stats
+  /properties/search:
+    $ref: ./paths/properties.yaml#/~1properties~1search
+  /properties/{id}:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}
+  /properties/{id}/codes/generate:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1codes~1generate
+  /properties/{id}/documents:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1documents
+  /properties/{id}/engagements:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1engagements
+  /properties/{id}/images:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1images
+  /properties/{id}/images/{image_id}/primary:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1images~1{image_id}~1primary
+  /properties/{id}/sales/listings:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1sales~1listings
+  /properties/{id}/status:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1status
+  /properties/{id}/transfer:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1transfer
+  /properties/{id}/units:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1units
+  /properties/{id}/units/stats:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1units~1stats
+  /realtime/metrics:
+    $ref: ./paths/realtime.yaml#/~1realtime~1metrics
+  /realtime/sse/renter-dashboard:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1renter-dashboard
+  /rental/health:
+    $ref: ./paths/rental.yaml#/~1rental~1health
+  /leases:
+    $ref: ./paths/rental.yaml#/~1leases
+  /leases/active:
+    $ref: ./paths/rental.yaml#/~1leases~1active
+  /leases/bulk/status:
+    $ref: ./paths/rental.yaml#/~1leases~1bulk~1status
+  /leases/expiring:
+    $ref: ./paths/rental.yaml#/~1leases~1expiring
+  /leases/search:
+    $ref: ./paths/rental.yaml#/~1leases~1search
+  /leases/{id}:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}
+  /leases/{id}/activate:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1activate
+  /leases/{id}/amendments:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1amendments
+  /leases/{id}/amendments/{amendment_id}:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1amendments~1{amendment_id}
+  /leases/{id}/amendments/{amendment_id}/approve:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1amendments~1{amendment_id}~1approve
+  /leases/{id}/amendments/{amendment_id}/reject:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1amendments~1{amendment_id}~1reject
+  /leases/{id}/cancel:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1cancel
+  /leases/{id}/opt-out-renewal:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1opt-out-renewal
+  /leases/{id}/parties:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1parties
+  /leases/{id}/parties/{party_id}:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1parties~1{party_id}
+  /leases/{id}/invoice-preview:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1invoice-preview
+  /leases/{id}/payment-summary:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1payment-summary
+  /leases/{id}/payments:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1payments
+  /leases/{id}/renew:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1renew
+  /leases/{id}/sign:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1sign
+  /leases/{id}/transition:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1transition
+  /leases/{id}/terminate:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1terminate
+  /leases/{id}/transfers:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1transfers
+  /leases/{id}/transfers/{transfer_id}:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1transfers~1{transfer_id}
+  /leases/{id}/transfers/{transfer_id}/approve:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1transfers~1{transfer_id}~1approve
+  /leases/{id}/transfers/{transfer_id}/cancel:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1transfers~1{transfer_id}~1cancel
+  /leases/{id}/transfers/{transfer_id}/reject:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1transfers~1{transfer_id}~1reject
+  /leases/{id}/validate:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1validate
+  /rent-payments:
+    $ref: ./paths/rental.yaml#/~1rent-payments
+  /rent-payments/due-in-range:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1due-in-range
+  /rent-payments/financial-summary:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1financial-summary
+  /rent-payments/overdue:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1overdue
+  /rent-payments/pending:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1pending
+  /rent-payments/process-overdue:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1process-overdue
+  /rent-payments/search:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1search
+  /rent-payments/{id}:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}
+  /rent-payments/{id}/events:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1events
+  /rent-payments/{id}/late-fee:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1late-fee
+  /rent-payments/{id}/process:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1process
+  /rent-payments/{id}/refund:
+    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1refund
+  /prospects:
+    $ref: ./paths/rental.yaml#/~1prospects
+  /prospects/{id}:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}
+  /prospects/{id}/approve:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1approve
+  /prospects/{id}/start-vetting:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1start-vetting
+  /prospects/{id}/convert-to-renter:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1convert-to-renter
+  /prospects/{id}/reject:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1reject
+  /prospects/{id}/submit-application:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1submit-application
+  /prospects/{id}/vetting-status:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1vetting-status
+  /reminders/process:
+    $ref: ./paths/rental.yaml#/~1reminders~1process
+  /renters:
+    $ref: ./paths/rental.yaml#/~1renters
+  /renters/by-user/{user_id}:
+    $ref: ./paths/rental.yaml#/~1renters~1by-user~1{user_id}
+  /renters/export:
+    $ref: ./paths/rental.yaml#/~1renters~1export
+  /renters/me:
+    $ref: ./paths/rental.yaml#/~1renters~1me
+  /renters/me/documents:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1documents
+  /renters/me/documents/{id}/download:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1documents~1{id}~1download
+  /renters/me/home:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1home
+  /renters/me/leases:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1leases
+  /renters/me/maintenance:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1maintenance
+  /renters/me/messages:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1messages
+  /renters/me/payments:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1payments
+  /renters/pending-verification:
+    $ref: ./paths/rental.yaml#/~1renters~1pending-verification
+  /renters/search:
+    $ref: ./paths/rental.yaml#/~1renters~1search
+  /renters/verified:
+    $ref: ./paths/rental.yaml#/~1renters~1verified
+  /renters/{id}:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}
+  /renters/{id}/documents:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1documents
+  /renters/{id}/employment:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1employment
+  /renters/{id}/financial:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1financial
+  /renters/{id}/identity:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1identity
+  /renters/{id}/identity/full:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1identity~1full
+  /renters/{id}/identity/reject:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1identity~1reject
+  /renters/{id}/identity/verify:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1identity~1verify
+  /renters/{id}/preferences:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1preferences
+  /renters/{id}/references:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1references
+  /renters/{id}/reject:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1reject
+  /renters/{id}/rental-history:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1rental-history
+  /renters/{id}/verify:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1verify
+  /renters/{id}/verify-for-lease:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1verify-for-lease
+  /analytics/aggregate:
+    $ref: ./paths/reporting.yaml#/~1analytics~1aggregate
+  /analytics/comprehensive:
+    $ref: ./paths/reporting.yaml#/~1analytics~1comprehensive
+  /analytics/data-sources:
+    $ref: ./paths/reporting.yaml#/~1analytics~1data-sources
+  /analytics/financial:
+    $ref: ./paths/reporting.yaml#/~1analytics~1financial
+  /analytics/listing:
+    $ref: ./paths/reporting.yaml#/~1analytics~1listing
+  /analytics/maintenance:
+    $ref: ./paths/reporting.yaml#/~1analytics~1maintenance
+  /analytics/property:
+    $ref: ./paths/reporting.yaml#/~1analytics~1property
+  /analytics/rental:
+    $ref: ./paths/reporting.yaml#/~1analytics~1rental
+  /analytics/user:
+    $ref: ./paths/reporting.yaml#/~1analytics~1user
+  /reporting/jobs:
+    $ref: ./paths/reporting.yaml#/~1reporting~1jobs
+  /reporting/jobs/catalogue:
+    $ref: ./paths/reporting.yaml#/~1reporting~1jobs~1catalogue
+  /reporting/jobs/{job_id}:
+    $ref: ./paths/reporting.yaml#/~1reporting~1jobs~1{job_id}
+  /reporting/jobs/{job_id}/result:
+    $ref: ./paths/reporting.yaml#/~1reporting~1jobs~1{job_id}~1result
+  /dashboards/agency/expenses-kpi:
+    $ref: ./paths/reporting.yaml#/~1dashboards~1agency~1expenses-kpi
+  /dashboards/financial/expenses-summary:
+    $ref: ./paths/reporting.yaml#/~1dashboards~1financial~1expenses-summary
+  /dashboards/property-manager/expenses-kpi:
+    $ref: ./paths/reporting.yaml#/~1dashboards~1property-manager~1expenses-kpi
+  /reporting/agent-performance:
+    $ref: ./paths/reporting.yaml#/~1reporting~1agent-performance
+  /reporting/anomalies:
+    $ref: ./paths/reporting.yaml#/~1reporting~1anomalies
+  /reporting/commission-stats:
+    $ref: ./paths/reporting.yaml#/~1reporting~1commission-stats
+  /reporting/financial-report:
+    $ref: ./paths/reporting.yaml#/~1reporting~1financial-report
+  /reporting/financial-summary:
+    $ref: ./paths/reporting.yaml#/~1reporting~1financial-summary
+  /reporting/health:
+    $ref: ./paths/reporting.yaml#/~1reporting~1health
+  /reporting/transaction-stats:
+    $ref: ./paths/reporting.yaml#/~1reporting~1transaction-stats
+  /sales/listings:
+    $ref: ./paths/sales.yaml#/~1sales~1listings
+  /sales/listings/{id}:
+    $ref: ./paths/sales.yaml#/~1sales~1listings~1{id}
+  /sales/listings/{id}/offers:
+    $ref: ./paths/sales.yaml#/~1sales~1listings~1{id}~1offers
+  /sales/listings/{id}/pause:
+    $ref: ./paths/sales.yaml#/~1sales~1listings~1{id}~1pause
+  /sales/listings/{id}/publish:
+    $ref: ./paths/sales.yaml#/~1sales~1listings~1{id}~1publish
+  /sales/listings/{id}/sold:
+    $ref: ./paths/sales.yaml#/~1sales~1listings~1{id}~1sold
+  /sales/listings/{id}/viewings:
+    $ref: ./paths/sales.yaml#/~1sales~1listings~1{id}~1viewings
+  /sales/listings/{id}/withdraw:
+    $ref: ./paths/sales.yaml#/~1sales~1listings~1{id}~1withdraw
+  /sales/offers:
+    $ref: ./paths/sales.yaml#/~1sales~1offers
+  /sales/offers/{id}:
+    $ref: ./paths/sales.yaml#/~1sales~1offers~1{id}
+  /sales/offers/{id}/accept:
+    $ref: ./paths/sales.yaml#/~1sales~1offers~1{id}~1accept
+  /sales/offers/{id}/counter:
+    $ref: ./paths/sales.yaml#/~1sales~1offers~1{id}~1counter
+  /sales/offers/{id}/reject:
+    $ref: ./paths/sales.yaml#/~1sales~1offers~1{id}~1reject
+  /sales/offers/{id}/withdraw:
+    $ref: ./paths/sales.yaml#/~1sales~1offers~1{id}~1withdraw
+  /sales/viewings:
+    $ref: ./paths/sales.yaml#/~1sales~1viewings
+  /sales/viewings/{id}:
+    $ref: ./paths/sales.yaml#/~1sales~1viewings~1{id}
+  /sales/viewings/{id}/cancel:
+    $ref: ./paths/sales.yaml#/~1sales~1viewings~1{id}~1cancel
+  /sales/viewings/{id}/complete:
+    $ref: ./paths/sales.yaml#/~1sales~1viewings~1{id}~1complete
+  /sales/viewings/{id}/confirm:
+    $ref: ./paths/sales.yaml#/~1sales~1viewings~1{id}~1confirm
+  /sales/viewings/{id}/no-show:
+    $ref: ./paths/sales.yaml#/~1sales~1viewings~1{id}~1no-show
+  /search:
+    $ref: ./paths/search.yaml#/~1search
+  /search/advanced:
+    $ref: ./paths/search.yaml#/~1search~1advanced
+  /search/analytics:
+    $ref: ./paths/search.yaml#/~1search~1analytics
+  /search/fulltext:
+    $ref: ./paths/search.yaml#/~1search~1fulltext
+  /search/health:
+    $ref: ./paths/search.yaml#/~1search~1health
+  /search/location:
+    $ref: ./paths/search.yaml#/~1search~1location
+  /search/owners:
+    $ref: ./paths/search.yaml#/~1search~1owners
+  /search/properties:
+    $ref: ./paths/search.yaml#/~1search~1properties
+  /search/renters:
+    $ref: ./paths/search.yaml#/~1search~1renters
+  /search/suggestions:
+    $ref: ./paths/search.yaml#/~1search~1suggestions
+  /tax/accounts:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts
+  /tax/accounts/owner/{owner_id}:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1owner~1{owner_id}
+  /tax/accounts/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}
+  /tax/accounts/{id}/suspend:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1suspend
+  /tax/accounts/{id}/activate:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1activate
+  /tax/assessments:
+    $ref: ./paths/tax.yaml#/~1tax~1assessments
+  /tax/assessments/owner/{owner_id}:
+    $ref: ./paths/tax.yaml#/~1tax~1assessments~1owner~1{owner_id}
+  /tax/assessments/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1assessments~1{id}
+  /tax/health:
+    $ref: ./paths/tax.yaml#/~1tax~1health
+  /tax/property-manager/{property_manager_id}/dashboard:
+    $ref: ./paths/tax.yaml#/~1tax~1property-manager~1{property_manager_id}~1dashboard
+  /tax/property-manager/{property_manager_id}/owner/{owner_id}/summary:
+    $ref: ./paths/tax.yaml#/~1tax~1property-manager~1{property_manager_id}~1owner~1{owner_id}~1summary
+  /admin/tenants:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants
+  /tenants:
+    $ref: ./paths/tenants.yaml#/~1tenants
+  /tenants/current:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current
+  /tenants/current/basics:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1basics
+  /tenants/current/complete-onboarding:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1complete-onboarding
+  /tenants/current/onboarding-state:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1onboarding-state
+  /tenants/current/setup-preferences:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1setup-preferences
+  /tenants/current/subscription:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1subscription
+  /settings/lease-defaults:
+    $ref: ./paths/tenants.yaml#/~1settings~1lease-defaults
+  /settings/fee-catalog:
+    $ref: ./paths/tenants.yaml#/~1settings~1fee-catalog
+
+  # Agency customizations framework (see docs/proposals/customizations/)
+  /settings/financial/effective:
+    $ref: ./paths/customizations.yaml#/~1settings~1financial~1effective
+  /settings/ui-schemas:
+    $ref: ./paths/customizations.yaml#/~1settings~1ui-schemas
+  /settings/ui-schemas/{name}:
+    $ref: ./paths/customizations.yaml#/~1settings~1ui-schemas~1{name}
+  # Unified configuration surface (config-endpoints consolidation)
+  /settings/config/schema:
+    $ref: ./paths/config.yaml#/~1settings~1config~1schema
+  /settings/config/effective:
+    $ref: ./paths/config.yaml#/~1settings~1config~1effective
+  /settings/config:
+    $ref: ./paths/config.yaml#/~1settings~1config
+  /settings/config/first-invoice:
+    $ref: ./paths/config.yaml#/~1settings~1config~1first-invoice
+  /settings/config/renewal:
+    $ref: ./paths/config.yaml#/~1settings~1config~1renewal
+  /settings/config/history:
+    $ref: ./paths/config.yaml#/~1settings~1config~1history
+  /settings/config/rollback:
+    $ref: ./paths/config.yaml#/~1settings~1config~1rollback
+  /admin/config/schema:
+    $ref: ./paths/config.yaml#/~1admin~1config~1schema
+  /admin/config/effective:
+    $ref: ./paths/config.yaml#/~1admin~1config~1effective
+  /admin/config/platform:
+    $ref: ./paths/config.yaml#/~1admin~1config~1platform
+  /admin/config/platform/baselines:
+    $ref: ./paths/config.yaml#/~1admin~1config~1platform~1baselines
+  /admin/config/countries:
+    $ref: ./paths/config.yaml#/~1admin~1config~1countries
+  /admin/config/countries/{code}:
+    $ref: ./paths/config.yaml#/~1admin~1config~1countries~1{code}
+  /numbering/{documentType}:
+    $ref: ./paths/config.yaml#/~1numbering~1{documentType}
+  /tenants/express:
+    $ref: ./paths/tenants.yaml#/~1tenants~1express
+  /admin/tenants/onboarding/active:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1onboarding~1active
+  /admin/tenants/onboarding/metrics:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1onboarding~1metrics
+  /tenants/register:
+    $ref: ./paths/tenants.yaml#/~1tenants~1register
+  /admin/tenants/search:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1search
+  /admin/tenants/stats:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1stats
+  /tenants/templates:
+    $ref: ./paths/tenants.yaml#/~1tenants~1templates
+  /admin/tenants/{id}:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1{id}
+  /admin/tenants/{id}/onboarding:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1{id}~1onboarding
+  /admin/tenants/{id}/onboarding/steps:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1{id}~1onboarding~1steps
+  /units:
+    $ref: ./paths/units.yaml#/~1units
+  /units/{id}:
+    $ref: ./paths/units.yaml#/~1units~1{id}
+  /units/{id}/status:
+    $ref: ./paths/units.yaml#/~1units~1{id}~1status
+  /users/profile:
+    $ref: ./paths/users.yaml#/~1users~1profile
+  /settings/workflows:
+    $ref: ./paths/workflows.yaml#/~1settings~1workflows
+  /settings/workflows/{workflowType}/effective:
+    $ref: ./paths/workflows.yaml#/~1settings~1workflows~1{workflowType}~1effective
+  /settings/workflows/{workflowType}/overrides:
+    $ref: ./paths/workflows.yaml#/~1settings~1workflows~1{workflowType}~1overrides
+  /renters/me/account-statement:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1account-statement
+  /renters/me/account-statement/preview:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1account-statement~1preview
+  /conversations:
+    $ref: ./paths/messaging.yaml#/~1conversations
+  /conversations/unread-counts:
+    $ref: ./paths/messaging.yaml#/~1conversations~1unread-counts
+  /conversations/{id}:
+    $ref: ./paths/messaging.yaml#/~1conversations~1{id}
+  /conversations/{id}/messages:
+    $ref: ./paths/messaging.yaml#/~1conversations~1{id}~1messages
+  /conversations/{id}/read:
+    $ref: ./paths/messaging.yaml#/~1conversations~1{id}~1read
+  /conversations/{id}/participants:
+    $ref: ./paths/messaging.yaml#/~1conversations~1{id}~1participants
+  /conversations/{id}/participants/{user_id}:
+    $ref: ./paths/messaging.yaml#/~1conversations~1{id}~1participants~1{user_id}
+  /conversations/{id}/mute:
+    $ref: ./paths/messaging.yaml#/~1conversations~1{id}~1mute
+  /conversations/{id}/unmute:
+    $ref: ./paths/messaging.yaml#/~1conversations~1{id}~1unmute
+  /announcements:
+    $ref: ./paths/messaging.yaml#/~1announcements
+  /announcements/{id}:
+    $ref: ./paths/messaging.yaml#/~1announcements~1{id}
+  /announcements/{id}/publish:
+    $ref: ./paths/messaging.yaml#/~1announcements~1{id}~1publish
+  /announcements/{id}/cancel:
+    $ref: ./paths/messaging.yaml#/~1announcements~1{id}~1cancel
+  /announcements/{id}/analytics:
+    $ref: ./paths/messaging.yaml#/~1announcements~1{id}~1analytics
+  /announcements/{id}/acknowledge:
+    $ref: ./paths/messaging.yaml#/~1announcements~1{id}~1acknowledge
+  /announcements/{id}/acknowledgments:
+    $ref: ./paths/messaging.yaml#/~1announcements~1{id}~1acknowledgments
+  /message-templates:
+    $ref: ./paths/messaging.yaml#/~1message-templates
+  /message-templates/by-slug/{slug}:
+    $ref: ./paths/messaging.yaml#/~1message-templates~1by-slug~1{slug}
+  /message-templates/{id}:
+    $ref: ./paths/messaging.yaml#/~1message-templates~1{id}
+  /message-templates/{id}/render:
+    $ref: ./paths/messaging.yaml#/~1message-templates~1{id}~1render
+  /message-templates/{id}/validate:
+    $ref: ./paths/messaging.yaml#/~1message-templates~1{id}~1validate
+  /message-templates/{id}/duplicate:
+    $ref: ./paths/messaging.yaml#/~1message-templates~1{id}~1duplicate
+  /message-templates/{id}/activate:
+    $ref: ./paths/messaging.yaml#/~1message-templates~1{id}~1activate
+  /message-templates/{id}/deactivate:
+    $ref: ./paths/messaging.yaml#/~1message-templates~1{id}~1deactivate
+  /schedules:
+    $ref: ./paths/scheduling.yaml#/~1schedules
+  /schedules/definitions:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1definitions
+  /schedules/definitions/{type}:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1definitions~1{type}
+  /schedules/upcoming:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1upcoming
+  /schedules/calendar:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1calendar
+  /schedules/events:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1events
+  /schedules/run-due:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1run-due
+  /schedules/{id}:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1{id}
+  /schedules/{id}/pause:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1{id}~1pause
+  /schedules/{id}/resume:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1{id}~1resume
+  /schedules/{id}/test:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1{id}~1test
+  /schedules/{id}/run-now:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1{id}~1run-now
+  /schedules/{id}/history:
+    $ref: ./paths/scheduling.yaml#/~1schedules~1{id}~1history
+  /tasks:
+    $ref: ./paths/tasks.yaml#/~1tasks
+  /tasks/{id}:
+    $ref: ./paths/tasks.yaml#/~1tasks~1{id}
+  /auth/discover:
+    $ref: ./paths/auth.yaml#/~1auth~1discover
+  /auth/forgot-password:
+    $ref: ./paths/auth.yaml#/~1auth~1forgot-password
+  /auth/otp/resend:
+    $ref: ./paths/auth.yaml#/~1auth~1otp~1resend
+  /auth/otp/send:
+    $ref: ./paths/auth.yaml#/~1auth~1otp~1send
+  /auth/otp/verify:
+    $ref: ./paths/auth.yaml#/~1auth~1otp~1verify
+  /auth/passkey/credentials:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1credentials
+  /auth/passkey/credentials/{id}:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1credentials~1{id}
+  /auth/passkey/login/begin:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1login~1begin
+  /auth/passkey/login/finish:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1login~1finish
+  /auth/passkey/register/authenticated/begin:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1register~1authenticated~1begin
+  /auth/passkey/register/authenticated/finish:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1register~1authenticated~1finish
+  /auth/passkey/register/begin:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1register~1begin
+  /auth/passkey/register/finish:
+    $ref: ./paths/auth.yaml#/~1auth~1passkey~1register~1finish
+  /auth/reset-password:
+    $ref: ./paths/auth.yaml#/~1auth~1reset-password
+  /auth/reset-password/validate:
+    $ref: ./paths/auth.yaml#/~1auth~1reset-password~1validate
+  /health/platform/overview:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1overview
+  /health/platform/calculate:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1calculate
+  /health/platform/trend-summary:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1trend-summary
+  /health/platform/dimensional-trends/{tenantId}:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1dimensional-trends~1{tenantId}
+  /health/platform/growth-metrics:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1growth-metrics
+  /health/platform/tenant-distribution:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1tenant-distribution
+  /health/platform/usage-statistics:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1usage-statistics
+  /health/platform/analytics-overview:
+    $ref: ./paths/tenant-health.yaml#/~1health~1platform~1analytics-overview
+  /health/tenants/{id}/score:
+    $ref: ./paths/tenant-health.yaml#/~1health~1tenants~1{id}~1score
+  /health/tenants/{id}/calculate:
+    $ref: ./paths/tenant-health.yaml#/~1health~1tenants~1{id}~1calculate
+  /health/tenants/{id}/trends:
+    $ref: ./paths/tenant-health.yaml#/~1health~1tenants~1{id}~1trends
+  /health/tenants/compare:
+    $ref: ./paths/tenant-health.yaml#/~1health~1tenants~1compare
+  /admin/events/catalog/types:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1types
+  /admin/events/catalog/types/{eventType}:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1types~1{eventType}
+  /admin/events/catalog/categories:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1categories
+  /admin/events/catalog/categories/{category}/types:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1categories~1{category}~1types
+  /admin/events/catalog/streams:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1streams
+  /admin/events/catalog/streams/{streamName}:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1streams~1{streamName}
+  /admin/events/catalog/stats:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1stats
+  /admin/events/catalog/health:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1health
+  /admin/events/catalog/search:
+    $ref: ./paths/events-catalog.yaml#/~1admin~1events~1catalog~1search
+  /roles:
+    $ref: ./paths/roles.yaml#/~1roles
+  /roles/{id}:
+    $ref: ./paths/roles.yaml#/~1roles~1{id}
+  /roles/hierarchy:
+    $ref: ./paths/roles.yaml#/~1roles~1hierarchy
+  /roles/{id}/users:
+    $ref: ./paths/roles.yaml#/~1roles~1{id}~1users
+  /roles/{id}/permissions:
+    $ref: ./paths/roles.yaml#/~1roles~1{id}~1permissions
+  /role-assignments:
+    $ref: ./paths/roles.yaml#/~1role-assignments
+  /role-assignments/bulk:
+    $ref: ./paths/roles.yaml#/~1role-assignments~1bulk
+  /role-assignments/users/{user_id}/roles/{role_id}:
+    $ref: ./paths/roles.yaml#/~1role-assignments~1users~1{user_id}~1roles~1{role_id}
+  /tax/accounts/lookup:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1lookup
+  /tax/accounts/{id}/full:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1full
+  /tax/accounts/{id}/account-number:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1account-number
+  /tax/accounts/{id}/legal-proceedings:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1legal-proceedings
+  /tax/dashboard:
+    $ref: ./paths/tax.yaml#/~1tax~1dashboard
+  /tax/declarations:
+    $ref: ./paths/tax.yaml#/~1tax~1declarations
+  /tax/declarations/bulk-delete:
+    $ref: ./paths/tax.yaml#/~1tax~1declarations~1bulk-delete
+  /tax/declarations/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1declarations~1{id}
+  /tax/payments:
+    $ref: ./paths/tax.yaml#/~1tax~1payments
+  /tax/legal-proceedings:
+    $ref: ./paths/tax.yaml#/~1tax~1legal-proceedings
+  /tax/legal-proceedings/stats:
+    $ref: ./paths/tax.yaml#/~1tax~1legal-proceedings~1stats
+  /tax/legal-proceedings/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1legal-proceedings~1{id}
+  /tax/reports/collection-summary:
+    $ref: ./paths/tax.yaml#/~1tax~1reports~1collection-summary
+  /tax/reports/delinquency:
+    $ref: ./paths/tax.yaml#/~1tax~1reports~1delinquency
+  /tax/reports/payment-trends:
+    $ref: ./paths/tax.yaml#/~1tax~1reports~1payment-trends
+  /tax/reports/owner-status:
+    $ref: ./paths/tax.yaml#/~1tax~1reports~1owner-status
+  /tax/statements/owner:
+    $ref: ./paths/tax.yaml#/~1tax~1statements~1owner
+  /tax/statements/yearly-summary:
+    $ref: ./paths/tax.yaml#/~1tax~1statements~1yearly-summary
+  /accounts/agency/period-summary:
+    $ref: ./paths/financial.yaml#/~1accounts~1agency~1period-summary
+  /accounts/owners/{id}/ledger/filtered:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1{id}~1ledger~1filtered
+  /accounts/renters/{id}/ledger/filtered:
+    $ref: ./paths/financial.yaml#/~1accounts~1renters~1{id}~1ledger~1filtered
+  /admin/banks:
+    $ref: ./paths/admin.yaml#/~1admin~1banks
+  /admin/scheduling/cron-status:
+    $ref: ./paths/admin.yaml#/~1admin~1scheduling~1cron-status
+  /banks:
+    $ref: ./paths/financial.yaml#/~1banks
+  /banks/search:
+    $ref: ./paths/financial.yaml#/~1banks~1search
+  /c/{token}:
+    $ref: ./paths/public-payment.yaml#/~1c~1{token}
+  /c/{token}/cancel:
+    $ref: ./paths/public-payment.yaml#/~1c~1{token}~1cancel
+  /c/{token}/confirm:
+    $ref: ./paths/public-payment.yaml#/~1c~1{token}~1confirm
+  /collections:
+    $ref: ./paths/financial.yaml#/~1collections
+  /settings/dial-code:
+    $ref: ./paths/customizations.yaml#/~1settings~1dial-code
+  /disbursements/cleared-funds:
+    $ref: ./paths/financial.yaml#/~1disbursements~1cleared-funds
+  /documents/{id}/content:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}~1content
+  /documents/{id}/pay:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}~1pay
+  /documents/{id}/presigned:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}~1presigned
+  /documents/automation-settings:
+    $ref: ./paths/documents.yaml#/~1documents~1automation-settings
+  /settings/brand:
+    $ref: ./paths/documents.yaml#/~1settings~1brand
+  /settings/brand/reset:
+    $ref: ./paths/documents.yaml#/~1settings~1brand~1reset
+  /documents/templates:
+    $ref: ./paths/documents.yaml#/~1documents~1templates
+  /documents/templates/{id}:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}
+  /documents/templates/{id}/active-version:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1active-version
+  /documents/templates/{id}/clone:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1clone
+  /documents/templates/{id}/preview:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1preview
+  /documents/templates/{id}/rollback:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1rollback
+  /documents/templates/{id}/set-default:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1set-default
+  /documents/templates/{id}/versions:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1versions
+  /documents/templates/{id}/versions/{versionId}:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1versions~1{versionId}
+  /documents/templates/{id}/versions/{versionId}/publish:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1{id}~1versions~1{versionId}~1publish
+  /documents/templates/default/{documentType}:
+    $ref: ./paths/documents.yaml#/~1documents~1templates~1default~1{documentType}
+  /documents/workflow-outputs/{workflowType}:
+    $ref: ./paths/documents.yaml#/~1documents~1workflow-outputs~1{workflowType}
+  /documents/workflow-outputs/{workflowType}/stages/{stageId}:
+    $ref: ./paths/documents.yaml#/~1documents~1workflow-outputs~1{workflowType}~1stages~1{stageId}
+  /files/{id}/inline:
+    $ref: ./paths/documents.yaml#/~1files~1{id}~1inline
+  /files/bulk:
+    $ref: ./paths/documents.yaml#/~1files~1bulk
+  /financial/dashboard-kpi:
+    $ref: ./paths/financial.yaml#/~1financial~1dashboard-kpi
+  /financial/health:
+    $ref: ./paths/financial.yaml#/~1financial~1health
+  /financial/reconciliation/invoice-ledger:
+    $ref: ./paths/financial.yaml#/~1financial~1reconciliation~1invoice-ledger
+  /health:
+    $ref: ./paths/tenant-health.yaml#/~1health
+  /health/db:
+    $ref: ./paths/tenant-health.yaml#/~1health~1db
+  /health/inbox:
+    $ref: ./paths/tenant-health.yaml#/~1health~1inbox
+  /health/ready:
+    $ref: ./paths/tenant-health.yaml#/~1health~1ready
+  /imports/jobs/{id}/ledger-status:
+    $ref: ./paths/imports.yaml#/~1imports~1jobs~1{id}~1ledger-status
+  /imports/migration:
+    $ref: ./paths/imports.yaml#/~1imports~1migration
+  /imports/owners:
+    $ref: ./paths/imports.yaml#/~1imports~1owners
+  /imports/owners-properties:
+    $ref: ./paths/imports.yaml#/~1imports~1owners-properties
+  /imports/owners-renters:
+    $ref: ./paths/imports.yaml#/~1imports~1owners-renters
+  /imports/templates:
+    $ref: ./paths/imports.yaml#/~1imports~1templates
+  /imports/templates/{entity_type}:
+    $ref: ./paths/imports.yaml#/~1imports~1templates~1{entity_type}
+  /imports/templates/{entity_type}/download:
+    $ref: ./paths/imports.yaml#/~1imports~1templates~1{entity_type}~1download
+  /invitations:
+    $ref: ./paths/invitations.yaml#/~1invitations
+  /invitations/{id}:
+    $ref: ./paths/invitations.yaml#/~1invitations~1{id}
+  /invitations/bulk:
+    $ref: ./paths/invitations.yaml#/~1invitations~1bulk
+  /invitations/accept:
+    $ref: ./paths/rental.yaml#/~1invitations~1accept
+  /invitations/validate:
+    $ref: ./paths/rental.yaml#/~1invitations~1validate
+  /invoices/reconciliations:
+    $ref: ./paths/financial.yaml#/~1invoices~1reconciliations
+  /invoices/reconciliations/{id}:
+    $ref: ./paths/financial.yaml#/~1invoices~1reconciliations~1{id}
+  /invoices/runs:
+    $ref: ./paths/financial.yaml#/~1invoices~1runs
+  /leases/{id}/settlement:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1settlement
+  /leases/{id}/settlement/calculate:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1settlement~1calculate
+  /leases/{id}/settlement/deductions:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1settlement~1deductions
+  /leases/{id}/settlement/finalize:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1settlement~1finalize
+  /leases/{id}/transitions:
+    $ref: ./paths/rental.yaml#/~1leases~1{id}~1transitions
+  /leases/export:
+    $ref: ./paths/rental.yaml#/~1leases~1export
+  /leases/stats:
+    $ref: ./paths/rental.yaml#/~1leases~1stats
+  /maintenance/activity:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1activity
+  /maintenance/requests/{id}/attachments:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1attachments
+  /maintenance/requests/{id}/transition:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1transition
+  /maintenance/requests/{id}/transitions:
+    $ref: ./paths/maintenance.yaml#/~1maintenance~1requests~1{id}~1transitions
+  /notifications/webhooks/email/{provider}:
+    $ref: ./paths/notifications.yaml#/~1notifications~1webhooks~1email~1{provider}
+  /notifications/webhooks/push/{provider}:
+    $ref: ./paths/notifications.yaml#/~1notifications~1webhooks~1push~1{provider}
+  /notifications/webhooks/sms/{provider}:
+    $ref: ./paths/notifications.yaml#/~1notifications~1webhooks~1sms~1{provider}
+  /numbering/{documentType}/confirm:
+    $ref: ./paths/config.yaml#/~1numbering~1{documentType}~1confirm
+  /numbering/{documentType}/history:
+    $ref: ./paths/config.yaml#/~1numbering~1{documentType}~1history
+  /numbering/{documentType}/preview:
+    $ref: ./paths/config.yaml#/~1numbering~1{documentType}~1preview
+  /outbox/reconcile-owner-balances:
+    $ref: ./paths/outbox.yaml#/~1outbox~1reconcile-owner-balances
+  /outbox/replay-transactions-to-ledger:
+    $ref: ./paths/outbox.yaml#/~1outbox~1replay-transactions-to-ledger
+  /owners/{id}/agreements:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1agreements
+  /owners/{id}/bank-accounts/full:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1bank-accounts~1full
+  /owners/{id}/full:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1full
+  /owners/{id}/send-invitation:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1send-invitation
+  /owners/{id}/statements/{statement_id}/pdf:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1pdf
+  /owners/bulk-status:
+    $ref: ./paths/owners.yaml#/~1owners~1bulk-status
+  /owners/codes/{code}:
+    $ref: ./paths/owners.yaml#/~1owners~1codes~1{code}
+  /owners/financial-dashboard:
+    $ref: ./paths/owners.yaml#/~1owners~1financial-dashboard
+  /owners/me/analytics:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1analytics
+  /owners/me/engagements:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1engagements
+  /owners/me/maintenance:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1maintenance
+  /owners/me/reports/annual-statement:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1reports~1annual-statement
+  /owners/me/statements:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1statements
+  /owners/me/statements/{statement_id}/pdf:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1statements~1{statement_id}~1pdf
+  /owners/me/statements/preview:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1statements~1preview
+  /payment-batches/{id}:
+    $ref: ./paths/financial.yaml#/~1payment-batches~1{id}
+  /payment-batches/{id}/complete:
+    $ref: ./paths/financial.yaml#/~1payment-batches~1{id}~1complete
+  /payment-batches/{id}/retry-failed:
+    $ref: ./paths/financial.yaml#/~1payment-batches~1{id}~1retry-failed
+  /payments/center-kpi:
+    $ref: ./paths/financial.yaml#/~1payments~1center-kpi
+  /payments/invoice-settlement:
+    $ref: ./paths/financial.yaml#/~1payments~1invoice-settlement
+  /payments/invoice-settlement/{paymentId}:
+    $ref: ./paths/financial.yaml#/~1payments~1invoice-settlement~1{paymentId}
+  /payments/renter-refund:
+    $ref: ./paths/financial.yaml#/~1payments~1renter-refund
+  /payments/vendor:
+    $ref: ./paths/financial.yaml#/~1payments~1vendor
+  /properties/{id}/documents/list:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1documents~1list
+  /properties/{id}/files/{fileId}:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1files~1{fileId}
+  /properties/{id}/images/list:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1images~1list
+  /properties/{id}/units/bulk:
+    $ref: ./paths/properties.yaml#/~1properties~1{id}~1units~1bulk
+  /properties/export:
+    $ref: ./paths/properties.yaml#/~1properties~1export
+  /prospects/{id}/transition:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1transition
+  /prospects/{id}/transitions:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1transitions
+  /realtime/sse/announcements:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1announcements
+  /realtime/sse/financial:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1financial
+  /realtime/sse/maintenance:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1maintenance
+  /realtime/sse/messaging:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1messaging
+  /realtime/sse/notifications:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1notifications
+  /realtime/sse/owner-dashboard:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1owner-dashboard
+  /realtime/sse/properties:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1properties
+  /realtime/sse/reports:
+    $ref: ./paths/realtime.yaml#/~1realtime~1sse~1reports
+  /realtime/ws:
+    $ref: ./paths/realtime.yaml#/~1realtime~1ws
+  /realtime/ws/info:
+    $ref: ./paths/realtime.yaml#/~1realtime~1ws~1info
+  /recurring-schedules/generate-and-schedule:
+    $ref: ./paths/financial.yaml#/~1recurring-schedules~1generate-and-schedule
+  /recurring-schedules/trigger-generation:
+    $ref: ./paths/financial.yaml#/~1recurring-schedules~1trigger-generation
+  /renter-statements:
+    $ref: ./paths/renter-statements.yaml#/~1renter-statements
+  /renter-statements/{id}:
+    $ref: ./paths/renter-statements.yaml#/~1renter-statements~1{id}
+  /renter-statements/{id}/document:
+    $ref: ./paths/renter-statements.yaml#/~1renter-statements~1{id}~1document
+  /renter-statements/{id}/document/content:
+    $ref: ./paths/renter-statements.yaml#/~1renter-statements~1{id}~1document~1content
+  /renter-statements/me:
+    $ref: ./paths/renter-statements.yaml#/~1renter-statements~1me
+  /renter-statements/me/{id}/document:
+    $ref: ./paths/renter-statements.yaml#/~1renter-statements~1me~1{id}~1document
+  /renter-statements/me/{id}/document/content:
+    $ref: ./paths/renter-statements.yaml#/~1renter-statements~1me~1{id}~1document~1content
+  /renters/{id}/account-statement:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1account-statement
+  /renters/{id}/account-statement/preview:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1account-statement~1preview
+  /renters/{id}/invite:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1invite
+  /renters/{id}/invite/resend:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1invite~1resend
+  /renters/{id}/invoices:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1invoices
+  /renters/codes/{code}:
+    $ref: ./paths/rental.yaml#/~1renters~1codes~1{code}
+  /renters/me/invoices:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1invoices
+  /renters/me/payment-gateways:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1payment-gateways
+  /renters/me/payment-summary:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1payment-summary
+  /renters/me/payments/{id}:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1payments~1{id}
+  /renters/me/payments/{id}/receipt:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1payments~1{id}~1receipt
+  /renters/me/payments/{id}/receipt/download:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1payments~1{id}~1receipt~1download
+  /renters/me/statements:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1statements
+  /renters/me/statements/{id}/document:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1statements~1{id}~1document
+  /renters/me/statements/{id}/document/content:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1statements~1{id}~1document~1content
+  /reporting/agency-overview:
+    $ref: ./paths/reporting.yaml#/~1reporting~1agency-overview
+  /reporting/control-center:
+    $ref: ./paths/reporting.yaml#/~1reporting~1control-center
+  /reporting/control-center/close:
+    $ref: ./paths/reporting.yaml#/~1reporting~1control-center~1close
+  /reporting/kpi-dashboard:
+    $ref: ./paths/reporting.yaml#/~1reporting~1kpi-dashboard
+  /reporting/my-work:
+    $ref: ./paths/reporting.yaml#/~1reporting~1my-work
+  /reporting/my-work/items:
+    $ref: ./paths/reporting.yaml#/~1reporting~1my-work~1items
+  /search/location/{city}:
+    $ref: ./paths/search.yaml#/~1search~1location~1{city}
+  /search/price/{min_price}/{max_price}:
+    $ref: ./paths/search.yaml#/~1search~1price~1{min_price}~1{max_price}
+  /search/properties/type/{property_type}:
+    $ref: ./paths/search.yaml#/~1search~1properties~1type~1{property_type}
+  /admin/tenants/{id}/feature-flags:
+    $ref: ./paths/tenants.yaml#/~1admin~1tenants~1{id}~1feature-flags
+  /settings/accounting-settings:
+    $ref: ./paths/tenants.yaml#/~1settings~1accounting-settings
+  /settings/control-center-close:
+    $ref: ./paths/tenants.yaml#/~1settings~1control-center-close
+  /settings/generation-schedules:
+    $ref: ./paths/tenants.yaml#/~1settings~1generation-schedules
+  /tenants/current/lease-numbering:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1lease-numbering
+  /tenants/current/lease-numbering/confirm:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1lease-numbering~1confirm
+  /tenants/current/lease-numbering/history:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1lease-numbering~1history
+  /tenants/current/lease-numbering/preview:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1lease-numbering~1preview
+  /settings/payment-gateways:
+    $ref: ./paths/tenants.yaml#/~1settings~1payment-gateways
+  /settings/payment-gateways/{provider}:
+    $ref: ./paths/tenants.yaml#/~1settings~1payment-gateways~1{provider}
+  /settings/payment-gateways/available:
+    $ref: ./paths/tenants.yaml#/~1settings~1payment-gateways~1available
+  /settings/payment-method-catalog:
+    $ref: ./paths/tenants.yaml#/~1settings~1payment-method-catalog
+  /settings/renter-document-culture:
+    $ref: ./paths/tenants.yaml#/~1settings~1renter-document-culture
+  /settings/renter-payment-policy:
+    $ref: ./paths/tenants.yaml#/~1settings~1renter-payment-policy
+  /tenants/regulatory-profiles:
+    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles
+  /tenants/regulatory-profiles/{id}:
+    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}
+  /tenants/regulatory-profiles/{id}/history:
+    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}~1history
+  /tenants/regulatory-profiles/{id}/payment-profile:
+    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}~1payment-profile
+  /tenants/regulatory-profiles/{id}/rollback:
+    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}~1rollback
+  /transactions/{id}/legs:
+    $ref: ./paths/financial.yaml#/~1transactions~1{id}~1legs
+  /users:
+    $ref: ./paths/users.yaml#/~1users
+  /users/{id}:
+    $ref: ./paths/users.yaml#/~1users~1{id}
+  /users/{id}/password:
+    $ref: ./paths/users.yaml#/~1users~1{id}~1password
+  /users/{id}/permissions:
+    $ref: ./paths/users.yaml#/~1users~1{id}~1permissions
+  /users/invitations:
+    $ref: ./paths/users.yaml#/~1users~1invitations
+  /users/invitations/{id}:
+    $ref: ./paths/users.yaml#/~1users~1invitations~1{id}
+  /users/invitations/{id}/resend:
+    $ref: ./paths/users.yaml#/~1users~1invitations~1{id}~1resend
+  /users/invitations/bulk:
+    $ref: ./paths/users.yaml#/~1users~1invitations~1bulk
+  /users/me:
+    $ref: ./paths/users.yaml#/~1users~1me
+  /webpayment/{token}:
+    $ref: ./paths/public-payment.yaml#/~1webpayment~1{token}
+  /webpayment/{token}/cancel:
+    $ref: ./paths/public-payment.yaml#/~1webpayment~1{token}~1cancel
+  /webpayment/{token}/confirm:
+    $ref: ./paths/public-payment.yaml#/~1webpayment~1{token}~1confirm
+tags:
+- name: Authentication
+  description: Login, registration, and session management
+- name: Magic Link
+  description: Passwordless authentication via email
+- name: Tenant Switching
+  description: Multi-tenant context switching
+- name: User Profile
+  description: User profile management
+- name: Property Management
+  description: Core property CRUD operations
+- name: Property Code Management
+  description: Property code generation and validation
+- name: Property Files
+  description: Property image and document management
+- name: Unit Management
+  description: 'Unit management for multi-unit properties (apartments, condos, mixed-use buildings).
+
+    Supports CRUD operations on units, status management, and occupancy statistics.
+
+    Two access patterns are provided: nested routes under /properties/:id/units for
+
+    property-scoped operations, and standalone /units/:unitId routes for direct access.
+
+    '
+- name: Engagement Management
+  description: 'Engagement CRUD and statistics. An engagement represents a formal management mandate
+
+    between an agency and a property owner for a specific service type (rental, sales, tax).
+
+    Supports filtering, pagination, and SQL-aggregated statistics.
+
+    '
+- name: Engagement Lifecycle
+  description: 'Engagement state transitions: activate, pause, close. Enforces the state machine
+
+    (draft → active ↔ paused → closed) and uniqueness constraints per property/type.
+
+    '
+- name: Sales Listings
+  description: Sales listing management — create, update, and manage the lifecycle of property sales listings
+- name: Sales Viewings
+  description: Sales viewing management — schedule, confirm, complete, cancel, and track property viewings
+- name: Sales Offers
+  description: Sales offer management — submit, accept, reject, counter, and track property purchase offers
+- name: Property Listings
+  description: Sales and rental listing management
+- name: Property Viewings
+  description: Property viewing scheduling and management
+- name: Owner Management
+  description: Owner CRUD operations and basic management
+- name: Owner Financial
+  description: Financial operations, statements, payments, and accounting
+- name: Owner Portal
+  description: Owner self-service portal endpoints using /me pattern
+- name: Owner Properties
+  description: Property ownership and statistics
+- name: Owner Bank Accounts
+  description: Bank account management for owners
+- name: Owner Documents
+  description: Legal document access and search
+- name: Owner Messages
+  description: Communication between owners and agency
+- name: Renter Portal
+  description: 'Renter self-service portal endpoints using the /me pattern.
+
+    All endpoints resolve the renter identity from the authenticated user''s JWT —
+
+    no renter ID is required in the URL path. Supports dashboard home, leases,
+
+    payment history, maintenance requests, and messaging with the agency.
+
+    '
+- name: Renter Portal SSE
+  description: Server-Sent Events stream for real-time renter dashboard updates
+- name: Owner Activities
+  description: Activity timeline and notifications
+- name: Owner Agreements
+  description: Management agreement lifecycle and operations
+- name: Renter Accounts
+  description: Renter account CRUD, lifecycle, and settlement operations
+- name: Renter Account Ledger
+  description: Ledger entries (charges, payments) for renter accounts
+- name: Owner Accounts
+  description: Owner account CRUD, lifecycle, and payout management
+- name: Owner Account Ledger
+  description: Ledger entries for owner accounts
+- name: Agency Account
+  description: Agency account management, income/expense tracking, and commission ledger
+- name: Batch Ledger Operations
+  description: Batch posting of ledger entries across multiple renter or owner accounts
+- name: Tenant Management
+- name: Tenant Onboarding
+- name: User Preferences
+  description: User preferences and settings management
+- name: User Communications
+  description: Communication tracking and delivery management
+- name: User Activities
+  description: Activity tracking, analytics, and audit logs
+- name: User Onboarding
+  description: User onboarding progress tracking and management
+- name: Invoices
+- name: Payments
+- name: Revenue
+- name: Recurring Schedules
+- name: Financial Reporting
+- name: Payment Analytics
+- name: Expenses
+  description: 'Expense management — create, submit, approve, reject, mark-paid, void, and attach
+
+    receipts. Expenses are the first-class financial resource introduced in Phase 1 of
+
+    the expense module overhaul (replaces the legacy owner.owner_expenses shape).
+
+    '
+- name: Vendors
+  description: 'Vendor management for non-contractor suppliers (utilities, insurers, tax authorities,
+
+    software providers, etc.). Contractors continue to be managed via
+
+    /maintenance/contractors, which transparently writes a matching row to
+
+    financial.vendors.
+
+    '
+- name: Leases
+  description: Lease management operations
+- name: Lease Lifecycle
+  description: Lease lifecycle operations (sign, activate, terminate, renew)
+- name: Rental Payments
+  description: Rental payment processing
+- name: Health
+  description: Service health checks
+- name: Maintenance Requests
+  description: Maintenance request creation, approval, and lifecycle management
+- name: Work Orders
+  description: Work order creation, scheduling, and execution management
+- name: Contractors
+  description: Contractor registration, status management, and availability
+- name: Contractor Performance
+  description: Contractor performance tracking and optimization
+- name: Contractor Onboarding
+  description: Contractor onboarding workflow and document management
+- name: Preventive Maintenance
+  description: Preventive maintenance scheduling and execution
+- name: Maintenance Reporting
+  description: Maintenance analytics, reports, and KPI tracking
+- name: Notifications
+- name: Notification Preferences
+- name: Notification Templates
+- name: Search
+- name: Search Analytics
+- name: Public Search
+- name: Reports
+- name: Dashboards
+- name: Dashboard Widgets
+- name: Analytics
+- name: Tax Management
+- name: Tax Accounts
+- name: Tax Assessments
+- name: Property Manager Dashboard
+- name: Document Template Setup
+  description: Simplified template creation and configuration (Proposal C)
+- name: Document Generation
+  description: PDF document generation with Handlebars templates and optional entity-driven data assembly
+- name: Document Queries
+  description: Document retrieval, listing, and download
+- name: Document Actions
+  description: Document lifecycle actions (send, archive)
+- name: Document Templates
+  description: Template CRUD, cloning, preview, and default management
+- name: Document Templates (Deprecated)
+  description: Legacy template endpoints — use POST /documents/setup instead. Sunset 2026-12-31.
+- name: Template Versions
+  description: Template version management, rollback, and history
+- name: Brand Settings
+  description: Tenant brand customization for PDF documents (colors, logos, fonts, layout)
+- name: Document Module Info
+  description: Documents module metadata and deprecation information
+- name: File Management
+  description: File upload, metadata management, and deletion
+- name: Secure File Serving
+  description: Authenticated file serving with tenant validation
+- name: Public File Access
+  description: Public file serving without authentication
+- name: WebSocket
+  description: WebSocket bidirectional communication
+- name: Server-Sent Events
+  description: Server-Sent Events for push notifications
+- name: Monitoring
+  description: Real-time metrics and monitoring
+- name: Import Jobs
+  description: Bulk import job management and processing
+- name: Templates
+  description: CSV template download
+- name: Lease Amendments
+  description: Lease amendment management — create, review, approve, and reject amendments to active leases
+- name: Lease Transfers
+  description: Lease transfer workflows — full transfers, subleases, and assignments between renters
+- name: Lease Auto-Renewal
+  description: Auto-renewal opt-out management for leases
+- name: Workflow Configuration
+  description: Configurable business process workflows — list platform definitions, resolve effective workflows per tenant
+    (with regulatory and tenant overrides), and save per-tenant stage overrides
+- name: Workflow Administration
+  description: System admin CRUD for platform-level workflow definitions — create, update, deactivate, and list all definitions
+    including inactive ones
+- name: Ledger Adjustments
+  description: 'Corrective ledger adjustments with multi-step approval workflow. The only UI-facing
+
+    path for writing corrective entries to financial.ledger_entries. Lifecycle: Create
+
+    (draft) -> Submit -> Approve -> [Second-Approve if high-value] -> Post. Supports
+
+    reversal of posted adjustments.
+
+    '
+- name: Recurring Expense Schedules
+  description: 'Recurring expense schedule management — auto-generate expenses at configurable
+
+    frequencies (weekly, biweekly, monthly, quarterly, semiannual, annually). Supports
+
+    pause, resume, cancel lifecycle and admin-triggered immediate generation.
+
+    '
+- name: Owner Advances
+  description: 'Owner advance management — agency-facing CRUD with approval/disbursement workflow
+
+    and owner-portal self-service advance requests. Tracks recoupment from future
+
+    statements. Includes aggregate statistics and aging reports.
+
+    '
+- name: Statement Review
+  description: 'Owner statement review and finalization lifecycle (Phase 9). Transitions: open-review,
+
+    refresh from ledger, defer/annotate individual line items, finalize, mark-sent,
+
+    discard, and reopen.
+
+    '
+- name: OCR
+  description: 'OCR document extraction service (Phase 10). Submit async jobs or perform synchronous
+
+    extraction for small files. Supports cache lookup to avoid redundant processing.
+
+    '
+- name: Customizations
+  description: 'Agency customizations framework — the 4-layer resolver (L0 platform default →
+
+    L1 country pack → L2 tenant override → L3 entity override) unified across all
+
+    per-tenant configurable surfaces. Read endpoints expose the resolved effective view
+
+    with per-entry/per-field origin (`inherited` vs `custom`) so operator-facing UIs
+
+    can render Override/Reset affordances without exposing the L0/L1/L2 vocabulary.
+
+    Writes for the framework''s L2 layer flow through the existing PATCH/PUT endpoints
+
+    on /tenants/current/lease-defaults[/fee-catalog]. See
+
+    docs/proposals/customizations/ for the full framework contract.
+
+    '
+- name: Renters
+  description: Renter CRUD and management operations
+- name: Prospects
+  description: Prospective renter tracking and pipeline management
+- name: Prospect Vetting
+  description: Prospect screening, scoring, and application vetting
+- name: Renter Identity
+  description: Renter identity records and document management
+- name: Renter Verification
+  description: Renter background checks and verification workflows
+- name: Disbursements
+  description: Owner and vendor disbursement processing
+- name: Payment Destinations
+  description: Payout destination and bank account configuration
+- name: Payment Batches
+  description: Batch payout processing, status tracking, and retry operations
+- name: Owner Groups
+  description: Owner group management for shared ownership and co-ownership
+- name: Outbox Administration
+  description: Transactional outbox monitoring and administration
+- name: Analytics - Agency
+  description: Agency-level analytics and performance metrics
+- name: Lease Parties
+  description: Lease party (renter, guarantor, occupant) management
+- name: Tenant Settings
+  description: Per-tenant configuration and settings management
+- name: Banks
+  description: Bank reference data and lookup
+- name: Reporting
+  description: Report generation and export
+- name: Rental Invoices
+  description: Rental invoice generation and management
+- name: Financial
+  description: General financial operations
+- name: Accounts
+  description: Account management and ledger operations
+- name: Transactions
+  description: Financial transaction records and ledger legs
+- name: Admin
+  description: Administrative operations
+- name: Export
+  description: Data export operations
+- name: Bulk Operations
+  description: Bulk create, update, and delete operations
+- name: Reminders
+  description: Payment and task reminder management

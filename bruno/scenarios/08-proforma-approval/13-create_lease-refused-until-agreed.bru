@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO proforma — create_lease refused until agreed
+  type: http
+  seq: 13
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/transition
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "create_lease" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq PROFORMA_NOT_AGREED
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Magic Link - MAAGI</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">MAAGI</div>
+            <div>Real Estate Management Platform</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Your Secure Access Link</h1>
+
+        <p>Hello,</p>
+
+        <p>You requested a magic link to sign in to your MAAGI account. Click the button below to access your account securely:</p>
+
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 8px; margin: 30px 0;">
+            <a href="{{.MagicLinkURL}}" style="display: inline-block; background: white; color: #667eea; padding: 16px 40px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">Access My Account</a>
+        </div>
+
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px 20px; margin: 20px 0; border-radius: 4px;">
+            <strong style="color: #856404;">⏰ Time Sensitive:</strong> This magic link will expire at <strong>{{.ExpiresAt}}</strong> ({{.ExpiresIn}} from now). Please use it as soon as possible.
+        </div>
+
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 6px; margin: 20px 0;">
+            <h3 style="margin-top: 0; color: #1f2937;">How to Use Your Magic Link:</h3>
+            <ol style="margin: 10px 0; padding-left: 20px;">
+                <li style="margin: 8px 0;">Click the "Access My Account" button above</li>
+                <li style="margin: 8px 0;">You'll be automatically signed in to your account</li>
+                <li style="margin: 8px 0;">Start managing your real estate portfolio right away</li>
+            </ol>
+        </div>
+
+        <div style="background: #e7f3ff; border-left: 4px solid #2563eb; padding: 15px 20px; margin: 20px 0; border-radius: 4px; font-size: 14px;">
+            <strong>🔒 Security Information:</strong>
+            <ul style="margin: 10px 0; padding-left: 20px;">
+                <li>This link can only be used once</li>
+                <li>The link is tied to your account and cannot be transferred</li>
+                <li>Never share this link with anyone</li>
+                <li>If you didn't request this link, please ignore this email</li>
+            </ul>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0; word-break: break-all; font-size: 12px; color: #6b7280;">
+            <strong>Having trouble with the button?</strong> Copy and paste this URL into your browser:<br>
+            <span style="color: #2563eb;">{{.MagicLinkURL}}</span>
+        </div>
+
+        <p>If you didn't request this magic link, you can safely ignore this email. No changes will be made to your account.</p>
+
+        <p>Need help? Contact our support team at <a href="mailto:{{.SupportEmail}}" style="color: #2563eb;">{{.SupportEmail}}</a>.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e9ecef; font-size: 14px; color: #6b7280; text-align: center;">
+            <p><strong>MAAGI Real Estate Management</strong></p>
+            <p>Simplifying property management for modern agencies</p>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 15px;">
+                This is an automated email. Please do not reply directly to this message.<br>
+                © {{.CurrentYear}} MAAGI. All rights reserved.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

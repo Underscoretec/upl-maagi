@@ -1,0 +1,160 @@
+{
+  "_revision_history": [
+    "v1 (2026-10-30): Butler Dry-Run 02-paiements.csv. Same AE machine-header schema as KCRA payments-mapping-v5 (--skip-rows 2; row0 has a multi-line quoted cell, read_csv skips LOGICAL rows). ONLY change vs KCRA v5: amount_paid sources from `montantr` (KCRA's `montant_total_loyer_paye` is empty in Butler — montantr holds the paid rent). iddem/idbat/idpro present → server-side lease resolution via renter+unit triangulation."
+  ],
+  "customer": {
+    "name": "Butler — Renter Payments (Dry-Run 02-paiements)",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null
+  },
+  "renter_payments": {
+    "_columns_note": "Jan–Aug export schema. One invoice per numero_appel (row_aggregation sums the multiple payments). amount_due=mntdu (period-complete, rent-only). Period from date_appel→date_fin_appel. Payment method = modepaiement.",
+    "_no_aggregation_note": "v6: row_aggregation REMOVED. Each source row is ONE payment allocation — emitting it 1:1 records every payment (idr) against its appel/invoice (numero_appel). The invoice block repeats per payment row; the backend upserts the invoice once (idempotent on legacy_invoice_id) and correlates each payment. transaction_reference = idr (per-payment idempotency key; idr is unique per payment row, numero_appel is the invoice). amount_due/invoice_total now come from mntloyer x periode (+ mntcharge x periode) via line_items multiply_by — NOT mntdu (mntdu is a running balance incl. carried credit/arrears; overpayments emerge naturally via payment>invoice).",
+    "columns": {
+      "iddem": {
+        "target": "legacy_renter_id"
+      },
+      "idbat": {
+        "target": "legacy_unit_id"
+      },
+      "idpro": {
+        "target": "legacy_owner_id"
+      },
+      "idr": [
+        {
+          "target": "transaction_reference"
+        },
+        {
+          "target": "legacy_payment_id"
+        }
+      ],
+      "mntpenalite": {
+        "target": "late_fee_amount"
+      },
+      "numero_appel": {
+        "target": "legacy_invoice_id"
+      },
+      "date_appel": [
+        {
+          "target": "due_date",
+          "date_format": "YYYY-MM-DD"
+        },
+        {
+          "target": "invoice_issue_date",
+          "date_format": "YYYY-MM-DD"
+        },
+        {
+          "target": "invoice_due_date",
+          "date_format": "YYYY-MM-DD"
+        },
+        {
+          "target": "invoice_period_start",
+          "date_format": "YYYY-MM-DD",
+          "derive": "month_start"
+        }
+      ],
+      "date_fin_appel": {
+        "target": "invoice_period_end",
+        "date_format": "YYYY-MM-DD",
+        "derive": "month_end"
+      },
+      "datepaiement": {
+        "target": "paid_date",
+        "date_format": "YYYY-MM-DD"
+      },
+      "modepaiement": {
+        "target": "payment_method",
+        "value_map": "payment_methods"
+      },
+      "type_paiement": [
+        {
+          "target": "payment_kind",
+          "value_map": "payment_kinds"
+        },
+        {
+          "target": "invoice_billing_role",
+          "value_map": "billing_roles"
+        }
+      ],
+      "montantr": {
+        "target": "amount_paid"
+      }
+    },
+    "line_items_assembly": {
+      "_comment": "Recurring rent + charges composition (Path B — commission on rent only). BILLED AMOUNT = the period's own rent/charges, NOT the mntdu running balance (Rule 1): rent = mntloyer x periode (commissionable), charges = mntcharge x periode (NON-commissionable fee), via multiply_by. The backend's commissionableBase keys on kind, so commission falls only on the 'rent' line. always=true; set_total_from_items drives amount_due/invoice_total from the sum. amount_paid stays = montant_total_loyer_paye (the ACTUAL collected per payment) so partial/overpayment is derived by the backend — do NOT set it from the composed total. A blank periode resolves to x1.",
+      "always": true,
+      "set_total_from_items": [
+        "amount_due",
+        "invoice_total"
+      ],
+      "components": [
+        {
+          "source": "mntloyer",
+          "multiply_by": "periode",
+          "code": "rent",
+          "label": "Loyer",
+          "kind": "rent"
+        },
+        {
+          "source": "mntcharge",
+          "multiply_by": "periode",
+          "code": "recurring_fees",
+          "label": "Charges locatives",
+          "kind": "fee"
+        }
+      ]
+    },
+    "defaults": {
+      "currency": "XOF",
+      "skip_ledger": "false",
+      "status": "paid"
+    },
+    "opening_balance": {
+      "enabled": false,
+      "source": "calculated"
+    }
+  },
+  "value_maps": {
+    "payment_methods": {
+      "WAVE": "wave",
+      "wave": "wave",
+      "ESPECES": "cash",
+      "VIREMENT": "bank_transfer",
+      "CHEQUE": "check",
+      "ORANGE": "orange_money",
+      "MTN": "mtn_momo",
+      "CARTE": "card",
+      "ORANGE MONEY": "orange_money",
+      "VIREMENT BANCAIRE": "bank_transfer",
+      "VERSEMENT SUR COMPTE": "bank_deposit",
+      "WESTERN UNION": "other",
+      "FLOOZ": "moov_money",
+      "MTN MONEY": "mtn_momo",
+      "": "other"
+    },
+    "payment_kinds": {
+      "premiere_facture": "first_payment",
+      "PREMIERE_FACTURE": "first_payment",
+      "loyer": "recurring",
+      "LOYER": "recurring",
+      "penalite": "recurring",
+      "PENALITE": "recurring",
+      "frais_isole": "recurring",
+      "FRAIS_ISOLE": "recurring",
+      "": "recurring"
+    },
+    "billing_roles": {
+      "_comment": "type_paiement → invoice BillingRole (first | recurring | renewal | penalty | adjustment | ad_hoc).",
+      "premiere_facture": "first",
+      "PREMIERE_FACTURE": "first",
+      "loyer": "recurring",
+      "LOYER": "recurring",
+      "penalite": "penalty",
+      "PENALITE": "penalty",
+      "frais_isole": "ad_hoc",
+      "FRAIS_ISOLE": "ad_hoc",
+      "": "recurring"
+    }
+  }
+}

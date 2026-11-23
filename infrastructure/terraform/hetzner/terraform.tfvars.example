@@ -1,0 +1,46 @@
+# MAAGI Production Infrastructure - Hetzner Cloud
+# Copy this file to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to version control.
+
+# Required: Hetzner Cloud API token (from https://console.hetzner.cloud)
+hcloud_token = ""
+
+# Required: Name of an existing SSH key in Hetzner Cloud
+# List keys: hcloud ssh-key list
+# Create one: hcloud ssh-key create --name my-key --public-key-from-file ~/.ssh/id_ed25519.pub
+ssh_key_name = "seby@ethoscloud.com"
+
+# Required: Tailscale credentials
+tailscale_api_key  = "tskey-api-..."
+tailscale_tailnet  = "example.com"
+
+# Required: Database passwords (use strong, generated passwords)
+db_password     = ""
+db_app_password = ""
+
+# Required: Hetzner Object Storage credentials
+# Create these in Hetzner Cloud Console > Object Storage > S3 Credentials
+s3_access_key = ""
+s3_secret_key = ""
+s3_endpoint   = "https://fsn1.your-objectstorage.com"
+s3_region     = "fsn1"
+
+# Optional: Server sizing
+# DB server: cx22 (2 vCPU, 4 GB) is sufficient for most workloads
+# App server: cx32 (4 vCPU, 8 GB) recommended for production
+# db_server_type  = "cx22"
+# app_server_type = "cx32"
+
+# Optional: Location (fsn1 = Falkenstein, nbg1 = Nuremberg, hel1 = Helsinki)
+# location = "fsn1"
+
+# Optional: PostgreSQL version
+# postgres_version = "17-alpine"
+
+# Optional: Network configuration
+# db_private_ip  = "10.0.1.2"
+# app_private_ip = "10.0.1.3"
+
+# Optional: Backup schedule and retention
+# backup_schedule       = "0 2 * * *"   # Daily at 02:00 UTC
+# backup_retention_days = 30            # Keep backups for 30 days

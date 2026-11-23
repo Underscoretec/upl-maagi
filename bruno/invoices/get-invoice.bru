@@ -1,0 +1,18 @@
+meta {
+  name: GET /invoices/{id}
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/invoices/{{invoiceId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.id: isDefined
+}

@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO renter maintenance — another renter's request -> 404
+  type: http
+  seq: 11
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters/me/maintenance/{{sc_rms_foreignId}}
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq MAINTENANCE_REQUEST_NOT_FOUND
+}

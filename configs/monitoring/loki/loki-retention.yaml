@@ -1,0 +1,73 @@
+# Loki config overlay for the otel-lgtm bundle.
+#
+# This file is mounted over /otel-lgtm/loki-config.yaml inside the
+# observability container. It is a verbatim copy of the bundled
+# config from grafana/otel-lgtm:0.28.0 PLUS the two blocks at the
+# bottom (limits_config + compactor) that enforce a 7-day retention
+# on shipped log streams.
+#
+# Without those blocks Loki retains streams forever — see the
+# Retention section of
+# docs/proposals/observability/lgtm-upgrade-and-tailscale-exposure.md.
+#
+# IMPORTANT: when bumping the LGTM image, re-dump the bundled config
+# from the new image and re-merge:
+#   podman exec maagi-observability-dev cat /otel-lgtm/loki-config.yaml
+
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /data/loki
+  storage:
+    filesystem:
+      chunks_directory: /data/loki/chunks
+      rules_directory: /data/loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2020-10-24
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+ruler:
+  alertmanager_url: http://127.0.0.1:9093
+
+pattern_ingester:
+  lifecycler:
+    min_ready_duration: 1s
+
+ingester:
+  lifecycler:
+    min_ready_duration: 1s
+
+frontend:
+  scheduler_dns_lookup_period: 1s
+  address: 127.0.0.1
+
+query_scheduler:
+  use_scheduler_ring: false
+
+# ---- Retention overlay (added by this file) -----------------------------
+limits_config:
+  retention_period: 168h           # 7 days
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+
+compactor:
+  working_directory: /data/loki/compactor
+  retention_enabled: true
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 50
+  delete_request_store: filesystem

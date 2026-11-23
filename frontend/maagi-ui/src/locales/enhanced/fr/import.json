@@ -1,0 +1,696 @@
+{
+  "dataManagement": {
+    "title": "Gestion des données",
+    "subtitle": "Importez, migrez et gérez les données de votre agence",
+    "newImport": "Nouvel import",
+    "tabs": {
+      "imports": "Imports",
+      "history": "Historique des imports",
+      "templates": "Modèles"
+    },
+    "banner": {
+      "title": "Importez vos données en toute sécurité",
+      "body": "Les fichiers sont validés avant tout ajout dans MAAGI.",
+      "dismiss": "Fermer"
+    },
+    "searchPlaceholder": "Rechercher un type d'import…",
+    "noResults": "Aucun type d'import ne correspond à votre recherche.",
+    "groups": {
+      "portfolio": "Portefeuille",
+      "leasing": "Location",
+      "financialHistory": "Historique financier",
+      "migrationDocuments": "Migration et documents"
+    },
+    "historicalBadge": "Données historiques",
+    "dependenciesNote": "Les dépendances seront vérifiées",
+    "import": "Importer",
+    "startMigration": "Démarrer la migration",
+    "cards": {
+      "owners": { "title": "Propriétaires", "description": "Contacts, informations fiscales et de propriété" },
+      "properties_with_units": { "title": "Biens et unités", "description": "Biens, adresses, bâtiments et unités" },
+      "prospects": { "title": "Prospects", "description": "Informations sur les prospects et les leads" },
+      "lease_onboarding": { "title": "Baux et locataires", "description": "Créez les locataires et leur historique de bail ensemble" },
+      "invoices": { "title": "Factures", "description": "Factures héritées avec lignes de détail, rapprochées des paiements" },
+      "renter_payments": { "title": "Paiements des locataires", "description": "Paiements de loyer avec reçus et factures en ligne optionnels (ZIP)" },
+      "owner_disbursements": { "title": "Reversements aux propriétaires", "description": "Reversements avec pièces jointes optionnelles (ZIP)" },
+      "expenses": { "title": "Dépenses", "description": "Dépenses avec reçus optionnels ; crée les fournisseurs automatiquement" },
+      "tax_records": { "title": "Dossiers fiscaux", "description": "Évaluations et paiements de la taxe foncière" },
+      "legacy_combo": { "title": "Migrer depuis un autre système", "description": "Migration guidée des propriétaires, biens, unités, locataires, baux et historique financier" },
+      "documents": { "title": "Documents en masse", "description": "Téléversez une archive ZIP et liez les documents aux enregistrements existants" }
+    },
+    "recent": {
+      "title": "Imports récents",
+      "empty": "Aucun import pour le moment. Choisissez un type d'import ci-dessus pour commencer.",
+      "file": "Fichier",
+      "type": "Type",
+      "records": "Enregistrements",
+      "status": "Statut",
+      "date": "Date",
+      "actions": "Actions",
+      "viewDetails": "Voir les détails",
+      "rowsPerPage": "Lignes par page",
+      "range": "{from}–{to} sur {total}"
+    },
+    "derivedStatus": {
+      "needsReview": "À vérifier"
+    },
+    "templatesTab": {
+      "title": "Modèles d'import",
+      "description": "Téléchargez un modèle CSV avec les colonnes attendues et une ligne d'exemple pour chaque type d'import.",
+      "download": "Télécharger le modèle"
+    },
+    "flow": {
+      "breadcrumbSettings": "Paramètres",
+      "importTitle": "Importer : {type}",
+      "pickTypeTitle": "Que souhaitez-vous importer ?",
+      "pickTypeSubtitle": "Choisissez un jeu de données pour commencer.",
+      "steps": {
+        "upload": "Téléverser",
+        "validate": "Valider et mapper",
+        "review": "Vérifier",
+        "import": "Importer"
+      },
+      "upload": {
+        "subtitle": "Téléversez des enregistrements « {type} » dans votre portefeuille.",
+        "dropHint": "Déposez votre fichier « {type} » ici",
+        "accepted": "CSV · jusqu'à {size}",
+        "acceptedZip": "ZIP · jusqu'à {size}",
+        "acceptedCsvZip": "CSV ou ZIP · jusqu'à {size}",
+        "chooseFile": "Choisir un fichier",
+        "startingFresh": "Vous débutez ?",
+        "startingFreshBody": "Utilisez le modèle optionnel avec les colonnes recommandées par MAAGI.",
+        "downloadTemplate": "Télécharger le modèle",
+        "includedFields": "Champs inclus",
+        "includedFieldsEmpty": "Téléchargez le modèle pour voir les colonnes attendues."
+      },
+      "validate": {
+        "autoTitle": "Votre fichier est prêt à être importé",
+        "autoBody": "Les colonnes sont associées automatiquement à partir du modèle, et chaque ligne est validée pendant l'import — les lignes invalides sont signalées et ignorées, rien n'est écrasé.",
+        "running": "Validation de votre fichier…",
+        "passedTitle": "Validation réussie",
+        "passedBody": "{ready} sur {total} lignes sont prêtes à être importées.",
+        "warnBody": "{ready} prêtes · {rejected} à vérifier.",
+        "failedTitle": "La validation a détecté des problèmes",
+        "failedBody": "Corrigez les lignes signalées et téléversez à nouveau, ou continuez pour n'importer que les lignes valides.",
+        "noMapping": "Les colonnes sont associées automatiquement à partir du modèle. Aucun mappage manuel n'est requis pour ce type d'import.",
+        "downloadErrors": "Télécharger le rapport d'erreurs"
+      },
+      "review": {
+        "title": "Vérifier avant l'import",
+        "file": "Fichier",
+        "type": "Type",
+        "size": "Taille",
+        "rows": "Lignes",
+        "ready": "Prêtes à importer",
+        "options": "Options",
+        "skipDuplicates": "Ignorer les enregistrements déjà existants",
+        "continueOnError": "Continuer l'import des lignes valides si certaines échouent",
+        "financialNote": "Il s'agit de données financières historiques. Les écritures existantes ne sont jamais écrasées ; les dépendances sont vérifiées pendant l'import.",
+        "legacyOptions": "Options de migration",
+        "invoiceIds": "Numéros de factures hérités",
+        "invoiceIdsHint": "Comment numéroter les factures créées par cet import.",
+        "idMode": "Numéro de facture",
+        "idRegenerate": "Générer de nouveaux numéros selon le schéma du tenant (conserver l'id hérité pour le rapprochement)",
+        "idPreserve": "Conserver le numéro de facture hérité tel quel",
+        "onCollision": "Si un numéro conservé existe déjà",
+        "collisionError": "Rejeter la ligne",
+        "collisionSkip": "Réutiliser la facture existante",
+        "collisionSuffix": "Ajouter un suffixe (-2, -3, …)"
+      },
+      "importStep": {
+        "starting": "Démarrage de l'import…",
+        "startedTitle": "Import démarré",
+        "startedBody": "Votre import « {type} » s'exécute en arrière-plan. Suivez sa progression dans l'onglet Historique des imports — vous pouvez fermer cette fenêtre.",
+        "startedAutoClose": "Cette fenêtre se fermera automatiquement.",
+        "completeTitle": "Import terminé",
+        "completeBody": "{count} enregistrements importés.",
+        "withErrorsTitle": "Importé avec des problèmes",
+        "withErrorsBody": "{ok} importés · {failed} à vérifier.",
+        "failedTitle": "Échec de l'import",
+        "async": "Cet import s'exécute en arrière-plan — vous pouvez fermer cette fenêtre et suivre la progression dans l'historique des imports."
+      },
+      "buttons": {
+        "cancel": "Annuler",
+        "back": "Retour",
+        "continue": "Continuer",
+        "startImport": "Démarrer l'import",
+        "revalidate": "Revalider",
+        "done": "Terminé",
+        "viewHistory": "Voir dans l'historique"
+      }
+    }
+  },
+  "title": "Importer des Données",
+  "subtitle": "Importez vos données existantes dans MAAGI",
+  "description": "Migrez vos données de propriétés, propriétaires et baux depuis votre système précédent à l'aide de fichiers CSV.",
+  "wizard": {
+    "title": "Assistant d'Importation en Masse",
+    "step": "Étape",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "cancel": "Annuler",
+    "startImport": "Démarrer l'Importation",
+    "starting": "Démarrage...",
+    "steps": {
+      "template": "Télécharger le Modèle",
+      "upload": "Téléverser le Fichier",
+      "validate": "Valider les Données",
+      "import": "Progression de l'Importation",
+      "results": "Examiner les Résultats",
+      "selectType": "Sélectionner le Type",
+      "downloadTemplate": "Télécharger le Modèle",
+      "uploadFile": "Téléverser le Fichier",
+      "validateData": "Valider les Données",
+      "mapColumns": "Mapper les Colonnes",
+      "reviewImport": "Révision et Importation",
+      "importProgress": "Progression de l'Importation"
+    },
+    "navigation": {
+      "back": "Retour",
+      "next": "Suivant",
+      "startImport": "Démarrer l'Importation",
+      "finish": "Terminer",
+      "skip": "Passer l'Importation"
+    },
+    "selectType": {
+      "title": "Que souhaitez-vous importer ?",
+      "description": "Choisissez le type de données que vous voulez importer dans le système",
+      "dataImportSection": "Importation de Données (CSV)",
+      "documentImportSection": "Importation de Documents (ZIP)"
+    },
+    "downloadTemplate": {
+      "title": "Télécharger le Modèle CSV",
+      "description": "Utilisez notre modèle pour vous assurer que vos données sont correctement formatées",
+      "infoTitle": "Informations sur le Modèle",
+      "infoMessage": "Téléchargez le modèle CSV pour votre type d'importation. Le modèle comprend toutes les colonnes obligatoires et des données exemples pour vous aider à formater correctement votre fichier.",
+      "button": "Télécharger le Modèle",
+      "skipMessage": "Vous avez déjà un fichier formaté ? Continuez pour le téléverser"
+    },
+    "uploadFile": {
+      "title": "Téléversez Votre Fichier CSV",
+      "description": "Sélectionnez ou glissez-déposez votre fichier CSV pour le téléverser",
+      "parsing": "Analyse du fichier..."
+    },
+    "validateData": {
+      "title": "Validation de Vos Données",
+      "description": "Nous vérifions votre fichier pour détecter les erreurs et incohérences",
+      "validating": "Validation de votre fichier CSV..."
+    },
+    "reviewImport": {
+      "title": "Révision et Démarrage de l'Importation",
+      "description": "Révisez les détails de votre importation et démarrez le processus",
+      "importType": "Type d'Importation",
+      "fileName": "Nom du Fichier",
+      "fileSize": "Taille du Fichier",
+      "totalRecords": "Total des Enregistrements",
+      "validRecords": "Enregistrements Valides",
+      "asyncInfoTitle": "Traitement en Arrière-plan",
+      "asyncInfoMessage": "Votre importation sera traitée en arrière-plan. Vous pouvez continuer à travailler pendant l'importation. Vous serez notifié une fois terminée.",
+      "warningTitle": "Important",
+      "warningMessage": "Cette action importera tous les enregistrements dans le système. Les erreurs de validation seront signalées après le traitement."
+    },
+    "legacyCombo": {
+      "paymentScheduleHeading": "Génération du calendrier de paiement",
+      "paymentScheduleGenerateAll": "Générer le calendrier complet (par défaut)",
+      "paymentScheduleSkip": "Ignorer — je fournirai les paiements séparément",
+      "paymentScheduleFromDate": "Générer à partir d'une date spécifique",
+      "paymentScheduleFromDateLabel": "Générer les paiements à partir du",
+      "paymentScheduleHelpSkip": "Utiliser cette option si vous comptez importer l'historique des paiements via le flux « Paiements des locataires » ensuite.",
+      "paymentScheduleHelpFromDate": "Utiliser cette option pour une migration hybride : paiements hérités avant la date, gestion MAAGI après.",
+      "dryRunLabel": "Exécuter en mode aperçu (aucune modification enregistrée)",
+      "dryRunHelp": "Indique ce qui serait créé sans rien enregistrer. Détecte les problèmes de validation, les données manquantes et l'impact sur le calendrier de paiement avant de confirmer."
+    },
+    "preview": {
+      "banner": "Cette exécution était un aperçu. Aucune donnée n'a été enregistrée.",
+      "summary": "Résumé",
+      "totalRows": "Lignes totales",
+      "validRows": "Lignes valides",
+      "rejectedRows": "Lignes rejetées",
+      "wouldCreate": "Serait créé",
+      "wouldUseExisting": "Réutiliserait l'existant",
+      "owners": "Propriétaires",
+      "properties": "Biens",
+      "units": "Unités",
+      "renters": "Locataires",
+      "leases": "Baux",
+      "paymentSchedule": "Calendrier de paiement",
+      "totalPayments": "Total des paiements",
+      "totalAmount": "Montant total dû",
+      "earliestDueDate": "Première échéance",
+      "latestDueDate": "Dernière échéance",
+      "suppressedLeases": "Baux avec calendrier supprimé",
+      "rejectionReasons": "Motifs de rejet",
+      "warnings": "Avertissements"
+    },
+    "zipInstructions": {
+      "title": "Comment Préparer Votre Archive ZIP",
+      "description": "Créez un fichier ZIP contenant vos documents et un manifest.csv qui associe chaque fichier à une entité.",
+      "structure": "Structure du ZIP",
+      "structureExample": "votre-archive.zip\n  manifest.csv\n  documents/\n    facture_001.pdf\n    contrat_002.pdf\n    photo_003.jpg",
+      "manifestColumns": "Colonnes du Manifeste",
+      "requiredColumns": "Obligatoires : file_name (chemin complet dans le ZIP, ex. documents/facture.pdf), entity_type, entity_id",
+      "optionalColumns": "Facultatives : category, description, security_classification",
+      "downloadManifest": "Télécharger le Modèle de Manifeste",
+      "entityTypes": "Types d'entités supportés : owner, property, renter, lease",
+      "maxSize": "Taille maximale du ZIP : 200 Mo"
+    }
+  },
+  "toast": {
+    "importStartedTitle": "Importation Démarrée",
+    "importStarted": "Traitement de {fileName}. Vous serez notifié une fois terminé.",
+    "importCompletedTitle": "Importation Terminée",
+    "importCompleted": "{fileName}: {count} enregistrements importés avec succès.",
+    "importCompletedWithErrors": "{fileName}: {successCount} enregistrements importés, {failedCount} en échec.",
+    "importFailedTitle": "Échec de l'Importation",
+    "importFailed": "Échec du démarrage de l'importation. Veuillez réessayer.",
+    "importJobFailed": "{fileName} a échoué: {error}",
+    "importTimeoutTitle": "Délai d'Importation Dépassé",
+    "importTimeout": "{fileName} prend plus de temps que prévu. Consultez l'historique des importations pour le statut.",
+    "viewErrors": "Voir les Erreurs"
+  },
+  "types": {
+    "owners": {
+      "label": "Propriétaires",
+      "description": "Importer les propriétaires avec leurs coordonnées et informations fiscales"
+    },
+    "properties": {
+      "label": "Biens",
+      "description": "Importer les biens avec leurs adresses et détails"
+    },
+    "leases": {
+      "label": "Contrats de Bail",
+      "description": "Importer les contrats de bail avec les informations des locataires et des paiements"
+    },
+    "prospects": {
+      "label": "Prospects",
+      "description": "Importer les prospects pour les demandes de location"
+    },
+    "renters": {
+      "label": "Locataires",
+      "description": "Importer les profils des locataires et leurs informations"
+    },
+    "properties_with_units": {
+      "label": "Biens avec Unités",
+      "description": "Importer des biens multi-unités avec appartements, condos ou espaces commerciaux"
+    },
+    "lease_onboarding": {
+      "label": "Baux avec Locataires",
+      "description": "Importer les baux avec les informations des locataires dans un seul fichier - crée les locataires et les baux ensemble"
+    },
+    "tax_records": {
+      "label": "Registres Fiscaux",
+      "description": "Importer les évaluations fiscales foncières et les enregistrements de paiement à partir des fichiers gouvernementaux"
+    },
+    "invoices": {
+      "label": "Factures",
+      "description": "Importer les factures historiques (héritées) comme obligations à part entière. À exécuter avant les paiements pour permettre le rapprochement."
+    },
+    "renter_payments": {
+      "label": "Paiements des Locataires",
+      "description": "Importer les paiements historiques des locataires avec pièces jointes optionnelles via ZIP",
+      "leaseResolutionHint": "Utilisez lease_id (UUID ou numéro de bail) pour un rapprochement sans ambiguïté. Sinon, utilisez renter_code avec property_id et unit_id pour les immeubles multi-unités."
+    },
+    "owner_disbursements": {
+      "label": "Versements aux Propriétaires",
+      "description": "Importer les versements historiques aux propriétaires avec documents joints optionnels via ZIP"
+    },
+    "expenses": {
+      "label": "Dépenses",
+      "description": "Importer les dépenses historiques avec pièces justificatives optionnelles via ZIP. Création automatique des fournisseurs."
+    },
+    "documents": {
+      "label": "Documents en Masse",
+      "description": "Importez une archive ZIP avec un manifeste pour lier des documents aux entités existantes"
+    },
+    "legacy_combo": {
+      "label": "Import Système Existant",
+      "description": "Importer les propriétaires, propriétés, unités, locataires et baux d'un système existant dans un seul fichier",
+      "uploadDescription": "Téléversez un fichier CSV contenant les propriétaires, propriétés, unités, locataires et baux de votre système existant. L'importateur détectera automatiquement les types d'enregistrements et créera les entités dans le bon ordre.",
+      "features": {
+        "owners": "Propriétaires",
+        "properties": "Biens & Unités",
+        "renters": "Locataires",
+        "leases": "Baux"
+      },
+      "rowTypes": {
+        "owner_only": "Propriétaire Seul",
+        "property_only": "Propriétaire + Bien",
+        "renter_only": "Locataire Seul",
+        "full_lease": "Bail Complet",
+        "historical_lease": "Bail Historique",
+        "unknown": "Inconnu"
+      }
+    }
+  },
+  "status": {
+    "pending": "En attente",
+    "validating": "Validation",
+    "processing": "En cours",
+    "completed": "Terminé",
+    "failed": "Échoué",
+    "cancelled": "Annulé"
+  },
+  "templates": {
+    "title": "Sélectionner le Type d'Importation",
+    "subtitle": "Choisissez ce que vous souhaitez importer et téléchargez le modèle",
+    "types": {
+      "owners": "Propriétaires",
+      "properties": "Biens",
+      "properties_with_units": "Biens avec Unités",
+      "leases": "Baux et Locataires"
+    },
+    "descriptions": {
+      "owners": "Importer les coordonnées et détails des propriétaires",
+      "properties": "Importer les annonces, adresses et spécifications des propriétés",
+      "properties_with_units": "Importer des propriétés multi-unités avec appartements, condos ou espaces commerciaux",
+      "leases": "Importer les contrats de bail et informations des locataires"
+    },
+    "download": {
+      "button": "Télécharger le Modèle",
+      "downloading": "Téléchargement...",
+      "success": "Modèle téléchargé avec succès",
+      "failed": "Échec du téléchargement du modèle. Veuillez réessayer."
+    },
+    "preview": {
+      "title": "Aperçu du Modèle",
+      "requiredFields": "Champs Obligatoires",
+      "optionalFields": "Champs Facultatifs",
+      "sampleData": "Données Exemples",
+      "headers": "En-têtes de Colonnes"
+    },
+    "instructions": {
+      "title": "Instructions d'Importation",
+      "step1": "Téléchargez le modèle CSV pour votre type d'importation",
+      "step2": "Remplissez vos données en suivant le format du modèle",
+      "step3": "Assurez-vous que tous les champs obligatoires sont remplis",
+      "step4": "Téléversez le fichier complété pour validation",
+      "step5": "Examinez les erreurs et effectuez les corrections",
+      "step6": "Lancez le processus d'importation"
+    }
+  },
+  "upload": {
+    "title": "Téléverser Votre Fichier CSV",
+    "subtitle": "Glissez-déposez ou cliquez pour sélectionner votre fichier",
+    "dropzone": {
+      "idle": "Déposez votre fichier CSV ici, ou cliquez pour parcourir",
+      "active": "Déposez le fichier ici...",
+      "reject": "Type de fichier invalide. Veuillez téléverser un fichier CSV.",
+      "maxSize": "Taille maximale du fichier: {size}Mo"
+    },
+    "fileInfo": {
+      "name": "Nom du Fichier",
+      "size": "Taille du Fichier",
+      "type": "Type de Fichier",
+      "records": "Enregistrements Estimés",
+      "remove": "Retirer le Fichier",
+      "change": "Changer de Fichier"
+    },
+    "preview": {
+      "title": "Aperçu du Fichier",
+      "subtitle": "Premières {count} lignes de votre fichier",
+      "loading": "Chargement de l'aperçu...",
+      "error": "Impossible d'afficher l'aperçu du fichier"
+    },
+    "validation": {
+      "csvOnly": "Seuls les fichiers CSV sont supportés",
+      "maxSizeExceeded": "La taille du fichier dépasse la limite de {max}Mo",
+      "emptyFile": "Le fichier est vide",
+      "invalidFormat": "Format CSV invalide"
+    },
+    "buttons": {
+      "validate": "Valider le Fichier",
+      "validating": "Validation...",
+      "upload": "Téléverser le Fichier",
+      "uploading": "Téléversement..."
+    }
+  },
+  "validation": {
+    "title": "Résultats de la Validation",
+    "subtitle": "Examinez et corrigez les problèmes avant d'importer",
+    "summary": {
+      "totalRecords": "Total des Enregistrements",
+      "validRecords": "Enregistrements Valides",
+      "invalidRecords": "Enregistrements Invalides",
+      "warnings": "Avertissements"
+    },
+    "status": {
+      "valid": "Toutes les validations ont réussi",
+      "invalid": "Erreurs de validation trouvées",
+      "warning": "Avertissements détectés"
+    },
+    "errors": {
+      "title": "Erreurs ({count})",
+      "subtitle": "Ces problèmes doivent être corrigés avant l'importation",
+      "empty": "Aucune erreur trouvée",
+      "row": "Ligne {number}",
+      "field": "Champ",
+      "message": "Erreur",
+      "value": "Valeur Actuelle"
+    },
+    "warnings": {
+      "title": "Avertissements ({count})",
+      "subtitle": "Ces problèmes devraient être examinés mais n'empêcheront pas l'importation",
+      "empty": "Aucun avertissement",
+      "severity": {
+        "low": "Faible",
+        "medium": "Moyen",
+        "high": "Élevé"
+      }
+    },
+    "actions": {
+      "downloadErrors": "Télécharger le Rapport d'Erreurs",
+      "fixAndReupload": "Corriger et Re-téléverser",
+      "proceedAnyway": "Continuer avec les Enregistrements Valides",
+      "cancelImport": "Annuler l'Importation"
+    }
+  },
+  "progress": {
+    "title": "Importation en Cours",
+    "subtitle": "Veuillez ne pas fermer cette fenêtre",
+    "processing": "Traitement",
+    "total": "Total",
+    "processed": "Traités",
+    "successful": "Réussis",
+    "skipped": "Ignorés",
+    "skippedTooltip": "Enregistrements volontairement non importés (ex. doublons / déjà existants)",
+    "failed": "Échoués",
+    "started": "Démarré",
+    "completed": "Terminé",
+    "elapsed": "Écoulé",
+    "validatingTitle": "Validation des Données",
+    "validatingMessage": "Veuillez patienter pendant la validation de vos données...",
+    "processingTitle": "Importation des Enregistrements",
+    "processingMessage": "Traitement de {current} sur {total} enregistrements...",
+    "completedTitle": "Importation Terminée avec Succès",
+    "completedMessage": "{successful} sur {total} enregistrements importés avec succès",
+    "completedMessageWithSkipped": "{successful} importés, {skipped} ignorés, {failed} échoués",
+    "completedSummary": "Votre importation s'est terminée avec succès",
+    "failedTitle": "Échec de l'Importation",
+    "failedMessage": "Le processus d'importation a rencontré des erreurs et n'a pas pu se terminer",
+    "failedSummary": "Veuillez consulter le rapport d'erreurs et réessayer",
+    "pendingTitle": "Importation en Attente",
+    "pendingMessage": "Votre importation est en file d'attente et démarrera sous peu",
+    "downloadErrorReport": "Télécharger le Rapport d'Erreurs",
+    "errorDetailsTitle": "Détails des erreurs ({count})",
+    "errorTable": {
+      "row": "Ligne",
+      "field": "Champ",
+      "value": "Valeur",
+      "message": "Message"
+    },
+    "downloadSkippedReport": "Télécharger le Rapport des Ignorés",
+    "skippedDetailsTitle": "Détails des ignorés ({count})",
+    "skippedTable": {
+      "row": "Ligne",
+      "identifier": "Identifiant",
+      "reason": "Motif"
+    },
+    "viewImportedRecords": "Voir les Enregistrements Importés",
+    "startNewImport": "Nouvelle Importation",
+    "retry": "Réessayer l'Importation",
+    "status": {
+      "pending": "Préparation de l'importation...",
+      "validating": "Validation des enregistrements...",
+      "processing": "Importation des enregistrements...",
+      "completed": "Importation terminée avec succès",
+      "failed": "Échec de l'importation",
+      "cancelled": "Importation annulée"
+    },
+    "stats": {
+      "progress": "Progression",
+      "processed": "Traités",
+      "successful": "Réussis",
+      "failed": "Échoués",
+      "remaining": "Restants",
+      "estimatedTime": "Temps Restant Estimé"
+    },
+    "messages": {
+      "processing": "Traitement de l'enregistrement {current} sur {total}...",
+      "cancelling": "Annulation de l'importation...",
+      "doNotClose": "Ne fermez pas et n'actualisez pas cette page"
+    },
+    "actions": {
+      "cancel": "Annuler l'Importation",
+      "pause": "Pause",
+      "resume": "Reprendre",
+      "viewDetails": "Voir les Détails"
+    }
+  },
+  "results": {
+    "title": "Résultats de l'Importation",
+    "subtitle": "Votre importation est terminée",
+    "summary": {
+      "title": "Résumé",
+      "totalRecords": "Total des Enregistrements Traités",
+      "successful": "Importés avec Succès",
+      "failed": "Échec d'Importation",
+      "skipped": "Ignorés",
+      "duration": "Durée de l'Importation"
+    },
+    "success": {
+      "title": "Importation Terminée avec Succès",
+      "message": "{count} enregistrement(s) importé(s) avec succès"
+    },
+    "partial": {
+      "title": "Importation Partiellement Terminée",
+      "message": "{successful} sur {total} enregistrements importés. {failed} enregistrements ont échoué."
+    },
+    "failed": {
+      "title": "Échec de l'Importation",
+      "message": "L'importation n'a pas pu être terminée. Veuillez examiner les erreurs et réessayer."
+    },
+    "actions": {
+      "viewRecords": "Voir les Enregistrements Importés",
+      "downloadReport": "Télécharger le Rapport Complet",
+      "downloadErrors": "Télécharger le Rapport d'Erreurs",
+      "importMore": "Importer Plus de Données",
+      "backToDashboard": "Retour au Tableau de Bord",
+      "retry": "Réessayer les Enregistrements Échoués"
+    },
+    "report": {
+      "title": "Rapport Détaillé",
+      "errors": "Erreurs d'Importation",
+      "warnings": "Avertissements d'Importation",
+      "successful": "Enregistrements Importés avec Succès",
+      "downloadCsv": "Télécharger le Rapport CSV",
+      "downloadPdf": "Télécharger le Rapport PDF"
+    }
+  },
+  "history": {
+    "title": "Historique d'Importation",
+    "subtitle": "Consultez vos importations précédentes",
+    "description": "Consultez et gérez vos tâches d'importation CSV",
+    "filterByType": "Filtrer par type",
+    "filterByStatus": "Filtrer par statut",
+    "allTypes": "Tous les Types",
+    "allStatuses": "Tous les Statuts",
+    "clearFilters": "Effacer les Filtres",
+    "loading": "Chargement de l'historique d'importation...",
+    "noJobs": "Aucune Importation",
+    "noJobsDescription": "Vous n'avez pas encore effectué d'importation",
+    "detailsTitle": "Détails de la Tâche d'Importation",
+    "table": {
+      "fileName": "Nom du Fichier",
+      "type": "Type",
+      "records": "Enregistrements",
+      "status": "Statut",
+      "date": "Date d'Importation",
+      "progress": "Progression",
+      "actions": "Actions",
+      "viewDetails": "Voir Détails"
+    },
+    "actions": {
+      "viewReport": "Voir le Rapport",
+      "downloadReport": "Télécharger le Rapport",
+      "retry": "Réessayer"
+    },
+    "empty": "Aucun historique d'importation disponible",
+    "filters": {
+      "all": "Toutes les Importations",
+      "completed": "Terminées",
+      "failed": "Échouées",
+      "cancelled": "Annulées"
+    }
+  },
+  "fileUploader": {
+    "title": "Déposez votre fichier CSV ici",
+    "dragAndDrop": "ou cliquez pour parcourir",
+    "acceptedFormats": "Fichiers CSV uniquement",
+    "browseFiles": "Parcourir les Fichiers",
+    "maxSize": "Taille maximale du fichier : {size}",
+    "preview": "Aperçu du Fichier",
+    "showingFirst": "Affichage des {count} premières lignes",
+    "removeFile": "Retirer le fichier",
+    "fileInput": "Champ de fichier",
+    "dropZoneLabel": "Cliquez ou déposez un fichier CSV pour téléverser",
+    "titleZip": "Déposez votre fichier ZIP ici",
+    "titleCsvOrZip": "Déposez votre fichier CSV ou ZIP ici",
+    "acceptedFormatsZip": "Fichiers ZIP uniquement (.zip)",
+    "acceptedFormatsCsvOrZip": "Fichiers CSV ou ZIP (.csv, .zip)",
+    "dropZoneLabelZip": "Cliquez ou déposez un fichier ZIP pour téléverser",
+    "dropZoneLabelCsvOrZip": "Cliquez ou déposez un fichier CSV ou ZIP pour téléverser",
+    "errors": {
+      "invalidType": "Veuillez téléverser un fichier CSV valide",
+      "invalidTypeZip": "Veuillez téléverser un fichier ZIP valide",
+      "invalidTypeCsvOrZip": "Veuillez téléverser un fichier CSV ou ZIP valide",
+      "fileTooLarge": "La taille du fichier dépasse la taille maximale autorisée de {size}",
+      "emptyFile": "Le fichier téléversé est vide"
+    }
+  },
+  "errors": {
+    "loadTemplatesFailed": "Échec du chargement des modèles d'importation",
+    "downloadTemplateFailed": "Échec du téléchargement du modèle",
+    "uploadFailed": "Échec du téléversement du fichier",
+    "validationFailed": "Échec de la validation du fichier",
+    "importFailed": "Échec de l'importation",
+    "cancelFailed": "Échec de l'annulation de l'importation",
+    "reportFailed": "Échec de la génération du rapport",
+    "networkError": "Erreur réseau. Veuillez vérifier votre connexion.",
+    "serverError": "Erreur serveur. Veuillez réessayer plus tard.",
+    "unknownError": "Une erreur inattendue s'est produite",
+    "csvParseFailed": "Échec de l'analyse du fichier CSV. Veuillez vérifier que le fichier est valide."
+  },
+  "fieldMapper": {
+    "title": "Mapper Vos Colonnes",
+    "subtitle": "Associez les colonnes de votre fichier aux champs du système. Les champs avec une coche verte ont été détectés automatiquement.",
+    "sourceColumn": "Votre Colonne",
+    "targetField": "Correspond à",
+    "preview": "Aperçu",
+    "skip": "-- Ignorer cette colonne --",
+    "autoDetected": "Auto-détecté",
+    "required": "requis",
+    "optional": "Facultatif",
+    "alreadyMapped": "Déjà mappé",
+    "columnsDetected": "colonnes détectées",
+    "previewRows": "lignes d'aperçu",
+    "missingRequired": "Des champs obligatoires sont manquants. Veuillez mapper tous les champs requis avant de continuer.",
+    "groups": {
+      "identification": "Identification",
+      "location": "Localisation",
+      "taxAccount": "Compte Fiscal",
+      "financial": "Financier",
+      "monthly": "Paiements Mensuels",
+      "additional": "Supplémentaire"
+    }
+  },
+  "taxOptions": {
+    "title": "Options d'Importation Fiscale",
+    "taxYear": "Année Fiscale",
+    "taxYearHelp": "Appliquer cette année fiscale à tous les enregistrements importés (remplace les données du fichier si spécifié)",
+    "jurisdiction": "Juridiction par défaut",
+    "selectJurisdiction": "Sélectionner une juridiction",
+    "jurisdictionHelp": "Utilisée quand aucune juridiction n'est spécifiée dans le fichier",
+    "updateExisting": "Mettre à jour les enregistrements existants",
+    "updateExistingHelp": "Si un compte fiscal existe déjà pour ce propriétaire, le mettre à jour avec les nouvelles données",
+    "skipNotFound": "Ignorer les enregistrements sans propriétaire",
+    "skipNotFoundHelp": "Ignorer les enregistrements où le code propriétaire ne correspond à aucun propriétaire existant"
+  },
+  "messages": {
+    "templateDownloaded": "Modèle téléchargé avec succès",
+    "fileValidated": "Fichier validé avec succès",
+    "importStarted": "Importation démarrée avec succès",
+    "importCompleted": "Importation terminée avec succès",
+    "importCancelled": "Importation annulée",
+    "reportDownloaded": "Rapport téléchargé avec succès"
+  }
+}

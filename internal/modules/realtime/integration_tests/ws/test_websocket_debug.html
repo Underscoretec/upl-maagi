@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Debug Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .log { background: #f0f0f0; padding: 10px; height: 400px; overflow-y: scroll; border: 1px solid #ccc; margin: 20px 0; }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>WebSocket Debug Test</h1>
+    
+    <div>
+        <h3>Test 1: Direct WebSocket Connection (No Auth)</h3>
+        <button onclick="testDirectWS()">Test ws://localhost:8080/ws</button>
+        <button onclick="testAuthWS()">Test ws://localhost:8080/api/v1/realtime/ws</button>
+    </div>
+    
+    <div class="log" id="log"></div>
+    <button onclick="clearLog()">Clear Log</button>
+
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        function testDirectWS() {
+            log('🔌 Testing direct WebSocket connection to /ws...', 'info');
+            
+            const ws = new WebSocket('ws://localhost:8080/ws');
+            
+            ws.onopen = function(event) {
+                log('✅ WebSocket connection opened successfully!', 'success');
+                ws.send(JSON.stringify({type: 'ping', data: {test: true}}));
+                setTimeout(() => ws.close(), 2000);
+            };
+            
+            ws.onmessage = function(event) {
+                log(`📥 Received: ${event.data}`, 'info');
+            };
+            
+            ws.onclose = function(event) {
+                log(`🔌 Connection closed: Code ${event.code}, Reason: ${event.reason}`, 'info');
+            };
+            
+            ws.onerror = function(error) {
+                log(`❌ WebSocket error: ${error}`, 'error');
+                console.error('WebSocket error details:', error);
+            };
+        }
+        
+        function testAuthWS() {
+            log('🔐 Testing auth-protected WebSocket connection...', 'info');
+            
+            const ws = new WebSocket('ws://localhost:8080/api/v1/realtime/ws?token=test');
+            
+            ws.onopen = function(event) {
+                log('✅ Auth WebSocket connection opened!', 'success');
+                setTimeout(() => ws.close(), 2000);
+            };
+            
+            ws.onmessage = function(event) {
+                log(`📥 Auth received: ${event.data}`, 'info');
+            };
+            
+            ws.onclose = function(event) {
+                log(`🔐 Auth connection closed: Code ${event.code}, Reason: ${event.reason}`, 'info');
+            };
+            
+            ws.onerror = function(error) {
+                log(`❌ Auth WebSocket error: ${error}`, 'error');
+                console.error('Auth WebSocket error details:', error);
+            };
+        }
+        
+        // Log browser and connection info
+        log(`🌐 Browser: ${navigator.userAgent}`, 'info');
+        log(`📍 Location: ${window.location.href}`, 'info');
+    </script>
+</body>
+</html>

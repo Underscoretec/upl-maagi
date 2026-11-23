@@ -1,0 +1,246 @@
+syntax = "proto3";
+
+package financial.v1;
+
+option go_package = "maagi/internal/grpc/generated/financial/v1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/common/v1/common.proto";
+
+// PaymentService provides financial operations for the rental module
+service PaymentService {
+  // InitiateRentPayment initiates a rent payment
+  rpc InitiateRentPayment(InitiateRentPaymentRequest) returns (PaymentResponse);
+  
+  // ProcessSecurityDepositPayment processes a security deposit payment
+  rpc ProcessSecurityDepositPayment(ProcessSecurityDepositRequest) returns (PaymentResponse);
+  
+  // GetPaymentStatus retrieves payment status
+  rpc GetPaymentStatus(GetPaymentStatusRequest) returns (PaymentInfo);
+  
+  // RefundSecurityDeposit processes a security deposit refund
+  rpc RefundSecurityDeposit(RefundSecurityDepositRequest) returns (PaymentResponse);
+  
+  // GetPaymentsByProperty retrieves payments for a specific property
+  rpc GetPaymentsByProperty(GetPaymentsByPropertyRequest) returns (PaymentListResponse);
+  
+  // GetPaymentsByLease retrieves payments for a specific lease
+  rpc GetPaymentsByLease(GetPaymentsByLeaseRequest) returns (PaymentListResponse);
+}
+
+// InvoiceService provides invoice operations
+service InvoiceService {
+  // CreateRentInvoice creates an invoice for rent payment
+  rpc CreateRentInvoice(CreateRentInvoiceRequest) returns (InvoiceResponse);
+  
+  // MarkInvoiceAsPaid marks an invoice as paid
+  rpc MarkInvoiceAsPaid(MarkInvoiceAsPaidRequest) returns (MarkInvoiceAsPaidResponse);
+  
+  // GetInvoicesByLease retrieves invoices for a specific lease
+  rpc GetInvoicesByLease(GetInvoicesByLeaseRequest) returns (InvoiceListResponse);
+  
+  // GetOverdueInvoices retrieves overdue invoices
+  rpc GetOverdueInvoices(GetOverdueInvoicesRequest) returns (InvoiceListResponse);
+}
+
+// Payment type enumeration
+enum PaymentType {
+  PAYMENT_TYPE_UNSPECIFIED = 0;
+  PAYMENT_TYPE_RENT = 1;
+  PAYMENT_TYPE_DEPOSIT = 2;
+  PAYMENT_TYPE_FEE = 3;
+  PAYMENT_TYPE_MAINTENANCE = 4;
+  PAYMENT_TYPE_UTILITY = 5;
+  PAYMENT_TYPE_OTHER = 6;
+}
+
+// Payment status enumeration
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_PROCESSING = 2;
+  PAYMENT_STATUS_COMPLETED = 3;
+  PAYMENT_STATUS_FAILED = 4;
+  PAYMENT_STATUS_CANCELLED = 5;
+  PAYMENT_STATUS_REFUNDED = 6;
+}
+
+// Invoice status enumeration
+enum InvoiceStatus {
+  INVOICE_STATUS_UNSPECIFIED = 0;
+  INVOICE_STATUS_DRAFT = 1;
+  INVOICE_STATUS_SENT = 2;
+  INVOICE_STATUS_PAID = 3;
+  INVOICE_STATUS_OVERDUE = 4;
+  INVOICE_STATUS_CANCELLED = 5;
+}
+
+// Payment method enumeration
+enum PaymentMethod {
+  PAYMENT_METHOD_UNSPECIFIED = 0;
+  PAYMENT_METHOD_CREDIT_CARD = 1;
+  PAYMENT_METHOD_DEBIT_CARD = 2;
+  PAYMENT_METHOD_BANK_TRANSFER = 3;
+  PAYMENT_METHOD_PAYPAL = 4;
+  PAYMENT_METHOD_STRIPE = 5;
+  PAYMENT_METHOD_CASH = 6;
+  PAYMENT_METHOD_CHECK = 7;
+}
+
+// Provider enumeration
+enum PaymentProvider {
+  PAYMENT_PROVIDER_UNSPECIFIED = 0;
+  PAYMENT_PROVIDER_STRIPE = 1;
+  PAYMENT_PROVIDER_PAYPAL = 2;
+  PAYMENT_PROVIDER_MPESA = 3;
+  PAYMENT_PROVIDER_FLUTTERWAVE = 4;
+  PAYMENT_PROVIDER_BANK = 5;
+}
+
+// Request messages for PaymentService
+
+message InitiateRentPaymentRequest {
+  common.v1.Money payment_amount = 1;
+  string description = 2;
+  PaymentMethod payment_method = 3;
+  PaymentProvider provider = 4;
+  PaymentType payment_type = 5;
+  common.v1.PayerInfo payer_info = 6;
+  string return_url = 7;
+  common.v1.ID lease_id = 8;
+  google.protobuf.Timestamp due_date = 9;
+  common.v1.ID tenant_id = 10;
+  common.v1.ID user_id = 11;
+}
+
+message ProcessSecurityDepositRequest {
+  common.v1.Money amount = 1;
+  string description = 2;
+  PaymentMethod payment_method = 3;
+  PaymentProvider provider = 4;
+  common.v1.PayerInfo payer_info = 5;
+  common.v1.ID lease_id = 6;
+  common.v1.ID tenant_id = 7;
+  common.v1.ID user_id = 8;
+}
+
+message GetPaymentStatusRequest {
+  common.v1.ID payment_id = 1;
+  common.v1.ID tenant_id = 2;
+}
+
+message RefundSecurityDepositRequest {
+  common.v1.ID payment_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  common.v1.Money amount = 4;
+  string reason = 5;
+}
+
+message GetPaymentsByPropertyRequest {
+  common.v1.ID property_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.PaginationInfo pagination = 3;
+}
+
+message GetPaymentsByLeaseRequest {
+  common.v1.ID lease_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.PaginationInfo pagination = 3;
+}
+
+// Request messages for InvoiceService
+
+message CreateRentInvoiceRequest {
+  common.v1.ID tenant_id = 1;
+  string tenant_name = 2;
+  string tenant_email = 3;
+  string tenant_phone = 4;
+  string description = 5;
+  common.v1.Money amount = 6;
+  google.protobuf.Timestamp due_date = 7;
+  common.v1.ID property_id = 8;
+  common.v1.ID lease_id = 9;
+  common.v1.ID created_by = 10;
+}
+
+message MarkInvoiceAsPaidRequest {
+  common.v1.ID invoice_id = 1;
+  common.v1.ID payment_id = 2;
+  common.v1.ID tenant_id = 3;
+}
+
+message GetInvoicesByLeaseRequest {
+  common.v1.ID lease_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.PaginationInfo pagination = 3;
+}
+
+message GetOverdueInvoicesRequest {
+  common.v1.ID tenant_id = 1;
+  common.v1.PaginationInfo pagination = 2;
+}
+
+// Response messages
+
+message PaymentResponse {
+  common.v1.ID payment_id = 1;
+  string reference = 2;
+  PaymentStatus status = 3;
+  common.v1.Money amount = 4;
+  string redirect_url = 5;
+  string qr_code = 6;
+  string instructions = 7;
+}
+
+message PaymentInfo {
+  common.v1.ID id = 1;
+  string reference = 2;
+  string external_reference = 3;
+  common.v1.Money amount = 4;
+  PaymentStatus status = 5;
+  PaymentMethod payment_method = 6;
+  PaymentProvider provider = 7;
+  PaymentType payment_type = 8;
+  common.v1.ID property_id = 9;
+  google.protobuf.Timestamp initiated_at = 10;
+  google.protobuf.Timestamp completed_at = 11;
+  string failure_reason = 12;
+}
+
+message PaymentListResponse {
+  repeated PaymentInfo payments = 1;
+  common.v1.PaginationInfo pagination = 2;
+}
+
+message InvoiceResponse {
+  common.v1.ID invoice_id = 1;
+  string invoice_number = 2;
+  common.v1.Money amount = 3;
+  google.protobuf.Timestamp due_date = 4;
+  InvoiceStatus status = 5;
+  string download_url = 6;
+}
+
+message InvoiceInfo {
+  common.v1.ID id = 1;
+  string invoice_number = 2;
+  common.v1.Money amount = 3;
+  common.v1.Money paid_amount = 4;
+  InvoiceStatus status = 5;
+  google.protobuf.Timestamp due_date = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp paid_at = 8;
+  common.v1.ID property_id = 9;
+  common.v1.ID lease_id = 10;
+}
+
+message InvoiceListResponse {
+  repeated InvoiceInfo invoices = 1;
+  common.v1.PaginationInfo pagination = 2;
+}
+
+message MarkInvoiceAsPaidResponse {
+  bool success = 1;
+  string message = 2;
+}

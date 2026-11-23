@@ -1,0 +1,388 @@
+{
+  "title": "Communication Center",
+  "description": "Manage conversations, announcements, and message templates",
+
+  "conversations": {
+    "title": "Conversations",
+    "singular": "Conversation",
+    "new": "New Conversation",
+    "noConversations": "No conversations",
+    "noConversationsDescription": "Start a new conversation to get started",
+    "selectConversation": "Select a conversation to view messages",
+    "search": "Search conversations...",
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "archived": "Archived",
+      "unread": "Unread"
+    },
+    "type": {
+      "direct": "Direct Message",
+      "group": "Group Chat",
+      "support": "Support Ticket",
+      "system": "System"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived",
+      "closed": "Closed",
+      "open": "Open",
+      "resolved": "Resolved",
+      "pending": "Pending",
+      "escalated": "Escalated"
+    },
+    "actions": {
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "addParticipant": "Add Participant",
+      "removeParticipant": "Remove Participant",
+      "markResolved": "Mark as Resolved"
+    },
+    "participants": {
+      "title": "Participants",
+      "count": "{count} participant | {count} participants",
+      "role": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member",
+        "readonly": "Read-only"
+      }
+    },
+    "meta": {
+      "messages": "{count} message | {count} messages",
+      "lastMessage": "Last message {time}"
+    }
+  },
+
+  "messages": {
+    "title": "Messages",
+    "singular": "Message",
+    "compose": "Compose Message",
+    "send": "Send",
+    "sending": "Sending...",
+    "placeholder": "Type your message...",
+    "noMessages": "No messages yet",
+    "noMessagesDescription": "Choose a conversation from the list to view messages.",
+    "contentType": {
+      "text": "Text",
+      "html": "Rich Text",
+      "markdown": "Markdown"
+    },
+    "status": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Failed",
+      "live": "Live",
+      "offline": "Offline"
+    },
+    "attachments": {
+      "title": "Attachments",
+      "add": "Add attachment",
+      "remove": "Remove attachment",
+      "download": "Download"
+    },
+    "actions": {
+      "reply": "Reply",
+      "edit": "Edit",
+      "delete": "Delete",
+      "copy": "Copy text"
+    },
+    "errors": {
+      "sendFailed": "Failed to send message",
+      "tooLong": "Message is too long",
+      "empty": "Message cannot be empty"
+    },
+    "edited": "edited",
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+
+  "announcements": {
+    "title": "Announcements",
+    "singular": "Announcement",
+    "subtitle": "Broadcast important messages to users",
+    "new": "New Announcement",
+    "create": "Create Announcement",
+    "edit": "Edit Announcement",
+    "noAnnouncements": "No announcements",
+    "noAnnouncementsDescription": "Create your first announcement to broadcast to users.",
+    "search": "Search announcements...",
+    "fields": {
+      "title": "Title",
+      "titlePlaceholder": "Enter announcement title",
+      "content": "Content",
+      "contentPlaceholder": "Announcement content...",
+      "priority": "Priority",
+      "targetAudience": "Target Audience",
+      "deliveryChannels": "Delivery Channels",
+      "scheduledFor": "Scheduled For",
+      "expiresAt": "Expiration Date (Optional)",
+      "requiresAcknowledgment": "Require acknowledgment from recipients"
+    },
+    "priority": {
+      "all": "All Priorities",
+      "normal": "Normal",
+      "important": "Important",
+      "urgent": "Urgent"
+    },
+    "status": {
+      "all": "All",
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "targetAudience": {
+      "all": "All Users",
+      "allRenters": "All Renters",
+      "allOwners": "All Owners",
+      "specificUsers": "Specific Users",
+      "specificProperties": "Specific Properties",
+      "byRole": "By Role",
+      "selectProperties": "Select Properties",
+      "selectPropertiesDesc": "Select the properties whose tenants should receive this announcement.",
+      "selectUsers": "Select Users",
+      "selectUsersDesc": "Select specific users who should receive this announcement.",
+      "noPropertiesAvailable": "No properties available",
+      "noUsersAvailable": "No users available",
+      "selectedProperties": "Selected: {count} properties",
+      "selectedUsers": "Selected: {count} users"
+    },
+    "channels": {
+      "inApp": "In-App",
+      "email": "Email",
+      "sms": "SMS",
+      "push": "Push Notification"
+    },
+    "actions": {
+      "publish": "Publish Now",
+      "schedule": "Schedule",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "duplicate": "Duplicate",
+      "acknowledge": "Acknowledge",
+      "viewAnalytics": "Analytics",
+      "edit": "Edit",
+      "saveAsDraft": "Save as Draft"
+    },
+    "analytics": {
+      "title": "Announcement Analytics",
+      "totalRecipients": "Total Recipients",
+      "views": "views",
+      "viewsCount": "{count} views",
+      "acknowledgments": "Acknowledgments",
+      "acknowledged": "acknowledged",
+      "acknowledgedCount": "{count} acknowledged",
+      "acknowledgmentRate": "Acknowledgment Rate",
+      "deliveryStats": "Delivery Statistics",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed",
+      "publishesAt": "Publishes:",
+      "channels": "Channels:"
+    },
+    "schedule": {
+      "title": "Schedule Announcement",
+      "selectTime": "Select when to publish \"{title}\"",
+      "scheduling": "Scheduling...",
+      "hint": "Leave empty to save as draft. Set a time to schedule publishing."
+    },
+    "confirmations": {
+      "publishTitle": "Publish Announcement",
+      "publish": "Are you sure you want to publish this announcement? This will make it visible to the target audience.",
+      "cancelTitle": "Cancel Announcement",
+      "cancel": "Are you sure you want to cancel this announcement? This action cannot be undone.",
+      "deleteTitle": "Delete Announcement",
+      "delete": "Are you sure you want to delete this announcement? This action cannot be undone."
+    },
+    "success": {
+      "created": "Announcement created successfully",
+      "updated": "Announcement updated successfully",
+      "published": "Announcement published successfully",
+      "scheduled": "Announcement scheduled successfully",
+      "cancelled": "Announcement cancelled successfully",
+      "deleted": "Announcement deleted successfully"
+    },
+    "errors": {
+      "createFailed": "Failed to create announcement",
+      "updateFailed": "Failed to update announcement",
+      "publishFailed": "Failed to publish announcement",
+      "scheduleFailed": "Failed to schedule announcement",
+      "cancelFailed": "Failed to cancel announcement",
+      "deleteFailed": "Failed to delete announcement"
+    }
+  },
+
+  "templates": {
+    "title": "Message Templates",
+    "singular": "Template",
+    "new": "New Template",
+    "create": "Create Template",
+    "edit": "Edit Template",
+    "noTemplates": "No templates",
+    "noTemplatesDescription": "Create a template to save time on common messages",
+    "search": "Search templates...",
+    "fields": {
+      "name": "Template Name",
+      "namePlaceholder": "Enter template name",
+      "slug": "Slug",
+      "category": "Category",
+      "content": "Content",
+      "contentPlaceholder": "Write your template content...",
+      "subject": "Subject Line",
+      "subjectPlaceholder": "Enter email subject",
+      "description": "Description",
+      "descriptionPlaceholder": "Describe this template",
+      "contentType": "Content Type",
+      "variables": "Variables",
+      "tags": "Tags"
+    },
+    "category": {
+      "welcome": "Welcome",
+      "paymentReminder": "Payment Reminder",
+      "maintenance": "Maintenance",
+      "lease": "Lease",
+      "general": "General",
+      "marketing": "Marketing",
+      "emergency": "Emergency"
+    },
+    "contentType": {
+      "text": "Plain Text",
+      "html": "HTML",
+      "markdown": "Markdown"
+    },
+    "variables": {
+      "title": "Template Variables",
+      "name": "Variable Name",
+      "description": "Description",
+      "default": "Default Value",
+      "required": "Required",
+      "add": "Add Variable",
+      "remove": "Remove Variable",
+      "placeholder": "Use {{variable_name}} in your content"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "system": "System Template"
+    },
+    "actions": {
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "duplicate": "Duplicate",
+      "preview": "Preview",
+      "render": "Render",
+      "validate": "Validate",
+      "delete": "Delete"
+    },
+    "preview": {
+      "title": "Template Preview",
+      "enterVariables": "Enter variable values to preview",
+      "renderedContent": "Rendered Content"
+    },
+    "confirmations": {
+      "delete": "Are you sure you want to delete this template?",
+      "deactivate": "Are you sure you want to deactivate this template?"
+    },
+    "success": {
+      "created": "Template created successfully",
+      "updated": "Template updated successfully",
+      "duplicated": "Template duplicated successfully",
+      "activated": "Template activated successfully",
+      "deactivated": "Template deactivated successfully",
+      "deleted": "Template deleted successfully"
+    },
+    "errors": {
+      "createFailed": "Failed to create template",
+      "updateFailed": "Failed to update template",
+      "deleteFailed": "Failed to delete template",
+      "renderFailed": "Failed to render template",
+      "systemTemplateEdit": "System templates cannot be edited",
+      "missingVariables": "Missing required variables: {variables}"
+    },
+    "usageCount": "Used {count} time | Used {count} times",
+    "useTemplate": "Use This Template",
+    "tagsPlaceholder": "Comma-separated tags (e.g., welcome, onboarding)"
+  },
+
+  "newMessage": {
+    "title": "New Conversation",
+    "conversationType": "Conversation Type",
+    "recipients": "Recipients",
+    "subject": "Subject",
+    "subjectPlaceholder": "Enter conversation subject...",
+    "relatedProperty": "Related Property (Optional)",
+    "loadingUsers": "Loading users...",
+    "searchUsers": "Search users...",
+    "loadingProperties": "Loading properties...",
+    "none": "None",
+    "broadcastAll": "Broadcast All",
+    "creating": "Creating...",
+    "startConversation": "Start Conversation",
+    "noRecipients": "No Recipients",
+    "noRecipientsFound": "No {role}s found in the system. Please add individual recipients.",
+    "types": {
+      "maintenance": "Maintenance Related",
+      "announcement": "Announcement"
+    },
+    "priority": {
+      "low": "Low",
+      "high": "High"
+    },
+    "errors": {
+      "createFailed": "Failed to create conversation. Please try again."
+    }
+  },
+
+  "common": {
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "selected": "selected",
+    "filter": "Filter",
+    "clear": "Clear",
+    "refresh": "Refresh",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "selectAll": "Select All",
+    "deselectAll": "Deselect All",
+    "noResults": "No results found",
+    "showMore": "Show More",
+    "showLess": "Show Less",
+    "required": "Required",
+    "optional": "Optional",
+    "justNow": "Just now",
+    "minutesAgo": "{count} minute ago | {count} minutes ago",
+    "hoursAgo": "{count} hour ago | {count} hours ago",
+    "daysAgo": "{count} day ago | {count} days ago"
+  },
+
+  "errors": {
+    "generic": "An error occurred. Please try again.",
+    "notFound": "Not found",
+    "unauthorized": "You are not authorized to perform this action",
+    "networkError": "Network error. Please check your connection.",
+    "serverError": "Server error. Please try again later."
+  },
+
+  "validation": {
+    "required": "This field is required",
+    "minLength": "Must be at least {min} characters",
+    "maxLength": "Must be at most {max} characters",
+    "invalidEmail": "Invalid email address",
+    "invalidDate": "Invalid date format"
+  }
+}

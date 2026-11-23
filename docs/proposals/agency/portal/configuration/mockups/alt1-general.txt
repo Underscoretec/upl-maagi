@@ -1,0 +1,321 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│          ALTERNATIVE 1: GENERAL AGENCY SETTINGS                                 │
+│          Currency, Timezone, Language & Branding Configuration                  │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Settings > General                                                              │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 🏢 Agency Information                                                   │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Agency Name *                                                           │   │
+│  │ [MAAGI Demo Company                                                 ]   │   │
+│  │                                                                         │   │
+│  │ Legal Name                                                              │   │
+│  │ [MAAGI Demo Company SARL                                            ]   │   │
+│  │                                                                         │   │
+│  │ Registration Number                                                     │   │
+│  │ [SN-123456789                                                       ]   │   │
+│  │                                                                         │   │
+│  │ Tax ID / VAT Number                                                     │   │
+│  │ [SN-VAT-987654321                                                   ]   │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Contact Information                                                     │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Primary Email *                                                         │   │
+│  │ [contact@maagi-demo.com                                             ]   │   │
+│  │                                                                         │   │
+│  │ Support Email                                                           │   │
+│  │ [support@maagi-demo.com                                             ]   │   │
+│  │                                                                         │   │
+│  │ Phone Number *                                                          │   │
+│  │ [+221 33 123 4567                                                   ]   │   │
+│  │                                                                         │   │
+│  │ Website                                                                 │   │
+│  │ [https://www.maagi-demo.com                                         ]   │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Address                                                                 │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Street Address *                                                        │   │
+│  │ [123 Avenue Lamine Gueye                                            ]   │   │
+│  │                                                                         │   │
+│  │ City *                      Region/State                                │   │
+│  │ [Dakar                  ]   [Dakar                                  ]   │   │
+│  │                                                                         │   │
+│  │ Postal Code                 Country *                                   │   │
+│  │ [10000                  ]   [Senegal ▼                              ]   │   │
+│  │                                                                         │   │
+│  │                                                      [Save Information] │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 🌍 Regional Settings                                                    │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Currency *                                                              │   │
+│  │ [XOF - West African CFA franc ▼                                    ]   │   │
+│  │ Symbol: CFA                                                             │   │
+│  │ Sample: 1,500 CFA or CFA 1,500                                          │   │
+│  │                                                                         │   │
+│  │ Common currencies:                                                      │   │
+│  │ • USD - US Dollar ($)                                                   │   │
+│  │ • EUR - Euro (€)                                                        │   │
+│  │ • GBP - British Pound (£)                                               │   │
+│  │ • XOF - West African CFA franc (CFA)                                    │   │
+│  │ • XAF - Central African CFA franc (FCFA)                                │   │
+│  │ • CAD - Canadian Dollar ($)                                             │   │
+│  │ [View all 150+ currencies]                                              │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Timezone *                                                              │   │
+│  │ [Africa/Dakar (GMT+0) ▼                                             ]   │   │
+│  │ Current time: Feb 15, 2025 at 2:45 PM                                   │   │
+│  │                                                                         │   │
+│  │ Common timezones:                                                       │   │
+│  │ • Africa/Dakar (GMT+0) - Senegal, Mali                                  │   │
+│  │ • Africa/Abidjan (GMT+0) - Côte d'Ivoire, Ghana                         │   │
+│  │ • Africa/Lagos (GMT+1) - Nigeria, Cameroon                              │   │
+│  │ • America/New_York (GMT-5) - US Eastern                                 │   │
+│  │ • Europe/Paris (GMT+1) - France, Spain                                  │   │
+│  │ [View all timezones]                                                    │   │
+│  │                                                                         │   │
+│  │ ℹ️ All dates and times in the system will use this timezone            │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Default Language *                                                      │   │
+│  │ [French (Français) ▼                                                ]   │   │
+│  │                                                                         │   │
+│  │ Supported languages:                                                    │   │
+│  │ • English (English) - US/UK                                             │   │
+│  │ • French (Français) - France/West Africa                                │   │
+│  │                                                                         │   │
+│  │ Secondary Language (Optional)                                           │   │
+│  │ [English ▼                                                          ]   │   │
+│  │                                                                         │   │
+│  │ ☑ Allow users to override language preference                          │   │
+│  │ ☑ Show language switcher in application header                         │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Date Format *                                                           │   │
+│  │ [DD/MM/YYYY ▼                                                       ]   │   │
+│  │ Example: 15/02/2025                                                     │   │
+│  │                                                                         │   │
+│  │ Other formats:                                                          │   │
+│  │ • DD/MM/YYYY - 15/02/2025 (Europe, Africa)                              │   │
+│  │ • MM/DD/YYYY - 02/15/2025 (USA)                                         │   │
+│  │ • YYYY-MM-DD - 2025-02-15 (ISO 8601)                                    │   │
+│  │                                                                         │   │
+│  │ Time Format *                                                           │   │
+│  │ [24-hour (HH:mm) ▼                                                  ]   │   │
+│  │ Example: 14:45                                                          │   │
+│  │                                                                         │   │
+│  │ Other formats:                                                          │   │
+│  │ • 24-hour (HH:mm) - 14:45                                               │   │
+│  │ • 12-hour (h:mm AM/PM) - 2:45 PM                                        │   │
+│  │                                                                         │   │
+│  │                                                      [Save Settings]     │   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ BRANDING CONFIGURATION                                                          │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ 🎨 Branding & Appearance                                                │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Agency Logo                                                             │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌─────────────────────────────────────────────────────────────────────┐ │   │
+│  │ │                                                                     │ │   │
+│  │ │                        ┌───────────────┐                            │ │   │
+│  │ │                        │               │                            │ │   │
+│  │ │                        │   [LOGO]      │  Current Logo              │ │   │
+│  │ │                        │   MAAGI       │  maagi-logo.png            │ │   │
+│  │ │                        │               │  256 x 128 px              │ │   │
+│  │ │                        └───────────────┘                            │ │   │
+│  │ │                                                                     │ │   │
+│  │ │           [Upload New Logo] [Remove Logo]                           │ │   │
+│  │ │                                                                     │ │   │
+│  │ └─────────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ Recommended size: 256 x 128 pixels (2:1 ratio)                          │   │
+│  │ Formats: PNG, JPG, SVG (max 2MB)                                        │   │
+│  │ Used in: Application header, emails, documents, reports                 │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Favicon (Optional)                                                      │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ┌─────────┐  Current favicon: maagi-icon.png (32 x 32 px)              │   │
+│  │ │  [M]    │  [Upload New] [Remove]                                     │   │
+│  │ └─────────┘                                                             │   │
+│  │                                                                         │   │
+│  │ Recommended size: 32 x 32 pixels                                        │   │
+│  │ Format: PNG, ICO (max 100KB)                                            │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Color Theme (Coming Soon)                                               │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Primary Brand Color                                                     │   │
+│  │ ┌────┐ [#3B82F6] (Blue)                                                │   │
+│  │ │████│ [Choose Color]                                                  │   │
+│  │ └────┘                                                                  │   │
+│  │                                                                         │   │
+│  │ Secondary Color                                                         │   │
+│  │ ┌────┐ [#10B981] (Green)                                               │   │
+│  │ │████│ [Choose Color]                                                  │   │
+│  │ └────┘                                                                  │   │
+│  │                                                                         │   │
+│  │ ⚠️ Custom color themes will be available in a future update            │   │
+│  │                                                                         │   │
+│  │                                                            [Save Branding]│   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ BUSINESS HOURS & HOLIDAYS                                                       │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ ⏰ Business Hours                                                       │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Operating Hours (for automated scheduling and notifications)            │   │
+│  │                                                                         │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ Day         Status      Opening Time    Closing Time              │ │   │
+│  │ ├───────────────────────────────────────────────────────────────────┤ │   │
+│  │ │ Monday      ☑ Open      [09:00 ▼]       [18:00 ▼]                │ │   │
+│  │ │ Tuesday     ☑ Open      [09:00 ▼]       [18:00 ▼]                │ │   │
+│  │ │ Wednesday   ☑ Open      [09:00 ▼]       [18:00 ▼]                │ │   │
+│  │ │ Thursday    ☑ Open      [09:00 ▼]       [18:00 ▼]                │ │   │
+│  │ │ Friday      ☑ Open      [09:00 ▼]       [18:00 ▼]                │ │   │
+│  │ │ Saturday    ☑ Open      [10:00 ▼]       [14:00 ▼]                │ │   │
+│  │ │ Sunday      ☐ Closed    [--:-- ▼]       [--:-- ▼]                │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ☑ Use business hours for scheduling automated tasks                    │   │
+│  │ ☑ Prevent notifications outside business hours                         │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Holidays & Closures                                                     │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Country: [Senegal ▼]          [+ Add Custom Holiday]                   │   │
+│  │                                                                         │   │
+│  │ Upcoming Holidays (Auto-detected for Senegal):                          │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ • Apr 4, 2025 - Independence Day                                  │ │   │
+│  │ │ • May 1, 2025 - Labour Day                                        │ │   │
+│  │ │ • Jun 15-16, 2025 - Eid al-Adha (estimated)                       │ │   │
+│  │ │ • Aug 15, 2025 - Assumption Day                                   │ │   │
+│  │ │ • Dec 25, 2025 - Christmas Day                                    │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ Custom Agency Closures:                                                 │   │
+│  │ ┌───────────────────────────────────────────────────────────────────┐ │   │
+│  │ │ • Jul 14-28, 2025 - Summer Break                           [Edit] │ │   │
+│  │ │ • Dec 24, 2025 - Christmas Eve (Half day)                  [Edit] │ │   │
+│  │ └───────────────────────────────────────────────────────────────────┘ │   │
+│  │                                                                         │   │
+│  │ ☑ Skip holidays when scheduling automated notifications                │   │
+│  │ ☑ Move tasks to next business day if scheduled on holiday              │   │
+│  │                                                                         │   │
+│  │                                                          [Save Settings]│   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ SYSTEM PREFERENCES                                                              │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐   │
+│  │ ⚙️ System Preferences                                                   │   │
+│  ├─────────────────────────────────────────────────────────────────────────┤   │
+│  │                                                                         │   │
+│  │ Number Formatting                                                       │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Decimal Separator: [Comma (,) ▼]                                       │   │
+│  │ Thousands Separator: [Space ( ) ▼]                                     │   │
+│  │                                                                         │   │
+│  │ Example: 1 234 567,89 CFA                                               │   │
+│  │                                                                         │   │
+│  │ Currency Position: (•) Before amount  ( ) After amount                 │   │
+│  │ Example with before: CFA 1,500  │  Example with after: 1,500 CFA       │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Measurement Units                                                       │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Area: (•) Square Meters (m²)  ( ) Square Feet (sq ft)                  │   │
+│  │ Distance: (•) Kilometers (km)  ( ) Miles (mi)                          │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Default Values                                                          │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ Default Lease Term: [12 ▼] months                                      │   │
+│  │ Payment Due Day: [1st ▼] of the month                                  │   │
+│  │ Late Fee Grace Period: [5 ▼] days                                      │   │
+│  │ Invoice Due Period: [30 ▼] days from issue date                        │   │
+│  │                                                                         │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │ Email Notifications                                                     │   │
+│  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │   │
+│  │                                                                         │   │
+│  │ ☑ Send daily activity summary to administrators                        │   │
+│  │   Time: [08:00 AM ▼]                                                   │   │
+│  │                                                                         │   │
+│  │ ☑ Send weekly performance report                                       │   │
+│  │   Day: [Monday ▼]  Time: [09:00 AM ▼]                                 │   │
+│  │                                                                         │   │
+│  │ ☑ Notify administrators of system errors                               │   │
+│  │ ☑ Notify administrators of failed payment attempts                     │   │
+│  │                                                                         │   │
+│  │                                                          [Save Settings]│   │
+│  └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Settings Preview Panel:
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Current Configuration Preview                                           │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ Agency: MAAGI Demo Company                                             │
+│ Location: Dakar, Senegal                                                │
+│                                                                         │
+│ Regional Settings:                                                      │
+│ • Currency: XOF (West African CFA franc)                                │
+│ • Timezone: Africa/Dakar (GMT+0)                                        │
+│ • Language: French (with English support)                               │
+│ • Date format: DD/MM/YYYY (15/02/2025)                                  │
+│ • Time format: 24-hour (14:45)                                          │
+│                                                                         │
+│ Sample formatted values:                                                │
+│ • Amount: 1 234 567,89 CFA                                              │
+│ • Date/Time: 15/02/2025 à 14:45                                         │
+│ • Area: 85,5 m²                                                         │
+│                                                                         │
+│ Business Hours: Mon-Fri 09:00-18:00, Sat 10:00-14:00                   │
+│ Next Holiday: Apr 4, 2025 (Independence Day)                           │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘

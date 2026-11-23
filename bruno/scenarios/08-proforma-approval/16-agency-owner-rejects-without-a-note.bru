@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO proforma — agency owner rejects without a note -> refused
+  type: http
+  seq: 16
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/proforma/versions/1
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "approval": { "decision": "rejected" } }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq APPROVAL_NOTE_REQUIRED
+}

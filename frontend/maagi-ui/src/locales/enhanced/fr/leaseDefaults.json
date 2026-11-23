@@ -1,0 +1,111 @@
+{
+  "section": {
+    "title": "Paramètres par défaut des baux",
+    "subtitle": "Périodicité + composition du premier paiement appliquées par défaut à chaque nouveau bail créé dans cette agence. Les valeurs définies sur un bail spécifique prennent priorité."
+  },
+  "feeCatalog": {
+    "title": "Catalogue de frais",
+    "subtitle": "Liste centralisée des frais référençables par code lors de la création de baux et des imports CSV. Modifier un frais ici ne change PAS la photo prise sur les baux existants — la photo est figée à la création du bail.",
+    "empty": "Aucun frais configuré. Ajoutez ici les frais standards de l'agence pour pouvoir les référencer par code dans les imports.",
+    "addButton": "Ajouter un frais",
+    "saveButton": "Enregistrer le catalogue",
+    "saving": "Enregistrement…",
+    "resetButton": "Réinitialiser aux valeurs du pays",
+    "resetConfirm": "Supprimer la personnalisation du catalogue de cette agence et hériter des valeurs du pack pays ?",
+    "resetConfirmYes": "Réinitialiser",
+    "resetCancel": "Annuler",
+    "resetSuccess": "Réinitialisé aux valeurs du pays.",
+    "inheriting": "Aucun frais personnalisé — héritage des valeurs du pack pays. Les frais réglementaires (agence, enregistrement, timbre, etc.) et leurs règles de calcul proviennent de la configuration du pays.",
+    "columns": {
+      "code": "Code",
+      "label": "Libellé (FR / EN)",
+      "amount": "Montant par défaut",
+      "kind": "Type"
+    },
+    "kind": {
+      "fixed": "Montant fixe",
+      "percent_of_monthly_rent": "% du loyer mensuel",
+      "percent_of_base": "% d'un montant de base",
+      "fixed_per_unit": "Montant fixe par unité",
+      "fixed_per_prepaid_month": "Montant fixe par mois payé d’avance",
+      "operator_input": "Saisi pour chaque bail"
+    },
+    "feeForm": {
+      "code": "Code (identifiant machine)",
+      "codeHelp": "Lettres minuscules, chiffres, tirets bas ; 3–41 caractères. Doit commencer par une lettre.",
+      "labelEn": "Libellé anglais",
+      "labelFr": "Libellé français",
+      "labelHelp": "Au moins un des libellés FR ou EN est requis.",
+      "amount": "Montant par défaut",
+      "currency": "Devise (ISO 4217)",
+      "kind": "Type",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "delete": "Supprimer"
+    }
+  },
+  "profile": {
+    "title": "Périodicité de paiement",
+    "subtitle": "Comment le loyer est facturé par défaut sur les nouveaux baux. Les opérateurs peuvent surcharger ces valeurs par bail.",
+    "basis": {
+      "label": "Base de facturation",
+      "advance": "Avance — facturé au début de la période consommée",
+      "arrears": "Échu — facturé à la fin de la période consommée"
+    },
+    "frequency": {
+      "label": "Périodicité",
+      "monthly": "Mensuel",
+      "bimonthly": "Bimensuel (tous les 2 mois)",
+      "quarterly": "Trimestriel",
+      "quadrimonthly": "Quadrimestriel (tous les 4 mois)",
+      "semi_annually": "Semestriel",
+      "annually": "Annuel"
+    },
+    "dueDay": {
+      "label": "Jour d'échéance du mois",
+      "help": "Jour 1–31 d'échéance du loyer récurrent."
+    },
+    "graceDays": {
+      "label": "Délai de grâce (jours)",
+      "help": "Jours après l'échéance avant qu'un paiement soit marqué en retard.",
+      "preview": "Échéance le {dueDay} — en retard à partir du {lateAfter}"
+    },
+    "overflow": {
+      "label": "Si le jour n'existe pas dans le mois",
+      "clamp": "Utiliser le dernier jour du mois (par ex. 28 février)",
+      "next_month": "Reporter au 1er du mois suivant"
+    },
+    "firstPayment": {
+      "title": "Composition du premier paiement",
+      "subtitle": "Ce qui est encaissé à la création du bail comme artefact d'entrée.",
+      "depositMonths": "Caution par défaut (mois de loyer)",
+      "depositMonthsHelp": "Les opérateurs peuvent surcharger le montant résultant par bail.",
+      "prepaidRentMonths": "Loyer payé d'avance par défaut (mois)",
+      "prepaidRentMonthsHelp": "Vide = utiliser la durée de la période (par ex. trimestriel → 3 mois prépayés).",
+      "feeCodes": "Codes de frais par défaut",
+      "feeCodesHelp": "Liste de codes (séparés par virgule) issus du catalogue ci-dessus. Chaque frais s'ajoute au total du premier paiement.",
+      "feeCodesAvailable": "Également disponibles dans votre catalogue (non appliqués à la première facture) : {codes}"
+    },
+    "save": "Enregistrer les défauts",
+    "saving": "Enregistrement…",
+    "inheritanceBanner": "Ces valeurs sont héritées des paramètres par défaut de votre pays. Modifiez un champ et enregistrez pour définir une valeur personnalisée pour vos nouveaux baux."
+  },
+  "save": {
+    "success": "Paramètres mis à jour.",
+    "error": "Impossible d'enregistrer. Réessayez."
+  },
+  "errors": {
+    "TENANT_LEASE_DEFAULTS_INVALID_BASIS": "La base de facturation doit être 'advance' ou 'arrears'.",
+    "TENANT_LEASE_DEFAULTS_INVALID_FREQUENCY": "Périodicité de paiement inconnue.",
+    "TENANT_LEASE_DEFAULTS_INVALID_DUE_DAY": "Le jour d'échéance doit être entre 1 et 31.",
+    "TENANT_LEASE_DEFAULTS_INVALID_OVERFLOW": "La règle de dépassement doit être 'clamp' ou 'next_month'.",
+    "TENANT_LEASE_DEFAULTS_INVALID_DEPOSIT_MONTHS": "Les mois de caution doivent être entre 0 et 12.",
+    "TENANT_LEASE_DEFAULTS_INVALID_PREPAID_MONTHS": "Les mois prépayés doivent être entre 0 et 12.",
+    "TENANT_LEASE_DEFAULTS_UNKNOWN_FEE_CODE": "Un des codes de frais n'est pas dans le catalogue.",
+    "TENANT_LEASE_DEFAULTS_INVALID_FEE_CATALOG": "Une des entrées du catalogue est invalide. Vérifiez codes, libellés et montants."
+  },
+  "origin": {
+    "inherited": "Hérité",
+    "custom": "Personnalisé (agence)"
+  }
+}

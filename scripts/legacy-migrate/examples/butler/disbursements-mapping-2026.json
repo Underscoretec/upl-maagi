@@ -1,0 +1,61 @@
+{
+  "customer": {
+    "name": "Butler — Owner Disbursements (Dry-Run 04-reversements)",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null,
+    "_schema_note": "Maps Butler's Dry-Run 04-reversements.csv (--skip-rows 2). Same shape as KCRA's 2026 Reversements export EXCEPT the payment-date column is `datepaimnt` (KCRA: `datepai`). Server-side legacy-id resolution: idpro → legacy_owner_id (the importer resolves the owner AND its representative property; a disbursement is owner-level, no property in source). montant_commission / marge are intentionally NOT mapped — commission stays derived from the balance equation."
+  },
+
+  "owner_disbursements": {
+    "columns": {
+      "idpro":        { "target": "legacy_owner_id" },
+      "idreleve":     { "target": "transaction_reference" },
+      "datereleve": [
+        { "target": "period_start", "date_format": "YYYY-MM-DD", "derive": "month_start" },
+        { "target": "period_end",   "date_format": "YYYY-MM-DD", "derive": "month_end" }
+      ],
+      "datepaimnt":   { "target": "disbursement_date", "date_format": "YYYY-MM-DD" },
+      "totrec":       { "target": "amount" },
+      "soldep":       { "target": "net_amount" },
+      "modepaiement": { "target": "payment_method", "value_map": "payment_methods" },
+      "obsreleve":    { "target": "notes" }
+    },
+    "defaults": {
+      "currency":    "XOF",
+      "status":      "completed",
+      "skip_ledger": "false"
+    },
+    "commission_derivation": {
+      "method": "implied_from_balance_equation",
+      "inputs": {
+        "total_collected": "totrec",
+        "expenses":        "totdepenses",
+        "deposit":         "caution",
+        "net_disbursed":   "soldep",
+        "prior_balance":   "soldeanc"
+      }
+    },
+    "skip_rows": 2
+  },
+
+  "value_maps": {
+    "payment_methods": {
+      "WAVE":                 "wave",
+      "ESPECES":              "cash",
+      "VIREMENT":             "bank_transfer",
+      "CHEQUE":               "check",
+      "ORANGE":               "orange_money",
+      "MTN":                  "mtn_momo",
+      "CARTE":                "card",
+      "ORANGE MONEY":         "orange_money",
+      "VIREMENT BANCAIRE":    "bank_transfer",
+      "VERSEMENT SUR COMPTE": "bank_deposit",
+      "VERSEMENT":            "bank_deposit",
+      "WESTERN UNION":        "other",
+      "FLOOZ":                "moov_money",
+      "MTN MONEY":            "mtn_momo",
+      "":                     "other"
+    }
+  }
+}

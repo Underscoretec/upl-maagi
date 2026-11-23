@@ -1,0 +1,35 @@
+meta {
+  name: GET /tasks
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/tasks?unassigned=true&limit=5
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data: isDefined
+}
+
+docs {
+  The My Work "Agency queue" scope: tasks with assignee_user_id IS NULL — work
+  that has landed in the agency but isn't picked up by anyone yet. ?unassigned=true
+  is ignored when assignee_user_id is also set. Shape is asserted rather than a
+  non-zero count so the test is tenant-data-agnostic.
+}
+
+script:post-response {
+  const items = res.body?.data?.items || res.body?.data?.tasks || [];
+  // Every returned task must be genuinely unassigned.
+  for (const tsk of items) {
+    if (tsk.assignee_user_id) {
+      throw new Error("unassigned filter leaked an assigned task: " + tsk.id);
+    }
+  }
+}

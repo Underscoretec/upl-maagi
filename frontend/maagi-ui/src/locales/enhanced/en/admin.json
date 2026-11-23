@@ -1,0 +1,754 @@
+{
+  "config": {
+    "title": "Configuration",
+    "subtitle": "The platform control plane. Manage the defaults every agency inherits and the per-country profiles that adapt the product to each jurisdiction.",
+    "reason": "Reason (optional)",
+    "reasonPlaceholder": "Why are you making this change?",
+    "jsonHint": "Enter a valid JSON value.",
+    "invalidJson": "That isn't valid JSON. Check the syntax and try again.",
+    "invalidNumber": "Enter a valid number.",
+    "formatJson": "Format",
+    "jsonValid": "Valid JSON",
+    "jsonInvalid": "Invalid JSON",
+    "close": "Close",
+    "tabs": {
+      "platform": "Platform defaults",
+      "countries": "Country profiles"
+    },
+    "platform": {
+      "title": "Platform defaults",
+      "subtitle": "Baseline values that apply to every agency unless a country profile or an agency overrides them. Clearing an override restores the built-in default.",
+      "baselineVersion": "Baseline v{v}",
+      "baselineHint": "The recorded version of the built-in defaults this build was shipped with.",
+      "driftWarning": "The running build's defaults differ from the recorded baseline. Overrides still apply, but review the defaults before making changes.",
+      "allGroups": "All",
+      "colKey": "Setting",
+      "colType": "Type",
+      "colValue": "Effective value",
+      "colOrigin": "Source",
+      "empty": "No settings in this group.",
+      "secretHidden": "(hidden)",
+      "originInherited": "Default",
+      "originOverride": "Overridden",
+      "overriddenCount": "{n} overridden",
+      "groups": {
+        "financial": "Financial",
+        "legal_regulatory": "Legal & regulatory",
+        "operations": "Operations",
+        "identity_access": "Identity & access",
+        "branding_communication": "Branding & communication",
+        "approvals": "Approvals"
+      },
+      "loadFailed": "Failed to load platform defaults.",
+      "saveFailed": "Failed to save the override.",
+      "clearFailed": "Failed to clear the override.",
+      "drawerHint": "Set an override for this setting, or clear it to restore the default.",
+      "currentValue": "Current effective value",
+      "isOverride": "This value is currently an override.",
+      "isInherited": "This value is the built-in default.",
+      "newValue": "New value",
+      "setOverride": "Save override",
+      "clear": "Clear override",
+      "clearHint": "Remove the override and restore the built-in default.",
+      "nothingToClear": "There is no override to clear — this is already the default."
+    },
+    "country": {
+      "title": "Country profiles",
+      "subtitle": "Per-country defaults every agency in that country inherits — financial defaults, workflows, forms and tax. Editing here changes the baseline for new leases going forward.",
+      "noneEditable": "No editable country profiles.",
+      "noSections": "no sections",
+      "regionBases": "Region bases (read-only)",
+      "selectPrompt": "Select a country to view and edit its profile.",
+      "region": "Region",
+      "currency": "Currency",
+      "legalSystem": "Legal system",
+      "language": "Language",
+      "jurisdictionalReadonly": "Region, currency, legal system and language are managed at provisioning time and are read-only here.",
+      "set": "Set for this country",
+      "inherits": "Inherits region / platform default",
+      "setBtn": "Set",
+      "notSet": "Not set — inherits the region or platform default.",
+      "history": "Version history",
+      "historyHint": "Every change is recorded. Roll back to restore a prior version — this appends a new entry and never erases history.",
+      "noHistory": "No history yet.",
+      "current": "current",
+      "fromVersion": "from v{v}",
+      "rollback": "Roll back",
+      "rollbackTitle": "Roll back to v{v}?",
+      "rollbackBody": "This restores the full country profile to the v{v} snapshot and records a new rollback entry. It does not delete any history.",
+      "drawerHint": "Replace the whole section with the JSON below, or clear it to re-inherit the region / platform default.",
+      "sectionJson": "Section JSON",
+      "editForm": "Form",
+      "editJson": "JSON",
+      "workflowsEditor": {
+        "hint": "Enable or disable individual stages per workflow for this country. Required stages are always on. A stage left on inherits the default.",
+        "empty": "No workflow definitions found.",
+        "loadFailed": "Failed to load workflow definitions.",
+        "required": "required",
+        "stagesCount": "{on} of {total} stages on"
+      },
+      "wholeSectionReplace": "This replaces the entire section. Include every field you want to keep.",
+      "mustBeObject": "A section must be a JSON object.",
+      "clearSection": "Clear section",
+      "clearHint": "Remove this section so it re-inherits the region / platform default.",
+      "nothingToClear": "This section isn't set, so there's nothing to clear.",
+      "saveSection": "Save section",
+      "saveFailed": "Failed to save the section.",
+      "clearFailed": "Failed to clear the section.",
+      "loadFailed": "Failed to load country profiles.",
+      "rawFailed": "Failed to load this country's profile.",
+      "historyFailed": "Failed to load version history.",
+      "rollbackFailed": "Rollback failed.",
+      "simulator": {
+        "title": "First-invoice simulator",
+        "hint": "Preview the first invoice a new lease in this country would produce, from the platform defaults and this country's profile.",
+        "rent": "Monthly rent",
+        "rentPlaceholder": "Leave blank for rules only",
+        "currency": "Currency",
+        "leaseType": "Lease type",
+        "leaseTypeResidential": "Residential",
+        "leaseTypeCommercial": "Commercial",
+        "run": "Simulate",
+        "rulesOnlyNote": "Rules only — enter a monthly rent to compute amounts and line totals.",
+        "profileRules": "Payment profile",
+        "feeRules": "Fees",
+        "lines": "Composed first invoice",
+        "total": "Total",
+        "applied": "Applied",
+        "notApplied": "Not applied",
+        "failed": "Failed to run the simulation.",
+        "level": {
+          "platform": "Platform default",
+          "country": "Country",
+          "tenant": "Tenant",
+          "entity": "Lease"
+        }
+      },
+      "sections": {
+        "defaults": "Financial defaults",
+        "workflows": "Workflows",
+        "ui_schemas": "Forms",
+        "tax": "Tax"
+      },
+      "defaultsEditor": {
+        "paymentProfileTitle": "Payment profile",
+        "basis": "Billing basis",
+        "basisAdvance": "Advance (bill before the period)",
+        "basisArrears": "Arrears (bill after the period)",
+        "frequency": "Billing frequency",
+        "frequencyMonthly": "Monthly",
+        "frequencyBimonthly": "Every two months",
+        "frequencyQuarterly": "Quarterly",
+        "frequencyQuadrimonthly": "Every four months",
+        "frequencySemiAnnually": "Every six months",
+        "frequencyAnnually": "Annually",
+        "dueDay": "Due day",
+        "dueDayHint": "Day of the period due dates fall on (1-31).",
+        "dueDayOverflow": "When the due day doesn't exist in a month",
+        "dueDayOverflowClamp": "Use the last day of the month",
+        "dueDayOverflowNextMonth": "Roll to the next month",
+        "graceDays": "Grace period (days)",
+        "graceDaysHint": "Leave blank to inherit the platform default.",
+        "leadTimeDays": "Invoice lead time (days)",
+        "leadTimeDaysHint": "Leave blank to inherit the platform default.",
+        "firstPaymentTitle": "First payment",
+        "depositMonths": "Security deposit (months of rent)",
+        "prepaidRentMonths": "Prepaid rent (months)",
+        "prepaidRentMonthsHint": "Leave blank to inherit the platform default.",
+        "feeCodes": "Fees included in the first payment",
+        "feeCodesEmpty": "Add fees to the catalog below to make them selectable here.",
+        "scalarsTitle": "Country settings",
+        "currency": "Currency",
+        "currencyHint": "ISO 4217 code, e.g. XOF.",
+        "dialCode": "Default dialing code",
+        "dialCodeHint": "e.g. +225",
+        "invoiceTaxLine": "Tax line on invoices",
+        "invoiceTaxLineAuto": "Automatic",
+        "invoiceTaxLineHidden": "Hidden",
+        "invoiceTaxLineAlways": "Always shown",
+        "feeCatalogTitle": "Fee catalog",
+        "feeCatalogHint": "Fees agencies in this country can attach to a lease.",
+        "feeCode": "Code",
+        "feeLabelFr": "Label (French)",
+        "feeLabelEn": "Label (English)",
+        "feeKind": "Calculation",
+        "feeKindFixed": "Fixed amount",
+        "feeKindPercentOfMonthlyRent": "Percent of monthly rent",
+        "feeKindPercentOfBase": "Percent of base",
+        "feeKindFixedPerUnit": "Fixed per unit",
+        "feeKindOperatorInput": "Entered by the operator",
+        "feeAmount": "Amount",
+        "feeAmountHint": "Decimal string; basis points for percentage kinds.",
+        "feeBase": "Base",
+        "feeBaseNone": "(none)",
+        "feeBaseMonthlyRent": "Monthly rent",
+        "feeBaseMonthlyRentTimesLeaseMonths": "Monthly rent x lease months",
+        "feeBaseInvoiceTotal": "Invoice total",
+        "addFee": "Add fee",
+        "removeFee": "Remove",
+        "feeCatalogEmpty": "No fees yet.",
+        "paymentMethodsTitle": "Payment methods",
+        "paymentMethodsHint": "Methods agencies in this country can offer renters.",
+        "pmCode": "Code",
+        "pmLabelEn": "Label (English)",
+        "pmLabelFr": "Label (French)",
+        "pmSortOrder": "Sort order",
+        "addPaymentMethod": "Add payment method",
+        "removePaymentMethod": "Remove",
+        "paymentMethodsEmpty": "No payment methods yet."
+      },
+      "taxEditor": {
+        "needsReview": "Needs review (placeholder - not applied)",
+        "needsReviewHint": "Marks this country's tax configuration as a placeholder that hasn't been reviewed and isn't applied yet.",
+        "paymentSchedule": "Tax payment schedule",
+        "gracePeriodDays": "Grace period (days)",
+        "penaltyRate": "Late-payment penalty (monthly rate)",
+        "penaltyRateHint": "Decimal fraction, e.g. 0.02 for 2% per month.",
+        "maxPenaltyRate": "Maximum penalty (rate cap)",
+        "maxPenaltyRateHint": "Decimal fraction, e.g. 0.5 for a 50% cap.",
+        "declarationCycle": "Declaration cycle",
+        "declarationDeadline": "Declaration deadline",
+        "declarationDeadlineHint": "Format MM-DD.",
+        "amendmentPeriodDays": "Amendment period (days)",
+        "taxRatesTitle": "Tax rates by property type",
+        "taxRatesHint": "Default tax rate applied per property type.",
+        "rateKey": "Property type",
+        "rateValue": "Rate",
+        "addRate": "Add rate",
+        "removeRate": "Remove",
+        "taxRatesEmpty": "No rates yet.",
+        "exemptionTitle": "Exemption threshold",
+        "exemptionAmount": "Amount",
+        "exemptionCurrency": "Currency",
+        "deadlinesTitle": "Payment deadlines",
+        "deadlinesHint": "Scheduled tax payment dates.",
+        "deadlineQuarter": "Quarter",
+        "deadlineMonth": "Month",
+        "deadlineDay": "Day",
+        "deadlineDescription": "Description",
+        "addDeadline": "Add deadline",
+        "removeDeadline": "Remove",
+        "deadlinesEmpty": "No deadlines yet."
+      }
+    }
+  },
+  "operationsCenter": {
+    "title": "Operations Center",
+    "subtitle": "Command center for platform management and oversight",
+    "metrics": {
+      "activeTenants": "Active Tenants",
+      "activeUsers": "Active Users",
+      "avgHealthScore": "Avg. Health Score",
+      "systemUptime": "System Uptime"
+    },
+    "status": {
+      "healthy": "Healthy",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "tiles": {
+      "tenantOps": {
+        "title": "Tenant Operations",
+        "subtitle": "Active Tenants",
+        "description": "Manage tenant lifecycle and operations"
+      },
+      "security": {
+        "title": "Security Center",
+        "subtitle": "Active Alerts",
+        "description": "Monitor security and compliance status"
+      },
+      "platformIntel": {
+        "title": "Platform Intelligence",
+        "subtitle": "Uptime",
+        "description": "System performance and analytics"
+      },
+      "healthy": "Healthy",
+      "score": "Score",
+      "users": "users"
+    },
+    "platformStatus": {
+      "title": "Real-Time Platform Status",
+      "responseTime": "API Response Time",
+      "dbLoad": "Database Load",
+      "storage": "Storage Usage",
+      "sessions": "Active Sessions"
+    },
+    "recentRegistrations": {
+      "title": "Recent Self-Registrations",
+      "empty": "No recent registrations",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      }
+    },
+    "tenantHealth": {
+      "title": "Tenant Health Matrix",
+      "healthy": "Healthy",
+      "warning": "Warning",
+      "critical": "Critical",
+      "distribution": "Health Distribution"
+    },
+    "activeAlerts": {
+      "title": "Active Alerts",
+      "noAlerts": "All systems operating normally"
+    }
+  },
+  "quickActions": {
+    "title": "Quick Actions",
+    "manageTenants": "Manage Tenants",
+    "manageTenantsDesc": "Operations Center",
+    "manageUsers": "Manage Users",
+    "manageUsersDesc": "User management",
+    "healthCheck": "Health Check",
+    "healthCheckDesc": "Tenant health",
+    "systemStatus": "System Status",
+    "systemStatusDesc": "System overview",
+    "maintenance": "Maintenance",
+    "maintenanceDesc": "Platform config"
+  },
+  "systemOverview": {
+    "title": "System Overview",
+    "subtitle": "Monitor system health, performance, and user activity across all organizations",
+    "lastUpdated": "Last updated",
+    "stats": {
+      "totalOrganizations": "Total Organizations",
+      "totalUsers": "Total Users",
+      "activeSessions": "Active Sessions",
+      "systemHealth": "System Health"
+    },
+    "health": {
+      "healthy": "Healthy",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "charts": {
+      "userGrowth": "User Growth",
+      "systemPerformance": "System Performance",
+      "placeholder": "Chart visualization will be implemented here"
+    },
+    "performance": {
+      "cpu": "CPU Usage",
+      "memory": "Memory Usage",
+      "database": "Database Load"
+    },
+    "recentActivity": {
+      "title": "Recent Activity"
+    },
+    "systemAlerts": {
+      "title": "System Alerts",
+      "noAlerts": "All systems operating normally"
+    }
+  },
+  "userManagement": {
+    "title": "User Management",
+    "subtitle": "Manage system users, roles, and permissions",
+    "createUser": "Create User",
+    "editUser": "Edit User",
+    "deleteUser": "Delete User",
+    "searchPlaceholder": "Search users by name, email, or role...",
+    "filters": {
+      "all": "All Users",
+      "active": "Active",
+      "inactive": "Inactive",
+      "byRole": "Filter by Role"
+    },
+    "table": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "organization": "Organization",
+      "status": "Status",
+      "lastLogin": "Last Login",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "suspended": "Suspended"
+    }
+  },
+  "organizationManagement": {
+    "title": "Organization Management",
+    "subtitle": "Manage organizations and their configurations",
+    "createOrganization": "Create Organization",
+    "editOrganization": "Edit Organization",
+    "viewDetails": "View Details",
+    "searchPlaceholder": "Search organizations...",
+    "table": {
+      "name": "Organization Name",
+      "domain": "Domain",
+      "userCount": "Users",
+      "plan": "Plan",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "trial": "Trial",
+      "suspended": "Suspended"
+    }
+  },
+  "roleManagement": {
+    "title": "Role Management",
+    "subtitle": "Define and manage system roles and permissions",
+    "createRole": "Create Role",
+    "editRole": "Edit Role",
+    "deleteRole": "Delete Role",
+    "permissions": "Permissions",
+    "assignUsers": "Assign Users"
+  },
+  "systemConfiguration": {
+    "title": "System Configuration",
+    "subtitle": "Configure system-wide settings and preferences",
+    "general": "General Settings",
+    "security": "Security Settings",
+    "notifications": "Notification Settings",
+    "maintenance": "Maintenance Mode"
+  },
+  "auditLog": {
+    "title": "Audit Log",
+    "subtitle": "Track system activities and user actions",
+    "searchPlaceholder": "Search audit logs...",
+    "filters": {
+      "all": "All Activities",
+      "userActions": "User Actions",
+      "systemEvents": "System Events",
+      "securityEvents": "Security Events"
+    },
+    "table": {
+      "timestamp": "Timestamp",
+      "user": "User",
+      "action": "Action",
+      "resource": "Resource",
+      "ipAddress": "IP Address",
+      "details": "Details"
+    }
+  },
+  "reports": {
+    "title": "System Reports",
+    "subtitle": "Generate comprehensive system and business reports",
+    "generateReport": "Generate Report",
+    "scheduleReport": "Schedule Report",
+    "reportHistory": "Report History",
+    "types": {
+      "userActivity": "User Activity Report",
+      "systemPerformance": "System Performance Report",
+      "securitySummary": "Security Summary Report",
+      "organizationUsage": "Organization Usage Report"
+    }
+  },
+  "platformIntelligence": {
+    "title": "Platform Intelligence",
+    "subtitle": "Advanced analytics, cost optimization, and capacity planning",
+    "serviceHealth": {
+      "title": "Service Health Indicators",
+      "lastChecked": "Last checked",
+      "uptime": "Uptime",
+      "viewDetails": "View Details",
+      "status": {
+        "healthy": "Healthy",
+        "degraded": "Degraded",
+        "unhealthy": "Unhealthy"
+      },
+      "trend": {
+        "up": "Trending up",
+        "down": "Trending down",
+        "stable": "Stable"
+      }
+    },
+    "costAnalytics": {
+      "title": "Cost Analytics",
+      "totalMonthlyCost": "Total Monthly Cost",
+      "costPerTenant": "Cost per Tenant",
+      "costPerUser": "Cost per Active User",
+      "breakdown": {
+        "infrastructure": "Infrastructure",
+        "thirdParty": "Third-party Services",
+        "dataTransfer": "Data Transfer",
+        "support": "Support & Licenses"
+      },
+      "trend": "vs last month"
+    },
+    "optimization": {
+      "title": "Resource Optimization Insights",
+      "potentialSavings": "Potential Monthly Savings",
+      "priority": {
+        "high": "High Priority",
+        "medium": "Medium Priority",
+        "low": "Low Priority"
+      },
+      "savings": {
+        "cost": "savings",
+        "time": "time saved"
+      },
+      "actions": {
+        "implement": "Implement",
+        "review": "Review",
+        "dismiss": "Dismiss"
+      }
+    },
+    "capacityPlanning": {
+      "title": "Capacity Planning",
+      "current": "Current",
+      "projected3m": "3 Months",
+      "projected6m": "6 Months",
+      "projected12m": "12 Months",
+      "capacityLimit": "Limit",
+      "approachingLimit": "Approaching capacity limit"
+    },
+    "performance": {
+      "title": "Performance Metrics",
+      "sevenDayTrend": "7-day trend",
+      "target": "Target",
+      "status": {
+        "good": "Good",
+        "warning": "Warning",
+        "critical": "Critical"
+      }
+    },
+    "resourceTrends": {
+      "title": "System Resource Trends (7 Days)",
+      "current": "Current",
+      "average": "Average",
+      "peak": "Peak",
+      "cpu": "CPU Usage",
+      "memory": "Memory Usage",
+      "network": "Network I/O",
+      "disk": "Disk I/O"
+    },
+    "dataAnalytics": {
+      "title": "Data Analytics Summary",
+      "totalStorage": "Total Data Stored",
+      "growthRate": "Growth Rate",
+      "activeDatasets": "Active Datasets",
+      "backupStatus": "Backup Status",
+      "retentionCompliance": "Retention Compliance",
+      "archiveReady": "Archive Ready"
+    }
+  },
+  "security": {
+    "title": "Security & Compliance",
+    "subtitle": "Monitor security posture and compliance status across the platform",
+    "threatLevel": {
+      "title": "Threat Level",
+      "lastAssessed": "Last assessed",
+      "riskScore": "Risk Score",
+      "trend": {
+        "increasing": "Increasing",
+        "stable": "Stable",
+        "decreasing": "Decreasing"
+      },
+      "levels": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "CRITICAL": "Critical"
+      }
+    },
+    "campaigns": {
+      "title": "Active Security Campaigns",
+      "targetDate": "Target",
+      "affected": "affected",
+      "status": {
+        "in_progress": "In Progress",
+        "completed": "Completed",
+        "scheduled": "Scheduled"
+      }
+    },
+    "compliance": {
+      "title": "Compliance Scores",
+      "lastAudit": "Last audit",
+      "certified": "Certified",
+      "inProgress": "In Progress"
+    },
+    "events": {
+      "title": "Security Events Stream",
+      "filters": {
+        "all": "All Events",
+        "critical": "Critical Only",
+        "warnings": "Warnings",
+        "info": "Info"
+      },
+      "severity": {
+        "info": "Info",
+        "warning": "Warning",
+        "critical": "Critical"
+      }
+    },
+    "privilegedAccess": {
+      "title": "Privileged Access Monitor",
+      "lastLogin": "Last login",
+      "activeSessions": "Active sessions",
+      "actions": {
+        "review": "Review",
+        "audit": "Audit",
+        "revoke": "Revoke"
+      }
+    },
+    "mfa": {
+      "title": "MFA Adoption Rate",
+      "enrolled": "enrolled"
+    },
+    "passwordExpiry": {
+      "title": "Password Expiry Alerts",
+      "usersExpiring": "users with passwords expiring soon"
+    },
+    "failedLogins": {
+      "title": "Failed Login Attempts (24h)",
+      "totalAttempts": "Total failed attempts"
+    },
+    "recommendations": {
+      "title": "Security Recommendations",
+      "takeAction": "Take Action",
+      "priority": {
+        "high": "High Priority",
+        "medium": "Medium Priority",
+        "low": "Low Priority"
+      }
+    }
+  },
+  "navigation": {
+    "sections": {
+      "tenantManagement": "TENANT MANAGEMENT",
+      "userAdministration": "USER ADMINISTRATION",
+      "securityCompliance": "SECURITY & COMPLIANCE",
+      "systemAdministration": "SYSTEM ADMINISTRATION"
+    },
+    "tenantManagement": {
+      "overview": "Tenant Overview",
+      "quickSetup": "Quick Setup",
+      "healthMonitoring": "Health Monitoring",
+      "usageAnalytics": "Usage Analytics"
+    },
+    "userAdministration": {
+      "userManagement": "User Management",
+      "rolePermissions": "Role & Permissions",
+      "userAnalytics": "User Analytics",
+      "accessAudit": "Access Audit"
+    },
+    "securityCompliance": {
+      "securityDashboard": "Security Dashboard",
+      "auditTrail": "Audit Trail"
+    },
+    "systemAdministration": {
+      "platformSettings": "Configuration",
+      "systemOverview": "System Overview",
+      "performanceMonitoring": "Performance Monitoring",
+      "systemReports": "System Reports",
+      "workflowDefinitions": "Workflow Definitions",
+      "schedules": "Schedules",
+      "countryPaymentDefaults": "Country Payment Defaults"
+    }
+  },
+  "workflowDefinitions": {
+    "title": "Workflow Definitions",
+    "subtitle": "Manage platform workflow definitions and stage configurations",
+    "createNew": "Create New",
+    "types": {
+      "owner_account_payout": "Owner Account Payout",
+      "renter_account_settlement": "Renter Account Settlement",
+      "maintenance_request": "Maintenance Request",
+      "lease_lifecycle": "Lease Lifecycle",
+      "prospect_to_renter": "Prospect to Renter"
+    },
+    "modules": {
+      "financial": "Financial",
+      "maintenance": "Maintenance",
+      "rental": "Rental"
+    },
+    "table": {
+      "workflowType": "Workflow Type",
+      "name": "Name",
+      "module": "Module",
+      "version": "Version",
+      "stagesCount": "Stages",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "actions": {
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "save": "Save Changes",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "form": {
+      "workflowType": "Workflow Type",
+      "name": "Name",
+      "module": "Module",
+      "stages": "Stages",
+      "stageId": "Stage ID",
+      "stageLabel": "Label",
+      "stageRequired": "Required",
+      "addStage": "Add Stage",
+      "removeStage": "Remove",
+      "universalTransitions": "Universal Transitions",
+      "terminalStates": "Terminal States",
+      "reopenableStates": "Reopenable States",
+      "suspendableStates": "Suspendable States",
+      "isActive": "Active",
+      "noStages": "No stages defined yet.",
+      "tagPlaceholder": "Type and press Enter...",
+      "placeholder": {
+        "workflowType": "e.g. lease, maintenance_request",
+        "name": "e.g. Lease Workflow",
+        "module": "e.g. rental, maintenance"
+      }
+    },
+    "validation": {
+      "workflowTypeRequired": "Workflow type is required.",
+      "nameRequired": "Name is required.",
+      "moduleRequired": "Module is required.",
+      "stageIdRequired": "All stages must have an ID."
+    },
+    "messages": {
+      "createSuccess": "Workflow definition created successfully",
+      "updateSuccess": "Workflow definition updated successfully",
+      "deactivateSuccess": "Workflow definition deactivated",
+      "activateSuccess": "Workflow definition activated",
+      "deleteConfirm": "Are you sure you want to deactivate this workflow definition?",
+      "fetchError": "Failed to load workflow definitions",
+      "saveError": "Failed to save workflow definition"
+    },
+    "empty": {
+      "title": "No workflow definitions",
+      "description": "Create a new workflow definition to get started"
+    }
+  },
+  "common": {
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "view": "View",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "suspend": "Suspend",
+      "export": "Export",
+      "import": "Import",
+      "refresh": "Refresh",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "status": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "messages": {
+      "confirmDelete": "Are you sure you want to delete this item?",
+      "deleteSuccess": "Item deleted successfully",
+      "saveSuccess": "Changes saved successfully",
+      "error": "An error occurred. Please try again."
+    }
+  }
+}

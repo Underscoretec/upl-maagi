@@ -1,0 +1,157 @@
+{
+  "title": "Calendrier",
+  "subtitle": "Consulter et gérer tous les événements planifiés",
+  "createEvent": "Nouvel événement",
+  "eventCreated": "Événement créé avec succès",
+  "createFailed": "Échec de la création de l'événement",
+  "allTypes": "Tous les types",
+  "eventTitle": "Titre",
+  "eventType": "Type",
+  "date": "Date",
+  "allDay": "Toute la journée",
+  "startTime": "Début",
+  "endTime": "Fin",
+  "location": "Lieu",
+  "locationPlaceholder": "Adresse du bien ou point de rendez-vous",
+  "description": "Description",
+  "create": "Créer",
+  "types": {
+    "viewing": "Visite",
+    "interview": "Entretien",
+    "inspection": "Inspection",
+    "deadline": "Échéance",
+    "meeting": "Réunion",
+    "follow_up": "Suivi",
+    "contract_signing": "Signature de contrat",
+    "delivery": "Livraison"
+  },
+  "calendar": {
+    "title": "Calendrier",
+    "agencyCalendar": "Calendrier de l'Agence",
+    "myCalendar": "Mon Calendrier",
+    "todayButton": "Aujourd'hui",
+    "monthView": "Mois",
+    "weekView": "Semaine",
+    "dayView": "Jour",
+    "agendaView": "Agenda",
+    "createEvent": "Créer un Événement",
+    "editEvent": "Modifier l'Événement",
+    "deleteEvent": "Supprimer l'Événement",
+    "eventDetails": "Détails de l'Événement",
+    "event": {
+      "interview": "Entrevue",
+      "viewing": "Visite de Bien",
+      "followUp": "Suivi",
+      "contractSigning": "Signature de Contrat",
+      "inspection": "Inspection de Bien",
+      "deadline": "Date Limite",
+      "closeDate": "Date de Clôture",
+      "meeting": "Réunion"
+    },
+    "eventDescription": {
+      "interview": "Planifier et suivre les entrevues avec les locataires ou fournisseurs potentiels",
+      "viewing": "Planifier les visites de propriétés avec les locataires potentiels",
+      "followUp": "Planifier les appels de suivi ou les réunions avec les prospects, locataires ou propriétaires",
+      "contractSigning": "Planifier les rendez-vous de signature de bail ou de contrat",
+      "inspection": "Planifier les inspections de routine ou d'emménagement/déménagement",
+      "deadline": "Suivre les dates limites importantes (renouvellement de bail, paiement dû, soumission de rapport)",
+      "closeDate": "Suivre les dates de clôture de vente ou de location de propriété",
+      "meeting": "Planifier les réunions d'équipe, les réunions clients ou les rendez-vous généraux"
+    },
+    "fields": {
+      "title": "Titre de l'Événement",
+      "description": "Description",
+      "startDate": "Date de Début",
+      "startTime": "Heure de Début",
+      "endDate": "Date de Fin",
+      "endTime": "Heure de Fin",
+      "location": "Lieu",
+      "attendees": "Participants",
+      "reminder": "Rappel",
+      "allDay": "Toute la Journée",
+      "eventType": "Type d'Événement",
+      "property": "Bien",
+      "prospect": "Prospect",
+      "tenant": "Locataire",
+      "owner": "Propriétaire"
+    },
+    "reminder": {
+      "none": "Aucun Rappel",
+      "atEventTime": "Au moment de l'événement",
+      "5min": "5 minutes avant",
+      "15min": "15 minutes avant",
+      "30min": "30 minutes avant",
+      "1hour": "1 heure avant",
+      "2hours": "2 heures avant",
+      "1day": "1 jour avant",
+      "2days": "2 jours avant",
+      "1week": "1 semaine avant"
+    },
+    "actions": {
+      "save": "Enregistrer l'Événement",
+      "cancel": "Annuler",
+      "delete": "Supprimer l'Événement",
+      "addAttendee": "Ajouter un Participant",
+      "removeAttendee": "Retirer un Participant",
+      "viewDetails": "Voir les Détails",
+      "edit": "Modifier",
+      "duplicate": "Dupliquer",
+      "exportToCalendar": "Exporter vers le Calendrier"
+    },
+    "filters": {
+      "allEvents": "Tous les Événements",
+      "myEvents": "Mes Événements",
+      "filterByType": "Filtrer par Type",
+      "filterByAttendee": "Filtrer par Participant",
+      "upcoming": "À Venir",
+      "past": "Passés",
+      "today": "Aujourd'hui",
+      "thisWeek": "Cette Semaine",
+      "thisMonth": "Ce Mois"
+    },
+    "notifications": {
+      "eventCreated": "Événement créé avec succès",
+      "eventUpdated": "Événement mis à jour avec succès",
+      "eventDeleted": "Événement supprimé avec succès",
+      "reminderSent": "Rappel envoyé",
+      "invitationSent": "Invitation envoyée à {count} participant(s)",
+      "conflictDetected": "Cet événement entre en conflit avec un autre événement",
+      "pastDateWarning": "Vous planifiez un événement dans le passé"
+    },
+    "errors": {
+      "titleRequired": "Le titre de l'événement est requis",
+      "startDateRequired": "La date de début est requise",
+      "endBeforeStart": "La date de fin ne peut pas être avant la date de début",
+      "invalidLocation": "Veuillez fournir un lieu valide",
+      "attendeeRequired": "Au moins un participant est requis",
+      "failedToCreate": "Échec de la création de l'événement",
+      "failedToUpdate": "Échec de la mise à jour de l'événement",
+      "failedToDelete": "Échec de la suppression de l'événement"
+    },
+    "empty": {
+      "noEvents": "Aucun événement planifié",
+      "noEventsThisWeek": "Aucun événement cette semaine",
+      "noEventsToday": "Aucun événement aujourd'hui",
+      "createFirstEvent": "Créez votre premier événement de calendrier"
+    },
+    "status": {
+      "scheduled": "Planifié",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "rescheduled": "Reporté",
+      "confirmed": "Confirmé",
+      "pending": "En Attente de Confirmation"
+    }
+  },
+  "upcoming": {
+    "title": "À venir (30 prochains jours)",
+    "empty": "Rien à échéance dans les 30 prochains jours.",
+    "allClearTitle": "Tout est à jour",
+    "kinds": {
+      "expiring": "Bail expirant",
+      "renewal": "Renouvellement",
+      "start": "Début de bail",
+      "event": "Événement"
+    }
+  }
+}

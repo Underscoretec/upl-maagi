@@ -1,0 +1,42 @@
+meta {
+  name: SCENARIO lease — create lease (invoice billing mode)
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/leases
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "unit_id": "{{sc_rlp_unitId}}",
+    "renter_id": "{{sc_rlp_renterId}}",
+    "engagement_id": "{{sc_rlp_engagementId}}",
+    "monthly_rent": { "amount": 150000, "currency": "XOF" },
+    "security_deposit": { "amount": 300000, "currency": "XOF" },
+    "start_date": "2026-10-01T00:00:00Z",
+    "end_date": "2027-09-30T00:00:00Z"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.lease?.id;
+  if (!id) throw new Error("lease: lease id missing");
+  bru.setVar("sc_rlp_leaseId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.lease.id: isDefined
+  res.body.data.lease.billing_mode: eq invoice
+}

@@ -1,0 +1,665 @@
+/imports/jobs:
+  post:
+    summary: Create import job
+    description: 'Create a new bulk import job by uploading a CSV file.
+
+
+      **Process:**
+
+      1. Upload CSV file using `/files` endpoint
+
+      2. Create import job with file ID
+
+      3. Validate the job (optional but recommended)
+
+      4. Process the job
+
+      5. Monitor status and check for errors
+
+      '
+    tags:
+    - Import Jobs
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/imports.yaml#/CreateImportJobRequest
+    responses:
+      '201':
+        description: Import job created
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/imports.yaml#/ImportJob
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: File not found
+  get:
+    summary: List import jobs
+    description: Retrieve all import jobs for the current tenant
+    tags:
+    - Import Jobs
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+    - name: import_type
+      in: query
+      schema:
+        type: string
+        enum:
+        - properties
+        - owners
+        - renters
+        - renter_payments
+        - owner_disbursements
+        - expenses
+      description: Filter by import type
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - pending
+        - validating
+        - validated
+        - processing
+        - completed
+        - failed
+        - cancelled
+      description: Filter by status
+    responses:
+      '200':
+        description: Import jobs retrieved
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    allOf:
+                    - $ref: ../components/schemas/common.yaml#/PaginatedData
+                    - type: object
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: ../components/schemas/imports.yaml#/ImportJob
+      '401':
+        description: Unauthorized
+/imports/jobs/{id}:
+  get:
+    summary: Get import job
+    description: Retrieve details of a specific import job
+    tags:
+    - Import Jobs
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Import job retrieved
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/imports.yaml#/ImportJob
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Import job not found
+  delete:
+    summary: Cancel import job
+    description: Cancel a pending or processing import job.
+    operationId: cancelImportJob
+    tags:
+    - Import Jobs
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '204':
+        description: Import job cancelled
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Import job not found
+  patch:
+    summary: Ledger action on an import job
+    description: >-
+      Single PATCH-with-action endpoint for ledger operations on an import job,
+      replacing the deprecated action-verb routes POST /imports/jobs/{id}/post-ledger
+      and PATCH /imports/jobs/{id}/skip-ledger (which emit Deprecation/Sunset
+      headers until 2026-10-01). The `action` field selects the operation.
+    operationId: patchImportJobLedger
+    tags:
+    - Import Jobs
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - action
+            properties:
+              action:
+                type: string
+                enum:
+                - post-ledger
+                - skip-ledger
+              payment_ids:
+                type: array
+                description: Specific record IDs to act on (empty = all pending).
+                items:
+                  type: string
+              post_all:
+                type: boolean
+                description: post-ledger only — post all pending records.
+              reason:
+                type: string
+                description: skip-ledger only — optional reason.
+    responses:
+      '200':
+        description: Ledger action completed
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid action or request body
+      '401':
+        description: Unauthorized
+      '404':
+        description: Import job not found
+      '503':
+        description: Ledger posting service not configured
+/imports/jobs/{id}/report:
+  get:
+    summary: Get import job error report
+    description: Retrieve a detailed error report for a completed import job, including validation errors and processing failures with row numbers and error messages.
+    operationId: getImportJobReport
+    tags:
+    - Import Jobs
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Import Job ID
+    responses:
+      '200':
+        description: Job report retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    job_id:
+                      type: string
+                      format: uuid
+                    status:
+                      type: string
+                      enum:
+                      - pending
+                      - validating
+                      - processing
+                      - completed
+                      - failed
+                    summary:
+                      type: object
+                      properties:
+                        total_records:
+                          type: integer
+                        processed_records:
+                          type: integer
+                        successful_records:
+                          type: integer
+                        failed_records:
+                          type: integer
+                        progress:
+                          type: number
+                          format: float
+                    errors:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          row:
+                            type: integer
+                            description: Row number in the CSV file
+                          column:
+                            type: string
+                            description: Column name that caused the error
+                          message:
+                            type: string
+                            description: Error description
+                          value:
+                            type: string
+                            description: The invalid value
+                    error_count:
+                      type: integer
+                    started_at:
+                      type: string
+                      format: date-time
+                    completed_at:
+                      type: string
+                      format: date-time
+                    job:
+                      type: object
+                      description: Full import job record. The `options` field may contain a `ledger_posting_result` block when auto-posting was triggered.
+                      properties:
+                        options:
+                          type: object
+                          description: Processing options and auto-trigger results stored as JSONB.
+                          properties:
+                            ledger_posting_result:
+                              type: [object, "null"]
+                              description: >
+                                Present only when the auto ledger-posting trigger fired for an
+                                eligible job type (e.g. legacy_combo, rent_payments). Absent on
+                                dry-run or validate-only jobs.
+                              properties:
+                                auto_triggered:
+                                  type: boolean
+                                  description: Always true when this block is present.
+                                  example: true
+                                total_requested:
+                                  type: integer
+                                  description: Number of ledger entries requested for posting.
+                                  example: 45
+                                posted:
+                                  type: integer
+                                  description: Number of entries successfully posted.
+                                  example: 43
+                                failed:
+                                  type: integer
+                                  description: Number of entries that failed to post.
+                                  example: 1
+                                skipped:
+                                  type: integer
+                                  description: Number of entries skipped (already posted, ineligible, etc.).
+                                  example: 1
+                                errors:
+                                  type: [array, "null"]
+                                  description: Error messages for failed postings. Null when there are no failures.
+                                  items:
+                                    type: string
+                                reconciliation_warn:
+                                  type: [array, "null"]
+                                  description: Non-fatal reconciliation warnings. Null when there are no warnings.
+                                  items:
+                                    type: string
+      '401':
+        description: Unauthorized
+      '404':
+        description: Import job not found
+/imports/post-pending-payments:
+  post:
+    summary: Drain all pending payments for a tenant (platform admin only)
+    description: |
+      Sweeps every `rental.rent_payments` row for the given tenant where
+      `ledger_status = 'pending'` and runs the standard posting pipeline against
+      each, creating `financial.transactions` rows and the corresponding ledger
+      entries. Idempotent — rows already at `ledger_status = 'posted'` or
+      `'skipped'` are silently counted in `skipped`, so retries are safe.
+
+      This endpoint exists as the emergency-drain tool for orphans left behind
+      by (a) failed individual posts during the orchestrator's auto-post step
+      or (b) idempotent import re-runs that did not create new rent_payment
+      rows (and therefore did not trigger auto-post for the existing pending
+      backlog). A scheduled cron also runs this same operation every 15
+      minutes per tenant in the background; this endpoint is the way to
+      trigger it on demand.
+
+      Lives under `/api/v1/imports` because that is the domain namespace for
+      import-related operations. Admin access is gated by
+      `SystemAdminOnlyMiddleware` — only platform administrators
+      (`system:admin` permission) may invoke it.
+
+      See `docs/proposals/architecture/ledger/event-driven-ledger-followups.md` §2
+      for the full rationale.
+    operationId: postPendingPayments
+    tags:
+    - Import Jobs
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: tenant_id
+      in: query
+      required: true
+      description: UUID of the tenant whose pending payments should be drained.
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Pending payments drain completed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Pending payments drain completed
+                data:
+                  type: object
+                  properties:
+                    total_requested:
+                      type: integer
+                      description: Total rent_payment rows considered by this drain.
+                    posted:
+                      type: integer
+                      description: Rows that successfully produced a transaction + ledger entry.
+                    failed:
+                      type: integer
+                      description: Rows that failed (errors detail per-payment messages).
+                    skipped:
+                      type: integer
+                      description: Rows already at ledger_status='posted' or 'skipped'.
+                    errors:
+                      type: array
+                      items:
+                        type: string
+                      description: Per-payment error messages for failures.
+      '400':
+        description: Missing or invalid tenant_id
+      '401':
+        description: Unauthorized
+      '403':
+        description: Caller is not a platform administrator
+      '500':
+        description: Drain failed
+/imports/templates:
+  get:
+    summary: List import templates
+    description: List all available import templates.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Templates
+/imports/templates/{entity_type}:
+  get:
+    summary: Get import template
+    description: Retrieve the JSON metadata for a specific import template.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: entity_type
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Templates
+/imports/templates/{entity_type}/download:
+  get:
+    summary: Download import template CSV
+    description: Download the CSV template file for a specific entity type.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: entity_type
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Templates
+/imports/jobs/{id}/ledger-status:
+  get:
+    summary: Get import job ledger status
+    description: Retrieve the ledger-posting status summary for all records in an import job.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Import Jobs
+/imports/owners:
+  post:
+    summary: Import owners
+    description: Ingest an owners-only CSV and create unique owners.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Import Jobs
+/imports/owners-properties:
+  post:
+    summary: Import owners and properties
+    description: 'Two-pass CSV import: owners first, then their properties.'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Import Jobs
+/imports/owners-renters:
+  post:
+    summary: Import owners and renters
+    description: Import a CSV containing owners and renter prospects.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Import Jobs
+/imports/migration:
+  post:
+    summary: Import migration CSV
+    description: Import the denormalized migration CSV in a single upload.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Import Jobs

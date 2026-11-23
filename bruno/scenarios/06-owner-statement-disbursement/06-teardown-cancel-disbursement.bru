@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO payout — teardown: cancel disbursement (pre-deposit; row persists cancelled)
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/disbursements/{{sc_osd_disbursementId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "cancel", "reason": "E2E scenario teardown" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq cancelled
+}

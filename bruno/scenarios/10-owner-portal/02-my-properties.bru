@@ -1,0 +1,33 @@
+meta {
+  name: SCENARIO owner portal — my properties (owner with a property)
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/owners/me/properties
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_op_token}}
+}
+
+script:post-response {
+  // Regression: every owner with a property used to get a 500 here (a boolean scanned into a string).
+  const props = res.body?.data?.items ?? [];
+  if (!props.length) throw new Error("op: the owner has no property — point MAAGI_TEST_OWNER_EMAIL at an owner with one");
+  for (const p of props) {
+    if (!p.property_id || !p.title || !p.status) throw new Error("op: incomplete property row " + JSON.stringify(p));
+    if (typeof p.ownership_percentage !== "number") throw new Error("op: ownership_percentage is not a number");
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.total: gte 1
+}

@@ -1,0 +1,79 @@
+WebSocketMessage:
+  type: object
+  properties:
+    type:
+      type: string
+      enum:
+      - notification
+      - property_update
+      - maintenance_update
+      - financial_update
+      - ping
+      - pong
+      description: Message type identifier
+    payload:
+      type: object
+      description: Message-specific data
+    timestamp:
+      type: string
+      format: date-time
+WebSocketInfo:
+  type: object
+  properties:
+    active_connections:
+      type: integer
+      description: Number of active WebSocket connections
+    server_time:
+      type: string
+      format: date-time
+    uptime:
+      type: integer
+      description: Server uptime in seconds
+SSEEvent:
+  type: object
+  properties:
+    event:
+      type: string
+      description: Event type
+    data:
+      type: object
+      description: Event payload
+    id:
+      type: string
+      description: Event ID for last-event tracking
+EventStats:
+  type: object
+  properties:
+    total_events:
+      type: integer
+      description: Total events processed
+    events_by_type:
+      type: object
+      additionalProperties:
+        type: integer
+      description: Event counts grouped by type
+      example:
+        invoice_created: 150
+        invoice_paid: 120
+        invoice_overdue: 30
+    processing_rate:
+      type: object
+      properties:
+        events_per_minute:
+          type: number
+          format: float
+        events_per_hour:
+          type: number
+          format: float
+    last_event_at:
+      type: string
+      format: date-time
+      description: Timestamp of last processed event
+    error_rate:
+      type: number
+      format: float
+      description: Percentage of failed event processing
+    average_processing_time_ms:
+      type: number
+      format: float
+      description: Average event processing time in milliseconds

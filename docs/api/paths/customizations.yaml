@@ -1,0 +1,304 @@
+# Agency customizations framework endpoints.
+#
+# All routes are tenant-scoped via the JWT (TenantContextMiddleware).
+# Read-only in this file; writes for the framework's L2 layer flow
+# through the existing PATCH/PUT endpoints on /tenants/current/lease-defaults[/fee-catalog].
+#
+# See docs/proposals/customizations/01-framework-proposal.md for the
+# framework's contract; docs/proposals/customizations/02-country-adaptive-forms.md
+# for the ui_schemas endpoints.
+
+/settings/financial/effective:
+  get:
+    tags:
+    - Customizations
+    summary: Effective financial-group customizations for the current tenant
+    description: |
+      Returns the merged Financial-group view for the calling tenant in one call:
+      effective fee catalog + payment profile + first-payment composition, each
+      with per-entry / per-field origin (`inherited` vs `custom`).
+
+      Per-field provenance drives the operator-facing "Override / Reset" affordances
+      on `/settings/customizations/financial`. The `inherited` vs `custom` split
+      collapses the framework's underlying L0 platform default + L1 country pack
+      + L2 tenant override into the two states the operator can actually act on.
+      A future platform-admin audit endpoint will expose the raw L0/L1/L2 view.
+
+      See CHANGELOG v1.21.0.
+    responses:
+      '200':
+        description: Financial customizations resolved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    fee_catalog:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          code:
+                            type: string
+                          translations:
+                            type: object
+                            additionalProperties:
+                              type: string
+                          default_amount:
+                            type: string
+                          currency:
+                            type: string
+                          default_kind:
+                            type: string
+                            enum: [fixed, percent_of_monthly_rent]
+                          origin:
+                            type: string
+                            enum: [inherited, custom]
+                    payment_profile:
+                      type: object
+                      properties:
+                        effective:
+                          type: object
+                          description: 'Resolved values keyed by field name (basis,
+                            frequency, due_day, due_day_overflow, grace_days). Only
+                            fields with a non-empty resolved value appear.'
+                        field_origins:
+                          type: object
+                          description: 'Parallel map keyed by the same field names, values
+                            are `inherited` or `custom`. Lets the UI render per-field
+                            affordances.'
+                          additionalProperties:
+                            type: string
+                            enum: [inherited, custom]
+                    first_payment:
+                      type: object
+                      properties:
+                        effective:
+                          type: object
+                          description: 'Resolved values keyed by field name (deposit_months,
+                            prepaid_rent_months, fee_codes).'
+                        field_origins:
+                          type: object
+                          additionalProperties:
+                            type: string
+                            enum: [inherited, custom]
+      '401':
+        description: Unauthorized
+      '500':
+        description: 'Internal error. Codes: CUSTOMIZATIONS_TENANT_READ_FAILED,
+          CUSTOMIZATIONS_PACK_READ_FAILED, CUSTOMIZATIONS_RESOLVE_FAILED.'
+
+/settings/ui-schemas:
+  get:
+    tags:
+    - Customizations
+    summary: All UI schemas declared by the tenant's country pack
+    description: |
+      Returns every UI schema the tenant's country pack declares (Phase M1 of
+      the country-adaptive-forms work). Response is a map keyed by schema name
+      (e.g. `property_address`, `business_registration`, `phone`).
+
+      L1-only in this version — L2 tenant per-field overrides are deferred to
+      a future PR (agencies can override individual field defaults, tighten
+      validation, and change hint text, but never add/remove/rename fields).
+
+      Consumers iterate the returned map to render country-adaptive forms
+      transparently. Fields that are empty (`empty: true`) signal "pack does not
+      declare this concept; fall back to your built-in defaults" — NOT an error.
+
+      See CHANGELOG v1.21.0 and
+      docs/proposals/customizations/02-country-adaptive-forms.md.
+    responses:
+      '200':
+        description: UI schemas resolved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    schemas:
+                      type: object
+                      description: Map keyed by schema name
+                      additionalProperties:
+                        $ref: '#/components/schemas/UISchemaResponse'
+      '401':
+        description: Unauthorized
+      '500':
+        description: 'Internal error. Code: CUSTOMIZATIONS_UI_SCHEMA_RESOLVE_FAILED.'
+
+/settings/ui-schemas/{name}:
+  get:
+    tags:
+    - Customizations
+    summary: One UI schema by name
+    description: |
+      Returns the UI schema with the given name for the tenant's country pack.
+      When the pack doesn't declare this schema, returns `{name, fields: [], empty: true}`
+      — NOT a 404, because the resolution contract says missing = fall back to
+      consumer defaults, not an error.
+
+      See CHANGELOG v1.21.0.
+    parameters:
+    - name: name
+      in: path
+      required: true
+      schema:
+        type: string
+      description: 'Schema name (closed vocabulary — property_address, property_tax_identifier,
+        business_registration, person_identifier, phone, currency_display, postal_address).'
+    responses:
+      '200':
+        description: UI schema resolved (may be empty)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/schemas/UISchemaResponse'
+      '400':
+        description: 'Missing name parameter. Code: CUSTOMIZATIONS_MISSING_SCHEMA_NAME.'
+      '401':
+        description: Unauthorized
+      '500':
+        description: 'Internal error. Code: CUSTOMIZATIONS_UI_SCHEMA_RESOLVE_FAILED.'
+
+/settings/dial-code:
+  get:
+    tags:
+    - Customizations
+    summary: Default dial code for the current tenant
+    description: |
+      Returns the default international dial code contributed by the tenant's
+      country pack, e.g. `{ "dial_code": "+225" }`. An empty string
+      (`{ "dial_code": "" }`) is a valid 200 response meaning the pack makes no
+      contribution — consumers treat it as "no default; start the picker at
+      International", NOT an error.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+
+# ─── Component schemas ──────────────────────────────────────────────────────
+#
+# These live at the bottom of this file for locality; the openapi.yaml
+# main file references them via $ref: ./paths/customizations.yaml#/components/...
+
+components:
+  schemas:
+    UISchemaResponse:
+      type: object
+      description: 'One resolved UI schema. `empty: true` signals that the country pack
+        does not declare this schema and the consumer should use its own defaults.'
+      properties:
+        name:
+          type: string
+        empty:
+          type: boolean
+          description: 'True when the pack does not declare this schema. Fields will
+            be an empty array. Consumers fall back to their own defaults.'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/UISchemaField'
+
+    UISchemaField:
+      type: object
+      required: [key, input, required]
+      properties:
+        key:
+          type: string
+          description: Stable field identifier used as the DOM element id and payload key.
+        input:
+          type: string
+          enum:
+          - text
+          - number
+          - select
+          - date
+          - phone
+          - readonly_country
+          - digital_address
+          - email
+          - checkbox
+          description: 'Closed enum of input types. Extending this list is a platform release,
+            not a country-pack change.'
+        required:
+          type: boolean
+        label_key:
+          type: string
+          description: 'i18n key resolved by the framework''s i18n layer per-locale.'
+        hint_key:
+          type: string
+          description: 'i18n key for the hint rendered below the input. Missing hints
+            render nothing (no fallback).'
+        validation:
+          $ref: '#/components/schemas/UISchemaValidation'
+        value:
+          description: 'Server-supplied constant (e.g. country="CI" for a readonly_country
+            field). Opaque; the consumer decides how to render based on `input`.'
+        options:
+          type: array
+          description: 'Choices for input=select. Ignored otherwise.'
+          items:
+            type: object
+            properties:
+              value:
+                type: string
+              label_key:
+                type: string
+
+    UISchemaValidation:
+      type: object
+      description: 'Closed-vocabulary predicate set. Individually optional; only present
+        predicates are enforced. Extending this list is a platform release.'
+      properties:
+        pattern:
+          type: string
+          description: 'RE2 regex applied to the field''s string representation.
+            Server-validated on submit; client uses it as a hint / native pattern attribute.'
+        min:
+          type: number
+          description: Lower bound for numeric inputs
+        max:
+          type: number
+          description: Upper bound for numeric inputs
+        min_length:
+          type: integer
+        max_length:
+          type: integer
+        enum:
+          type: array
+          items:
+            type: string
+          description: 'Whitelisted values. Used for select inputs and for text fields
+            where the country pack knows the closed set (e.g. Ghana region codes).'

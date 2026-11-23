@@ -1,0 +1,77 @@
+# Payment methods catalog. Phase 1: read at startup by the BE catalog.
+# Phase 2: seeded into financial.payment_methods table and the catalog
+# switches its backing store from this file to the DB. Same shape, no FE
+# contract change.
+payment_methods:
+  - code: cash
+    label_en: Cash
+    label_fr: Espèces
+    sort_order: 10
+    regions: []                  # empty = available in every region
+
+  - code: bank_transfer
+    label_en: Bank Transfer
+    label_fr: Virement Bancaire
+    sort_order: 20
+    regions: []
+    settles_async: true          # funds arrive 1-3 business days after recording
+
+  - code: bank_deposit           # bug #473 — universal
+    label_en: Bank Deposit
+    label_fr: Versement Bancaire
+    sort_order: 30
+    regions: []
+    settles_async: true          # same clearing delay as bank_transfer
+
+  - code: orange_money
+    label_en: Orange Money
+    label_fr: Orange Money
+    sort_order: 40
+    regions: [west_africa]       # matches existing tenant.Settings.RegulatoryProfile
+
+  - code: moov_money             # bug #473 — CI customer ask
+    label_en: Moov Money
+    label_fr: Moov Money
+    sort_order: 50
+    regions: [west_africa]       # CI / TG / BJ / BF — Moov's footprint
+
+  - code: wave
+    label_en: Wave
+    label_fr: Wave
+    sort_order: 60
+    regions: [west_africa]
+
+  - code: mtn_momo
+    label_en: MTN MoMo
+    label_fr: MTN MoMo
+    sort_order: 70
+    regions: [west_africa]
+
+  - code: pispi                  # BCEAO instant payment (UEMOA); final once IRREVOCABLE
+    label_en: PI-SPI instant payment
+    label_fr: Paiement instantané PI-SPI
+    sort_order: 75
+    regions: [west_africa]
+
+  - code: check
+    label_en: Check
+    label_fr: Chèque
+    sort_order: 80
+    regions: []
+    settles_async: true          # cheque may bounce until the bank confirms funds
+    requires_fields:
+      - { name: cheque_bank,    type: text, required: true }
+      - { name: cheque_number,  type: text, required: true }
+      - { name: cheque_scan_id, type: file, required: false }
+
+  - code: card
+    label_en: Card
+    label_fr: Carte
+    sort_order: 90
+    regions: []
+
+  - code: other
+    label_en: Other
+    label_fr: Autre
+    sort_order: 100
+    regions: []                  # universal catch-all for ad-hoc methods

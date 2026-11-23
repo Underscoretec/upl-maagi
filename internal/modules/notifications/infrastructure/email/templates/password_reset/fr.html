@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réinitialisez votre mot de passe - MAAGI</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">MAAGI</div>
+            <div>Plateforme de gestion immobilière</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Réinitialisez votre mot de passe</h1>
+
+        <p>Bonjour{{if .FirstName}} {{.FirstName}}{{end}},</p>
+
+        <p>Nous avons reçu une demande de réinitialisation du mot de passe de votre compte MAAGI. Cliquez sur le bouton ci-dessous pour créer un nouveau mot de passe :</p>
+
+        <div style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); padding: 30px; text-align: center; border-radius: 8px; margin: 30px 0;">
+            <a href="{{.ResetURL}}" style="display: inline-block; background: white; color: #dc3545; padding: 16px 40px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">Réinitialiser mon mot de passe</a>
+        </div>
+
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px 20px; margin: 20px 0; border-radius: 4px;">
+            <strong style="color: #856404;">⏰ Temps limité :</strong> Ce lien de réinitialisation expirera dans <strong>{{.ExpiresInHours}}</strong> (à {{.ExpiresAt}}). Veuillez l'utiliser dès que possible.
+        </div>
+
+        <div style="background: #f8d7da; border-left: 4px solid #dc3545; padding: 15px 20px; margin: 20px 0; border-radius: 4px; font-size: 14px;">
+            <strong>🔒 Avis de sécurité :</strong>
+            <ul style="margin: 10px 0; padding-left: 20px;">
+                <li>Ce lien ne peut être utilisé qu'une seule fois</li>
+                <li>Si vous n'avez pas demandé cette réinitialisation, veuillez ignorer cet e-mail</li>
+                <li>Votre mot de passe ne sera pas modifié sauf si vous cliquez sur le lien ci-dessus</li>
+                <li>Ne partagez jamais ce lien avec qui que ce soit</li>
+            </ul>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0; word-break: break-all; font-size: 12px; color: #6b7280;">
+            <strong>Problème avec le bouton ?</strong> Copiez et collez cette URL dans votre navigateur :<br>
+            <span style="color: #2563eb;">{{.ResetURL}}</span>
+        </div>
+
+        <p>Si vous n'avez pas demandé de réinitialisation de mot de passe, vous pouvez ignorer cet e-mail en toute sécurité. Votre compte reste sécurisé et aucune modification ne sera effectuée.</p>
+
+        <p>Besoin d'aide ? Contactez notre équipe d'assistance à <a href="mailto:{{.SupportEmail}}" style="color: #2563eb;">{{.SupportEmail}}</a>.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e9ecef; font-size: 14px; color: #6b7280; text-align: center;">
+            <p><strong>MAAGI Gestion Immobilière</strong></p>
+            <p>Simplifier la gestion immobilière pour les agences modernes</p>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 15px;">
+                Ceci est un e-mail automatique. Veuillez ne pas répondre directement à ce message.<br>
+                © {{.CurrentYear}} MAAGI. Tous droits réservés.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

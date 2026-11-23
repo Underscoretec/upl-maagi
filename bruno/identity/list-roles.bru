@@ -1,0 +1,23 @@
+meta {
+  name: GET /roles
+  type: http
+  seq: 2
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/roles
+}
+
+docs {
+  Lists identity.roles (joined to identity.role_permissions/permissions via the
+  lookup_role_with_permissions SECURITY DEFINER function). Validates the
+  auth+user_management->identity MERGE (step 6) on the roles read path.
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

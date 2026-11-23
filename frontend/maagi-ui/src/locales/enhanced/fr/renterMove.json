@@ -1,0 +1,17 @@
+{
+  "renterMove": {
+    "none": "Aucune sortie en cours",
+    "noneHint": "Lorsque votre sortie sera planifiée, votre état des lieux apparaîtra ici.",
+    "property": "Bien",
+    "scheduled": "Planifiée",
+    "intro": "Renseignez l'état de chaque élément à votre départ, puis signez. Votre agence co-signe l'état des lieux.",
+    "exitInspection": "État des lieux de sortie",
+    "youSigned": "Vous avez signé",
+    "sign": "Signer",
+    "saveBeforeSign": "Enregistrez avant de signer",
+    "locked": "Vous avez signé — l'état des lieux est verrouillé.",
+    "loadFailed": "Impossible de charger votre sortie.",
+    "saveFailed": "Impossible d'enregistrer. Veuillez réessayer.",
+    "signPrompt": "Saisissez votre nom complet pour signer (acceptation) :"
+  }
+}

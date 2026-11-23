@@ -1,0 +1,30 @@
+meta {
+  name: POST /commission-rules (validation — percentage needs a rate → 400)
+  type: http
+  seq: 7
+  tags: [
+    write
+  ]
+}
+
+post {
+  url: {{baseUrl}}/commission-rules
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "scope": "tenant",
+    "calc_type": "percentage"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq COMMISSION_RULE_RATE_REQUIRED
+}

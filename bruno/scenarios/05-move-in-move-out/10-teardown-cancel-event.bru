@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO move — teardown: cancel move event (report + settlement persist)
+  type: http
+  seq: 10
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/move-events/{{sc_mv_moveEventId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "cancel" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq cancelled
+}

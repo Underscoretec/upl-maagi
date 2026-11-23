@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: 'MAAGI Dashboards'
+    orgId: 1
+    folder: 'MAAGI'
+    folderUid: 'maagi'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /otel-lgtm/maagi-dashboards

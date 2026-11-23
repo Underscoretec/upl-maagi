@@ -1,0 +1,640 @@
+{
+  "pageTitle": "Agency Configuration",
+  "pageSubtitle": "Manage your agency settings, team, and integrations",
+  "overview": {
+    "title": "Quick Overview",
+    "team": "Team",
+    "members": "{count} members | {count} member | {count} members",
+    "activeSchedules": "Active Schedules",
+    "templates": "Templates",
+    "customTemplates": "{count} custom",
+    "payments": "Payments",
+    "enabledPayments": "{count} enabled"
+  },
+  "sections": {
+    "coreSettings": "Core Settings",
+    "workflows": "Workflows & Pipelines",
+    "communication": "Communication & Automation",
+    "documents": "Documents & Payments",
+    "advanced": "Advanced Configuration"
+  },
+  "workflows": {
+    "title": "Workflow Settings",
+    "activeBadge": "{count} Active",
+    "activeWorkflows": "Active Workflows:",
+    "regulatoryProfile": "Regulatory Profile:",
+    "defaultProfile": "West Africa Default",
+    "customOverrides": "Custom Overrides:",
+    "description": "Configure business process workflows for prospects, leases, and maintenance.",
+    "configure": "Configure Workflows",
+    "settingsTitle": "Workflow Settings",
+    "settingsSubtitle": "Configure the stages and transitions for each business workflow.",
+    "loading": "Loading workflow configurations...",
+    "retry": "Retry",
+    "stagesActive": "stages active",
+    "save": "Save",
+    "saving": "Saving...",
+    "saveSuccess": "Workflow overrides saved successfully.",
+    "required": "Required",
+    "empty": "No configurable workflows for this agency yet. Workflow stages appear here once your regulatory profile is loaded.",
+    "intro": {
+      "title": "Operational workflows",
+      "body": "Choose which optional steps to use in your agency's day-to-day operations. Mandatory milestones and business states are set by MAAGI and always apply."
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "milestones": "Always included",
+    "milestonesHint": "Required by MAAGI — always part of this process.",
+    "steps": "Optional steps",
+    "noSteps": "No optional steps — this process runs as shown.",
+    "flow": "Process flow",
+    "exceptions": "Also possible",
+    "saveChanges": "Save changes",
+    "reset": "Reset to defaults",
+    "resetting": "Resetting…",
+    "loadError": "Could not load workflows. Please try again.",
+    "documents": "Generated documents",
+    "documentsHint": "Choose the template and whether each document is sent automatically.",
+    "documentCountOne": "1 document",
+    "documentCountOther": "{count} documents",
+    "unknownTemplate": "Pinned template (unavailable)",
+    "descriptions": {
+      "owner_account_payout": "Control the approval steps before an owner payout is processed.",
+      "renter_account_settlement": "Define the steps for collecting and settling renter payments.",
+      "maintenance_request": "Set the steps from request to completion for maintenance work.",
+      "lease_lifecycle": "Choose which optional statuses to use across a lease's life.",
+      "prospect_to_renter": "Define the optional steps to convert a prospect into a renter."
+    },
+    "notes": {
+      "owner_account_payout": "Whether an owner can be overpaid is a financial control — set it under Payouts & statements.",
+      "renter_account_settlement": "Payment rules like partial payments and overpayments are set under Payments."
+    }
+  },
+  "agencyInfo": {
+    "title": "Agency information",
+    "editProfile": "Edit profile",
+    "summary": "Identity, logo, brand color and contact details.",
+    "loading": "Loading tenant information...",
+    "unavailable": "Unable to load tenant information",
+    "lastUpdated": "Last updated",
+    "plan": "Plan",
+    "users": "users",
+    "properties": "properties",
+    "viewDetails": "View Details",
+    "never": "Never",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{count} days ago",
+    "weeksAgo": "{count} weeks ago",
+    "status": {
+      "active": "Active",
+      "trial": "Trial",
+      "onboarding": "Onboarding",
+      "suspended": "Suspended",
+      "inactive": "Inactive"
+    }
+  },
+  "team": {
+    "title": "Team Management",
+    "pending": "Pending",
+    "upToDate": "Up to date",
+    "activeMembers": "{count} Active Member | {count} Active Members",
+    "pendingInvitations": "{count} Pending Invitation | {count} Pending Invitations",
+    "totalUsers": "Total: {count} user | Total: {count} users",
+    "inviteMembers": "Invite Members",
+    "manageTeam": "Manage Team"
+  },
+  "roles": {
+    "title": "Roles & Permissions",
+    "loading": "Loading roles...",
+    "rolesCount": "{count} Role | {count} Roles",
+    "systemRoles": "{count} System Role | {count} System Roles",
+    "customRoles": "{count} Custom Role | {count} Custom Roles",
+    "totalUsers": "Total users: {count}",
+    "createCustomRole": "Create Custom Role",
+    "viewAllRoles": "View All Roles"
+  },
+  "regional": {
+    "title": "Regional Settings",
+    "complete": "Complete",
+    "currency": "Currency:",
+    "timezone": "Timezone:",
+    "language": "Language:",
+    "lastUpdated": "Last updated: 2 weeks",
+    "updateSettings": "Update Settings"
+  },
+  "countryDefaults": {
+    "title": "Country defaults",
+    "currency": "Currency",
+    "timezone": "Time zone",
+    "language": "Primary language",
+    "regulatory": "Regulatory rules",
+    "locked": "Locked"
+  },
+  "notifications": {
+    "title": "Notification Center",
+    "badgeActive": "Active",
+    "badgeNoSchedules": "No schedules",
+    "loading": "Loading schedules...",
+    "activeSchedules": "Active: {count} schedule | Active: {count} schedules",
+    "pausedSchedules": "Paused: {count} schedule | Paused: {count} schedules",
+    "totalSchedules": "Total: {count} schedule | Total: {count} schedules",
+    "successRate": "Success rate: {rate}%",
+    "totalExecutions": "{count} total execution | {count} total executions",
+    "noExecutions": "No executions yet",
+    "configureSchedules": "Configure Schedules",
+    "viewActivity": "View Activity"
+  },
+  "communication": {
+    "title": "Communication Channels",
+    "badgePartial": "Partial",
+    "emailActive": "Email (Active)",
+    "smsActive": "SMS (Active)",
+    "whatsappNotSetup": "WhatsApp (Not setup)",
+    "sentToday": "234 sent today",
+    "setupWhatsApp": "Setup WhatsApp",
+    "viewActivity": "View Activity"
+  },
+  "documents": {
+    "title": "Document Templates",
+    "badgeTemplates": "{count} Template | {count} Templates",
+    "loading": "Loading templates...",
+    "systemTemplates": "{count} System Template | {count} System Templates",
+    "customTemplates": "{count} Custom Template | {count} Custom Templates",
+    "activeInactive": "{active} active, {inactive} inactive",
+    "createTemplate": "Create Template",
+    "manageTemplates": "Manage Templates"
+  },
+  "workflowOutputs": {
+    "title": "Document Outputs",
+    "description": "Configure which documents are automatically generated at each workflow stage.",
+    "prospectWorkflow": "Prospect to Renter",
+    "leaseWorkflow": "Lease Lifecycle",
+    "maintenanceWorkflow": "Maintenance Request",
+    "manage": "Configure Document Outputs"
+  },
+  "payments": {
+    "title": "Payment Gateways",
+    "badgeActionNeeded": "Action Needed",
+    "badgeEnabledCount": "{count} enabled",
+    "summaryUnavailable": "Gateway summary unavailable",
+    "noneConfigured": "No payment gateways configured yet",
+    "configureGateways": "Configure Gateways",
+    "viewGateways": "View Gateways"
+  },
+  "security": {
+    "title": "Security & Compliance",
+    "badgeSecure": "Secure",
+    "twoFaAvailable": "2FA Available",
+    "sessionTimeout": "Session timeout: 30m",
+    "auditLogsEnabled": "Audit logs enabled",
+    "lastAudit": "Last security audit: 1 week ago",
+    "passkeysTitle": "Passkeys (Biometric Auth)",
+    "notSupported": "Not supported",
+    "loading": "Loading...",
+    "registered": "{count} registered",
+    "browserNoSupport": "Your browser does not support passkey authentication. Please use a modern browser with WebAuthn support.",
+    "biometricAvailable": "Your device supports biometric authentication (Touch ID, Face ID, or Windows Hello)",
+    "noPasskeys": "No passkeys registered. Add a passkey to enable quick, passwordless login using biometrics.",
+    "addPasskey": "Add New Passkey",
+    "registeringPasskey": "Registering Passkey...",
+    "viewAllSettings": "View All Security Settings",
+    "renameTooltip": "Rename passkey",
+    "deleteTooltip": "Delete passkey",
+    "addedLabel": "Added:",
+    "lastUsedLabel": "Last used:",
+    "addModal": {
+      "title": "Add New Passkey",
+      "description": "Give this passkey a descriptive name to help you identify which device it's for.",
+      "nameLabel": "Passkey Name",
+      "namePlaceholder": "e.g., MacBook Touch ID, iPhone 15",
+      "continue": "Continue",
+      "registering": "Registering...",
+      "cancel": "Cancel"
+    },
+    "deleteModal": {
+      "title": "Delete Passkey",
+      "message": "Are you sure you want to delete the passkey {name}? This action cannot be undone.",
+      "confirm": "Delete",
+      "deleting": "Deleting...",
+      "cancel": "Cancel"
+    },
+    "renameModal": {
+      "title": "Rename Passkey",
+      "nameLabel": "Passkey Name",
+      "namePlaceholder": "e.g., MacBook Touch ID",
+      "save": "Save",
+      "saving": "Saving...",
+      "cancel": "Cancel"
+    },
+    "infoModal": {
+      "title": "Security Settings",
+      "description": "A comprehensive security settings page is currently in development. This feature will include advanced security options, session management, and detailed audit logs.",
+      "managePasskeys": "In the meantime, you can manage your passkeys from this card.",
+      "gotIt": "Got it"
+    }
+  },
+  "integrations": {
+    "title": "Integration Settings",
+    "badgeOptional": "Optional",
+    "apiAccess": "API Access",
+    "webhooks": "Webhooks",
+    "thirdPartyApps": "Third-party apps",
+    "noIntegrations": "No integrations yet",
+    "exploreIntegrations": "Explore Integrations"
+  },
+  "branding": {
+    "title": "Branding",
+    "loading": "Loading branding...",
+    "configured": "Configured",
+    "default": "Default",
+    "noCompanyName": "No company name",
+    "primaryColor": "Primary",
+    "stampConfigured": "Official stamp configured",
+    "customize": "Customize Branding",
+    "manage": "Manage Branding",
+    "editorTitle": "Branding Settings",
+    "save": "Save Changes",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "resetDefaults": "Reset to Defaults",
+    "resetConfirm": "Reset all branding to default values? This cannot be undone.",
+    "uploadLogo": "Upload Logo",
+    "uploadStamp": "Upload Stamp",
+    "tabs": {
+      "company": "Company Info",
+      "visual": "Visual Identity"
+    },
+    "fields": {
+      "companyName": "Company Name",
+      "tagline": "Tagline",
+      "email": "Email",
+      "phone": "Phone",
+      "website": "Website",
+      "taxId": "Tax ID",
+      "address": "Address",
+      "logo": "Company Logo",
+      "stamp": "Official Stamp / Seal",
+      "colors": "Brand Colors"
+    },
+    "colors": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "accent": "Accent"
+    }
+  },
+  "rail": {
+    "overview": "Overview",
+    "organization": "Organization",
+    "peopleAccess": "People & Access",
+    "financePayments": "Finance & Payments",
+    "leasingWorkflows": "Leasing & Workflows",
+    "documents": "Documents",
+    "communications": "Communications",
+    "securityIntegrations": "Security & Integrations",
+    "advanced": "Advanced"
+  },
+  "navRows": {
+    "agencyProfile": {
+      "title": "Agency profile",
+      "description": "Legal name, contacts, addresses"
+    },
+    "team": {
+      "title": "Team members",
+      "description": "Staff accounts and access"
+    },
+    "roles": {
+      "title": "Roles & permissions",
+      "description": "What each role can do"
+    },
+    "workflows": {
+      "title": "Workflows",
+      "description": "Approval flows and pipelines"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Alerts, reminders and schedules"
+    },
+    "templates": {
+      "title": "Document templates",
+      "description": "Lease, invoice and letter templates"
+    }
+  },
+  "sectionDesc": {
+    "organization": "Your agency identity, branding and locale.",
+    "peopleAccess": "Team members and what each role can do.",
+    "financePayments": "Accounting, invoicing, fees and payment setup.",
+    "leasingWorkflows": "Lease workflows and approval flows.",
+    "documents": "Document numbering and templates.",
+    "communications": "Notifications and communication channels.",
+    "securityIntegrations": "Security, compliance and integrations.",
+    "advanced": "Every configuration setting (schema-driven) and the change history."
+  },
+  "numbering": {
+    "title": "Document numbering",
+    "subtitle": "Number formats for leases, invoices and renter statements.",
+    "lease": "Leases",
+    "invoice": "Invoices",
+    "statement": "Renter statements",
+    "rentNotice": "Rent notice",
+    "colDocument": "Document",
+    "colPattern": "Pattern",
+    "colPreview": "Preview",
+    "next": "Next:",
+    "note": "After the first document is issued, the format locks — historical numbers are preserved.",
+    "gateTitle": "Action required before dependent imports",
+    "gateBody": "Confirm numbering for leases and invoices before creating any numbered records.",
+    "confirmLabel": "I reviewed and confirmed the numbering rules.",
+    "confirmCta": "Confirm & enable imports"
+  },
+  "docSubtabs": {
+    "numbering": "Numbering",
+    "templates": "Templates"
+  },
+  "templates": {
+    "col": {
+      "document": "Document",
+      "template": "Template",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "default": "Default",
+      "inactive": "Inactive"
+    },
+    "edit": "Edit",
+    "preview": "Preview"
+  },
+  "monthEndClose": {
+    "title": "Month-end close checklist",
+    "subtitle": "Optional review tasks before a period is closed.",
+    "enable": "Enable the review checklist",
+    "enableHelp": "When off, periods can be closed without the checklist.",
+    "included": "Checklist tasks",
+    "mandatoryNote": "Mandatory accounting-integrity checks always run — they can’t be turned off.",
+    "autoBadge": "Automatic"
+  },
+  "billingSubtabs": {
+    "terms": "Terms",
+    "firstInvoice": "Move-in (First Invoice)",
+    "renewal": "Renewal",
+    "feeCatalog": "Fee Catalog",
+    "commissions": "Commissions"
+  },
+  "terms": {
+    "title": "Payment terms",
+    "subtitle": "Define the billing cadence for new leases. Individual leases can still use custom terms.",
+    "usingDefault": "Using default",
+    "customised": "Customized",
+    "basis": {
+      "label": "Billing basis",
+      "help": "When rent is charged for each period.",
+      "advance": "In advance",
+      "advanceHelp": "Bill at the start of the period",
+      "arrears": "In arrears",
+      "arrearsHelp": "Bill at the end of the period"
+    },
+    "frequency": {
+      "label": "Frequency",
+      "help": "How often rent is billed."
+    },
+    "dueDay": {
+      "label": "Due day of the month",
+      "help": "Day of the month when rent is due (1–31)."
+    },
+    "overflow": {
+      "label": "If the day does not exist",
+      "help": "What to do when the due day is not in a month (e.g., 31 in February).",
+      "clamp": "Use the last day of the month",
+      "next_month": "Roll forward to day 1 of next month"
+    },
+    "grace": {
+      "label": "Grace period (days)",
+      "help": "Number of days after the due date before the payment is flagged as late."
+    },
+    "appliesNote": "Applies to new leases. Each lease can still override its own terms.",
+    "howItWorks": "How it works",
+    "howItWorksSummary": "Rent is billed {freq} {basis}, due on day {due} of each month, with a {grace}-day grace period.",
+    "exampleTitle": "Example timeline",
+    "exampleSubtitle": "For a lease starting on {date}",
+    "invoiceGenerated": "Invoice generated",
+    "paymentWindow": "Payment window (on time)",
+    "markedLate": "Marked as late (if unpaid)",
+    "reset": "Reset to default"
+  },
+  "firstInvoice": {
+    "title": "First invoice composition",
+    "subtitle": "Define the charges included in the first invoice (move-in).",
+    "badge": {
+      "customized": "Customized",
+      "default": "Using recommended defaults"
+    },
+    "leaseType": {
+      "label": "Lease type",
+      "residential": "Residential",
+      "commercial": "Commercial"
+    },
+    "leaseTypeHelp": {
+      "residential": "Applied to new residential leases.",
+      "commercial": "Applied to new commercial leases."
+    },
+    "track": {
+      "label": "Registration track",
+      "enregistrement": "Registration",
+      "legalisation": "Legalization",
+      "help": "For residential leases under 500,000 F CFA, the registration track changes the first-invoice fees. The preview reflects your choice."
+    },
+    "feeNames": {
+      "agency_fee": "Agency fee",
+      "application_fee": "Application fee",
+      "registration_fee": "Registration fee",
+      "stamp_duty": "Stamp duty",
+      "legalization_fee": "Legalization fee",
+      "key_money": "Key money (pas-de-porte)",
+      "renewal_fee": "Renewal fee",
+      "stamp_fee": "Stamp fee",
+      "notary_fee": "Notary fee",
+      "registration_fee_fixed": "Registration fee (fixed)",
+      "recurring_fees": "Rental charges"
+    },
+    "feeDescriptions": {
+      "agency_fee": "Management and setup fee",
+      "application_fee": "Application and processing fee",
+      "registration_fee": "Lease registration fee",
+      "stamp_duty": "Government stamp duty",
+      "legalization_fee": "Lease legalization fee",
+      "key_money": "Key (caution) deposit",
+      "renewal_fee": "Lease renewal fee",
+      "stamp_fee": "Official documentary stamp fee",
+      "notary_fee": "Notary services (if applicable)",
+      "registration_fee_fixed": "Flat lease registration fee",
+      "recurring_fees": "Monthly rental charges (prepaid with the advance)"
+    },
+    "deposit": "Security deposit",
+    "depositHelp": "Months of rent, refundable at move-out.",
+    "advance": "Advance rent",
+    "advanceHelp": "Months of rent prepaid on signing (covers the first billing period).",
+    "months": "months",
+    "fees": "Included fees",
+    "feesHelp": "One-time fees applied to the first invoice (selected from the fee catalog). Fees that can't apply to the simulated lease (e.g. commercial-only key money) are greyed out. Negotiated fees take an amount in the preview.",
+    "notApplicable": "Doesn't apply to this lease",
+    "rule": {
+      "negotiated": "Negotiated per lease",
+      "timesRent": "{n}× rent",
+      "pctRent": "{pct}% of rent",
+      "pctRentTerm": "{pct}% of rent × term",
+      "pctAnnualRent": "{pct}% of annual rent",
+      "perUnit": "{amount} × {qty}",
+      "perPrepaidMonth": "monthly × {n} prepaid",
+      "enterInPreview": "Enter amount in preview"
+    },
+    "sim": {
+      "term": "Term (months)",
+      "units": "pages",
+      "perMonth": "/ month"
+    },
+    "appliesNote": "These rules are applied when a lease is activated — the First Invoice generator composes the deposit, advance-rent and fee lines from your saved configuration (resolved country → agency → lease). The deposit is held as a refundable liability, separate from earned fees and advance rent, even though they are collected together. Existing leases and already-issued invoices keep their original values.",
+    "howItWorks": {
+      "title": "How it works",
+      "body": "This defines the charges collected when the lease is signed. With your current settings, the renter pays the security deposit, advance rent, and selected fees upfront."
+    },
+    "timeline": {
+      "title": "Billing timeline (example)",
+      "forLease": "For a lease starting on {date}",
+      "signed": "Lease signed • First invoice issued",
+      "signedDetail": "Collects: deposit ({deposit} months), advance rent ({advance} months) and selected fees.",
+      "signedDetailNoAdvance": "Collects: deposit ({deposit} months) and selected fees.",
+      "periodStart": "Start of first billing period",
+      "periodStartDetail": "Covered by advance rent.",
+      "nextDue": "Next rent payment due",
+      "nextDueDetail": "Regular rent resumes."
+    },
+    "lineOrder": {
+      "heading": "Line order",
+      "hint": "Drag lines or use the arrows to choose the order on the proforma and first invoice. Custom fees and discounts always stay last.",
+      "dragHandle": "Drag to reorder",
+      "moveUp": "Move {label} up",
+      "moveDown": "Move {label} down",
+      "moved": "{label} moved to position {pos} of {total}",
+      "save": "Save order",
+      "reset": "Reset order",
+      "unsaved": "Order not saved",
+      "saved": "Order saved",
+      "saveFailed": "Could not save the line order."
+    },
+    "previewHeading": "First invoice preview",
+    "preview": "Preview",
+    "sampleRent": "Sample rent",
+    "unsaved": "Unsaved preview",
+    "deposit_line": "Security deposit",
+    "advance_line": "Advance rent",
+    "total": "Total due on signing",
+    "rulesOnly": "Enter a sample rent to compute amounts.",
+    "reset": "Reset to default",
+    "resetDone": "Reset to recommended defaults.",
+    "previewNote": "Live preview of your current settings. Unsaved edits are shown here before you save.",
+    "month": "month",
+    "addFee": "Add optional fee ({n})",
+    "hideOptional": "Hide optional fees"
+  },
+  "renewal": {
+    "title": "Renewal composition",
+    "subtitle": "What a renter owes when a lease renews. Defaults come from your country pack.",
+    "recollectDeposit": "Re-collect deposit",
+    "recollectDepositHelp": "Off — the original deposit carries over to the renewed term.",
+    "advanceRent": "Advance rent",
+    "advanceRentHelp": "Months of advance rent billed at renewal (0 = rely on normal recurring billing).",
+    "fees": "Renewal fees",
+    "feesHelp": "Fees applied to a renewal invoice. Only fees that can apply to a renewal are shown; their calculation rules come from the country configuration.",
+    "noRenewalFees": "No renewal-eligible fees in the catalog yet.",
+    "civNote": "Country defaults apply unless overridden here. For Côte d’Ivoire, the renewal fee is 2.5% of the annual rent and applies to both residential and commercial leases when selected.",
+    "howItWorks": {
+      "title": "How it works",
+      "body": "This defines what a renter owes when a lease renews. With your current settings the renewal invoice collects the selected renewal fees, plus any re-collected deposit and advance rent."
+    },
+    "previewHeading": "Renewal preview",
+    "total": "Total at renewal"
+  },
+  "breadcrumb": "Settings · Configuration",
+  "tabs": {
+    "overview": "Overview",
+    "billing": "Billing",
+    "payments": "Payments",
+    "payouts": "Payouts & statements",
+    "documents": "Documents & numbering",
+    "workflows": "Workflows",
+    "integrations": "Integrations"
+  },
+  "areas": {
+    "billing": {
+      "title": "Billing & invoicing",
+      "desc": "Security deposit, advance rent, proration and rent schedule."
+    },
+    "payments": {
+      "title": "Payments",
+      "desc": "Accepted payment methods and collection rules."
+    },
+    "payouts": {
+      "title": "Payouts & statements",
+      "desc": "When and how owners are paid, and statement timing."
+    },
+    "documents": {
+      "title": "Documents & numbering",
+      "desc": "Numbering formats and branded document templates."
+    },
+    "workflows": {
+      "title": "Workflows",
+      "desc": "Approval and operational rules (lease activation, inspections)."
+    },
+    "integrations": {
+      "title": "Integrations",
+      "desc": "Connected payment providers and delivery services."
+    }
+  },
+  "integrationSubtabs": {
+    "gateways": "Payment gateways",
+    "messaging": "Messaging channels",
+    "links": "Payment links"
+  },
+  "messaging": {
+    "title": "Messaging channels",
+    "subtitle": "How the platform reaches your renters: payment links, notices and sign-in codes are sent by email, SMS or WhatsApp.",
+    "loadError": "Could not load the messaging channels.",
+    "channel": {
+      "email": "Email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "state": {
+      "active": "Active",
+      "testMode": "Test mode",
+      "notConfigured": "Not available"
+    },
+    "explain": {
+      "active": "Messages are delivered through {provider}.",
+      "testMode": "Test mode: messages go to the test inbox ({provider}), not to renters.",
+      "notConfigured": "Not set up on the platform yet. Messages for this channel cannot be sent."
+    },
+    "uses": {
+      "email": "Payment links, rent notices, receipts, invitations.",
+      "sms": "Payment links and sign-in codes.",
+      "whatsapp": "Payment links."
+    },
+    "platformNote": "These channels are set up by the platform for all agencies. Contact support to change them."
+  },
+  "paymentLinks": {
+    "title": "Payment links",
+    "subtitle": "Renters pay from a personal link, without signing in. The agency can always send a link by hand from the lease.",
+    "autoSend": "Send with every rent notice",
+    "autoSendHelp": "When a rent notice is issued, the renter also receives a payment link. It stays valid until the end of the notice's grace period (at most 31 days). Imported notices and notices past their grace period get no link.",
+    "channel": "Channel tried first",
+    "channelHelp": "If the renter cannot be reached on this channel, the others are tried.",
+    "validity": "Links sent by hand stay valid",
+    "validityHelp": "A shorter validity limits what a forwarded or leaked link can do. Sending a new link replaces the previous one.",
+    "hours": "{n} hours",
+    "days": "{n} days",
+    "saveError": "The settings could not be saved. Try again."
+  }
+}

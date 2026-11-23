@@ -1,0 +1,132 @@
+{
+  "metrics": {
+    "cardLabel": "Métriques de santé pour {tenant}",
+    "subtitle": "Analyse de santé multidimensionnelle",
+    "overallScore": "Score de santé global : {score}",
+    "overallHealth": "Santé Globale",
+    "dimensions": "Dimensions de Santé",
+    "dimensionScore": "{dimension} : {score}/100",
+    "error": {
+      "title": "Impossible de Charger les Métriques de Santé",
+      "message": "Échec de la récupération des données de santé. Veuillez réessayer plus tard."
+    }
+  },
+  "dimensions": {
+    "overall": "Santé Globale",
+    "performance": "Performance",
+    "resources": "Ressources",
+    "activity": "Activité",
+    "security": "Sécurité",
+    "business": "Entreprise"
+  },
+  "status": {
+    "label": "Statut : {status}",
+    "healthy": "Sain",
+    "warning": "Avertissement",
+    "critical": "Critique"
+  },
+  "trend": {
+    "improving": "En amélioration",
+    "stable": "Stable",
+    "declining": "En déclin",
+    "strength": {
+      "strong": "Fort",
+      "moderate": "Modéré",
+      "weak": "Faible"
+    }
+  },
+  "trends": {
+    "chartLabel": "Tendances de santé au fil du temps",
+    "title": "Tendances de Santé",
+    "subtitle": "Analyse historique des scores de santé",
+    "periodSelector": "Sélectionner la période",
+    "chartDescription": "Graphique linéaire montrant les tendances des scores de santé",
+    "legend": "Légende du graphique",
+    "period": {
+      "24h": "24 Heures",
+      "7d": "7 Jours",
+      "30d": "30 Jours",
+      "90d": "90 Jours"
+    },
+    "empty": {
+      "title": "Aucune Donnée de Tendance Disponible",
+      "message": "Les données de tendance apparaîtront une fois que suffisamment de données historiques auront été collectées"
+    }
+  },
+  "prediction": {
+    "panelLabel": "Prédictions de santé prédictives",
+    "title": "Informations Prédictives",
+    "subtitle": "Prévisions de santé basées sur l'IA",
+    "trendStrength": "Force de la Tendance",
+    "strengthLevel": "Niveau de force : {strength}",
+    "strengthDescription": {
+      "strong": "Forte confiance dans la poursuite de la tendance actuelle",
+      "moderate": "Confiance modérée, une certaine variabilité est attendue",
+      "weak": "Faible confiance, la tendance peut changer considérablement"
+    },
+    "forecast": "Prévision de Santé",
+    "7day": "Prévision sur 7 Jours",
+    "30day": "Prévision sur 30 Jours",
+    "overallTrend": "Tendance Globale",
+    "recommendations": "Recommandations",
+    "empty": {
+      "title": "Aucune Prédiction Disponible",
+      "message": "Les prédictions nécessitent au moins 7 jours de données historiques"
+    }
+  },
+  "recommendations": {
+    "declining": {
+      "title": "Tendance de Santé en Déclin",
+      "message": "Attention immédiate requise pour prévenir une détérioration supplémentaire"
+    },
+    "lowScore": {
+      "title": "Score de Santé Faible Prévu",
+      "message": "Mesures proactives recommandées pour améliorer la santé du locataire"
+    },
+    "improving": {
+      "title": "Tendance Positive Détectée",
+      "message": "Continuer les pratiques actuelles pour maintenir l'amélioration"
+    },
+    "strongTrend": {
+      "title": "Forte Confiance de Tendance",
+      "message": "La trajectoire actuelle est bien établie et prévisible"
+    }
+  },
+  "usage": {
+    "analytics": "Analytique d'Utilisation",
+    "subtitle": "Métriques d'utilisation complètes et tendances d'activité",
+    "growth": {
+      "users": "Croissance des Utilisateurs",
+      "properties": "Croissance des Biens",
+      "storage": "Croissance du Stockage",
+      "overall": "Activité Globale"
+    },
+    "trends": {
+      "title": "Tendances d'Utilisation",
+      "users": "Utilisateurs",
+      "properties": "Biens",
+      "storage": "Stockage (Go)"
+    },
+    "resources": {
+      "title": "Utilisation des Ressources",
+      "storage": "Stockage",
+      "apiCalls": "Appels API",
+      "activeSessions": "Sessions Actives",
+      "utilized": "{percent}% utilisé",
+      "currentlyActive": "Actuellement actif"
+    },
+    "topUsers": {
+      "title": "Utilisateurs les Plus Actifs",
+      "user": "Utilisateur",
+      "email": "E-mail",
+      "activityScore": "Score d'Activité",
+      "lastActive": "Dernière Activité",
+      "empty": "Aucune donnée d'activité utilisateur disponible"
+    },
+    "error": {
+      "title": "Impossible de Charger l'Analytique",
+      "message": "Échec du chargement des données d'analytique d'utilisation. Veuillez réessayer.",
+      "retry": "Réessayer"
+    }
+  }
+}

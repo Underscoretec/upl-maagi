@@ -1,0 +1,754 @@
+{
+  "config": {
+    "title": "Configuration",
+    "subtitle": "Le plan de contrôle de la plateforme. Gérez les valeurs par défaut dont héritent toutes les agences et les profils par pays qui adaptent le produit à chaque juridiction.",
+    "reason": "Motif (facultatif)",
+    "reasonPlaceholder": "Pourquoi effectuez-vous ce changement ?",
+    "jsonHint": "Saisissez une valeur JSON valide.",
+    "invalidJson": "Ce JSON n'est pas valide. Vérifiez la syntaxe et réessayez.",
+    "invalidNumber": "Saisissez un nombre valide.",
+    "formatJson": "Formater",
+    "jsonValid": "JSON valide",
+    "jsonInvalid": "JSON invalide",
+    "close": "Fermer",
+    "tabs": {
+      "platform": "Valeurs par défaut de la plateforme",
+      "countries": "Profils par pays"
+    },
+    "platform": {
+      "title": "Valeurs par défaut de la plateforme",
+      "subtitle": "Valeurs de base qui s'appliquent à toutes les agences, sauf si un profil de pays ou une agence les remplace. Effacer un remplacement rétablit la valeur par défaut intégrée.",
+      "baselineVersion": "Référence v{v}",
+      "baselineHint": "La version enregistrée des valeurs par défaut intégrées livrées avec cette version.",
+      "driftWarning": "Les valeurs par défaut de la version en cours diffèrent de la référence enregistrée. Les remplacements s'appliquent toujours, mais vérifiez les valeurs par défaut avant toute modification.",
+      "allGroups": "Toutes",
+      "colKey": "Paramètre",
+      "colType": "Type",
+      "colValue": "Valeur effective",
+      "colOrigin": "Source",
+      "empty": "Aucun paramètre dans ce groupe.",
+      "secretHidden": "(masqué)",
+      "originInherited": "Par défaut",
+      "originOverride": "Remplacé",
+      "overriddenCount": "{n} remplacé(s)",
+      "groups": {
+        "financial": "Financier",
+        "legal_regulatory": "Juridique et réglementaire",
+        "operations": "Opérations",
+        "identity_access": "Identité et accès",
+        "branding_communication": "Image de marque et communication",
+        "approvals": "Approbations"
+      },
+      "loadFailed": "Échec du chargement des valeurs par défaut de la plateforme.",
+      "saveFailed": "Échec de l'enregistrement du remplacement.",
+      "clearFailed": "Échec de la suppression du remplacement.",
+      "drawerHint": "Définissez un remplacement pour ce paramètre, ou effacez-le pour rétablir la valeur par défaut.",
+      "currentValue": "Valeur effective actuelle",
+      "isOverride": "Cette valeur est actuellement un remplacement.",
+      "isInherited": "Cette valeur est la valeur par défaut intégrée.",
+      "newValue": "Nouvelle valeur",
+      "setOverride": "Enregistrer le remplacement",
+      "clear": "Effacer le remplacement",
+      "clearHint": "Supprimer le remplacement et rétablir la valeur par défaut intégrée.",
+      "nothingToClear": "Aucun remplacement à effacer — c'est déjà la valeur par défaut."
+    },
+    "country": {
+      "title": "Profils par pays",
+      "subtitle": "Valeurs par défaut par pays dont hérite chaque agence de ce pays — valeurs financières, flux de travail, formulaires et fiscalité. Toute modification ici change la base pour les nouveaux baux à venir.",
+      "noneEditable": "Aucun profil de pays modifiable.",
+      "noSections": "aucune section",
+      "regionBases": "Bases régionales (lecture seule)",
+      "selectPrompt": "Sélectionnez un pays pour afficher et modifier son profil.",
+      "region": "Région",
+      "currency": "Devise",
+      "legalSystem": "Système juridique",
+      "language": "Langue",
+      "jurisdictionalReadonly": "La région, la devise, le système juridique et la langue sont gérés lors du provisionnement et sont en lecture seule ici.",
+      "set": "Défini pour ce pays",
+      "inherits": "Hérite de la valeur par défaut de la région / plateforme",
+      "setBtn": "Définir",
+      "notSet": "Non défini — hérite de la valeur par défaut de la région ou de la plateforme.",
+      "history": "Historique des versions",
+      "historyHint": "Chaque modification est enregistrée. Revenez à une version antérieure pour la restaurer — cela ajoute une nouvelle entrée et n'efface jamais l'historique.",
+      "noHistory": "Aucun historique pour le moment.",
+      "current": "actuelle",
+      "fromVersion": "depuis v{v}",
+      "rollback": "Revenir",
+      "rollbackTitle": "Revenir à la v{v} ?",
+      "rollbackBody": "Cela restaure l'intégralité du profil du pays à l'instantané v{v} et enregistre une nouvelle entrée de retour. Aucun historique n'est supprimé.",
+      "drawerHint": "Remplacez toute la section par le JSON ci-dessous, ou effacez-la pour réhériter de la valeur par défaut de la région / plateforme.",
+      "sectionJson": "JSON de la section",
+      "editForm": "Formulaire",
+      "editJson": "JSON",
+      "workflowsEditor": {
+        "hint": "Activez ou désactivez chaque étape par flux de travail pour ce pays. Les étapes obligatoires sont toujours actives. Une étape laissée active hérite de la valeur par défaut.",
+        "empty": "Aucune définition de flux de travail trouvée.",
+        "loadFailed": "Échec du chargement des définitions de flux de travail.",
+        "required": "obligatoire",
+        "stagesCount": "{on} étapes sur {total} actives"
+      },
+      "wholeSectionReplace": "Ceci remplace toute la section. Incluez tous les champs que vous souhaitez conserver.",
+      "mustBeObject": "Une section doit être un objet JSON.",
+      "clearSection": "Effacer la section",
+      "clearHint": "Supprimer cette section pour qu'elle réhérite de la valeur par défaut de la région / plateforme.",
+      "nothingToClear": "Cette section n'est pas définie, il n'y a donc rien à effacer.",
+      "saveSection": "Enregistrer la section",
+      "saveFailed": "Échec de l'enregistrement de la section.",
+      "clearFailed": "Échec de la suppression de la section.",
+      "loadFailed": "Échec du chargement des profils par pays.",
+      "rawFailed": "Échec du chargement du profil de ce pays.",
+      "historyFailed": "Échec du chargement de l'historique des versions.",
+      "rollbackFailed": "Échec du retour à la version antérieure.",
+      "simulator": {
+        "title": "Simulateur de première facture",
+        "hint": "Prévisualisez la première facture qu'un nouveau bail dans ce pays produirait, à partir des valeurs par défaut de la plateforme et du profil de ce pays.",
+        "rent": "Loyer mensuel",
+        "rentPlaceholder": "Laisser vide pour les règles seules",
+        "currency": "Devise",
+        "leaseType": "Type de bail",
+        "leaseTypeResidential": "Résidentiel",
+        "leaseTypeCommercial": "Commercial",
+        "run": "Simuler",
+        "rulesOnlyNote": "Règles seules — saisissez un loyer mensuel pour calculer les montants et les totaux.",
+        "profileRules": "Profil de paiement",
+        "feeRules": "Frais",
+        "lines": "Première facture composée",
+        "total": "Total",
+        "applied": "Appliqué",
+        "notApplied": "Non appliqué",
+        "failed": "Échec de l'exécution de la simulation.",
+        "level": {
+          "platform": "Valeur par défaut de la plateforme",
+          "country": "Pays",
+          "tenant": "Locataire",
+          "entity": "Bail"
+        }
+      },
+      "sections": {
+        "defaults": "Valeurs financières par défaut",
+        "workflows": "Flux de travail",
+        "ui_schemas": "Formulaires",
+        "tax": "Fiscalité"
+      },
+      "defaultsEditor": {
+        "paymentProfileTitle": "Profil de paiement",
+        "basis": "Base de facturation",
+        "basisAdvance": "À l'avance (facturé avant la période)",
+        "basisArrears": "À terme échu (facturé après la période)",
+        "frequency": "Fréquence de facturation",
+        "frequencyMonthly": "Mensuelle",
+        "frequencyBimonthly": "Tous les deux mois",
+        "frequencyQuarterly": "Trimestrielle",
+        "frequencyQuadrimonthly": "Tous les quatre mois",
+        "frequencySemiAnnually": "Semestrielle",
+        "frequencyAnnually": "Annuelle",
+        "dueDay": "Jour d'échéance",
+        "dueDayHint": "Jour de la période auquel tombent les échéances (1-31).",
+        "dueDayOverflow": "Quand le jour d'échéance n'existe pas dans un mois",
+        "dueDayOverflowClamp": "Utiliser le dernier jour du mois",
+        "dueDayOverflowNextMonth": "Reporter au mois suivant",
+        "graceDays": "Délai de grâce (jours)",
+        "graceDaysHint": "Laisser vide pour hériter de la valeur par défaut de la plateforme.",
+        "leadTimeDays": "Délai d'émission de la facture (jours)",
+        "leadTimeDaysHint": "Laisser vide pour hériter de la valeur par défaut de la plateforme.",
+        "firstPaymentTitle": "Premier paiement",
+        "depositMonths": "Dépôt de garantie (mois de loyer)",
+        "prepaidRentMonths": "Loyer prépayé (mois)",
+        "prepaidRentMonthsHint": "Laisser vide pour hériter de la valeur par défaut de la plateforme.",
+        "feeCodes": "Frais inclus dans le premier paiement",
+        "feeCodesEmpty": "Ajoutez des frais au catalogue ci-dessous pour pouvoir les sélectionner ici.",
+        "scalarsTitle": "Paramètres du pays",
+        "currency": "Devise",
+        "currencyHint": "Code ISO 4217, par ex. XOF.",
+        "dialCode": "Indicatif téléphonique par défaut",
+        "dialCodeHint": "par ex. +225",
+        "invoiceTaxLine": "Ligne de taxe sur les factures",
+        "invoiceTaxLineAuto": "Automatique",
+        "invoiceTaxLineHidden": "Masquée",
+        "invoiceTaxLineAlways": "Toujours affichée",
+        "feeCatalogTitle": "Catalogue des frais",
+        "feeCatalogHint": "Frais que les agences de ce pays peuvent rattacher à un bail.",
+        "feeCode": "Code",
+        "feeLabelFr": "Libellé (français)",
+        "feeLabelEn": "Libellé (anglais)",
+        "feeKind": "Mode de calcul",
+        "feeKindFixed": "Montant fixe",
+        "feeKindPercentOfMonthlyRent": "Pourcentage du loyer mensuel",
+        "feeKindPercentOfBase": "Pourcentage de la base",
+        "feeKindFixedPerUnit": "Montant fixe par unité",
+        "feeKindOperatorInput": "Saisi par l'opérateur",
+        "feeAmount": "Montant",
+        "feeAmountHint": "Chaîne décimale ; points de base pour les frais en pourcentage.",
+        "feeBase": "Base",
+        "feeBaseNone": "(aucune)",
+        "feeBaseMonthlyRent": "Loyer mensuel",
+        "feeBaseMonthlyRentTimesLeaseMonths": "Loyer mensuel x mois du bail",
+        "feeBaseInvoiceTotal": "Total de la facture",
+        "addFee": "Ajouter un frais",
+        "removeFee": "Retirer",
+        "feeCatalogEmpty": "Aucun frais pour l'instant.",
+        "paymentMethodsTitle": "Moyens de paiement",
+        "paymentMethodsHint": "Moyens de paiement que les agences de ce pays peuvent proposer aux locataires.",
+        "pmCode": "Code",
+        "pmLabelEn": "Libellé (anglais)",
+        "pmLabelFr": "Libellé (français)",
+        "pmSortOrder": "Ordre d'affichage",
+        "addPaymentMethod": "Ajouter un moyen de paiement",
+        "removePaymentMethod": "Retirer",
+        "paymentMethodsEmpty": "Aucun moyen de paiement pour l'instant."
+      },
+      "taxEditor": {
+        "needsReview": "À revoir (provisoire - non appliqué)",
+        "needsReviewHint": "Marque la configuration fiscale de ce pays comme provisoire : elle n'a pas été revue et n'est pas encore appliquée.",
+        "paymentSchedule": "Échéancier de paiement de la taxe",
+        "gracePeriodDays": "Délai de grâce (jours)",
+        "penaltyRate": "Pénalité de retard (taux mensuel)",
+        "penaltyRateHint": "Fraction décimale, par ex. 0.02 pour 2% par mois.",
+        "maxPenaltyRate": "Pénalité maximale (plafond)",
+        "maxPenaltyRateHint": "Fraction décimale, par ex. 0.5 pour un plafond de 50%.",
+        "declarationCycle": "Cycle de déclaration",
+        "declarationDeadline": "Échéance de déclaration",
+        "declarationDeadlineHint": "Format MM-JJ.",
+        "amendmentPeriodDays": "Délai de rectification (jours)",
+        "taxRatesTitle": "Taux de taxe par type de bien",
+        "taxRatesHint": "Taux de taxe par défaut appliqué par type de bien.",
+        "rateKey": "Type de bien",
+        "rateValue": "Taux",
+        "addRate": "Ajouter un taux",
+        "removeRate": "Retirer",
+        "taxRatesEmpty": "Aucun taux pour l'instant.",
+        "exemptionTitle": "Seuil d'exonération",
+        "exemptionAmount": "Montant",
+        "exemptionCurrency": "Devise",
+        "deadlinesTitle": "Échéances de paiement",
+        "deadlinesHint": "Dates programmées de paiement de la taxe.",
+        "deadlineQuarter": "Trimestre",
+        "deadlineMonth": "Mois",
+        "deadlineDay": "Jour",
+        "deadlineDescription": "Description",
+        "addDeadline": "Ajouter une échéance",
+        "removeDeadline": "Retirer",
+        "deadlinesEmpty": "Aucune échéance pour l'instant."
+      }
+    }
+  },
+  "operationsCenter": {
+    "title": "Centre d'Opérations",
+    "subtitle": "Centre de commande pour la gestion et la supervision de la plateforme",
+    "metrics": {
+      "activeTenants": "Locataires Actifs",
+      "activeUsers": "Utilisateurs Actifs",
+      "avgHealthScore": "Score de Santé Moyen",
+      "systemUptime": "Disponibilité Système"
+    },
+    "status": {
+      "healthy": "En Bonne Santé",
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "tiles": {
+      "tenantOps": {
+        "title": "Opérations Locataires",
+        "subtitle": "Locataires Actifs",
+        "description": "Gérer le cycle de vie et les opérations des locataires"
+      },
+      "security": {
+        "title": "Centre de Sécurité",
+        "subtitle": "Alertes Actives",
+        "description": "Surveiller l'état de sécurité et de conformité"
+      },
+      "platformIntel": {
+        "title": "Intelligence Plateforme",
+        "subtitle": "Disponibilité",
+        "description": "Performance système et analytiques"
+      },
+      "healthy": "En Bonne Santé",
+      "score": "Score",
+      "users": "utilisateurs"
+    },
+    "platformStatus": {
+      "title": "État de la Plateforme en Temps Réel",
+      "responseTime": "Temps de Réponse API",
+      "dbLoad": "Charge Base de Données",
+      "storage": "Utilisation Stockage",
+      "sessions": "Sessions Actives"
+    },
+    "recentRegistrations": {
+      "title": "Auto-Inscriptions Récentes",
+      "empty": "Aucune inscription récente",
+      "status": {
+        "pending": "En Attente",
+        "approved": "Approuvé",
+        "rejected": "Rejeté"
+      }
+    },
+    "tenantHealth": {
+      "title": "Matrice de Santé des Locataires",
+      "healthy": "En Bonne Santé",
+      "warning": "Avertissement",
+      "critical": "Critique",
+      "distribution": "Distribution de Santé"
+    },
+    "activeAlerts": {
+      "title": "Alertes Actives",
+      "noAlerts": "Tous les systèmes fonctionnent normalement"
+    }
+  },
+  "quickActions": {
+    "title": "Actions Rapides",
+    "manageTenants": "Gérer les Locataires",
+    "manageTenantsDesc": "Centre d'opérations",
+    "manageUsers": "Gérer les Utilisateurs",
+    "manageUsersDesc": "Gestion des utilisateurs",
+    "healthCheck": "Vérification de Santé",
+    "healthCheckDesc": "Santé des locataires",
+    "systemStatus": "État du Système",
+    "systemStatusDesc": "Vue d'ensemble",
+    "maintenance": "Maintenance",
+    "maintenanceDesc": "Configuration plateforme"
+  },
+  "systemOverview": {
+    "title": "Vue d'Ensemble du Système",
+    "subtitle": "Surveiller la santé du système, les performances et l'activité des utilisateurs dans toutes les organisations",
+    "lastUpdated": "Dernière mise à jour",
+    "stats": {
+      "totalOrganizations": "Total des Organisations",
+      "totalUsers": "Total des Utilisateurs",
+      "activeSessions": "Sessions Actives",
+      "systemHealth": "Santé du Système"
+    },
+    "health": {
+      "healthy": "En Bonne Santé",
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "charts": {
+      "userGrowth": "Croissance des Utilisateurs",
+      "systemPerformance": "Performance du Système",
+      "placeholder": "La visualisation graphique sera implémentée ici"
+    },
+    "performance": {
+      "cpu": "Utilisation CPU",
+      "memory": "Utilisation Mémoire",
+      "database": "Charge Base de Données"
+    },
+    "recentActivity": {
+      "title": "Activité Récente"
+    },
+    "systemAlerts": {
+      "title": "Alertes Système",
+      "noAlerts": "Tous les systèmes fonctionnent normalement"
+    }
+  },
+  "userManagement": {
+    "title": "Gestion des Utilisateurs",
+    "subtitle": "Gérer les utilisateurs système, les rôles et les permissions",
+    "createUser": "Créer un Utilisateur",
+    "editUser": "Modifier l'Utilisateur",
+    "deleteUser": "Supprimer l'Utilisateur",
+    "searchPlaceholder": "Rechercher des utilisateurs par nom, email ou rôle...",
+    "filters": {
+      "all": "Tous les Utilisateurs",
+      "active": "Actifs",
+      "inactive": "Inactifs",
+      "byRole": "Filtrer par Rôle"
+    },
+    "table": {
+      "name": "Nom",
+      "email": "Email",
+      "role": "Rôle",
+      "organization": "Organisation",
+      "status": "Statut",
+      "lastLogin": "Dernière Connexion",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "pending": "En Attente",
+      "suspended": "Suspendu"
+    }
+  },
+  "organizationManagement": {
+    "title": "Gestion des Organisations",
+    "subtitle": "Gérer les organisations et leurs configurations",
+    "createOrganization": "Créer une Organisation",
+    "editOrganization": "Modifier l'Organisation",
+    "viewDetails": "Voir les Détails",
+    "searchPlaceholder": "Rechercher des organisations...",
+    "table": {
+      "name": "Nom de l'Organisation",
+      "domain": "Domaine",
+      "userCount": "Utilisateurs",
+      "plan": "Plan",
+      "status": "Statut",
+      "created": "Créé",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "trial": "Essai",
+      "suspended": "Suspendu"
+    }
+  },
+  "roleManagement": {
+    "title": "Gestion des Rôles",
+    "subtitle": "Définir et gérer les rôles système et les permissions",
+    "createRole": "Créer un Rôle",
+    "editRole": "Modifier le Rôle",
+    "deleteRole": "Supprimer le Rôle",
+    "permissions": "Permissions",
+    "assignUsers": "Assigner des Utilisateurs"
+  },
+  "systemConfiguration": {
+    "title": "Configuration Système",
+    "subtitle": "Configurer les paramètres et préférences à l'échelle du système",
+    "general": "Paramètres Généraux",
+    "security": "Paramètres de Sécurité",
+    "notifications": "Paramètres de Notification",
+    "maintenance": "Mode Maintenance"
+  },
+  "auditLog": {
+    "title": "Journal d'Audit",
+    "subtitle": "Suivre les activités système et les actions utilisateur",
+    "searchPlaceholder": "Rechercher dans les journaux d'audit...",
+    "filters": {
+      "all": "Toutes les Activités",
+      "userActions": "Actions Utilisateur",
+      "systemEvents": "Événements Système",
+      "securityEvents": "Événements de Sécurité"
+    },
+    "table": {
+      "timestamp": "Horodatage",
+      "user": "Utilisateur",
+      "action": "Action",
+      "resource": "Ressource",
+      "ipAddress": "Adresse IP",
+      "details": "Détails"
+    }
+  },
+  "reports": {
+    "title": "Rapports Système",
+    "subtitle": "Générer des rapports système et business complets",
+    "generateReport": "Générer un Rapport",
+    "scheduleReport": "Programmer un Rapport",
+    "reportHistory": "Historique des Rapports",
+    "types": {
+      "userActivity": "Rapport d'Activité Utilisateur",
+      "systemPerformance": "Rapport de Performance Système",
+      "securitySummary": "Rapport de Synthèse Sécurité",
+      "organizationUsage": "Rapport d'Utilisation Organisation"
+    }
+  },
+  "platformIntelligence": {
+    "title": "Intelligence Plateforme",
+    "subtitle": "Analytiques avancées, optimisation des coûts et planification de la capacité",
+    "serviceHealth": {
+      "title": "Indicateurs de Santé des Services",
+      "lastChecked": "Dernière vérification",
+      "uptime": "Disponibilité",
+      "viewDetails": "Voir Détails",
+      "status": {
+        "healthy": "En Bonne Santé",
+        "degraded": "Dégradé",
+        "unhealthy": "Défaillant"
+      },
+      "trend": {
+        "up": "En hausse",
+        "down": "En baisse",
+        "stable": "Stable"
+      }
+    },
+    "costAnalytics": {
+      "title": "Analytique des Coûts",
+      "totalMonthlyCost": "Coût Mensuel Total",
+      "costPerTenant": "Coût par Locataire",
+      "costPerUser": "Coût par Utilisateur Actif",
+      "breakdown": {
+        "infrastructure": "Infrastructure",
+        "thirdParty": "Services Tiers",
+        "dataTransfer": "Transfert de Données",
+        "support": "Support & Licences"
+      },
+      "trend": "vs mois dernier"
+    },
+    "optimization": {
+      "title": "Informations d'Optimisation des Ressources",
+      "potentialSavings": "Économies Mensuelles Potentielles",
+      "priority": {
+        "high": "Priorité Élevée",
+        "medium": "Priorité Moyenne",
+        "low": "Priorité Faible"
+      },
+      "savings": {
+        "cost": "économies",
+        "time": "temps économisé"
+      },
+      "actions": {
+        "implement": "Implémenter",
+        "review": "Examiner",
+        "dismiss": "Ignorer"
+      }
+    },
+    "capacityPlanning": {
+      "title": "Planification de la Capacité",
+      "current": "Actuel",
+      "projected3m": "3 Mois",
+      "projected6m": "6 Mois",
+      "projected12m": "12 Mois",
+      "capacityLimit": "Limite",
+      "approachingLimit": "Approche de la limite de capacité"
+    },
+    "performance": {
+      "title": "Métriques de Performance",
+      "sevenDayTrend": "Tendance 7 jours",
+      "target": "Cible",
+      "status": {
+        "good": "Bon",
+        "warning": "Avertissement",
+        "critical": "Critique"
+      }
+    },
+    "resourceTrends": {
+      "title": "Tendances des Ressources Système (7 Jours)",
+      "current": "Actuel",
+      "average": "Moyenne",
+      "peak": "Pic",
+      "cpu": "Utilisation CPU",
+      "memory": "Utilisation Mémoire",
+      "network": "E/S Réseau",
+      "disk": "E/S Disque"
+    },
+    "dataAnalytics": {
+      "title": "Résumé Analytique des Données",
+      "totalStorage": "Données Totales Stockées",
+      "growthRate": "Taux de Croissance",
+      "activeDatasets": "Ensembles de Données Actifs",
+      "backupStatus": "État de Sauvegarde",
+      "retentionCompliance": "Conformité de Rétention",
+      "archiveReady": "Prêt pour Archivage"
+    }
+  },
+  "security": {
+    "title": "Sécurité & Conformité",
+    "subtitle": "Surveiller la posture de sécurité et l'état de conformité sur la plateforme",
+    "threatLevel": {
+      "title": "Niveau de Menace",
+      "lastAssessed": "Dernière évaluation",
+      "riskScore": "Score de Risque",
+      "trend": {
+        "increasing": "Croissant",
+        "stable": "Stable",
+        "decreasing": "Décroissant"
+      },
+      "levels": {
+        "LOW": "Faible",
+        "MEDIUM": "Moyen",
+        "HIGH": "Élevé",
+        "CRITICAL": "Critique"
+      }
+    },
+    "campaigns": {
+      "title": "Campagnes de Sécurité Actives",
+      "targetDate": "Cible",
+      "affected": "affectés",
+      "status": {
+        "in_progress": "En Cours",
+        "completed": "Terminé",
+        "scheduled": "Planifié"
+      }
+    },
+    "compliance": {
+      "title": "Scores de Conformité",
+      "lastAudit": "Dernier audit",
+      "certified": "Certifié",
+      "inProgress": "En Cours"
+    },
+    "events": {
+      "title": "Flux d'Événements de Sécurité",
+      "filters": {
+        "all": "Tous les Événements",
+        "critical": "Critiques Uniquement",
+        "warnings": "Avertissements",
+        "info": "Infos"
+      },
+      "severity": {
+        "info": "Info",
+        "warning": "Avertissement",
+        "critical": "Critique"
+      }
+    },
+    "privilegedAccess": {
+      "title": "Surveillance des Accès Privilégiés",
+      "lastLogin": "Dernière connexion",
+      "activeSessions": "Sessions actives",
+      "actions": {
+        "review": "Examiner",
+        "audit": "Auditer",
+        "revoke": "Révoquer"
+      }
+    },
+    "mfa": {
+      "title": "Taux d'Adoption MFA",
+      "enrolled": "inscrits"
+    },
+    "passwordExpiry": {
+      "title": "Alertes d'Expiration de Mot de Passe",
+      "usersExpiring": "utilisateurs avec des mots de passe expirant bientôt"
+    },
+    "failedLogins": {
+      "title": "Tentatives de Connexion Échouées (24h)",
+      "totalAttempts": "Total des tentatives échouées"
+    },
+    "recommendations": {
+      "title": "Recommandations de Sécurité",
+      "takeAction": "Agir",
+      "priority": {
+        "high": "Priorité Élevée",
+        "medium": "Priorité Moyenne",
+        "low": "Priorité Faible"
+      }
+    }
+  },
+  "navigation": {
+    "sections": {
+      "tenantManagement": "GESTION DES LOCATAIRES",
+      "userAdministration": "ADMINISTRATION UTILISATEURS",
+      "securityCompliance": "SÉCURITÉ & CONFORMITÉ",
+      "systemAdministration": "ADMINISTRATION SYSTÈME"
+    },
+    "tenantManagement": {
+      "overview": "Vue d'Ensemble Locataires",
+      "quickSetup": "Configuration Rapide",
+      "healthMonitoring": "Surveillance Santé",
+      "usageAnalytics": "Analytiques d'Utilisation"
+    },
+    "userAdministration": {
+      "userManagement": "Gestion Utilisateurs",
+      "rolePermissions": "Rôles & Permissions",
+      "userAnalytics": "Analytiques Utilisateurs",
+      "accessAudit": "Audit d'Accès"
+    },
+    "securityCompliance": {
+      "securityDashboard": "Tableau de Bord Sécurité",
+      "auditTrail": "Piste d'Audit"
+    },
+    "systemAdministration": {
+      "platformSettings": "Configuration",
+      "systemOverview": "Vue d'Ensemble Système",
+      "performanceMonitoring": "Surveillance Performance",
+      "systemReports": "Rapports Système",
+      "workflowDefinitions": "Définitions de Flux",
+      "schedules": "Planifications",
+      "countryPaymentDefaults": "Paramètres de paiement par pays"
+    }
+  },
+  "workflowDefinitions": {
+    "title": "Définitions de Flux de Travail",
+    "subtitle": "Gérer les définitions de flux de travail et les configurations d'étapes de la plateforme",
+    "createNew": "Créer Nouveau",
+    "types": {
+      "owner_account_payout": "Paiement Compte Propriétaire",
+      "renter_account_settlement": "Règlement Compte Locataire",
+      "maintenance_request": "Demande de Maintenance",
+      "lease_lifecycle": "Cycle de Vie du Bail",
+      "prospect_to_renter": "Prospect vers Locataire"
+    },
+    "modules": {
+      "financial": "Financier",
+      "maintenance": "Maintenance",
+      "rental": "Location"
+    },
+    "table": {
+      "workflowType": "Type de Flux",
+      "name": "Nom",
+      "module": "Module",
+      "version": "Version",
+      "stagesCount": "Étapes",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "actions": {
+      "edit": "Modifier",
+      "deactivate": "Désactiver",
+      "activate": "Activer",
+      "save": "Enregistrer les Modifications",
+      "cancel": "Annuler",
+      "delete": "Supprimer"
+    },
+    "form": {
+      "workflowType": "Type de Flux de Travail",
+      "name": "Nom",
+      "module": "Module",
+      "stages": "Étapes",
+      "stageId": "ID de l'Étape",
+      "stageLabel": "Libellé",
+      "stageRequired": "Obligatoire",
+      "addStage": "Ajouter une Étape",
+      "removeStage": "Supprimer",
+      "universalTransitions": "Transitions Universelles",
+      "terminalStates": "États Terminaux",
+      "reopenableStates": "États Réouvrables",
+      "suspendableStates": "États Suspendables",
+      "isActive": "Actif",
+      "noStages": "Aucune étape définie.",
+      "tagPlaceholder": "Tapez et appuyez sur Entrée...",
+      "placeholder": {
+        "workflowType": "ex. lease, maintenance_request",
+        "name": "ex. Flux de Bail",
+        "module": "ex. rental, maintenance"
+      }
+    },
+    "validation": {
+      "workflowTypeRequired": "Le type de flux de travail est requis.",
+      "nameRequired": "Le nom est requis.",
+      "moduleRequired": "Le module est requis.",
+      "stageIdRequired": "Toutes les étapes doivent avoir un ID."
+    },
+    "messages": {
+      "createSuccess": "Définition de flux de travail créée avec succès",
+      "updateSuccess": "Définition de flux de travail mise à jour avec succès",
+      "deactivateSuccess": "Définition de flux de travail désactivée",
+      "activateSuccess": "Définition de flux de travail activée",
+      "deleteConfirm": "Êtes-vous sûr de vouloir désactiver cette définition de flux de travail ?",
+      "fetchError": "Échec du chargement des définitions de flux de travail",
+      "saveError": "Échec de la sauvegarde de la définition de flux de travail"
+    },
+    "empty": {
+      "title": "Aucune définition de flux de travail",
+      "description": "Créez une nouvelle définition de flux de travail pour commencer"
+    }
+  },
+  "common": {
+    "actions": {
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "view": "Voir",
+      "activate": "Activer",
+      "deactivate": "Désactiver",
+      "suspend": "Suspendre",
+      "export": "Exporter",
+      "import": "Importer",
+      "refresh": "Actualiser",
+      "save": "Sauvegarder",
+      "cancel": "Annuler"
+    },
+    "status": {
+      "enabled": "Activé",
+      "disabled": "Désactivé",
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "messages": {
+      "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet élément ?",
+      "deleteSuccess": "Élément supprimé avec succès",
+      "saveSuccess": "Modifications sauvegardées avec succès",
+      "error": "Une erreur s'est produite. Veuillez réessayer."
+    }
+  }
+}

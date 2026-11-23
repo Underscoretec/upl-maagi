@@ -1,0 +1,185 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://maagi.com/schemas/event-streams.schema.json",
+  "title": "MAAGI Event Streams Configuration Schema",
+  "description": "JSON schema for validating MAAGI NATS JetStream event configuration",
+  "type": "object",
+  "required": ["version", "streams"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$",
+      "description": "Configuration version in semver format (major.minor)",
+      "examples": ["1.0", "1.1", "2.0"]
+    },
+    "streams": {
+      "type": "array",
+      "description": "Array of JetStream stream configurations",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/StreamConfig"
+      }
+    },
+    "event_types": {
+      "type": "object",
+      "description": "Map of event type names to their configurations",
+      "patternProperties": {
+        "^[a-z]+\\.[a-z._-]+$": {
+          "$ref": "#/definitions/EventTypeConfig"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "StreamConfig": {
+      "type": "object",
+      "required": ["name", "subjects"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z]+-events$",
+          "description": "Stream name (must end with '-events')",
+          "examples": ["property-events", "rental-events", "financial-events"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of the stream's purpose",
+          "minLength": 10,
+          "maxLength": 200
+        },
+        "retention_policy": {
+          "type": "string",
+          "enum": ["interest", "limits", "workqueue"],
+          "default": "interest",
+          "description": "JetStream retention policy"
+        },
+        "max_messages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000,
+          "default": 1000000,
+          "description": "Maximum number of messages to retain in the stream"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10737418240,
+          "default": 1073741824,
+          "description": "Maximum storage bytes for the stream (default: 1GB)"
+        },
+        "max_age_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8760,
+          "default": 24,
+          "description": "Maximum age of messages in hours (default: 24 hours)"
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 1,
+          "description": "Number of stream replicas for high availability"
+        },
+        "subjects": {
+          "type": "array",
+          "description": "Array of NATS subjects for this stream",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]+\\.[a-z._*>-]+$",
+            "description": "NATS subject pattern (e.g., property.registered), including NATS wildcards (e.g., calendar.>)"
+          }
+        },
+        "discard_policy": {
+          "type": "string",
+          "enum": ["old", "new"],
+          "default": "old",
+          "description": "Which messages to discard when limits are reached"
+        },
+        "duplicate_window_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "default": 120,
+          "description": "Window for detecting duplicate messages (seconds)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "EventTypeConfig": {
+      "type": "object",
+      "required": ["version", "category", "stream"],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Schema version number for this event type"
+        },
+        "category": {
+          "type": "string",
+          "pattern": "^[a-z]+$",
+          "description": "Event category (must match stream category)",
+          "examples": ["property", "rental", "financial", "user"]
+        },
+        "stream": {
+          "type": "string",
+          "pattern": "^[a-z]+-events$",
+          "description": "Target JetStream stream name"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500,
+          "description": "Human-readable description of when this event is emitted"
+        },
+        "payload_schema": {
+          "type": "object",
+          "description": "JSON Schema definition for event payload validation",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["object"]
+            },
+            "properties": {
+              "type": "object"
+            },
+            "required": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether this event type is deprecated"
+        },
+        "deprecated_message": {
+          "type": "string",
+          "description": "Message explaining deprecation and migration path"
+        },
+        "examples": {
+          "type": "array",
+          "description": "Example event payloads for documentation",
+          "items": {
+            "type": "object"
+          }
+        },
+        "consumers": {
+          "type": "array",
+          "description": "List of known consumers/handlers for this event",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

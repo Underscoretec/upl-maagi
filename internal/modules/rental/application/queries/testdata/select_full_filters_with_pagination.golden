@@ -1,0 +1,36 @@
+-- SQL
+SELECT
+    rp.id                                        AS payment_id,
+    rp.lease_id,
+    COALESCE(l.lease_number, '')                 AS lease_number,
+    l.renter_id                             AS renter_id,
+    COALESCE(r.renter_code, '')                  AS renter_code,
+    COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') AS renter_name,
+    l.property_id,
+    l.unit_id,
+    rp.period_start::text,
+    rp.period_end::text,
+    rp.due_date::text,
+    COALESCE((rp.amount_due->>'amount')::bigint, 0)                                                AS total_amount,
+    COALESCE((rp.amount_paid->>'amount')::bigint, 0)                                               AS paid_amount,
+    COALESCE((rp.amount_due->>'amount')::bigint - (rp.amount_paid->>'amount')::bigint, 0)          AS balance,
+    COALESCE((rp.late_fee_amount->>'amount')::bigint, 0)                                           AS late_fee,
+    rp.status,
+    COALESCE(rp.source, '')                                                                        AS source,
+    rp.import_job_id,
+    COALESCE(rp.amount_due->>'currency', 'XOF')                                                    AS currency
+FROM rental.rent_payments rp
+JOIN rental.leases l ON l.id = rp.lease_id
+LEFT JOIN rental.renters r ON r.id = l.renter_id AND r.tenant_id = rp.tenant_id WHERE rp.tenant_id = $1 AND rp.due_date >= $2::date AND rp.due_date <= $3::date AND rp.import_job_id = $4::uuid AND rp.source = $5 AND rp.status = ANY($6::text[]) AND l.renter_id = $7::uuid
+ORDER BY r.renter_code, rp.lease_id, rp.due_date
+LIMIT $8 OFFSET $9
+-- ARGS
+"11111111-1111-1111-1111-111111111111"
+"2025-01-01"
+"2025-12-31"
+"33333333-3333-3333-3333-333333333333"
+"import"
+"{pending,overdue}"
+"22222222-2222-2222-2222-222222222222"
+25
+25

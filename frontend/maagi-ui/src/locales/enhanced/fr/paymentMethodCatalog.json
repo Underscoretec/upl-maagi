@@ -1,0 +1,84 @@
+{
+  "title": "Moyens de paiement",
+  "subtitle": "Choisissez les moyens de paiement utilisables par les locataires et propriétaires.",
+  "unavailable": "Le catalogue des moyens de paiement n'est pas disponible pour le moment. Veuillez réessayer plus tard.",
+  "loadError": "Impossible de charger les moyens de paiement. Veuillez réessayer.",
+  "loading": "Chargement des moyens de paiement…",
+  "empty": "Aucun moyen de paiement configuré.",
+  "addButton": "Ajouter un moyen personnalisé",
+  "saveButton": "Enregistrer",
+  "saving": "Enregistrement…",
+  "resetAll": "Réinitialiser",
+  "columns": {
+    "method": "Moyen de paiement",
+    "type": "Type",
+    "settlement": "Règlement",
+    "available": "Disponible",
+    "connection": "Connexion"
+  },
+  "settlement": {
+    "immediate": "Immédiat",
+    "pending": "En attente de compensation",
+    "immediateHelp": "Les fonds sont considérés comme disponibles dès l'enregistrement du paiement.",
+    "pendingHelp": "Les fonds restent en attente de compensation jusqu'à ce qu'un opérateur confirme leur encaissement par la banque."
+  },
+  "type": {
+    "manual": "Manuel",
+    "bank": "Banque",
+    "mobile_money": "Mobile money",
+    "card": "Carte",
+    "crypto": "Crypto",
+    "other": "Autre"
+  },
+  "desc": {
+    "cash": "Paiement en espèces à l'agence ou sur place",
+    "bank_transfer": "Virement vers le compte de l'agence",
+    "bank_deposit": "Versement en agence bancaire",
+    "orange_money": "Paiement mobile money (Orange)",
+    "moov_money": "Paiement mobile money (Moov)",
+    "wave": "Paiement mobile money (Wave)",
+    "mtn_momo": "Paiement mobile money (MTN)",
+    "check": "Paiement par chèque",
+    "card": "Paiement par carte (TPE ou en ligne)",
+    "other": "Autre moyen de paiement approuvé",
+    "pispi": "Paiement instantané via PI-SPI (BCEAO), approuvé dans l'application bancaire ou de portefeuille du payeur"
+  },
+  "connection": {
+    "connected": "Connecté",
+    "setUp": "Configurer"
+  },
+  "menu": {
+    "rename": "Renommer",
+    "reset": "Réinitialiser",
+    "undoReset": "Annuler la réinitialisation",
+    "configure": "Configurer l'intégration",
+    "delete": "Supprimer"
+  },
+  "actions": {
+    "toggleOn": "Activer {method}",
+    "toggleOff": "Désactiver {method}"
+  },
+  "resetPending": "Reviendra au moyen hérité lors de l'enregistrement.",
+  "addForm": {
+    "namePlaceholder": "Nom affiché (ex. Portefeuille mobile)",
+    "save": "Ajouter",
+    "cancel": "Annuler"
+  },
+  "about": {
+    "title": "À propos des moyens de paiement",
+    "body": "Activez les moyens que votre agence accepte. Les locataires ne verront que les moyens disponibles lors d'un paiement.",
+    "b1": "Prise en charge des options locales",
+    "b2": "Ajout de moyens propres à l'agence",
+    "b3": "Désactivation des moyens non utilisés",
+    "settlementNote": "Le règlement et les contrôles anti-fraude sont gérés par MAAGI pour des paiements sûrs et conformes."
+  },
+  "save": {
+    "success": "Moyens de paiement mis à jour.",
+    "error": "Enregistrement impossible. Veuillez réessayer."
+  },
+  "errors": {
+    "TENANT_PAYMENT_METHOD_CATALOG_EMPTY_CODE": "Chaque moyen de paiement a besoin d'un code.",
+    "TENANT_PAYMENT_METHOD_CATALOG_DUPLICATE_CODE": "Deux moyens de paiement ont le même code. Les codes doivent être uniques.",
+    "TENANT_PAYMENT_METHOD_CATALOG_UNAVAILABLE": "Le catalogue des moyens de paiement n'est pas disponible pour le moment. Veuillez réessayer plus tard."
+  }
+}

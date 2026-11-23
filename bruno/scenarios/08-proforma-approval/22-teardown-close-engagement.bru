@@ -1,0 +1,26 @@
+meta {
+  name: SCENARIO proforma — teardown: close engagement (no DELETE)
+  type: http
+  seq: 22
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/engagements/{{sc_pfa_engagementId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "close" }
+}
+
+assert {
+  res.status: eq 200
+}

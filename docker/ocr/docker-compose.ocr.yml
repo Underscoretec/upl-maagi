@@ -1,0 +1,45 @@
+# OCR sidecar — include this file alongside the main dev compose to add the
+# maagi-ocr-dev container.
+#
+# Usage:
+#   podman-compose -f docker-compose.dev.yml -f docker/ocr/docker-compose.ocr.yml up -d maagi-ocr-dev
+#
+# Or via the Makefile target:
+#   make ocr-up
+#
+# Containers use the "maagi-" prefix, like the rest of the dev stack.
+
+services:
+  maagi-ocr-dev:
+    build:
+      context: ./docker/ocr
+      dockerfile: Dockerfile
+    container_name: maagi-ocr-dev
+    ports:
+      - "127.0.0.1:9100:8000"   # Bound to loopback only — never exposed publicly
+    environment:
+      PADDLE_OCR_LANG: "fr,en"
+      PADDLE_OCR_USE_GPU: "false"
+      MODEL_CACHE_DIR: "/models"
+      MAX_CONCURRENT_REQUESTS: "2"
+      TROCR_ENABLED: "false"
+    volumes:
+      - maagi_ocr_models:/models      # Cached model weights — persists across restarts
+      - maagi_ocr_tmp:/tmp/ocr        # Scratch area for upload processing
+    restart: unless-stopped
+    networks:
+      - maagi-network-dev             # The dev network (docker-compose.dev.yml)
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: "1.5G"
+        reservations:
+          cpus: "0.5"
+          memory: "768M"
+
+volumes:
+  maagi_ocr_models:
+    driver: local
+  maagi_ocr_tmp:
+    driver: local

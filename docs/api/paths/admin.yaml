@@ -1,0 +1,244 @@
+/health/outbox:
+  get:
+    summary: Get outbox metrics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Health
+/admin/config/workflow-definitions:
+  get:
+    tags:
+    - Workflow Administration
+    summary: List all workflow definitions (system admin only)
+    description: Returns all platform-level workflow definitions including inactive ones. Requires system admin access.
+    operationId: adminListWorkflowDefinitions
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Successfully retrieved all workflow definitions
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/workflows.yaml#/WorkflowDefinitionFull
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden - system admin only
+  post:
+    tags:
+    - Workflow Administration
+    summary: Create workflow definition (system admin only)
+    description: Create a new platform-level workflow definition. The workflow_type must be unique.
+    operationId: adminCreateWorkflowDefinition
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/WorkflowDefinitionRequest
+    responses:
+      '201':
+        description: Workflow definition created
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/workflows.yaml#/WorkflowDefinitionFull
+      '400':
+        description: Invalid request or duplicate workflow_type
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden - system admin only
+/admin/config/workflow-definitions/{id}:
+  get:
+    tags:
+    - Workflow Administration
+    summary: Get workflow definition by ID (system admin only)
+    operationId: adminGetWorkflowDefinition
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Workflow definition retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/workflows.yaml#/WorkflowDefinitionFull
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not found
+  put:
+    tags:
+    - Workflow Administration
+    summary: Update workflow definition (system admin only)
+    description: Update an existing workflow definition. Version is bumped automatically.
+    operationId: adminUpdateWorkflowDefinition
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/WorkflowDefinitionRequest
+    responses:
+      '200':
+        description: Workflow definition updated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/workflows.yaml#/WorkflowDefinitionFull
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not found
+  delete:
+    tags:
+    - Workflow Administration
+    summary: Deactivate workflow definition (system admin only)
+    description: Soft-deletes a workflow definition by setting is_active to false.
+    operationId: adminDeleteWorkflowDefinition
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Workflow definition deactivated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not found
+/admin/banks:
+  post:
+    summary: Create bank catalog entry
+    description: Adds a new bank to the global read-only bank catalog. System administrators only.
+    tags:
+    - Banks
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+/admin/scheduling/cron-status:
+  get:
+    summary: Cron scheduler status (platform admin)
+    description: >-
+      Operational introspection of the cron scheduler. Platform administrators
+      only. Moved off the former public `/schedules/debug/cron-status`.
+    tags:
+    - Scheduling
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Scheduler status
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — system admin only
+      '500':
+        description: Internal Server Error

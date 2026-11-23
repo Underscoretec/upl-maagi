@@ -1,0 +1,5 @@
+property_id,property_code,title,property_type,status,address,district,estate,lot_number,block,parcel,city,neighborhood,region,country,owner_id,owner_name,owner_code,legacy_property_id,legacy_owner_id
+11111111-1111-1111-1111-111111111111,PROP-001,"Villa Almadies",residential,active,"Rue 1 Almadies",,,,,,Dakar,Almadies,Dakar,SN,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,"Amadou Diallo",OWN-001,LEG-PROP-100,LEG-OWN-200
+22222222-2222-2222-2222-222222222222,PROP-002,"Apt Plateau",residential,active,"Rue 2 Plateau",,,,,,Dakar,Plateau,Dakar,SN,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,"Amadou Diallo",OWN-001,LEG-PROP-101,LEG-OWN-200
+33333333-3333-3333-3333-333333333333,PROP-003,"Bureau Mermoz",commercial,active,"Rue 3 Mermoz",,,,,,Dakar,Mermoz,Dakar,SN,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,"Fatou Sow",OWN-002,LEG-PROP-102,LEG-OWN-201
+44444444-4444-4444-4444-444444444444,PROP-004,"Maison Yoff",residential,active,"Rue 4 Yoff",,,,,,Dakar,Yoff,Dakar,SN,cccccccc-cccc-cccc-cccc-cccccccccccc,"Mamadou Fall",OWN-003,,

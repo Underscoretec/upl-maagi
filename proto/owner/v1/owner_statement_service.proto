@@ -1,0 +1,323 @@
+syntax = "proto3";
+
+package owner.v1;
+
+option go_package = "maagi/internal/grpc/generated/owner/v1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/common/v1/common.proto";
+
+// OwnerStatementService provides operations for owner statement management
+service OwnerStatementService {
+  // GenerateStatement generates a new statement for an owner
+  rpc GenerateStatement(GenerateStatementRequest) returns (StatementResponse);
+
+  // GetStatement retrieves a specific statement
+  rpc GetStatement(GetStatementRequest) returns (StatementInfo);
+
+  // ListStatements retrieves all statements for an owner
+  rpc ListStatements(ListStatementsRequest) returns (StatementListResponse);
+
+  // SendStatement sends a statement to the owner
+  rpc SendStatement(SendStatementRequest) returns (SendStatementResponse);
+
+  // ApproveStatement approves a statement
+  rpc ApproveStatement(ApproveStatementRequest) returns (ApproveStatementResponse);
+
+  // GetPendingStatements retrieves all pending statements
+  rpc GetPendingStatements(GetPendingStatementsRequest) returns (StatementListResponse);
+
+  // RecordRentalIncome adds rental income to a statement
+  rpc RecordRentalIncome(RecordRentalIncomeRequest) returns (RentalIncomeResponse);
+
+  // RecordExpense adds an expense to a statement
+  rpc RecordExpense(RecordExpenseRequest) returns (ExpenseResponse);
+
+  // ApproveExpense approves an expense
+  rpc ApproveExpense(ApproveExpenseRequest) returns (ApproveExpenseResponse);
+
+  // RecordAdjustment adds an adjustment to a statement
+  rpc RecordAdjustment(RecordAdjustmentRequest) returns (AdjustmentResponse);
+
+  // ApproveAdjustment approves an adjustment
+  rpc ApproveAdjustment(ApproveAdjustmentRequest) returns (ApproveAdjustmentResponse);
+}
+
+// Statement type enumeration
+enum StatementType {
+  STATEMENT_TYPE_UNSPECIFIED = 0;
+  STATEMENT_TYPE_MONTHLY = 1;
+  STATEMENT_TYPE_QUARTERLY = 2;
+  STATEMENT_TYPE_ANNUAL = 3;
+  STATEMENT_TYPE_ADHOC = 4;
+}
+
+// Statement status enumeration
+enum StatementStatus {
+  STATEMENT_STATUS_UNSPECIFIED = 0;
+  STATEMENT_STATUS_DRAFT = 1;
+  STATEMENT_STATUS_PENDING_APPROVAL = 2;
+  STATEMENT_STATUS_APPROVED = 3;
+  STATEMENT_STATUS_SENT = 4;
+  STATEMENT_STATUS_PAID = 5;
+  STATEMENT_STATUS_PARTIALLY_PAID = 6;
+  STATEMENT_STATUS_CANCELLED = 7;
+}
+
+// Expense type enumeration
+enum ExpenseType {
+  EXPENSE_TYPE_UNSPECIFIED = 0;
+  EXPENSE_TYPE_MAINTENANCE = 1;
+  EXPENSE_TYPE_REPAIRS = 2;
+  EXPENSE_TYPE_UTILITIES = 3;
+  EXPENSE_TYPE_PROPERTY_TAX = 4;
+  EXPENSE_TYPE_INSURANCE = 5;
+  EXPENSE_TYPE_MANAGEMENT_FEE = 6;
+  EXPENSE_TYPE_LEGAL = 7;
+  EXPENSE_TYPE_ADVERTISING = 8;
+  EXPENSE_TYPE_OTHER = 9;
+}
+
+// Adjustment type enumeration
+enum AdjustmentType {
+  ADJUSTMENT_TYPE_UNSPECIFIED = 0;
+  ADJUSTMENT_TYPE_CREDIT = 1;
+  ADJUSTMENT_TYPE_DEBIT = 2;
+  ADJUSTMENT_TYPE_CORRECTION = 3;
+  ADJUSTMENT_TYPE_REFUND = 4;
+  ADJUSTMENT_TYPE_PENALTY = 5;
+  ADJUSTMENT_TYPE_DISCOUNT = 6;
+}
+
+// Request messages
+
+message GenerateStatementRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  StatementType statement_type = 4;
+  google.protobuf.Timestamp period_start = 5;
+  google.protobuf.Timestamp period_end = 6;
+  string notes = 7;
+}
+
+message GetStatementRequest {
+  common.v1.ID statement_id = 1;
+  common.v1.ID tenant_id = 2;
+}
+
+message ListStatementsRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  optional StatementStatus status_filter = 3;
+  optional google.protobuf.Timestamp start_date = 4;
+  optional google.protobuf.Timestamp end_date = 5;
+  common.v1.PaginationInfo pagination = 6;
+}
+
+message SendStatementRequest {
+  common.v1.ID statement_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  string recipient_email = 4;
+  string delivery_method = 5;
+}
+
+message ApproveStatementRequest {
+  common.v1.ID statement_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID approved_by = 3;
+  string notes = 4;
+}
+
+message GetPendingStatementsRequest {
+  common.v1.ID tenant_id = 1;
+  common.v1.PaginationInfo pagination = 2;
+}
+
+message RecordRentalIncomeRequest {
+  common.v1.ID statement_id = 1;
+  common.v1.ID owner_id = 2;
+  common.v1.ID property_id = 3;
+  common.v1.ID tenant_id = 4;
+  common.v1.ID user_id = 5;
+  common.v1.Money rent_amount = 6;
+  common.v1.Money commission_amount = 7;
+  double commission_rate = 8;
+  string payment_reference = 9;
+  google.protobuf.Timestamp income_date = 10;
+  string description = 11;
+}
+
+message RecordExpenseRequest {
+  common.v1.ID statement_id = 1;
+  common.v1.ID owner_id = 2;
+  optional common.v1.ID property_id = 3;
+  common.v1.ID tenant_id = 4;
+  common.v1.ID user_id = 5;
+  ExpenseType expense_type = 6;
+  common.v1.Money amount = 7;
+  string category = 8;
+  string description = 9;
+  google.protobuf.Timestamp expense_date = 10;
+  bool requires_approval = 11;
+  repeated string attachment_urls = 12;
+}
+
+message ApproveExpenseRequest {
+  common.v1.ID expense_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID approved_by = 3;
+  string notes = 4;
+}
+
+message RecordAdjustmentRequest {
+  common.v1.ID statement_id = 1;
+  common.v1.ID owner_id = 2;
+  common.v1.ID tenant_id = 3;
+  common.v1.ID user_id = 4;
+  AdjustmentType adjustment_type = 5;
+  common.v1.Money amount = 6;
+  bool is_credit = 7;
+  string category = 8;
+  string description = 9;
+  string reason = 10;
+  google.protobuf.Timestamp adjustment_date = 11;
+}
+
+message ApproveAdjustmentRequest {
+  common.v1.ID adjustment_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID approved_by = 3;
+  string notes = 4;
+}
+
+// Response messages
+
+message StatementResponse {
+  common.v1.ID statement_id = 1;
+  string statement_number = 2;
+  StatementStatus status = 3;
+  bool success = 4;
+  string message = 5;
+}
+
+message StatementInfo {
+  common.v1.ID id = 1;
+  string statement_number = 2;
+  common.v1.ID owner_id = 3;
+  StatementType statement_type = 4;
+  StatementStatus status = 5;
+  google.protobuf.Timestamp period_start = 6;
+  google.protobuf.Timestamp period_end = 7;
+  common.v1.Money gross_income = 8;
+  common.v1.Money total_expenses = 9;
+  common.v1.Money commission = 10;
+  common.v1.Money net_amount = 11;
+  common.v1.Money amount_due = 12;
+  google.protobuf.Timestamp issued_date = 13;
+  google.protobuf.Timestamp due_date = 14;
+  google.protobuf.Timestamp sent_date = 15;
+  google.protobuf.Timestamp paid_date = 16;
+  repeated RentalIncomeInfo rental_income_items = 17;
+  repeated ExpenseInfo expense_items = 18;
+  repeated AdjustmentInfo adjustment_items = 19;
+  string notes = 20;
+  google.protobuf.Timestamp created_at = 21;
+  google.protobuf.Timestamp updated_at = 22;
+}
+
+message StatementListResponse {
+  repeated StatementInfo statements = 1;
+  common.v1.PaginationInfo pagination = 2;
+  int32 total_count = 3;
+}
+
+message SendStatementResponse {
+  bool success = 1;
+  string message = 2;
+  google.protobuf.Timestamp sent_at = 3;
+}
+
+message ApproveStatementResponse {
+  bool success = 1;
+  string message = 2;
+  google.protobuf.Timestamp approved_at = 3;
+}
+
+message RentalIncomeResponse {
+  common.v1.ID income_id = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message RentalIncomeInfo {
+  common.v1.ID id = 1;
+  common.v1.ID statement_id = 2;
+  common.v1.ID property_id = 3;
+  common.v1.Money rent_amount = 4;
+  common.v1.Money commission_amount = 5;
+  double commission_rate = 6;
+  string payment_reference = 7;
+  google.protobuf.Timestamp income_date = 8;
+  string description = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message ExpenseResponse {
+  common.v1.ID expense_id = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message ExpenseInfo {
+  common.v1.ID id = 1;
+  common.v1.ID statement_id = 2;
+  optional common.v1.ID property_id = 3;
+  ExpenseType expense_type = 4;
+  common.v1.Money amount = 5;
+  string category = 6;
+  string description = 7;
+  google.protobuf.Timestamp expense_date = 8;
+  bool requires_approval = 9;
+  bool is_approved = 10;
+  optional common.v1.ID approved_by = 11;
+  optional google.protobuf.Timestamp approved_at = 12;
+  repeated string attachment_urls = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+message ApproveExpenseResponse {
+  bool success = 1;
+  string message = 2;
+  google.protobuf.Timestamp approved_at = 3;
+}
+
+message AdjustmentResponse {
+  common.v1.ID adjustment_id = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message AdjustmentInfo {
+  common.v1.ID id = 1;
+  common.v1.ID statement_id = 2;
+  AdjustmentType adjustment_type = 3;
+  common.v1.Money amount = 4;
+  bool is_credit = 5;
+  string category = 6;
+  string description = 7;
+  string reason = 8;
+  google.protobuf.Timestamp adjustment_date = 9;
+  bool requires_approval = 10;
+  bool is_approved = 11;
+  optional common.v1.ID approved_by = 12;
+  optional google.protobuf.Timestamp approved_at = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+message ApproveAdjustmentResponse {
+  bool success = 1;
+  string message = 2;
+  google.protobuf.Timestamp approved_at = 3;
+}

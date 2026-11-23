@@ -1,0 +1,55 @@
+meta {
+  name: SCENARIO p2r — submit application
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_p2r_prospectId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "action": "submit_application",
+    "personal_info": {
+      "date_of_birth": "1990-05-12T00:00:00Z",
+      "nationality": "SN",
+      "id_type": "national_id",
+      "id_number": "1234567890123",
+      "marital_status": "single",
+      "number_of_children": 0,
+      "previous_address": { "street": "12 Rue Mohamed V", "city": "Dakar", "country": "SN", "postal_code": "11000" },
+      "emergency_contact": { "name": "Fatou Diallo", "phone_number": "+221770000002", "email": "fatou@example.com", "relationship": "sibling" }
+    },
+    "employment_info": {
+      "employment_status": "employed",
+      "employer_name": "Sonatel SA",
+      "job_title": "Network Engineer",
+      "employment_type": "full_time",
+      "start_date": "2020-01-15T00:00:00Z",
+      "employer_contact": { "name": "HR", "phone_number": "+221338000000", "email": "hr@sonatel.sn" },
+      "monthly_income": { "amount": 850000, "currency": "XOF" },
+      "income_verified": false,
+      "years_employed": 5
+    },
+    "references": [
+      { "name": "Ousmane Ba", "relationship": "former_landlord", "phone": "+221770000003", "email": "ousmane.ba@example.com", "years_known": 3 }
+    ],
+    "consent_credit_check": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.prospect.status: eq applicant
+}

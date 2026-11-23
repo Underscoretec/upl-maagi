@@ -1,0 +1,218 @@
+/admin/events/catalog/types:
+  get:
+    summary: List event types
+    description: Lists all registered event types in the event catalog
+    tags:
+    - Events Catalog
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/types/{eventType}:
+  get:
+    summary: Get event type
+    description: Retrieves metadata for a specific event type
+    tags:
+    - Events Catalog
+    parameters:
+    - name: eventType
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/categories:
+  get:
+    summary: List event categories
+    description: Lists all event categories in the event catalog
+    tags:
+    - Events Catalog
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/categories/{category}/types:
+  get:
+    summary: List event types by category
+    description: Lists all event types belonging to a specific category
+    tags:
+    - Events Catalog
+    parameters:
+    - name: category
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/streams:
+  get:
+    summary: List streams
+    description: Lists all JetStream streams registered in the event catalog
+    tags:
+    - Events Catalog
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/streams/{streamName}:
+  get:
+    summary: Get stream info
+    description: Retrieves details for a specific JetStream stream
+    tags:
+    - Events Catalog
+    parameters:
+    - name: streamName
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/stats:
+  get:
+    summary: Get event system statistics
+    description: Retrieves aggregate statistics about the event system
+    tags:
+    - Events Catalog
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/health:
+  get:
+    summary: Event catalog health check
+    description: Health check for the event catalog subsystem
+    tags:
+    - Events Catalog
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/admin/events/catalog/search:
+  get:
+    summary: Search event types
+    description: Searches event types by query string and optional category filter
+    tags:
+    - Events Catalog
+    parameters:
+    - name: q
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: category
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error

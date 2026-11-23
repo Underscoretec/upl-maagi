@@ -1,0 +1,41 @@
+meta {
+  name: SCENARIO proforma — create owner (fixture)
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/owners
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "first_name": "Koffi",
+    "last_name": "Kouassi",
+    "email": "e2e-lease-owner-{{$timestamp}}@smoke.maagi.test",
+    "phone": "+225{{$timestamp}}",
+    "owner_type": "individual",
+    "status": "active",
+    "send_invitation": false
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("lease: owner id missing");
+  bru.setVar("sc_pfa_ownerId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.id: isDefined
+}

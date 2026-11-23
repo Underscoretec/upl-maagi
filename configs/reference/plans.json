@@ -1,0 +1,350 @@
+[
+    {
+        "code": "enterprise",
+        "tier": 3,
+        "quotas": [
+            {
+                "quota_key": "custom_roles",
+                "limit_value": null
+            },
+            {
+                "quota_key": "owners",
+                "limit_value": null
+            },
+            {
+                "quota_key": "properties",
+                "limit_value": null
+            },
+            {
+                "quota_key": "renters",
+                "limit_value": null
+            },
+            {
+                "quota_key": "storage_bytes",
+                "limit_value": null
+            },
+            {
+                "quota_key": "users",
+                "limit_value": null
+            },
+            {
+                "quota_key": "vendors",
+                "limit_value": null
+            }
+        ],
+        "modules": [
+            {
+                "enabled": true,
+                "module_code": "documents"
+            },
+            {
+                "enabled": true,
+                "module_code": "financial"
+            },
+            {
+                "enabled": true,
+                "module_code": "identity"
+            },
+            {
+                "enabled": true,
+                "module_code": "insights"
+            },
+            {
+                "enabled": true,
+                "module_code": "leases"
+            },
+            {
+                "enabled": true,
+                "module_code": "leasing"
+            },
+            {
+                "enabled": true,
+                "module_code": "listings"
+            },
+            {
+                "enabled": true,
+                "module_code": "maintenance"
+            },
+            {
+                "enabled": true,
+                "module_code": "messaging"
+            },
+            {
+                "enabled": true,
+                "module_code": "move"
+            },
+            {
+                "enabled": true,
+                "module_code": "owners"
+            },
+            {
+                "enabled": true,
+                "module_code": "platform"
+            },
+            {
+                "enabled": true,
+                "module_code": "properties"
+            },
+            {
+                "enabled": true,
+                "module_code": "renters"
+            },
+            {
+                "enabled": true,
+                "module_code": "reporting"
+            },
+            {
+                "enabled": true,
+                "module_code": "settings"
+            },
+            {
+                "enabled": true,
+                "module_code": "tasks"
+            },
+            {
+                "enabled": true,
+                "module_code": "tax"
+            },
+            {
+                "enabled": true,
+                "module_code": "vendors"
+            }
+        ],
+        "features": {
+        },
+        "is_active": true,
+        "billing_ref": null
+    },
+    {
+        "code": "professional",
+        "tier": 2,
+        "quotas": [
+            {
+                "quota_key": "custom_roles",
+                "limit_value": 10
+            },
+            {
+                "quota_key": "owners",
+                "limit_value": 200
+            },
+            {
+                "quota_key": "properties",
+                "limit_value": 500
+            },
+            {
+                "quota_key": "renters",
+                "limit_value": 1000
+            },
+            {
+                "quota_key": "storage_bytes",
+                "limit_value": 53687091200
+            },
+            {
+                "quota_key": "users",
+                "limit_value": 50
+            },
+            {
+                "quota_key": "vendors",
+                "limit_value": 50
+            }
+        ],
+        "modules": [
+            {
+                "enabled": true,
+                "module_code": "documents"
+            },
+            {
+                "enabled": true,
+                "module_code": "financial"
+            },
+            {
+                "enabled": true,
+                "module_code": "identity"
+            },
+            {
+                "enabled": false,
+                "module_code": "insights"
+            },
+            {
+                "enabled": true,
+                "module_code": "leases"
+            },
+            {
+                "enabled": true,
+                "module_code": "leasing"
+            },
+            {
+                "enabled": true,
+                "module_code": "listings"
+            },
+            {
+                "enabled": true,
+                "module_code": "maintenance"
+            },
+            {
+                "enabled": true,
+                "module_code": "messaging"
+            },
+            {
+                "enabled": true,
+                "module_code": "move"
+            },
+            {
+                "enabled": true,
+                "module_code": "owners"
+            },
+            {
+                "enabled": true,
+                "module_code": "platform"
+            },
+            {
+                "enabled": true,
+                "module_code": "properties"
+            },
+            {
+                "enabled": true,
+                "module_code": "renters"
+            },
+            {
+                "enabled": true,
+                "module_code": "reporting"
+            },
+            {
+                "enabled": true,
+                "module_code": "settings"
+            },
+            {
+                "enabled": true,
+                "module_code": "tasks"
+            },
+            {
+                "enabled": true,
+                "module_code": "tax"
+            },
+            {
+                "enabled": true,
+                "module_code": "vendors"
+            }
+        ],
+        "features": {
+        },
+        "is_active": true,
+        "billing_ref": null
+    },
+    {
+        "code": "starter",
+        "tier": 1,
+        "quotas": [
+            {
+                "quota_key": "custom_roles",
+                "limit_value": 0
+            },
+            {
+                "quota_key": "owners",
+                "limit_value": 25
+            },
+            {
+                "quota_key": "properties",
+                "limit_value": 50
+            },
+            {
+                "quota_key": "renters",
+                "limit_value": 100
+            },
+            {
+                "quota_key": "storage_bytes",
+                "limit_value": 5368709120
+            },
+            {
+                "quota_key": "users",
+                "limit_value": 10
+            },
+            {
+                "quota_key": "vendors",
+                "limit_value": 10
+            }
+        ],
+        "modules": [
+            {
+                "enabled": true,
+                "module_code": "documents"
+            },
+            {
+                "enabled": true,
+                "module_code": "financial"
+            },
+            {
+                "enabled": true,
+                "module_code": "identity"
+            },
+            {
+                "enabled": false,
+                "module_code": "insights"
+            },
+            {
+                "enabled": true,
+                "module_code": "leases"
+            },
+            {
+                "enabled": true,
+                "module_code": "leasing"
+            },
+            {
+                "enabled": true,
+                "module_code": "listings"
+            },
+            {
+                "enabled": true,
+                "module_code": "maintenance"
+            },
+            {
+                "enabled": true,
+                "module_code": "messaging"
+            },
+            {
+                "enabled": false,
+                "module_code": "move"
+            },
+            {
+                "enabled": true,
+                "module_code": "owners"
+            },
+            {
+                "enabled": true,
+                "module_code": "platform"
+            },
+            {
+                "enabled": true,
+                "module_code": "properties"
+            },
+            {
+                "enabled": true,
+                "module_code": "renters"
+            },
+            {
+                "enabled": true,
+                "module_code": "reporting"
+            },
+            {
+                "enabled": true,
+                "module_code": "settings"
+            },
+            {
+                "enabled": true,
+                "module_code": "tasks"
+            },
+            {
+                "enabled": false,
+                "module_code": "tax"
+            },
+            {
+                "enabled": true,
+                "module_code": "vendors"
+            }
+        ],
+        "features": {
+        },
+        "is_active": true,
+        "billing_ref": null
+    }
+]

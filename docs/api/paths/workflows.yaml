@@ -1,0 +1,169 @@
+/settings/workflows:
+  get:
+    tags:
+    - Workflow Configuration
+    summary: List workflow definitions
+    description: Returns all active platform-level workflow definitions with their stage configurations. Each definition includes
+      stage IDs, labels (i18n keys), and required flags.
+    operationId: listWorkflows
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Successfully retrieved workflow definitions
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Workflow definitions retrieved successfully
+                data:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/workflows.yaml#/WorkflowDefinitionSummary
+            example:
+              success: true
+              message: Workflow definitions retrieved successfully
+              data:
+              - workflow_type: prospect
+                name: Prospect to Renter
+                module: rental
+                version: 1
+                stages:
+                - id: prospect
+                  label: prospects.status.prospect
+                  required: true
+                - id: visiting
+                  label: prospects.status.visiting
+                  required: false
+                - id: applicant
+                  label: prospects.status.applicant
+                  required: true
+                is_active: true
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/settings/workflows/{workflowType}/effective:
+  get:
+    tags:
+    - Workflow Configuration
+    summary: Get effective workflow for tenant
+    description: Returns the resolved effective workflow for the current tenant. Includes both all_stages (from the platform
+      definition) and active_stages (after applying regulatory and tenant overrides). Also returns universal transitions,
+      terminal states, and optional reopenable/suspendable states.
+    operationId: getEffectiveWorkflow
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: workflowType
+      in: path
+      required: true
+      description: The workflow type identifier (e.g., prospect, lease, maintenance_request, owner_account_payout, renter_account_settlement)
+      schema:
+        type: string
+        example: prospect
+    responses:
+      '200':
+        description: Successfully retrieved effective workflow
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Effective workflow retrieved successfully
+                data:
+                  $ref: ../components/schemas/workflows.yaml#/EffectiveWorkflowResponse
+            example:
+              success: true
+              message: Effective workflow retrieved successfully
+              data:
+                workflow_type: prospect
+                name: Prospect to Renter
+                module: rental
+                all_stages:
+                - id: prospect
+                  label: prospects.status.prospect
+                  required: true
+                - id: visiting
+                  label: prospects.status.visiting
+                  required: false
+                active_stages:
+                - id: prospect
+                  label: prospects.status.prospect
+                  required: true
+                universal_transitions:
+                - cancel
+                terminal_states:
+                - rejected
+                - closed
+      '400':
+        description: Workflow type is required
+      '401':
+        description: Unauthorized
+      '404':
+        description: Workflow definition not found
+      '500':
+        description: Internal server error
+/settings/workflows/{workflowType}/overrides:
+  put:
+    tags:
+    - Workflow Configuration
+    summary: Save tenant stage overrides
+    description: Saves per-tenant stage overrides for a workflow. Only optional stages can be toggled — required stages cannot
+      be disabled. Stage IDs must match those in the platform workflow definition.
+    operationId: saveWorkflowOverrides
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: workflowType
+      in: path
+      required: true
+      description: The workflow type identifier
+      schema:
+        type: string
+        example: prospect
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/SaveOverridesRequest
+          example:
+            enabled_stages:
+              visiting: false
+              in_vetting: true
+    responses:
+      '200':
+        description: Overrides saved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                message:
+                  type: string
+                  example: Workflow overrides saved successfully
+                data:
+                  $ref: ../components/schemas/tenants.yaml#/TenantWorkflowOverrides
+      '400':
+        description: Invalid request — unknown stage ID or attempt to disable a required stage
+      '401':
+        description: Unauthorized
+      '404':
+        description: Workflow definition not found
+      '500':
+        description: Internal server error

@@ -1,0 +1,69 @@
+# Traefik Dynamic Middleware Configuration
+# MAAGI Production Deployment
+#
+# These middlewares are referenced by Docker labels on services
+# Example: traefik.http.routers.api.middlewares=api-ratelimit@file,security-headers@file
+
+http:
+  middlewares:
+    # Rate limiting for API endpoints
+    # Protects against abuse and DoS
+    api-ratelimit:
+      rateLimit:
+        average: 10
+        burst: 20
+        sourceCriterion:
+          ipStrategy:
+            depth: 1
+
+    # Security headers (applied to all routes)
+    # Implements OWASP security best practices
+    security-headers:
+      headers:
+        browserXssFilter: true
+        contentTypeNosniff: true
+        frameDeny: true
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow"
+          Referrer-Policy: "strict-origin-when-cross-origin"
+
+    # Compression for responses
+    # Excludes SSE streams to prevent buffering issues
+    compress:
+      compress:
+        excludedContentTypes:
+          - text/event-stream
+
+    # Strip /v2 prefix for frontend-final routing
+    # Transforms: /v2/dashboard -> /dashboard
+    strip-v2:
+      stripPrefix:
+        prefixes:
+          - "/v2"
+
+    # Basic auth for the Tailnet-only routes: /traefik, /grafana, /temporal.
+    # Plaintext is operator-known only; bcrypt is one-way so the hash is
+    # public-safe. Rotate with: htpasswd -nbB admin '<new-password>' and
+    # commit the new hash here.
+    dashboard-auth:
+      basicAuth:
+        users:
+          - "admin:$2y$05$UVcRRRtHYPVyZUUzWxTZx.L/cqYPHeCvsST8GzycitxThjhozksVi"
+
+    # Circuit breaker for backend resilience
+    # Trips when error rate exceeds threshold
+    circuit-breaker:
+      circuitBreaker:
+        expression: "NetworkErrorRatio() > 0.5 || ResponseCodeRatio(500, 600, 0, 600) > 0.5"
+        checkPeriod: 10s
+        fallbackDuration: 30s
+        recoveryDuration: 60s
+
+    # Retry middleware for transient failures
+    retry:
+      retry:
+        attempts: 3
+        initialInterval: 100ms

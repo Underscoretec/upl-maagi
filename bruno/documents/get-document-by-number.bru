@@ -1,0 +1,23 @@
+meta {
+  name: GET /documents/by-number/:number
+  type: http
+  seq: 2
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/documents/by-number/{{documentNumber}}
+}
+
+docs {
+  Reads documents.documents by its document_number. Chained off list-documents
+  (which sets documentNumber). Validates the documents_management->documents
+  rename (step 4) on the by-number read path.
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

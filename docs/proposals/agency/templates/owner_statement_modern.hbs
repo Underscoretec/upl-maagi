@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relev&eacute; de Compte - {{data.period}}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      font-size: 10px;
+      line-height: 1.5;
+      color: #2d3748;
+      padding: 0;
+      max-width: 210mm;
+    }
+
+    /* ── Top accent bar ── */
+    .accent-bar {
+      height: 6px;
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+    }
+
+    /* ── Content wrapper ── */
+    .content {
+      padding: 24px 32px 20px 32px;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+    .header-left { flex: 0 0 auto; }
+    .company-logo img {
+      max-height: 48px;
+      max-width: 150px;
+      display: block;
+    }
+    .company-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+    }
+    .company-tagline {
+      font-size: 9px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .header-right { text-align: right; }
+    .statement-badge {
+      display: inline-block;
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 4px 14px;
+      border-radius: 3px;
+    }
+    .statement-period {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 6px;
+    }
+    .statement-date {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 14px 0;
+    }
+
+    /* ── Owner card ── */
+    .owner-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .owner-card-title {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .owner-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+    .owner-label { color: #64748b; }
+    .owner-value {
+      font-weight: 600;
+      color: #1e293b;
+      text-align: right;
+    }
+
+    /* ── Section headings ── */
+    .section-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+      margin: 18px 0 10px 0;
+      padding-bottom: 4px;
+      border-bottom: 2px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+      display: inline-block;
+    }
+    .section-heading-wrapper {
+      margin: 18px 0 10px 0;
+    }
+
+    /* ── Site heading ── */
+    .site-heading {
+      font-size: 10px;
+      font-weight: 700;
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 4px 4px 0 0;
+      margin: 10px 0 0 0;
+    }
+
+    /* ── Tenant table ── */
+    .tenant-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 10px;
+      border-radius: 0 0 6px 6px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .tenant-table th {
+      background: #f1f5f9;
+      padding: 5px 6px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .tenant-table th.amount { text-align: right; }
+    .tenant-table td {
+      padding: 4px 6px;
+      font-size: 9px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #334155;
+    }
+    .tenant-table td.amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .tenant-table td.center { text-align: center; }
+    .tenant-table tr:last-child td { border-bottom: none; }
+    .tenant-table .total-row td {
+      background: #f8fafc;
+      font-weight: 700;
+      font-size: 9.5px;
+      color: #1e293b;
+      border-top: 2px solid #e2e8f0;
+    }
+
+    /* ── Recap table ── */
+    .recap-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 16px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .recap-table th {
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+      color: #fff;
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 8.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .recap-table th.amount { text-align: right; }
+    .recap-table td {
+      padding: 6px 10px;
+      font-size: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .recap-table td.amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .recap-table .total-row td {
+      background: #f8fafc;
+      font-weight: 700;
+      border-top: 2px solid #e2e8f0;
+      border-bottom: none;
+    }
+    .recap-table .total-row td.amount {
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+    }
+
+    /* ── Expenses table ── */
+    .expenses-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 16px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .expenses-table th {
+      background: #f1f5f9;
+      padding: 6px 10px;
+      text-align: left;
+      font-size: 8.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+      color: #64748b;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .expenses-table th.amount { text-align: right; }
+    .expenses-table td {
+      padding: 5px 10px;
+      font-size: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .expenses-table td.amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .expenses-table .total-row td {
+      background: #f8fafc;
+      font-weight: 700;
+      border-top: 2px solid #e2e8f0;
+      border-bottom: none;
+    }
+
+    /* ── General summary ── */
+    .summary-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      max-width: 50%;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+    }
+    .summary-row + .summary-row {
+      border-top: 1px solid #e2e8f0;
+    }
+    .summary-label {
+      font-size: 10.5px;
+      color: #64748b;
+    }
+    .summary-value {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #1e293b;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-highlight {
+      display: inline-block;
+      background: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 14px;
+      border-radius: 3px;
+    }
+
+    /* ── Remittance card ── */
+    .remittance-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      max-width: 55%;
+    }
+    .remittance-card-title {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #92400e;
+      margin-bottom: 10px;
+    }
+    .remittance-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 10.5px;
+    }
+    .remittance-label { color: #92400e; }
+    .remittance-value {
+      font-weight: 600;
+      color: #78350f;
+    }
+
+    /* ── Signatures ── */
+    .signatures {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 36px;
+    }
+    .sig-block {
+      text-align: center;
+      min-width: 140px;
+    }
+    .sig-label {
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .sig-line {
+      width: 120px;
+      height: 1px;
+      background: #cbd5e1;
+      margin: 40px auto 6px auto;
+    }
+
+    /* ── Stamp ── */
+    .stamp-container {
+      position: relative;
+    }
+    .stamp {
+      position: absolute;
+      right: 20px;
+      top: -10px;
+      opacity: 0.85;
+    }
+    .stamp img {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 8px 32px;
+      border-top: 2px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
+      background: #f8fafc;
+      font-size: 8px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.7;
+    }
+    .footer p { margin: 1px 0; }
+
+    /* ── Page breaks ── */
+    .page-break { page-break-before: always; }
+
+    @media print {
+      body { padding: 0; }
+      .remittance-card { break-inside: avoid; }
+      .summary-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top accent bar -->
+  <div class="accent-bar"></div>
+
+  <div class="content">
+
+    <!-- ═══ 1. HEADER ═══ -->
+    <div class="header">
+      <div class="header-left">
+        {{#if branding.logo_url}}
+        <div class="company-logo">
+          <img src="{{branding.logo_url}}" alt="{{branding.company_name}}">
+        </div>
+        {{else}}
+        <div class="company-name">{{branding.company_name}}</div>
+        {{/if}}
+        {{#if branding.company_tagline}}
+        <div class="company-tagline">{{branding.company_tagline}}</div>
+        {{/if}}
+      </div>
+      <div class="header-right">
+        <div class="statement-badge">Relev&eacute; de Compte</div>
+        <div class="statement-period">{{data.period}}</div>
+        <div class="statement-date">
+          {{#if data.city}}{{data.city}}{{else}}Abidjan{{/if}}, le {{data.statementDate}}
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ═══ 2. OWNER CARD ═══ -->
+    <div class="owner-card">
+      <div class="owner-card-title">Propri&eacute;taire</div>
+      <div class="owner-row">
+        <span class="owner-label">Nom</span>
+        <span class="owner-value">{{data.owner.name}}</span>
+      </div>
+      <div class="owner-row">
+        <span class="owner-label">Code</span>
+        <span class="owner-value">{{data.owner.code}}</span>
+      </div>
+      {{#if data.owner.phone}}
+      <div class="owner-row">
+        <span class="owner-label">T&eacute;l&eacute;phone</span>
+        <span class="owner-value">{{data.owner.phone}}</span>
+      </div>
+      {{/if}}
+      {{#if data.owner.email}}
+      <div class="owner-row">
+        <span class="owner-label">Email</span>
+        <span class="owner-value">{{data.owner.email}}</span>
+      </div>
+      {{/if}}
+      <div class="owner-row">
+        <span class="owner-label">Nombre de biens</span>
+        <span class="owner-value">{{data.owner.propertyCount}}</span>
+      </div>
+    </div>
+
+    <!-- ═══ 3. ENCAISSEMENTS ═══ -->
+    <div class="section-heading-wrapper">
+      <div class="section-heading">Encaissements</div>
+    </div>
+
+    {{#each data.sites}}
+    <div class="site-heading">{{this.name}}</div>
+    <table class="tenant-table">
+      <thead>
+        <tr>
+          <th style="width:4%">#</th>
+          <th style="width:18%">Nom &amp; Pr&eacute;noms</th>
+          <th class="amount" style="width:10%">Loyer Mensuel</th>
+          <th class="amount" style="width:10%">Arri&eacute;r&eacute;s</th>
+          <th class="amount" style="width:10%">Loyer D&ucirc;</th>
+          <th class="amount" style="width:11%">Recouvr&eacute;</th>
+          <th class="amount" style="width:9%">Mois</th>
+          <th class="amount" style="width:12%">Commission</th>
+          <th class="amount" style="width:11%">Impay&eacute;s</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each this.tenants}}
+        <tr>
+          <td class="center">{{this.number}}</td>
+          <td>{{this.name}}</td>
+          <td class="amount">{{formatCurrency this.monthlyRent ../../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.arrears ../../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.rentDue ../../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.amountRecovered ../../data.currency}}</td>
+          <td class="center">{{this.monthsRecovered}}</td>
+          <td class="amount">{{formatCurrency this.agencyCommission ../../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.unpaidAmount ../../data.currency}}</td>
+        </tr>
+        {{/each}}
+        <tr class="total-row">
+          <td colspan="2">TOTAL</td>
+          <td class="amount">{{formatCurrency this.totalMonthlyRent ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.totalArrears ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.totalRentDue ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.totalRecovered ../data.currency}}</td>
+          <td class="center">&mdash;</td>
+          <td class="amount">{{formatCurrency this.totalCommission ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.totalUnpaid ../data.currency}}</td>
+        </tr>
+      </tbody>
+    </table>
+    {{/each}}
+
+    <!-- ═══ 4. RECAPITULATIF ENCAISSEMENTS ═══ -->
+    <div class="section-heading-wrapper">
+      <div class="section-heading">R&eacute;capitulatif Encaissements</div>
+    </div>
+    <table class="recap-table">
+      <thead>
+        <tr>
+          <th>Site</th>
+          <th class="amount">Loyers Mensuels</th>
+          <th class="amount">Loyers Recouvr&eacute;s</th>
+          <th class="amount">Caution</th>
+          <th class="amount">Total Encaiss&eacute;</th>
+          <th class="amount">Total Impay&eacute;s</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each data.recap}}
+        <tr>
+          <td>{{this.site}}</td>
+          <td class="amount">{{formatCurrency this.monthlyRents ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.rentsRecovered ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.deposit ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.totalCollected ../data.currency}}</td>
+          <td class="amount">{{formatCurrency this.totalUnpaid ../data.currency}}</td>
+        </tr>
+        {{/each}}
+        <tr class="total-row">
+          <td>TOTAL</td>
+          <td class="amount">{{formatCurrency data.recapTotalMonthlyRents data.currency}}</td>
+          <td class="amount">{{formatCurrency data.recapTotalRecovered data.currency}}</td>
+          <td class="amount">{{formatCurrency data.recapTotalDeposit data.currency}}</td>
+          <td class="amount">{{formatCurrency data.recapTotalCollected data.currency}}</td>
+          <td class="amount">{{formatCurrency data.recapTotalUnpaid data.currency}}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ═══ 5. DEPENSES ═══ -->
+    <div class="section-heading-wrapper">
+      <div class="section-heading">D&eacute;penses</div>
+    </div>
+    <table class="expenses-table">
+      <thead>
+        <tr>
+          <th style="width:15%">Date</th>
+          <th>Libell&eacute;s</th>
+          <th class="amount" style="width:20%">Montant</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each data.expenses}}
+        <tr>
+          <td>{{this.date}}</td>
+          <td>{{this.description}}</td>
+          <td class="amount">{{formatCurrency this.amount ../data.currency}}</td>
+        </tr>
+        {{/each}}
+        <tr class="total-row">
+          <td colspan="2">TOTAL D&Eacute;PENSES</td>
+          <td class="amount">{{formatCurrency data.totalExpenses data.currency}}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ═══ 6. RECAPITULATIF GENERAL ═══ -->
+    <div class="section-heading-wrapper">
+      <div class="section-heading">R&eacute;capitulatif G&eacute;n&eacute;ral</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-row">
+        <span class="summary-label">Solde ant&eacute;rieur</span>
+        <span class="summary-value">{{formatCurrency data.previousBalance data.currency}}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Total loyers recouvr&eacute;s</span>
+        <span class="summary-value">{{formatCurrency data.totalRentsCollected data.currency}}</span>
+      </div>
+      {{#if data.totalDeposits}}
+      <div class="summary-row">
+        <span class="summary-label">Total cautions</span>
+        <span class="summary-value">{{formatCurrency data.totalDeposits data.currency}}</span>
+      </div>
+      {{/if}}
+      <div class="summary-row">
+        <span class="summary-label">Total d&eacute;penses</span>
+        <span class="summary-value">{{formatCurrency data.totalExpenses data.currency}}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Commission agence</span>
+        <span class="summary-value">{{formatCurrency data.totalCommission data.currency}}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Solde &agrave; reverser</span>
+        <span class="summary-highlight">{{formatCurrency data.balanceToRemit data.currency}}</span>
+      </div>
+    </div>
+
+    <!-- ═══ 7. REVERSEMENT DE SOLDE ═══ -->
+    {{#if data.remittance}}
+    <div class="remittance-card">
+      <div class="remittance-card-title">Reversement de Solde</div>
+      <div class="remittance-row">
+        <span class="remittance-label">Mode de reversement</span>
+        <span class="remittance-value">{{data.remittance.method}}</span>
+      </div>
+      <div class="remittance-row">
+        <span class="remittance-label">Montant revers&eacute;</span>
+        <span class="remittance-value">{{formatCurrency data.remittance.amount data.currency}}</span>
+      </div>
+      {{#if data.remittance.bank}}
+      <div class="remittance-row">
+        <span class="remittance-label">Banque</span>
+        <span class="remittance-value">{{data.remittance.bank}}</span>
+      </div>
+      {{/if}}
+      {{#if data.remittance.reference}}
+      <div class="remittance-row">
+        <span class="remittance-label">R&eacute;f&eacute;rences</span>
+        <span class="remittance-value">{{data.remittance.reference}}</span>
+      </div>
+      {{/if}}
+      {{#if data.remittance.date}}
+      <div class="remittance-row">
+        <span class="remittance-label">Date de d&eacute;p&ocirc;t</span>
+        <span class="remittance-value">{{data.remittance.date}}</span>
+      </div>
+      {{/if}}
+    </div>
+    {{/if}}
+
+    <!-- ═══ 8. SIGNATURES + STAMP ═══ -->
+    <div class="stamp-container">
+      {{#if branding.stamp_url}}
+      <div class="stamp">
+        <img src="{{branding.stamp_url}}" alt="{{branding.company_name}} &mdash; Cachet">
+      </div>
+      {{/if}}
+
+      <div class="signatures">
+        <div class="sig-block">
+          <div class="sig-line"></div>
+          <div class="sig-label">Le G&eacute;rant</div>
+        </div>
+        <div class="sig-block">
+          <div class="sig-line"></div>
+          <div class="sig-label">Le Propri&eacute;taire</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ 9. FOOTER ═══ -->
+  <div class="footer">
+    {{#if branding.footer_text}}<p>{{branding.footer_text}}</p>{{/if}}
+    <p>{{branding.company_name}}</p>
+    {{#if branding.company_address}}<p>Si&egrave;ge social : {{branding.company_address}}</p>{{/if}}
+    {{#if branding.company_phone}}<p>Std : {{branding.company_phone}}</p>{{/if}}
+    {{#if branding.company_website}}<p>{{branding.company_website}}</p>{{/if}}
+  </div>
+
+</body>
+</html>

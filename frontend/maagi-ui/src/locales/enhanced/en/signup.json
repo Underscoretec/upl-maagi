@@ -1,0 +1,84 @@
+{
+  "landing": {
+    "title": "Join the MAAGI Community",
+    "subtitle": "Choose your path to streamline your real estate management experience",
+    "whyChoose": {
+      "title": "Why Choose MAAGI?",
+      "subtitle": "Experience the future of real estate management with our comprehensive platform"
+    },
+    "features": {
+      "easySetup": {
+        "title": "Easy Setup",
+        "description": "Get started in minutes with our intuitive setup process"
+      },
+      "secure": {
+        "title": "Secure & Reliable",
+        "description": "Enterprise-grade security to protect your data and transactions"
+      },
+      "support": {
+        "title": "24/7 Support",
+        "description": "Our dedicated team is here to help you succeed"
+      }
+    },
+    "footer": {
+      "haveAccount": "Already have an account? Sign in here.",
+      "agreement": "By signing up, you agree to our",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy"
+    }
+  },
+  "userTypes": {
+    "agency": {
+      "title": "Start Your Agency",
+      "description": "Create and manage your real estate agency with comprehensive tools",
+      "features": {
+        "createOrganization": "Create your organization",
+        "inviteMembers": "Invite team members",
+        "manageProperties": "Manage multiple properties",
+        "fullReporting": "Access full reporting suite"
+      },
+      "button": "Create Agency Account"
+    },
+    "owner": {
+      "title": "Property Owner",
+      "description": "Join an agency to manage your properties efficiently",
+      "features": {
+        "joinAgency": "Join existing agencies",
+        "addProperties": "Add and manage properties",
+        "manageTenants": "Manage tenant relationships",
+        "trackFinances": "Track financial performance"
+      },
+      "button": "Create Owner Account"
+    },
+    "renter": {
+      "title": "Renter Portal",
+      "description": "Access your rental information and services",
+      "features": {
+        "findAgency": "Find and connect with agencies",
+        "onlinePayments": "Make secure online payments",
+        "maintenanceRequests": "Submit maintenance requests",
+        "leaseInfo": "Access lease information"
+      },
+      "button": "Create Renter Account"
+    }
+  },
+  "steps": {
+    "yourInformation": "Your Information",
+    "agencyDetails": "Agency Details",
+    "businessContactInfo": "Business Contact Information"
+  },
+  "agency": {
+    "createYourAgency": "Create Your Agency",
+    "setupDescription": "Set up your real estate agency to start managing properties and clients",
+    "agencyName": "Agency Name",
+    "agencyNamePlaceholder": "Enter your agency name",
+    "agencyDescription": "Agency Description",
+    "descriptionPlaceholder": "Describe your agency services...",
+    "businessLicense": "Business License Number",
+    "licensePlaceholder": "Enter license number",
+    "website": "Website (Optional)"
+  },
+  "backToSelection": "← Back to User Type Selection",
+  "passwordPlaceholder": "Enter your password",
+  "confirmPasswordPlaceholder": "Confirm your password"
+}

@@ -1,0 +1,88 @@
+{
+  "title": "Numérotation des Baux",
+  "subtitle": "Configurez le modèle utilisé pour générer les numéros de bail de cette agence.",
+  "apiUnavailable": "L'API de numérotation des baux n'est pas encore disponible. Les valeurs par défaut sont affichées. Les modifications prendront effet après le prochain déploiement.",
+  "card": {
+    "confirmed": "Confirmé",
+    "notConfirmed": "Non confirmé",
+    "description": "Définissez comment les numéros de bail sont générés. Chaque agence peut utiliser son propre format.",
+    "configure": "Configurer la Numérotation"
+  },
+  "templateBuilder": {
+    "title": "Constructeur de Modèle",
+    "template": "Modèle",
+    "templatePlaceholder": "ex. PREFIX-YYYY-SEQ:4",
+    "templateHelp": "Utilisez les jetons de la liste ci-dessous pour construire votre schéma de numérotation.",
+    "prefix": "Préfixe",
+    "prefixPlaceholder": "ex. BAIL",
+    "prefixHelp": "Texte court ajouté via le jeton PREFIX (20 caractères max).",
+    "seqResetMode": "Réinitialisation de la Séquence",
+    "resetModes": {
+      "yearly": "Annuelle",
+      "monthly": "Mensuelle",
+      "never": "Jamais"
+    },
+    "seqReset": "Réinitialisation de la Séquence",
+    "seqResetHelp": "Moment auquel le compteur de séquence se réinitialise au numéro de départ.",
+    "seqResetYearly": "Annuelle",
+    "seqResetMonthly": "Mensuelle",
+    "seqResetNever": "Jamais",
+    "padding": "Remplissage",
+    "paddingHelp": "Largeur minimale en chiffres pour le jeton SEQ (1–10). Les nombres plus courts sont complétés par des zéros.",
+    "startingNumber": "Numéro de Départ",
+    "startingNumberHelp": "Première valeur de séquence pour le nouveau schéma (s'applique lors d'un changement de schéma).",
+    "availableTokens": "Jetons Disponibles",
+    "tokens": {
+      "PREFIX": "La valeur du préfixe définie ci-dessus.",
+      "YYYY": "Année sur 4 chiffres (ex. 2025).",
+      "YY": "Année sur 2 chiffres (ex. 25).",
+      "MM": "Mois sur 2 chiffres (ex. 07).",
+      "DD": "Jour sur 2 chiffres (ex. 14).",
+      "SEQ": "Numéro de séquence auto-incrémenté, complété selon la largeur définie ci-dessus.",
+      "SEQN": "SEQ:N — séquence complétée à N chiffres indépendamment du remplissage.",
+      "PROP": "Code de référence de la propriété.",
+      "UNIT": "Code de référence de l'unité.",
+      "RAND": "Suffixe alphanumérique aléatoire de 4 caractères."
+    }
+  },
+  "preview": {
+    "title": "Aperçu",
+    "loading": "Génération de l'aperçu…",
+    "sampleLabel": "Exemples de numéros de bail",
+    "noSamples": "Remplissez le modèle pour voir un aperçu.",
+    "collisionWarning": "Avertissement de Collision",
+    "conflictsFound": "Les numéros de bail existants suivants seraient en conflit avec ce schéma :",
+    "noConflicts": "Aucun conflit détecté."
+  },
+  "save": "Enregistrer",
+  "saving": "Enregistrement…",
+  "saveSuccess": "Schéma de numérotation des baux enregistré avec succès.",
+  "saveError": "Échec de l'enregistrement du schéma. Veuillez vérifier le formulaire et réessayer.",
+  "validation": {
+    "templateRequired": "Le modèle est obligatoire.",
+    "templateTooLong": "Le modèle doit comporter 200 caractères ou moins.",
+    "prefixTooLong": "Le préfixe doit comporter 20 caractères ou moins.",
+    "paddingRange": "Le remplissage doit être compris entre 1 et 10.",
+    "startingNumberMin": "Le numéro de départ doit être au moins 1."
+  },
+  "history": {
+    "title": "Historique",
+    "noHistory": "Aucun schéma précédent trouvé.",
+    "activeLabel": "Actif",
+    "effectiveFrom": "En vigueur depuis",
+    "replacedAt": "Remplacé",
+    "showHistory": "Afficher l'historique",
+    "hideHistory": "Masquer l'historique"
+  },
+  "import": {
+    "confirmModal": {
+      "title": "Confirmer le Schéma de Numérotation des Baux",
+      "description": "Avant de démarrer l'importation, veuillez examiner le schéma de numérotation des baux actif. Les numéros de bail seront générés à l'aide de ce modèle.",
+      "currentTemplate": "Modèle actuel",
+      "sampleNumbers": "Exemples de numéros de bail",
+      "confirmAndProceed": "Confirmer et continuer",
+      "changeScheme": "Modifier le schéma",
+      "loading": "Chargement du schéma…"
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "navLabel": "Impayés",
+  "title": "Impayés",
+  "subtitle": "Prioriser les relances et suivre les engagements de paiement",
+  "searchPlaceholder": "Rechercher par locataire ou bien…",
+  "empty": "Aucun impayé — tout le monde est à jour",
+  "emptyHint": "Les locataires ayant des factures impayées en retard apparaîtront ici.",
+  "emptyHintMonth": "Aucun locataire avec des factures en retard dues en {month}.",
+  "currentMonth": "Mois en cours ({month})",
+  "unknownRenter": "Locataire inconnu",
+  "daysOverdue": "{days} jours",
+  "view": "Voir",
+  "loadFailed": "Échec du chargement des impayés",
+  "kpis": {
+    "outstandingBalance": "Solde en retard",
+    "tenantsConcerned": "Locataires concernés",
+    "avgPerTenant": "Montant moyen par locataire",
+    "avgAging": "Ancienneté moyenne"
+  },
+  "aging": {
+    "title": "Répartition des impayés par ancienneté",
+    "b1_7": "1–7 j",
+    "b8_30": "8–30 j",
+    "b31_60": "31–60 j",
+    "b60_plus": "60+ j"
+  },
+  "columns": {
+    "priority": "Priorité",
+    "renter": "Locataire",
+    "property": "Bien / Lot",
+    "balance": "Solde",
+    "aging": "Retard",
+    "nextAction": "Action suggérée",
+    "action": "Action"
+  },
+  "priority": {
+    "high": "Priorité élevée",
+    "medium": "Priorité moyenne",
+    "low": "Priorité faible"
+  },
+  "nextAction": {
+    "escalate": "Examiner / escalader",
+    "call": "Appeler",
+    "remind": "Envoyer une relance",
+    "monitor": "Surveiller"
+  },
+  "detail": {
+    "selectHint": "Sélectionnez un dossier pour voir ses détails et les actions de recouvrement.",
+    "title": "Compte de {name}",
+    "currentBalance": "Solde actuel",
+    "overdueInvoices": "Factures en retard",
+    "oldestDue": "Plus ancienne échéance",
+    "comingSoon": "Bientôt disponible",
+    "comingSoonSection": "Bientôt disponible",
+    "soon": "Bientôt",
+    "actions": {
+      "viewStatement": "Voir le relevé",
+      "followUp": "Relancer dans Encaissements",
+      "sendReminder": "Envoyer une relance",
+      "openDispute": "Ouvrir un litige"
+    }
+  },
+  "promise": {
+    "sectionTitle": "Promesses de paiement",
+    "none": "Aucune promesse de paiement pour l'instant.",
+    "recordTitle": "Enregistrer une promesse",
+    "amount": "Montant",
+    "date": "À payer avant le",
+    "channel": "Canal",
+    "notes": "Notes",
+    "record": "Enregistrer la promesse",
+    "markKept": "Marquer tenue",
+    "by": "À payer avant le {date}",
+    "indicator": "Promis le {date}",
+    "indicatorTitle": "Promesse de {amount} avant le {date}",
+    "invalid": "Saisissez un montant et une date.",
+    "saveFailed": "Impossible d'enregistrer la promesse.",
+    "status": {
+      "pending": "En attente",
+      "partially_kept": "Partielle",
+      "kept": "Tenue",
+      "broken": "Rompue",
+      "cancelled": "Annulée"
+    },
+    "channels": {
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "in_person": "En personne",
+      "sms": "SMS",
+      "other": "Autre"
+    }
+  }
+}

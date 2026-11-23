@@ -1,0 +1,25 @@
+meta {
+  name: GET /properties/{id}/units/stats
+  type: http
+  seq: 11
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/properties/{{propertyId}}/units/stats
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data: isDefined
+}
+
+docs {
+  Per-property unit statistics. Renamed from /units/statistics to /units/stats
+  for consistency with the rest of the API. Returns totals by status
+  (total_units, available_units, rented_units, reserved_units, …). Depends on
+  {{propertyId}} from list-properties (seq 1).
+}

@@ -1,0 +1,55 @@
+TenantWorkflowOverrides:
+  type: object
+  description: Saved tenant workflow overrides
+  properties:
+    enabled_stages:
+      type: object
+      additionalProperties:
+        type: boolean
+TenantResetResult:
+  type: object
+  description: Result summary of a tenant data reset operation
+  properties:
+    tenant_id:
+      type: string
+      format: uuid
+    tables_reset:
+      type: integer
+      description: Number of tables that had rows deleted
+      example: 15
+    rows_deleted:
+      type: object
+      description: Map of schema.table to number of rows deleted
+      additionalProperties:
+        type: integer
+      example:
+        user_management.users: 5
+        property_management.properties: 12
+        rental_management.leases: 3
+TenantVerificationResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        renter:
+          $ref: ./rental.yaml#/Renter
+        income_qualified:
+          type: boolean
+        income_to_rent_ratio:
+          type: number
+          format: float
+        required_documents:
+          type: array
+          items:
+            type: string
+        missing_documents:
+          type: array
+          items:
+            type: string
+        years_rental_history:
+          type: integer

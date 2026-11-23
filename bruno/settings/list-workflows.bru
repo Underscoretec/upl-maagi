@@ -1,0 +1,20 @@
+meta {
+  name: GET /settings/workflows
+  type: http
+  seq: 11
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/settings/workflows
+}
+
+docs {
+  API-namespace migration (Part B): tenant self-service config now lives under /settings/*. Agency-admin test user is allowed (200). Was /workflows (tenant overrides).
+}
+
+assert {
+  res.status: eq 200
+}

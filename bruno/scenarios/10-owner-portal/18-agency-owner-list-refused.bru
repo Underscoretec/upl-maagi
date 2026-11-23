@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO owner portal — agency owner list -> 403 (persona routes)
+  type: http
+  seq: 18
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/owners
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_op_token}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq PERSONA_ROUTE_FORBIDDEN
+}

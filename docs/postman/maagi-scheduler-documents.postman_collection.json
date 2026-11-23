@@ -1,0 +1,290 @@
+{
+  "info": {
+    "_postman_id": "7a2ba3b6-9fcb-4e5c-b1e5-7c5f48a1d9af",
+    "name": "Maagi - Scheduler + Documents",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection for recurring scheduler (invoice_generation) and Documents module."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "REPLACE_WITH_JWT" },
+    { "key": "invoiceGenDefinitionId", "value": "" },
+    { "key": "scheduleId", "value": "" },
+    { "key": "documentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Schedules",
+      "item": [
+        {
+          "name": "Get Schedule Definitions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/definitions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "definitions"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "const defs = pm.response.json().definitions || [];",
+                  "const inv = defs.find(d => d.schedule_type === 'invoice_generation');",
+                  "if (inv) { pm.collectionVariables.set('invoiceGenDefinitionId', inv.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Definition by Type (invoice_generation)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/definitions/invoice_generation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "definitions", "invoice_generation"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "if (data && data.id) { pm.collectionVariables.set('invoiceGenDefinitionId', data.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Invoice Generation Schedule (Batch Items)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"definition_id\": \"{{invoiceGenDefinitionId}}\",\n  \"name\": \"Monthly Batch Invoices\",\n  \"occurrence_type\": \"recurring\",\n  \"cron_expression\": \"*/30 * * * * *\",\n  \"timezone\": \"UTC\",\n  \"config\": {\n    \"start_date\": \"2025-12-01\",\n    \"interval\": 1,\n    \"frequency\": \"monthly\",\n    \"invoice_config\": {},\n    \"document_type\": \"invoice\",\n    \"title\": \"Monthly Batch Invoices\",\n    \"language\": \"en\",\n    \"items\": [\n      {\n        \"invoiceNumber\": \"INV-2025-12-001\",\n        \"invoiceDate\": \"2025-12-01\",\n        \"dueDate\": \"2025-12-05\",\n        \"status\": \"unpaid\",\n        \"currency\": \"USD\",\n        \"customer\": { \"id\": \"CUST-001\", \"name\": \"John Doe\" },\n        \"items\": [\n          { \"name\": \"Monthly Rent\", \"description\": \"December 2025 rent\", \"quantity\": 1, \"unitPrice\": 1500, \"taxAmount\": 0, \"totalAmount\": 1500 }\n        ],\n        \"subtotal\": 1500,\n        \"discount\": 0,\n        \"taxAmount\": 0,\n        \"total\": 1500,\n        \"amountPaid\": 0,\n        \"balanceDue\": 1500,\n        \"notes\": \"Thank you for your prompt payment.\",\n        \"paymentTerms\": [\"Due upon receipt\", \"Late fee applies after 5 days\"]\n      },\n      {\n        \"invoiceNumber\": \"INV-2025-12-002\",\n        \"invoiceDate\": \"2025-12-01\",\n        \"dueDate\": \"2025-12-05\",\n        \"status\": \"unpaid\",\n        \"currency\": \"USD\",\n        \"customer\": { \"id\": \"CUST-002\", \"name\": \"Jane Smith\" },\n        \"items\": [\n          { \"name\": \"Utilities\", \"description\": \"Water & Sewer\", \"quantity\": 1, \"unitPrice\": 75, \"taxAmount\": 0, \"totalAmount\": 75 }\n        ],\n        \"subtotal\": 75,\n        \"discount\": 0,\n        \"taxAmount\": 0,\n        \"total\": 75,\n        \"amountPaid\": 0,\n        \"balanceDue\": 75,\n        \"notes\": \"Utility charges\",\n        \"paymentTerms\": [\"Due upon receipt\", \"Late fee applies after 5 days\"]\n      }\n    ]\n  }\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json().data || {};",
+                  "if (data.id) pm.collectionVariables.set('scheduleId', data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run Schedule Now (force)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}/run-now?force=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "{{scheduleId}}", "run-now"],
+              "query": [{ "key": "force", "value": "true" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Run All Due (optional force)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/run-due?force=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "run-due"],
+              "query": [{ "key": "force", "value": "false" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Schedule",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "{{scheduleId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Schedule History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}/history",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "{{scheduleId}}", "history"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents"],
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json().data || [];",
+                  "if (list.length > 0 && list[0].id) pm.collectionVariables.set('documentId', list[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{documentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "{{documentId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Presigned URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{documentId}}/presigned",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "{{documentId}}", "presigned"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Generate Document (manual)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "generate"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document_type\": \"invoice\",\n  \"title\": \"One-off Invoice\",\n  \"language\": \"en\",\n  \"data\": {\n    \"invoiceNumber\": \"INV-TEST-001\",\n    \"invoiceDate\": \"2025-12-01\",\n    \"dueDate\": \"2025-12-05\",\n    \"status\": \"unpaid\",\n    \"currency\": \"USD\",\n    \"customer\": { \"name\": \"Test Customer\" },\n    \"items\": [ { \"name\": \"Service\", \"quantity\": 1, \"unitPrice\": 100, \"taxAmount\": 0, \"totalAmount\": 100 } ],\n    \"subtotal\": 100, \"taxAmount\": 0, \"total\": 100, \"amountPaid\": 0, \"balanceDue\": 100\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regenerate Document",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{documentId}}/regenerate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "{{documentId}}", "regenerate"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Templates",
+      "item": [
+        {
+          "name": "List Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "templates"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Default Template (invoice)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/templates/default/invoice",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "templates", "default", "invoice"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

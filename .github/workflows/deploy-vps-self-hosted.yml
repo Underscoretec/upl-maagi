@@ -1,0 +1,1564 @@
+name: Deploy to VPS with Self-Hosted Runner
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - ".gitignore"
+  # Deploys staging (rpi5-01) only, with the GitHub environment "staging".
+  # Production is deploy-production-hetzner.yml.
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Target platform architecture"
+        required: true
+        default: "linux/arm64"
+        type: choice
+        options:
+          - linux/amd64
+          - linux/arm64
+          - linux/amd64,linux/arm64
+      force_rebuild:
+        description: "Force rebuild components (comma-separated: all, backend, frontend, frontend-final)"
+        required: false
+        default: "all"
+        type: string
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  # Default to ARM64 for automatic pushes, or use workflow input for manual dispatch
+  BUILD_PLATFORM: ${{ github.event.inputs.platform || 'linux/arm64' }}
+
+jobs:
+  # Detect changes - lightweight job to determine what needs to be built
+  changes:
+    runs-on: self-hosted
+    outputs:
+      backend: ${{ steps.force-check.outputs.backend || steps.filter.outputs.backend }}
+      frontend: ${{ steps.force-check.outputs.frontend || steps.filter.outputs.frontend }}
+      frontend_final: ${{ steps.force-check.outputs.frontend_final || steps.filter.outputs.frontend_final }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Check for code changes
+        uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'cmd/**'
+              - 'internal/**'
+              - 'go.mod'
+              - 'go.sum'
+              - 'docker/backend/**'
+              - 'Makefile'
+            frontend:
+              - 'frontend/maagi-ui/**'
+              - 'docker/frontend/**'
+            frontend_final:
+              - 'frontend/maagi-ui-final/**'
+              - 'docker/frontend-final/**'
+            # Files setup-deployment copies to the server. A change to these
+            # alone must still reach staging, without rebuilding any image.
+            infra:
+              - 'docker-compose.vps.yml'
+              - 'configs/deployment/**'
+              - 'configs/events/**'
+              - 'configs/monitoring/**'
+              - 'configs/temporal/**'
+              - 'docker/garage/**'
+              - 'scripts/check-garage.sh'
+              - 'scripts/ops/temporal-prod.sh'
+              - '.github/workflows/deploy-vps-self-hosted.yml'
+
+      - name: Check for force rebuild
+        id: force-check
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          FORCE_REBUILD="${{ github.event.inputs.force_rebuild }}"
+          echo "Force rebuild requested: $FORCE_REBUILD"
+
+          # Default all to false
+          BACKEND="false"
+          FRONTEND="false"
+          FRONTEND_FINAL="false"
+
+          # Check if "all" or specific components are requested
+          if [[ "$FORCE_REBUILD" == *"all"* ]]; then
+            BACKEND="true"
+            FRONTEND="true"
+            FRONTEND_FINAL="true"
+            echo "✓ Forcing rebuild of ALL components"
+          else
+            if [[ "$FORCE_REBUILD" == *"backend"* ]]; then
+              BACKEND="true"
+              echo "✓ Forcing rebuild of backend"
+            fi
+            if [[ "$FORCE_REBUILD" == *"frontend"* ]] && [[ "$FORCE_REBUILD" != *"frontend-final"* ]]; then
+              FRONTEND="true"
+              echo "✓ Forcing rebuild of frontend"
+            fi
+            if [[ "$FORCE_REBUILD" == *"frontend-final"* ]]; then
+              FRONTEND_FINAL="true"
+              echo "✓ Forcing rebuild of frontend-final"
+            fi
+          fi
+
+          # Set outputs
+          echo "backend=$BACKEND" >> $GITHUB_OUTPUT
+          echo "frontend=$FRONTEND" >> $GITHUB_OUTPUT
+          echo "frontend_final=$FRONTEND_FINAL" >> $GITHUB_OUTPUT
+
+  # Backend test job - runs in parallel with frontend tests
+  test-backend:
+    runs-on: self-hosted
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Cache Go modules
+        uses: actions/cache@v5
+        with:
+          path: ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Run backend unit tests
+        run: |
+          make test
+
+      - name: Run backend integration tests
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: true
+          DOCKER_BUILDKIT: 1
+        run: |
+          make test-integration-docker
+
+      - name: Reap leaked test containers/volumes (self-hosted)
+        if: always()
+        run: |
+          # Integration tests run with Ryuk DISABLED on purpose (testbed.go needs the
+          # base container to outlive the per-test builder), so the per-run postgres
+          # data volumes are not auto-reaped. On this persistent self-hosted runner
+          # that leaks ~GB/run and eventually fills the disk — prune after every run.
+          docker container prune -f || true
+          docker volume prune -af || true
+
+  # Frontend test job - runs in parallel with backend tests
+  test-frontend:
+    runs-on: self-hosted
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ">=24"
+          cache: "npm"
+          cache-dependency-path: frontend/maagi-ui/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend/maagi-ui
+        run: npm ci
+
+      - name: Check frontend can build
+        working-directory: frontend/maagi-ui
+        run: |
+          # Focus on build capability - this is the essential requirement for deployment
+          echo "Attempting frontend build (without TypeScript checking)..."
+
+          # Use build-only to skip TypeScript checking but ensure Vite can build
+          if npm run build-only; then
+            echo "✅ Frontend build successful - application ready for deployment"
+          else
+            echo "❌ Frontend build failed - checking for critical issues"
+            exit 1
+          fi
+
+      - name: Run code quality checks (non-blocking)
+        working-directory: frontend/maagi-ui
+        continue-on-error: true
+        run: |
+          # Run quality checks but don't block deployment
+          echo "Running code quality checks (informational)..."
+
+          echo "Checking linting status..."
+          npm run lint || echo "⚠️ Linting issues found - documented for future fixes"
+
+          echo "Checking TypeScript compilation..."
+          npm run type-check || echo "⚠️ TypeScript issues found - documented for future fixes"
+
+          echo "Code quality checks completed (non-blocking)"
+
+  # Frontend-final test job - runs in parallel with other tests
+  test-frontend-final:
+    runs-on: self-hosted
+    needs: changes
+    if: needs.changes.outputs.frontend_final == 'true' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ">=24"
+          cache: "npm"
+          cache-dependency-path: frontend/maagi-ui-final/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend/maagi-ui-final
+        run: npm ci
+
+      - name: Check build
+        working-directory: frontend/maagi-ui-final
+        run: |
+          echo "Building frontend-final..."
+          if npm run build-only || npm run build; then
+            echo "✅ Frontend-final build successful"
+          else
+            echo "❌ Frontend-final build failed"
+            exit 1
+          fi
+
+      - name: Run quality checks (non-blocking)
+        working-directory: frontend/maagi-ui-final
+        continue-on-error: true
+        run: |
+          npm run lint || echo "⚠️ Linting issues found"
+          npm run type-check || echo "⚠️ TypeScript issues found"
+
+
+  # Backend build job - runs in parallel with frontend build after backend tests pass
+  build-backend:
+    runs-on: self-hosted
+    needs: [changes, test-backend]
+    if: |
+      always() &&
+      (needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
+      (needs.test-backend.result == 'success' || needs.test-backend.result == 'skipped')
+    outputs:
+      image: ${{ steps.meta-backend.outputs.tags }}
+      digest: ${{ steps.build-backend.outputs.digest }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata for backend
+        id: meta-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest-arm64,enable={{is_default_branch}}
+
+      - name: Build and push backend image
+        id: build-backend
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          provenance: false
+          cache-from: |
+            type=gha
+            type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest-arm64
+          cache-to: type=gha,mode=max
+          platforms: ${{ env.BUILD_PLATFORM }}
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+
+  # Frontend build job - runs in parallel with backend build after frontend tests pass
+  build-frontend:
+    runs-on: self-hosted
+    needs: [changes, test-frontend]
+    if: |
+      always() &&
+      (needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch') &&
+      (needs.test-frontend.result == 'success' || needs.test-frontend.result == 'skipped')
+    outputs:
+      image: ${{ steps.meta-frontend.outputs.tags }}
+      digest: ${{ steps.build-frontend.outputs.digest }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata for frontend
+        id: meta-frontend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest-arm64,enable={{is_default_branch}}
+
+      - name: Build and push frontend image
+        id: build-frontend
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/frontend/Dockerfile
+          push: true
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          provenance: false
+          cache-from: |
+            type=gha
+            type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:latest-arm64
+          cache-to: type=gha,mode=max
+          platforms: ${{ env.BUILD_PLATFORM }}
+
+  # Frontend-final build job - runs in parallel with other builds
+  build-frontend-final:
+    runs-on: self-hosted
+    needs: [changes, test-frontend-final]
+    if: |
+      always() &&
+      (needs.changes.outputs.frontend_final == 'true' || github.event_name == 'workflow_dispatch') &&
+      (needs.test-frontend-final.result == 'success' || needs.test-frontend-final.result == 'skipped')
+    outputs:
+      image: ${{ steps.meta-frontend-final.outputs.tags }}
+      digest: ${{ steps.build-frontend-final.outputs.digest }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta-frontend-final
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend-final
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest-arm64,enable={{is_default_branch}}
+
+      - name: Build and push frontend-final image
+        id: build-frontend-final
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/frontend-final/Dockerfile
+          push: true
+          tags: ${{ steps.meta-frontend-final.outputs.tags }}
+          labels: ${{ steps.meta-frontend-final.outputs.labels }}
+          provenance: false
+          cache-from: |
+            type=gha
+            type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend-final:latest-arm64
+          cache-to: type=gha,mode=max
+          platforms: ${{ env.BUILD_PLATFORM }}
+
+  # Setup deployment - common configuration for all components
+  setup-deployment:
+    runs-on: ubuntu-latest
+    needs: [changes]
+    if: |
+      needs.changes.outputs.backend == 'true' ||
+      needs.changes.outputs.frontend == 'true' ||
+      needs.changes.outputs.frontend_final == 'true' ||
+      needs.changes.outputs.infra == 'true' ||
+      github.event_name == 'workflow_dispatch'
+    environment: staging
+    outputs:
+      tailscale_host: ${{ steps.get-hostname.outputs.hostname }}
+    steps:
+      - name: Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Create deployment directory
+        run: |
+          ssh  -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            sudo mkdir -p /opt/maagi
+            sudo chown ${{ secrets.VPS_USER }}:${{ secrets.VPS_USER }} /opt/maagi
+          "
+
+      - name: Copy deployment files to VPS
+        run: |
+          # Create directories and fix permissions
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            sudo mkdir -p /opt/maagi/nginx /opt/maagi/storage/garage /opt/maagi/monitoring/grafana/dashboards /opt/maagi/monitoring/grafana/provisioning /opt/maagi/monitoring/grafana/alerting /opt/maagi/monitoring/observability /opt/maagi/monitoring/otel-collector /opt/maagi/monitoring/loki /opt/maagi/monitoring/tempo /opt/maagi/configs/events /opt/maagi/configs/deployment/traefik/dynamic /opt/maagi/configs/temporal/dynamicconfig /opt/maagi/scripts/ops
+            sudo chown -R ${{ secrets.VPS_USER }}:${{ secrets.VPS_USER }} /opt/maagi
+          "
+
+          # Copy docker-compose
+          scp docker-compose.vps.yml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/docker-compose.yml
+
+          # Copy config templates
+          scp configs/deployment/env.template ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/.env.template
+          scp configs/deployment/nginx.conf ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/nginx/nginx.conf
+
+          # Copy Traefik configuration
+          scp configs/deployment/traefik/traefik.yml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/configs/deployment/traefik/traefik.yml
+          scp configs/deployment/traefik/dynamic/middlewares.yml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/configs/deployment/traefik/dynamic/middlewares.yml
+          scp configs/deployment/traefik/dynamic/tls.yml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/configs/deployment/traefik/dynamic/tls.yml
+          scp configs/deployment/nginx-static-only.conf ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/configs/deployment/nginx-static-only.conf
+
+          # Copy Garage S3 config
+          scp docker/garage/garage.toml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/storage/garage/garage.toml
+
+          # Copy event streams configuration (for NATS JetStream)
+          scp configs/events/event_streams.json ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/configs/events/event_streams.json
+
+          # Copy Grafana dashboard provisioning (for LGTM auto-import)
+          scp configs/monitoring/grafana/provisioning/dashboards/dashboards.yml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/monitoring/grafana/provisioning/dashboards.yml
+          scp configs/monitoring/grafana/dashboards/*.json ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/monitoring/grafana/dashboards/
+
+          # Bundled-Prometheus scrape override — handles maagi-api + maagi-vault
+          # scraping inside the observability container.
+          scp configs/monitoring/observability/prometheus.yaml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/monitoring/observability/prometheus.yaml
+
+          # OTel Collector hostmetrics-only config — feeds the MAAGI Host
+          # Metrics dashboard. ~30 MB sidecar; system.* metrics only.
+          scp configs/monitoring/otel-collector/otel-collector.yml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/monitoring/otel-collector/otel-collector.yml
+
+          # Temporal dynamic config (Wave 5A) — staging mirrors prod tuning.
+          scp configs/temporal/dynamicconfig/prod.yaml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/configs/temporal/dynamicconfig/prod.yaml
+
+          # Temporal ops script (Wave 5B.1+) — namespace bootstrap + status.
+          scp scripts/ops/temporal-prod.sh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/scripts/ops/temporal-prod.sh
+
+          # Loki + Tempo retention overlays + Grafana-provisioned alert rule
+          # (same prod values used on staging since the Pi 5 has even tighter disk)
+          scp configs/monitoring/loki/loki-retention-prod.yaml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/monitoring/loki/loki-retention.yaml
+          scp configs/monitoring/tempo/tempo-retention-prod.yaml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/monitoring/tempo/tempo-retention.yaml
+          scp configs/monitoring/grafana/provisioning/alerting/observability-alerts.yml ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/monitoring/grafana/alerting/observability-alerts.yml
+
+          # Copy Garage initialization script
+          scp scripts/check-garage.sh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/maagi/scripts/check-garage.sh
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "chmod +x /opt/maagi/scripts/check-garage.sh"
+
+      - name: Setup Tailscale SSL Certificates for Traefik
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            echo '=== Tailscale SSL Certificate Setup for Traefik ==='
+
+            # Get the full Tailscale hostname
+            TAILSCALE_HOSTNAME=\$(tailscale status --json | jq -r '.Self.DNSName' | sed 's/\.$//')
+            echo \"Tailscale hostname: \$TAILSCALE_HOSTNAME\"
+
+            # Certificate paths (Tailscale stores certs here)
+            CERT_DIR=\"/var/lib/tailscale/certs\"
+            CERT_FILE=\"\$CERT_DIR/\${TAILSCALE_HOSTNAME}.crt\"
+            KEY_FILE=\"\$CERT_DIR/\${TAILSCALE_HOSTNAME}.key\"
+
+            # Check if certificates exist and are valid
+            NEEDS_CERT=false
+
+            if [ -f \"\$CERT_FILE\" ] && [ -f \"\$KEY_FILE\" ]; then
+              echo \"✓ Existing certificates found at \$CERT_DIR\"
+
+              # Check certificate expiration (regenerate if less than 30 days)
+              EXPIRY_DATE=\$(openssl x509 -in \"\$CERT_FILE\" -noout -enddate 2>/dev/null | cut -d= -f2)
+              if [ -n \"\$EXPIRY_DATE\" ]; then
+                EXPIRY_EPOCH=\$(date -d \"\$EXPIRY_DATE\" +%s 2>/dev/null || date -j -f '%b %d %H:%M:%S %Y %Z' \"\$EXPIRY_DATE\" +%s 2>/dev/null)
+                NOW_EPOCH=\$(date +%s)
+                DAYS_LEFT=\$(( (\$EXPIRY_EPOCH - \$NOW_EPOCH) / 86400 ))
+
+                echo \"Certificate expires in \$DAYS_LEFT days\"
+
+                if [ \$DAYS_LEFT -lt 30 ]; then
+                  echo \"⚠️  Certificate expires in less than 30 days, will regenerate\"
+                  NEEDS_CERT=true
+                else
+                  echo \"✓ Certificate is valid for \$DAYS_LEFT more days\"
+                fi
+              else
+                echo \"⚠️  Could not check certificate expiration\"
+                NEEDS_CERT=true
+              fi
+            else
+              echo \"⚠️  No existing certificates found\"
+              NEEDS_CERT=true
+            fi
+
+            # Generate new certificate if needed
+            if [ \"\$NEEDS_CERT\" = \"true\" ]; then
+              echo \"Generating new Tailscale certificate...\"
+              sudo tailscale cert \"\$TAILSCALE_HOSTNAME\"
+
+              # Verify certificates were created
+              if [ -f \"\$CERT_FILE\" ] && [ -f \"\$KEY_FILE\" ]; then
+                echo \"✓ Certificates generated at \$CERT_DIR\"
+              else
+                echo \"❌ Certificate generation failed!\"
+                echo \"Checking for certificates in current directory...\"
+                if [ -f \"\${TAILSCALE_HOSTNAME}.crt\" ]; then
+                  echo \"Moving certificates to \$CERT_DIR...\"
+                  sudo mkdir -p \"\$CERT_DIR\"
+                  sudo mv \"\${TAILSCALE_HOSTNAME}.crt\" \"\$CERT_FILE\"
+                  sudo mv \"\${TAILSCALE_HOSTNAME}.key\" \"\$KEY_FILE\"
+                  echo \"✓ Certificates moved to \$CERT_DIR\"
+                else
+                  exit 1
+                fi
+              fi
+            fi
+
+            # Set proper permissions for Traefik to read
+            sudo chmod 644 \"\$CERT_FILE\"
+            sudo chmod 644 \"\$KEY_FILE\"
+            echo \"✓ Certificate permissions set for Traefik access\"
+
+            # Verify certificate
+            if openssl x509 -in \"\$CERT_FILE\" -noout -text | grep -q \"\$TAILSCALE_HOSTNAME\"; then
+              echo \"✓ Certificate verified for \$TAILSCALE_HOSTNAME\"
+            else
+              echo \"⚠️  Certificate verification warning - hostname mismatch\"
+            fi
+
+            # Update tls.yml with actual hostname
+            TLS_CONFIG=\"/opt/maagi/configs/deployment/traefik/dynamic/tls.yml\"
+            if [ -f \"\$TLS_CONFIG\" ]; then
+              sed -i \"s/__TAILSCALE_HOSTNAME__/\$TAILSCALE_HOSTNAME/g\" \"\$TLS_CONFIG\"
+              echo \"✓ Updated tls.yml with hostname: \$TAILSCALE_HOSTNAME\"
+              echo \"TLS configuration:\"
+              cat \"\$TLS_CONFIG\"
+            else
+              echo \"⚠️  tls.yml not found at \$TLS_CONFIG\"
+            fi
+
+            echo \"✅ Tailscale SSL setup completed successfully\"
+          "
+
+      - name: Create environment file from template
+        env:
+          DB_PASS: ${{ secrets.DB_PASSWORD }}
+          DB_APP_PASS: ${{ secrets.DB_APP_PASSWORD }}
+          # temporal-schema + temporal services in docker-compose.vps.yml
+          # use ${TEMPORAL_DB_PASSWORD:?...} fail-loud substitution and abort
+          # the whole `compose up` if this isn't set. Empty default lets the
+          # workflow run on repos that haven't provisioned the secret yet,
+          # but the deploy will still fail at the compose step — that's the
+          # desired signal (rather than silently starting temporal-schema
+          # with an empty password).
+          TEMPORAL_DB_PASS: ${{ secrets.TEMPORAL_DB_PASSWORD }}
+          # Dev/prod role parity Phase 5: migration role credentials.
+          # Both default to empty so deploys without these secrets engage
+          # Phase 2's documented Go-side fallback (Goose runs as DB_USER,
+          # historical behaviour). Set DB_MIGRATION_PASSWORD secret to
+          # engage migration_role.
+          DB_MIGRATION_USER_VAL: ${{ vars.DB_MIGRATION_USER || 'migration_role' }}
+          DB_MIGRATION_PASS: ${{ secrets.DB_MIGRATION_PASSWORD }}
+          REDIS_PASS: ${{ secrets.REDIS_PASSWORD }}
+          JWT_SEC: ${{ secrets.JWT_SECRET }}
+          ENC_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          CORS_ORIG: ${{ vars.CORS_ORIGINS }}
+          GRAFANA_PASS: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          GARAGE_ADMIN_TOKEN: ${{ secrets.GARAGE_ADMIN_TOKEN }}
+          GARAGE_RPC_SECRET_VAL: ${{ secrets.GARAGE_RPC_SECRET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          SUPPORT_EMAIL_VAL: ${{ vars.SUPPORT_EMAIL }}
+          # Invoice-first go-forward generation. An explicit INVOICE_GENERATION_ENABLED
+          # environment variable always wins. Otherwise it defaults ON for an
+          # explicit staging deploy and OFF everywhere else — including push-to-main,
+          # which resolves this workflow's environment to 'production' (invoice-first
+          # now defaults ON; set the INVOICE_GENERATION_ENABLED repo/env variable
+          # to "false" to force it OFF for a given env.
+          INVOICE_GEN_VAL: ${{ vars.INVOICE_GENERATION_ENABLED || 'true' }}
+          # Casbin authz engine. SHADOW and ENFORCE both default ON; Casbin is the
+          # authoritative decision (fail-safe fallback to the legacy check). Off-able
+          # per environment via the AUTHZ_CASBIN_* repository/environment variables —
+          # same mechanism as INVOICE_GEN, so .env is never hand-edited.
+          AUTHZ_SHADOW_VAL: ${{ vars.AUTHZ_CASBIN_SHADOW_ENABLED || 'true' }}
+          AUTHZ_ENFORCE_VAL: ${{ vars.AUTHZ_CASBIN_ENFORCE_ENABLED || 'true' }}
+        run: |
+          # When DB_MIGRATION_PASSWORD secret isn't set, clear DB_MIGRATION_USER
+          # too — leaving migration_role with no password would break the deploy
+          # at Goose startup. Empty pair = clean fallback path.
+          if [ -z "$DB_MIGRATION_PASS" ]; then
+            DB_MIGRATION_USER_VAL=""
+            echo "ℹ️  DB_MIGRATION_PASSWORD secret not set — Goose will run as DB_USER (fallback)"
+          else
+            echo "✓ DB_MIGRATION_PASSWORD set — Goose will run as $DB_MIGRATION_USER_VAL"
+          fi
+
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
+            "cd /opt/maagi && \
+             cp .env.template .env && \
+             sed -i 's|__DB_PASSWORD__|${DB_PASS}|g' .env && \
+             sed -i 's|__DB_APP_PASSWORD__|${DB_APP_PASS}|g' .env && \
+             sed -i 's|__TEMPORAL_DB_PASSWORD__|${TEMPORAL_DB_PASS}|g' .env && \
+             sed -i 's|__DB_MIGRATION_USER__|${DB_MIGRATION_USER_VAL}|g' .env && \
+             sed -i 's|__DB_MIGRATION_PASSWORD__|${DB_MIGRATION_PASS}|g' .env && \
+             sed -i 's|__REDIS_PASSWORD__|${REDIS_PASS}|g' .env && \
+             sed -i 's|__JWT_SECRET__|${JWT_SEC}|g' .env && \
+             sed -i 's|__ENCRYPTION_KEY__|${ENC_KEY}|g' .env && \
+             sed -i 's|__CORS_ORIGINS__|${CORS_ORIG}|g' .env && \
+             sed -i 's|__GRAFANA_ADMIN_PASSWORD__|${GRAFANA_PASS}|g' .env && \
+             sed -i 's|__GARAGE_ADMIN_TOKEN__|${GARAGE_ADMIN_TOKEN}|g' .env && \
+             sed -i 's|__GARAGE_RPC_SECRET__|${GARAGE_RPC_SECRET_VAL}|g' .env && \
+             sed -i 's|__S3_ACCESS_KEY_ID__|${S3_ACCESS_KEY_ID}|g' .env && \
+             sed -i 's|__S3_SECRET_ACCESS_KEY__|${S3_SECRET_ACCESS_KEY}|g' .env && \
+             sed -i 's|__SUPPORT_EMAIL__|${SUPPORT_EMAIL_VAL:-support@maagi.com}|g' .env && \
+             sed -i 's|^INVOICE_GENERATION_ENABLED=.*|INVOICE_GENERATION_ENABLED=${INVOICE_GEN_VAL}|' .env && \
+             sed -i 's|^AUTHZ_CASBIN_SHADOW_ENABLED=.*|AUTHZ_CASBIN_SHADOW_ENABLED=${AUTHZ_SHADOW_VAL}|' .env && \
+             sed -i 's|^AUTHZ_CASBIN_ENFORCE_ENABLED=.*|AUTHZ_CASBIN_ENFORCE_ENABLED=${AUTHZ_ENFORCE_VAL}|' .env && \
+             echo '✓ Environment file created from template'" \
+            DB_PASS="$DB_PASS" \
+            DB_APP_PASS="$DB_APP_PASS" \
+            TEMPORAL_DB_PASS="$TEMPORAL_DB_PASS" \
+            DB_MIGRATION_USER_VAL="$DB_MIGRATION_USER_VAL" \
+            DB_MIGRATION_PASS="$DB_MIGRATION_PASS" \
+            REDIS_PASS="$REDIS_PASS" \
+            JWT_SEC="$JWT_SEC" \
+            ENC_KEY="$ENC_KEY" \
+            CORS_ORIG="$CORS_ORIG" \
+            GRAFANA_PASS="$GRAFANA_PASS" \
+            GARAGE_ADMIN_TOKEN="$GARAGE_ADMIN_TOKEN" \
+            GARAGE_RPC_SECRET_VAL="$GARAGE_RPC_SECRET_VAL" \
+            S3_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" \
+            S3_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" \
+            SUPPORT_EMAIL_VAL="$SUPPORT_EMAIL_VAL" \
+            INVOICE_GEN_VAL="$INVOICE_GEN_VAL" \
+            AUTHZ_SHADOW_VAL="$AUTHZ_SHADOW_VAL" \
+            AUTHZ_ENFORCE_VAL="$AUTHZ_ENFORCE_VAL"
+
+      - name: Create additional directories and verify configs
+        run: |
+          ssh  -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            # Create remaining required directories
+            mkdir -p storage/garage logs backups ssl nginx database/init scripts
+
+            # Verify all config files were created successfully
+            echo 'Verifying configuration files...'
+
+            if [ -f .env ]; then
+              echo '✓ .env file exists'
+              # Verify no unreplaced placeholders
+              if grep -q '__.*__' .env; then
+                echo '✗ Found unreplaced placeholders in .env!'
+                grep '__.*__' .env
+                exit 1
+              fi
+              echo '✓ All placeholders replaced in .env'
+
+              # Verify critical SERVER_HOST configuration
+              if grep -q '^SERVER_HOST=0.0.0.0' .env; then
+                echo '✓ SERVER_HOST correctly set to 0.0.0.0 for container networking'
+              else
+                echo '✗ SERVER_HOST not properly configured!'
+                echo 'Expected: SERVER_HOST=0.0.0.0'
+                echo 'Actual:'
+                grep 'SERVER_HOST' .env || echo 'SERVER_HOST not found in .env'
+                exit 1
+              fi
+            else
+              echo '✗ .env file not found!'
+              exit 1
+            fi
+
+            # Note: Prometheus/Grafana configs no longer needed - using grafana/otel-lgtm unified stack
+            # The observability container auto-configures Loki, Tempo, Mimir, and Grafana
+
+            if [ -f nginx/nginx.conf ]; then
+              echo '✓ Nginx config exists'
+            else
+              echo '✗ Nginx config not found!'
+              exit 1
+            fi
+
+            if [ -f storage/garage/garage.toml ]; then
+              echo '✓ Garage config exists'
+            else
+              echo '✗ Garage config not found!'
+              exit 1
+            fi
+
+            # Verify Traefik configuration
+            if [ -f configs/deployment/traefik/traefik.yml ]; then
+              echo '✓ Traefik static config exists'
+            else
+              echo '✗ Traefik static config not found!'
+              exit 1
+            fi
+
+            if [ -f configs/deployment/traefik/dynamic/middlewares.yml ]; then
+              echo '✓ Traefik dynamic middlewares config exists'
+            else
+              echo '✗ Traefik dynamic middlewares config not found!'
+              exit 1
+            fi
+
+            # Verify Tailscale socket is available (required for Traefik SSL)
+            if [ -S /var/run/tailscale/tailscaled.sock ]; then
+              echo '✓ Tailscale socket available for Traefik SSL'
+            else
+              echo '⚠️ Tailscale socket not found - Traefik SSL may not work'
+            fi
+
+            echo '✓ All configuration files verified successfully'
+          "
+
+      - name: Login to registry on VPS
+        run: |
+          ssh  -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+          "
+
+      - name: Set Docker image references in environment
+        run: |
+          BACKEND_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest-arm64"
+          FRONTEND_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:latest-arm64"
+          FRONTEND_FINAL_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend-final:latest-arm64"
+
+          ssh  -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
+            "cd /opt/maagi && \
+             sed -i '/^BACKEND_IMAGE=/d; /^FRONTEND_IMAGE=/d; /^FRONTEND_FINAL_IMAGE=/d' .env && \
+             echo 'BACKEND_IMAGE=${BACKEND_IMAGE}' >> .env && \
+             echo 'FRONTEND_IMAGE=${FRONTEND_IMAGE}' >> .env && \
+             echo 'FRONTEND_FINAL_IMAGE=${FRONTEND_FINAL_IMAGE}' >> .env && \
+             echo '✓ Image references set in .env'"
+
+      - name: Get Tailscale hostname
+        id: get-hostname
+        run: |
+          HOSTNAME=$(ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
+            "tailscale status --json | jq -r '.Self.DNSName' | sed 's/\.$//'")
+          echo "hostname=$HOSTNAME" >> $GITHUB_OUTPUT
+          # Also persist into the VPS .env so Wave 4's GF_SERVER_ROOT_URL
+          # interpolation in docker-compose.vps.yml resolves cleanly.
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
+            "cd /opt/maagi && \
+             sed -i '/^TAILSCALE_HOSTNAME=/d' .env && \
+             echo 'TAILSCALE_HOSTNAME=${HOSTNAME}' >> .env"
+
+      # - name: Run database migrations
+      #   run: |
+      #     ssh  -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+      #       cd /opt/maagi
+      #       # Stop existing services
+      #       docker compose down
+
+      #       # Start database first
+      #       docker compose up -d postgres redis nats
+
+      #       # Wait for database to be ready
+      #       sleep 30
+
+      #       # Run migrations
+      #       # docker compose run --rm maagi-api /home/appuser/main migrate up || true
+      #     "
+
+      - name: Ensure infrastructure services are running
+        run: |
+          ssh  -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo 'Checking infrastructure services status...'
+
+            # Function to check if container is running properly
+            check_container() {
+              local name=\$1
+              local status=\$(docker inspect -f '{{.State.Status}}' \$name 2>/dev/null || echo 'not_found')
+              echo \$status
+            }
+
+            # Check each service
+            POSTGRES_STATUS=\$(check_container maagi-postgres)
+            REDIS_STATUS=\$(check_container maagi-redis)
+            NATS_STATUS=\$(check_container maagi-nats)
+            GARAGE_STATUS=\$(check_container maagi-garage)
+
+            echo \"  postgres: \$POSTGRES_STATUS\"
+            echo \"  redis: \$REDIS_STATUS\"
+            echo \"  nats: \$NATS_STATUS\"
+            echo \"  garage: \$GARAGE_STATUS\"
+
+            # Handle stuck/exited containers by forcing removal
+            for container in maagi-postgres maagi-redis maagi-nats maagi-garage; do
+              status=\$(check_container \$container)
+              if [ \"\$status\" = 'exited' ] || [ \"\$status\" = 'dead' ]; then
+                echo \"Removing stuck container \$container...\"
+                docker rm -f \$container 2>/dev/null || true
+              fi
+            done
+
+            # An interrupted recreate leaves the old container running under a
+            # temporary name (<hash>_maagi-postgres): compose no longer manages it and
+            # every later recreate clashes with it. These hold data, so the deploy
+            # stops instead of removing them: back up, then replace by hand
+            # (docker stop/rm <name>, then docker compose up -d <service>).
+            LEFTOVERS=\$(docker ps -a --format '{{.Names}}' | grep -E '^[0-9a-f]{12}_maagi-(postgres|redis|nats|garage)\$' || true)
+            if [ -n \"\$LEFTOVERS\" ]; then
+              echo \"❌ Infrastructure containers left by an interrupted recreate: \$LEFTOVERS\"
+              exit 1
+            fi
+
+            # Start infrastructure services. No --force-recreate: compose recreates a
+            # container only when its configuration changed, so a deploy does not
+            # restart the database every time.
+            echo 'Starting infrastructure services (postgres, redis, nats)...'
+            flock /opt/maagi/.compose.lock docker compose up -d postgres redis nats
+
+            echo 'Waiting for core services to be ready...'
+            sleep 15
+
+            # Start Garage separately (requires layout initialization)
+            echo 'Starting Garage S3 storage...'
+            flock /opt/maagi/.compose.lock docker compose up -d garage
+
+            # Initialize Garage using the check-garage.sh script
+            echo 'Initializing Garage S3 storage...'
+            GARAGE_ADMIN_TOKEN=\${GARAGE_ADMIN_TOKEN:-admin_token_change_me_in_production} \
+            GARAGE_HOST=localhost \
+            GARAGE_PORT=3900 \
+            /opt/maagi/scripts/check-garage.sh || {
+              echo '⚠️ Garage initialization script failed - continuing anyway'
+            }
+
+            echo 'Waiting for all infrastructure services to stabilize...'
+            sleep 5
+
+            echo 'Infrastructure service status:'
+            docker compose ps postgres redis nats garage
+
+            # Fix Tailscale socket permissions for Traefik SSL
+            echo '=== Configuring Tailscale Socket for Traefik SSL ==='
+            TAILSCALE_SOCKET='/var/run/tailscale/tailscaled.sock'
+
+            # Check if socket exists at expected path
+            if [ -S \"\$TAILSCALE_SOCKET\" ]; then
+              echo \"✓ Tailscale socket found at \$TAILSCALE_SOCKET\"
+
+              # Fix permissions so Traefik container can access it
+              sudo chmod 666 \"\$TAILSCALE_SOCKET\"
+              echo '✓ Socket permissions set to 666 for container access'
+
+              # Verify permissions
+              ls -la \"\$TAILSCALE_SOCKET\"
+            elif [ -S /tmp/tailscaled.sock ]; then
+              echo '⚠️ Tailscale socket at /tmp/tailscaled.sock, creating symlink...'
+              sudo mkdir -p /var/run/tailscale
+              sudo ln -sf /tmp/tailscaled.sock \"\$TAILSCALE_SOCKET\"
+              sudo chmod 666 \"\$TAILSCALE_SOCKET\"
+              echo '✓ Symlink created and permissions set'
+            else
+              echo '❌ Tailscale socket not found!'
+              echo 'Checking tailscale status...'
+              tailscale status || true
+              echo 'Available sockets:'
+              find /var/run -name '*.sock' 2>/dev/null || true
+              find /tmp -name '*.sock' 2>/dev/null || true
+            fi
+
+            # Verify Tailscale HTTPS is enabled
+            echo ''
+            echo '=== Verifying Tailscale HTTPS Certificate Status ==='
+            TAILSCALE_HOSTNAME=\$(tailscale status --json | jq -r '.Self.DNSName' | sed 's/\.$//')
+            echo \"Tailscale hostname: \$TAILSCALE_HOSTNAME\"
+
+            # Test if we can get a certificate (this validates the setup)
+            if sudo tailscale cert \"\$TAILSCALE_HOSTNAME\" 2>/dev/null; then
+              echo '✓ Tailscale HTTPS certificates available'
+              # Clean up test cert files
+              rm -f \"\${TAILSCALE_HOSTNAME}.crt\" \"\${TAILSCALE_HOSTNAME}.key\" 2>/dev/null || true
+            else
+              echo '⚠️ Could not verify Tailscale certificate provisioning'
+              echo 'Ensure HTTPS certificates are enabled in Tailscale admin console'
+            fi
+
+            # Start Traefik reverse proxy
+            echo ''
+            echo 'Starting Traefik reverse proxy...'
+            docker rm -f maagi-traefik 2>/dev/null || true
+            flock /opt/maagi/.compose.lock docker compose up -d --no-deps --force-recreate traefik
+
+            echo 'Waiting for Traefik to initialize...'
+            sleep 10
+
+            # Verify Traefik is running
+            TRAEFIK_STATUS=\$(check_container maagi-traefik)
+            echo \"  traefik: \$TRAEFIK_STATUS\"
+
+            if [ \"\$TRAEFIK_STATUS\" != 'running' ]; then
+              echo '⚠️ Traefik not running, checking logs...'
+              docker compose logs --tail=50 traefik
+            else
+              # Verify Traefik can access Tailscale socket from inside container
+              echo ''
+              echo '=== Verifying Traefik Socket Access ==='
+              docker exec maagi-traefik ls -la /var/run/tailscale/tailscaled.sock 2>/dev/null && echo '✓ Socket visible inside container' || echo '❌ Socket not visible inside container'
+
+              # Check for certificate errors in Traefik logs
+              echo ''
+              echo '=== Checking Traefik Certificate Status ==='
+              docker compose logs --tail=30 traefik 2>&1 | grep -i -E '(cert|tls|tailscale|error|socket|denied)' || echo 'No certificate-related log entries'
+
+              # Test HTTPS endpoint with Tailscale certificate
+              echo ''
+              echo '=== Testing Tailscale HTTPS ==='
+              if curl -sf -k --connect-timeout 5 https://localhost/api/health >/dev/null 2>&1; then
+                echo '✓ HTTPS responding on localhost'
+              else
+                echo '⚠️ HTTPS not yet responding (may still be provisioning certificates)'
+              fi
+
+              # Check certificate details if available
+              echo ''
+              echo '=== Certificate Details (if available) ==='
+              echo | openssl s_client -connect localhost:443 -servername \"\$TAILSCALE_HOSTNAME\" 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>/dev/null || echo 'Could not retrieve certificate details'
+            fi
+
+            echo '✓ Infrastructure setup complete - component deployments will proceed independently'
+          "
+
+      - name: Pre-create RLS application role
+        run: |
+          ssh -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo '=== Pre-creating RLS Application Role ==='
+            echo 'This ensures the role exists with correct password BEFORE migrations run'
+
+            # Read credentials from .env safely (avoid sourcing the whole file)
+            DB_APP_USER=\$(grep '^DB_APP_USER=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\" || echo 'maagi_app')
+            DB_APP_PASSWORD=\$(grep '^DB_APP_PASSWORD=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\")
+            DB_USER=\$(grep '^DB_USER=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\" || echo 'maagi_user')
+            DB_NAME=\$(grep '^DB_NAME=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\" || echo 'maagi_db')
+
+            echo \"RLS role name: \$DB_APP_USER\"
+
+            # Find the postgres container
+            POSTGRES_CONTAINER=\$(docker ps --format '{{.Names}}' | grep -E 'postgres' | head -1)
+
+            if [ -z \"\$POSTGRES_CONTAINER\" ]; then
+              echo '⚠️ PostgreSQL container not running - waiting...'
+              sleep 10
+              POSTGRES_CONTAINER=\$(docker ps --format '{{.Names}}' | grep -E 'postgres' | head -1)
+            fi
+
+            if [ -z \"\$POSTGRES_CONTAINER\" ]; then
+              echo '❌ PostgreSQL container not found - RLS role cannot be pre-created'
+              echo 'The migration will create it with default password'
+              exit 0
+            fi
+
+            echo \"Using PostgreSQL container: \$POSTGRES_CONTAINER\"
+
+            # Wait for postgres to be ready to accept connections
+            echo 'Waiting for PostgreSQL to be ready...'
+            for i in {1..30}; do
+              if docker exec \"\$POSTGRES_CONTAINER\" pg_isready -U \"\$DB_USER\" -d \"\$DB_NAME\" >/dev/null 2>&1; then
+                echo '✓ PostgreSQL is ready'
+                break
+              fi
+              echo \"  Waiting for PostgreSQL... (\$i/30)\"
+              sleep 2
+            done
+
+            if [ -n \"\$DB_APP_PASSWORD\" ]; then
+              echo \"Creating/updating \$DB_APP_USER role with production password...\"
+              docker exec \"\$POSTGRES_CONTAINER\" psql -U \"\$DB_USER\" -d \"\$DB_NAME\" -c \"
+                DO \\\$\\\$
+                BEGIN
+                  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '\$DB_APP_USER') THEN
+                    CREATE ROLE \$DB_APP_USER LOGIN PASSWORD '\$DB_APP_PASSWORD' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+                    RAISE NOTICE 'Created % role with production password', '\$DB_APP_USER';
+                  ELSE
+                    ALTER ROLE \$DB_APP_USER LOGIN PASSWORD '\$DB_APP_PASSWORD';
+                    RAISE NOTICE 'Updated % role password', '\$DB_APP_USER';
+                  END IF;
+                END
+                \\\$\\\$;
+              \" && echo \"✓ RLS application role (\$DB_APP_USER) pre-created with production password\" || {
+                echo '⚠️ Failed to pre-create RLS role - migrations will handle it'
+              }
+            else
+              echo '⚠️ DB_APP_PASSWORD not set in .env - role will use default password from migrations'
+            fi
+
+            echo '✅ RLS role pre-creation complete'
+          "
+
+  # Backend deployment - only runs if backend changed and built successfully
+  deploy-backend:
+    runs-on: ubuntu-latest
+    needs: [changes, setup-deployment, build-backend]
+    if: |
+      needs.changes.outputs.backend == 'true' &&
+      needs.build-backend.result == 'success'
+    environment: staging
+    steps:
+      - name: Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
+      - name: Login to registry on VPS
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+          "
+
+      - name: Pull backend image
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+            echo 'Pulling backend image...'
+            docker compose pull maagi-api
+          "
+
+      - name: Deploy backend service
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo 'Deploying backend API...'
+            # Stop and remove old container to avoid ContainerConfig errors
+            # A leftover from an interrupted recreate (<hash>_maagi-api) holds the name: remove it.
+            for c in \$(docker ps -a --format '{{.Names}}' | grep -E '^[0-9a-f]{12}_maagi-api\$'); do docker rm -f \$c; done
+            flock /opt/maagi/.compose.lock docker compose stop maagi-api || true
+            docker rm -f maagi-api 2>/dev/null || true
+
+            # Start fresh container (--no-deps prevents recreating other services).
+            # The lock keeps the three deploy jobs from running compose at the same time.
+            flock /opt/maagi/.compose.lock docker compose up -d --no-deps --force-recreate maagi-api
+
+            echo 'Waiting for backend to initialize...'
+            sleep 15
+          "
+
+      - name: Backend health check
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo '=== Infrastructure Pre-flight Check ==='
+            for service in postgres redis nats garage; do
+              STATUS=\$(docker compose ps -q \$service 2>/dev/null | xargs docker inspect -f '{{.State.Status}}' 2>/dev/null || echo 'not_found')
+              HEALTH=\$(docker compose ps -q \$service 2>/dev/null | xargs docker inspect -f '{{.State.Health.Status}}' 2>/dev/null || echo 'no_healthcheck')
+              echo \"  \$service: status=\$STATUS health=\$HEALTH\"
+
+              if [ \"\$STATUS\" != 'running' ]; then
+                echo \"  ⚠️ \$service not running, attempting restart...\"
+                flock /opt/maagi/.compose.lock docker compose up -d \$service
+                sleep 5
+              fi
+            done
+
+            echo ''
+            echo '=== Backend Health Check (via Traefik) ==='
+            # Wait up to 3 minutes for backend to be healthy
+            timeout 180 bash -c '
+              while true; do
+                # Check container state first
+                CONTAINER_STATUS=\$(docker inspect maagi-api --format=\"{{.State.Status}}\" 2>/dev/null || echo \"not_found\")
+
+                if [ \"\$CONTAINER_STATUS\" = \"exited\" ]; then
+                  echo \"Container exited unexpectedly. Last logs:\"
+                  docker logs maagi-api --tail=30
+                  exit 1
+                fi
+
+                if [ \"\$CONTAINER_STATUS\" != \"running\" ]; then
+                  echo \"Container not running (status: \$CONTAINER_STATUS), waiting...\"
+                  sleep 5
+                  continue
+                fi
+
+                # Test via Traefik (HTTPS first, then HTTP)
+                if curl -f -s -k https://localhost/api/health >/dev/null 2>&1; then
+                  echo \"✓ Backend API health check passed (via Traefik HTTPS)\"
+                  break
+                elif curl -f -s http://localhost/api/health >/dev/null 2>&1; then
+                  echo \"✓ Backend API health check passed (via Traefik HTTP)\"
+                  break
+                fi
+                echo \"Waiting for backend... (container: \$CONTAINER_STATUS)\"
+                sleep 5
+              done
+            ' || {
+              echo '❌ Backend health check failed!'
+              echo ''
+              echo '=== Container Status ==='
+              docker compose ps
+              echo ''
+              echo '=== Traefik Logs ==='
+              docker compose logs --tail=50 traefik
+              echo ''
+              echo '=== Backend Logs ==='
+              docker compose logs --tail=100 maagi-api
+              echo ''
+              echo '=== Garage Logs (if S3 issue) ==='
+              docker compose logs --tail=30 garage
+              exit 1
+            }
+
+            echo ''
+            echo '=== Testing WebSocket Endpoint ==='
+            WS_RESPONSE=\$(curl -i -s -N \
+              -H \"Connection: Upgrade\" \
+              -H \"Upgrade: websocket\" \
+              -H \"Sec-WebSocket-Version: 13\" \
+              -H \"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\" \
+              http://localhost/ws 2>&1 | head -1)
+
+            if echo \"\$WS_RESPONSE\" | grep -q \"401\"; then
+              echo \"✓ WebSocket endpoint responding (401 = auth required)\"
+            elif echo \"\$WS_RESPONSE\" | grep -q \"101\"; then
+              echo \"✓ WebSocket upgrade successful\"
+            else
+              echo \"⚠️  WebSocket response: \$WS_RESPONSE\"
+            fi
+
+            echo '✅ Backend deployment successful!'
+          "
+
+      - name: Verify RLS role password (fallback)
+        continue-on-error: true  # Don't fail deployment if RLS config fails
+        run: |
+          ssh -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo '=== Verifying RLS Application Role ==='
+
+            # Read credentials from .env safely (avoid sourcing the whole file)
+            DB_APP_USER=\$(grep '^DB_APP_USER=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\" || echo 'maagi_app')
+            DB_APP_PASSWORD=\$(grep '^DB_APP_PASSWORD=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\")
+            DB_USER=\$(grep '^DB_USER=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\" || echo 'maagi_user')
+            DB_NAME=\$(grep '^DB_NAME=' .env 2>/dev/null | cut -d'=' -f2- | tr -d '\"' | tr -d \"'\" || echo 'maagi_db')
+
+            # Find the postgres container (handle naming variations)
+            POSTGRES_CONTAINER=\$(docker ps --format '{{.Names}}' | grep -E 'postgres' | head -1)
+
+            if [ -z \"\$POSTGRES_CONTAINER\" ]; then
+              echo '⚠️ PostgreSQL container not found - skipping RLS verification'
+              exit 0
+            fi
+
+            echo \"Using PostgreSQL container: \$POSTGRES_CONTAINER\"
+            echo \"RLS role name: \$DB_APP_USER\"
+
+            if [ -n \"\$DB_APP_PASSWORD\" ]; then
+              # Verify role exists and update password if needed (fallback in case pre-create was skipped)
+              docker exec \"\$POSTGRES_CONTAINER\" psql -U \"\$DB_USER\" -d \"\$DB_NAME\" -c \"
+                DO \\\$\\\$
+                BEGIN
+                  IF EXISTS (SELECT FROM pg_roles WHERE rolname = '\$DB_APP_USER') THEN
+                    ALTER ROLE \$DB_APP_USER LOGIN PASSWORD '\$DB_APP_PASSWORD';
+                    RAISE NOTICE 'RLS role % password verified/updated', '\$DB_APP_USER';
+                  ELSE
+                    RAISE NOTICE 'RLS role % does not exist - should have been created by migrations', '\$DB_APP_USER';
+                  END IF;
+                END
+                \\\$\\\$;
+              \" && echo \"✓ RLS application role (\$DB_APP_USER) verified\" || {
+                echo '⚠️ RLS verification skipped'
+              }
+            else
+              echo '⚠️ DB_APP_PASSWORD not set - using default development password'
+            fi
+          "
+
+      - name: Cleanup old backend images
+        if: success()
+        run: |
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            docker image prune -af --filter 'label=component=backend' --filter 'until=24h'
+          "
+
+  # Frontend deployment - only runs if frontend changed and built successfully
+  deploy-frontend:
+    runs-on: ubuntu-latest
+    needs: [changes, setup-deployment, build-frontend]
+    if: |
+      needs.changes.outputs.frontend == 'true' &&
+      needs.build-frontend.result == 'success'
+    environment: staging
+    steps:
+      - name: Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
+      - name: Login to registry on VPS
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+          "
+
+      - name: Pull frontend image
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+            echo 'Pulling frontend image...'
+            docker compose pull maagi-frontend
+          "
+
+      - name: Deploy frontend service
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo 'Deploying main frontend (nginx reverse proxy)...'
+            # Stop and remove old container to avoid ContainerConfig errors
+            # A leftover from an interrupted recreate (<hash>_maagi-frontend) holds the name: remove it.
+            for c in \$(docker ps -a --format '{{.Names}}' | grep -E '^[0-9a-f]{12}_maagi-frontend\$'); do docker rm -f \$c; done
+            flock /opt/maagi/.compose.lock docker compose stop maagi-frontend || true
+            docker rm -f maagi-frontend 2>/dev/null || true
+
+            # Start fresh container (--no-deps prevents recreating other services).
+            # The lock keeps the three deploy jobs from running compose at the same time.
+            flock /opt/maagi/.compose.lock docker compose up -d --no-deps --force-recreate maagi-frontend
+
+            echo 'Waiting for frontend to initialize...'
+            sleep 10
+          "
+
+      - name: Frontend health check
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo '=== Checking Frontend Container Status ==='
+            docker compose ps maagi-frontend
+
+            # Check if container is actually running
+            CONTAINER_RUNNING=\$(docker compose ps -q maagi-frontend | xargs docker inspect -f '{{.State.Running}}' 2>/dev/null || echo 'false')
+            echo \"Container running: \$CONTAINER_RUNNING\"
+
+            if [ \"\$CONTAINER_RUNNING\" != \"true\" ]; then
+              echo '❌ Frontend container is not running!'
+              echo 'Container logs:'
+              docker compose logs --tail=100 maagi-frontend
+              exit 1
+            fi
+
+            echo ''
+            echo '=== Frontend Health Check (via Traefik) ==='
+            # Test via Traefik (HTTPS first, then HTTP)
+            if curl -f -s -k https://localhost/ -o /dev/null 2>&1; then
+              echo '✓ Frontend accessible via Traefik HTTPS'
+            elif curl -f -s http://localhost/ -o /dev/null 2>&1; then
+              echo '✓ Frontend accessible via Traefik HTTP'
+            else
+              echo '❌ Frontend health check failed'
+              echo 'Trying to access via Traefik:'
+              curl -v -k https://localhost/ || curl -v http://localhost/ || true
+              echo ''
+              echo 'Traefik logs:'
+              docker compose logs --tail=50 traefik
+              echo ''
+              echo 'Frontend container logs:'
+              docker compose logs --tail=100 maagi-frontend
+              exit 1
+            fi
+
+            echo ''
+            echo '=== Verifying Frontend Assets ==='
+            if docker exec maagi-frontend test -f /usr/share/nginx/html/index.html; then
+              echo '✓ Frontend index.html exists'
+            else
+              echo '❌ Frontend index.html not found!'
+              exit 1
+            fi
+
+            # Test actual page load (via Traefik)
+            FRONTEND_RESPONSE=\$(curl -s -k https://localhost/ 2>/dev/null || curl -s http://localhost/)
+            FRONTEND_RESPONSE=\$(echo \"\$FRONTEND_RESPONSE\" | head -20)
+            if echo \"\$FRONTEND_RESPONSE\" | grep -qi \"<!doctype html>\"; then
+              echo '✓ Frontend serving HTML content'
+            else
+              echo '❌ Frontend not serving HTML!'
+              exit 1
+            fi
+
+            echo ''
+            echo '=== Testing Traefik HTTPS with Tailscale ==='
+            TAILSCALE_HOSTNAME=${{ needs.setup-deployment.outputs.tailscale_host }}
+            if curl -f -s -k https://\${TAILSCALE_HOSTNAME}/ -o /dev/null 2>&1; then
+              echo \"✓ HTTPS accessible via Tailscale hostname\"
+            else
+              echo \"⚠️  Tailscale HTTPS may still be initializing\"
+            fi
+
+            echo '✅ Frontend deployment successful!'
+          "
+
+      - name: Cleanup old frontend images
+        if: success()
+        run: |
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            docker image prune -af --filter 'label=component=frontend' --filter 'until=24h'
+          "
+
+  # Frontend-final deployment - only runs if frontend-final changed and built successfully
+  # Self-contained with its own nginx; Traefik routes /v2 directly to this container
+  deploy-frontend-final:
+    runs-on: ubuntu-latest
+    needs: [changes, setup-deployment, build-frontend-final]
+    if: |
+      needs.changes.outputs.frontend_final == 'true' &&
+      needs.build-frontend-final.result == 'success'
+    environment: staging
+    steps:
+      - name: Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
+      - name: Login to registry on VPS
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+          "
+
+      - name: Pull frontend-final image
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+            echo 'Pulling frontend-final image...'
+            docker compose pull maagi-frontend-final
+          "
+
+      - name: Deploy frontend-final service
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo 'Deploying frontend-final (V2)...'
+            # Stop and remove old container to avoid ContainerConfig errors
+            # A leftover from an interrupted recreate (<hash>_maagi-frontend-final) holds the name: remove it.
+            for c in \$(docker ps -a --format '{{.Names}}' | grep -E '^[0-9a-f]{12}_maagi-frontend-final\$'); do docker rm -f \$c; done
+            flock /opt/maagi/.compose.lock docker compose stop maagi-frontend-final || true
+            docker rm -f maagi-frontend-final 2>/dev/null || true
+
+            # Start fresh container (--no-deps prevents recreating other services).
+            # The lock keeps the three deploy jobs from running compose at the same time.
+            flock /opt/maagi/.compose.lock docker compose up -d --no-deps --force-recreate maagi-frontend-final
+
+            echo 'Waiting for frontend-final to initialize...'
+            sleep 10
+          "
+
+      - name: Frontend-final health check
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+
+            echo '=== Checking Frontend-Final Container Status ==='
+            docker compose ps maagi-frontend-final
+
+            # Check if container is actually running
+            CONTAINER_RUNNING=\$(docker compose ps -q maagi-frontend-final | xargs docker inspect -f '{{.State.Running}}' 2>/dev/null || echo 'false')
+            echo \"Container running: \$CONTAINER_RUNNING\"
+
+            if [ \"\$CONTAINER_RUNNING\" != \"true\" ]; then
+              echo '❌ Frontend-final container is not running!'
+              echo 'Container logs:'
+              docker compose logs --tail=100 maagi-frontend-final
+              exit 1
+            fi
+
+            echo ''
+            echo '=== Verifying Main Frontend (Reverse Proxy) is Running ==='
+            FRONTEND_RUNNING=\$(docker compose ps -q maagi-frontend | xargs docker inspect -f '{{.State.Running}}' 2>/dev/null || echo 'false')
+            echo \"Frontend proxy running: \$FRONTEND_RUNNING\"
+
+            # Check Traefik is running (required for /v2 routing)
+            TRAEFIK_RUNNING=\$(docker compose ps -q traefik | xargs docker inspect -f '{{.State.Running}}' 2>/dev/null || echo 'false')
+            echo \"Traefik running: \$TRAEFIK_RUNNING\"
+
+            if [ \"\$TRAEFIK_RUNNING\" != \"true\" ]; then
+              echo '⚠️  Warning: Traefik reverse proxy is not running!'
+              echo 'Frontend-final health check requires Traefik to be operational.'
+              echo 'Attempting to test frontend-final container directly...'
+
+              # Get container IP and test directly
+              CONTAINER_IP=\$(docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' maagi-frontend-final)
+              echo \"Frontend-final container IP: \$CONTAINER_IP\"
+
+              if curl -f -s http://\${CONTAINER_IP}:80/health >/dev/null 2>&1; then
+                echo '✓ Frontend-final container is healthy (tested directly)'
+              else
+                echo '❌ Frontend-final container health check failed (direct test)'
+                docker compose logs --tail=100 maagi-frontend-final
+                exit 1
+              fi
+            else
+              echo '✓ Traefik reverse proxy is running'
+
+              echo ''
+              echo '=== Frontend-Final Health Check (via Traefik) ==='
+              # Test via Traefik (HTTPS first, then HTTP)
+              if curl -f -s -k https://localhost/v2/ -o /dev/null 2>&1; then
+                echo '✓ Frontend-final accessible via Traefik HTTPS at /v2/'
+              elif curl -f -s http://localhost/v2/ -o /dev/null 2>&1; then
+                echo '✓ Frontend-final accessible via Traefik HTTP at /v2/'
+              else
+                echo '❌ Frontend-final health check failed'
+                echo 'Trying to access via Traefik:'
+                curl -v -k https://localhost/v2/ || curl -v http://localhost/v2/ || true
+                echo ''
+                echo 'Traefik logs:'
+                docker compose logs --tail=50 traefik
+                echo ''
+                echo 'Frontend-final container logs:'
+                docker compose logs --tail=50 maagi-frontend-final
+                exit 1
+              fi
+            fi
+
+            echo ''
+            echo '=== Verifying Frontend-Final Assets ==='
+            if docker exec maagi-frontend-final test -f /usr/share/nginx/html/index.html; then
+              echo '✓ Frontend-final index.html exists'
+            else
+              echo '❌ Frontend-final index.html not found!'
+              exit 1
+            fi
+
+            # Test V2 page load (via Traefik)
+            echo 'Testing frontend-final page load at /v2...'
+            V2_RESPONSE=\$(curl -s -k https://localhost/v2/ 2>/dev/null || curl -s http://localhost/v2/)
+            V2_RESPONSE=\$(echo \"\$V2_RESPONSE\" | head -20)
+
+            if echo \"\$V2_RESPONSE\" | grep -qi \"<!doctype html>\"; then
+              echo '✓ Frontend-final serving HTML at /v2'
+            else
+              echo '❌ Frontend-final not serving HTML!'
+              echo 'Response received:'
+              echo \"\$V2_RESPONSE\"
+              echo ''
+              echo 'Checking Traefik routes...'
+              docker exec maagi-traefik traefik healthcheck --ping 2>/dev/null || echo 'Traefik healthcheck not available'
+              echo ''
+              echo 'Frontend-final container logs:'
+              docker compose logs --tail=30 maagi-frontend-final
+              exit 1
+            fi
+
+            echo '✅ Frontend-final deployment successful!'
+          "
+
+      - name: Cleanup old frontend-final images
+        if: success()
+        run: |
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            docker image prune -af --filter 'label=component=frontend-final' --filter 'until=24h'
+          "
+
+  # Deployment summary - runs after all component deployments
+  deployment-summary:
+    runs-on: ubuntu-latest
+    needs: [deploy-backend, deploy-frontend, deploy-frontend-final]
+    if: always() # Always run to report status
+    steps:
+      - name: Deployment summary
+        run: |
+          echo "=== Deployment Summary ==="
+          echo ""
+          echo "Backend: ${{ needs.deploy-backend.result }}"
+          echo "Frontend: ${{ needs.deploy-frontend.result }}"
+          echo "Frontend-Final: ${{ needs.deploy-frontend-final.result }}"
+          echo ""
+
+          # Check if any deployment failed
+          if [ "${{ needs.deploy-backend.result }}" = "failure" ] || \
+             [ "${{ needs.deploy-frontend.result }}" = "failure" ] || \
+             [ "${{ needs.deploy-frontend-final.result }}" = "failure" ]; then
+            echo "⚠️  One or more component deployments failed"
+            echo "Check individual job logs for details"
+            exit 1
+          fi
+
+          # Check if all were skipped
+          if [ "${{ needs.deploy-backend.result }}" = "skipped" ] && \
+             [ "${{ needs.deploy-frontend.result }}" = "skipped" ] && \
+             [ "${{ needs.deploy-frontend-final.result }}" = "skipped" ]; then
+            echo "ℹ️  No components were deployed (no changes detected)"
+          else
+            echo "✅ All deployed components are healthy!"
+          fi
+
+  # Notification
+  # notify:
+  #   runs-on: ubuntu-latest
+  #   needs: [deploy]
+  #   if: always()
+  #   steps:
+  #     - name: Notify deployment status
+  #       uses: 8398a7/action-slack@v3
+  #       if: always()
+  #       with:
+  #         status: ${{ job.status }}
+  #         channel: "#deployments"
+  #         webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+  #         fields: repo,message,commit,author,action,eventName,ref,workflow,job,took
+  #       env:
+  #         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}

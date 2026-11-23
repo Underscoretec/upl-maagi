@@ -1,0 +1,953 @@
+/auth/login:
+  post:
+    summary: User login
+    description: Authenticate user with email and password, returns JWT token
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/auth.yaml#/LoginRequest
+    responses:
+      '200':
+        description: Login successful
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/auth.yaml#/LoginResponse
+      '400':
+        description: Invalid request payload
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                error:
+                  type: string
+                  example: Bad Request
+                message:
+                  type: string
+                  example: Invalid request payload
+      '401':
+        description: Invalid email or password
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                error:
+                  type: string
+                  example: Unauthorized
+                code:
+                  type: string
+                  enum:
+                  - invalid_credentials
+                  example: invalid_credentials
+                message:
+                  type: string
+                  example: Invalid email or password
+      '403':
+        description: Tenant account suspended or deactivated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                error:
+                  type: string
+                  example: Forbidden
+                code:
+                  type: string
+                  enum:
+                  - tenant_suspended
+                  - tenant_inactive
+                  example: tenant_suspended
+                message:
+                  type: string
+                  example: Your organization's account has been suspended. Please contact your administrator.
+      '409':
+        description: Multiple organizations found; user must select a tenant
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                error:
+                  type: string
+                  example: Conflict
+                code:
+                  type: string
+                  enum:
+                  - tenant_selection_required
+                  example: tenant_selection_required
+                message:
+                  type: string
+                  example: Multiple organizations found. Please select one.
+                details:
+                  type: object
+                  properties:
+                    tenants:
+                      type: array
+                      items:
+                        type: object
+                    preferred_language:
+                      type: string
+                      example: en
+      '429':
+        description: Too many login attempts
+      '500':
+        description: Authentication service error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                error:
+                  type: string
+                  example: Internal Server Error
+                message:
+                  type: string
+                  example: Failed to authenticate user
+/auth/register:
+  post:
+    summary: User registration
+    description: Register a new user account
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/auth.yaml#/RegisterRequest
+    responses:
+      '201':
+        description: User registered successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request data
+      '409':
+        description: Email already exists
+/auth/refresh:
+  post:
+    summary: Refresh access token
+    description: Obtain a new access token using a refresh token
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/auth.yaml#/RefreshTokenRequest
+    responses:
+      '200':
+        description: Token refreshed successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                data:
+                  type: object
+                  properties:
+                    token:
+                      type: string
+                    expires_at:
+                      type: string
+                      format: date-time
+      '401':
+        description: Invalid or expired refresh token
+/auth/logout:
+  post:
+    summary: Logout
+    description: Invalidate the current session and tokens
+    tags:
+    - Authentication
+    responses:
+      '200':
+        description: Logout successful
+/auth/magic-link/verify:
+  get:
+    summary: Verify magic link
+    description: Verify magic link token and authenticate user
+    tags:
+    - Magic Link
+    security: []
+    parameters:
+    - name: token
+      in: query
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Magic link verified, user authenticated
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/auth.yaml#/LoginResponse
+      '400':
+        description: Invalid or expired token
+/auth/activate:
+  post:
+    summary: Activate user account
+    description: Activate a user account using activation code
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - code
+            properties:
+              code:
+                type: string
+                description: Activation code sent via email
+    responses:
+      '200':
+        description: Account activated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid activation code
+      '404':
+        description: Code not found or expired
+/auth/resend-activation:
+  post:
+    summary: Resend activation code
+    description: Resend activation code to user's email
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - email
+            properties:
+              email:
+                type: string
+                format: email
+    responses:
+      '200':
+        description: Activation code resent
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404':
+        description: Email not found
+/auth/magic-link/request:
+  post:
+    summary: Request magic link (updated endpoint)
+    description: Request a magic link for passwordless authentication
+    tags:
+    - Magic Link
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/auth.yaml#/MagicLinkRequest
+    responses:
+      '200':
+        description: Magic link sent
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404':
+        description: Email not found
+/auth/magic-link/complete-signup:
+  post:
+    summary: Complete signup via magic link
+    description: Complete user signup process using magic link
+    tags:
+    - Magic Link
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Signup completed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/auth.yaml#/LoginResponse
+      '400':
+        description: Invalid request
+/auth/wizard-status/{correlation_id}:
+  get:
+    summary: Get wizard status (polling)
+    description: Poll for async signup wizard status
+    tags:
+    - Magic Link
+    security: []
+    parameters:
+    - name: correlation_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Wizard status retrieved
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404':
+        description: Correlation ID not found
+/auth/wizard-status/{correlation_id}/stream:
+  get:
+    summary: Stream wizard status (SSE)
+    description: Real-time wizard status updates via Server-Sent Events
+    tags:
+    - Magic Link
+    security: []
+    parameters:
+    - name: correlation_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: SSE stream established
+        content:
+          text/event-stream:
+            schema:
+              type: string
+/auth/switch-tenant:
+  post:
+    summary: Switch tenant context
+    description: Switch the current user's active tenant
+    tags:
+    - Tenant Switching
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - tenant_id
+            properties:
+              tenant_id:
+                type: string
+                format: uuid
+    responses:
+      '200':
+        description: Tenant switched successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/auth.yaml#/LoginResponse
+      '400':
+        description: Invalid tenant ID
+      '403':
+        description: User not authorized for this tenant
+/auth/available-tenants:
+  get:
+    summary: Get available tenants
+    description: Retrieve list of tenants accessible to current user
+    tags:
+    - Tenant Switching
+    responses:
+      '200':
+        description: Tenant list retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                data:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      type:
+                        type: string
+/secure/files/{fileId}:
+  get:
+    summary: Secure file serving
+    description: Serve file with comprehensive security validation (tenant isolation, permissions)
+    tags:
+    - Secure File Serving
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: File content served
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: File not found
+/secure/files/{fileId}/thumbnail:
+  get:
+    summary: Serve thumbnail
+    description: Serve a thumbnail for image files
+    tags:
+    - Secure File Serving
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: size
+      in: query
+      schema:
+        type: integer
+        default: 200
+      description: Thumbnail size in pixels
+    responses:
+      '200':
+        description: Thumbnail served
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: File not found or not an image
+/secure/files/{fileId}/signed-url:
+  post:
+    summary: Generate signed URL
+    description: Generate a temporary signed URL for secure file access
+    tags:
+    - Secure File Serving
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              expires_in:
+                type: integer
+                default: 3600
+                description: URL validity duration in seconds
+    responses:
+      '200':
+        description: Signed URL generated
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/documents.yaml#/SignedURL
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: File not found
+/public/files/{filepath}:
+  get:
+    summary: Serve public file
+    description: Serve publicly accessible files (no authentication required)
+    tags:
+    - Public File Access
+    security: []
+    parameters:
+    - name: filepath
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Full file path
+    responses:
+      '200':
+        description: File content served
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      '404':
+        description: File not found
+/auth/discover:
+  post:
+    summary: Discover authentication methods
+    description: Determine which authentication methods (password, magic link, OTP, passkey) are available for a given identifier
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/forgot-password:
+  post:
+    summary: Request password reset
+    description: Initiate the forgot-password flow by sending a reset link/token to the user's email
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/reset-password/validate:
+  get:
+    summary: Validate password reset token
+    description: Validate a password reset token before presenting the reset form
+    tags:
+    - Authentication
+    security: []
+    parameters:
+    - name: token
+      in: query
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid or expired token
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/reset-password:
+  post:
+    summary: Reset password
+    description: Complete the password reset using a valid reset token and a new password
+    tags:
+    - Authentication
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request or token
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/otp/send:
+  post:
+    summary: Send OTP
+    description: Send a one-time password to the user via SMS/email for passwordless authentication
+    tags:
+    - OTP
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/otp/verify:
+  post:
+    summary: Verify OTP
+    description: Verify a one-time password and authenticate the user
+    tags:
+    - OTP
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Invalid or expired OTP
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/otp/resend:
+  post:
+    summary: Resend OTP
+    description: Resend a one-time password to the user
+    tags:
+    - OTP
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/register/begin:
+  post:
+    summary: Begin passkey registration
+    description: Start WebAuthn passkey registration (invitation-based); returns credential creation options
+    tags:
+    - Passkeys
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/register/finish:
+  post:
+    summary: Finish passkey registration
+    description: Complete WebAuthn passkey registration with the signed attestation
+    tags:
+    - Passkeys
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/login/begin:
+  post:
+    summary: Begin passkey login
+    description: Start WebAuthn passkey authentication; returns credential request options
+    tags:
+    - Passkeys
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/login/finish:
+  post:
+    summary: Finish passkey login
+    description: Complete WebAuthn passkey authentication with the signed assertion and issue tokens
+    tags:
+    - Passkeys
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Authentication failed
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/register/authenticated/begin:
+  post:
+    summary: Begin authenticated passkey registration
+    description: Start adding a passkey to the current authenticated account; returns credential creation options
+    tags:
+    - Passkeys
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/register/authenticated/finish:
+  post:
+    summary: Finish authenticated passkey registration
+    description: Complete adding a passkey to the current authenticated account with the signed attestation
+    tags:
+    - Passkeys
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/credentials:
+  get:
+    summary: List passkey credentials
+    description: Retrieve the registered passkey credentials for the current authenticated user
+    tags:
+    - Passkeys
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/auth/passkey/credentials/{id}:
+  put:
+    summary: Rename passkey credential
+    description: Update the display name of a registered passkey credential
+    tags:
+    - Passkeys
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete passkey credential
+    description: Remove a registered passkey credential from the current authenticated user
+    tags:
+    - Passkeys
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error

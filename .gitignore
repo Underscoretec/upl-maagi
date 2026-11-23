@@ -1,0 +1,88 @@
+# Environment files
+.env
+.env.local
+.env.production
+
+# Vite dep-optimizer cache (repo root)
+/.vite/
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
+*.go.disabled
+*.obsolete
+#server
+api_test_results_*
+*.bak*
+*.backup
+
+# Frontend
+node_modules/
+dist/
+uploads/
+.DS_Store
+.vscode/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+playwright-report/
+test-results/
+
+# Generated files
+web/src/version.json
+web/public/version.json
+web/test-results/
+web/playwright-report/
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+
+# Database
+*.db
+*.sqlite
+
+# Misc
+.claude/
+tmp/
+scratchpad/
+scripts/legacy-migrate/__pycache__/
+# Legacy-migrate fixtures (kcra, butler are FICTITIOUS test customers): track the hand-authored
+# mappings + raw source CSVs so they aren't lost; ignore regenerable artifacts (transform outputs,
+# export bundles, archived mapping versions, OS cruft).
+scripts/legacy-migrate/examples/**/*-out/
+scripts/legacy-migrate/examples/**/*_export.csv
+scripts/legacy-migrate/examples/**/archive/
+scripts/legacy-migrate/examples/**/.DS_Store
+
+#api
+**/docs/generated/*.pdf
+**/tests/screenshots/
+backup_*
+bin/
+
+# PDF Docs
+docs/**/*.pdf
+
+# Compiled Go binary (root only — don't match cmd/api/)
+/api
+docs/api/dist/
+
+graphify-out
+# Compiled Go binary (build artifact — never commit)
+cmd/encrypt-data/encrypt-data
+/encrypt-documents
+
+# Generated reports (frontend/maagi-ui-final/scripts/i18n-coverage.mjs)
+/reports/

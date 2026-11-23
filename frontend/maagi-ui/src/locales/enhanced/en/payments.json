@@ -1,0 +1,132 @@
+{
+  "payment": "Payment",
+  "payments": "Payments",
+  "amount": "Amount",
+  "date": "Date",
+  "method": "Payment Method",
+  "status": "Status",
+  "paid": "Paid",
+  "pending": "Pending",
+  "overdue": "Overdue",
+  "failed": "Failed",
+  "refunded": "Refunded",
+  "partial": "Partial",
+  "cancelled": "Cancelled",
+  "overpaid": "Overpaid",
+  "cash": "Cash",
+  "check": "Check",
+  "creditCard": "Credit Card",
+  "bankTransfer": "Bank Transfer",
+  "onlinePayment": "Online Payment",
+  "mobilePayment": "Mobile Payment",
+  "paymentHistory": "Payment History",
+  "nextPayment": "Next Payment",
+  "lastPayment": "Last Payment",
+  "totalPaid": "Total Paid",
+  "balance": "Balance",
+  "lateFee": "Late Fee",
+  "processingFee": "Processing Fee",
+  "transactionId": "Transaction ID",
+  "reference": "Reference",
+  "cheque": {
+    "bank": "Bank",
+    "bankPlaceholder": "Select a bank",
+    "bankOther": "Other bank",
+    "bankOtherPlaceholder": "Enter bank name",
+    "number": "Cheque Number",
+    "numberPlaceholder": "e.g. 0073141",
+    "scan": "Cheque Scan",
+    "scanHelp": "Upload a photo or scan of the cheque",
+    "scanUploading": "Uploading...",
+    "ocrProcessing": "Extracting cheque details...",
+    "ocrSuccess": "Cheque details extracted",
+    "ocrFailed": "Could not extract details — please enter manually",
+    "ocrConfidence": {
+      "high": "High confidence",
+      "medium": "Review recommended",
+      "low": "Manual entry needed"
+    }
+  },
+  "clearance": {
+    "badge": {
+      "pending_clearance": "Pending clearance",
+      "cleared": "Paid",
+      "reversed": "Reversed"
+    },
+    "action": {
+      "mark_cleared": "Mark cleared",
+      "mark_cleared_bulk": "Mark {n} cleared",
+      "reverse": "Reverse payment"
+    },
+    "aged_pending_tooltip": "Pending for {n} business days",
+    "unapplied_indicator": "+{amount} credit",
+    "dialog": {
+      "clear": {
+        "reference_label": "Bank reference",
+        "notes_label": "Notes (optional)"
+      },
+      "reverse": {
+        "reason_label": "Reason"
+      }
+    }
+  },
+  "mobileMoney": {
+    "payNow": "Pay online",
+    "modalTitle": "Pay online",
+    "forInvoice": "Invoice {number}",
+    "amountDue": "Amount due",
+    "chooseProvider": "Choose a payment method",
+    "phoneLabel": "Mobile money phone number",
+    "phonePlaceholder": "+221 77 123 4567",
+    "phoneHelp": "You'll be asked to confirm the payment on this number.",
+    "returning": "Finishing up your payment…",
+    "cancelledTitle": "Payment cancelled",
+    "cancelledBody": "You cancelled the payment — no money was taken. You can try again whenever you're ready.",
+    "amountToPay": "Amount to pay",
+    "balanceHint": "Your balance is {balance}. Pay all of it, or enter a different amount.",
+    "partialHint": "This is a partial payment — the rest stays owed and penalties may keep accruing.",
+    "overpayHint": "This is more than you owe — the extra will be kept as credit on your account.",
+    "providers": {
+      "wave": "Wave",
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo",
+      "mock_momo": "Mock Mobile Money (test)",
+      "pispi": "Instant payment (PI-SPI)"
+    },
+    "errors": {
+      "phoneRequired": "Enter your mobile money phone number.",
+      "phoneInvalid": "Enter a valid phone number.",
+      "initiateFailed": "We couldn't start this payment. Please try again.",
+      "aliasRequired": "Enter your PI-SPI alias.",
+      "aliasInvalid": "Enter the PI-SPI alias from your bank or wallet app, not an account number.",
+      "PISPI_ALIAS_INVALID": "Enter the PI-SPI alias from your bank or wallet app, not an account number.",
+      "LEASE_NOTHING_DUE": "Nothing is due on this lease, and your agency does not accept payments ahead.",
+      "ADVANCE_AMOUNT_REQUIRED": "Enter the amount you want to pay ahead."
+    },
+    "status": {
+      "title": "Payment status",
+      "checking": "Checking your payment status…",
+      "notFound": "We couldn't find this payment.",
+      "pendingTitle": "Waiting for confirmation",
+      "pendingBody": "Follow the instructions on your phone to complete the payment.",
+      "completedTitle": "Payment received",
+      "completedBody": "Your payment of {amount} was successful. Thank you!",
+      "failedTitle": "Payment failed",
+      "cancelledTitle": "Payment cancelled",
+      "expiredTitle": "Payment expired",
+      "failedBody": "This payment did not go through. You can try again from your invoices.",
+      "timedOut": "This is taking longer than expected. We'll notify you once it's confirmed — you can also check again now.",
+      "autoRefresh": "This page updates automatically.",
+      "checkAgain": "Check again",
+      "qrAlt": "Scan this code with your mobile money app",
+      "backToInvoices": "Back to my invoices",
+      "pispiPendingTitle": "Approve the request in your banking app",
+      "pispiPendingBody": "We sent a payment request of {amount} to your bank or wallet app. Open it and approve the request to complete the payment.",
+      "mockApprovalLink": "Open the test banking app"
+    },
+    "aliasLabel": "PI-SPI alias",
+    "aliasPlaceholder": "e.g. 3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "aliasHelp": "The alias your bank or wallet app gave you for instant payments. We'll send the payment request there.",
+    "payAheadHint": "Nothing is due right now. You can pay ahead: the amount is kept as credit and used for your next rent."
+  }
+}

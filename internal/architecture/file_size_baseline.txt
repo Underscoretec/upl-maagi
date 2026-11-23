@@ -1,0 +1,3 @@
+# God-file size baseline (WS C guard) — '<lines> <path>'. Shrink-only: a listed file
+# may not GROW past its recorded count; new non-listed files may not exceed 1200 lines.
+# Burn down by splitting into cohesive same-package files (implementation plan §2).

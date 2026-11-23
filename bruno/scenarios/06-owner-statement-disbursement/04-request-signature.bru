@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO payout — request signature (last reversible step; NO mark_deposited)
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/disbursements/{{sc_osd_disbursementId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "request_signature" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq pending_signature
+}

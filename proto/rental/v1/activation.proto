@@ -1,0 +1,274 @@
+syntax = "proto3";
+
+package rental.v1;
+
+option go_package = "maagi/internal/grpc/generated/rental/v1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/common/v1/common.proto";
+import "proto/rental/v1/prospect.proto";
+
+// RenterActivationStatus represents the status of renter activation process
+enum RenterActivationStatus {
+  RENTER_ACTIVATION_STATUS_UNSPECIFIED = 0;
+  RENTER_ACTIVATION_STATUS_PENDING = 1;         // Activation requested but not started
+  RENTER_ACTIVATION_STATUS_IN_PROGRESS = 2;     // Profile creation in progress
+  RENTER_ACTIVATION_STATUS_COMPLETED = 3;       // Successfully activated as renter
+  RENTER_ACTIVATION_STATUS_FAILED = 4;          // Activation failed
+  RENTER_ACTIVATION_STATUS_CANCELLED = 5;       // Activation cancelled
+}
+
+// RenterProfileStatus represents the status of a renter profile
+enum RenterProfileStatus {
+  RENTER_PROFILE_STATUS_UNSPECIFIED = 0;
+  RENTER_PROFILE_STATUS_DRAFT = 1;              // Profile being created
+  RENTER_PROFILE_STATUS_PENDING_VERIFICATION = 2; // Awaiting verification
+  RENTER_PROFILE_STATUS_VERIFIED = 3;           // Profile verified and active
+  RENTER_PROFILE_STATUS_SUSPENDED = 4;          // Temporarily suspended
+  RENTER_PROFILE_STATUS_REJECTED = 5;           // Profile rejected
+  RENTER_PROFILE_STATUS_INACTIVE = 6;           // No longer active
+}
+
+// RenterProfile represents a complete renter profile
+message RenterProfile {
+  // Core Identity
+  common.v1.ID id = 1;
+  common.v1.ID tenant_id = 2;       // Organization/agency tenant ID
+  common.v1.ID user_id = 3;         // Linked user account ID (preferred)
+  // Deprecated: Use user_id instead. Kept for backward compatibility.
+  // This will be removed in a future version.
+  common.v1.ID tenant_user_id = 100 [deprecated = true];
+
+  // Basic Information
+  string first_name = 4;
+  string last_name = 5;
+  string email = 6;
+  string phone = 7;
+  google.protobuf.Timestamp date_of_birth = 8;
+  
+  // Profile Status
+  RenterProfileStatus status = 9;
+  google.protobuf.Timestamp status_updated_at = 10;
+  common.v1.ID status_updated_by = 11;
+  string status_notes = 12;
+  
+  // Employment Information
+  EmploymentInfo employment_info = 13;
+  
+  // Financial Information
+  FinancialInfo financial_info = 14;
+  
+  // Rental History
+  repeated RentalHistoryEntry rental_history = 15;
+  
+  // References
+  repeated Reference references = 16;
+  
+  // Documents
+  DocumentCollection documents = 17;
+  
+  // Rental Preferences
+  RentalPreferences rental_preferences = 18;
+  
+  // Verification Status
+  bool identity_verified = 19;
+  bool employment_verified = 20;
+  bool income_verified = 21;
+  bool references_verified = 22;
+  bool background_check_passed = 23;
+  
+  // Profile Completeness
+  double completeness_percentage = 24;
+  repeated string missing_information = 25;
+  repeated string pending_verifications = 26;
+  
+  // Activity Tracking
+  google.protobuf.Timestamp last_login = 27;
+  int32 profile_views = 28;
+  int32 application_count = 29;
+  
+  // Audit fields
+  common.v1.ID created_by = 30;
+  common.v1.ID updated_by = 31;
+  google.protobuf.Timestamp created_at = 32;
+  google.protobuf.Timestamp updated_at = 33;
+}
+
+// EmploymentInfo represents employment information
+message EmploymentInfo {
+  string employer_name = 1;
+  string job_title = 2;
+  string employment_type = 3;   // full_time, part_time, contract, self_employed
+  google.protobuf.Timestamp start_date = 4;
+  string employer_contact = 5;
+  string employer_address = 6;
+  int32 years_employed = 7;
+  bool is_current_job = 8;
+  bool verified = 9;
+  google.protobuf.Timestamp verified_at = 10;
+  common.v1.ID verified_by = 11;
+  string verification_notes = 12;
+}
+
+// FinancialInfo represents financial information
+message FinancialInfo {
+  common.v1.Money monthly_income = 1;
+  int32 credit_score = 2;
+  BankInfo bank_info = 3;
+  bool income_verified = 4;
+  bool credit_check_completed = 5;
+  google.protobuf.Timestamp financial_info_updated_at = 6;
+}
+
+// BankInfo is defined in prospect.proto and reused here
+
+// RentalHistoryEntry represents a single rental history record
+message RentalHistoryEntry {
+  common.v1.ID id = 1;
+  string property_address = 2;
+  string landlord_name = 3;
+  string landlord_contact = 4;
+  google.protobuf.Timestamp start_date = 5;
+  google.protobuf.Timestamp end_date = 6;
+  int64 monthly_rent = 7;
+  string currency = 8;
+  string reason_for_leaving = 9;
+  bool can_contact = 10;
+  bool contacted = 11;
+  google.protobuf.Timestamp contacted_at = 12;
+  string landlord_feedback = 13;
+  double landlord_rating = 14; // 1-5 scale
+  bool verified = 15;
+  google.protobuf.Timestamp verified_at = 16;
+  common.v1.ID verified_by = 17;
+}
+
+// DocumentCollection represents all documents associated with a renter profile
+message DocumentCollection {
+  string identity_document_url = 1;
+  string income_proof_url = 2;
+  string employment_letter_url = 3;
+  string bank_statement_url = 4;
+  repeated AdditionalDocument additional_documents = 5;
+  
+  // Document status
+  bool all_required_uploaded = 6;
+  bool all_documents_verified = 7;
+  int32 total_documents = 8;
+  int32 verified_documents = 9;
+  google.protobuf.Timestamp last_document_uploaded = 10;
+}
+
+// AdditionalDocument represents additional supporting documents
+message AdditionalDocument {
+  common.v1.ID id = 1;
+  string document_type = 2;
+  string file_name = 3;
+  string file_url = 4;
+  int64 file_size = 5;
+  string mime_type = 6;
+  google.protobuf.Timestamp uploaded_at = 7;
+  common.v1.ID uploaded_by = 8;
+  bool verified = 9;
+  google.protobuf.Timestamp verified_at = 10;
+  common.v1.ID verified_by = 11;
+  string verification_notes = 12;
+}
+
+// RentalPreferences represents a renter's preferences for properties
+message RentalPreferences {
+  int64 max_rent = 1;
+  string currency = 2;
+  repeated string preferred_areas = 3;
+  int32 min_bedrooms = 4;
+  int32 min_bathrooms = 5;
+  bool pet_friendly = 6;
+  bool furnished_required = 7;
+  bool parking_required = 8;
+  google.protobuf.Timestamp preferred_move_in = 9;
+  repeated string amenities_required = 10;
+  string additional_notes = 11;
+}
+
+// RenterActivationWorkflow represents the activation process workflow
+message RenterActivationWorkflow {
+  common.v1.ID id = 1;
+  common.v1.ID prospect_id = 2;
+  common.v1.ID tenant_id = 3;
+  
+  // Workflow Status
+  RenterActivationStatus status = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  
+  // Steps in activation process
+  repeated ActivationStep activation_steps = 7;
+  int32 completed_steps = 8;
+  int32 total_steps = 9;
+  
+  // Results
+  common.v1.ID renter_profile_id = 10;
+  bool activation_successful = 11;
+  repeated string validation_errors = 12;
+  string failure_reason = 13;
+  
+  // Progress tracking
+  double progress_percentage = 14;
+  string current_step = 15;
+  google.protobuf.Timestamp estimated_completion = 16;
+  
+  // Audit fields
+  common.v1.ID created_by = 17;
+  common.v1.ID updated_by = 18;
+  google.protobuf.Timestamp created_at = 19;
+  google.protobuf.Timestamp updated_at = 20;
+}
+
+// ActivationStep represents a step in the activation workflow
+message ActivationStep {
+  string step_id = 1;
+  string step_name = 2;
+  string step_type = 3;  // profile_creation, document_verification, background_check, etc.
+  common.v1.Status status = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  string result_message = 7;
+  map<string, string> step_data = 8;
+  string error_message = 9;
+  int32 retry_count = 10;
+}
+
+// RenterActivationSummary provides a summary view of activation status
+message RenterActivationSummary {
+  common.v1.ID prospect_id = 1;
+  string prospect_name = 2;
+  string prospect_email = 3;
+  ProspectStatus current_prospect_status = 4;
+  RenterActivationStatus activation_status = 5;
+  double activation_progress = 6;
+  repeated string pending_actions = 7;
+  repeated string blocking_issues = 8;
+  google.protobuf.Timestamp last_activity = 9;
+  int32 days_since_application = 10;
+}
+
+// ActivationMetrics provides metrics and analytics for activation processes
+message ActivationMetrics {
+  int32 total_activations_attempted = 1;
+  int32 successful_activations = 2;
+  int32 failed_activations = 3;
+  double success_rate = 4;
+  double average_activation_time_hours = 5;
+  repeated string common_failure_reasons = 6;
+  map<string, int32> activation_by_source = 7;
+  repeated ActivationTrendData trend_data = 8;
+}
+
+// ActivationTrendData represents time-series data for activation trends
+message ActivationTrendData {
+  google.protobuf.Timestamp timestamp = 1;
+  int32 activations_started = 2;
+  int32 activations_completed = 3;
+  int32 activations_failed = 4;
+  double success_rate = 5;
+}

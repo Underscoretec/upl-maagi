@@ -1,0 +1,31 @@
+meta {
+  name: SCENARIO proforma — send proforma v2
+  type: http
+  seq: 19
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/proforma
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "issue" }
+}
+
+script:post-response {
+  bru.setVar("sc_pfa_agreedTotal", res.body?.data?.current?.total_minor);
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.current.status: eq issued
+}

@@ -1,0 +1,40 @@
+meta {
+  name: SCENARIO onboarding — create sales engagement
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/engagements
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "property_id": "{{sc_onb_propertyId}}",
+    "owner_id": "{{sc_onb_ownerId}}",
+    "engagement_type": "sales",
+    "commission_rate": 5.0,
+    "notes": "E2E onboarding sales engagement"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("onboarding: engagement id missing");
+  bru.setVar("sc_onb_engagementId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.id: isDefined
+}

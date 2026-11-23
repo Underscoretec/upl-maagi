@@ -1,0 +1,29 @@
+meta {
+  name: SCENARIO proforma — agency owner rejects with a note -> v2 draft
+  type: http
+  seq: 17
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/proforma/versions/1
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "approval": { "decision": "rejected", "note": "Keep the 2-month deposit; the owner pays the painting." } }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.current.version: eq 2
+  res.body.data.current.status: eq draft
+  res.body.data.history[1].approval.decision: eq rejected
+}

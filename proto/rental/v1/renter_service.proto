@@ -1,0 +1,306 @@
+syntax = "proto3";
+
+package rental.v1;
+
+option go_package = "maagi/internal/grpc/generated/rental/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "proto/common/v1/common.proto";
+import "proto/rental/v1/prospect.proto";
+import "proto/rental/v1/vetting.proto";
+import "proto/rental/v1/activation.proto";
+import "proto/rental/v1/bulk_operations.proto";
+
+// RenterManagementService provides comprehensive management for the prospect-to-renter lifecycle
+service RenterManagementService {
+  // ==== Single Operations ====
+  
+  // Prospect Management
+  rpc CreateProspect(CreateProspectRequest) returns (CreateProspectResponse);
+  rpc GetProspect(GetProspectRequest) returns (GetProspectResponse);
+  rpc UpdateProspectStatus(UpdateProspectStatusRequest) returns (UpdateProspectStatusResponse);
+  rpc ListProspects(ListProspectsRequest) returns (ListProspectsResponse);
+  
+  // Vetting Operations
+  rpc StartVetting(StartVettingRequest) returns (StartVettingResponse);
+  rpc GetVettingStatus(GetVettingStatusRequest) returns (GetVettingStatusResponse);
+  rpc CompleteVettingStep(CompleteVettingStepRequest) returns (CompleteVettingStepResponse);
+  rpc PerformManualReview(PerformManualReviewRequest) returns (PerformManualReviewResponse);
+  
+  // Activation Operations
+  rpc CreateRenterProfile(CreateRenterProfileRequest) returns (CreateRenterProfileResponse);
+  rpc ActivateRenter(ActivateRenterRequest) returns (ActivateRenterResponse);
+  
+  // Journey Tracking
+  rpc GetProspectJourney(GetProspectJourneyRequest) returns (GetProspectJourneyResponse);
+  
+  // ==== Bulk Operations with Streaming ====
+  
+  // Bulk Import Operations
+  rpc BulkImportProspects(stream BulkImportProspectsRequest) returns (stream BulkImportProspectsResponse);
+  rpc BulkVettingProcess(stream BulkVettingProcessRequest) returns (stream BulkVettingProcessResponse);
+  rpc BulkActivateRenters(stream BulkActivateRentersRequest) returns (stream BulkActivateRentersResponse);
+  
+  // Bulk Status Operations
+  rpc GetBulkOperationStatus(GetBulkOperationStatusRequest) returns (GetBulkOperationStatusResponse);
+  rpc ListBulkOperations(ListBulkOperationsRequest) returns (ListBulkOperationsResponse);
+  rpc CancelBulkOperation(CancelBulkOperationRequest) returns (CancelBulkOperationResponse);
+  
+  // ==== Query and Analytics ====
+  
+  // Statistical Operations
+  rpc GetProspectStatistics(GetProspectStatisticsRequest) returns (GetProspectStatisticsResponse);
+  rpc GetVettingAnalytics(GetVettingAnalyticsRequest) returns (GetVettingAnalyticsResponse);
+  rpc GetConversionMetrics(GetConversionMetricsRequest) returns (GetConversionMetricsResponse);
+}
+
+// ==== Single Operation Messages ====
+
+// Prospect Messages
+message CreateProspectRequest {
+  string email = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string phone_number = 4;
+  repeated common.v1.ID interested_property_ids = 5;
+  MoneyRange budget_range = 6;
+  google.protobuf.Timestamp desired_move_date = 7;
+  string source = 8; // website, agent, referral, walk_in
+  map<string, string> source_details = 9;
+  common.v1.ID referrer_id = 10;
+  common.v1.ID tenant_id = 11;
+  common.v1.ID created_by = 12;
+}
+
+message CreateProspectResponse {
+  Prospect prospect = 1;
+  common.v1.Status status = 2;
+  string message = 3;
+}
+
+message GetProspectRequest {
+  common.v1.ID prospect_id = 1;
+  common.v1.ID tenant_id = 2;
+}
+
+message GetProspectResponse {
+  Prospect prospect = 1;
+  repeated VettingWorkflow active_workflows = 2;
+  ProspectJourney journey = 3;
+}
+
+message UpdateProspectStatusRequest {
+  common.v1.ID prospect_id = 1;
+  ProspectStatus new_status = 2;
+  string reason = 3;
+  common.v1.ID tenant_id = 4;
+  common.v1.ID updated_by = 5;
+}
+
+message UpdateProspectStatusResponse {
+  Prospect prospect = 1;
+  bool transition_allowed = 2;
+  string message = 3;
+}
+
+message ListProspectsRequest {
+  common.v1.ID tenant_id = 1;
+  ProspectStatus status_filter = 2;
+  string source_filter = 3;
+  google.protobuf.Timestamp created_after = 4;
+  google.protobuf.Timestamp created_before = 5;
+  common.v1.PaginationInfo pagination = 6;
+}
+
+message ListProspectsResponse {
+  repeated Prospect prospects = 1;
+  common.v1.PaginationInfo pagination = 2;
+  int32 total_count = 3;
+}
+
+// Vetting Messages
+message StartVettingRequest {
+  common.v1.ID prospect_id = 1;
+  VettingWorkflowType workflow_type = 2;
+  VettingRules vetting_rules = 3;
+  common.v1.ID tenant_id = 4;
+  common.v1.ID started_by = 5;
+}
+
+message StartVettingResponse {
+  VettingWorkflow workflow = 1;
+  string workflow_id = 2;
+  google.protobuf.Timestamp estimated_completion = 3;
+}
+
+message GetVettingStatusRequest {
+  common.v1.ID workflow_id = 1;
+  common.v1.ID tenant_id = 2;
+}
+
+message GetVettingStatusResponse {
+  VettingWorkflow workflow = 1;
+  double progress_percentage = 2;
+  repeated VerificationStep remaining_steps = 3;
+  repeated VettingWarning warnings = 4;
+  repeated VettingIssue critical_issues = 5;
+}
+
+message CompleteVettingStepRequest {
+  common.v1.ID workflow_id = 1;
+  string step_id = 2;
+  bool success = 3;
+  double score = 4;
+  map<string, string> result_data = 5;
+  string external_provider = 6;
+  common.v1.ID tenant_id = 7;
+  common.v1.ID completed_by = 8;
+}
+
+message CompleteVettingStepResponse {
+  VerificationStep updated_step = 1;
+  double overall_score = 2;
+  bool workflow_completed = 3;
+  bool manual_review_required = 4;
+}
+
+message PerformManualReviewRequest {
+  common.v1.ID workflow_id = 1;
+  ReviewDecision decision = 2;
+  string notes = 3;
+  common.v1.ID tenant_id = 4;
+  common.v1.ID reviewed_by = 5;
+}
+
+message PerformManualReviewResponse {
+  VettingWorkflow workflow = 1;
+  bool final_decision = 2;
+  string decision_reason = 3;
+}
+
+// Activation Messages
+message CreateRenterProfileRequest {
+  common.v1.ID prospect_id = 1;
+  PersonalInformation personal_info = 2;
+  EmploymentInformation employment_info = 3;
+  FinancialInformation financial_info = 4;
+  common.v1.ID tenant_id = 5;
+  common.v1.ID created_by = 6;
+}
+
+message CreateRenterProfileResponse {
+  common.v1.ID renter_profile_id = 1;
+  string profile_status = 2;
+  repeated string validation_errors = 3;
+}
+
+message ActivateRenterRequest {
+  common.v1.ID prospect_id = 1;
+  common.v1.ID renter_profile_id = 2;
+  string activation_notes = 3;
+  common.v1.ID tenant_id = 4;
+  common.v1.ID activated_by = 5;
+}
+
+message ActivateRenterResponse {
+  Prospect updated_prospect = 1;
+  bool activation_successful = 2;
+  google.protobuf.Timestamp activated_at = 3;
+}
+
+// Journey Tracking
+message GetProspectJourneyRequest {
+  common.v1.ID prospect_id = 1;
+  common.v1.ID tenant_id = 2;
+}
+
+message GetProspectJourneyResponse {
+  ProspectJourney journey = 1;
+  repeated ProspectEvent events = 2;
+  map<string, string> journey_metrics = 3;
+}
+
+// ==== Statistics and Analytics ====
+
+message GetProspectStatisticsRequest {
+  common.v1.ID tenant_id = 1;
+  google.protobuf.Timestamp start_date = 2;
+  google.protobuf.Timestamp end_date = 3;
+  repeated string group_by = 4; // status, source, month, etc.
+}
+
+message GetProspectStatisticsResponse {
+  map<string, int32> status_counts = 1;
+  map<string, int32> source_counts = 2;
+  double conversion_rate = 3;
+  double average_time_to_conversion = 4; // in days
+  repeated TimeSeriesData trend_data = 5;
+}
+
+message GetVettingAnalyticsRequest {
+  common.v1.ID tenant_id = 1;
+  google.protobuf.Timestamp start_date = 2;
+  google.protobuf.Timestamp end_date = 3;
+  VettingWorkflowType workflow_type = 4;
+}
+
+message GetVettingAnalyticsResponse {
+  double average_completion_time = 1; // in hours
+  double success_rate = 2;
+  map<string, double> step_success_rates = 3;
+  map<string, double> average_step_times = 4;
+  repeated string common_failure_reasons = 5;
+  double manual_review_rate = 6;
+}
+
+message GetConversionMetricsRequest {
+  common.v1.ID tenant_id = 1;
+  google.protobuf.Timestamp start_date = 2;
+  google.protobuf.Timestamp end_date = 3;
+  string conversion_type = 4; // prospect_to_applicant, applicant_to_renter, etc.
+}
+
+message GetConversionMetricsResponse {
+  double conversion_rate = 1;
+  double average_time_to_convert = 2; // in days
+  int32 total_conversions = 3;
+  repeated ConversionFunnelData funnel_data = 4;
+}
+
+// ==== Supporting Types ====
+
+// MoneyRange is defined in prospect.proto
+
+message TimeSeriesData {
+  google.protobuf.Timestamp timestamp = 1;
+  double value = 2;
+  string label = 3;
+}
+
+message ConversionFunnelData {
+  string stage = 1;
+  int32 count = 2;
+  double conversion_rate = 3;
+  double drop_off_rate = 4;
+}
+
+message ProspectEvent {
+  common.v1.ID event_id = 1;
+  string event_type = 2;
+  string description = 3;
+  map<string, string> event_data = 4;
+  google.protobuf.Timestamp occurred_at = 5;
+  common.v1.ID triggered_by = 6;
+}
+
+message ProspectJourney {
+  common.v1.ID prospect_id = 1;
+  ProspectStatus current_status = 2;
+  repeated StatusTransition status_history = 3;
+  google.protobuf.Timestamp journey_started_at = 4;
+  int32 total_days_in_journey = 5;
+  map<string, int32> days_in_each_status = 6;
+  repeated string milestones_completed = 7;
+  repeated string pending_actions = 8;
+}

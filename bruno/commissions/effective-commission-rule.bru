@@ -1,0 +1,20 @@
+meta {
+  name: GET /commission-rules/effective (resolves the unit override)
+  type: http
+  seq: 4
+  tags: [
+    write
+  ]
+}
+
+get {
+  url: {{baseUrl}}/commission-rules/effective?unit_id={{commissionUnitId}}
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.id: eq {{commissionRuleId}}
+  res.body.data.scope: eq unit
+}

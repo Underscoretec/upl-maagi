@@ -1,0 +1,36 @@
+meta {
+  name: GET /reporting/agency-overview
+  type: http
+  seq: 10
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/reporting/agency-overview
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.portfolio: isDefined
+  res.body.data.financial_cycle: isDefined
+}
+
+docs {
+  The Home/Overview dashboard payload. financial_cycle.rent_collection_rate is
+  "of rent DUE in the current calendar month, how much is collected" — keyed on
+  invoice due_date, not created_at, so it reflects real collection performance
+  (0–100) instead of being pinned near 100% when few invoices were generated
+  in-month. The post-response check guards that [0,100] range.
+}
+
+script:post-response {
+  const fc = res.body?.data?.financial_cycle;
+  if (!fc) throw new Error("agency-overview: data.financial_cycle missing (financial:view?)");
+  const rate = fc.rent_collection_rate;
+  if (typeof rate !== "number" || rate < 0 || rate > 100) {
+    throw new Error("rent_collection_rate out of [0,100]: " + rate);
+  }
+}

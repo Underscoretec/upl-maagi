@@ -1,0 +1,135 @@
+# gRPC Deployment Configuration
+# This file contains deployment-specific settings for the gRPC implementation
+
+# Server Configuration
+server:
+  grpc:
+    enabled: true
+    port: 9090
+    host: "0.0.0.0"
+    max_connections: 1000
+    keepalive:
+      time: 30s
+      timeout: 5s
+      enforcement_policy:
+        min_time: 5s
+        permit_without_stream: true
+    connection_timeout: 10s
+    
+  # Health check configuration
+  health:
+    enabled: true
+    port: 9091
+    path: "/health"
+    
+  # Metrics endpoint
+  metrics:
+    enabled: true
+    port: 9092
+    path: "/metrics"
+
+# Client Configuration
+client:
+  financial_service:
+    address: "localhost:9090"
+    timeout: 10s
+    keepalive:
+      time: 30s
+      timeout: 5s
+    retry_policy:
+      max_attempts: 3
+      initial_backoff: 1s
+      max_backoff: 10s
+      backoff_multiplier: 2.0
+    connection_pool:
+      max_idle: 10
+      max_active: 100
+
+# Feature Flags for Gradual Migration
+feature_flags:
+  grpc_server_enabled: false  # Start with server disabled
+  use_grpc_financial: false   # Start with legacy implementation
+  grpc_traffic_percent: 0     # Start with 0% gRPC traffic
+  enable_fallback: true       # Always enable fallback during migration
+  enable_metrics: true        # Always collect metrics
+  enable_tracing: false       # Enable for debugging if needed
+  
+  # Rollout schedule (example timeline)
+  rollout_stages:
+    stage1: # Week 1: Infrastructure validation
+      grpc_server_enabled: true
+      grpc_traffic_percent: 0
+    stage2: # Week 2: Canary deployment
+      use_grpc_financial: true
+      grpc_traffic_percent: 5
+    stage3: # Week 3: Early adoption
+      grpc_traffic_percent: 25
+    stage4: # Week 4: Majority rollout
+      grpc_traffic_percent: 75
+    stage5: # Week 5: Full rollout
+      grpc_traffic_percent: 100
+    stage6: # Week 6+: Fallback removal (production ready)
+      enable_fallback: false
+
+# Monitoring and Observability
+monitoring:
+  prometheus:
+    enabled: true
+    scrape_interval: 15s
+    metrics_path: "/metrics"
+  
+  grafana:
+    dashboard_file: "configs/grafana-dashboard-grpc.json"
+    
+  logging:
+    level: "info"  # debug, info, warn, error
+    format: "json" # json, text
+    
+  alerts:
+    error_rate_threshold: 5.0  # Percent
+    latency_p95_threshold: 500 # Milliseconds
+    fallback_rate_threshold: 10.0 # Percent
+
+# Environment-specific overrides
+environments:
+  development:
+    server:
+      grpc:
+        host: "localhost"
+        port: 9090
+    feature_flags:
+      grpc_server_enabled: true
+      use_grpc_financial: true
+      grpc_traffic_percent: 100
+      enable_fallback: true
+    monitoring:
+      logging:
+        level: "debug"
+  
+  staging:
+    server:
+      grpc:
+        port: 9090
+    feature_flags:
+      grpc_server_enabled: true
+      use_grpc_financial: true
+      grpc_traffic_percent: 50  # 50% for staging validation
+      enable_fallback: true
+  
+  production:
+    server:
+      grpc:
+        max_connections: 5000
+        port: 9090
+    client:
+      financial_service:
+        timeout: 30s
+        connection_pool:
+          max_active: 500
+    feature_flags:
+      # Production flags controlled via feature_flags.json
+      enable_fallback: true  # Keep fallback until fully validated
+    monitoring:
+      alerts:
+        error_rate_threshold: 1.0
+        latency_p95_threshold: 200

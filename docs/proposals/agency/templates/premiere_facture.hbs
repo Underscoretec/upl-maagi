@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Facture {{data.invoiceNumber}}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm 14mm 14mm 14mm;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10px;
+      line-height: 1.4;
+      color: #333;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .header-left { flex: 1; }
+    .company-logo img { max-height: 48px; max-width: 140px; display: block; }
+    .company-name {
+      font-size: 15px;
+      font-weight: bold;
+      color: {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#1e3a5f{{/if}};
+      margin-top: 4px;
+    }
+    .header-right { text-align: right; }
+    .date-city { color: #555; font-size: 10px; }
+
+    /* ── Title ── */
+    .doc-title {
+      font-size: 13px;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Contact boxes ── */
+    .contacts-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .correspondent { flex: 1; font-size: 10px; }
+    .correspondent .label { color: #555; margin-bottom: 1px; }
+    .correspondent .name { font-weight: bold; }
+    .tenant-box {
+      border: 1.5px solid #000;
+      padding: 6px 12px;
+      text-align: center;
+      max-width: 260px;
+    }
+    .tenant-box .name { font-weight: bold; font-size: 11px; margin-bottom: 2px; }
+    .tenant-box .detail { font-size: 10px; color: #333; }
+
+    /* ── Object line ── */
+    .object-line {
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .object-line .underline {
+      text-decoration: underline;
+    }
+
+    /* ── Descriptif table ── */
+    .descriptif {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 10px;
+    }
+    .descriptif th {
+      background-color: #d9d9d9;
+      font-weight: bold;
+      text-align: left;
+      padding: 3px 8px;
+      border: 1px solid #999;
+    }
+    .descriptif td {
+      padding: 2px 8px;
+      border: 1px solid #999;
+      vertical-align: top;
+    }
+    .descriptif td.value {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: bold;
+    }
+
+    /* ── Line items table ── */
+    .line-items {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 10px;
+    }
+    .line-items thead th {
+      background-color: #b0b0b0;
+      color: #000;
+      font-weight: bold;
+      padding: 3px 8px;
+      border: 1px solid #999;
+      text-align: center;
+    }
+    .line-items thead th:first-child { text-align: left; }
+    .line-items tbody td {
+      padding: 2px 8px;
+      border: 1px solid #999;
+    }
+    .line-items tbody td.label { text-align: left; font-weight: bold; }
+    .line-items tbody td.num { text-align: center; }
+    .line-items tbody td.amount { text-align: right; white-space: nowrap; }
+    .line-items tfoot td {
+      padding: 3px 8px;
+      border: 1px solid #999;
+      font-weight: bold;
+    }
+    .line-items tfoot td.total-label { text-align: center; }
+    .line-items tfoot td.total-amount {
+      text-align: right;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    /* ── Amount in words ── */
+    .amount-words {
+      margin-bottom: 8px;
+      font-size: 10px;
+    }
+    .amount-words .intro { text-decoration: underline; }
+    .amount-words .words {
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    /* ── Notes ── */
+    .notes {
+      margin-bottom: 12px;
+      font-size: 9px;
+      color: #333;
+      line-height: 1.4;
+    }
+    .notes strong { font-weight: bold; }
+
+    /* ── Signature ── */
+    .signature {
+      text-align: right;
+      margin-bottom: 20px;
+    }
+    .signature .name {
+      font-weight: bold;
+      font-size: 11px;
+    }
+    .signature .title {
+      font-size: 10px;
+      color: #555;
+    }
+    .signature .stamp { margin-top: 6px; }
+    .signature .stamp img { max-height: 50px; }
+
+    /* ── Footer ── */
+    .footer {
+      border-top: 1px solid #ccc;
+      padding-top: 6px;
+      text-align: center;
+      font-size: 7px;
+      color: #777;
+      line-height: 1.5;
+      position: fixed;
+      bottom: 0;
+      left: 14mm;
+      right: 14mm;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header: Company logo + Date/City -->
+  <div class="header">
+    <div class="header-left">
+      {{#if branding.logo_url}}
+        <div class="company-logo">
+          <img src="{{branding.logo_url}}" alt="{{data.agency.name}}">
+        </div>
+      {{else}}
+        <div class="company-name">{{data.agency.name}}</div>
+      {{/if}}
+    </div>
+    <div class="header-right">
+      <div class="date-city">{{data.agency.city}}, le {{data.invoiceDate}}</div>
+    </div>
+  </div>
+
+  <!-- Document title -->
+  <div class="doc-title">Facture</div>
+
+  <!-- Correspondent + Tenant box -->
+  <div class="contacts-row">
+    <div class="correspondent">
+      <div class="label">Votre correspondant: <span class="name">{{data.correspondent.name}}</span></div>
+      <div>Téléphone: {{data.correspondent.phone}}</div>
+    </div>
+    <div class="tenant-box">
+      <div class="name">{{data.tenant.civility}} {{data.tenant.name}}</div>
+      <div class="detail">Cel: {{data.tenant.phone}}</div>
+      {{#if data.tenant.email}}
+        <div class="detail">Email : {{data.tenant.email}}</div>
+      {{/if}}
+    </div>
+  </div>
+
+  <!-- Object -->
+  <div class="object-line"><span class="underline">Objet</span> : {{data.reason}}</div>
+
+  <!-- Descriptif table -->
+  <table class="descriptif">
+    <thead>
+      <tr><th colspan="2">Descriptif</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Situation Géographique:</td><td>{{data.property.location}}</td></tr>
+      <tr><td>Nature du bien:</td><td>{{data.property.type}}</td></tr>
+      <tr><td>Nombre de pièces:</td><td>{{data.property.rooms}}</td></tr>
+      <tr><td>Type de bail:</td><td>{{data.lease.type}}</td></tr>
+      <tr><td>Durée du bail:</td><td>{{data.lease.duration}}</td></tr>
+      <tr><td>Date de prise d'effet:</td><td>{{data.lease.startDate}}</td></tr>
+      <tr><td>Loyer mensuel sans charges locatives:</td><td class="value">{{data.lease.rentAmount}}</td></tr>
+      {{#if data.lease.chargesAmount}}
+      <tr><td>Charges locatives:</td><td class="value">{{data.lease.chargesAmount}}</td></tr>
+      {{/if}}
+      <tr><td>Modalités de paiement:</td><td>{{data.lease.paymentFrequency}}</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Line items -->
+  <table class="line-items">
+    <thead>
+      <tr>
+        <th>Désignation</th>
+        <th>Qté/taux</th>
+        <th>PU</th>
+        <th>Montant</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each data.lineItems}}
+      <tr>
+        <td class="label">{{this.designation}}</td>
+        <td class="num">{{this.quantity}}</td>
+        <td class="amount">{{this.unitPrice}}</td>
+        <td class="amount">{{this.amount}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" class="total-label">Montant Net à Payer</td>
+        <td class="total-amount">{{data.totalAmount}}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- Amount in words -->
+  <div class="amount-words">
+    <div class="intro">Arrêté la présente facture à la somme de :</div>
+    <div class="words">{{data.totalAmountInWords}}</div>
+  </div>
+
+  <!-- Notes -->
+  {{#if data.notes}}
+  <div class="notes">
+    <strong>NB:</strong> {{data.notes}}
+  </div>
+  {{/if}}
+
+  <!-- Signature -->
+  <div class="signature">
+    <div class="name">{{data.signatory.name}}</div>
+    <div class="title">{{data.signatory.title}}</div>
+    {{#if data.signatory.stampUrl}}
+    <div class="stamp">
+      <img src="{{data.signatory.stampUrl}}" alt="Cachet et signature">
+    </div>
+    {{/if}}
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    {{data.agency.legalInfo}}
+    <br>
+    {{#if data.agency.website}}Site web : {{data.agency.website}}{{/if}}
+  </div>
+
+</body>
+</html>

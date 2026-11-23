@@ -1,0 +1,43 @@
+meta {
+  name: SCENARIO renter maintenance — renter login
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    read
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{sc_rms_email}}",
+    "password": "{{sc_rms_password}}"
+  }
+}
+
+script:pre-request {
+  // Renter credentials: MAAGI_TEST_RENTER_EMAIL / MAAGI_TEST_RENTER_PASSWORD, else the demo renter.
+  bru.setVar("sc_rms_email", bru.getProcessEnv("MAAGI_TEST_RENTER_EMAIL") || "renter01@maagi-demo.com");
+  bru.setVar("sc_rms_password", bru.getProcessEnv("MAAGI_TEST_RENTER_PASSWORD") || "password123");
+}
+
+script:post-response {
+  const token = res.body?.data?.access_token;
+  if (!token) throw new Error("rms: renter login failed");
+  bru.setVar("sc_rms_token", token);
+  bru.setVar("sc_rms_userId", res.body?.data?.user?.id);
+}
+
+assert {
+  res.status: eq 200
+}

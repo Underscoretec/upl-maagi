@@ -1,0 +1,1480 @@
+name: Deploy to Production (Hetzner AMD64 - 2 Servers)
+
+# Blue-green deployment workflow for Hetzner Cloud AMD64 infrastructure.
+# Images are built automatically by build-production-images.yml on push to main.
+# This workflow deploys using blue-green slot switching for zero-downtime.
+#
+# Server 1 (DB):  PostgreSQL 17 + automated backups
+# Server 2 (App): Infrastructure (Traefik, Redis, NATS, Vault, Observability)
+#                  + Application slots (blue/green: API + 2 Frontends)
+#
+# Flow:
+#   1. Deploy DB (if needed)
+#   2. Ensure infra is running
+#   3. Pre-flight migration (one-shot container)
+#   4. Start new slot, health check
+#   5. Visual preview via SSH tunnel (if auto_switch=false)
+#   6. Switch Traefik routing to new slot
+#   7. Retain old slot for rollback window, then cleanup
+#
+# Auth: GitHub Actions OIDC → Vault JWT auth
+# Server connection details are read from Vault, not GitHub secrets.
+# Runners reach Vault via Tailscale VPN at http://<APP_VPS_HOST>:8200.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment to deploy to"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - staging
+          - production
+      deploy_target:
+        description: "What to deploy"
+        required: true
+        default: "app-only"
+        type: choice
+        options:
+          - all
+          - db-only
+          - app-only
+      image_tag:
+        description: "Image tag to deploy (default: latest-amd64)"
+        required: false
+        default: "latest-amd64"
+        type: string
+      auto_switch:
+        description: "Auto-switch traffic after health check (false = pause for visual review)"
+        required: false
+        default: true
+        type: boolean
+      retention_minutes:
+        description: "Minutes to keep old slot before cleanup (default: 3)"
+        required: false
+        default: "3"
+        type: string
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Phase 1: Deploy Database Server
+  # ---------------------------------------------------------------------------
+  deploy-db:
+    runs-on: ubuntu-latest
+    if: inputs.deploy_target == 'all' || inputs.deploy_target == 'db-only'
+    environment: ${{ inputs.environment || 'production' }}
+    permissions:
+      id-token: write
+      contents: read
+      packages: read
+    steps:
+      - name: Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
+      - name: Authenticate to Vault via OIDC
+        id: vault-auth
+        run: |
+          # Request GitHub OIDC token
+          OIDC_TOKEN=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://github.com/ethoscloud" | jq -r '.value')
+
+          if [ -z "${OIDC_TOKEN}" ] || [ "${OIDC_TOKEN}" = "null" ]; then
+            echo "ERROR: Failed to obtain GitHub OIDC token"
+            exit 1
+          fi
+
+          # Exchange OIDC token for Vault token via JWT auth
+          VAULT_RESPONSE=$(curl -sS \
+            -X POST "http://${{ secrets.APP_VPS_HOST }}:8200/v1/auth/jwt/login" \
+            -H "Content-Type: application/json" \
+            -d "{\"role\": \"deploy\", \"jwt\": \"${OIDC_TOKEN}\"}")
+
+          VAULT_TOKEN=$(echo "${VAULT_RESPONSE}" | jq -r '.auth.client_token')
+
+          if [ -z "${VAULT_TOKEN}" ] || [ "${VAULT_TOKEN}" = "null" ]; then
+            echo "ERROR: Failed to exchange OIDC token for Vault token"
+            echo "Response: ${VAULT_RESPONSE}"
+            exit 1
+          fi
+
+          echo "::add-mask::${VAULT_TOKEN}"
+          echo "VAULT_TOKEN=${VAULT_TOKEN}" >> "$GITHUB_OUTPUT"
+          echo "Vault OIDC authentication successful"
+
+      - name: Read deployment config from Vault
+        run: |
+          VAULT_TOKEN="${{ steps.vault-auth.outputs.VAULT_TOKEN }}"
+          VAULT_ADDR="http://${{ secrets.APP_VPS_HOST }}:8200"
+
+          # Read server connection details from Vault KV v2
+          DEPLOY_CONFIG=$(curl -sS \
+            -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/secret/data/maagi/deployment/servers")
+
+          if echo "${DEPLOY_CONFIG}" | jq -e '.errors' >/dev/null 2>&1; then
+            echo "ERROR: Failed to read deployment config from Vault"
+            echo "Response: ${DEPLOY_CONFIG}"
+            exit 1
+          fi
+
+          # Extract values and export to environment
+          echo "DB_VPS_USER=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.db_vps_user')" >> "$GITHUB_ENV"
+          echo "DB_VPS_HOST=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.db_vps_host')" >> "$GITHUB_ENV"
+          echo "DB_VPS_PRIVATE_IP=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.db_vps_private_ip')" >> "$GITHUB_ENV"
+          echo "APP_VPS_USER=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.app_vps_user')" >> "$GITHUB_ENV"
+          echo "APP_VPS_PRIVATE_IP=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.app_vps_private_ip')" >> "$GITHUB_ENV"
+
+          echo "Deployment config loaded from Vault"
+
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup DB server directories
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }} "
+            sudo mkdir -p /opt/maagi-db
+            sudo chown ${{ env.DB_VPS_USER }}:${{ env.DB_VPS_USER }} /opt/maagi-db
+            mkdir -p /opt/maagi-db/{database/init,backups,scripts,secrets,configs/vault/agent,docker/backup}
+          "
+
+      - name: Copy DB compose and configs
+        run: |
+          scp -o StrictHostKeyChecking=no \
+            docker-compose.production-db.yml \
+            ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }}:/opt/maagi-db/docker-compose.yml
+
+      - name: Copy backup sidecar
+        run: |
+          scp -o StrictHostKeyChecking=no \
+            docker/backup/Dockerfile \
+            docker/backup/backup.sh \
+            docker/backup/entrypoint.sh \
+            ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }}:/opt/maagi-db/docker/backup/
+
+      - name: Copy Vault Agent configs
+        run: |
+          scp -o StrictHostKeyChecking=no \
+            configs/vault/agent/agent.hcl \
+            configs/vault/agent/db-secrets.env.tpl \
+            configs/vault/agent/backup-dynamic-creds.env.tpl \
+            ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }}:/opt/maagi-db/configs/vault/agent/
+
+      - name: Copy DB management scripts
+        run: |
+          scp -o StrictHostKeyChecking=no \
+            scripts/reset-production-passwords.sh \
+            scripts/bcrypt-hash.go \
+            ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }}:/opt/maagi-db/scripts/
+          ssh -o StrictHostKeyChecking=no ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }} \
+            "chmod +x /opt/maagi-db/scripts/reset-production-passwords.sh"
+
+      - name: Create DB environment and Vault Agent credentials
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }} "
+            # Non-secret config (secrets come from Vault Agent)
+            cat > /opt/maagi-db/.env << 'ENVEOF'
+          DB_NAME=maagi_db
+          DB_USER=maagi_user
+          DB_APP_USER=maagi_app
+          S3_BACKUP_ENDPOINT=${{ secrets.S3_ENDPOINT }}
+          S3_BACKUP_REGION=${{ secrets.S3_REGION }}
+          S3_BACKUP_BUCKET=${{ secrets.S3_BACKUP_BUCKET }}
+          BACKUP_SCHEDULE=0 2 * * *
+          BACKUP_RETENTION_DAYS=30
+          ENVEOF
+            chmod 600 /opt/maagi-db/.env
+
+            # Vault Agent AppRole credentials
+            echo '${{ secrets.VAULT_DB_ROLE_ID }}' > /opt/maagi-db/vault-agent-role-id
+            echo '${{ secrets.VAULT_DB_SECRET_ID }}' > /opt/maagi-db/vault-agent-secret-id
+            chmod 600 /opt/maagi-db/vault-agent-role-id /opt/maagi-db/vault-agent-secret-id
+
+            # Replace Vault address placeholder with actual app server private IP
+            sed -i 's|VAULT_ADDR_PLACEHOLDER|http://${{ env.APP_VPS_PRIVATE_IP }}:8200|' \
+              /opt/maagi-db/configs/vault/agent/agent.hcl
+
+            echo 'Environment and Vault Agent credentials created'
+          "
+
+      - name: Deploy Vault Agent and PostgreSQL
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }} "
+            cd /opt/maagi-db
+
+            echo '=== Pulling images ==='
+            docker compose pull --ignore-pull-failures
+
+            echo '=== Starting Vault Agent ==='
+            docker compose up -d vault-agent
+
+            echo 'Waiting for Vault Agent to render secrets...'
+            for i in \$(seq 1 24); do
+              if [ -f /opt/maagi-db/secrets/db-secrets.env ]; then
+                echo 'Vault Agent rendered secrets successfully'
+                break
+              fi
+              echo \"  Waiting... (\$i/24)\"
+              sleep 5
+            done
+
+            if [ ! -f /opt/maagi-db/secrets/db-secrets.env ]; then
+              echo 'ERROR: Vault Agent failed to render secrets after 2 minutes'
+              docker logs maagi-vault-agent
+              exit 1
+            fi
+
+            # Vault Agent runs as root inside the container, creating files as root:root.
+            # Ensure all rendered secret files are readable by Docker Compose (runs as deploy user).
+            echo '=== Fixing secrets permissions ==='
+            sudo chmod 644 /opt/maagi-db/secrets/*.env 2>/dev/null || true
+
+            echo '=== Starting PostgreSQL ==='
+            # Use --no-recreate to preserve the running container and its volume mount.
+            # This prevents data loss from volume name normalization issues on restart.
+            docker compose up -d --no-recreate postgres
+
+            echo 'Waiting for PostgreSQL to be ready...'
+            for i in \$(seq 1 30); do
+              if docker compose exec -T postgres pg_isready -U maagi_user -d maagi_db >/dev/null 2>&1; then
+                echo 'PostgreSQL is ready'
+                break
+              fi
+              echo \"  Waiting... (\$i/30)\"
+              sleep 2
+            done
+
+            echo '=== Starting backup service ==='
+            docker compose up -d --build backup
+          "
+
+      - name: Pre-create RLS application role
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }} 'bash -s' << 'SSHEOF'
+            set -e
+            cd /opt/maagi-db
+
+            echo "=== Pre-creating RLS Application Role ==="
+
+            POSTGRES_CONTAINER=$(docker ps --format '{{.Names}}' | grep postgres | head -1)
+
+            if [ -z "$POSTGRES_CONTAINER" ]; then
+              echo "PostgreSQL container not found"
+              exit 1
+            fi
+
+            # Read the app password from Vault-rendered secrets
+            DB_APP_PASS=$(grep '^DB_APP_PASSWORD=' /opt/maagi-db/secrets/db-secrets.env | sed 's/^[^=]*=//' | tr -d '[:space:]')
+
+            if [ -z "$DB_APP_PASS" ]; then
+              echo "ERROR: DB_APP_PASSWORD not found in Vault Agent secrets"
+              exit 1
+            fi
+
+            echo "Read maagi_app password (${#DB_APP_PASS} chars)"
+
+            # Only create the role if it doesn't already exist — password is set at creation time.
+            # Password rotation should be handled separately, not on every deploy.
+            docker exec "$POSTGRES_CONTAINER" psql -U maagi_user -d maagi_db -c "
+              DO \$\$
+              BEGIN
+                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'maagi_app') THEN
+                  CREATE ROLE maagi_app LOGIN PASSWORD '$DB_APP_PASS' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+                  RAISE NOTICE 'Created maagi_app role with Vault password';
+                ELSE
+                  RAISE NOTICE 'maagi_app role already exists, skipping password update';
+                END IF;
+              END
+              \$\$;
+            " && echo "RLS role configured" || echo "RLS role configuration failed"
+          SSHEOF
+
+      - name: Verify DB server health
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }} "
+            cd /opt/maagi-db
+            echo '=== DB Server Health Check ==='
+            docker compose ps
+            docker compose exec -T postgres pg_isready -U maagi_user -d maagi_db && echo 'PostgreSQL: HEALTHY' || echo 'PostgreSQL: UNHEALTHY'
+
+            # Verify DB is accessible on the private network interface
+            echo ''
+            echo 'Listening on:'
+            docker compose exec -T postgres psql -U maagi_user -d maagi_db -c \"SHOW listen_addresses;\" 2>/dev/null || true
+          "
+
+  # ---------------------------------------------------------------------------
+  # Phase 1.5: Ensure all container images exist for linux/amd64
+  # ---------------------------------------------------------------------------
+  ensure-images:
+    runs-on: ubuntu-latest
+    needs: [deploy-db]
+    if: |
+      always() &&
+      (needs.deploy-db.result == 'success' || needs.deploy-db.result == 'skipped') &&
+      (inputs.deploy_target == 'all' || inputs.deploy_target == 'app-only')
+    permissions:
+      packages: read
+      actions: write
+      contents: read
+    steps:
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check images exist for linux/amd64
+        id: check
+        run: |
+          IMAGE_TAG="${{ inputs.image_tag || 'latest-amd64' }}"
+          REGISTRY="${{ env.REGISTRY }}"
+          REPO="${{ env.IMAGE_NAME }}"
+          MISSING=""
+          ALL_OK=true
+
+          for component in backend frontend frontend-final; do
+            IMAGE="${REGISTRY}/${REPO}/${component}:${IMAGE_TAG}"
+            echo "Checking ${component}..."
+            MANIFEST=$(docker manifest inspect "${IMAGE}" 2>/dev/null || echo "")
+            if [ -z "$MANIFEST" ]; then
+              echo "  ❌ ${component}:${IMAGE_TAG} — not found in registry"
+              MISSING="${MISSING} ${component}"
+              ALL_OK=false
+            elif echo "$MANIFEST" | jq -e '.manifests[]? | select(.platform.architecture=="amd64")' > /dev/null 2>&1; then
+              echo "  ✅ ${component}:${IMAGE_TAG} — available (manifest list, linux/amd64)"
+            elif echo "$MANIFEST" | jq -e '.mediaType' > /dev/null 2>&1 && \
+                 echo "$MANIFEST" | jq -e 'has("config") and has("layers")' > /dev/null 2>&1; then
+              # Single-arch OCI manifest (provenance: false) — architecture is in the config blob, not the manifest.
+              # If it has config+layers and was pushed by build-production-images (amd64-only), trust it.
+              echo "  ✅ ${component}:${IMAGE_TAG} — available (single-arch manifest)"
+            else
+              echo "  ❌ ${component}:${IMAGE_TAG} — exists but unrecognized manifest format"
+              MISSING="${MISSING} ${component}"
+              ALL_OK=false
+            fi
+          done
+
+          echo "all_ok=${ALL_OK}" >> "$GITHUB_OUTPUT"
+          echo "missing=${MISSING}" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger image build if missing
+        if: steps.check.outputs.all_ok == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            console.log('Missing images:${{ steps.check.outputs.missing }}');
+            console.log('Triggering build-production-images workflow...');
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'build-production-images.yml',
+              ref: 'main',
+              inputs: { force_rebuild: 'all' }
+            });
+
+      - name: Wait for build to complete
+        if: steps.check.outputs.all_ok == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Wait for the triggered workflow run to appear and complete
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const workflowFile = 'build-production-images.yml';
+
+            // Give it a moment to register
+            await new Promise(r => setTimeout(r, 10000));
+
+            // Find the most recent run of the build workflow
+            for (let attempt = 0; attempt < 60; attempt++) {
+              const { data: runs } = await github.rest.actions.listWorkflowRuns({
+                owner, repo,
+                workflow_id: workflowFile,
+                per_page: 1,
+                status: undefined,
+              });
+
+              if (runs.workflow_runs.length > 0) {
+                const run = runs.workflow_runs[0];
+                console.log(`Build run #${run.run_number}: ${run.status} (${run.conclusion || 'pending'})`);
+
+                if (run.status === 'completed') {
+                  if (run.conclusion === 'success') {
+                    console.log('✅ Build completed successfully');
+                    return;
+                  } else {
+                    core.setFailed(`Build workflow failed with conclusion: ${run.conclusion}`);
+                    return;
+                  }
+                }
+              }
+
+              // Wait 30s between checks (max ~30 minutes total)
+              await new Promise(r => setTimeout(r, 30000));
+            }
+
+            core.setFailed('Timed out waiting for build workflow (30 minutes)');
+
+      - name: Re-verify images after build
+        if: steps.check.outputs.all_ok == 'false'
+        run: |
+          IMAGE_TAG="${{ inputs.image_tag || 'latest-amd64' }}"
+          REGISTRY="${{ env.REGISTRY }}"
+          REPO="${{ env.IMAGE_NAME }}"
+
+          for component in backend frontend frontend-final; do
+            IMAGE="${REGISTRY}/${REPO}/${component}:${IMAGE_TAG}"
+            MANIFEST=$(docker manifest inspect "${IMAGE}" 2>/dev/null || echo "")
+            if [ -z "$MANIFEST" ]; then
+              echo "::error::${component}:${IMAGE_TAG} still missing after build"
+              exit 1
+            elif echo "$MANIFEST" | jq -e '.manifests[]? | select(.platform.architecture=="amd64")' > /dev/null 2>&1; then
+              echo "✅ ${component}:${IMAGE_TAG} — verified (manifest list, linux/amd64)"
+            elif echo "$MANIFEST" | jq -e 'has("config") and has("layers")' > /dev/null 2>&1; then
+              echo "✅ ${component}:${IMAGE_TAG} — verified (single-arch manifest)"
+            else
+              echo "::error::${component}:${IMAGE_TAG} exists but unrecognized manifest format"
+              exit 1
+            fi
+          done
+
+  # ---------------------------------------------------------------------------
+  # Phase 2: Deploy Application Server (Blue-Green)
+  # ---------------------------------------------------------------------------
+  deploy-app:
+    runs-on: ubuntu-latest
+    needs: [deploy-db, ensure-images]
+    if: |
+      always() &&
+      (needs.deploy-db.result == 'success' || needs.deploy-db.result == 'skipped') &&
+      needs.ensure-images.result == 'success' &&
+      (inputs.deploy_target == 'all' || inputs.deploy_target == 'app-only')
+    environment: ${{ inputs.environment || 'production' }}
+    outputs:
+      target_slot: ${{ steps.slot-info.outputs.target_slot }}
+      active_slot: ${{ steps.slot-info.outputs.active_slot }}
+      api_preview_port: ${{ steps.slot-info.outputs.api_preview_port }}
+      fe_preview_port: ${{ steps.slot-info.outputs.fe_preview_port }}
+      fe_final_preview_port: ${{ steps.slot-info.outputs.fe_final_preview_port }}
+    permissions:
+      id-token: write
+      contents: read
+      packages: read
+    steps:
+      - name: Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
+      - name: Authenticate to Vault via OIDC
+        id: vault-auth
+        run: |
+          # Request GitHub OIDC token
+          OIDC_TOKEN=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://github.com/ethoscloud" | jq -r '.value')
+
+          if [ -z "${OIDC_TOKEN}" ] || [ "${OIDC_TOKEN}" = "null" ]; then
+            echo "ERROR: Failed to obtain GitHub OIDC token"
+            exit 1
+          fi
+
+          # Exchange OIDC token for Vault token via JWT auth
+          VAULT_RESPONSE=$(curl -sS \
+            -X POST "http://${{ secrets.APP_VPS_HOST }}:8200/v1/auth/jwt/login" \
+            -H "Content-Type: application/json" \
+            -d "{\"role\": \"deploy\", \"jwt\": \"${OIDC_TOKEN}\"}")
+
+          VAULT_TOKEN=$(echo "${VAULT_RESPONSE}" | jq -r '.auth.client_token')
+
+          if [ -z "${VAULT_TOKEN}" ] || [ "${VAULT_TOKEN}" = "null" ]; then
+            echo "ERROR: Failed to exchange OIDC token for Vault token"
+            echo "Response: ${VAULT_RESPONSE}"
+            exit 1
+          fi
+
+          echo "::add-mask::${VAULT_TOKEN}"
+          echo "VAULT_TOKEN=${VAULT_TOKEN}" >> "$GITHUB_OUTPUT"
+          echo "Vault OIDC authentication successful"
+
+      - name: Read deployment config from Vault
+        run: |
+          VAULT_TOKEN="${{ steps.vault-auth.outputs.VAULT_TOKEN }}"
+          VAULT_ADDR="http://${{ secrets.APP_VPS_HOST }}:8200"
+
+          # Read server connection details from Vault KV v2
+          DEPLOY_CONFIG=$(curl -sS \
+            -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/secret/data/maagi/deployment/servers")
+
+          if echo "${DEPLOY_CONFIG}" | jq -e '.errors' >/dev/null 2>&1; then
+            echo "ERROR: Failed to read deployment config from Vault"
+            echo "Response: ${DEPLOY_CONFIG}"
+            exit 1
+          fi
+
+          # Extract values and export to environment
+          echo "DB_VPS_USER=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.db_vps_user')" >> "$GITHUB_ENV"
+          echo "DB_VPS_HOST=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.db_vps_host')" >> "$GITHUB_ENV"
+          echo "DB_VPS_PRIVATE_IP=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.db_vps_private_ip')" >> "$GITHUB_ENV"
+          echo "APP_VPS_USER=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.app_vps_user')" >> "$GITHUB_ENV"
+          echo "APP_VPS_PRIVATE_IP=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.app_vps_private_ip')" >> "$GITHUB_ENV"
+
+          echo "Deployment config loaded from Vault"
+
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup App server directories
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            sudo mkdir -p /opt/maagi
+            sudo chown ${{ env.APP_VPS_USER }}:${{ env.APP_VPS_USER }} /opt/maagi
+            mkdir -p /opt/maagi/{logs,storage,configs/deployment/traefik/dynamic,configs/events,configs/vault,configs/temporal/dynamicconfig,docker/vault/policies,monitoring/grafana/{dashboards,provisioning,alerting},monitoring/observability,monitoring/otel-collector,monitoring/loki,monitoring/tempo,scripts/ops}
+          "
+
+      - name: Copy compose files, deploy script, and configs
+        run: |
+          # Both compose files (infra + app)
+          scp -o StrictHostKeyChecking=no \
+            docker-compose.production-infra.yml \
+            docker-compose.production-app.yml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/
+
+          # Blue-green deploy script
+          scp -o StrictHostKeyChecking=no \
+            scripts/deploy-blue-green.sh \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/scripts/
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} \
+            "chmod +x /opt/maagi/scripts/deploy-blue-green.sh"
+
+          # Traefik configuration
+          scp -o StrictHostKeyChecking=no \
+            configs/deployment/traefik/traefik.yml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/deployment/traefik/traefik.yml
+          scp -o StrictHostKeyChecking=no \
+            configs/deployment/traefik/dynamic/middlewares.yml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/deployment/traefik/dynamic/middlewares.yml
+          scp -o StrictHostKeyChecking=no \
+            configs/deployment/traefik/dynamic/tls.yml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/deployment/traefik/dynamic/tls.yml
+
+          # Routing template (used by deploy script to generate routing.yml)
+          scp -o StrictHostKeyChecking=no \
+            configs/deployment/traefik/dynamic/routing.yml.tpl \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/deployment/traefik/dynamic/routing.yml.tpl
+
+          # Nginx static config
+          scp -o StrictHostKeyChecking=no \
+            configs/deployment/nginx-static-only.conf \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/deployment/nginx-static-only.conf
+
+          # Event streams config
+          scp -o StrictHostKeyChecking=no \
+            configs/events/event_streams.json \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/events/event_streams.json
+
+          # Vault production config
+          scp -o StrictHostKeyChecking=no \
+            configs/vault/vault.hcl \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/vault/vault.hcl
+
+          # Vault policies
+          scp -o StrictHostKeyChecking=no \
+            docker/vault/policies/maagi-api.hcl \
+            docker/vault/policies/maagi-db-backup.hcl \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/docker/vault/policies/
+
+          # Vault management scripts
+          scp -o StrictHostKeyChecking=no \
+            scripts/vault-init.sh \
+            scripts/vault-unseal.sh \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/scripts/
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} \
+            "chmod +x /opt/maagi/scripts/vault-init.sh /opt/maagi/scripts/vault-unseal.sh"
+
+          # Ops scripts (Wave 5B.1+) — temporal-prod.sh runs first-time
+          # namespace bootstrap + status checks on the App Server.
+          scp -o StrictHostKeyChecking=no \
+            scripts/ops/temporal-prod.sh \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/scripts/ops/temporal-prod.sh
+
+          # Observability configs
+          scp -o StrictHostKeyChecking=no \
+            configs/monitoring/grafana/provisioning/dashboards/dashboards.yml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/monitoring/grafana/provisioning/dashboards.yml
+          scp -o StrictHostKeyChecking=no \
+            configs/monitoring/grafana/dashboards/*.json \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/monitoring/grafana/dashboards/ 2>/dev/null || true
+          # Bundled-Prometheus scrape override — handles maagi-api + maagi-vault
+          # scraping inside the observability container. Mounted at
+          # /otel-lgtm/prometheus.yaml.
+          scp -o StrictHostKeyChecking=no \
+            configs/monitoring/observability/prometheus.yaml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/monitoring/observability/prometheus.yaml
+
+          # OTel Collector hostmetrics-only config — feeds the MAAGI Host
+          # Metrics dashboard. App + Vault scraping is handled by the bundled
+          # Prometheus above; this collector exists only for system.* metrics.
+          scp -o StrictHostKeyChecking=no \
+            configs/monitoring/otel-collector/otel-collector.yml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/monitoring/otel-collector/otel-collector.yml
+
+          # Temporal dynamic config (Wave 5A) — conservative throttles, INFO
+          # logging, single-node tuning. Read by the temporal server via
+          # DYNAMIC_CONFIG_FILE_PATH=/etc/temporal/dynamicconfig/prod.yaml.
+          scp -o StrictHostKeyChecking=no \
+            configs/temporal/dynamicconfig/prod.yaml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/configs/temporal/dynamicconfig/prod.yaml
+
+          # Retention overlays — Loki + Tempo. Rename during scp so the prod
+          # compose file can reference a path that doesn't carry the -prod suffix.
+          scp -o StrictHostKeyChecking=no \
+            configs/monitoring/loki/loki-retention-prod.yaml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/monitoring/loki/loki-retention.yaml
+          scp -o StrictHostKeyChecking=no \
+            configs/monitoring/tempo/tempo-retention-prod.yaml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/monitoring/tempo/tempo-retention.yaml
+
+          # Grafana-provisioned alert rule (disk-pressure on /data)
+          scp -o StrictHostKeyChecking=no \
+            configs/monitoring/grafana/provisioning/alerting/observability-alerts.yml \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/monitoring/grafana/alerting/observability-alerts.yml
+
+      - name: Create App environment file
+        run: |
+          # Build .env locally on the runner — avoids all SSH/heredoc escaping issues
+          IMAGE_TAG="${{ inputs.image_tag || 'latest-amd64' }}"
+          FE_DOMAIN="${{ secrets.FRONTEND_DOMAIN }}"
+          FE_V2_DOMAIN="${{ secrets.FRONTEND_V2_DOMAIN }}"
+          TLS_RESOLVER="${{ secrets.TLS_CERT_RESOLVER }}"
+          TLS_RESOLVER="${TLS_RESOLVER:-tailscale}"
+          ACME_EMAIL_VAL="${{ secrets.ACME_EMAIL }}"
+          ACME_EMAIL_VAL="${ACME_EMAIL_VAL:-admin@maagi.com}"
+          # Tailscale magicDNS hostname for the App VPS — used by the
+          # observability service to build GF_SERVER_ROOT_URL for
+          # https://<host>/grafana. Compose fails loud if absent.
+          TAILSCALE_HOST="${{ secrets.TAILSCALE_HOSTNAME }}"
+          if [ -z "$TAILSCALE_HOST" ]; then
+            echo "::error::TAILSCALE_HOSTNAME secret is not set. Add it under repo Settings → Secrets — value is the App VPS's *.ts.net name (run \`tailscale status --json | jq -r .Self.DNSName | sed s/.\$//\` on the VPS to find it)."
+            exit 1
+          fi
+
+          # Build Traefik routing rules (backticks are safe in a local heredoc)
+          if [ -n "$FE_DOMAIN" ] && [ -n "$FE_V2_DOMAIN" ]; then
+            FE_RULE="Host(\`${FE_DOMAIN}\`)"
+            FE_V2_RULE="Host(\`${FE_V2_DOMAIN}\`)"
+            API_RULE="(Host(\`${FE_DOMAIN}\`) || Host(\`${FE_V2_DOMAIN}\`)) && PathPrefix(\`/api\`)"
+            WS_RULE="(Host(\`${FE_DOMAIN}\`) || Host(\`${FE_V2_DOMAIN}\`)) && PathPrefix(\`/ws\`)"
+          else
+            FE_RULE="PathPrefix(\`/\`)"
+            FE_V2_RULE="PathPrefix(\`/v2\`)"
+            API_RULE="PathPrefix(\`/api\`)"
+            WS_RULE="PathPrefix(\`/ws\`)"
+          fi
+
+          cat > /tmp/maagi-app.env << ENVEOF
+          # Vault (AppRole auth — secrets are loaded from Vault at startup)
+          VAULT_ADDR=http://maagi-vault:8200
+          VAULT_ROLE_ID=${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID=${{ secrets.VAULT_SECRET_ID }}
+          USE_VAULT_SECRETS=true
+          USE_VAULT_ENCRYPTION=true
+          USE_VAULT_DYNAMIC_DB=true
+          # Bind Vault to private network so DB server Vault Agent can reach it
+          VAULT_LISTEN_ADDR=0.0.0.0
+
+          # Database (non-secret config — passwords loaded from Vault)
+          DB_HOST=${{ env.DB_VPS_PRIVATE_IP }}
+          DB_PORT=5432
+          DB_NAME=maagi_db
+          DB_USER=maagi_user
+          DB_APP_USER=maagi_app
+          DB_EXECUTION_ROLE=app_user
+          # Dev/prod role parity Phase 5: Goose migration role.
+          # Password is provisioned in Vault KV at secret/data/maagi/migration
+          # and loaded by Phase 2's loadSecretsFromVault at API startup.
+          # If the KV path is absent, Phase 2's fallback engages and Goose
+          # runs as DB_USER (historical behaviour) — making the rollout
+          # gradual: provision Vault first, then this line activates.
+          DB_MIGRATION_USER=migration_role
+
+          # Redis (password needed by redis-server --requirepass and healthcheck)
+          REDIS_HOST=maagi-redis
+          REDIS_PORT=6379
+          REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
+
+          # NATS
+          NATS_URL=nats://maagi-nats:4222
+
+          # JWT (expiry config — secret loaded from Vault)
+          JWT_EXPIRES_IN=86400s
+          ENCRYPTION_KEY=${{ secrets.ENCRYPTION_KEY }}
+
+          # CORS / WebSocket allowed origins (both frontend domains)
+          CORS_ORIGINS=https://${FE_DOMAIN},https://${FE_V2_DOMAIN}
+          ALLOWED_ORIGINS=https://${FE_DOMAIN},https://${FE_V2_DOMAIN}
+
+          # Frontend URL (used in email links: invitations, password resets, etc.)
+          FRONTEND_URL=https://${FE_DOMAIN:-localhost:5173}
+          EMAIL_BASE_URL=https://${FE_DOMAIN:-localhost:5173}
+
+          # Monitoring
+          GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+
+          # Temporal — cluster-wide kill switch + gRPC address
+          # Default ON; flip to "false" via the TEMPORAL_ENABLED repository
+          # variable to mute all Temporal workflow execution without a
+          # compose change. TEMPORAL_ADDRESS defaults to the maagi-network
+          # alias `temporal` (set by docker-compose.production-infra.yml).
+          TEMPORAL_ENABLED=${{ vars.TEMPORAL_ENABLED || 'true' }}
+          TEMPORAL_ADDRESS=temporal:7233
+          TEMPORAL_NAMESPACE=default
+
+          # Application
+          APP_ENV=production
+          SERVER_ENV=production
+          APP_NAME='MAAGI Real Estate Management'
+          APP_VERSION=1.0.2
+          LOG_LEVEL=info
+          LOG_FORMAT=json
+          SERVER_HOST=0.0.0.0
+          SERVER_PORT=8080
+
+          # Feature Flags
+          SELF_SIGNUP_ENABLED=false
+          # Invoice-first go-forward generation. Now defaults ON (charge-on-issue +
+          # rolling generator). Set the INVOICE_GENERATION_ENABLED repository/
+          # environment variable to "false" to force it OFF for prod if needed.
+          INVOICE_GENERATION_ENABLED=${{ vars.INVOICE_GENERATION_ENABLED || 'true' }}
+
+          # Authorization (Casbin). Shadow defaults ON (observe + build the
+          # enforcer, log divergences). Enforcement now defaults ON too — Casbin is
+          # authoritative at RequirePermission unless the AUTHZ_CASBIN_ENFORCE_ENABLED
+          # repository/environment variable is explicitly falsey; it requires the
+          # shadow to be on (supplies the enforcer) and fails safe to the legacy
+          # check whenever the enforcer can't decide.
+          AUTHZ_CASBIN_SHADOW_ENABLED=${{ vars.AUTHZ_CASBIN_SHADOW_ENABLED || 'true' }}
+          AUTHZ_CASBIN_ENFORCE_ENABLED=${{ vars.AUTHZ_CASBIN_ENFORCE_ENABLED || 'true' }}
+
+          # gRPC
+          GRPC_SERVER_ENABLED=true
+          GRPC_SERVER_PORT=9090
+          GRPC_SERVER_ADDRESS=localhost:9090
+          USE_GRPC_PROPERTY=true
+          USE_GRPC_NOTIFICATION=true
+          USE_GRPC_AUTH=true
+          USE_GRPC_LISTING=true
+          GRPC_TRAFFIC_PERCENT=100
+          ENABLE_FALLBACK=true
+
+          # S3 Storage (bucket config — credentials loaded from Vault)
+          S3_BUCKET_DOCUMENTS=maagi-documents
+          S3_BUCKET_FILES=maagi-files
+          S3_USE_SSL=true
+          S3_FORCE_PATH_STYLE=true
+          S3_DISABLE_ACL=true
+
+          # Container Images
+          BACKEND_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${IMAGE_TAG}
+          FRONTEND_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:${IMAGE_TAG}
+          FRONTEND_FINAL_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend-final:${IMAGE_TAG}
+
+          # TLS & Routing
+          TLS_CERT_RESOLVER=${TLS_RESOLVER}
+          DASHBOARD_CERT_RESOLVER=tailscale
+          ACME_EMAIL=${ACME_EMAIL_VAL}
+          TAILSCALE_HOSTNAME=${TAILSCALE_HOST}
+
+          # SMTP (port & TLS config — credentials loaded from Vault)
+          SMTP_PORT=${{ secrets.SMTP_PORT }}
+          SMTP_TLS=${{ secrets.SMTP_TLS }}
+
+          # Support email (used in outbound emails)
+          SUPPORT_EMAIL=${{ secrets.SUPPORT_EMAIL }}
+
+          # Backup
+          BACKUP_RETENTION_DAYS=7
+
+          ENVEOF
+
+          # Append routing rules separately — values contain backticks and parens
+          # that break heredoc expansion and sed. printf with %s avoids interpretation.
+          {
+            echo "# Domain-based routing (used by deploy-blue-green.sh to generate routing.yml)"
+            printf "FRONTEND_ROUTER_RULE='%s'\n" "${FE_RULE}"
+            printf "FRONTEND_V2_ROUTER_RULE='%s'\n" "${FE_V2_RULE}"
+            printf "API_ROUTER_RULE='%s'\n" "${API_RULE}"
+            printf "WS_ROUTER_RULE='%s'\n" "${WS_RULE}"
+          } >> /tmp/maagi-app.env
+
+          echo "Routing rules in .env:"
+          grep -E "ROUTER_RULE" /tmp/maagi-app.env || true
+
+          # Copy to server via scp (no shell escaping issues)
+          scp -o StrictHostKeyChecking=no /tmp/maagi-app.env \
+            ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }}:/opt/maagi/.env
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} \
+            "chmod 600 /opt/maagi/.env && echo 'Environment file created'"
+          rm -f /tmp/maagi-app.env
+
+      - name: Login to registry on App server
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+          "
+
+      - name: First-time transition check
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} 'bash -s' << 'SSHEOF'
+            set -e
+
+            if [ ! -f /opt/maagi/active-slot ]; then
+              echo "=== First-time blue-green setup ==="
+
+              # Create external network (idempotent)
+              docker network create maagi-network 2>/dev/null || true
+
+              # If old single-compose is running, stop app services only
+              if [ -f /opt/maagi/docker-compose.yml ] && docker compose -f /opt/maagi/docker-compose.yml ps -q 2>/dev/null | head -1 | grep -q .; then
+                echo "Stopping old single-compose app services..."
+                docker compose -f /opt/maagi/docker-compose.yml stop maagi-api maagi-frontend maagi-frontend-final 2>/dev/null || true
+                docker compose -f /opt/maagi/docker-compose.yml rm -f maagi-api maagi-frontend maagi-frontend-final 2>/dev/null || true
+              fi
+
+              # Initialize active slot to blue
+              echo "blue" > /opt/maagi/active-slot
+              echo "Initialized active-slot=blue"
+            else
+              echo "Active slot file exists: $(cat /opt/maagi/active-slot)"
+            fi
+
+            # Ensure external network exists (idempotent for all deploys)
+            if ! docker network inspect maagi-network > /dev/null 2>&1; then
+              echo "Creating maagi-network..."
+              docker network create maagi-network
+            else
+              echo "maagi-network already exists"
+            fi
+          SSHEOF
+
+      - name: Start infrastructure services
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            cd /opt/maagi
+
+            echo '=== Starting infrastructure (Traefik, Redis, NATS, Vault, Observability) ==='
+
+            # Ensure existing containers are on maagi-network. This was the
+            # only useful side-effect of the old per-container adoption loop
+            # — the project-relabeling it was trying to do never worked
+            # (containers retained their original project labels regardless
+            # of the -p flag passed below). The compose project name is now
+            # left as the default (\`maagi\`, derived from /opt/maagi/), which
+            # matches the project label all existing containers already
+            # carry. See git history for the diagnostic that led to dropping
+            # -p maagi-infra.
+            for c in maagi-traefik maagi-redis maagi-nats maagi-vault maagi-vault-unseal maagi-observability maagi-otel-collector maagi-temporal maagi-temporal-ui maagi-ocr; do
+              if docker inspect \"\$c\" > /dev/null 2>&1; then
+                docker network connect maagi-network \"\$c\" 2>/dev/null || true
+              fi
+            done
+
+            docker compose --env-file .env -f docker-compose.production-infra.yml up -d 2>/dev/null || {
+              echo 'Infra compose up failed — see the prior step output for the actual error.'
+            }
+
+            # Force-recreate observability so it picks up any monitoring/* mount
+            # changes (prometheus.yaml, dashboards, retention configs). The
+            # idempotent compose up above does not rebuild a container when its
+            # image hash is unchanged, even if the bind-mounted config files
+            # underneath have moved — and observability re-reads those configs
+            # only at container start.
+            docker compose --env-file .env -f docker-compose.production-infra.yml up -d --force-recreate observability
+
+            # Restart Traefik after infra recreates. The Docker provider caches
+            # container references; without an explicit restart, a recreated
+            # observability container shows up as DOWN in Traefik's discovery
+            # until the next provider refresh interval.
+            docker restart maagi-traefik || true
+
+            echo 'Waiting for Vault to be unsealed...'
+            for i in \$(seq 1 24); do
+              if docker exec maagi-vault wget -qO- http://127.0.0.1:8200/v1/sys/health?standbyok=true 2>/dev/null; then
+                echo ''
+                echo 'Vault is unsealed and healthy'
+                break
+              fi
+              echo \"Attempt \$i/24 - Vault not ready yet...\"
+              sleep 5
+            done
+
+            echo 'Waiting for Redis and NATS...'
+            sleep 5
+
+            echo 'Infrastructure services:'
+            docker compose -f docker-compose.production-infra.yml ps
+          "
+
+      - name: Setup TLS Certificates
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            TLS_RESOLVER='${{ secrets.TLS_CERT_RESOLVER || 'tailscale' }}'
+            echo \"=== TLS Setup (resolver: \$TLS_RESOLVER) ===\"
+
+            # Tailscale cert + static tls.yml substitution ALWAYS run, regardless
+            # of the public certResolver choice. The static cert serves Tailnet-
+            # only routes (Grafana, Traefik dashboard); the resolver knob only
+            # controls how Traefik issues certs for PUBLIC routes (api, ws, fe).
+            # Wiping tls.yml under letsencrypt mode silently broke /grafana —
+            # don't blank it.
+            TAILSCALE_HOSTNAME=\$(tailscale status --json | jq -r '.Self.DNSName' | sed 's/\.$//')
+            echo \"Tailscale hostname: \$TAILSCALE_HOSTNAME\"
+
+            CERT_DIR='/var/lib/tailscale/certs'
+            CERT_FILE=\"\$CERT_DIR/\${TAILSCALE_HOSTNAME}.crt\"
+            KEY_FILE=\"\$CERT_DIR/\${TAILSCALE_HOSTNAME}.key\"
+
+            NEEDS_CERT=false
+            if [ -f \"\$CERT_FILE\" ] && [ -f \"\$KEY_FILE\" ]; then
+              EXPIRY_DATE=\$(openssl x509 -in \"\$CERT_FILE\" -noout -enddate 2>/dev/null | cut -d= -f2)
+              if [ -n \"\$EXPIRY_DATE\" ]; then
+                EXPIRY_EPOCH=\$(date -d \"\$EXPIRY_DATE\" +%s 2>/dev/null || date +%s)
+                NOW_EPOCH=\$(date +%s)
+                DAYS_LEFT=\$(( (\$EXPIRY_EPOCH - \$NOW_EPOCH) / 86400 ))
+                if [ \$DAYS_LEFT -lt 30 ]; then NEEDS_CERT=true; fi
+              else
+                NEEDS_CERT=true
+              fi
+            else
+              NEEDS_CERT=true
+            fi
+
+            if [ \"\$NEEDS_CERT\" = \"true\" ]; then
+              echo 'Generating new Tailscale certificate...'
+              sudo tailscale cert \"\$TAILSCALE_HOSTNAME\"
+              if [ -f \"\${TAILSCALE_HOSTNAME}.crt\" ]; then
+                sudo mkdir -p \"\$CERT_DIR\"
+                sudo mv \"\${TAILSCALE_HOSTNAME}.crt\" \"\$CERT_FILE\"
+                sudo mv \"\${TAILSCALE_HOSTNAME}.key\" \"\$KEY_FILE\"
+              fi
+            fi
+
+            # Cert is world-readable, key stays 0400 — Traefik runs as root in
+            # the container so it can read either, but the key shouldn't widen.
+            sudo chmod 644 \"\$CERT_FILE\" 2>/dev/null || true
+            sudo chmod 400 \"\$KEY_FILE\" 2>/dev/null || true
+
+            TLS_CONFIG='/opt/maagi/configs/deployment/traefik/dynamic/tls.yml'
+            if [ -f \"\$TLS_CONFIG\" ]; then
+              sed -i \"s/__TAILSCALE_HOSTNAME__/\$TAILSCALE_HOSTNAME/g\" \"\$TLS_CONFIG\"
+            fi
+
+            if [ \"\$TLS_RESOLVER\" = 'letsencrypt' ]; then
+              echo 'Public routes will use Let'\''s Encrypt; Tailnet routes use static cert'
+            else
+              echo 'All routes use Tailscale resolver / static cert'
+            fi
+          "
+
+      - name: Determine target slot
+        id: slot-info
+        run: |
+          SLOT_INFO=$(ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} 'bash -s' << 'SSHEOF'
+            ACTIVE=$(cat /opt/maagi/active-slot 2>/dev/null || echo "blue")
+            if [ "$ACTIVE" = "blue" ]; then
+              TARGET=green
+              API_PORT=8091; FE_PORT=8092; FE_FINAL_PORT=8093
+            else
+              TARGET=blue
+              API_PORT=8081; FE_PORT=8082; FE_FINAL_PORT=8083
+            fi
+            echo "active=${ACTIVE}"
+            echo "target=${TARGET}"
+            echo "api_port=${API_PORT}"
+            echo "fe_port=${FE_PORT}"
+            echo "fe_final_port=${FE_FINAL_PORT}"
+          SSHEOF
+          )
+
+          # Parse outputs
+          ACTIVE=$(echo "$SLOT_INFO" | grep '^active=' | cut -d= -f2)
+          TARGET=$(echo "$SLOT_INFO" | grep '^target=' | cut -d= -f2)
+          API_PORT=$(echo "$SLOT_INFO" | grep '^api_port=' | cut -d= -f2)
+          FE_PORT=$(echo "$SLOT_INFO" | grep '^fe_port=' | cut -d= -f2)
+          FE_FINAL_PORT=$(echo "$SLOT_INFO" | grep '^fe_final_port=' | cut -d= -f2)
+
+          echo "Active slot: ${ACTIVE}, Target slot: ${TARGET}"
+          echo "Preview ports: API=${API_PORT}, FE=${FE_PORT}, FE-Final=${FE_FINAL_PORT}"
+
+          echo "active_slot=${ACTIVE}" >> "$GITHUB_OUTPUT"
+          echo "target_slot=${TARGET}" >> "$GITHUB_OUTPUT"
+          echo "api_preview_port=${API_PORT}" >> "$GITHUB_OUTPUT"
+          echo "fe_preview_port=${FE_PORT}" >> "$GITHUB_OUTPUT"
+          echo "fe_final_preview_port=${FE_FINAL_PORT}" >> "$GITHUB_OUTPUT"
+
+      - name: Pull app images
+        run: |
+          IMAGE_TAG="${{ inputs.image_tag || 'latest-amd64' }}"
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            echo '=== Pulling app images from GHCR ==='
+            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${IMAGE_TAG}
+            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:${IMAGE_TAG}
+            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend-final:${IMAGE_TAG}
+          "
+
+      - name: Run pre-flight migration
+        run: |
+          IMAGE_TAG="${{ inputs.image_tag || 'latest-amd64' }}"
+          MIGRATION_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${IMAGE_TAG}"
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "bash -s" << SSHEOF
+            set -e
+            cd /opt/maagi
+            echo '=== Running pre-flight database migration ==='
+
+            # Load DB config from .env
+            eval "\$(grep -E '^DB_(HOST|PORT|NAME|USER|SSLMODE)=' .env)"
+
+            # Validate required DB vars
+            if [ -z "\${DB_HOST:-}" ]; then
+              echo "::error::DB_HOST not found in .env"
+              exit 1
+            fi
+
+            # Fetch DB password from Vault (same source as the app)
+            eval "\$(grep -E '^VAULT_(ADDR|ROLE_ID|SECRET_ID)=' .env)"
+
+            echo "Authenticating to Vault for DB credentials..."
+            VAULT_TOKEN=\$(docker exec maagi-vault vault write -field=token \\
+              auth/approle/login \\
+              role_id="\${VAULT_ROLE_ID}" \\
+              secret_id="\${VAULT_SECRET_ID}") || {
+              echo "::error::Failed to authenticate to Vault"
+              exit 1
+            }
+
+            # Fetch DB password from Vault KV v2 (path: secret/maagi/database)
+            DB_PASSWORD=\$(docker exec -e VAULT_TOKEN="\${VAULT_TOKEN}" maagi-vault \\
+              vault kv get -mount=secret -field=password \\
+              maagi/database) || {
+              echo "::error::Failed to fetch DB password from Vault (secret/maagi/database)"
+              exit 1
+            }
+
+            echo "DB credentials retrieved from Vault"
+
+            docker run --rm \\
+              --network maagi-network \\
+              -e DB_HOST="\${DB_HOST}" \\
+              -e DB_PORT="\${DB_PORT:-5432}" \\
+              -e DB_NAME="\${DB_NAME:-maagi_db}" \\
+              -e DB_USER="\${DB_USER:-maagi_user}" \\
+              -e DB_PASSWORD="\${DB_PASSWORD}" \\
+              -e DB_SSLMODE="\${DB_SSLMODE:-disable}" \\
+              ${MIGRATION_IMAGE} \\
+              /home/appuser/main migrate up
+
+            echo 'Pre-flight migration completed successfully'
+          SSHEOF
+
+      - name: Start target slot
+        run: |
+          TARGET="${{ steps.slot-info.outputs.target_slot }}"
+          API_PORT="${{ steps.slot-info.outputs.api_preview_port }}"
+          FE_PORT="${{ steps.slot-info.outputs.fe_preview_port }}"
+          FE_FINAL_PORT="${{ steps.slot-info.outputs.fe_final_preview_port }}"
+
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            cd /opt/maagi
+
+            echo '=== Starting target slot: ${TARGET} ==='
+
+            export SLOT=${TARGET}
+            export API_PREVIEW_PORT=${API_PORT}
+            export FE_PREVIEW_PORT=${FE_PORT}
+            export FE_FINAL_PREVIEW_PORT=${FE_FINAL_PORT}
+
+            docker compose --env-file .env -f docker-compose.production-app.yml -p maagi-${TARGET} up -d
+
+            echo 'Target slot containers started'
+          "
+
+      - name: Health check target slot
+        run: |
+          TARGET="${{ steps.slot-info.outputs.target_slot }}"
+          API_PORT="${{ steps.slot-info.outputs.api_preview_port }}"
+          FE_PORT="${{ steps.slot-info.outputs.fe_preview_port }}"
+          FE_FINAL_PORT="${{ steps.slot-info.outputs.fe_final_preview_port }}"
+
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            echo \"=== Health checking slot: ${TARGET} ===\"
+
+            API_HEALTHY=false
+            for i in \$(seq 1 12); do
+              if curl -sf http://localhost:${API_PORT}/health/ready > /dev/null 2>&1; then
+                echo \"API (port ${API_PORT}): HEALTHY\"
+                API_HEALTHY=true
+                break
+              fi
+              echo \"  API not ready yet (attempt \$i/12)...\"
+              sleep 10
+            done
+
+            if [ \"\$API_HEALTHY\" != \"true\" ]; then
+              echo \"API (port ${API_PORT}): UNHEALTHY — rolling back failed slot\"
+              docker logs maagi-api-${TARGET} --tail=50
+              echo \"=== Auto-rollback: stopping failed slot ${TARGET} ===\"
+              docker compose --env-file .env -f docker-compose.production-app.yml -p maagi-${TARGET} down || true
+              echo \"Old slot remains active and serving traffic.\"
+              exit 1
+            fi
+
+            # Frontend health
+            FE_HEALTHY=false
+            for i in \$(seq 1 6); do
+              if curl -sf http://localhost:${FE_PORT}/health > /dev/null 2>&1; then
+                echo \"Frontend (port ${FE_PORT}): HEALTHY\"
+                FE_HEALTHY=true
+                break
+              fi
+              echo \"  Frontend not ready (attempt \$i/6)...\"
+              sleep 5
+            done
+            if [ \"\$FE_HEALTHY\" != \"true\" ]; then
+              echo \"Frontend (port ${FE_PORT}): UNHEALTHY — rolling back failed slot\"
+              echo \"=== Auto-rollback: stopping failed slot ${TARGET} ===\"
+              docker compose --env-file .env -f docker-compose.production-app.yml -p maagi-${TARGET} down || true
+              echo \"Old slot remains active and serving traffic.\"
+              exit 1
+            fi
+
+            # Frontend-final health
+            FF_HEALTHY=false
+            for i in \$(seq 1 6); do
+              if curl -sf http://localhost:${FE_FINAL_PORT}/health > /dev/null 2>&1; then
+                echo \"Frontend-final (port ${FE_FINAL_PORT}): HEALTHY\"
+                FF_HEALTHY=true
+                break
+              fi
+              echo \"  Frontend-final not ready (attempt \$i/6)...\"
+              sleep 5
+            done
+            if [ \"\$FF_HEALTHY\" != \"true\" ]; then
+              echo \"Frontend-final (port ${FE_FINAL_PORT}): UNHEALTHY — rolling back failed slot\"
+              echo \"=== Auto-rollback: stopping failed slot ${TARGET} ===\"
+              docker compose --env-file .env -f docker-compose.production-app.yml -p maagi-${TARGET} down || true
+              echo \"Old slot remains active and serving traffic.\"
+              exit 1
+            fi
+
+            echo ''
+            echo 'All health checks passed for slot ${TARGET}'
+            echo ''
+            echo 'Preview URLs (via SSH tunnel):'
+            echo \"  API:          http://localhost:${API_PORT}/health\"
+            echo \"  Frontend:     http://localhost:${FE_PORT}\"
+            echo \"  Frontend v2:  http://localhost:${FE_FINAL_PORT}\"
+          "
+
+      - name: Post preview URLs to summary
+        run: |
+          TARGET="${{ steps.slot-info.outputs.target_slot }}"
+          ACTIVE="${{ steps.slot-info.outputs.active_slot }}"
+          API_PORT="${{ steps.slot-info.outputs.api_preview_port }}"
+          FE_PORT="${{ steps.slot-info.outputs.fe_preview_port }}"
+          FE_FINAL_PORT="${{ steps.slot-info.outputs.fe_final_preview_port }}"
+
+          echo "## Blue-Green Deploy: Slot ${TARGET} is healthy" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | Preview Port | URL (via SSH tunnel) |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|-------------|---------------------|" >> $GITHUB_STEP_SUMMARY
+          echo "| API | ${API_PORT} | http://localhost:${API_PORT}/health |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend | ${FE_PORT} | http://localhost:${FE_PORT} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend v2 | ${FE_FINAL_PORT} | http://localhost:${FE_FINAL_PORT} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Active slot:** ${ACTIVE} (still serving traffic)" >> $GITHUB_STEP_SUMMARY
+          echo "**Target slot:** ${TARGET} (healthy, awaiting switch)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          TARGET="${{ steps.slot-info.outputs.target_slot }}"
+          echo "Deploy failed — tearing down target slot ${TARGET}"
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            cd /opt/maagi
+            export SLOT=${TARGET}
+
+            # Get ports for target slot
+            if [ '${TARGET}' = 'blue' ]; then
+              export API_PREVIEW_PORT=8081 FE_PREVIEW_PORT=8082 FE_FINAL_PREVIEW_PORT=8083
+            else
+              export API_PREVIEW_PORT=8091 FE_PREVIEW_PORT=8092 FE_FINAL_PREVIEW_PORT=8093
+            fi
+
+            docker compose --env-file .env -f docker-compose.production-app.yml -p maagi-${TARGET} down 2>/dev/null || true
+            echo 'Target slot torn down — active slot still serving traffic'
+          " || true
+
+  # ---------------------------------------------------------------------------
+  # Phase 3: Approve Traffic Switch (manual gate)
+  # ---------------------------------------------------------------------------
+  approve-switch:
+    runs-on: ubuntu-latest
+    needs: [deploy-app]
+    if: |
+      needs.deploy-app.result == 'success' &&
+      inputs.auto_switch == false
+    environment: production-preview
+    steps:
+      - name: Approval gate
+        run: |
+          echo "## Manual Approval Required" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Slot **${{ needs.deploy-app.outputs.target_slot }}** is healthy and ready." >> $GITHUB_STEP_SUMMARY
+          echo "Approve this step to switch traffic from **${{ needs.deploy-app.outputs.active_slot }}** to **${{ needs.deploy-app.outputs.target_slot }}**." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Preview via SSH tunnel:**" >> $GITHUB_STEP_SUMMARY
+          echo "- API: \`ssh -L ${{ needs.deploy-app.outputs.api_preview_port }}:localhost:${{ needs.deploy-app.outputs.api_preview_port }} <server>\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Frontend: \`ssh -L ${{ needs.deploy-app.outputs.fe_preview_port }}:localhost:${{ needs.deploy-app.outputs.fe_preview_port }} <server>\`" >> $GITHUB_STEP_SUMMARY
+
+  # ---------------------------------------------------------------------------
+  # Phase 4: Switch Traffic + Retention + Cleanup
+  # ---------------------------------------------------------------------------
+  switch-traffic:
+    runs-on: ubuntu-latest
+    needs: [deploy-app, approve-switch]
+    if: |
+      always() &&
+      needs.deploy-app.result == 'success' &&
+      (needs.approve-switch.result == 'success' || needs.approve-switch.result == 'skipped')
+    environment: ${{ inputs.environment || 'production' }}
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
+      - name: Authenticate to Vault via OIDC
+        id: vault-auth
+        run: |
+          OIDC_TOKEN=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://github.com/ethoscloud" | jq -r '.value')
+
+          VAULT_RESPONSE=$(curl -sS \
+            -X POST "http://${{ secrets.APP_VPS_HOST }}:8200/v1/auth/jwt/login" \
+            -H "Content-Type: application/json" \
+            -d "{\"role\": \"deploy\", \"jwt\": \"${OIDC_TOKEN}\"}")
+
+          VAULT_TOKEN=$(echo "${VAULT_RESPONSE}" | jq -r '.auth.client_token')
+          if [ -z "${VAULT_TOKEN}" ] || [ "${VAULT_TOKEN}" = "null" ]; then
+            echo "::error::Failed to authenticate to Vault (switch-traffic)"
+            exit 1
+          fi
+          echo "::add-mask::${VAULT_TOKEN}"
+
+          DEPLOY_CONFIG=$(curl -sS \
+            -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "http://${{ secrets.APP_VPS_HOST }}:8200/v1/secret/data/maagi/deployment/servers")
+
+          if echo "${DEPLOY_CONFIG}" | jq -e '.errors' >/dev/null 2>&1; then
+            echo "::error::Failed to read deployment config from Vault"
+            echo "${DEPLOY_CONFIG}" | jq '.errors'
+            exit 1
+          fi
+
+          echo "APP_VPS_USER=$(echo "${DEPLOY_CONFIG}" | jq -r '.data.data.app_vps_user')" >> "$GITHUB_ENV"
+
+      - name: Switch Traefik routing to target slot
+        run: |
+          TARGET="${{ needs.deploy-app.outputs.target_slot }}"
+          ACTIVE="${{ needs.deploy-app.outputs.active_slot }}"
+
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} 'bash -s' << SSHEOF
+            set -e
+            cd /opt/maagi
+
+            echo "=== Switching traffic: ${ACTIVE} → ${TARGET} ==="
+
+            # Export routing vars from .env for envsubst
+            # Strip single quotes from values (they protect backticks in .env but envsubst needs raw values)
+            while IFS='=' read -r key val; do
+              # Remove surrounding single quotes if present
+              val=\$(echo "\$val" | sed "s/^'//;s/'$//")
+              export "\$key=\$val"
+            done < <(grep -E '^(FRONTEND_ROUTER_RULE|FRONTEND_V2_ROUTER_RULE|API_ROUTER_RULE|WS_ROUTER_RULE|TLS_CERT_RESOLVER|DASHBOARD_CERT_RESOLVER|ACME_EMAIL)=' .env)
+
+            # Validate routing vars are not empty
+            for var in API_ROUTER_RULE WS_ROUTER_RULE FRONTEND_ROUTER_RULE FRONTEND_V2_ROUTER_RULE TLS_CERT_RESOLVER; do
+              if [ -z "\${!var:-}" ]; then
+                echo "::error::\${var} is empty after parsing .env — routing config would be broken"
+                echo "Check that .env contains these vars (grep ROUTER_RULE .env):"
+                grep -E 'ROUTER_RULE|TLS_CERT_RESOLVER' .env || true
+                exit 1
+              fi
+            done
+
+            # Generate routing config for target slot
+            export SLOT=${TARGET}
+
+            echo "Routing vars:"
+            echo "  SLOT=\${SLOT}"
+            echo "  API_ROUTER_RULE=\${API_ROUTER_RULE}"
+            echo "  TLS_CERT_RESOLVER=\${TLS_CERT_RESOLVER}"
+
+            # Backup current routing before overwriting (for auto-revert)
+            cp configs/deployment/traefik/dynamic/routing.yml configs/deployment/traefik/dynamic/routing.yml.bak 2>/dev/null || true
+
+            envsubst < configs/deployment/traefik/dynamic/routing.yml.tpl \
+              > configs/deployment/traefik/dynamic/routing.yml
+
+            # Verify generated config has non-empty rules
+            if grep -q 'rule: ""' configs/deployment/traefik/dynamic/routing.yml; then
+              echo "::error::Generated routing.yml has empty rules — aborting"
+              cat configs/deployment/traefik/dynamic/routing.yml
+              exit 1
+            fi
+
+            # Update active slot
+            echo "${TARGET}" > /opt/maagi/active-slot
+
+            echo "Traffic switched to slot=${TARGET}"
+            echo "Old slot (${ACTIVE}) kept for rollback"
+            cat /opt/maagi/active-slot
+          SSHEOF
+
+      - name: Verify traffic switch (auto-revert on failure)
+        run: |
+          TARGET="${{ needs.deploy-app.outputs.target_slot }}"
+          ACTIVE="${{ needs.deploy-app.outputs.active_slot }}"
+          API_PORT="${{ needs.deploy-app.outputs.api_preview_port }}"
+
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "bash -s" <<SSHEOF
+            cd /opt/maagi
+            echo '=== Verifying traffic reaches new slot (${TARGET}) ==='
+
+            VERIFY_OK=true
+
+            # Traefik must be reachable
+            if curl -sf http://localhost/ping > /dev/null 2>&1; then
+              echo 'Traefik: HEALTHY'
+            else
+              echo 'Traefik: FAILED'
+              VERIFY_OK=false
+            fi
+
+            # API container must be healthy (direct check via preview port)
+            API_OK=false
+            for i in 1 2 3 4 5 6; do
+              if curl -sf http://localhost:${API_PORT}/health/ready > /dev/null 2>&1; then
+                API_OK=true
+                break
+              fi
+              echo "  API not ready yet, retrying in 5s... (attempt \$i/6)"
+              sleep 5
+            done
+
+            if [ "\$API_OK" = "true" ]; then
+              echo "API (${TARGET} on port ${API_PORT}): HEALTHY"
+            else
+              echo "API (${TARGET} on port ${API_PORT}): FAILED"
+              VERIFY_OK=false
+            fi
+
+            if [ "\$VERIFY_OK" != "true" ]; then
+              echo '::error::Post-switch verification FAILED — auto-reverting to previous routing'
+              if [ -f configs/deployment/traefik/dynamic/routing.yml.bak ]; then
+                cp configs/deployment/traefik/dynamic/routing.yml.bak configs/deployment/traefik/dynamic/routing.yml
+                echo "${ACTIVE}" > /opt/maagi/active-slot
+                echo "Routing reverted to previous slot (${ACTIVE})"
+              else
+                echo '::warning::No routing.yml.bak found — manual intervention required'
+              fi
+              exit 1
+            fi
+
+            echo "Active slot: \$(cat /opt/maagi/active-slot)"
+            echo 'Post-switch verification PASSED'
+          SSHEOF
+
+      - name: Wait retention window then cleanup
+        run: |
+          RETENTION="${{ inputs.retention_minutes || '15' }}"
+          ACTIVE="${{ needs.deploy-app.outputs.active_slot }}"
+
+          echo "Waiting ${RETENTION} minutes before cleaning up old slot (${ACTIVE})..."
+          sleep $((RETENTION * 60))
+
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            cd /opt/maagi
+
+            # Check if hold is active
+            if [ -f /opt/maagi/.hold-cleanup ]; then
+              echo 'Hold is active — skipping cleanup of old slot'
+              exit 0
+            fi
+
+            echo \"=== Cleaning up old slot: ${ACTIVE} ===\"
+            export SLOT=${ACTIVE}
+
+            if [ '${ACTIVE}' = 'blue' ]; then
+              export API_PREVIEW_PORT=8081 FE_PREVIEW_PORT=8082 FE_FINAL_PREVIEW_PORT=8083
+            else
+              export API_PREVIEW_PORT=8091 FE_PREVIEW_PORT=8092 FE_FINAL_PREVIEW_PORT=8093
+            fi
+
+            docker compose --env-file .env -f docker-compose.production-app.yml -p maagi-${ACTIVE} down 2>/dev/null || true
+            echo 'Old slot cleaned up'
+          "
+
+      - name: Cleanup old images
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            docker image prune -af --filter 'until=24h'
+          "
+
+  # ---------------------------------------------------------------------------
+  # Phase 5: Deployment Summary
+  # ---------------------------------------------------------------------------
+  summary:
+    runs-on: ubuntu-latest
+    needs: [deploy-db, ensure-images, deploy-app, switch-traffic]
+    if: always()
+    steps:
+      - name: Deployment Summary
+        run: |
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Component | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| DB Server Deploy | ${{ needs.deploy-db.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| App Server Deploy (Blue-Green) | ${{ needs.deploy-app.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Traffic Switch | ${{ needs.switch-traffic.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** ${{ inputs.environment || 'production' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Target:** ${{ inputs.deploy_target }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Image Tag:** ${{ inputs.image_tag || 'latest-amd64' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Auto Switch:** ${{ inputs.auto_switch }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Retention:** ${{ inputs.retention_minutes || '15' }} minutes" >> $GITHUB_STEP_SUMMARY
+          echo "**Architecture:** AMD64 (Hetzner Cloud)" >> $GITHUB_STEP_SUMMARY
+          echo "**Topology:** 2-server (DB + App) with blue-green slots" >> $GITHUB_STEP_SUMMARY
+          echo "**Auth:** GitHub Actions OIDC → Vault JWT" >> $GITHUB_STEP_SUMMARY

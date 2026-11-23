@@ -1,0 +1,45 @@
+meta {
+  name: SCENARIO renter maintenance — create on the renter unit forces the requestor
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/renters/me/maintenance
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{sc_rms_token}}
+}
+
+body:json {
+  {
+    "property_id": "{{sc_rms_propertyId}}",
+    "title": "E2E renter scope {{$timestamp}}",
+    "description": "Kitchen tap drips. Bruno scenario 09.",
+    "category": "plumbing",
+    "priority": "medium",
+    "location": "Kitchen",
+    "requestor_id": "00000000-0000-0000-0000-000000000001",
+    "requestor_type": "owner"
+  }
+}
+
+script:post-response {
+  const r = res.body?.data ?? {};
+  bru.setVar("sc_rms_requestId", r.id);
+  if (r.requestor_id !== bru.getVar("sc_rms_userId")) throw new Error("rms: requestor not forced to the renter: " + r.requestor_id);
+  const unit = bru.getVar("sc_rms_unitId");
+  if (unit && r.unit_id !== unit) throw new Error("rms: unit not resolved from the lease: " + r.unit_id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.requestor_type: eq tenant
+}

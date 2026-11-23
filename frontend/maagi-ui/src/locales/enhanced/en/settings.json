@@ -1,0 +1,117 @@
+{
+  "title": "Settings",
+  "subtitle": "Manage your account settings and preferences",
+  "tabs": {
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "security": "Security",
+    "privacy": "Privacy"
+  },
+  "profile": {
+    "heading": "Profile Information",
+    "description": "Update your personal information and profile details.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email address",
+    "phone": "Phone number",
+    "timezone": {
+      "label": "Timezone",
+      "options": {
+        "eastern": "Eastern Time",
+        "central": "Central Time",
+        "mountain": "Mountain Time",
+        "pacific": "Pacific Time",
+        "utc": "UTC"
+      }
+    },
+    "language": {
+      "label": "Language",
+      "options": {
+        "en": "English",
+        "es": "Spanish",
+        "fr": "French",
+        "de": "German"
+      }
+    },
+    "bio": {
+      "label": "Bio",
+      "placeholder": "Brief description about yourself..."
+    }
+  },
+  "notifications": {
+    "heading": "Notification Preferences",
+    "description": "Choose how you want to be notified about updates and activities.",
+    "email": {
+      "heading": "Email Notifications",
+      "enableLabel": "Enable email notifications",
+      "enableDescription": "Receive notifications via email",
+      "propertyUpdates": "Property updates",
+      "systemAlerts": "System alerts",
+      "maintenanceNotifications": "Maintenance notifications",
+      "financialReports": "Financial reports"
+    },
+    "push": {
+      "heading": "Push Notifications",
+      "enableLabel": "Enable push notifications",
+      "enableDescription": "Receive notifications in your browser",
+      "propertyUpdates": "Property updates",
+      "systemAlerts": "System alerts"
+    }
+  },
+  "security": {
+    "heading": "Security Settings",
+    "description": "Manage your account security and authentication preferences.",
+    "twoFactor": {
+      "label": "Two-factor authentication",
+      "description": "Add an extra layer of security to your account"
+    },
+    "loginNotifications": {
+      "label": "Login notifications",
+      "description": "Get notified when someone logs into your account"
+    },
+    "sessionTimeout": {
+      "label": "Session timeout",
+      "description": "Automatically log out after this period of inactivity",
+      "options": {
+        "min15": "15 minutes",
+        "min30": "30 minutes",
+        "hour1": "1 hour",
+        "hour2": "2 hours",
+        "hour8": "8 hours"
+      }
+    }
+  },
+  "privacy": {
+    "heading": "Privacy Settings",
+    "description": "Control your privacy and data sharing preferences.",
+    "profileVisibility": {
+      "label": "Profile visibility",
+      "description": "Who can see your profile information",
+      "options": {
+        "public": "Public",
+        "team": "Team only",
+        "private": "Private"
+      }
+    },
+    "activityTracking": {
+      "label": "Activity tracking",
+      "description": "Allow tracking of your activity for analytics"
+    },
+    "dataSharing": {
+      "label": "Data sharing",
+      "description": "Share anonymized data to help improve the platform"
+    }
+  },
+  "comingSoon": "This section is coming soon",
+  "success": "Settings saved successfully!",
+  "actions": {
+    "save": "Save",
+    "saving": "Saving..."
+  },
+  "header": {
+    "language": {
+      "switchToEnglish": "Switch to English",
+      "switchToFrench": "Passer en Français"
+    }
+  }
+}

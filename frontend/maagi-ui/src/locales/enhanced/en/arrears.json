@@ -1,0 +1,93 @@
+{
+  "navLabel": "Arrears",
+  "title": "Arrears",
+  "subtitle": "Prioritize recovery and track payment commitments",
+  "searchPlaceholder": "Search by renter or property…",
+  "empty": "No arrears — everyone is up to date",
+  "emptyHint": "Renters with overdue, unpaid invoices will appear here.",
+  "emptyHintMonth": "No renters with overdue invoices due in {month}.",
+  "currentMonth": "Current month ({month})",
+  "unknownRenter": "Unknown renter",
+  "daysOverdue": "{days} days",
+  "view": "View",
+  "loadFailed": "Failed to load arrears",
+  "kpis": {
+    "outstandingBalance": "Outstanding balance",
+    "tenantsConcerned": "Renters concerned",
+    "avgPerTenant": "Average per renter",
+    "avgAging": "Average aging"
+  },
+  "aging": {
+    "title": "Aging breakdown of arrears",
+    "b1_7": "1–7 days",
+    "b8_30": "8–30 days",
+    "b31_60": "31–60 days",
+    "b60_plus": "60+ days"
+  },
+  "columns": {
+    "priority": "Priority",
+    "renter": "Renter",
+    "property": "Property / Unit",
+    "balance": "Balance",
+    "aging": "Overdue",
+    "nextAction": "Suggested action",
+    "action": "Action"
+  },
+  "priority": {
+    "high": "High priority",
+    "medium": "Medium priority",
+    "low": "Low priority"
+  },
+  "nextAction": {
+    "escalate": "Review / escalate",
+    "call": "Call",
+    "remind": "Send reminder",
+    "monitor": "Monitor"
+  },
+  "detail": {
+    "selectHint": "Select a case to see its details and recovery actions.",
+    "title": "{name}'s account",
+    "currentBalance": "Current balance",
+    "overdueInvoices": "Overdue invoices",
+    "oldestDue": "Oldest due",
+    "comingSoon": "Coming soon",
+    "comingSoonSection": "Coming soon",
+    "soon": "Soon",
+    "actions": {
+      "viewStatement": "View statement",
+      "followUp": "Follow up in Collections",
+      "sendReminder": "Send a reminder",
+      "openDispute": "Open a dispute"
+    }
+  },
+  "promise": {
+    "sectionTitle": "Payment promises",
+    "none": "No payment promises yet.",
+    "recordTitle": "Record a promise",
+    "amount": "Amount",
+    "date": "Pay by",
+    "channel": "Channel",
+    "notes": "Notes",
+    "record": "Record promise",
+    "markKept": "Mark kept",
+    "by": "Pay by {date}",
+    "indicator": "Promised {date}",
+    "indicatorTitle": "Promised {amount} by {date}",
+    "invalid": "Enter an amount and a date.",
+    "saveFailed": "Could not record the promise.",
+    "status": {
+      "pending": "Pending",
+      "partially_kept": "Partial",
+      "kept": "Kept",
+      "broken": "Broken",
+      "cancelled": "Cancelled"
+    },
+    "channels": {
+      "phone": "Phone",
+      "email": "Email",
+      "in_person": "In person",
+      "sms": "SMS",
+      "other": "Other"
+    }
+  }
+}

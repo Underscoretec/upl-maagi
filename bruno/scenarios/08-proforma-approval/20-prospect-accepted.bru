@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO proforma — prospect accepted -> agreed (proforma PDF generated)
+  type: http
+  seq: 20
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/proforma
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "accept" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.current.status: eq agreed
+}

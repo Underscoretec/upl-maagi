@@ -1,0 +1,27 @@
+{
+  "_revision_history": [
+    "v1: mapping for 02-Balance_Locataires_Dec2025.csv → renter_opening_balances. One row per (renter,unit); montant_reste = net balance (positive = renter owes → opening-balance arrears invoice; negative = agency owes renter → on-ledger renter credit; 0 = skipped). 2 LOGICAL header rows above the real columns → --skip-rows 2. Resolved via the lease bundle (iddem+id_bien+date). as_of_date forced to 2025-12-31 (migration cutoff, just before the Jan-2026 window) — date_paiement in this file is all ≤ 2025-12, so montant_reste is a clean pre-window balance (no double-count vs the Jan–Aug payment file). date_appel → due_date is used ONLY for lease-window triangulation (not emitted)."
+  ],
+  "customer": {
+    "name": "KCRA Homes",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null
+  },
+
+  "renter_opening_balances": {
+    "columns": {
+      "iddem":     { "target": "legacy_renter_id" },
+      "id_bien":   { "target": "legacy_unit_id" },
+      "id_proprio":{ "target": "legacy_owner_id" },
+
+      "montant_reste": { "target": "balance" },
+
+      "date_appel": { "target": "due_date", "date_format": "YYYY-MM-DD" }
+    },
+    "defaults": {
+      "currency": "XOF",
+      "as_of_date": "2025-12-31"
+    }
+  }
+}

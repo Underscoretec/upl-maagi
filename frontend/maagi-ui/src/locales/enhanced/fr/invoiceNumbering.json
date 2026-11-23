@@ -1,0 +1,75 @@
+{
+  "title": "Numérotation des factures",
+  "subtitle": "Configurez le modèle utilisé pour générer les numéros de facture de cette agence.",
+  "apiUnavailable": "L'API de numérotation des factures n'est pas encore disponible. Les valeurs par défaut sont affichées. Les modifications prendront effet après le prochain déploiement.",
+  "card": {
+    "confirmed": "Confirmé",
+    "notConfirmed": "Non confirmé",
+    "description": "Définissez comment les numéros de facture sont générés. Chaque agence peut utiliser son propre format.",
+    "configure": "Configurer la numérotation"
+  },
+  "templateBuilder": {
+    "title": "Générateur de modèle",
+    "template": "Modèle",
+    "templatePlaceholder": "ex. INV-{RENTER_CODE}-{YYYY}-{SEQ}",
+    "templateHelp": "Utilisez les jetons ci-dessous pour construire votre format. Incluez {SEQ} ou {RAND} pour garantir l'unicité. Gardez {SEQ} continu (réinit. annuelle/jamais) pour une séquence comptable conforme.",
+    "prefix": "Préfixe",
+    "prefixPlaceholder": "ex. FAC",
+    "prefixHelp": "Texte court inséré via le jeton PREFIX (20 caractères max).",
+    "seqResetMode": "Réinitialisation de la séquence",
+    "resetModes": {
+      "yearly": "Annuelle",
+      "monthly": "Mensuelle",
+      "never": "Jamais"
+    },
+    "seqReset": "Réinitialisation de la séquence",
+    "seqResetHelp": "Quand le compteur de séquence revient au numéro de départ.",
+    "seqResetYearly": "Annuelle",
+    "seqResetMonthly": "Mensuelle",
+    "seqResetNever": "Jamais",
+    "padding": "Remplissage",
+    "paddingHelp": "Largeur minimale du jeton SEQ (1 à 10). Les numéros plus courts sont complétés par des zéros.",
+    "startingNumber": "Numéro de départ",
+    "startingNumberHelp": "Première valeur de séquence pour le nouveau schéma (appliquée au changement de schéma).",
+    "availableTokens": "Jetons disponibles",
+    "tokens": {
+      "PREFIX": "La valeur du préfixe définie ci-dessus.",
+      "RENTER_CODE": "Le code du locataire (ex. R-JJ99Z). Rend le numéro lisible ; la séquence reste continue.",
+      "CLIENT_CODE": "Le code du client facturé (identique à RENTER_CODE pour les factures de loyer).",
+      "YYYY": "Année sur 4 chiffres (ex. 2026).",
+      "YY": "Année sur 2 chiffres (ex. 26).",
+      "MM": "Mois sur 2 chiffres (ex. 08).",
+      "DD": "Jour sur 2 chiffres (ex. 06).",
+      "SEQ": "Numéro de séquence auto-incrémenté, complété à la largeur définie ci-dessus.",
+      "SEQN": "SEQ:N — séquence complétée à N chiffres, quel que soit le remplissage.",
+      "RAND": "Suffixe hexadécimal aléatoire de 8 caractères."
+    }
+  },
+  "preview": {
+    "title": "Aperçu",
+    "loading": "Génération de l'aperçu…",
+    "sampleLabel": "Exemples de numéros de facture",
+    "noSamples": "Renseignez le modèle pour voir un aperçu."
+  },
+  "save": "Enregistrer",
+  "saving": "Enregistrement…",
+  "saveSuccess": "Schéma de numérotation des factures enregistré avec succès.",
+  "saveError": "Échec de l'enregistrement. Veuillez vérifier le formulaire et réessayer.",
+  "validation": {
+    "templateRequired": "Le modèle est requis.",
+    "templateTooLong": "Le modèle doit comporter au maximum 200 caractères.",
+    "templateNoUniqueness": "Le modèle doit inclure {SEQ} ou {RAND} pour garantir l'unicité de chaque numéro.",
+    "prefixTooLong": "Le préfixe doit comporter au maximum 20 caractères.",
+    "paddingRange": "Le remplissage doit être compris entre 1 et 10.",
+    "startingNumberMin": "Le numéro de départ doit être au moins 1."
+  },
+  "history": {
+    "title": "Historique",
+    "noHistory": "Aucun schéma précédent trouvé.",
+    "activeLabel": "Actif",
+    "effectiveFrom": "En vigueur depuis",
+    "replacedAt": "Remplacé",
+    "showHistory": "Afficher l'historique",
+    "hideHistory": "Masquer l'historique"
+  }
+}

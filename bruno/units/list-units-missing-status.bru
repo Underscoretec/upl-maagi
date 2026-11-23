@@ -1,0 +1,24 @@
+meta {
+  name: GET /units (no status → 400)
+  type: http
+  seq: 2
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/units
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq INVALID_UNIT_STATUS
+}
+
+docs {
+  The tenant-wide units list requires a valid ?status=. Omitting it (or passing an
+  unknown status) is a 400 INVALID_UNIT_STATUS — this guards the validation against
+  regression and documents that /units is a filtered drill-down, not an unbounded
+  dump of every unit in the tenant.
+}

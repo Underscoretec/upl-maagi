@@ -1,0 +1,132 @@
+{
+  "metrics": {
+    "cardLabel": "Health metrics for {tenant}",
+    "subtitle": "Multi-dimensional health analysis",
+    "overallScore": "Overall health score: {score}",
+    "overallHealth": "Overall Health",
+    "dimensions": "Health Dimensions",
+    "dimensionScore": "{dimension}: {score}/100",
+    "error": {
+      "title": "Unable to Load Health Metrics",
+      "message": "Failed to retrieve health data. Please try again later."
+    }
+  },
+  "dimensions": {
+    "overall": "Overall Health",
+    "performance": "Performance",
+    "resources": "Resources",
+    "activity": "Activity",
+    "security": "Security",
+    "business": "Business"
+  },
+  "status": {
+    "label": "Status: {status}",
+    "healthy": "Healthy",
+    "warning": "Warning",
+    "critical": "Critical"
+  },
+  "trend": {
+    "improving": "Improving",
+    "stable": "Stable",
+    "declining": "Declining",
+    "strength": {
+      "strong": "Strong",
+      "moderate": "Moderate",
+      "weak": "Weak"
+    }
+  },
+  "trends": {
+    "chartLabel": "Health trends over time",
+    "title": "Health Trends",
+    "subtitle": "Historical health score analysis",
+    "periodSelector": "Select time period",
+    "chartDescription": "Line chart showing health score trends",
+    "legend": "Chart legend",
+    "period": {
+      "24h": "24 Hours",
+      "7d": "7 Days",
+      "30d": "30 Days",
+      "90d": "90 Days"
+    },
+    "empty": {
+      "title": "No Trend Data Available",
+      "message": "Trend data will appear once enough historical data is collected"
+    }
+  },
+  "prediction": {
+    "panelLabel": "Predictive health insights",
+    "title": "Predictive Insights",
+    "subtitle": "AI-powered health forecasting",
+    "trendStrength": "Trend Strength",
+    "strengthLevel": "Strength level: {strength}",
+    "strengthDescription": {
+      "strong": "High confidence in the current trend continuing",
+      "moderate": "Moderate confidence, some variability expected",
+      "weak": "Low confidence, trend may change significantly"
+    },
+    "forecast": "Health Forecast",
+    "7day": "7-Day Forecast",
+    "30day": "30-Day Forecast",
+    "overallTrend": "Overall Trend",
+    "recommendations": "Recommendations",
+    "empty": {
+      "title": "No Predictions Available",
+      "message": "Predictions require at least 7 days of historical data"
+    }
+  },
+  "recommendations": {
+    "declining": {
+      "title": "Declining Health Trend",
+      "message": "Immediate attention required to prevent further deterioration"
+    },
+    "lowScore": {
+      "title": "Low Health Score Predicted",
+      "message": "Proactive measures recommended to improve tenant health"
+    },
+    "improving": {
+      "title": "Positive Trend Detected",
+      "message": "Continue current practices to maintain improvement"
+    },
+    "strongTrend": {
+      "title": "Strong Trend Confidence",
+      "message": "Current trajectory is well-established and predictable"
+    }
+  },
+  "usage": {
+    "analytics": "Usage Analytics",
+    "subtitle": "Comprehensive usage metrics and activity trends",
+    "growth": {
+      "users": "User Growth",
+      "properties": "Property Growth",
+      "storage": "Storage Growth",
+      "overall": "Overall Activity"
+    },
+    "trends": {
+      "title": "Usage Trends",
+      "users": "Users",
+      "properties": "Properties",
+      "storage": "Storage (GB)"
+    },
+    "resources": {
+      "title": "Resource Utilization",
+      "storage": "Storage",
+      "apiCalls": "API Calls",
+      "activeSessions": "Active Sessions",
+      "utilized": "{percent}% utilized",
+      "currentlyActive": "Currently active"
+    },
+    "topUsers": {
+      "title": "Top Active Users",
+      "user": "User",
+      "email": "Email",
+      "activityScore": "Activity Score",
+      "lastActive": "Last Active",
+      "empty": "No user activity data available"
+    },
+    "error": {
+      "title": "Unable to Load Analytics",
+      "message": "Failed to load usage analytics data. Please try again.",
+      "retry": "Retry"
+    }
+  }
+}

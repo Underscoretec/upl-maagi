@@ -1,0 +1,115 @@
+# MAAGI Production - Database Server (Hetzner AMD64)
+# This compose file runs on the dedicated DB server.
+# PostgreSQL listens on all interfaces so the App server can connect
+# via Hetzner private network.
+#
+# Secrets flow:
+#   1. Vault Agent authenticates to Vault on the App server via AppRole
+#   2. Agent renders secrets into /opt/maagi-db/secrets/db-secrets.env
+#   3. PostgreSQL and backup containers source that env file
+#   4. Agent re-renders on secret rotation (checked every 5 minutes)
+#
+# Backups are pushed to Hetzner Object Storage (S3-compatible) on a cron schedule.
+#
+# Security: Firewall the public interface. Only allow PostgreSQL access
+# from the App server's private IP.
+
+services:
+  # Vault Agent fetches secrets from Vault on the App server and renders
+  # them into a host directory for other containers to source via env_file.
+  vault-agent:
+    image: hashicorp/vault:1.21
+    container_name: maagi-vault-agent
+    restart: unless-stopped
+    entrypoint: vault
+    command: agent -config=/vault/config/agent.hcl
+    volumes:
+      - ./configs/vault/agent/agent.hcl:/vault/config/agent.hcl:ro
+      - ./configs/vault/agent/db-secrets.env.tpl:/vault/config/db-secrets.env.tpl:ro
+      - ./configs/vault/agent/backup-dynamic-creds.env.tpl:/vault/config/backup-dynamic-creds.env.tpl:ro
+      - ./vault-agent-role-id:/vault/config/role-id:ro
+      - ./vault-agent-secret-id:/vault/config/secret-id:ro
+      - ./secrets:/vault/secrets
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -f /vault/secrets/db-secrets.env"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: maagi-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+      - ./secrets/db-secrets.env
+    environment:
+      POSTGRES_DB: ${DB_NAME:-maagi_db}
+      POSTGRES_USER: ${DB_USER:-maagi_user}
+      # POSTGRES_PASSWORD comes from Vault via secrets/db-secrets.env
+      # Do NOT set it here — Compose resolves ${} at parse time, before Vault Agent runs
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    ports:
+      # Listen on all interfaces so the App server can connect via private network.
+      # IMPORTANT: Firewall port 5432 on the public interface. Only allow
+      # connections from the App server's Hetzner private IP.
+      - "5432:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-maagi_user} -d ${DB_NAME:-maagi_db}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      vault-agent:
+        condition: service_healthy
+    # Resource limits (adjust based on Hetzner plan)
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # Automated backup to Hetzner Object Storage (S3-compatible)
+  # Custom sidecar: Alpine + pg17-client + aws-cli (no dependency on archived images)
+  # Runs on BACKUP_SCHEDULE cron. Manual trigger: docker compose exec backup backup.sh
+  backup:
+    build:
+      context: ./docker/backup
+      dockerfile: Dockerfile
+    container_name: maagi-db-backup
+    restart: unless-stopped
+    env_file:
+      - .env
+      - ./secrets/db-secrets.env
+      - path: ./secrets/backup-dynamic-creds.env
+        required: false
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DATABASE: ${DB_NAME:-maagi_db}
+      # POSTGRES_USER and POSTGRES_PASSWORD come from Vault-rendered
+      # backup-dynamic-creds.env (via env_file). Do NOT set them here —
+      # environment: values override env_file and would mask the dynamic creds.
+      S3_ENDPOINT: ${S3_BACKUP_ENDPOINT}
+      S3_REGION: ${S3_BACKUP_REGION:-fsn1}
+      S3_BUCKET: ${S3_BACKUP_BUCKET:-maagi-db-backups}
+      S3_PREFIX: backups
+      SCHEDULE: ${BACKUP_SCHEDULE:-0 2 * * *}
+      BACKUP_KEEP_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vault-agent:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+    driver: local
+    name: maagi-db-postgres-data

@@ -1,0 +1,42 @@
+meta {
+  name: SCENARIO maintenance — create work order
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/maintenance/work-orders
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "property_id": "{{sc_mnt_propertyId}}",
+    "maintenance_request_id": "{{sc_mnt_requestId}}",
+    "title": "E2E WO {{$timestamp}}",
+    "description": "Fix kitchen sink leak",
+    "category": "plumbing",
+    "priority": "high",
+    "type": "reactive",
+    "estimated_cost": { "amount": 10000, "currency": "XOF" }
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("maintenance: work order id missing");
+  bru.setVar("sc_mnt_workOrderId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.status: eq pending
+}

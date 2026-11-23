@@ -1,0 +1,166 @@
+{
+  "title": "Customizations (Preview)",
+  "subtitle": "Parallel view of the customizations framework. Compare side-by-side against the existing Accounting Settings page.",
+  "previewBadge": "PREVIEW",
+  "compareLink": "Open the existing Accounting Settings →",
+  "openFromClassic": "Try the customizations preview →",
+  "groups": {
+    "financial": {
+      "title": "Financial",
+      "description": "Rent, fees, commissions, allocation policy, credit balance"
+    },
+    "legal": {
+      "title": "Legal & Regulatory",
+      "description": "Country pack, activation gates, signature, retention"
+    },
+    "operations": {
+      "title": "Operations",
+      "description": "Numbering schemes, workflows, notifications, templates"
+    },
+    "identity": {
+      "title": "Identity & Access",
+      "description": "Roles, teams, permissions"
+    },
+    "branding": {
+      "title": "Branding & Communication",
+      "description": "Logo, letterhead, locale, document templates"
+    },
+    "approvals": {
+      "title": "Approvals & Audit",
+      "description": "Threshold policies, pending queue, audit filters"
+    },
+    "comingSoon": "Coming in a follow-up PR"
+  },
+  "financial": {
+    "title": "Financial settings",
+    "subtitle": "Fee catalog, payment cadence, first-payment composition. Inherited values come from your country defaults; you can override or reset per item.",
+    "back": "← Customizations",
+    "loading": "Loading…",
+    "error": "Couldn't load the Financial settings.",
+    "origin": {
+      "inherited": "Inherited",
+      "custom": "Custom",
+      "inheritedHint": "From your country defaults.",
+      "customHint": "You set this for your agency."
+    },
+    "actions": {
+      "override": "Override",
+      "reset": "Reset to default",
+      "edit": "Edit",
+      "remove": "Remove",
+      "add": "+ Add custom fee",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "saving": "Saving…",
+    "saveError": "Couldn't save. {error}",
+    "actionsHint": "Override to make a country default your own. Reset to drop your override and inherit the country default again.",
+    "confirmReset": {
+      "title": "Reset to country default?",
+      "body": "Your override will be removed and this value will fall back to the country default. You can override again at any time.",
+      "action": "Reset"
+    },
+    "confirmRemoveFee": {
+      "title": "Remove custom fee?",
+      "body": "Removing this fee means it will no longer appear on your leases. If your country defines the same code, your leases will use the country's value instead.",
+      "action": "Remove"
+    },
+    "feeModal": {
+      "addTitle": "Add a custom fee",
+      "addSubtitle": "This fee will be specific to your agency.",
+      "editTitle": "Edit fee",
+      "overrideTitle": "Override a country default",
+      "overrideSubtitle": "Customize this fee for your agency. The country default stays available — your override takes precedence.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Pool maintenance, Parking, Notary",
+      "currency": "Currency"
+    },
+    "feeCatalog": {
+      "title": "Fee catalog",
+      "subtitle": "Each fee shows whether it's inherited from your country defaults or specific to your agency.",
+      "columns": {
+        "code": "Code",
+        "label": "Label",
+        "amount": "Amount",
+        "kind": "Kind"
+      },
+      "empty": "No fees yet.",
+      "totalCount": "{count} fee | {count} fees",
+      "kind": {
+        "fixed": "Fixed amount",
+        "percent_of_monthly_rent": "% of monthly rent",
+        "fixed_per_unit": "Fixed × quantity",
+        "percent_of_base": "% of base",
+        "rent_multiplier": "× monthly rent"
+      }
+    },
+    "paymentCadence": {
+      "title": "Payment cadence",
+      "subtitle": "How rent is billed by default on new leases.",
+      "fields": {
+        "basis": "Billing basis",
+        "frequency": "Frequency",
+        "due_day": "Due day",
+        "due_day_overflow": "If the day doesn't exist in a month",
+        "grace_days": "Grace period (days)"
+      },
+      "values": {
+        "basis": {
+          "advance": "Advance — bill at start of period",
+          "arrears": "Arrears — bill at end of period"
+        },
+        "frequency": {
+          "monthly": "Monthly",
+          "bimonthly": "Every 2 months",
+          "quarterly": "Quarterly",
+          "quadrimonthly": "Every 4 months",
+          "semi_annually": "Semi-annually",
+          "annually": "Annually"
+        },
+        "due_day_overflow": {
+          "clamp": "Use the last day of the month",
+          "next_month": "Move to the first of the next month"
+        }
+      }
+    },
+    "firstPayment": {
+      "title": "First-payment composition",
+      "subtitle": "What gets collected when a lease is signed.",
+      "fields": {
+        "deposit_months": "Security deposit (months of rent)",
+        "prepaid_rent_months": "Prepaid rent (months)",
+        "fee_codes": "Fee codes"
+      },
+      "prepaidAutoHint": "Blank = use the cadence period (monthly → 1, quarterly → 3)."
+    },
+    "stubs": {
+      "commissionTitle": "Commission rules",
+      "commissionBody": "Per-category rates, tiers, per-lease-type variants, caps, payer.",
+      "allocationTitle": "Payment allocation",
+      "allocationBody": "FIFO / by-category / operator-directed; overpayment to credit balance.",
+      "creditTitle": "Renter credit balance",
+      "creditBody": "Default policy (apply-to-next / hold-as-credit) and consumption priority.",
+      "stubBadge": "Wired in a follow-up PR"
+    }
+  },
+  "schemas": {
+    "title": "Country-adaptive forms",
+    "subtitle": "Your country pack declares which fields each form collects. Modules render these fields transparently — you don't need to think about country configuration.",
+    "count": "{count} schema | {count} schemas",
+    "fieldCount": "{count} field | {count} fields",
+    "previewHint": "Preview of the form's fields (inputs disabled — this is a read-only preview of the schema).",
+    "selectPlaceholder": "Choose…",
+    "emptyPack": "Your country pack does not declare any UI schemas yet. Consumers will fall back to their built-in defaults.",
+    "deferredNote": "Editing these schemas is a platform-admin concern. Agencies can override individual field defaults / hints / validation once the L2 write path lands (deferred to a future PR).",
+    "names": {
+      "property_address": "Property address",
+      "property_tax_identifier": "Property tax identifier",
+      "business_registration": "Business registration",
+      "person_identifier": "Person identifier",
+      "phone": "Phone",
+      "currency_display": "Currency display",
+      "postal_address": "Postal address"
+    }
+  }
+}

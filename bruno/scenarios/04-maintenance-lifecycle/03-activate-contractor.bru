@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO maintenance — activate contractor
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/maintenance/contractors/{{sc_mnt_contractorId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "activate" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq active
+}

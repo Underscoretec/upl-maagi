@@ -1,0 +1,17 @@
+meta {
+  name: SCENARIO lease — teardown: delete renter profile
+  type: http
+  seq: 15
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/renters/{{sc_rlp_renterId}}
+}
+
+assert {
+  res.status: eq 204
+}

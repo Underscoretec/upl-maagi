@@ -1,0 +1,76 @@
+{
+  "_revision_history": [
+    "premier v1: mapping for 02-Premier_Paiement_2026-10-09.csv — the KCRA FIRST-PAYMENT (première facture) onboarding file. 3-row header (row0 totals, row1 target hints, row2 real source columns → --skip-rows 2). 38 rows, all type_paiement=premiere_facture → first_payment / billing_role=first. Money is formatted with thousands separators ('320,000.00') — handled by transform.py _parse_amount. No payment-method column (default left to the importer); unit = idbat (id_bien is blank).",
+    "premier LINE ITEMS (composition, per docs/proposals/customizations/03-civ-agency-validation.md §Canonical composition matrix): security_deposit (mntcaution), prepaid_rent (avance = the ACTUAL agreed advance, after any waiver; montant_avance_reel_a_payee is the standard x2 reference), key_money (pas_de_porte), agency_fee (frais_agence), application_fee (fraisdoc = frais de dossiers), registration_fee (frenr = droit d'enregistrement), stamp_fee (fraistimbre = frais de timbre — kept SEPARATE from registration per agency), legalization_fee (fraislegal). frais_autres is EXCLUDED — it is a SUBTOTAL (= fraisdoc+frenr+fraistimbre+fraislegal), not a distinct fee. set_total_from_items drives amount_due/invoice_total/amount_paid from the composed sum (montant_facture / montant_total_encaisse are blank), and the first payment is treated as paid in full.",
+    "premier COMMISSION: commissionable line items = prepaid_rent + key_money (the file carries explicit legacy amounts: 'commission' on the advance, 'commission_pas_de_porte' @ margepporte on key money). Deposit + all fees are NON-commissionable. Per agency decision, MAAGI COMPUTES the commission (from the line-item kinds / rates) and we VALIDATE it against the file's commission / commission_pas_de_porte — so those columns are NOT imported (comparison report only).",
+    "premier OPEN ITEMS: (a) no legacy invoice number in the source — legacy_invoice_id is SYNTHESIZED as PREMFACT-<iddem> (prefix directive) so the bridge creates the first invoice from the composed line_items (a blank id would be treated as payment-only). (b) period = date_prise_effet month; the advance spans nbreavance months (captured in the prepaid_rent amount, not the invoice period). (c) stamp_fee is not a distinct code in the canonical matrix (folded under registration there) — emitted separately here per the agency's frenr/fraistimbre split; confirm the catalog code."
+  ],
+  "customer": {
+    "name": "KCRA Homes",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null
+  },
+
+  "renter_payments": {
+    "_columns_note": "First-payment composition. One première-facture invoice per row, itemised into deposit / prepaid rent / key money / fees. Totals come from the line-items sum.",
+    "columns": {
+      "iddem":  [
+        { "target": "legacy_renter_id" },
+        { "target": "legacy_invoice_id", "prefix": "PREMFACT-" }
+      ],
+      "idbat":  { "target": "legacy_unit_id" },
+      "idpro":  { "target": "legacy_owner_id" },
+
+      "date_prise_effet": [
+        { "target": "due_date",             "date_format": "YYYY-MM-DD" },
+        { "target": "invoice_issue_date",   "date_format": "YYYY-MM-DD" },
+        { "target": "invoice_due_date",     "date_format": "YYYY-MM-DD" },
+        { "target": "invoice_period_start", "date_format": "YYYY-MM-DD", "derive": "month_start" },
+        { "target": "invoice_period_end",   "date_format": "YYYY-MM-DD", "derive": "month_end" }
+      ],
+      "date_paiement_facture": { "target": "paid_date", "date_format": "YYYY-MM-DD" },
+
+      "type_paiement": [
+        { "target": "payment_kind",         "value_map": "payment_kinds" },
+        { "target": "invoice_billing_role", "value_map": "billing_roles" }
+      ]
+    },
+    "line_items_assembly": {
+      "_comment": "First-payment composition per the CIV matrix. always=true (every row is a première facture). frais_autres is deliberately omitted (it is the subtotal of fraisdoc+frenr+fraistimbre+fraislegal). set_total_from_items makes amount_due/invoice_total/amount_paid equal the composed sum (first payment is paid in full; source total columns are blank). also_emit_invoice_line_items itemises the created first invoice.",
+      "always": true,
+      "also_emit_invoice_line_items": true,
+      "set_total_from_items": ["amount_due", "invoice_total", "amount_paid"],
+      "components": [
+        { "source": "mntcaution",   "code": "security_deposit", "label": "Dépôt de garantie",        "kind": "deposit" },
+        { "source": "avance",       "code": "prepaid_rent",     "label": "Avance de loyers",         "kind": "prepaid_rent" },
+        { "source": "pas_de_porte", "code": "key_money",        "label": "Pas de porte",             "kind": "key_money" },
+        { "source": "frais_agence", "code": "agency_fee",       "label": "Honoraires Agence",        "kind": "fee" },
+        { "source": "fraisdoc",     "code": "application_fee",  "label": "Frais de dossiers",        "kind": "fee" },
+        { "source": "frenr",        "code": "registration_fee","label": "Droit d'enregistrement",   "kind": "fee" },
+        { "source": "fraistimbre",  "code": "stamp_fee",        "label": "Frais de timbre",          "kind": "fee" },
+        { "source": "fraislegal",   "code": "legalization_fee", "label": "Frais de légalisation",    "kind": "fee" }
+      ]
+    },
+    "defaults": {
+      "currency": "XOF",
+      "skip_ledger": "false",
+      "status": "paid"
+    },
+    "opening_balance": {
+      "enabled": false,
+      "source": "calculated"
+    }
+  },
+
+  "value_maps": {
+    "payment_kinds": {
+      "premiere_facture": "first_payment",
+      "PREMIERE_FACTURE": "first_payment"
+    },
+    "billing_roles": {
+      "premiere_facture": "first",
+      "PREMIERE_FACTURE": "first"
+    }
+  }
+}

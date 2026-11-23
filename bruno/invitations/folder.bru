@@ -1,0 +1,22 @@
+meta {
+  name: invitations
+  seq: 21
+}
+
+docs {
+  # Unified invitation surface — POST /api/v1/invitations[/bulk]
+
+  Party-type-aware invitations over the `InvitationFacade`:
+  `staff`/`owner`/`vendor` go through the team-invitations engine (the user
+  account is created on accept), `renter` links an existing user on accept.
+  See docs/proposals/architecture/unified-invitation-service.md.
+
+  Self-contained: `00-login` sets `{{token}}` and a per-run marker `{{invRun}}`
+  so emails are unique across re-runs (no duplicate-pending collisions).
+  `01`/`02` resolve a real `owner_id` / `renter_id` for the party_id scenarios.
+  `03`-`06` cover each party type; `07` is a mixed-party bulk proving
+  partial-success (a deliberately invalid row lands in `failed`, never aborting
+  the batch).
+
+  Run alone with: `bru run invitations --env default`
+}

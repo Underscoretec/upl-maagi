@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO owner portal — renter portal -> 403 (persona routes)
+  type: http
+  seq: 19
+  tags: [
+    scenario
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters/me/leases
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_op_token}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq PERSONA_ROUTE_FORBIDDEN
+}

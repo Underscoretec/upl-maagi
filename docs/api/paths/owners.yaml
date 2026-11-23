@@ -1,0 +1,3912 @@
+/owners:
+  post:
+    summary: Create owner
+    description: "**Access**: Agency staff only. Property owners access their data via /owners/me/* portal endpoints."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Owner Management
+  get:
+    summary: List owners
+    parameters:
+    - name: verification_status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - pending
+        - verified
+        - rejected
+      description: Filter by profile verification status
+    - name: id_verification_status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - pending
+        - verified
+        - rejected
+        - expired
+      description: Filter by government ID document verification status
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Management
+/owners/groups:
+  post:
+    summary: Create owner group
+    description: Create a named collection of owners for bulk operations and reporting
+    operationId: createOwnerGroup
+    tags:
+    - Owner Groups
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - name
+            - group_type
+            properties:
+              name:
+                type: string
+                example: Premium Owners
+              description:
+                type: string
+                example: Owners with 5+ properties in portfolio
+              group_type:
+                type: string
+                enum:
+                - manual
+                - rule_based
+                - hybrid
+                example: manual
+              rules:
+                type: [object, "null"]
+                description: JSON rules for automatic membership (rule_based/hybrid groups)
+          example:
+            name: Premium Owners
+            description: Owners with 5+ properties in portfolio
+            group_type: manual
+    responses:
+      '201':
+        description: Owner group created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Validation error (name required, name too long, invalid group type)
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List owner groups
+    description: Retrieve paginated list of owner groups with optional filtering
+    operationId: listOwnerGroups
+    tags:
+    - Owner Groups
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    - name: search
+      in: query
+      schema:
+        type: string
+      description: Search by group name or description
+    - name: group_type
+      in: query
+      schema:
+        type: string
+        enum:
+        - manual
+        - rule_based
+        - hybrid
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - active
+        - archived
+    - name: sort_by
+      in: query
+      schema:
+        type: string
+        default: name
+    - name: sort_order
+      in: query
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+        default: asc
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/owners/groups/{group_id}:
+  get:
+    summary: Get owner group
+    description: Retrieve an owner group with its members
+    operationId: getOwnerGroup
+    tags:
+    - Owner Groups
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: group_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner group ID
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid group ID
+      '404':
+        description: Owner group not found
+      '500':
+        description: Internal Server Error
+  put:
+    summary: Update owner group
+    description: Update name and description of an owner group
+    operationId: updateOwnerGroup
+    tags:
+    - Owner Groups
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: group_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner group ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - name
+            properties:
+              name:
+                type: string
+                example: Premium Owners (Updated)
+              description:
+                type: string
+                example: Updated description for premium owners group
+          example:
+            name: Premium Owners (Updated)
+            description: Updated description for premium owners group
+    responses:
+      '200':
+        description: Owner group updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Validation error
+      '404':
+        description: Owner group not found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Archive owner group
+    description: Archive an owner group (soft delete). System groups cannot be archived.
+    operationId: archiveOwnerGroup
+    tags:
+    - Owner Groups
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: group_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner group ID
+    responses:
+      '200':
+        description: Owner group archived successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: System groups cannot be archived
+      '404':
+        description: Owner group not found
+      '500':
+        description: Internal Server Error
+/owners/groups/{group_id}/members:
+  post:
+    summary: Add members to group
+    description: Add one or more owners to an owner group
+    operationId: addOwnerGroupMembers
+    tags:
+    - Owner Groups
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: group_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner group ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - owner_ids
+            properties:
+              owner_ids:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+                example:
+                - 550e8400-e29b-41d4-a716-446655440010
+                - 550e8400-e29b-41d4-a716-446655440011
+          example:
+            owner_ids:
+            - 550e8400-e29b-41d4-a716-446655440010
+            - 550e8400-e29b-41d4-a716-446655440011
+    responses:
+      '201':
+        description: Members added successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request payload
+      '404':
+        description: Owner group not found
+      '500':
+        description: Internal Server Error
+/owners/groups/{group_id}/members/{owner_id}:
+  delete:
+    summary: Remove member from group
+    description: Remove an owner from an owner group
+    operationId: removeOwnerGroupMember
+    tags:
+    - Owner Groups
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: group_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner group ID
+    - name: owner_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID to remove
+    responses:
+      '200':
+        description: Member removed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid ID
+      '404':
+        description: Owner group not found
+      '500':
+        description: Internal Server Error
+/owners/{id}:
+  get:
+    summary: Get owner details
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Owner Management
+  put:
+    summary: Update owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Owner Management
+  delete:
+    summary: Delete owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Owner Management
+  patch:
+    summary: Update owner or perform an action
+    description: >-
+      Update mutable fields on an owner (only provided fields change), OR
+      transition the owner by sending
+      `{"action":"verify|reject|verify_identity|reject_identity"}` (API
+      simplification item 6 — supersedes the POST /owners/{id}/{verify,reject}
+      and /owners/{id}/identity/{verify,reject} verbs). Omit `action` for a
+      partial field update.
+    operationId: patchOwner
+    tags:
+    - Owner Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum:
+                - verify
+                - reject
+                - verify_identity
+                - reject_identity
+                description: Optional lifecycle action. Omit for a partial field update.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Owner updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request payload or owner ID
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/owners/{id}/verify:
+  post:
+    deprecated: true
+    summary: Verify owner profile (deprecated)
+    description: 'Agency marks an owner''s profile as verified after reviewing identity and legitimacy. Deprecated (API simplification item 6) — use PATCH /owners/{id} with {"action":"verify"}.'
+    operationId: verifyOwner
+    tags:
+    - Owner Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    responses:
+      '200':
+        description: Owner profile verified successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request or owner ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner not found
+      '500':
+        description: Internal Server Error
+/owners/{id}/reject:
+  post:
+    deprecated: true
+    summary: Reject owner profile (deprecated)
+    description: 'Agency rejects an owner''s profile verification. Deprecated (API simplification item 6) — use PATCH /owners/{id} with {"action":"reject"}.'
+    operationId: rejectOwner
+    tags:
+    - Owner Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    responses:
+      '200':
+        description: Owner profile rejected successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request or owner ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner not found
+      '500':
+        description: Internal Server Error
+/owners/{id}/identity/verify:
+  post:
+    deprecated: true
+    summary: Verify owner government ID (deprecated)
+    description: 'Agency marks an owner''s government-issued ID document as verified. Deprecated (API simplification item 6) — use PATCH /owners/{id} with {"action":"verify_identity"}.'
+    operationId: verifyOwnerIdentity
+    tags:
+    - Owner Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    responses:
+      '200':
+        description: Owner government ID verified successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request or owner ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner not found
+      '500':
+        description: Internal Server Error
+/owners/{id}/identity/reject:
+  post:
+    deprecated: true
+    summary: Reject owner government ID (deprecated)
+    description: 'Agency rejects an owner''s government ID verification. Deprecated (API simplification item 6) — use PATCH /owners/{id} with {"action":"reject_identity"}.'
+    operationId: rejectOwnerIdentity
+    tags:
+    - Owner Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    responses:
+      '200':
+        description: Owner government ID rejected successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request or owner ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner not found
+      '500':
+        description: Internal Server Error
+/owners/{id}/properties:
+  get:
+    summary: Get owner properties
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Owner Properties
+/owners/{id}/statements:
+  post:
+    summary: Generate owner statement
+    description: >
+      Generates a new financial statement for the specified owner for the given period.
+      The include_empty field (default true) controls whether active-lease properties with
+      zero rent recovered in the period appear in the statement. When a payment batch auto-triggers
+      statement generation (P7), payment_batch_id is set automatically and the remittance block
+      is populated from the batch metadata.
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/owners.yaml#/GenerateStatementRequest
+    responses:
+      '201':
+        description: Statement generated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+  get:
+    summary: List owner statements
+    description: Retrieves all financial statements for the specified owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/me/home:
+  get:
+    summary: Get owner portal dashboard
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/{id}/bank-accounts:
+  post:
+    summary: Create bank account for owner
+    description: Creates a new bank account for the specified owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Bank account created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Bank Accounts
+  get:
+    summary: List owner bank accounts
+    description: Retrieves all bank accounts for the specified owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Bank Accounts
+/owners/{id}/bank-accounts/{account_id}:
+  patch:
+    summary: Update owner bank account
+    description: Update fields on an existing bank account for the specified owner
+    operationId: updateOwnerBankAccount
+    tags:
+    - Owner Bank Accounts
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    - name: account_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Bank Account ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              bank_name:
+                type: string
+              account_number:
+                type: string
+              account_holder_name:
+                type: string
+              iban:
+                type: string
+              swift_code:
+                type: string
+              is_primary:
+                type: boolean
+    responses:
+      '200':
+        description: Bank account updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Bank account not found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete owner bank account
+    description: Soft-delete a bank account (sets is_active = false)
+    operationId: deleteOwnerBankAccount
+    tags:
+    - Owner Bank Accounts
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    - name: account_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Bank Account ID
+    responses:
+      '204':
+        description: Bank account deleted
+      '400':
+        description: Invalid ID
+      '401':
+        description: Unauthorized
+      '404':
+        description: Bank account not found
+      '500':
+        description: Internal Server Error
+/owners/{id}/documents:
+  post:
+    summary: Upload owner document
+    description: Upload a document file for an owner (identity card, title deed, bank statement, etc.)
+    operationId: uploadOwnerDocument
+    tags:
+    - Owner Documents
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+            - file
+            - document_type
+            properties:
+              file:
+                type: string
+                format: binary
+                description: Document file to upload
+              document_type:
+                type: string
+                description: 'Document type (identity_card, passport, title_deed, land_certificate, tax_document, contract, invoice, receipt, bank_statement, proof_of_address, other)'
+                enum:
+                - identity_card
+                - passport
+                - title_deed
+                - land_certificate
+                - tax_document
+                - contract
+                - invoice
+                - receipt
+                - bank_statement
+                - proof_of_address
+                - other
+              title:
+                type: string
+                description: Document title (optional)
+    responses:
+      '201':
+        description: Document uploaded successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (missing file or document_type)
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+  get:
+    summary: List owner documents
+    description: Retrieve all documents for the specified owner, optionally filtered by document type
+    operationId: listOwnerDocuments
+    tags:
+    - Owner Documents
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    - name: document_type
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - identity_card
+        - passport
+        - title_deed
+        - land_certificate
+        - tax_document
+        - contract
+        - invoice
+        - receipt
+        - bank_statement
+        - proof_of_address
+        - other
+      description: Filter by document type
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+      description: Page number (default 1)
+    - name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+      description: Number of items per page (default 20)
+    responses:
+      '200':
+        description: Documents retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          document_type:
+                            type: string
+                            enum:
+                            - identity_card
+                            - passport
+                            - title_deed
+                            - land_certificate
+                            - tax_document
+                            - contract
+                            - invoice
+                            - receipt
+                            - bank_statement
+                            - proof_of_address
+                            - other
+                          title:
+                            type: string
+                          file_name:
+                            type: string
+                          file_size:
+                            type: integer
+                          mime_type:
+                            type: string
+                          source:
+                            type: string
+                          created_at:
+                            type: string
+                            format: date-time
+                    total:
+                      type: integer
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+                    total_pages:
+                      type: integer
+      '400':
+        description: Invalid owner ID
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/owners/{id}/analytics:
+  get:
+    summary: Get owner analytics
+    description: Retrieve analytics data for an owner including revenue stats, property performance, and occupancy metrics
+    operationId: getOwnerAnalytics
+    tags:
+    - Owner Management
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Owner ID
+    responses:
+      '200':
+        description: Owner analytics retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    total_properties:
+                      type: integer
+                    occupied_units:
+                      type: integer
+                    vacant_units:
+                      type: integer
+                    occupancy_rate:
+                      type: number
+                      format: float
+                    monthly_revenue:
+                      type: number
+                    total_revenue:
+                      type: number
+                    currency:
+                      type: string
+      '400':
+        description: Invalid owner ID
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+/owners/{id}/properties/stats:
+  get:
+    summary: Get property statistics for owner
+    description: Retrieves property ownership statistics for the specified owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Properties
+/owners/{id}/statements/{statement_id}:
+  get:
+    summary: Get specific owner statement
+    description: Retrieves a specific financial statement for the owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/{statement_id}/send:
+  post:
+    summary: Send statement to owner
+    description: Sends the specified financial statement to the owner via email
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Statement sent successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/{statement_id}/rental-income:
+  post:
+    summary: Record rental income
+    description: Records rental income for a specific owner statement
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Rental income recorded successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/{statement_id}/expenses:
+  post:
+    summary: Record expense
+    description: Records an expense for a specific owner statement
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Expense recorded successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/{statement_id}/adjustments:
+  post:
+    summary: Record adjustment
+    description: Records a financial adjustment for a specific owner statement
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Adjustment recorded successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/expenses/{expense_id}/approve:
+  put:
+    summary: Approve expense
+    description: Approves a pending expense
+    parameters:
+    - name: expense_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Expense approved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/adjustments/{adjustment_id}/approve:
+  put:
+    summary: Approve adjustment
+    description: Approves a pending financial adjustment
+    parameters:
+    - name: adjustment_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Adjustment approved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/payment-waves/process:
+  post:
+    summary: Process payment wave
+    description: Processes a batch payment wave for multiple owners
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Payment wave processed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/payment-waves/schedule:
+  get:
+    summary: Get payment wave schedule
+    description: Retrieves the schedule for upcoming payment waves
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/transfer-orders:
+  post:
+    summary: Create transfer orders
+    description: Creates batch transfer orders for owner payments
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Transfer orders created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/payment-schedule:
+  get:
+    summary: Get owner payment schedule
+    description: Retrieves the payment schedule configuration for the owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+  put:
+    summary: Update owner payment schedule
+    description: Updates the payment schedule configuration for the owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Payment schedule updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/balance:
+  get:
+    summary: Get owner balance
+    description: Retrieves the current financial balance for the owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/financial-summary:
+  get:
+    summary: Get owner financial summary
+    description: Retrieves a comprehensive financial summary for the owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/pending-statements:
+  get:
+    summary: Get pending statements
+    description: Retrieves all pending owner statements across the tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/me/properties:
+  get:
+    summary: Get my properties
+    description: Retrieves all properties owned by the authenticated owner with lease and agreement information
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/financial/balance:
+  get:
+    summary: Get my financial balance
+    description: Retrieves the current financial balance for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/financial/summary:
+  get:
+    summary: Get my financial summary
+    description: Retrieves a comprehensive financial summary for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/financial/statements:
+  get:
+    summary: Get my statements
+    description: Retrieves all financial statements for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/payments:
+  get:
+    summary: Get my payments
+    description: Retrieves payment history for the authenticated owner with sanitized tenant names
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/payments/overdue:
+  get:
+    summary: Get my overdue payments
+    description: Retrieves overdue payment information for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/documents:
+  get:
+    summary: Get my documents
+    description: Retrieves all legal documents for the authenticated owner (agreements, leases, inspections, etc.)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Documents
+/owners/me/documents/search:
+  get:
+    summary: Search my documents
+    description: Searches through legal documents for the authenticated owner
+    parameters:
+    - name: q
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Search term
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Documents
+/owners/me/messages:
+  get:
+    summary: Get my messages
+    description: Retrieves all messages between the authenticated owner and agency
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Messages
+  post:
+    summary: Send message to agency
+    description: Sends a new message from the authenticated owner to agency managers
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Message sent successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Messages
+/owners/me/messages/{id}/read:
+  put:
+    summary: Mark message as read
+    description: Marks a specific message as read by the authenticated owner
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Message marked as read successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Messages
+/owners/me/messages/unread-count:
+  get:
+    summary: Get unread message count
+    description: Retrieves the count of unread messages for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Messages
+/owners/me/messages/threads/{parent_id}:
+  get:
+    summary: Get message thread
+    description: Retrieves a complete message thread by parent message ID
+    parameters:
+    - name: parent_id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Messages
+/owners/me/activities:
+  get:
+    summary: Get my activities
+    description: Retrieves the activity timeline for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Activities
+/owners/me/activities/recent:
+  get:
+    summary: Get my recent activities
+    description: Retrieves recent activity feed for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Activities
+/owners/me/activities/urgent:
+  get:
+    summary: Get my urgent activities
+    description: Retrieves urgent activities requiring attention from the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Activities
+/owners/me/agreements:
+  get:
+    summary: Get my agreements
+    description: Retrieves all management agreements for the authenticated owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/owners/me/agreements/{id}:
+  get:
+    summary: Get my agreement details
+    description: Retrieves detailed information about a specific management agreement
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/agreements:
+  post:
+    summary: Create agreement
+    description: Creates a new management agreement
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: Agreement created successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+  get:
+    summary: List agreements
+    description: Lists all management agreements with pagination and filtering
+    parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+    - name: owner_id
+      in: query
+      schema:
+        type: string
+    - name: property_id
+      in: query
+      schema:
+        type: string
+    - name: agreement_type
+      in: query
+      schema:
+        type: string
+    - name: status
+      in: query
+      schema:
+        type: string
+    - name: signed_only
+      in: query
+      schema:
+        type: boolean
+    - name: expiring_in_days
+      in: query
+      schema:
+        type: integer
+    - name: search
+      in: query
+      schema:
+        type: string
+    - name: sort_by
+      in: query
+      schema:
+        type: string
+    - name: sort_order
+      in: query
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/agreements/{id}:
+  get:
+    summary: Get agreement details
+    description: Retrieves detailed information about a specific management agreement
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+  put:
+    summary: Update agreement
+    description: Updates an existing management agreement
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Agreement updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+  delete:
+    summary: Delete agreement
+    description: Soft deletes a management agreement
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Agreement deleted successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+  patch:
+    summary: Update agreement or perform an action
+    description: >-
+      Update mutable fields on an agreement (only provided fields change), OR
+      transition it by sending
+      `{"action":"submit|sign_owner|sign_agency|terminate"}` (API
+      simplification item 6 — supersedes the POST
+      /agreements/{id}/{submit,sign/owner,sign/agency,terminate} verbs). Omit
+      `action` for a partial field update.
+    operationId: patchAgreement
+    tags:
+    - Owner Agreements
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Agreement ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum:
+                - submit
+                - sign_owner
+                - sign_agency
+                - terminate
+                description: Optional lifecycle action. Omit for a partial field update.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Agreement updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request payload or agreement ID
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Agreement not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/agreements/{id}/submit:
+  post:
+    deprecated: true
+    summary: Submit agreement for signature (deprecated)
+    description: 'Submits a management agreement for signature. Deprecated (API simplification item 6) — use PATCH /agreements/{id} with {"action":"submit"}.'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Agreement submitted for signature successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/agreements/{id}/sign/owner:
+  post:
+    deprecated: true
+    summary: Sign agreement by owner (deprecated)
+    description: 'Records owner signature on a management agreement. Deprecated (API simplification item 6) — use PATCH /agreements/{id} with {"action":"sign_owner"}.'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Agreement signed by owner successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/agreements/{id}/sign/agency:
+  post:
+    deprecated: true
+    summary: Sign agreement by agency (deprecated)
+    description: 'Records agency signature on a management agreement. Deprecated (API simplification item 6) — use PATCH /agreements/{id} with {"action":"sign_agency"}.'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Agreement signed by agency successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/agreements/{id}/terminate:
+  post:
+    deprecated: true
+    summary: Terminate agreement (deprecated)
+    description: 'Terminates an active management agreement. Deprecated (API simplification item 6) — use PATCH /agreements/{id} with {"action":"terminate"}.'
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Agreement terminated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/agreements/{id}/calculate-fee:
+  get:
+    summary: Calculate management fee
+    description: Calculates the management fee for a given rental amount based on agreement terms
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: rental_amount
+      in: query
+      required: true
+      schema:
+        type: number
+      description: Rental amount to calculate fee for
+    responses:
+      '200':
+        description: Management fee calculated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/agreements/expiring:
+  get:
+    summary: Get expiring agreements
+    description: Retrieves agreements expiring within specified number of days
+    parameters:
+    - name: days
+      in: query
+      schema:
+        type: integer
+        default: 30
+      description: Number of days to look ahead
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Agreements
+/owners/advances:
+  get:
+    tags:
+    - Owner Advances
+    summary: List all advances (cross-owner)
+    description: 'Paginated list of all owner advances across the tenant. Agency-facing endpoint
+
+      for overview and management.
+
+      '
+    security:
+    - BearerAuth: []
+    parameters:
+    - $ref: ../components/parameters/common.yaml#/PageParam
+    - $ref: ../components/parameters/common.yaml#/PageSizeParam
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - requested
+        - approved
+        - disbursed
+        - partially_recouped
+        - fully_recouped
+        - written_off
+        - rejected
+    - name: owner_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Paginated list of advances
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+                    total:
+                      type: integer
+                      format: int64
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+                    total_pages:
+                      type: integer
+                    has_next:
+                      type: boolean
+                    has_previous:
+                      type: boolean
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+/owners/advances/statistics:
+  get:
+    tags:
+    - Owner Advances
+    summary: Advance statistics
+    description: Aggregate statistics for all owner advances in the tenant.
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Advance statistics
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/financial.yaml#/AdvanceStatistics
+      '401':
+        description: Unauthorized
+/owners/advances/aging:
+  get:
+    tags:
+    - Owner Advances
+    summary: Advance aging report
+    description: Outstanding advances bucketed by age (0-30, 31-60, 61-90, 90+ days).
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Aging report
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/financial.yaml#/AdvanceAgingReport
+      '401':
+        description: Unauthorized
+/owners/advances/exposure-summary:
+  get:
+    tags:
+    - Owner Advances
+    - Dashboards
+    summary: Advance exposure summary
+    description: 'Dashboard roll-up of outstanding owner advance exposure with aging buckets
+
+      and top owners by balance.
+
+      '
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: as_of
+      in: query
+      description: Reference date YYYY-MM-DD (default today)
+      schema:
+        type: string
+        format: date
+    responses:
+      '200':
+        description: Exposure summary
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/financial.yaml#/AdvanceExposureSummary
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/owners/{id}/advances:
+  get:
+    tags:
+    - Owner Advances
+    summary: List advances for an owner
+    description: Paginated list of advances for a specific owner.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/common.yaml#/PageParam
+    - $ref: ../components/parameters/common.yaml#/PageSizeParam
+    responses:
+      '200':
+        description: Paginated list of advances
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+                    total:
+                      type: integer
+                      format: int64
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+                    total_pages:
+                      type: integer
+                    has_next:
+                      type: boolean
+                    has_previous:
+                      type: boolean
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner not found
+  post:
+    tags:
+    - Owner Advances
+    summary: Create advance for an owner
+    description: Create a new advance request for the specified owner.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/CreateOwnerAdvanceRequest
+    responses:
+      '201':
+        description: Advance created
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '400':
+        description: Validation error
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner not found
+/owners/{id}/advances/{advance_id}:
+  get:
+    tags:
+    - Owner Advances
+    summary: Get advance detail
+    description: Retrieve a single advance for the specified owner.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: advance_id
+      in: path
+      required: true
+      description: Advance ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Advance details
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner or advance not found
+  patch:
+    tags:
+    - Owner Advances
+    summary: Perform an advance action
+    description: >-
+      Transition an advance by sending `{"action":"approve|reject|write-off"}`
+      (API simplification item 6 — supersedes the POST
+      /owners/{id}/advances/{advance_id}/{approve,reject,write-off} verbs).
+      `action` is required; advances have no partial-field update.
+    operationId: patchOwnerAdvance
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: advance_id
+      in: path
+      required: true
+      description: Advance ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - action
+            properties:
+              action:
+                type: string
+                enum:
+                - approve
+                - reject
+                - write-off
+                description: Required lifecycle action to perform on the advance.
+            additionalProperties: true
+    responses:
+      '200':
+        description: Advance updated successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '400':
+        description: Invalid request payload or state transition
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner or advance not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+/owners/{id}/advances/{advance_id}/approve:
+  post:
+    deprecated: true
+    tags:
+    - Owner Advances
+    summary: Approve and disburse advance (deprecated)
+    description: 'Approve the advance and trigger disbursement to the owner. Deprecated (API simplification item 6) — use PATCH /owners/{id}/advances/{advance_id} with {"action":"approve"}.'
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: advance_id
+      in: path
+      required: true
+      description: Advance ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Advance approved and disbursed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner or advance not found
+      '409':
+        description: Conflict — advance is not in requested status
+/owners/{id}/advances/{advance_id}/reject:
+  post:
+    deprecated: true
+    tags:
+    - Owner Advances
+    summary: Reject advance (deprecated)
+    description: 'Reject a pending advance request with a reason. Deprecated (API simplification item 6) — use PATCH /owners/{id}/advances/{advance_id} with {"action":"reject"}.'
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: advance_id
+      in: path
+      required: true
+      description: Advance ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/RejectAdvanceRequest
+    responses:
+      '200':
+        description: Advance rejected
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner or advance not found
+/owners/{id}/advances/{advance_id}/write-off:
+  post:
+    deprecated: true
+    tags:
+    - Owner Advances
+    summary: Write off advance (deprecated)
+    description: 'Write off an outstanding advance balance with a reason. Deprecated (API simplification item 6) — use PATCH /owners/{id}/advances/{advance_id} with {"action":"write-off"}.'
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: advance_id
+      in: path
+      required: true
+      description: Advance ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/WriteOffAdvanceRequest
+    responses:
+      '200':
+        description: Advance written off
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '400':
+        description: Invalid state transition
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner or advance not found
+/owners/{id}/advances/{advance_id}/ledger:
+  get:
+    tags:
+    - Owner Advances
+    summary: Get advance ledger entries
+    description: List all ledger entries associated with this advance (disbursement, recoupments).
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: advance_id
+      in: path
+      required: true
+      description: Advance ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Advance ledger entries
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: array
+                  items:
+                    type: object
+                    description: Ledger entry associated with the advance
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner or advance not found
+/owners/{id}/advances/{advance_id}/recoupments:
+  get:
+    tags:
+    - Owner Advances
+    summary: List advance recoupments
+    description: List all recoupment deductions applied to this advance.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: advance_id
+      in: path
+      required: true
+      description: Advance ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Recoupment entries
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/financial.yaml#/AdvanceRecoupmentEntry
+      '401':
+        description: Unauthorized
+      '404':
+        description: Owner or advance not found
+/owners/me/financial/advances:
+  get:
+    tags:
+    - Owner Advances
+    - Owner Portal
+    summary: List my advances
+    description: List advances for the authenticated owner (self-service portal).
+    security:
+    - BearerAuth: []
+    parameters:
+    - $ref: ../components/parameters/common.yaml#/PageParam
+    - $ref: ../components/parameters/common.yaml#/PageSizeParam
+    responses:
+      '200':
+        description: Paginated list of own advances
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+                    total:
+                      type: integer
+                      format: int64
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+                    total_pages:
+                      type: integer
+                    has_next:
+                      type: boolean
+                    has_previous:
+                      type: boolean
+      '401':
+        description: Unauthorized
+  post:
+    tags:
+    - Owner Advances
+    - Owner Portal
+    summary: Request an advance (self-service)
+    description: Submit an advance request as the authenticated owner.
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/CreateOwnerAdvanceRequest
+    responses:
+      '201':
+        description: Advance request created
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '400':
+        description: Validation error
+      '401':
+        description: Unauthorized
+/owners/me/financial/advances/{advance_id}:
+  get:
+    tags:
+    - Owner Advances
+    - Owner Portal
+    summary: Get my advance detail
+    description: Retrieve a single advance for the authenticated owner.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: advance_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Advance details
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerAdvance
+      '401':
+        description: Unauthorized
+      '404':
+        description: Advance not found
+/owners/me/financial/advances/{advance_id}/recoupments:
+  get:
+    tags:
+    - Owner Advances
+    - Owner Portal
+    summary: List my advance recoupments
+    description: List recoupment deductions for the authenticated owner's advance.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: advance_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Recoupment entries
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/financial.yaml#/AdvanceRecoupmentEntry
+      '401':
+        description: Unauthorized
+      '404':
+        description: Advance not found
+/owners/{id}/statements/{statement_id}/open-review:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Open statement for review
+    description: Transition a draft statement to pending_review status.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Statement opened for review
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/{id}/statements/{statement_id}/refresh:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Refresh statement from ledger
+    description: Re-aggregate expense totals from the ledger into the statement.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Statement refreshed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/{id}/statements/{statement_id}/defer-line:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Defer a line item
+    description: Defer a ledger entry to the next statement period.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/DeferLineItemRequest
+    responses:
+      '200':
+        description: Line item deferred
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/{id}/statements/{statement_id}/annotate-line:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Annotate a line item
+    description: Attach an admin note to a ledger entry on the statement.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/AnnotateLineItemRequest
+    responses:
+      '200':
+        description: Line item annotated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/{id}/statements/{statement_id}/finalize:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Finalize statement
+    description: Transition the statement from pending_review to finalized.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Statement finalized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/{id}/statements/{statement_id}/mark-sent:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Mark statement as sent
+    description: Record that a finalized statement has been sent to the owner.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Statement marked as sent
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/{id}/statements/{statement_id}/discard:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Discard statement
+    description: Discard a draft or pending_review statement.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/DiscardStatementRequest
+    responses:
+      '200':
+        description: Statement discarded
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/{id}/statements/{statement_id}/reopen:
+  post:
+    tags:
+    - Statement Review
+    - Owner Financial
+    summary: Reopen a sent statement
+    description: Transition a sent statement back to pending_review for corrections.
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Owner ID
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/ReopenStatementRequest
+    responses:
+      '200':
+        description: Statement reopened
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  description: Statement resource
+      '400':
+        description: Invalid request or missing reason
+      '401':
+        description: Unauthorized
+      '404':
+        description: Statement not found
+      '409':
+        description: Conflict — invalid state transition
+/owners/codes/{code}:
+  get:
+    summary: Find owner by code
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Owner Management
+/owners/financial-dashboard:
+  get:
+    summary: Get owner financial dashboard
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/bulk-status:
+  patch:
+    summary: Bulk update owner status
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Owner Management
+/owners/{id}/full:
+  get:
+    summary: Get owner with full unmasked data
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Owner Management
+/owners/{id}/agreements:
+  get:
+    summary: Get agreements by owner
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+    tags:
+    - Owner Agreements
+/owners/{id}/bank-accounts/full:
+  get:
+    summary: List owner bank accounts (unmasked)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Owner Bank Accounts
+/owners/{id}/send-invitation:
+  post:
+    summary: Send owner portal invitation
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Owner Management
+/owners/{id}/statements/{statement_id}/pdf:
+  get:
+    summary: Download owner statement PDF
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Owner Financial
+/owners/me/analytics:
+  get:
+    summary: Get my analytics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/engagements:
+  get:
+    summary: Get my engagements
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/maintenance:
+  get:
+    summary: Get my maintenance
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/reports/annual-statement:
+  get:
+    summary: Get my annual statement
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/statements:
+  get:
+    summary: List my statements
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/statements/preview:
+  get:
+    summary: Preview my statement
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Portal
+/owners/me/statements/{statement_id}/pdf:
+  get:
+    summary: Download my statement PDF
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Owner Portal

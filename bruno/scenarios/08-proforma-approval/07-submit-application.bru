@@ -1,0 +1,53 @@
+meta {
+  name: SCENARIO proforma — submit application
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "action": "submit_application",
+    "personal_info": {
+      "date_of_birth": "1990-01-15T00:00:00Z",
+      "nationality": "CI",
+      "id_type": "national_id",
+      "id_number": "CI-E2E",
+      "marital_status": "single"
+    },
+    "employment_info": {
+      "employment_status": "employed",
+      "employer_name": "E2E Corp",
+      "job_title": "Engineer",
+      "monthly_income": {
+        "amount": 900000,
+        "currency": "XOF"
+      }
+    },
+    "references": [
+      {
+        "name": "Ama Kone",
+        "relationship": "former_landlord",
+        "phone": "+2250700000000",
+        "years_known": 3
+      }
+    ],
+    "consent_credit_check": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}

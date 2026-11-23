@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Bienvenue chez MAAGI - Activez votre compte</title>
+</head>
+<body>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #007bff; margin-bottom: 10px;">Bienvenue chez MAAGI !</h1>
+            <p style="color: #6c757d; font-size: 16px;">Système de gestion immobilière</p>
+        </div>
+
+        <p style="font-size: 16px;">Bonjour {{.FirstName}} {{.LastName}},</p>
+
+        <p style="font-size: 16px; line-height: 1.6;">
+            Merci de vous être inscrit chez MAAGI ! Nous sommes ravis d'accueillir <strong>{{.OrganizationName}}</strong> sur notre plateforme.
+        </p>
+
+        <p style="font-size: 16px; line-height: 1.6;">
+            Pour compléter votre inscription et activer votre compte, veuillez cliquer sur le bouton ci-dessous :
+        </p>
+
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{.ActivationURL}}" style="background-color: #007bff; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; display: inline-block; font-size: 16px; font-weight: bold;">Activer votre compte</a>
+        </div>
+
+        <p style="font-size: 14px; color: #6c757d; line-height: 1.6;">
+            Ou copiez et collez ce lien dans votre navigateur :<br>
+            <a href="{{.ActivationURL}}" style="color: #007bff; word-break: break-all;">{{.ActivationURL}}</a>
+        </p>
+
+        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin: 30px 0;">
+            <h3 style="color: #2c3e50; margin-top: 0;">Détails de votre compte :</h3>
+            <ul style="list-style: none; padding: 0;">
+                <li style="margin-bottom: 10px;"><strong>Organisation :</strong> {{.OrganizationName}}</li>
+                <li style="margin-bottom: 10px;"><strong>Courriel :</strong> {{.Email}}</li>
+                <li style="margin-bottom: 10px;"><strong>Forfait :</strong> {{.PlanType}}</li>
+                <li style="margin-bottom: 10px;"><strong>Code d'activation :</strong> <code style="background-color: #e9ecef; padding: 3px 6px; border-radius: 3px;">{{.ActivationCode}}</code></li>
+            </ul>
+        </div>
+
+        <div style="background-color: #fff3cd; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+            <p style="margin: 0; font-size: 14px;">
+                <strong>⏰ Important :</strong> Ce lien d'activation expirera dans <strong>24 heures</strong>. Veuillez activer votre compte dès que possible.
+            </p>
+        </div>
+
+        <p style="font-size: 14px; color: #6c757d; line-height: 1.6;">
+            Si vous n'avez pas créé ce compte, vous pouvez ignorer cet e-mail en toute sécurité.
+        </p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #dee2e6;">
+            <p style="font-size: 14px; color: #6c757d;">
+                Cordialement,<br>
+                <strong>L'équipe MAAGI</strong>
+            </p>
+            <p style="font-size: 12px; color: #adb5bd;">
+                Ceci est un message automatique. Veuillez ne pas répondre à cet e-mail.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

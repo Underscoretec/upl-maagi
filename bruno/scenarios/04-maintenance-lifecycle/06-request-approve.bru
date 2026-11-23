@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO maintenance — request approve
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/maintenance/requests/{{sc_mnt_requestId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "approve" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq approved
+}

@@ -1,0 +1,39 @@
+meta {
+  name: SCENARIO invitations — create STAFF invitation (email + role)
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/invitations
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "party_type": "staff",
+    "email": "inv-staff-{{invRun}}@example.com",
+    "role": "property_manager",
+    "locale": "en"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.party_type: eq staff
+  res.body.data.status: eq pending
+}
+
+docs {
+  Staff path: routed to the team-invitations engine; the user account is created
+  when the invitation is accepted. Staff/owner carry `email` + `role`.
+}

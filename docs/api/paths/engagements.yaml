@@ -1,0 +1,695 @@
+/engagements:
+  post:
+    summary: Create engagement
+    description: 'Create a new engagement in **draft** status. An engagement represents a formal
+
+      management mandate between an agency and a property owner for a specific service
+
+      type (rental, sales, or tax management).
+
+
+      The `owner_id` field is optional. If omitted, it is automatically derived from
+
+      the property''s `owner_id` column. This simplifies the create flow — the frontend
+
+      only needs to select a property, and ownership is resolved server-side.
+
+
+      Only one active engagement of the same type is allowed per property. Attempting to
+
+      create a duplicate returns 400.
+
+      '
+    operationId: createEngagement
+    tags:
+    - Engagement Management
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/engagements.yaml#/CreateEngagementRequest
+          example:
+            property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+            owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+            engagement_type: rental
+            start_date: '2026-03-01'
+            end_date: '2027-02-28'
+            commission_rate: 5.0
+            metadata:
+              contract_ref: CTR-2026-001
+              payment_terms: monthly
+            notes: Exclusive rental mandate for 12 months
+    responses:
+      '201':
+        description: Engagement created successfully in draft status
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementSuccessResponse
+            example:
+              success: true
+              message: Engagement created successfully
+              data:
+                id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: rental
+                status: draft
+                start_date: '2026-03-01'
+                end_date: '2027-02-28'
+                commission_rate: 5.0
+                metadata:
+                  contract_ref: CTR-2026-001
+                  payment_terms: monthly
+                notes: Exclusive rental mandate for 12 months
+                property_title: Villa duplex
+                property_neighborhood: Cocody
+                property_district: Riviera 3
+                property_city: Abidjan
+                owner_name: N'Dri Hélène Kouassi
+                created_at: '2026-02-13T10:30:00Z'
+                updated_at: '2026-02-13T10:30:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+      '400':
+        description: 'Validation error. Common causes:
+
+          - Missing required fields (property_id, owner_id, engagement_type)
+
+          - Invalid engagement type (must be rental, sales, or tax)
+
+          - An active engagement of the same type already exists for this property
+
+          '
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              success: false
+              message: an active rental engagement already exists for this property
+      '401':
+        description: Unauthorized — missing or invalid JWT token
+  get:
+    summary: List engagements
+    description: 'Retrieve a paginated list of engagements for the current tenant. Supports
+
+      filtering by engagement type, status, property, and owner. Results include
+
+      joined property location data and owner names.
+
+      '
+    operationId: listEngagements
+    tags:
+    - Engagement Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: offset
+      in: query
+      description: Number of records to skip (default 0)
+      schema:
+        type: integer
+        default: 0
+    - name: limit
+      in: query
+      description: Maximum records to return (default 20, max 100)
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    - name: type
+      in: query
+      description: Filter by engagement type
+      schema:
+        type: string
+        enum:
+        - rental
+        - sales
+        - tax
+    - name: status
+      in: query
+      description: Filter by engagement status
+      schema:
+        type: string
+        enum:
+        - draft
+        - active
+        - paused
+        - closed
+    - name: property_id
+      in: query
+      description: Filter by property UUID
+      schema:
+        type: string
+        format: uuid
+    - name: owner_id
+      in: query
+      description: Filter by owner UUID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Engagements retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementListResponse
+            example:
+              success: true
+              message: Engagements retrieved successfully
+              data:
+                engagements:
+                - id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                  tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                  property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                  owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                  engagement_type: rental
+                  status: active
+                  start_date: '2026-03-01'
+                  end_date: '2027-02-28'
+                  commission_rate: 5.0
+                  notes: Exclusive rental mandate for 12 months
+                  property_title: Villa duplex
+                  property_neighborhood: Cocody
+                  property_district: Riviera 3
+                  property_city: Abidjan
+                  owner_name: N'Dri Hélène Kouassi
+                  created_at: '2026-01-15T10:30:00Z'
+                  updated_at: '2026-02-13T14:20:00Z'
+                  created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                  updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                - id: d4e5f6a7-b8c9-0123-cdef-234567890123
+                  tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                  property_id: e5f6a7b8-c901-2345-def0-345678901234
+                  owner_id: f6a7b8c9-0123-4567-ef01-456789012345
+                  engagement_type: sales
+                  status: draft
+                  commission_rate: 3.0
+                  property_title: Villa en chantier
+                  property_neighborhood: Plateau
+                  property_city: Abidjan
+                  owner_name: SCI Kncig
+                  created_at: '2026-02-10T09:00:00Z'
+                  updated_at: '2026-02-10T09:00:00Z'
+                  created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                  updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                total: 304
+                page: 1
+                page_size: 20
+                total_pages: 16
+                has_next: true
+                has_previous: false
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/engagements/statistics:
+  get:
+    summary: Get engagement statistics
+    description: 'Returns SQL-aggregated statistics for all engagements in the current tenant.
+
+      Includes breakdowns by status, by type, a cross-tabulation of type × status,
+
+      and attention-worthy metrics (expiring soon, drafts count).
+
+
+      This endpoint is efficient — it uses aggregate SQL queries and never loads
+
+      individual engagement rows.
+
+      '
+    operationId: getEngagementStatistics
+    tags:
+    - Engagement Management
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Engagement statistics retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementStatistics
+            example:
+              success: true
+              message: Engagement statistics retrieved successfully
+              data:
+                total: 304
+                by_status:
+                  active: 280
+                  draft: 10
+                  paused: 8
+                  closed: 6
+                by_type:
+                  rental: 200
+                  sales: 60
+                  tax: 44
+                by_type_and_status:
+                  rental:
+                    active: 185
+                    draft: 5
+                    paused: 6
+                    closed: 4
+                  sales:
+                    active: 55
+                    draft: 3
+                    paused: 1
+                    closed: 1
+                  tax:
+                    active: 40
+                    draft: 2
+                    paused: 1
+                    closed: 1
+                expiring_soon: 12
+                drafts_count: 10
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/engagements/{id}:
+  get:
+    summary: Get engagement details
+    description: Retrieve a single engagement by ID with joined property and owner data.
+    operationId: getEngagement
+    tags:
+    - Engagement Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Engagement UUID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Engagement retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementSuccessResponse
+            example:
+              success: true
+              message: Engagement retrieved successfully
+              data:
+                id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: rental
+                status: active
+                start_date: '2026-03-01'
+                end_date: '2027-02-28'
+                commission_rate: 5.0
+                metadata:
+                  contract_ref: CTR-2026-001
+                notes: Exclusive rental mandate for 12 months
+                property_title: Villa duplex
+                property_neighborhood: Cocody
+                property_district: Riviera 3
+                property_city: Abidjan
+                owner_name: N'Dri Hélène Kouassi
+                created_at: '2026-01-15T10:30:00Z'
+                updated_at: '2026-02-13T14:20:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+      '400':
+        description: Invalid engagement ID format
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Engagement not found
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              success: false
+              message: Engagement not found
+  patch:
+    summary: Update engagement or perform an action
+    description: >-
+      Update mutable fields on an engagement (only provided fields change), OR
+      transition it by sending `{"action":"activate|pause|close"}` (API item 6 —
+      supersedes the POST /engagements/{id}/{activate,pause,close} verbs). Omit
+      `action` for a partial field update.
+    operationId: updateEngagement
+    tags:
+    - Engagement Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Engagement UUID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/engagements.yaml#/UpdateEngagementRequest
+          example:
+            commission_rate: 6.5
+            end_date: '2027-06-30'
+            notes: Updated commission terms after renegotiation
+    responses:
+      '200':
+        description: Engagement updated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementSuccessResponse
+            example:
+              success: true
+              message: Engagement updated successfully
+              data:
+                id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: rental
+                status: active
+                start_date: '2026-03-01'
+                end_date: '2027-06-30'
+                commission_rate: 6.5
+                notes: Updated commission terms after renegotiation
+                property_title: Villa duplex
+                property_neighborhood: Cocody
+                property_district: Riviera 3
+                property_city: Abidjan
+                owner_name: N'Dri Hélène Kouassi
+                created_at: '2026-01-15T10:30:00Z'
+                updated_at: '2026-02-13T16:45:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+      '400':
+        description: Invalid request payload or engagement ID
+      '401':
+        description: Unauthorized
+/engagements/{id}/activate:
+  post:
+    deprecated: true
+    summary: Activate engagement (deprecated)
+    description: 'Transition an engagement from **draft** or **paused** to **active** status.
+
+      Fails if another active engagement of the same type already exists for the
+
+      same property.
+
+
+      **Allowed transitions**: draft → active, paused → active
+
+      '
+    operationId: activateEngagement
+    tags:
+    - Engagement Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Engagement UUID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Engagement activated successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementSuccessResponse
+            example:
+              success: true
+              message: Engagement activated successfully
+              data:
+                id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: rental
+                status: active
+                start_date: '2026-03-01'
+                end_date: '2027-02-28'
+                commission_rate: 5.0
+                notes: Exclusive rental mandate for 12 months
+                property_title: Villa duplex
+                property_neighborhood: Cocody
+                property_district: Riviera 3
+                property_city: Abidjan
+                owner_name: N'Dri Hélène Kouassi
+                created_at: '2026-01-15T10:30:00Z'
+                updated_at: '2026-02-13T16:50:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+      '400':
+        description: 'Invalid state transition or conflict. Common causes:
+
+          - Cannot activate from current status (e.g., already active or closed)
+
+          - Another active engagement of the same type exists for this property
+
+          '
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              success: false
+              message: cannot activate engagement with status closed
+      '401':
+        description: Unauthorized
+/engagements/{id}/pause:
+  post:
+    deprecated: true
+    summary: Pause engagement (deprecated)
+    description: 'Transition an engagement from **active** to **paused** status.
+
+      A paused engagement can be re-activated later.
+
+
+      **Allowed transition**: active → paused
+
+      '
+    operationId: pauseEngagement
+    tags:
+    - Engagement Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Engagement UUID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Engagement paused successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementSuccessResponse
+            example:
+              success: true
+              message: Engagement paused successfully
+              data:
+                id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: rental
+                status: paused
+                start_date: '2026-03-01'
+                end_date: '2027-02-28'
+                commission_rate: 5.0
+                notes: Exclusive rental mandate for 12 months
+                property_title: Villa duplex
+                property_neighborhood: Cocody
+                property_district: Riviera 3
+                property_city: Abidjan
+                owner_name: N'Dri Hélène Kouassi
+                created_at: '2026-01-15T10:30:00Z'
+                updated_at: '2026-02-13T17:00:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+      '400':
+        description: 'Invalid state transition (e.g., cannot pause a draft or closed engagement)
+
+          '
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              success: false
+              message: cannot pause engagement with status draft
+      '401':
+        description: Unauthorized
+/engagements/{id}/close:
+  post:
+    deprecated: true
+    summary: Close engagement (deprecated)
+    description: 'Transition an engagement to **closed** status. This is a terminal state — a
+
+      closed engagement cannot be re-activated or paused.
+
+
+      **Allowed transitions**: draft → closed, active → closed, paused → closed
+
+      '
+    operationId: closeEngagement
+    tags:
+    - Engagement Lifecycle
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Engagement UUID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Engagement closed successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/engagements.yaml#/EngagementSuccessResponse
+            example:
+              success: true
+              message: Engagement closed successfully
+              data:
+                id: c3d4e5f6-a7b8-9012-cdef-123456789012
+                tenant_id: 550e8400-e29b-41d4-a716-446655440001
+                property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                engagement_type: rental
+                status: closed
+                start_date: '2026-03-01'
+                end_date: '2027-02-28'
+                commission_rate: 5.0
+                notes: Exclusive rental mandate for 12 months
+                property_title: Villa duplex
+                property_neighborhood: Cocody
+                property_district: Riviera 3
+                property_city: Abidjan
+                owner_name: N'Dri Hélène Kouassi
+                created_at: '2026-01-15T10:30:00Z'
+                updated_at: '2026-02-13T17:10:00Z'
+                created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+                updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
+      '400':
+        description: 'Invalid state transition (cannot close an already-closed engagement)
+
+          '
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              success: false
+              message: cannot close engagement with status closed
+      '401':
+        description: Unauthorized
+/engagements/{id}/sales/listings:
+  get:
+    summary: List sales listings for an engagement
+    description: Retrieve all sales listings associated with a specific engagement
+    operationId: listEngagementSalesListings
+    tags:
+    - Sales Listings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Sales listings retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Engagement not found
+/engagements/{id}/sales/viewings:
+  get:
+    summary: List viewings for an engagement
+    description: Retrieve all viewings associated with a specific engagement
+    operationId: listEngagementSalesViewings
+    tags:
+    - Sales Viewings
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Viewings retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Engagement not found
+/engagements/{id}/sales/offers:
+  get:
+    summary: List offers for an engagement
+    description: Retrieve all offers associated with a specific engagement
+    operationId: listEngagementSalesOffers
+    tags:
+    - Sales Offers
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Offers retrieved successfully
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '404':
+        description: Engagement not found

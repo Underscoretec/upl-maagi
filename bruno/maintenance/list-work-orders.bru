@@ -1,0 +1,22 @@
+meta {
+  name: GET /maintenance/work-orders
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/maintenance/work-orders
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+script:post-response {
+  const items = res.body?.data?.items || [];
+  if (items.length) bru.setVar("workOrderId", items[0].id);
+}

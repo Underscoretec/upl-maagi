@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO maintenance — work order assign
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/maintenance/work-orders/{{sc_mnt_workOrderId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "assign", "contractor_id": "{{sc_mnt_contractorId}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq assigned
+}

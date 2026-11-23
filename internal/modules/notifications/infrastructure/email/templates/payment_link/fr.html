@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payez votre loyer en ligne - {{.AgencyName}}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">{{.AgencyName}}</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Payez votre loyer en ligne</h1>
+
+        <p>Bonjour {{.RenterName}},</p>
+
+        {{if .NoticeNumber}}<p>Votre avis d'échéance <strong>{{.NoticeNumber}}</strong>{{if .NoticePeriod}} de {{.NoticePeriod}}{{end}} est disponible : <strong>{{.NoticeAmount}}</strong> à payer avant le {{.NoticeDueDate}}. Vous pouvez le régler dès maintenant en ligne avec le lien sécurisé ci-dessous, par mobile money ou paiement instantané. L'avis lui-même est dans votre espace locataire.</p>{{else}}<p>{{.AgencyName}} vous invite à payer votre loyer en ligne. Ouvrez le lien sécurisé ci-dessous pour voir le montant dû et payer par mobile money ou paiement instantané.</p>{{end}}
+
+        {{if .PropertyLabel}}<div style="background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 30px 0;">
+            <p style="margin: 0;"><strong>Bien:</strong> {{.PropertyLabel}}</p>
+        </div>{{end}}
+
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{.PaymentURL}}" style="display: inline-block; background-color: #2563eb; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">Payer mon loyer</a>
+        </div>
+
+        <p style="font-size: 14px; color: #6b7280;">Ce lien est valable jusqu'au {{.ExpiresAt}}. Aucun compte ni mot de passe n'est nécessaire.</p>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0; word-break: break-all; font-size: 12px; color: #6b7280;">
+            <strong>Le bouton ne fonctionne pas ? Copiez et collez cette adresse dans votre navigateur :</strong><br>
+            <span style="color: #2563eb;">{{.PaymentURL}}</span>
+        </div>
+
+        <p style="font-size: 13px; color: #6b7280;">Ce lien est personnel : ne le partagez pas. Si vous n'attendiez pas ce message, ignorez-le et contactez votre agence.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #dee2e6;">
+            <p style="font-size: 14px; color: #6c757d;">Cordialement,<br><strong>{{.AgencyName}}</strong></p>
+            <p style="font-size: 12px; color: #adb5bd;">Ceci est un message automatique. Merci de ne pas y répondre.<br>&copy; {{.CurrentYear}} MAAGI.</p>
+        </div>
+    </div>
+</body>
+</html>

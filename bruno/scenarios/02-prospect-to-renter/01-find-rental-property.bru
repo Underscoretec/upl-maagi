@@ -1,0 +1,23 @@
+meta {
+  name: SCENARIO p2r — find a property with an active rental engagement
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/engagements?type=rental&status=active&page_size=1
+}
+
+script:post-response {
+  const item = (res.body?.data?.items || [])[0];
+  if (item?.property_id) bru.setVar("sc_p2r_propertyId", item.property_id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Your Password - MAAGI</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">MAAGI</div>
+            <div>Real Estate Management Platform</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Reset Your Password</h1>
+
+        <p>Hello{{if .FirstName}} {{.FirstName}}{{end}},</p>
+
+        <p>We received a request to reset the password for your MAAGI account. Click the button below to create a new password:</p>
+
+        <div style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); padding: 30px; text-align: center; border-radius: 8px; margin: 30px 0;">
+            <a href="{{.ResetURL}}" style="display: inline-block; background: white; color: #dc3545; padding: 16px 40px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">Reset My Password</a>
+        </div>
+
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px 20px; margin: 20px 0; border-radius: 4px;">
+            <strong style="color: #856404;">⏰ Time Sensitive:</strong> This password reset link will expire in <strong>{{.ExpiresInHours}}</strong> (at {{.ExpiresAt}}). Please use it as soon as possible.
+        </div>
+
+        <div style="background: #f8d7da; border-left: 4px solid #dc3545; padding: 15px 20px; margin: 20px 0; border-radius: 4px; font-size: 14px;">
+            <strong>🔒 Security Notice:</strong>
+            <ul style="margin: 10px 0; padding-left: 20px;">
+                <li>This link can only be used once</li>
+                <li>If you didn't request this password reset, please ignore this email</li>
+                <li>Your password will not be changed unless you click the link above</li>
+                <li>Never share this link with anyone</li>
+            </ul>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0; word-break: break-all; font-size: 12px; color: #6b7280;">
+            <strong>Having trouble with the button?</strong> Copy and paste this URL into your browser:<br>
+            <span style="color: #2563eb;">{{.ResetURL}}</span>
+        </div>
+
+        <p>If you didn't request a password reset, you can safely ignore this email. Your account remains secure and no changes will be made.</p>
+
+        <p>Need help? Contact our support team at <a href="mailto:{{.SupportEmail}}" style="color: #2563eb;">{{.SupportEmail}}</a>.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e9ecef; font-size: 14px; color: #6b7280; text-align: center;">
+            <p><strong>MAAGI Real Estate Management</strong></p>
+            <p>Simplifying property management for modern agencies</p>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 15px;">
+                This is an automated email. Please do not reply directly to this message.<br>
+                © {{.CurrentYear}} MAAGI. All rights reserved.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

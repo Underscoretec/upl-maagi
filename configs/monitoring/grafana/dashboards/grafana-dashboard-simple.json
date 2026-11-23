@@ -1,0 +1,130 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "gRPC Migration Monitoring",
+    "tags": ["grpc", "migration"],
+    "timezone": "browser",
+    "time": {
+      "from": "now-5m",
+      "to": "now"
+    },
+    "refresh": "5s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "System Uptime",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "up{job=\"http-api\",instance=\"host.containers.internal:8080\"}",
+            "legendFormat": "API Server"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none",
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "green", "value": 1}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Prometheus Health",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "up{job=\"prometheus\",instance=\"localhost:9090\"}",
+            "legendFormat": "Prometheus"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none",
+            "mappings": [
+              {"type": "value", "value": "1", "text": "Healthy"},
+              {"type": "value", "value": "0", "text": "Down"}
+            ]
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 6, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Active gRPC Connections",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "grpc_active_connections{instance=\"host.containers.internal:8080\"}",
+            "legendFormat": "gRPC Connections"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "min": 0
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 0}
+      },
+      {
+        "id": 4,
+        "title": "Node Exporter Status",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "up{job=\"node-exporter\",instance=\"node-exporter:9100\"}",
+            "legendFormat": "Node Exporter"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none",
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "green", "value": 1}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 0}
+      },
+      {
+        "id": 5,
+        "title": "gRPC Migration Targets (Phase 5 - Production Ready)",
+        "type": "bargauge",
+        "targets": [
+          {
+            "expr": "grpc_migration_progress{instance=\"host.containers.internal:8080\"}",
+            "legendFormat": "Migration Progress %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "yellow", "value": 30},
+                {"color": "green", "value": 70}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8}
+      }
+    ]
+  }
+}

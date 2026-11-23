@@ -1,0 +1,19 @@
+meta {
+  name: GET /files/{id}/url
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/files/{{fileId}}/url
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.url: isDefined
+  res.body.data.expires_in: isDefined
+}

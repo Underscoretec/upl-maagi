@@ -1,0 +1,397 @@
+/health/platform/overview:
+  get:
+    summary: Get platform health overview
+    description: Retrieves aggregated health metrics across all tenants
+    tags:
+    - Tenant Health
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/platform/calculate:
+  post:
+    summary: Calculate platform health aggregate
+    description: Calculates and stores platform-wide health metrics
+    tags:
+    - Tenant Health
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/platform/trend-summary:
+  get:
+    summary: Get platform trend summary
+    description: Retrieves a summary of platform-wide health trends over a period
+    tags:
+    - Tenant Health
+    parameters:
+    - name: period
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/platform/dimensional-trends/{tenantId}:
+  get:
+    summary: Get dimensional health trends for a tenant
+    description: Retrieves per-dimension health trend data for a specific tenant
+    tags:
+    - Tenant Health
+    parameters:
+    - name: tenantId
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: period
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/platform/growth-metrics:
+  get:
+    summary: Get platform growth metrics
+    description: Retrieves tenant and usage growth metrics over a period
+    tags:
+    - Tenant Health
+    parameters:
+    - name: period
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/platform/tenant-distribution:
+  get:
+    summary: Get tenant distribution
+    description: Retrieves the distribution of tenants across health dimensions
+    tags:
+    - Tenant Health
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/platform/usage-statistics:
+  get:
+    summary: Get platform usage statistics
+    description: Retrieves platform-wide usage statistics over a period
+    tags:
+    - Tenant Health
+    parameters:
+    - name: period
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/platform/analytics-overview:
+  get:
+    summary: Get platform analytics overview
+    description: Retrieves a comprehensive analytics overview combining growth, distribution, usage, and trends
+    tags:
+    - Tenant Health
+    parameters:
+    - name: period
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/tenants/{id}/score:
+  get:
+    summary: Get tenant health score
+    description: Retrieves the current health score for a specific tenant
+    tags:
+    - Tenant Health
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/tenants/{id}/calculate:
+  post:
+    summary: Calculate tenant health score
+    description: Calculates and stores a new health score for the specified tenant
+    tags:
+    - Tenant Health
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/tenants/{id}/trends:
+  get:
+    summary: Get tenant health trends
+    description: Retrieves historical health trend data for a tenant
+    tags:
+    - Tenant Health
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: period
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health/tenants/compare:
+  post:
+    summary: Compare tenant health
+    description: Compares health metrics across multiple tenants
+    tags:
+    - Tenant Health
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/health:
+  get:
+    summary: Basic health check
+    description: Liveness check returning service status, version and build info. No authentication required.
+    security: []
+    tags:
+    - Health
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '500':
+        description: Internal Server Error
+/health/db:
+  get:
+    summary: Database health check
+    description: Pings the database and reports connectivity. No authentication required.
+    security: []
+    tags:
+    - Health
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '500':
+        description: Internal Server Error
+/health/ready:
+  get:
+    summary: Readiness check
+    description: Verifies the application can serve traffic (database reachable). No authentication required.
+    security: []
+    tags:
+    - Health
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '500':
+        description: Internal Server Error
+/health/inbox:
+  get:
+    summary: Get inbox metrics
+    description: Returns inbox processing metrics (total processed and recent counts).
+    tags:
+    - Health
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error

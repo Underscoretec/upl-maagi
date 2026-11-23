@@ -1,0 +1,43 @@
+meta {
+  name: SCENARIO owner portal — owner login
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    read
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{sc_op_email}}",
+    "password": "{{sc_op_password}}"
+  }
+}
+
+script:pre-request {
+  // Owner credentials: MAAGI_TEST_OWNER_EMAIL / MAAGI_TEST_OWNER_PASSWORD, else the dev owner. The owner
+  // must own at least one property (step 02 is the regression check for owners with properties).
+  bru.setVar("sc_op_email", bru.getProcessEnv("MAAGI_TEST_OWNER_EMAIL") || "amadou.diop@example.com");
+  bru.setVar("sc_op_password", bru.getProcessEnv("MAAGI_TEST_OWNER_PASSWORD") || "password123");
+}
+
+script:post-response {
+  const token = res.body?.data?.access_token;
+  if (!token) throw new Error("op: owner login failed");
+  bru.setVar("sc_op_token", token);
+}
+
+assert {
+  res.status: eq 200
+}

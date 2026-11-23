@@ -1,0 +1,1873 @@
+{
+  "auth": {
+    "signInToAccount": "Sign in to your account",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign In",
+    "signUp": "Sign Up",
+    "signingIn": "Signing in...",
+    "forgotPassword": "Forgot Password?",
+    "rememberMe": "Remember me",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "createAccount": "Create Account",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "confirmPassword": "Confirm Password",
+    "phoneNumber": "Phone Number",
+    "acceptTerms": "I accept the Terms and Conditions",
+    "loginSuccess": "Login successful",
+    "loginFailed": "Login failed",
+    "invalidCredentials": "Invalid email or password",
+    "accountCreated": "Account created successfully",
+    "passwordReset": "Password reset email sent",
+    "logout": "Logout",
+    "newToMAAGI": "New to MAAGI?",
+    "getStarted": "Get Started",
+    "joinAs": "Join As",
+    "multiAuth": {
+      "continueWithMagicLink": "Continue with Magic Link",
+      "continueWithPasskey": "Continue with Passkey",
+      "signInWithPassword": "Sign in with Password"
+    },
+    "passkey": {
+      "title": "Sign in with Passkey",
+      "description": "Use your device's built-in security (fingerprint, face recognition, or PIN) for secure, passwordless authentication.",
+      "platformAvailable": "Device authenticator available",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "you{'@'}agency.com",
+      "emailHint": "Enter the email associated with your passkey",
+      "securityNote": "Your passkey stays on your device and is never shared. This provides the highest level of security.",
+      "signInButton": "Sign in with Passkey",
+      "signingIn": "Authenticating...",
+      "errors": {
+        "failed": "Passkey authentication failed. Please try again or use another sign-in method."
+      }
+    },
+    "magicLink": {
+      "success": {
+        "title": "Check your email",
+        "message": "We've sent a magic link to {email}. Click the link to sign in."
+      },
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "you{'@'}agency.com",
+      "sendButton": "Send Magic Link",
+      "sending": "Sending...",
+      "backToOptions": "Back to sign-in options"
+    }
+  },
+  "NAVIGATION": {
+    "QUICKACTIONS": "Quick Actions"
+  },
+  "navigation": {
+    "systemOverview": "System Overview",
+    "quickActions": {
+      "toggle": "Toggle quick actions menu"
+    },
+    "badges": {
+      "new": "NEW"
+    }
+  },
+  "maintenanceRequest": {
+    "title": "Submit Maintenance Request",
+    "description": "Please provide details about the maintenance issue you're experiencing",
+    "form": {
+      "requestTitle": "Request Title",
+      "requestTitlePlaceholder": "Brief description of the issue",
+      "category": "Category",
+      "priority": "Priority",
+      "selectCategory": "Select a category",
+      "selectPriority": "Select priority level",
+      "description": "Description",
+      "descriptionPlaceholder": "Please describe the maintenance issue in detail",
+      "location": "Location",
+      "locationPlaceholder": "Specify the location of the issue",
+      "preferredContact": "Preferred Contact Method",
+      "contactPhone": "Contact Phone",
+      "contactPhonePlaceholder": "Enter your phone number",
+      "images": "Attach Images",
+      "imagesHelper": "Upload photos to help describe the issue",
+      "cancel": "Cancel",
+      "submit": "Submit Request"
+    },
+    "categories": {
+      "plumbing": "Plumbing",
+      "electrical": "Electrical",
+      "hvac": "HVAC",
+      "appliance": "Appliance",
+      "carpentry": "Carpentry",
+      "painting": "Painting",
+      "flooring": "Flooring",
+      "roofing": "Roofing",
+      "landscaping": "Landscaping",
+      "security": "Security",
+      "cleaning": "Cleaning",
+      "general": "General",
+      "emergency": "Emergency"
+    },
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "contactMethods": {
+      "email": "Email",
+      "phone": "Phone",
+      "sms": "SMS"
+    },
+    "timeSlots": {
+      "morning": "Morning (8AM - 12PM)",
+      "afternoon": "Afternoon (12PM - 5PM)",
+      "evening": "Evening (5PM - 8PM)",
+      "flexible": "Flexible"
+    }
+  },
+  "dashboard": {
+    "welcome": "Welcome to MAAGI",
+    "renterWelcome": "Welcome to your home dashboard, {name}!",
+    "tenantWelcome": "Welcome to your tenant dashboard, {name}!",
+    "ownerWelcome": "Welcome to your property dashboard, {name}!",
+    "agencyWelcome": "Welcome to your agency dashboard, {name}!",
+    "adminWelcome": "Welcome to the admin dashboard, {name}!",
+    "vendorWelcome": "Welcome to your vendor dashboard, {name}!",
+    "propertyManagerWelcome": "Welcome to your property management dashboard, {name}!",
+    "financeManagerWelcome": "Welcome to your financial dashboard, {name}!",
+    "overview": "Overview",
+    "quickActions": "Quick Actions",
+    "recentActivity": "Recent Activity",
+    "statistics": "Statistics",
+    "totalProperties": "Total Properties",
+    "activeLeases": "Active Leases",
+    "pendingPayments": "Pending Payments",
+    "maintenanceRequests": "Maintenance Requests",
+    "monthlyRevenue": "Monthly Revenue",
+    "occupancyRate": "Occupancy Rate",
+    "propertiesUnderManagement": "Properties Under Management",
+    "tenantsActive": "Active Tenants",
+    "upcomingPayments": "Upcoming Payments",
+    "overduePayments": "Overdue Payments",
+    "pendingMaintenance": "Pending Maintenance",
+    "completedMaintenance": "Completed Maintenance",
+    "stats": {
+      "sectionLabel": "Dashboard statistics section",
+      "sparkline": "{label} trend chart",
+      "empty": {
+        "title": "No Statistics Available",
+        "message": "Statistics will appear here once data is available"
+      },
+      "autoRefresh": "Auto-refresh statistics",
+      "statValue": "{label}: {value}",
+      "trendUp": "Up {value}",
+      "trendDown": "Down {value}",
+      "trendNeutral": "No change ({value})",
+      "title": "Statistics",
+      "totalProperties": "Total Properties",
+      "activeRenters": "Active Renters",
+      "activeTenants": "Active Tenants",
+      "pendingApplications": "Pending Applications",
+      "monthlyRevenue": "Monthly Revenue",
+      "maintenanceRequests": "Maintenance Requests",
+      "propertyOwners": "Owners",
+      "managingProperties": "Managing {count} properties"
+    }
+  },
+  "actions": {
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "view": "View",
+    "download": "Download",
+    "upload": "Upload",
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "export": "Export",
+    "import": "Import",
+    "print": "Print",
+    "refresh": "Refresh",
+    "update": "Update",
+    "confirm": "Confirm",
+    "approve": "Approve",
+    "reject": "Reject",
+    "assign": "Assign",
+    "unassign": "Unassign",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "enable": "Enable",
+    "disable": "Disable",
+    "send": "Send",
+    "receive": "Receive",
+    "pay": "Pay",
+    "request": "Request",
+    "schedule": "Schedule",
+    "complete": "Complete",
+    "viewDetails": "View Details",
+    "makePayment": "Make Payment",
+    "requestMaintenance": "Request Maintenance",
+    "addProperty": "Add Property",
+    "addTenant": "Add Tenant",
+    "addLease": "Add Lease",
+    "generateReport": "Generate Report"
+  },
+  "properties": {
+    "property": "Property",
+    "properties": "Properties",
+    "address": "Address",
+    "type": "Type",
+    "bedrooms": "Bedrooms",
+    "bathrooms": "Bathrooms",
+    "area": "Area",
+    "rent": "Rent",
+    "status": "Status",
+    "available": "Available",
+    "occupied": "Occupied",
+    "maintenance": "Under Maintenance",
+    "unavailable": "Unavailable",
+    "apartment": "Apartment",
+    "house": "House",
+    "condo": "Condo",
+    "townhouse": "Townhouse",
+    "studio": "Studio",
+    "commercial": "Commercial",
+    "description": "Description",
+    "amenities": "Amenities",
+    "utilities": "Utilities",
+    "parking": "Parking",
+    "petPolicy": "Pet Policy",
+    "leaseDuration": "Lease Duration",
+    "securityDeposit": "Security Deposit",
+    "monthlyRent": "Monthly Rent",
+    "yearlyRent": "Yearly Rent",
+    "detail": {
+      "tabs": {
+        "overview": "Overview",
+        "units": "Units",
+        "leases": "Leases",
+        "financials": "Financials",
+        "renters": "Renters",
+        "maintenance": "Maintenance",
+        "documents": "Documents"
+      }
+    }
+  },
+  "leases": {
+    "lease": "Lease",
+    "leases": "Leases",
+    "tenant": "Tenant",
+    "unknownProperty": "Unknown Property",
+    "unknownRenter": "Unknown Renter",
+    "unitLabel": "Unit {unit}",
+    "startDate": "Start Date",
+    "endDate": "End Date",
+    "renewalDate": "Renewal Date",
+    "active": "Active",
+    "expired": "Expired",
+    "terminated": "Terminated",
+    "pending": "Pending",
+    "signed": "Signed",
+    "draft": "Draft",
+    "terms": "Terms",
+    "conditions": "Conditions",
+    "renewalOptions": "Renewal Options",
+    "terminationClause": "Termination Clause",
+    "rentAmount": "Rent Amount",
+    "paymentFrequency": "Payment Frequency",
+    "dueDate": "Due Date",
+    "title": "Lease Management",
+    "subtitle": "Manage your property leases",
+    "createLease": "Create Lease",
+    "exportCsv": "Export CSV",
+    "export": {
+      "title": "Export leases to CSV",
+      "subtitle": "Choose what to include in the export.",
+      "scope_label": "Scope",
+      "active_only": "Active leases only",
+      "active_only_hint": "Excludes draft, expired, terminated, and renewed leases.",
+      "columns_label": "Columns to include",
+      "include_renter": "Renter (name, code, contact)",
+      "include_property": "Property and unit",
+      "include_owner": "Owner (name, code, email)",
+      "include_legacy_ids": "Legacy IDs",
+      "include_legacy_ids_hint": "Internal IDs for legacy data migration. Requires the bulk-import permission.",
+      "confirm": "Export",
+      "exporting": "Exporting…",
+      "error_forbidden_legacy_ids": "You do not have permission to include legacy IDs in the export.",
+      "error_generic": "Failed to export leases."
+    },
+    "editLease": "Edit Lease",
+    "viewLease": "View Lease",
+    "deleteLease": "Delete Lease",
+    "leaseDetails": "Lease Details",
+    "leaseNumber": "Lease Number",
+    "property": {
+      "totalLeases": "Total Leases",
+      "activeLeases": "Active Leases",
+      "expiringSoon": "Expiring Soon",
+      "monthlyRent": "Monthly Rent",
+      "leasesList": "Leases for this Property",
+      "noLeases": "No Leases Yet",
+      "noLeasesHint": "Create a lease to link renters to this property"
+    },
+    "unit": "Unit",
+    "renter": "Renter",
+    "monthlyRent": "Monthly Rent",
+    "securityDeposit": "Security Deposit",
+    "leaseDuration": "Lease Duration",
+    "daysRemaining": "Days Remaining",
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "pending_approval": "Pending Approval",
+      "active": "Active",
+      "expiring_soon": "Expiring Soon",
+      "expired": "Expired",
+      "terminated": "Terminated",
+      "renewed": "Renewed",
+      "cancelled": "Cancelled"
+    },
+    "filters": {
+      "all": "All Leases",
+      "active": "Active",
+      "expiringSoon": "Expiring Soon",
+      "draft": "Draft",
+      "needsAttention": "Needs Attention",
+      "searchPlaceholder": "Search leases...",
+      "filterByStatus": "Filter by Status",
+      "filterByProperty": "Filter by Property",
+      "filterByRenter": "Filter by Renter",
+      "clearFilters": "Clear Filters"
+    },
+    "actions": {
+      "view": "View",
+      "viewAll": "View All",
+      "viewAllExpiring": "All Expiring",
+      "viewAllRenewals": "All Renewals",
+      "create": "New Lease",
+      "createFirst": "Create First Lease",
+      "renew": "Renew",
+      "terminate": "Terminate Lease",
+      "viewProperty": "View Property",
+      "viewUnit": "View Unit",
+      "viewRenter": "View Renter",
+      "downloadAgreement": "Download Agreement",
+      "sendReminder": "Send Reminder",
+      "recordPayment": "Record Payment"
+    },
+    "dashboard": {
+      "sectionTitle": "Lease Management",
+      "overview": {
+        "title": "Lease Overview",
+        "subtitle": "Summary of all lease activity",
+        "totalLeases": "Total Leases",
+        "activeLeases": "Active Leases",
+        "expiringSoon": "Expiring Soon",
+        "draftLeases": "Drafts",
+        "monthlyRent": "Monthly Rent",
+        "occupancyRate": "Occupancy",
+        "renewalRate": "Renewal Rate"
+      },
+      "expiring": {
+        "title": "Expiring Leases",
+        "subtitle": "Next {days} days",
+        "noExpiring": "No leases expiring",
+        "allGood": "All leases are in good standing",
+        "expiresOn": "Expires {date}",
+        "showMore": "View {count} more expiring"
+      },
+      "renewals": {
+        "title": "Recent Renewals",
+        "subtitle": "Last {days} days",
+        "noRenewals": "No recent renewals",
+        "noRenewalsHint": "Renewed leases will appear here",
+        "renewed": "Renewed",
+        "showMore": "View {count} more renewals"
+      },
+      "totalLeases": "Total Leases",
+      "activeLeases": "Active Leases",
+      "expiringLeases": "Expiring Leases",
+      "draftLeases": "Draft Leases",
+      "monthlyRevenue": "Monthly Revenue",
+      "averageRent": "Average Rent",
+      "occupancyRate": "Occupancy Rate",
+      "renewalRate": "Renewal Rate",
+      "expiringWidget": {
+        "title": "Expiring Leases",
+        "subtitle": "Leases expiring within 30 days",
+        "noExpiring": "No leases expiring soon",
+        "daysLeft": "{days} days left",
+        "expiresToday": "Expires today",
+        "expired": "Expired",
+        "critical": "Critical",
+        "warning": "Warning",
+        "notice": "Notice"
+      },
+      "renewalsWidget": {
+        "title": "Recent Renewals",
+        "subtitle": "Lease renewals this month",
+        "noRenewals": "No recent renewals",
+        "renewedOn": "Renewed on {date}",
+        "rentChange": "{change}% rent change"
+      },
+      "quickActions": {
+        "title": "Quick Actions",
+        "createLease": "Create New Lease",
+        "viewExpiring": "View Expiring",
+        "viewDrafts": "View Drafts"
+      }
+    },
+    "detail": {
+      "leaseInformation": "Lease Information",
+      "propertyDetails": "Property Details",
+      "renterDetails": "Renter Details",
+      "financialDetails": "Financial Details",
+      "documents": "Documents",
+      "paymentHistory": "Payment History",
+      "timeline": "Timeline",
+      "notes": "Notes"
+    },
+    "form": {
+      "selectProperty": "Select Property",
+      "selectUnit": "Select Unit",
+      "selectRenter": "Select Renter",
+      "leaseType": "Lease Type",
+      "startDateLabel": "Start Date",
+      "endDateLabel": "End Date",
+      "rentAmountLabel": "Monthly Rent Amount",
+      "depositLabel": "Security Deposit",
+      "paymentDayLabel": "Payment Due Day",
+      "autoRenewal": "Auto-renewal",
+      "specialConditions": "Special Conditions",
+      "attachDocuments": "Attach Documents"
+    },
+    "messages": {
+      "createSuccess": "Lease created successfully",
+      "updateSuccess": "Lease updated successfully",
+      "deleteSuccess": "Lease deleted successfully",
+      "renewSuccess": "Lease renewed successfully",
+      "terminateSuccess": "Lease terminated successfully",
+      "reminderSent": "Reminder sent successfully"
+    },
+    "errors": {
+      "fetchFailed": "Failed to load leases",
+      "fetchOneFailed": "Failed to load lease details",
+      "statsFailed": "Failed to load lease statistics",
+      "expiringFailed": "Failed to load expiring leases",
+      "createFailed": "Failed to create lease",
+      "updateFailed": "Failed to update lease",
+      "deleteFailed": "Failed to delete lease",
+      "renewFailed": "Failed to renew lease",
+      "terminateFailed": "Failed to terminate lease"
+    },
+    "empty": {
+      "title": "No Leases Yet",
+      "description": "Get started by creating your first lease agreement",
+      "noLeases": "No leases found",
+      "noLeasesDescription": "Create your first lease to get started",
+      "noMatchingLeases": "No leases match your filters",
+      "noMatchingDescription": "Try adjusting your search or filter criteria"
+    },
+    "navigation": {
+      "backToLeases": "Back to Leases",
+      "backToProperty": "Back to Property",
+      "backToRenter": "Back to Renter"
+    },
+    "perMonth": "/month",
+    "fields": {
+      "renter": "Renter",
+      "unit": "Unit",
+      "period": "Period",
+      "rent": "Rent",
+      "status": "Status"
+    },
+    "renterSection": {
+      "title": "Lease Information",
+      "noLeases": "No Active Leases",
+      "noLeasesHint": "This renter has no active lease agreements",
+      "expiringSoonWarning": "This lease is expiring soon",
+      "viewAllLeases": "View All Leases"
+    }
+  },
+  "payments": {
+    "payment": "Payment",
+    "payments": "Payments",
+    "amount": "Amount",
+    "date": "Date",
+    "method": "Payment Method",
+    "status": "Status",
+    "paid": "Paid",
+    "pending": "Pending",
+    "overdue": "Overdue",
+    "failed": "Failed",
+    "refunded": "Refunded",
+    "partial": "Partial",
+    "cash": "Cash",
+    "check": "Check",
+    "creditCard": "Credit Card",
+    "bankTransfer": "Bank Transfer",
+    "onlinePayment": "Online Payment",
+    "mobilePayment": "Mobile Payment",
+    "paymentHistory": "Payment History",
+    "nextPayment": "Next Payment",
+    "lastPayment": "Last Payment",
+    "totalPaid": "Total Paid",
+    "balance": "Balance",
+    "lateFee": "Late Fee",
+    "processingFee": "Processing Fee",
+    "transactionId": "Transaction ID",
+    "reference": "Reference"
+  },
+  "maintenance": {
+    "maintenance": "Maintenance",
+    "request": "Request",
+    "requests": "Requests",
+    "issue": "Issue",
+    "priority": "Priority",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "urgent": "Urgent",
+    "category": "Category",
+    "plumbing": "Plumbing",
+    "electrical": "Electrical",
+    "hvac": "HVAC",
+    "appliance": "Appliance",
+    "carpentry": "Carpentry",
+    "painting": "Painting",
+    "cleaning": "Cleaning",
+    "landscaping": "Landscaping",
+    "pest": "Pest Control",
+    "security": "Security",
+    "other": "Other",
+    "description": "Description",
+    "location": "Location",
+    "reportedBy": "Reported By",
+    "assignedTo": "Assigned To",
+    "scheduledDate": "Scheduled Date",
+    "completedDate": "Completed Date",
+    "cost": "Cost",
+    "notes": "Notes",
+    "photos": "Photos",
+    "workOrder": "Work Order",
+    "vendor": "Vendor",
+    "contractor": "Contractor"
+  },
+  "common": {
+    "loading": "Loading...",
+    "noData": "No data available",
+    "error": "An error occurred",
+    "success": "Success",
+    "warning": "Warning",
+    "info": "Information",
+    "required": "Required",
+    "optional": "Optional",
+    "yes": "Yes",
+    "no": "No",
+    "true": "True",
+    "false": "False",
+    "all": "All",
+    "none": "None",
+    "select": "Select",
+    "choose": "Choose",
+    "browse": "Browse",
+    "close": "Close",
+    "clear": "Clear",
+    "open": "Open",
+    "next": "Next",
+    "previous": "Previous",
+    "first": "First",
+    "last": "Last",
+    "page": "Page",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "of": "of",
+    "total": "Total",
+    "subtotal": "Subtotal",
+    "tax": "Tax",
+    "fee": "Fee",
+    "discount": "Discount",
+    "currency": "XOF",
+    "date": "Date",
+    "time": "Time",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address",
+    "city": "City",
+    "state": "State",
+    "country": "Country",
+    "zipCode": "Zip Code",
+    "share": "Share",
+    "ytd": "YTD",
+    "notAvailable": "N/A",
+    "average": "Average",
+    "retry": "Retry",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{count} day ago | {count} days ago",
+    "weeksAgo": "{count} week ago | {count} weeks ago",
+    "showFilters": "Show Filters",
+    "hideFilters": "Hide Filters",
+    "tableView": "Table View",
+    "cardView": "Card View",
+    "moreActions": "More Actions",
+    "comingSoon": "Coming Soon",
+    "months": "months",
+    "monthly": "Monthly",
+    "ofMonth": "of each month",
+    "showing": "Showing",
+    "status": "Status",
+    "back": "Back",
+    "edit": "Edit",
+    "more": "More",
+    "refresh": "Refresh",
+    "dismiss": "Dismiss",
+    "details": "Details",
+    "items": "items",
+    "viewAll": "View All",
+    "thisMonth": "this month",
+    "lastUpdated": "Last updated",
+    "actions": "Actions",
+    "owner": "Owner",
+    "payments": "payments"
+  },
+  "signup": {
+    "landing": {
+      "title": "Join the MAAGI Community",
+      "subtitle": "Start your property management journey today"
+    },
+    "userTypes": {
+      "agency": {
+        "title": "Start Your Agency",
+        "description": "Manage multiple properties and owners with our comprehensive platform"
+      },
+      "owner": {
+        "title": "Property Owner",
+        "description": "Manage your properties and connect with trusted agencies"
+      },
+      "renter": {
+        "title": "Find Your Home",
+        "description": "Discover properties and manage your rental experience",
+        "navigation": {
+          "financial": "Financial",
+          "paymentDashboard": "Payment Dashboard",
+          "paymentHistory": "Payment History",
+          "paymentMethods": "Payment Methods",
+          "maintenance": "Maintenance",
+          "maintenanceDashboard": "Maintenance Dashboard",
+          "requestHistory": "Request History"
+        },
+        "dashboard": {
+          "propertyLeased": "Property Leased",
+          "propertiesLeased": "Properties Leased",
+          "totalMonthlyRent": "Total Monthly Rent",
+          "due": "Due",
+          "nextDueDate": "Next Due Date",
+          "nextPaymentDue": "Next Payment Due"
+        }
+      }
+    }
+  },
+  "errors": {
+    "api": {
+      "config_change_reason_required": "A reason is required for every configuration change. Please enter a justification and try again.",
+      "process_failed": "Failed to process payment. Verify the amount, method, and cheque details, then try again.",
+      "invalid_payment_amount": "Invalid payment amount. The amount must be greater than zero.",
+      "payment_not_found": "Payment not found.",
+      "payment_already_paid": "This payment has already been settled.",
+      "payment_already_reversed": "This payment has already been reversed.",
+      "payment_not_pending_clearance": "This payment is not pending clearance.",
+      "clearance_failed": "Failed to mark payment as cleared. Verify the bank reference and try again.",
+      "reverse_failed": "Failed to reverse payment.",
+      "refund_failed": "Failed to process refund.",
+      "apply_late_fee_failed": "Failed to apply late fee.",
+      "forbidden": "You do not have permission to perform this action.",
+      "unknown_action": "Unknown action.",
+      "body_mixes_transition_and_edit": "A state transition and a field edit cannot be sent in the same request.",
+      "not_implemented": "This action is not yet available.",
+      "maintenance_not_your_unit": "You can only report maintenance for a unit you are leasing.",
+      "maintenance_request_not_found": "Maintenance request not found.",
+      "statement_already_superseded": "This statement has already been replaced by a corrected revision.",
+      "invalid_statement_transition": "This statement transition is not allowed in the current state.",
+      "property_no_rental_engagement": "The selected property has no active rental engagement. Add a rental engagement to the property (or pick a property that already has one) before creating the lease.",
+      "invalid_first_payment_inputs": "The first-invoice inputs are invalid (a negative or malformed stamp page count or key money amount). Check the composition fields and try again.",
+      "invalid_overpayment_policy": "Choose how to handle the excess — apply it to the next period or hold it as credit.",
+      "receipt_already_applied": "This receipt has already been applied to the lease.",
+      "no_next_period_available": "No next scheduled period exists — the excess must be held as credit instead.",
+      "credit_currency_mismatch": "The credit currency does not match the lease currency.",
+      "first_payment_composition_mismatch": "First-payment composition does not match the expected amount.",
+      "proforma_terms_locked": "The terms are locked while the proforma is sent or agreed. Revise the proforma first to change them.",
+      "proforma_invalid_transition": "That action is not allowed in the proforma's current state. Refresh and try again.",
+      "proforma_prospect_not_approved": "The prospect must be approved before a proforma can be sent.",
+      "proforma_not_agreed": "The proforma has not been agreed yet. Record the prospect's acceptance before creating the lease.",
+      "approval_justification_required": "A justification is required to request approval.",
+      "proforma_extend_date_invalid": "The new validity date must be after the current one.",
+      "draft_lease_locked": "The draft lease is locked by its proforma. Revise the proforma to change it."
+    },
+    "invalidInput": "Invalid input",
+    "required": "This field is required",
+    "invalidEmail": "Invalid email address",
+    "passwordTooShort": "Password must be at least 8 characters",
+    "passwordMismatch": "Passwords do not match",
+    "networkError": "Network error occurred",
+    "serverError": "Server error occurred",
+    "unauthorized": "Unauthorized access",
+    "forbidden": "Access forbidden",
+    "notFound": "Resource not found",
+    "conflict": "Resource conflict",
+    "validationError": "Validation error",
+    "unexpectedError": "Unexpected error occurred",
+    "loadFailed": "Failed to load data",
+    "auth": {
+      "invalidCredentials": "Invalid credentials"
+    }
+  },
+  "tenant": {
+    "operationsCenter": {
+      "title": "Operations Center",
+      "subtitle": "Centralized tenant management and monitoring"
+    },
+    "expressCreation": {
+      "title": "Express Tenant Creation",
+      "subtitle": "Quickly create a new tenant with minimal setup",
+      "steps": {
+        "basic": "Basic Information",
+        "configuration": "Configuration",
+        "review": "Review & Create",
+        "template": "Template Selection"
+      },
+      "form": {
+        "organizationName": {
+          "label": "Organization Name",
+          "placeholder": "Enter organization name"
+        },
+        "adminEmail": {
+          "label": "Admin Email",
+          "placeholder": "Enter admin email address"
+        },
+        "planType": {
+          "label": "Plan Type",
+          "placeholder": "Select a plan type",
+          "options": {
+            "starter": "Starter Plan",
+            "professional": "Professional Plan",
+            "pro": "Pro Plan",
+            "enterprise": "Enterprise Plan"
+          },
+          "descriptions": {
+            "starter": "Perfect for small teams and basic property management",
+            "pro": "Advanced features for growing property management businesses"
+          }
+        },
+        "domain": {
+          "label": "Domain",
+          "suffix": ".maagi.com",
+          "autoGenerated": "Auto-generated based on organization name"
+        },
+        "template": {
+          "label": "Template",
+          "optional": "Optional",
+          "placeholder": "Choose a template (optional)"
+        },
+        "language": {
+          "label": "Language",
+          "placeholder": "Select language",
+          "options": {
+            "en": "English",
+            "fr": "Français"
+          }
+        },
+        "currency": {
+          "label": "Currency",
+          "placeholder": "Select currency"
+        },
+        "adminDetails": {
+          "label": "Administrator Details",
+          "firstName": {
+            "label": "First Name",
+            "placeholder": "Enter first name"
+          },
+          "lastName": {
+            "label": "Last Name",
+            "placeholder": "Enter last name"
+          }
+        },
+        "configuration": {
+          "label": "Configuration",
+          "timeZone": {
+            "label": "Time Zone",
+            "placeholder": "Select time zone"
+          },
+          "enableFeatures": {
+            "label": "Enable Features"
+          }
+        }
+      },
+      "preview": {
+        "title": "Preview Configuration",
+        "organization": "Organization",
+        "access": "Admin Access",
+        "createButton": "Create Tenant",
+        "summary": {
+          "title": "Configuration Summary",
+          "organization": "Organization",
+          "domain": "Domain",
+          "admin": "Administrator",
+          "plan": "Plan",
+          "template": "Template",
+          "language": "Language",
+          "currency": "Currency"
+        }
+      },
+      "actions": {
+        "continue": "Continue",
+        "back": "Back",
+        "cancel": "Cancel",
+        "create": "Create",
+        "skip": "Skip"
+      },
+      "validation": {
+        "organizationRequired": "Organization name is required",
+        "emailRequired": "Admin email is required",
+        "invalidEmail": "Please enter a valid email address",
+        "planRequired": "Please select a plan type"
+      }
+    },
+    "templates": {
+      "title": "Tenant Templates",
+      "subtitle": "Predefined configurations for rapid tenant deployment",
+      "loading": "Loading templates...",
+      "createDescription": "Create a new template to streamline tenant setup processes",
+      "empty": {
+        "title": "No templates found",
+        "description": "Create your first template to get started"
+      },
+      "categories": {
+        "all": "All Templates",
+        "realEstate": "Real Estate",
+        "propertyManagement": "Property Management",
+        "custom": "Custom"
+      },
+      "actions": {
+        "create": "Create Template",
+        "createFirst": "Create First Template",
+        "preview": "Preview",
+        "use": "Use Template"
+      },
+      "form": {
+        "name": "Template Name",
+        "namePlaceholder": "Enter template name",
+        "description": "Description",
+        "descriptionPlaceholder": "Describe what this template includes",
+        "category": "Category",
+        "features": "Features"
+      },
+      "features": {
+        "propertyListings": "Property Listings",
+        "clientManagement": "Client Management",
+        "transactionTracking": "Transaction Tracking",
+        "documentManagement": "Document Management",
+        "financialReporting": "Financial Reporting",
+        "tenantPortal": "Tenant Portal",
+        "maintenanceTracking": "Maintenance Tracking",
+        "rentCollection": "Rent Collection"
+      },
+      "preview": {
+        "configuration": "Configuration",
+        "basicSetup": "Basic Setup",
+        "userManagement": "User Management",
+        "sampleData": "Sample Data",
+        "visualPreview": "Visual Preview",
+        "estimatedSetupTime": "Estimated Setup Time",
+        "features": "Features",
+        "commonNav": "Common Navigation",
+        "users": "Users",
+        "limits": "Limits",
+        "limitDescription": "Maximum limits for this template",
+        "common": {
+          "nav": {
+            "users": "Users"
+          }
+        }
+      },
+      "used": "times used"
+    },
+    "actions": {
+      "createExpress": "Create Express Tenant",
+      "export": "Export Data"
+    },
+    "list": {
+      "title": "Tenants",
+      "search": {
+        "placeholder": "Search tenants...",
+        "noResults": "No tenants found matching your search"
+      },
+      "empty": {
+        "description": "No tenants available"
+      },
+      "columns": {
+        "organization": "Organization",
+        "status": "Status",
+        "health": "Health",
+        "users": "Users",
+        "actions": "Actions",
+        "plan": "Plan"
+      },
+      "actions": {
+        "view": "View",
+        "health": "Health"
+      }
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "suspended": "Suspended",
+      "onboarding": "Onboarding",
+      "trial": "Trial"
+    },
+    "bulkOperations": {
+      "title": "Bulk Operations"
+    },
+    "performance": {
+      "title": "Performance Metrics",
+      "averageResponseTime": "Average Response Time",
+      "uptime": "Uptime",
+      "userSatisfaction": "User Satisfaction",
+      "errorRate": "Error Rate"
+    },
+    "health": {
+      "monitoring": "Health Monitoring",
+      "subtitle": "Monitor tenant system health and performance",
+      "loading": "Loading health data...",
+      "noAlerts": "No alerts",
+      "fromPrevious": "from previous",
+      "score": "Health Score",
+      "lastUpdated": "Last updated",
+      "details": {
+        "lastUpdated": "Last updated {time}"
+      },
+      "actions": {
+        "viewDetails": "View Details",
+        "resolveAlerts": "Resolve Alerts"
+      },
+      "filters": {
+        "all": "All",
+        "healthy": "Healthy",
+        "warning": "Warning",
+        "critical": "Critical"
+      },
+      "search": {
+        "placeholder": "Search tenants..."
+      },
+      "empty": {
+        "title": "No health data available",
+        "description": "Health monitoring data will appear here once tenants are active"
+      },
+      "tenantList": {
+        "title": "Tenant Health Overview"
+      },
+      "table": {
+        "tenant": "Tenant",
+        "healthScore": "Health Score",
+        "status": "Status",
+        "alerts": "Alerts",
+        "lastCheck": "Last Check",
+        "actions": "Actions"
+      },
+      "timeRange": {
+        "lastHour": "Last Hour",
+        "last24Hours": "Last 24 Hours",
+        "last7Days": "Last 7 Days",
+        "last30Days": "Last 30 Days"
+      },
+      "metrics": {
+        "overallHealth": "Overall Health",
+        "activeTenants": "Active Tenants",
+        "criticalAlerts": "Critical Alerts",
+        "averageResponse": "Average Response Time",
+        "avg": "Average",
+        "avgResponseTime": "Average Response Time"
+      },
+      "overview": {
+        "totalTenants": "Total Tenants",
+        "healthyTenants": "Healthy Tenants",
+        "warningTenants": "Warning Tenants",
+        "criticalTenants": "Critical Tenants",
+        "averageHealthScore": "Average Health Score",
+        "averageHealthScoreDescription": "Overall system health based on all tenant metrics",
+        "trend24h": "24h Trend"
+      },
+      "alerts": {
+        "activeAlerts": "Active Alerts",
+        "noAlerts": "No Alerts",
+        "noAlertsDescription": "All systems are operating normally",
+        "exportReport": "Export Report"
+      }
+    },
+    "analytics": {
+      "title": "Tenant Analytics",
+      "subtitle": "Comprehensive insights and reporting for tenant performance",
+      "loading": "Loading analytics data...",
+      "comparedTo": "compared to",
+      "timeRange": {
+        "last7Days": "Last 7 Days",
+        "last30Days": "Last 30 Days",
+        "last90Days": "Last 90 Days",
+        "lastYear": "Last Year",
+        "previousWeek": "previous week",
+        "previousMonth": "previous month",
+        "previous3Months": "previous 3 months",
+        "previousYear": "previous year"
+      },
+      "actions": {
+        "export": "Export Report"
+      },
+      "metrics": {
+        "totalTenants": "Total Tenants",
+        "activeTenants": "Active Tenants",
+        "averageHealth": "Average Health",
+        "totalUsers": "Total Users"
+      },
+      "charts": {
+        "tenantGrowth": {
+          "title": "Tenant Growth",
+          "description": "Track tenant acquisition and activation over time",
+          "total": "Total",
+          "active": "Active",
+          "new": "New",
+          "totalGrowth": "Total Growth",
+          "activeRate": "Active Rate",
+          "avgNew": "Avg New/Day"
+        },
+        "healthDistribution": {
+          "title": "Health Score Distribution",
+          "description": "Distribution of tenant health scores across the platform",
+          "total": "Total",
+          "healthy": "Healthy (80%+)",
+          "avgScore": "Avg Score",
+          "tenants": "tenants",
+          "percentage": "percentage"
+        },
+        "resourceUsage": {
+          "title": "Resource Usage"
+        },
+        "planDistribution": {
+          "title": "Plan Distribution",
+          "tenants": "tenants"
+        },
+        "activityHeatmap": {
+          "title": "Activity Heatmap",
+          "less": "Less",
+          "more": "More"
+        }
+      },
+      "tables": {
+        "topPerforming": {
+          "title": "Top Performing Tenants"
+        },
+        "recentActivity": {
+          "title": "Recent Activity"
+        },
+        "score": "Score",
+        "users": "Users"
+      },
+      "activities": {
+        "tenantCreated": "New tenant created",
+        "planUpgraded": "Plan upgraded to Enterprise",
+        "healthAlert": "Health score dropped below threshold",
+        "tenantActivated": "Tenant activated after onboarding",
+        "tenantSuspended": "Tenant suspended for non-payment",
+        "portalNotAvailable": "Access for your account type is not available yet. Please contact your agency."
+      },
+      "alerts": {
+        "title": "System Alerts",
+        "acknowledge": "Acknowledge",
+        "highResourceUsage": "High Resource Usage Detected",
+        "highResourceUsageDesc": "Several tenants are approaching resource limits",
+        "scheduledMaintenance": "Scheduled Maintenance Window",
+        "scheduledMaintenanceDesc": "Platform maintenance scheduled for tomorrow 2-4 AM"
+      },
+      "errors": {
+        "fetchFailed": "Failed to load analytics data"
+      }
+    },
+    "lifecycle": {
+      "actions": {
+        "suspend": {
+          "title": "Suspend Tenant",
+          "subtitle": "Temporarily disable tenant access and services",
+          "button": "Suspend Tenant",
+          "processing": "Suspending..."
+        },
+        "reactivate": {
+          "title": "Reactivate Tenant",
+          "subtitle": "Restore tenant access and services",
+          "button": "Reactivate Tenant",
+          "processing": "Reactivating..."
+        },
+        "delete": {
+          "title": "Delete Tenant",
+          "subtitle": "Permanently remove tenant and all associated data",
+          "button": "Delete Tenant",
+          "processing": "Deleting..."
+        }
+      },
+      "form": {
+        "reason": {
+          "label": "Suspension Reason",
+          "placeholder": "Select a reason for suspension"
+        },
+        "reactivationReason": {
+          "label": "Reactivation Reason",
+          "placeholder": "Select a reason for reactivation"
+        },
+        "deletionReason": {
+          "label": "Deletion Reason",
+          "placeholder": "Select a reason for deletion"
+        },
+        "customReason": {
+          "label": "Custom Reason",
+          "placeholder": "Please provide details..."
+        },
+        "timing": {
+          "label": "When should this action take effect?",
+          "immediate": "Immediately",
+          "scheduled": "Schedule for later"
+        },
+        "scheduledDate": {
+          "label": "Scheduled Date & Time"
+        },
+        "notifyUsers": {
+          "label": "Notify affected users",
+          "description": "Send email notifications to tenant users"
+        },
+        "backupData": {
+          "label": "Confirm data backup completion",
+          "description": "Required before deletion can proceed"
+        },
+        "notes": {
+          "label": "Additional Notes",
+          "placeholder": "Any additional information or special instructions..."
+        }
+      },
+      "reasons": {
+        "nonPayment": "Non-payment of fees",
+        "policyViolation": "Policy violation",
+        "resourceAbuse": "Resource abuse",
+        "securityConcern": "Security concern",
+        "maintenance": "Maintenance requirement",
+        "paymentResolved": "Payment issue resolved",
+        "policyCompliance": "Policy compliance restored",
+        "maintenanceComplete": "Maintenance completed",
+        "appealApproved": "Appeal approved",
+        "accountClosure": "Account closure requested",
+        "dataRetention": "Data retention period expired",
+        "complianceRequirement": "Compliance requirement",
+        "mergerAcquisition": "Merger/Acquisition",
+        "other": "Other (specify below)"
+      },
+      "warnings": {
+        "deletionPermanent": "This action cannot be undone",
+        "deletionDescription": "Deleting a tenant will permanently remove all data, users, and configurations. This action is irreversible and should only be performed after careful consideration."
+      },
+      "messages": {
+        "suspensionInitiated": "Tenant suspension has been initiated",
+        "reactivationCompleted": "Tenant has been successfully reactivated",
+        "deletionInitiated": "Tenant deletion process has been started",
+        "operationCancelled": "Operation has been cancelled",
+        "rollbackCompleted": "Operation has been successfully rolled back"
+      },
+      "steps": {
+        "suspendingAccess": "Suspending user access...",
+        "notifyingUsers": "Notifying affected users...",
+        "disablingServices": "Disabling services...",
+        "updatingStatus": "Updating tenant status...",
+        "restoringAccess": "Restoring user access...",
+        "enablingServices": "Enabling services...",
+        "notifyingReactivation": "Notifying users of reactivation...",
+        "backingUpData": "Creating data backup...",
+        "notifyingDeletion": "Notifying users of deletion...",
+        "removingAccess": "Removing user access...",
+        "deletingData": "Deleting tenant data...",
+        "cleaningResources": "Cleaning up resources...",
+        "updatingRecords": "Updating system records..."
+      },
+      "logs": {
+        "suspensionScheduled": "Suspension scheduled for {date}",
+        "suspensionCompleted": "Tenant suspension completed successfully",
+        "reactivationCompleted": "Tenant reactivation completed successfully",
+        "deletionScheduled": "Deletion scheduled for {date}",
+        "deletionCompleted": "Tenant deletion completed successfully",
+        "operationCancelled": "Operation cancelled by administrator",
+        "rollbackStarted": "Starting rollback process...",
+        "rollbackCompleted": "Rollback completed successfully",
+        "rollbackFailed": "Rollback failed: {error}"
+      },
+      "errors": {
+        "reasonRequired": "A reason must be provided",
+        "tenantNotSuspended": "Tenant is not currently suspended",
+        "backupRequired": "Data backup confirmation is required for deletion",
+        "operationNotFound": "Operation not found",
+        "cannotCancelInProgress": "Cannot cancel operation that is already in progress",
+        "cannotRollback": "This operation cannot be rolled back"
+      }
+    }
+  },
+  "admin": {
+    "operationsCenter": {
+      "title": "Operations Center",
+      "subtitle": "Command center for platform management and oversight",
+      "metrics": {
+        "activeTenants": "Active Tenants",
+        "activeUsers": "Active Users",
+        "avgHealthScore": "Avg Health Score",
+        "systemUptime": "System Uptime"
+      },
+      "tiles": {
+        "tenantOps": {
+          "title": "Tenant Operations",
+          "subtitle": "Active Tenants",
+          "description": "Manage tenant lifecycle and operations"
+        },
+        "security": {
+          "title": "Security Center",
+          "subtitle": "Active Alerts",
+          "description": "Monitor security and compliance posture"
+        },
+        "platformIntel": {
+          "title": "Platform Intelligence",
+          "subtitle": "Uptime",
+          "description": "System performance and analytics"
+        },
+        "healthy": "Healthy",
+        "score": "Score",
+        "users": "users"
+      },
+      "platformStatus": {
+        "title": "Real-Time Platform Status",
+        "responseTime": "API Response Time",
+        "dbLoad": "Database Load",
+        "storage": "Storage Usage",
+        "sessions": "Active Sessions"
+      },
+      "recentRegistrations": {
+        "title": "Recent Self-Registrations",
+        "empty": "No recent registrations"
+      },
+      "tenantHealth": {
+        "title": "Tenant Health Matrix",
+        "healthy": "Healthy",
+        "warning": "Warning",
+        "critical": "Critical",
+        "distribution": "Health Distribution"
+      },
+      "activeAlerts": {
+        "title": "Active Alerts",
+        "noAlerts": "All systems operating normally"
+      },
+      "status": {
+        "healthy": "Healthy",
+        "warning": "Warning",
+        "critical": "Critical"
+      }
+    },
+    "quickActions": {
+      "title": "Quick Actions",
+      "manageTenants": "Manage Tenants",
+      "manageTenantsDesc": "Operations center",
+      "manageUsers": "Manage Users",
+      "manageUsersDesc": "User management",
+      "healthCheck": "Health Check",
+      "healthCheckDesc": "Tenant health",
+      "systemStatus": "System Status",
+      "systemStatusDesc": "Overview",
+      "maintenance": "Maintenance",
+      "maintenanceDesc": "Platform config"
+    },
+    "navigation": {
+      "sections": {
+        "tenantManagement": "TENANT MANAGEMENT",
+        "userAdministration": "USER ADMINISTRATION",
+        "securityCompliance": "SECURITY & COMPLIANCE",
+        "systemAdministration": "SYSTEM ADMINISTRATION"
+      },
+      "tenantManagement": {
+        "overview": "Tenant Overview",
+        "quickSetup": "Quick Setup",
+        "healthMonitoring": "Health Monitoring",
+        "usageAnalytics": "Usage Analytics"
+      },
+      "userAdministration": {
+        "userManagement": "User Management",
+        "rolePermissions": "Role & Permissions",
+        "userAnalytics": "User Analytics",
+        "accessAudit": "Access Audit"
+      },
+      "securityCompliance": {
+        "securityDashboard": "Security Dashboard",
+        "auditTrail": "Audit Trail"
+      },
+      "systemAdministration": {
+        "platformSettings": "Platform Settings",
+        "systemOverview": "System Overview",
+        "performanceMonitoring": "Performance Monitoring",
+        "systemReports": "System Reports"
+      }
+    },
+    "systemOverview": {
+      "title": "System Overview",
+      "subtitle": "Monitor system health, performance, and user activity across all organizations",
+      "stats": {
+        "totalOrganizations": "Total Organizations",
+        "totalUsers": "Total Users",
+        "activeSessions": "Active Sessions",
+        "systemHealth": "System Health"
+      },
+      "health": {
+        "healthy": "Healthy",
+        "warning": "Warning",
+        "critical": "Critical"
+      },
+      "charts": {
+        "userGrowth": "User Growth",
+        "systemPerformance": "System Performance",
+        "placeholder": "Chart visualization will be implemented here"
+      },
+      "performance": {
+        "cpu": "CPU Usage",
+        "memory": "Memory Usage",
+        "database": "Database Load"
+      },
+      "recentActivity": {
+        "title": "Recent Activity"
+      },
+      "systemAlerts": {
+        "title": "System Alerts",
+        "noAlerts": "All systems operating normally"
+      }
+    }
+  },
+  "analytics": {
+    "platform": {
+      "title": "Platform Analytics",
+      "subtitle": "Comprehensive platform performance and usage insights"
+    },
+    "period": "Period",
+    "periods": {
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "1y": "Last year"
+    },
+    "autoRefresh": "Auto-refresh",
+    "lastUpdated": "Last updated",
+    "vsLastPeriod": "vs last period",
+    "overview": {
+      "title": "Overview"
+    },
+    "metrics": {
+      "totalTenants": "Total Tenants",
+      "activeUsers": "Active Users",
+      "totalProperties": "Total Properties",
+      "activeLeases": "Active Leases",
+      "avgPerTenant": "avg per tenant"
+    },
+    "growth": {
+      "title": "Growth Metrics",
+      "tenants": "Tenant Growth",
+      "users": "User Growth",
+      "properties": "Property Growth",
+      "active": "Active",
+      "total": "Total",
+      "activationRate": "Activation Rate",
+      "periodContext": "Growth metrics for {period}",
+      "sparkline": "{type} growth trend"
+    },
+    "distribution": {
+      "title": "Tenant Distribution",
+      "type": "Distribution Type",
+      "byHealth": "By Health Status",
+      "bySize": "By Size",
+      "byActivity": "By Activity Level",
+      "total": "Total",
+      "chartLabel": "Tenant distribution {type}"
+    },
+    "usage": {
+      "title": "Usage Statistics",
+      "storage": "Storage Usage",
+      "activeUsers": "Active Users",
+      "properties": "Properties",
+      "leases": "Leases",
+      "payments": "Payment Transactions",
+      "avgPerTenant": "avg per tenant",
+      "dailyAvg": "Daily Average",
+      "monthlyAvg": "Monthly Average",
+      "overallGrowth": "Overall Growth",
+      "healthStatus": "Health Status"
+    },
+    "platformTrends": {
+      "title": "Platform Health Trends"
+    },
+    "dimensions": {
+      "performance": "Performance",
+      "resources": "Resources",
+      "activity": "Activity",
+      "security": "Security",
+      "business": "Business"
+    },
+    "export": {
+      "title": "Export Analytics",
+      "format": "Export Format",
+      "dateRange": "Date Range",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "selectMetrics": "Select Metrics to Export",
+      "preview": "Preview",
+      "estimatedSize": "Estimated size: {size}",
+      "preparing": "Preparing export...",
+      "error": "Export Failed",
+      "metrics": {
+        "growth": "Growth Metrics",
+        "distribution": "Tenant Distribution",
+        "usage": "Usage Statistics",
+        "trends": "Platform Trends"
+      }
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Welcome to MAAGI",
+      "subtitle": "Choose how you'd like to get started with our real estate management platform",
+      "agency": {
+        "title": "Real Estate Agency",
+        "description": "Manage properties, tenants, and owners with a complete agency management solution",
+        "ariaLabel": "Sign up as a real estate agency"
+      },
+      "owner": {
+        "title": "Property Owner",
+        "description": "Manage your rental properties and track financial performance",
+        "ariaLabel": "Sign up as a property owner"
+      },
+      "renter": {
+        "title": "Renter/Tenant",
+        "description": "Access your lease, make payments, and submit maintenance requests",
+        "ariaLabel": "Sign up as a renter or tenant"
+      },
+      "alreadyHaveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "agencySignup": {
+      "title": "Create Your Agency Account",
+      "subtitle": "Choose your preferred authentication method to get started",
+      "selectAuthMethod": "Select Authentication Method",
+      "selectMethodPrompt": "Please select an authentication method above to continue"
+    },
+    "authMethods": {
+      "magicLink": {
+        "title": "Magic Link",
+        "description": "Sign in securely via email without a password"
+      },
+      "password": {
+        "title": "Password",
+        "description": "Traditional email and password authentication",
+        "comingSoon": "Password authentication coming soon",
+        "useStandardRegistration": "Use standard registration instead"
+      }
+    },
+    "magicLink": {
+      "title": "Sign in with Magic Link",
+      "subtitle": "We'll send you a secure link to sign in",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "you{'@'}agency.com",
+      "sendButton": "Send Magic Link",
+      "sending": "Sending...",
+      "helperText": "Check your email for a link to sign in. The link expires in 15 minutes."
+    },
+    "verification": {
+      "verifying": "Verifying Your Account",
+      "pleaseWait": "Please wait while we verify your magic link...",
+      "success": "Verification Successful!",
+      "redirecting": "Redirecting you to the setup wizard...",
+      "failed": "Verification Failed",
+      "retry": "Request New Link"
+    },
+    "setupWizard": {
+      "title": "Setup Your Agency",
+      "steps": {
+        "basics": "Basics",
+        "plan": "Plan",
+        "team": "Team",
+        "finish": "Finish"
+      },
+      "agencyBasics": {
+        "title": "Tell Us About Your Agency",
+        "agencyName": "Agency Name",
+        "agencyNamePlaceholder": "Acme Real Estate",
+        "firstName": "Your First Name",
+        "firstNamePlaceholder": "John",
+        "lastName": "Your Last Name",
+        "lastNamePlaceholder": "Doe"
+      },
+      "planSelection": {
+        "title": "Choose Your Plan",
+        "starter": {
+          "title": "Starter",
+          "feature1": "Up to 5 users",
+          "feature2": "Up to 50 properties",
+          "feature3": "Basic reporting"
+        },
+        "professional": {
+          "title": "Professional",
+          "feature1": "Unlimited users",
+          "feature2": "Up to 500 properties",
+          "feature3": "Advanced analytics"
+        },
+        "enterprise": {
+          "title": "Enterprise",
+          "feature1": "Unlimited everything",
+          "feature2": "Priority support",
+          "feature3": "Custom integrations"
+        }
+      },
+      "teamSize": {
+        "title": "Tell Us About Your Team",
+        "question": "How many people will use MAAGI?",
+        "options": {
+          "solo": "Just me",
+          "2-10": "2-10 team members",
+          "10+": "More than 10 team members"
+        },
+        "hasMigrationData": "I have data to import from another system",
+        "migrationDataHelper": "We'll help you import your existing properties, tenants, and financial data"
+      },
+      "completeSetup": "Complete Setup",
+      "complete": {
+        "title": "You're All Set!",
+        "subtitle": "Your agency account has been created successfully",
+        "getStarted": "Go to Dashboard"
+      }
+    },
+    "notifications": {
+      "reports": {
+        "completed": {
+          "title": "Report ready: {{reportType}}",
+          "body": "Your {{reportType}} report (job {{jobId}}) finished in {{durationMs}} ms. Click to download.",
+          "email_subject": "Your {{reportType}} report is ready",
+          "email_body": "Your {{reportType}} report (job {{jobId}}) finished in {{durationMs}} ms. Download: {{resultUrl}}. Available until {{resultExpiresAt}}.",
+          "download_button": "Download Report",
+          "expires_notice": "Available until {{resultExpiresAt}}",
+          "once_only_warning": "This download link can only be used once."
+        }
+      }
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "submit_button": "Submit a report",
+    "list": {
+      "empty": "No reports yet.",
+      "column": {
+        "report_type": "Report",
+        "submitted_at": "Submitted",
+        "status": "Status",
+        "duration": "Duration",
+        "format": "Format",
+        "action": "Action"
+      },
+      "kpi": {
+        "total": "Total reports",
+        "ready_page": "Ready (this page)",
+        "failed_page": "Failed (this page)",
+        "running_page": "In progress (this page)"
+      },
+      "search_placeholder": "Search by report name, format, or status…",
+      "filter_status_all": "All statuses",
+      "matching_count": "{count} of {total} reports on this page",
+      "no_match": "No reports on this page match the current filters."
+    },
+    "status": {
+      "pending": "Pending",
+      "queued": "Pending",
+      "running": "In progress",
+      "completed": "Ready",
+      "failed": "Failed"
+    },
+    "action": {
+      "download": "Download",
+      "view": "View",
+      "delete": "Delete",
+      "delete_confirm_title": "Delete report?",
+      "delete_confirm": "Delete this report job ({name})? This cannot be undone.",
+      "downloaded": "Already downloaded",
+      "export_csv": "Export CSV",
+      "export_csv_submit_toast": "CSV export submitted. The download will be ready shortly on the report's detail page.",
+      "export_csv_downloading": "CSV export ready — your download is starting.",
+      "export_csv_no_active_job": "Could not export — no active report loaded.",
+      "export_csv_failed": "Failed to submit CSV export."
+    },
+    "detail": {
+      "in_progress": "Your report is being prepared. We'll notify you when it's ready.",
+      "failed": "This report failed: {error}",
+      "already_downloaded": "This result has already been downloaded. Submit a new report to get a fresh copy.",
+      "started": "Started",
+      "completed": "Completed",
+      "rows": "Rows",
+      "expires": "Expires",
+      "csv_ready": "Your report is ready. Click below to download. This link can only be used once.",
+      "csv_ready_repeatable": "Your report is ready. Use the button below to download — the link is valid until the result expires."
+    },
+    "submit": {
+      "title": "Submit a report",
+      "report_type": "Report type",
+      "granularity_label": "Detail level",
+      "granularity": {
+        "rollup": "Summary",
+        "detail": "Line items"
+      },
+      "format_label": "Format",
+      "format": {
+        "json": "JSON (interactive)",
+        "csv": "CSV (download)"
+      },
+      "params": {
+        "start_date": "From",
+        "end_date": "To",
+        "status": "Status (multiple)",
+        "min_outstanding": "Min. outstanding amount",
+        "disbursement_mode": "Disbursement mode",
+        "bearer_type": "Bearer type",
+        "categories": "Categories (multiple)",
+        "categories_hint": "Leave empty to include all categories.",
+        "page_size": "Page size"
+      },
+      "submit_button": "Submit",
+      "queued_toast": "Report queued. You'll be notified when ready.",
+      "too_many_jobs": "You have too many reports running. Please retry in {seconds}s.",
+      "status": {
+        "pending": "Pending",
+        "partial": "Partial",
+        "paid": "Paid",
+        "overdue": "Overdue",
+        "waived": "Waived"
+      },
+      "disbursement_mode": {
+        "all": "All",
+        "advances_only": "Advances only",
+        "ledger_only": "Ledger only"
+      },
+      "bearer_type": {
+        "all": "All",
+        "owner": "Owner",
+        "renter": "Renter",
+        "agency": "Agency",
+        "passthrough": "Passthrough"
+      },
+      "category": {
+        "maintenance": "Maintenance",
+        "repair": "Repair",
+        "utilities": "Utilities",
+        "office_rent": "Office rent",
+        "office_supplies": "Office supplies",
+        "security": "Security",
+        "software_subscription": "Software / subscription",
+        "bank_fees": "Bank fees",
+        "cleaning": "Cleaning",
+        "property_tax": "Property tax",
+        "tax": "Tax",
+        "travel": "Travel",
+        "professional_legal": "Legal services",
+        "professional_accounting": "Accounting services",
+        "insurance": "Insurance",
+        "management": "Management",
+        "marketing": "Marketing",
+        "other": "Other"
+      },
+      "detail_pagination_notice": "Detail JSON results are paginated (max 500 rows per page)."
+    },
+    "agency": {
+      "renter_balances": {
+        "display_name": "Renter balances",
+        "description": "Per-renter due, paid, and outstanding amounts broken down by year."
+      },
+      "owner_disbursements": {
+        "display_name": "Owner disbursements",
+        "description": "Per-owner disbursements (advances and ledger debits) broken down by year."
+      },
+      "expenses_by_bearer": {
+        "display_name": "Expenses by bearer",
+        "description": "Expenses grouped by bearer (owner/renter/agency) and year, with per-category breakdown."
+      }
+    },
+    "renter_balances": {
+      "agency_totals": "Agency totals",
+      "renters": "Renters",
+      "total_due": "Total due",
+      "total_paid": "Total paid",
+      "outstanding": "Outstanding",
+      "col_renter": "Renter",
+      "col_renter_code": "Code",
+      "col_leases": "Leases",
+      "col_due": "Due",
+      "col_paid": "Paid",
+      "col_outstanding": "Outstanding",
+      "col_links": "Links",
+      "col_year": "Year",
+      "link_profile": "Profile",
+      "link_leases": "Leases",
+      "link_payments": "Payments",
+      "csv_lease_number": "Lease #",
+      "csv_scope": "Scope",
+      "expanded_leases_label": "Leases",
+      "expanded_lease_label": "Lease",
+      "expanded_renter_total": "Renter total (across all leases)",
+      "search_placeholder": "Search renter, code, or lease number…",
+      "filter_outstanding_only": "Show only renters with outstanding balance",
+      "matching_count": "{count} of {total} renters",
+      "no_match": "No renters match the current filters.",
+      "insights": "Key insights",
+      "insight_collection_rate": "Collection rate",
+      "insight_collection_rate_hint": "Total paid ÷ total due over the period",
+      "insight_with_balance": "Renters with outstanding balance",
+      "insight_with_balance_hint": "Count of renters who still owe rent",
+      "insight_top_debtor": "Top outstanding balance",
+      "insight_avg_outstanding": "Avg. outstanding (debtors only)",
+      "insight_avg_outstanding_hint": "Average across renters with a balance"
+    },
+    "owner_disbursements": {
+      "agency_totals": "Agency totals",
+      "owners": "Owners",
+      "total_disbursed": "Total disbursed",
+      "col_owner": "Owner",
+      "col_properties": "Properties",
+      "col_total_disbursed": "Total disbursed",
+      "col_links": "Links",
+      "col_year": "Year",
+      "col_disbursed": "Disbursed",
+      "col_advances": "Advances",
+      "col_ledger_debits": "Ledger debits",
+      "csv_owner_code": "Code",
+      "link_profile": "Profile",
+      "link_ledger": "Ledger",
+      "link_advances": "Advances",
+      "search_placeholder": "Search owner or code…",
+      "matching_count": "{count} of {total} owners",
+      "no_match": "No owners match the current filters.",
+      "insights": "Key insights",
+      "insight_avg_per_owner": "Avg. disbursed per owner",
+      "insight_avg_per_owner_hint": "Total disbursed ÷ owner count",
+      "insight_top_owner": "Top disbursement",
+      "insight_total_properties": "Properties under management",
+      "insight_total_properties_hint": "Sum of property counts (excludes terminated/sold/inactive)"
+    },
+    "expenses_by_bearer": {
+      "agency_totals": "Agency totals",
+      "total_expenses": "Total expenses",
+      "entries_count": "{count} entries",
+      "col_bearer": "Bearer",
+      "col_type": "Type",
+      "col_total": "Total",
+      "col_links": "Links",
+      "col_year": "Year",
+      "col_category": "Category",
+      "col_amount": "Amount",
+      "link_profile": "Profile",
+      "link_unavailable": "No detail view available",
+      "search_placeholder": "Search bearer name or type…",
+      "filter_all_types": "All types",
+      "matching_count": "{count} of {total} bearers",
+      "no_match": "No bearers match the current filters.",
+      "insights": "Key insights",
+      "insight_top_bearer": "Top bearer",
+      "insight_top_category": "Top category",
+      "insight_distinct_categories": "Distinct categories",
+      "insight_distinct_categories_hint": "Number of categories with at least one expense"
+    }
+  },
+  "lease": {
+    "payment": {
+      "badge": {
+        "pending_clearance": "Pending clearance",
+        "cleared": "Paid",
+        "reversed": "Reversed"
+      },
+      "action": {
+        "mark_cleared": "Mark cleared",
+        "mark_cleared_bulk": "Mark {n} cleared",
+        "mark_this_cleared": "Clear only this payment",
+        "reverse": "Reverse payment"
+      },
+      "aged_pending_tooltip": "Pending for {n} business days",
+      "unapplied_indicator": "+{amount} credit",
+      "pending_subtitle": "{amount} pending",
+      "timeline": {
+        "aria_label": "Payment details",
+        "open_aria": "View payment history",
+        "close": "Close",
+        "due_label": "Due",
+        "pending_short": "pending",
+        "summary": "Summary",
+        "history": "History",
+        "notes": "Notes",
+        "amount_due": "Amount due",
+        "amount_paid": "Amount paid",
+        "pending_amount": "Pending amount",
+        "unapplied": "Available credit",
+        "method": "Method",
+        "cheque_details": "Cheque",
+        "multi_cheque_note": "When multiple cheques are received before clearance, the pending amount accumulates but only the latest cheque is shown here. Full per-cheque history coming soon.",
+        "multi_pending_clear_all_note": "Multiple payments are pending clearance on this rent. \"Mark cleared\" will clear the entire pending amount at once — per-cheque selective clearance is coming in a future update.",
+        "event": {
+          "created": "Payment created",
+          "due_amount": "Amount due: {amount}",
+          "pending_recorded": "Cheque recorded (awaiting clearance)",
+          "pending_recorded_with_method": "{method} recorded (awaiting clearance)",
+          "payment_recorded_with_method": "Payment recorded ({method})",
+          "late_fee_applied": "Late fee applied",
+          "cleared": "Cleared",
+          "reversed": "Reversed",
+          "refunded": "Refunded",
+          "reference": "Reference: {ref}"
+        }
+      },
+      "dialog": {
+        "clear": {
+          "title": "Mark payment as cleared",
+          "summary": "You're about to clear {amount} ({method}). This will apply the amount to the lease balance and post the ledger entries.",
+          "summary_selective": "You're about to clear only the selected payment. Other pending payments on this rent will remain pending clearance.",
+          "reference_label": "Bank reference",
+          "reference_placeholder": "e.g. BIAO deposit #2026-04-15",
+          "reference_hint": "Bank deposit slip or clearing reference (optional but recommended for audit).",
+          "notes_label": "Notes (optional)",
+          "submitting": "Clearing…",
+          "failed": "Failed to mark as cleared. Try again."
+        },
+        "reverse": {
+          "title": "Reverse payment",
+          "summary": "This will reverse the {amount} payment and undo the related ledger entries. If an issued owner statement included this payment, a corrected revision will be generated.",
+          "warning": "Irreversible action. Use only for bounced cheques or recording errors.",
+          "reason_label": "Reason",
+          "reason_placeholder": "e.g. cheque returned NSF",
+          "submitting": "Reversing…",
+          "failed": "Failed to reverse. Try again."
+        }
+      }
+    },
+    "header": {
+      "kpi": {
+        "pending_clearance": {
+          "label": "Pending clearance",
+          "body": "{n} payments · {total}"
+        }
+      }
+    }
+  },
+  "statement": {
+    "revision": {
+      "chip": "Revision {n}",
+      "original": "Original version"
+    }
+  }
+}

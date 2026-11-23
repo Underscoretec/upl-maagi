@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Git pre-push hook — compile-checks all test files (unit + integration lanes)
+# so broken callers (including //go:build integration ones) are caught locally
+# before they reach CI. Installed via `make install-hooks` (which sets
+# core.hooksPath=scripts/hooks); `make deps` installs it automatically.
+#
+# Bypass in a genuine emergency with:  git push --no-verify
+set -euo pipefail
+
+# Resolve the repo root so the hook works regardless of the caller's cwd.
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+echo "pre-push: running 'make pre-push' (compile-check unit + integration lanes)…"
+make pre-push

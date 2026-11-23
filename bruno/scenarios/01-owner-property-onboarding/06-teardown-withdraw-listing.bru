@@ -1,0 +1,26 @@
+meta {
+  name: SCENARIO onboarding — teardown: withdraw listing (no DELETE route)
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/sales/listings/{{sc_onb_listingId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "withdraw" }
+}
+
+assert {
+  res.status: eq 200
+}

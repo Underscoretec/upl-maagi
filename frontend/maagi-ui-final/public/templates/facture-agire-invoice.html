@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FACTURE {{data.invoiceNumber}}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #333;
+      padding: 24px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+    .header-left { flex: 1; }
+    .company-logo img { max-height: 56px; max-width: 160px; display: block; }
+    .company-name { font-size: 18px; font-weight: bold; color: #1e3a5f; margin-top: 6px; }
+    .correspondent { margin-top: 10px; color: #555; }
+    .correspondent strong { display: block; margin-bottom: 2px; }
+    .header-right { text-align: right; }
+    .doc-title { font-size: 22px; font-weight: bold; color: #1e3a5f; margin-bottom: 8px; }
+    .date-city { color: #555; margin-bottom: 12px; }
+    .recipient-box {
+      border: 1px solid #000;
+      padding: 10px 12px;
+      text-align: left;
+      max-width: 280px;
+      margin-left: auto;
+    }
+    .recipient-box .name { font-weight: bold; margin-bottom: 4px; }
+    .recipient-box .line { margin: 2px 0; }
+    .objet { font-weight: bold; margin: 18px 0 10px 0; }
+    .descriptif-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #000;
+      margin-bottom: 20px;
+    }
+    .descriptif-table td { padding: 6px 10px; border: 1px solid #000; vertical-align: top; }
+    .descriptif-table td:first-child { font-weight: bold; width: 32%; background: #f5f5f5; }
+    .financial-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+    .financial-table th {
+      background: #e0e0e0;
+      padding: 8px 10px;
+      text-align: left;
+      border: 1px solid #000;
+      font-size: 10px;
+    }
+    .financial-table th.qte, .financial-table th.pu, .financial-table th.montant { text-align: right; }
+    .financial-table td { padding: 6px 10px; border: 1px solid #000; }
+    .financial-table td.qte, .financial-table td.pu, .financial-table td.montant { text-align: right; }
+    .financial-table .total-row td {
+      background: #e0e0e0;
+      font-weight: bold;
+      padding: 10px;
+    }
+    .financial-table .total-row .montant { text-align: right; }
+    .total-words { margin: 14px 0; font-style: italic; color: #333; }
+    .stamp-soldee { margin: 16px 0; padding: 8px 0; }
+    .stamp-soldee .text {
+      font-size: 24px;
+      font-weight: bold;
+      color: #c00;
+      transform: rotate(-12deg);
+      display: inline-block;
+      border: 3px solid #c00;
+      padding: 8px 24px;
+      letter-spacing: 2px;
+    }
+    .notes-nb { margin: 14px 0; font-size: 10px; color: #555; }
+    .notes-nb p { margin: 4px 0; }
+    .service-recouvrement { margin-top: 16px; font-size: 11px; }
+    .footer {
+      margin-top: 28px;
+      padding-top: 12px;
+      border-top: 1px solid #ccc;
+      font-size: 9px;
+      color: #666;
+      text-align: center;
+    }
+    .footer p { margin: 3px 0; }
+    @media print { body { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      {{#if branding.logo_url}}
+      <div class="company-logo"><img src="{{branding.logo_url}}" alt="{{branding.company_name}}"></div>
+      {{/if}}
+      <div class="company-name">{{branding.company_name}}</div>
+      <div class="correspondent">
+        <strong>Correspondant: {{#if data.customer.name}}{{data.customer.name}}{{else}}—{{/if}}</strong>
+        {{#if data.customer.phone}}<span>Téléphone: {{data.customer.phone}}</span>{{/if}}
+        {{#if data.customer.email}}<span>Email: {{data.customer.email}}</span>{{/if}}
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="doc-title">FACTURE</div>
+      <div class="date-city">{{#if branding.city}}{{branding.city}}{{else}}Abidjan{{/if}} le, {{formatDate data.invoiceDate "DD MMMM YYYY"}}</div>
+      <div class="recipient-box">
+        <div class="name">{{data.customer.name}}</div>
+        {{#if data.customer.phone}}<div class="line">Tél: {{data.customer.phone}}</div>{{/if}}
+        {{#if data.customer.email}}<div class="line">Email: {{data.customer.email}}</div>{{/if}}
+      </div>
+    </div>
+  </div>
+
+  <div class="objet">Objet : Location {{#if data.property}}{{data.property.address}}{{#if data.property.unit}} {{data.property.unit}}{{/if}}{{else}}Appartement{{/if}}</div>
+
+  <table class="descriptif-table">
+    <tr><td>Situation géographique</td><td>{{#if data.property}}{{data.property.address}}{{#if data.property.city}}, {{data.property.city}}{{/if}}{{else}}—</td></tr>
+    <tr><td>Nature du bien</td><td>{{#if data.property.type}}{{data.property.type}}{{else}}Appartement{{/if}}</td></tr>
+    <tr><td>Nombre de pièces</td><td>{{#if data.property.rooms}}{{data.property.rooms}}{{else}}—{{/if}}</td></tr>
+    <tr><td>Type de bail</td><td>Habitation</td></tr>
+    <tr><td>Durée du bail</td><td>1 an(s)</td></tr>
+    <tr><td>Date de prise d'effet</td><td>{{formatDate data.invoiceDate "DD MMM YYYY"}}</td></tr>
+    <tr><td>Loyer mensuel</td><td>{{#if data.items}}{{#each data.items}}{{#if @first}}{{formatCurrency this.unitPrice ../data.currency}}{{/if}}{{/each}}{{else}}—{{/if}}</td></tr>
+    <tr><td>Modalité de paiement</td><td>Mensuel</td></tr>
+  </table>
+
+  <table class="financial-table">
+    <thead>
+      <tr>
+        <th>Désignation</th>
+        <th class="qte">Qté/Taux</th>
+        <th class="pu">PU</th>
+        <th class="montant">Montant</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each data.items}}
+      <tr>
+        <td>{{this.name}}</td>
+        <td class="qte">{{#if this.quantity}}{{this.quantity}}{{else}}—{{/if}}</td>
+        <td class="pu">{{#if this.unitPrice}}{{formatCurrency this.unitPrice ../data.currency}}{{else}}—{{/if}}</td>
+        <td class="montant">{{formatCurrency this.totalAmount ../data.currency}}</td>
+      </tr>
+      {{/each}}
+      <tr class="total-row">
+        <td colspan="3">Montant Net à Payer</td>
+        <td class="montant">{{formatCurrency data.total data.currency}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="total-words">Arrêté la présente facture à la somme de : {{formatCurrency data.total data.currency}}</div>
+
+  {{#if (eq data.status "paid")}}
+  <div class="stamp-soldee"><span class="text">SOLDÉE</span></div>
+  {{/if}}
+
+  <div class="notes-nb">
+    <p>NB : En cas de désistement, les frais de dossiers et les honoraires d'Agence ne sont pas remboursés.</p>
+    <p>Les autres frais de location seront remboursés après relocation du bien.</p>
+  </div>
+
+  <div class="service-recouvrement">Service Recouvrement</div>
+
+  <div class="footer">
+    {{#if branding.footer_text}}<p>{{branding.footer_text}}</p>{{/if}}
+    <p>{{branding.company_name}}</p>
+    {{#if branding.address}}<p>Siège social : {{branding.address}}</p>{{/if}}
+    {{#if branding.city}}<p>{{branding.city}}{{#if branding.zip_code}} {{branding.zip_code}}{{/if}}</p>{{/if}}
+    {{#if branding.phone}}<p>Std: {{branding.phone}}</p>{{/if}}
+    {{#if branding.email}}<p>{{branding.email}}</p>{{/if}}
+    {{#if branding.website}}<p>Site Web: {{branding.website}}</p>{{/if}}
+  </div>
+</body>
+</html>

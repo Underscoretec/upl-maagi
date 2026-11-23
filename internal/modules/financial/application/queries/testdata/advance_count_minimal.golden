@@ -1,0 +1,7 @@
+-- SQL
+SELECT COUNT(*)
+FROM financial.owner_advances oa
+JOIN owner.owners o ON o.id = oa.owner_id AND o.tenant_id = oa.tenant_id WHERE oa.tenant_id = $1 AND oa.status = ANY($2::text[])
+-- ARGS
+"11111111-1111-1111-1111-111111111111"
+"{disbursed,fully_recouped}"

@@ -1,0 +1,90 @@
+LoginRequest:
+  type: object
+  required:
+  - email
+  - password
+  properties:
+    email:
+      type: string
+      format: email
+      example: admin@maagi-demo.com
+    password:
+      type: string
+      format: password
+      example: password123
+LoginResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT access token
+        refresh_token:
+          type: string
+          description: Refresh token for obtaining new access tokens
+        user:
+          $ref: ./users.yaml#/User
+        expires_at:
+          type: string
+          format: date-time
+RegisterRequest:
+  type: object
+  required:
+  - email
+  - password
+  - first_name
+  - last_name
+  properties:
+    email:
+      type: string
+      format: email
+    password:
+      type: string
+      format: password
+      minLength: 8
+    first_name:
+      type: string
+    last_name:
+      type: string
+    phone:
+      type: string
+RefreshTokenRequest:
+  type: object
+  required:
+  - refresh_token
+  properties:
+    refresh_token:
+      type: string
+PasswordResetRequest:
+  type: object
+  required:
+  - email
+  properties:
+    email:
+      type: string
+      format: email
+PasswordChangeRequest:
+  type: object
+  required:
+  - old_password
+  - new_password
+  properties:
+    old_password:
+      type: string
+    new_password:
+      type: string
+      minLength: 8
+MagicLinkRequest:
+  type: object
+  required:
+  - email
+  properties:
+    email:
+      type: string
+      format: email

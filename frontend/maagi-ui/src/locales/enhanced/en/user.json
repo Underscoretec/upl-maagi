@@ -1,0 +1,27 @@
+{
+  "profile": "Profile",
+  "account": "Account",
+  "settings": "Settings",
+  "information": "Information",
+  "preferences": "Preferences",
+  "roles": "Roles",
+  "permissions": "Permissions",
+  "status": "Status",
+  "active": "Active",
+  "inactive": "Inactive",
+  "suspended": "Suspended",
+  "pending": "Pending",
+  "invited": "Invited",
+  "verified": "Verified",
+  "unverified": "Unverified",
+  "profilePage": {
+    "subtitle": "Review your account information and preferences.",
+    "role": "Role",
+    "accountStatus": "Account status",
+    "editProfile": "Edit profile",
+    "language": {
+      "en": "English",
+      "fr": "French"
+    }
+  }
+}

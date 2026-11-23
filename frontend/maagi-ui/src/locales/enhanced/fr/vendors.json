@@ -1,0 +1,68 @@
+{
+  "list": {
+    "title": "Fournisseurs",
+    "subtitle": "Gérez vos prestataires de services et vos fournisseurs",
+    "empty": "Aucun fournisseur trouvé",
+    "emptyHint": "Ajoutez votre premier fournisseur pour commencer",
+    "ariaLabel": "Liste des fournisseurs",
+    "loadError": "Échec du chargement des fournisseurs"
+  },
+  "detail": {
+    "loadError": "Échec du chargement des détails du fournisseur"
+  },
+  "create": {
+    "title": "Ajouter un fournisseur",
+    "selectKind": "Sélectionner le type de fournisseur",
+    "error": "Échec de la création du fournisseur"
+  },
+  "actions": {
+    "create": "Ajouter un fournisseur"
+  },
+  "tabs": {
+    "overview": "Aperçu",
+    "account": "Solde du compte",
+    "expenses": "Dépenses"
+  },
+  "columns": {
+    "name": "Nom",
+    "kind": "Type",
+    "status": "Statut",
+    "contact": "Contact"
+  },
+  "fields": {
+    "displayName": "Nom affiché",
+    "kind": "Type de fournisseur",
+    "taxId": "Numéro fiscal",
+    "paymentTerms": "Conditions de paiement"
+  },
+  "filter": {
+    "search": "Rechercher",
+    "searchPlaceholder": "Recherche par nom, e-mail..."
+  },
+  "kind": {
+    "utility": "Utilité",
+    "insurer": "Assureur",
+    "tax_authority": "Administration fiscale",
+    "software": "Logiciel",
+    "professional_services": "Services professionnels",
+    "landlord": "Propriétaire bailleur",
+    "hoa": "Copropriété",
+    "other": "Autre",
+    "contractor": "Prestataire"
+  },
+  "status": {
+    "active": "Actif",
+    "inactive": "Inactif",
+    "suspended": "Suspendu"
+  },
+  "account": {
+    "title": "Compte fournisseur",
+    "balance": "Solde impayé",
+    "currency": "Devise",
+    "status": "Statut du compte",
+    "loadError": "Échec du chargement du compte"
+  },
+  "expenses": {
+    "empty": "Aucune dépense enregistrée pour ce fournisseur"
+  }
+}

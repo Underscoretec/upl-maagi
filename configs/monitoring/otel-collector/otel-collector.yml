@@ -1,0 +1,72 @@
+# OpenTelemetry Collector — hostmetrics-only
+#
+# Purpose: collect VPS-level CPU / memory / disk / filesystem / network /
+# load / paging / process counts and forward to LGTM (observability:4317)
+# via OTLP. The bundled Prometheus inside LGTM picks them up as native
+# OTLP series and the Host Metrics dashboard reads them by their
+# system.* names.
+#
+# History: previously this collector ALSO scraped the maagi-api `/metrics`
+# endpoint and `maagi-vault` `/v1/sys/metrics`. Those two scrape paths
+# moved to the bundled Prometheus override in PR #536
+# (configs/monitoring/observability/prometheus.yaml), so the collector is
+# now hostmetrics-only.
+#
+# Same config across dev / staging / prod. The /:/hostfs:ro mount on the
+# container provides read-only host filesystem visibility.
+
+receivers:
+  hostmetrics:
+    collection_interval: 30s
+    root_path: /hostfs
+    scrapers:
+      cpu:
+        metrics:
+          system.cpu.utilization:
+            enabled: true
+      memory:
+        metrics:
+          system.memory.utilization:
+            enabled: true
+      disk:
+      filesystem:
+        metrics:
+          system.filesystem.utilization:
+            enabled: true
+      load:
+      network:
+      paging:
+      processes:
+
+processors:
+  resource:
+    attributes:
+      - key: service.name
+        value: 'maagi-host'
+        action: upsert
+      - key: service.namespace
+        value: 'maagi'
+        action: upsert
+  batch:
+    timeout: 10s
+    send_batch_size: 1000
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 128
+    spike_limit_mib: 32
+
+exporters:
+  otlp:
+    endpoint: observability:4317
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlp]
+  telemetry:
+    logs:
+      level: info

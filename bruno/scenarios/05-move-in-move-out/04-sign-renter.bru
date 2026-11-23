@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO move — sign exit report (renter)
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/move-events/{{sc_mv_moveEventId}}/condition-report/sign
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "kind": "exit", "role": "renter", "method": "typed", "signatory_name": "Awa Koné" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

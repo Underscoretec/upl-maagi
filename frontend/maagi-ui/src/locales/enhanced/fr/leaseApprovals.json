@@ -1,0 +1,123 @@
+{
+  "breadcrumb": {
+    "myWork": "Mon travail",
+    "approvals": "Approbations",
+    "proformaVersion": "Proforma v{n}"
+  },
+  "workItem": { "review": "Examiner" },
+  "title": "Approuver les conditions du bail",
+  "policy": "Tout écart par rapport à la proforma par défaut (conditions du bail) doit être approuvé",
+  "loading": "Chargement de la demande d'approbation...",
+  "loadError": "La demande d'approbation n'a pas pu être chargée.",
+  "nothingPending": "Aucune décision n'est attendue de votre part sur cette proforma.",
+  "alreadyDecided": "Cette demande a déjà été traitée.",
+  "backToMyWork": "Retour à Mon travail",
+  "header": {
+    "requestedBy": "Demandé par",
+    "sentAt": "Envoyé le",
+    "decideBefore": "À décider avant le"
+  },
+  "justification": {
+    "title": "Justification de l'agent",
+    "none": "Aucune justification n'a été fournie."
+  },
+  "comparison": {
+    "title": "Par défaut et proposé",
+    "atSignature": "Total dû à la signature",
+    "perPeriod": "Montant par période",
+    "commission": "Commission par période",
+    "default": "Par défaut",
+    "proposed": "Proposé",
+    "unchanged": "inchangé"
+  },
+  "diff": {
+    "title": "Ce qui diffère",
+    "line": "Ligne",
+    "default": "Par défaut",
+    "proposed": "Proposé",
+    "difference": "Écart",
+    "none": "Non inclus",
+    "empty": "Aucune différence ligne par ligne n'a été enregistrée.",
+    "sections": {
+      "first_payment": "À la signature",
+      "each_period": "Chaque période",
+      "commission": "Commission",
+      "other": "Autre"
+    }
+  },
+  "context": {
+    "title": "Contexte",
+    "unit": "Unité",
+    "prospect": "Prospect",
+    "budget": "Budget du prospect",
+    "leaseStart": "Début du bail"
+  },
+  "history": {
+    "title": "Historique des offres",
+    "version": "Version",
+    "status": "Statut",
+    "total": "Total",
+    "notes": "Notes",
+    "current": "cette demande",
+    "statuses": {
+      "draft": "Brouillon",
+      "issued": "Émise",
+      "pending_approval": "En attente d'approbation",
+      "agreed": "Acceptée",
+      "approved": "Approuvée",
+      "rejected": "Refusée",
+      "superseded": "Remplacée",
+      "expired": "Expirée",
+      "withdrawn": "Retirée"
+    }
+  },
+  "decision": {
+    "title": "Votre décision",
+    "noteLabel": "Note pour l'agent",
+    "noteHintReject": "Une note est obligatoire pour refuser.",
+    "noteHintApprove": "Facultative pour approuver.",
+    "notePlaceholder": "Expliquez votre décision à l'agent",
+    "reject": "Refuser",
+    "approve": "Approuver",
+    "working": "Enregistrement...",
+    "noteRequired": "Ajoutez une note pour l'agent avant de refuser.",
+    "noPermission": "Vous n'avez pas la permission de décider sur les conditions du bail.",
+    "approved": "Conditions approuvées. L'agent a été prévenu.",
+    "rejected": "Conditions refusées. L'agent a été prévenu."
+  },
+  "accepted": {
+    "title": "Proforma telle que le prospect l'a acceptée",
+    "line": "Ligne",
+    "amount": "Montant",
+    "total": "Total",
+    "monthlyRent": "Loyer mensuel"
+  },
+  "errors": {
+    "APPROVAL_NOTE_REQUIRED": "Ajoutez une note pour l'agent avant de refuser.",
+    "APPROVAL_JUSTIFICATION_REQUIRED": "Une justification est obligatoire.",
+    "APPROVAL_NOT_PENDING": "Cette demande n'est plus en attente d'approbation.",
+    "PROFORMA_INVALID_TRANSITION": "Cette proforma ne peut plus être modifiée ainsi. Actualisez et réessayez.",
+    "PROFORMA_NOT_FOUND": "Cette proforma est introuvable.",
+    "FORBIDDEN": "Vous n'avez pas la permission de décider sur les conditions du bail.",
+    "generic": "La décision n'a pas pu être enregistrée. Veuillez réessayer."
+  },
+  "settings": {
+    "title": "Approbations",
+    "subtitle": "Définissez quand l'accord d'un responsable est nécessaire avant qu'une proforma soit validée.",
+    "leaseTerms": "Conditions de bail qui diffèrent des valeurs par défaut de l'agence",
+    "modes": {
+      "any_change": "Exiger l'approbation du propriétaire de l'agence (par défaut)",
+      "off": "Aucune approbation"
+    },
+    "help": {
+      "any_change": "Une proforma ou un bail dont les conditions diffèrent des valeurs par défaut de l'agence attend l'approbation d'un propriétaire de l'agence.",
+      "off": "Les agents peuvent envoyer au prospect des proformas aux conditions personnalisées sans l'accord de personne."
+    },
+    "save": "Enregistrer",
+    "saving": "Enregistrement...",
+    "saved": "Enregistré",
+    "saveError": "Le paramètre n'a pas pu être enregistré.",
+    "loadError": "Le paramètre n'a pas pu être chargé.",
+    "changeSummary": "Modifier la règle d'approbation des conditions de bail"
+  }
+}

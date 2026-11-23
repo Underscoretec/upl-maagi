@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Bienvenue chez MAAGI</title>
+</head>
+<body>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #2c3e50;">Bienvenue chez MAAGI !</h1>
+        <p>Bonjour {{.UserName}},</p>
+        <p>Bienvenue sur le système de gestion immobilière MAAGI. Votre compte a été créé avec succès.</p>
+        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0;">
+            <h3>Détails du compte :</h3>
+            <ul>
+                <li><strong>Courriel :</strong> {{.Email}}</li>
+                <li><strong>Rôle :</strong> {{.Role}}</li>
+                <li><strong>Agence :</strong> {{.AgencyName}}</li>
+            </ul>
+        </div>
+        <p>Vous pouvez maintenant vous connecter à votre compte et commencer à gérer vos biens.</p>
+        <a href="{{.LoginURL}}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Se connecter</a>
+        <p style="margin-top: 30px;">Cordialement,<br>L'équipe MAAGI</p>
+    </div>
+</body>
+</html>

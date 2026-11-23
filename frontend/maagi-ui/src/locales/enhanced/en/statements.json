@@ -1,0 +1,179 @@
+{
+  "owner": {
+    "unnamed": "Unnamed Owner"
+  },
+  "actions": {
+    "includeEmpty": "Include properties with no activity this period",
+    "includeEmptyTooltip": "When checked, active-lease properties appear even if no rent was recovered in the period. Uncheck to show only properties with collected rent."
+  },
+  "review": {
+    "title": "Statement Review",
+    "subtitle": "Review and finalize this owner statement before sending",
+    "header": {
+      "owner": "Owner",
+      "period": "Period",
+      "netPayable": "Net Payable",
+      "lastRefreshed": "Last Refreshed",
+      "status": "Status"
+    },
+    "sections": {
+      "rentIncome": "Rent Income",
+      "commissions": "Agency Commissions",
+      "expenses": "Expenses",
+      "advanceRecoupments": "Advance Recoupments",
+      "adjustments": "Adjustments"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_review": "Pending Review",
+      "finalized": "Finalized",
+      "sent": "Sent",
+      "discarded": "Discarded",
+      "reopened": "Reopened"
+    },
+    "actions": {
+      "openReview": "Open for Review",
+      "refresh": "Refresh from Ledger",
+      "finalize": "Finalize Statement",
+      "markSent": "Mark as Sent",
+      "discard": "Discard",
+      "reopen": "Reopen Statement",
+      "defer": "Defer to Next Period",
+      "annotate": "Add Note",
+      "save": "Save Note",
+      "cancel": "Cancel"
+    },
+    "banner": {
+      "sent": "This statement has been sent to the owner. Only an administrator can reopen it for corrections.",
+      "finalized": "This statement has been finalized. Review it carefully before sending.",
+      "discarded": "This statement has been discarded and is no longer active."
+    },
+    "modals": {
+      "finalizeTitle": "Finalize Statement",
+      "finalizeMessage": "Are you sure you want to finalize this statement? Once finalized, the line items will be locked and the statement will be ready to send.",
+      "discardTitle": "Discard Statement",
+      "discardMessage": "Are you sure you want to discard this statement? This action cannot be undone.",
+      "discardReason": "Reason for discarding",
+      "reopenTitle": "Reopen Statement",
+      "reopenMessage": "Please provide a reason for reopening this sent statement.",
+      "reopenReason": "Reason for reopening",
+      "deferTitle": "Defer Line Item",
+      "deferMessage": "This entry will be excluded from the current statement and carried forward to the next period.",
+      "deferReason": "Reason for deferral",
+      "annotateTitle": "Add Note",
+      "annotateNote": "Note for this line item (visible on the PDF)"
+    },
+    "table": {
+      "description": "Description",
+      "amount": "Amount",
+      "date": "Date",
+      "reference": "Reference",
+      "status": "Status",
+      "notes": "Notes",
+      "actions": "Actions"
+    },
+    "empty": {
+      "expenses": "No expenses for this period",
+      "income": "No rental income recorded",
+      "adjustments": "No adjustments"
+    },
+    "errors": {
+      "loadFailed": "Failed to load statement",
+      "actionFailed": "Action could not be completed",
+      "reasonRequired": "A reason is required"
+    },
+    "success": {
+      "openedForReview": "Statement opened for review",
+      "refreshed": "Statement totals refreshed from ledger",
+      "finalized": "Statement finalized successfully",
+      "sent": "Statement marked as sent",
+      "discarded": "Statement discarded",
+      "reopened": "Statement reopened for editing",
+      "deferred": "Line item deferred to next period",
+      "annotated": "Note saved"
+    }
+  },
+  "workspace": {
+    "navLabel": "Statements",
+    "title": "Statements",
+    "subtitle": "Owner payout statements and renter account statements in one place",
+    "tabs": {
+      "all": "All",
+      "owners": "Owners",
+      "renters": "Renters"
+    },
+    "search": {
+      "placeholder": "Search by name or code…",
+      "clear": "Clear search"
+    },
+    "table": {
+      "party": "Party",
+      "number": "Statement Number",
+      "period": "Period",
+      "amountDue": "Amount Due"
+    },
+    "empty": "No statements found",
+    "emptyHint": "Statements will appear here once generated for owners or renters",
+    "noMatches": "No statements match your search or filters",
+    "loadFailed": "Failed to load statements"
+  },
+  "accountStatement": {
+    "title": "Account Statement",
+    "renter": "Renter",
+    "lease": "Lease",
+    "name": "Name",
+    "code": "Code",
+    "phone": "Phone",
+    "email": "Email",
+    "property": "Property",
+    "contractCode": "Contract No.",
+    "monthlyRent": "Monthly Rent",
+    "charges": "Charges",
+    "startDate": "Start Date",
+    "period": "Period",
+    "statementDate": "Statement Date",
+    "openingBalance": "Balance Brought Forward",
+    "totals": "Totals",
+    "totalCharged": "Total Charged",
+    "totalPaid": "Total Paid",
+    "balanceDue": "Balance Due",
+    "creditBalance": "Credit Balance",
+    "creditAvailable": "Credit available",
+    "settled": "Settled",
+    "noTransactions": "No transactions for this period",
+    "downloadPdf": "Download PDF",
+    "viewPdf": "View Statement",
+    "preview": "Preview",
+    "previewTitle": "Account Statement — {name}",
+    "previewFailed": "Failed to load the statement preview",
+    "from": "From",
+    "to": "To",
+    "ariaLabel": "Renter account statement ledger",
+    "loadFailed": "Failed to load the account statement",
+    "pdfFailed": "Failed to generate the PDF",
+    "periodRangeSinceLeaseStart": "Since lease start ({start}) to {end}",
+    "table": {
+      "date": "Date",
+      "reference": "Reference",
+      "label": "Description",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance"
+    },
+    "docType": {
+      "notice": "Rent Notice",
+      "receipt": "Receipt",
+      "adjustment": "Adjustment",
+      "credit": "Credit",
+      "credit_applied": "Credit Settlement"
+    },
+    "multiLeaseNote": {
+      "multiple_active_leases": "This renter has more than one active lease — showing the most recently started one."
+    }
+  },
+  "renterPortal": {
+    "navLabel": "My Account Statement",
+    "title": "My Account Statement",
+    "subtitle": "Your rent charges, payments and running balance"
+  }
+}

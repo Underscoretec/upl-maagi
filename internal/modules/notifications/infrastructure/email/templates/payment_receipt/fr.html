@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paiement reçu - {{.AgencyName}}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">{{.AgencyName}}</div>
+        </div>
+
+        <h1 style="color: #1f2937; margin-bottom: 20px; font-size: 24px;">Paiement reçu</h1>
+
+        <p>Bonjour {{.RenterName}},</p>
+
+        <p>{{.AgencyName}} a bien reçu votre paiement. Merci.</p>
+
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 30px 0;">
+            <p style="margin: 0;"><strong>Montant:</strong> {{.Amount}}</p>
+            <p style="margin: 0;"><strong>Reçu:</strong> {{.ReceiptNumber}}</p>
+            <p style="margin: 0;"><strong>Date:</strong> {{.PaidAt}}</p>
+            {{if .PropertyLabel}}<p style="margin: 0;"><strong>Bien:</strong> {{.PropertyLabel}}</p>{{end}}
+        </div>
+
+        <p style="font-size: 14px; color: #6b7280;">{{if .HasPDF}}Votre reçu est joint à cet e-mail (PDF). Conservez-le comme preuve de paiement.{{else}}Votre reçu est disponible depuis la page de paiement et auprès de votre agence.{{end}}</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #dee2e6;">
+            <p style="font-size: 14px; color: #6c757d;">Cordialement,<br><strong>{{.AgencyName}}</strong></p>
+            <p style="font-size: 12px; color: #adb5bd;">Ceci est un message automatique. Merci de ne pas y répondre.<br>&copy; {{.CurrentYear}} MAAGI.</p>
+        </div>
+    </div>
+</body>
+</html>

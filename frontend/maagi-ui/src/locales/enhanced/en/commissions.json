@@ -1,0 +1,140 @@
+{
+  "loading": "Loading commissions…",
+  "calc": {
+    "percentage": "Percentage of rent",
+    "fixed": "Fixed amount"
+  },
+  "form": {
+    "calcType": "Commission type",
+    "ratePercent": "Rate (%)",
+    "amount": "Amount",
+    "currency": "Currency",
+    "from": "From",
+    "allPeriods": "Apply to all periods (no start date)",
+    "allPeriodsHint": "The first rate applies to every period, including past ones.",
+    "fromHint": "Earlier periods keep the previous rate. Only rent from this date on uses the new rate.",
+    "cancel": "Cancel",
+    "save": "Save rate",
+    "saving": "Saving…"
+  },
+  "card": {
+    "title": {
+      "lease": "Agency commission",
+      "unit": "Agency commission",
+      "property": "Property commission",
+      "engagement": "Engagement commission"
+    },
+    "subtitle": {
+      "lease": "The commission the agency takes on this lease's rent, and where it comes from.",
+      "unit": "The commission rate for this unit, and where it comes from.",
+      "property": "A rate for the whole property. It overrides the engagement rate and the agency default.",
+      "engagement": "The commission rate for this engagement."
+    },
+    "appliesNow": "Rate that applies now",
+    "source": {
+      "none": "No commission set",
+      "agency": "Agency default",
+      "unitNamed": "From unit {unit}",
+      "own": {
+        "lease": "Set on this lease",
+        "unit": "Set on this unit",
+        "property": "Set on this property",
+        "engagement": "Set on this engagement"
+      },
+      "from": {
+        "lease": "From the lease",
+        "unit": "From the unit",
+        "property": "From the property",
+        "engagement": "From the engagement"
+      }
+    },
+    "noneHint": "No commission rate applies here. Nothing is charged until one is set.",
+    "ownRates": {
+      "lease": "Rates set on this lease",
+      "unit": "Rates set on this unit",
+      "property": "Rates set on this property",
+      "engagement": "Rates set on this engagement"
+    },
+    "noOwnRate": {
+      "lease": "This lease has no rate of its own. It uses the rate shown above.",
+      "unit": "This unit has no rate of its own. It uses the rate shown above.",
+      "property": "This property has no rate of its own. It uses the rate shown above.",
+      "engagement": "This engagement has no rate of its own."
+    },
+    "inEffect": "In effect now",
+    "period": {
+      "all": "All periods",
+      "since": "From {from}",
+      "until": "Until {to}",
+      "range": "{from} to {to}"
+    },
+    "set": {
+      "lease": "Set rate for this lease",
+      "unit": "Set rate for this unit",
+      "property": "Set rate for this property",
+      "engagement": "Set rate for this engagement"
+    },
+    "change": {
+      "lease": "Change rate for this lease",
+      "unit": "Change rate for this unit",
+      "property": "Change rate for this property",
+      "engagement": "Change rate for this engagement"
+    },
+    "historyKept": "Earlier periods keep the previous rate; nothing is overwritten.",
+    "remove": "Remove",
+    "confirmRemove": "Remove this rate?",
+    "confirmYes": "Yes, remove"
+  },
+  "agency": {
+    "title": "Agency default commission",
+    "subtitle": "The commission applied to every lease that has no rate of its own. Only the agency owner and administrators can change it.",
+    "current": "Current rate",
+    "none": "No agency default has been set yet.",
+    "history": "History",
+    "changeButton": "Change rate",
+    "helper": "Leases, units, properties and engagements that have their own rate are not affected. Earlier periods keep the previous rate."
+  },
+  "units": {
+    "title": "Unit rates",
+    "subtitle": "Units of this property with their own commission rate. A unit rate overrides the property rate.",
+    "empty": "No unit has its own rate.",
+    "unitLabel": "Unit {unit}",
+    "manage": "Change",
+    "view": "View",
+    "pickUnit": "Choose a unit",
+    "setButton": "Set unit rate"
+  },
+  "property": {
+    "engagementRate": "Engagement rate",
+    "engagementNoRate": "The engagement has no commission rate.",
+    "noEngagement": "This property has no rental engagement.",
+    "openEngagement": "Open engagement",
+    "engagementHint": "Used when neither the unit, the lease nor the property has its own rate. Change it on the engagement page."
+  },
+  "engagement": {
+    "fromHint": "The new rate applies from this date. Earlier periods keep the previous rate."
+  },
+  "errors": {
+    "COMMISSION_RULE_SCOPE_ID_REQUIRED": "Select the unit, lease, property or engagement this rate applies to.",
+    "COMMISSION_RULE_TENANT_SCOPE_NO_ID": "The agency default does not take an entity ID.",
+    "COMMISSION_RULE_INVALID_SCOPE": "Invalid scope.",
+    "COMMISSION_RULE_INVALID_SCOPE_ID": "The entity ID is not valid.",
+    "COMMISSION_RULE_INVALID_KIND": "Invalid commission kind.",
+    "COMMISSION_RULE_RATE_REQUIRED": "Enter a commission rate (0 for no commission).",
+    "COMMISSION_RULE_RATE_TOO_HIGH": "The commission rate cannot exceed 100%.",
+    "COMMISSION_RULE_AMOUNT_REQUIRED": "Enter a fixed amount greater than 0.",
+    "COMMISSION_RULE_FROM_REQUIRED": "Choose the date the new rate applies from.",
+    "COMMISSION_RULE_TIERED_UNSUPPORTED": "Tiered commission is not supported yet.",
+    "COMMISSION_RULE_INVALID_CALC_TYPE": "Invalid commission type.",
+    "COMMISSION_RULE_WINDOW_INVERTED": "The end date cannot be before the start date.",
+    "COMMISSION_RULE_NOT_FOUND": "This commission rate no longer exists.",
+    "COMMISSION_RULE_AGENCY_DEFAULT_ADMIN_ONLY": "Only the agency owner or an administrator can change the agency default commission.",
+    "COMMISSION_RULES_LOAD_FAILED": "Could not load commission rates.",
+    "COMMISSION_RULE_LOAD_FAILED": "Could not load the commission rate.",
+    "COMMISSION_RULE_CREATE_FAILED": "Could not save the commission rate.",
+    "COMMISSION_RULE_UPDATE_FAILED": "Could not update the commission rate.",
+    "COMMISSION_RULE_DELETE_FAILED": "Could not remove the commission rate.",
+    "COMMISSION_RULE_EFFECTIVE_FAILED": "Could not resolve the commission that applies.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  }
+}

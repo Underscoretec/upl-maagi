@@ -1,0 +1,126 @@
+package services
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	rentalDomain "maagi/internal/modules/rental/domain"
+	sharedDomain "maagi/internal/shared/domain"
+)
+
+// fakeRenterAccountLedgerReader is a minimal RenterAccountLedgerReader stub —
+// this test only cares about the header fields the service itself computes
+// (PeriodStartISO/PeriodEndISO/AsOfISO — #5 of the account-statement polish
+// task), not the ledger's own contents.
+type fakeRenterAccountLedgerReader struct {
+	ledger *RenterAccountLedger
+}
+
+func (f *fakeRenterAccountLedgerReader) ComputeLedger(ctx context.Context, tenantID, leaseID, clientID sharedDomain.ID, opts LedgerOptions) (*RenterAccountLedger, error) {
+	if f.ledger != nil {
+		return f.ledger, nil
+	}
+	return &RenterAccountLedger{Currency: "XOF"}, nil
+}
+
+func newStatementTestRenter(id, tenantID sharedDomain.ID) *rentalDomain.Renter {
+	firstName, lastName := "Awa", "Diallo"
+	return &rentalDomain.Renter{
+		AggregateRoot: sharedDomain.NewAggregateRoot(id, tenantID, sharedDomain.ID{}),
+		FirstName:     &firstName,
+		LastName:      &lastName,
+	}
+}
+
+func newStatementTestLease(id, tenantID, renterID sharedDomain.ID, start time.Time) *rentalDomain.Lease {
+	return &rentalDomain.Lease{
+		AggregateRoot: sharedDomain.NewAggregateRoot(id, tenantID, sharedDomain.ID{}),
+		PropertyID:    sharedDomain.ID{},
+		RenterID:      &renterID,
+		MonthlyRent:   sharedDomain.Money{Amount: 450000, Currency: "XOF"},
+		StartDate:     start,
+		Status:        rentalDomain.LeaseStatusActive,
+	}
+}
+
+// TestGetStatement_ISODates_NoFrom_UsesLeaseStartAndNow verifies the #5 fix:
+// a lease-to-date statement (no explicit `from`) carries PeriodStartISO ==
+// the lease start date, and PeriodEndISO/AsOfISO == the resolved statement
+// date — structured companions to the French Period/StatementDate strings.
+func TestGetStatement_ISODates_NoFrom_UsesLeaseStartAndNow(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	renterID := sharedDomain.NewID()
+	leaseID := sharedDomain.NewID()
+	leaseStart := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
+
+	renter := newStatementTestRenter(renterID, tenantID)
+	lease := newStatementTestLease(leaseID, tenantID, renterID, leaseStart)
+
+	renterRepo := &MockRenterProfileRepository{}
+	renterRepo.On("GetByIDWithTenant", context.Background(), renterID, tenantID).Return(renter, nil)
+
+	leaseRepo := &MockLeaseRepository{}
+	leaseRepo.On("FindActiveByRenterID", context.Background(), renterID, tenantID).Return([]*rentalDomain.Lease{lease}, nil)
+
+	ledger := &fakeRenterAccountLedgerReader{}
+	svc := NewRenterAccountStatementService(renterRepo, leaseRepo, nil, ledger)
+
+	view, err := svc.GetStatement(context.Background(), tenantID, renterID, nil, nil, &to)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !view.PeriodStartISO.Equal(leaseStart) {
+		t.Errorf("PeriodStartISO: expected lease start %v, got %v", leaseStart, view.PeriodStartISO)
+	}
+	if !view.PeriodEndISO.Equal(to) {
+		t.Errorf("PeriodEndISO: expected %v, got %v", to, view.PeriodEndISO)
+	}
+	if !view.AsOfISO.Equal(to) {
+		t.Errorf("AsOfISO: expected %v, got %v", to, view.AsOfISO)
+	}
+	// The French strings must stay untouched by this change.
+	if view.Period == "" || view.StatementDate.IsZero() {
+		t.Errorf("expected the French Period/StatementDate fields to remain populated")
+	}
+}
+
+// TestGetStatement_ISODates_WithFrom_UsesFrom verifies a custom-range
+// statement's PeriodStartISO is the explicit `from`, not the lease start.
+func TestGetStatement_ISODates_WithFrom_UsesFrom(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	renterID := sharedDomain.NewID()
+	leaseID := sharedDomain.NewID()
+	leaseStart := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	from := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 10, 16, 23, 59, 59, 0, time.UTC)
+
+	renter := newStatementTestRenter(renterID, tenantID)
+	lease := newStatementTestLease(leaseID, tenantID, renterID, leaseStart)
+
+	renterRepo := &MockRenterProfileRepository{}
+	renterRepo.On("GetByIDWithTenant", context.Background(), renterID, tenantID).Return(renter, nil)
+
+	leaseRepo := &MockLeaseRepository{}
+	leaseRepo.On("GetByIDWithTenant", context.Background(), leaseID, tenantID).Return(lease, nil)
+
+	ledger := &fakeRenterAccountLedgerReader{}
+	svc := NewRenterAccountStatementService(renterRepo, leaseRepo, nil, ledger)
+
+	view, err := svc.GetStatement(context.Background(), tenantID, renterID, &leaseID, &from, &to)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !view.PeriodStartISO.Equal(from) {
+		t.Errorf("PeriodStartISO: expected explicit from %v, got %v", from, view.PeriodStartISO)
+	}
+	if !view.PeriodEndISO.Equal(to) {
+		t.Errorf("PeriodEndISO: expected %v, got %v", to, view.PeriodEndISO)
+	}
+	if !view.AsOfISO.Equal(to) {
+		t.Errorf("AsOfISO: expected %v, got %v", to, view.AsOfISO)
+	}
+}

@@ -1,0 +1,578 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "sensitive-data-protection",
+    "title": "Sensitive Data Protection Monitoring",
+    "description": "Comprehensive monitoring for sensitive data protection including encryption, access control, and compliance metrics",
+    "tags": ["security", "encryption", "compliance", "sensitive-data"],
+    "timezone": "browser",
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    },
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Encryption Compliance Rate",
+        "type": "gauge",
+        "description": "Percentage of sensitive data that is encrypted at rest",
+        "targets": [
+          {
+            "expr": "maagi_encryption_compliance_rate{type=\"field\"}",
+            "legendFormat": "Field Encryption"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "yellow", "value": 80},
+                {"color": "green", "value": 95}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Document Encryption Rate",
+        "type": "gauge",
+        "description": "Percentage of sensitive documents encrypted",
+        "targets": [
+          {
+            "expr": "maagi_encryption_compliance_rate{type=\"document\"}",
+            "legendFormat": "Document Encryption"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "yellow", "value": 80},
+                {"color": "green", "value": 95}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 6, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Current Key Version",
+        "type": "stat",
+        "description": "Current encryption key version in use",
+        "targets": [
+          {
+            "expr": "maagi_encryption_key_version",
+            "legendFormat": "Key Version"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none"
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0}
+      },
+      {
+        "id": 4,
+        "title": "Records Needing Re-encryption",
+        "type": "stat",
+        "description": "Records using older key versions",
+        "targets": [
+          {
+            "expr": "maagi_records_needing_reencryption",
+            "legendFormat": "Records"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 100},
+                {"color": "red", "value": 1000}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 4}
+      },
+      {
+        "id": 5,
+        "title": "Encryption Operations/sec",
+        "type": "stat",
+        "description": "Current encryption operation rate",
+        "targets": [
+          {
+            "expr": "rate(maagi_encryption_operations_total[5m])",
+            "legendFormat": "Ops/sec"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "decimals": 2
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0}
+      },
+      {
+        "id": 6,
+        "title": "Decryption Operations/sec",
+        "type": "stat",
+        "description": "Current decryption operation rate",
+        "targets": [
+          {
+            "expr": "rate(maagi_decryption_operations_total[5m])",
+            "legendFormat": "Ops/sec"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "decimals": 2
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 4}
+      },
+      {
+        "id": 7,
+        "title": "Sensitive Data Access - 24h Trend",
+        "type": "graph",
+        "description": "Trend of sensitive data access events over the last 24 hours",
+        "targets": [
+          {
+            "expr": "sum(rate(maagi_sensitive_data_access_total[5m])) by (classification)",
+            "legendFormat": "{{classification}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps"
+          }
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+      },
+      {
+        "id": 8,
+        "title": "Access by Classification",
+        "type": "piechart",
+        "description": "Distribution of sensitive data access by classification level",
+        "targets": [
+          {
+            "expr": "sum(maagi_sensitive_data_access_total) by (classification)",
+            "legendFormat": "{{classification}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        },
+        "options": {
+          "legend": {
+            "displayMode": "table",
+            "placement": "right"
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 8}
+      },
+      {
+        "id": 9,
+        "title": "Access Success Rate",
+        "type": "gauge",
+        "description": "Percentage of successful sensitive data accesses",
+        "targets": [
+          {
+            "expr": "sum(maagi_sensitive_data_access_total{success=\"true\"}) / sum(maagi_sensitive_data_access_total) * 100",
+            "legendFormat": "Success Rate"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "yellow", "value": 90},
+                {"color": "green", "value": 98}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 8}
+      },
+      {
+        "id": 10,
+        "title": "Unmasked Data Access",
+        "type": "timeseries",
+        "description": "Rate of unmasked (full) sensitive data access - requires monitoring",
+        "targets": [
+          {
+            "expr": "sum(rate(maagi_sensitive_data_access_total{access_level=\"full\"}[5m])) by (resource_type)",
+            "legendFormat": "{{resource_type}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "custom": {
+              "lineInterpolation": "smooth",
+              "fillOpacity": 20
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16}
+      },
+      {
+        "id": 11,
+        "title": "Failed Access Attempts",
+        "type": "timeseries",
+        "description": "Rate of failed sensitive data access attempts - potential security concern",
+        "targets": [
+          {
+            "expr": "sum(rate(maagi_sensitive_data_access_total{success=\"false\"}[5m])) by (user_id)",
+            "legendFormat": "{{user_id}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "custom": {
+              "lineInterpolation": "smooth",
+              "fillOpacity": 20
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 0.1},
+                {"color": "red", "value": 1}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16}
+      },
+      {
+        "id": 12,
+        "title": "Encryption Latency",
+        "type": "histogram",
+        "description": "Distribution of encryption operation latencies",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(maagi_encryption_duration_seconds_bucket[5m])) by (le))",
+            "legendFormat": "p95 Latency"
+          },
+          {
+            "expr": "histogram_quantile(0.99, sum(rate(maagi_encryption_duration_seconds_bucket[5m])) by (le))",
+            "legendFormat": "p99 Latency"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        },
+        "gridPos": {"h": 8, "w": 8, "x": 0, "y": 24}
+      },
+      {
+        "id": 13,
+        "title": "Data Export Activity",
+        "type": "timeseries",
+        "description": "Rate of sensitive data export operations",
+        "targets": [
+          {
+            "expr": "sum(rate(maagi_sensitive_data_export_total[5m])) by (format)",
+            "legendFormat": "{{format}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "custom": {
+              "lineInterpolation": "smooth"
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 8, "x": 8, "y": 24}
+      },
+      {
+        "id": 14,
+        "title": "Anomaly Alerts",
+        "type": "stat",
+        "description": "Current anomaly alerts detected",
+        "targets": [
+          {
+            "expr": "sum(maagi_security_anomalies_detected) by (severity)",
+            "legendFormat": "{{severity}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 1},
+                {"color": "red", "value": 5}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 8, "x": 16, "y": 24}
+      },
+      {
+        "id": 15,
+        "title": "Top Users by Sensitive Data Access",
+        "type": "table",
+        "description": "Users with highest sensitive data access counts",
+        "targets": [
+          {
+            "expr": "topk(10, sum(maagi_sensitive_data_access_total) by (user_id))",
+            "legendFormat": "{{user_id}}",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          },
+          "overrides": [
+            {
+              "matcher": {"id": "byName", "options": "Value"},
+              "properties": [
+                {"id": "displayName", "value": "Access Count"}
+              ]
+            }
+          ]
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 32}
+      },
+      {
+        "id": 16,
+        "title": "Encryption Status by Resource Type",
+        "type": "table",
+        "description": "Encryption coverage by resource type",
+        "targets": [
+          {
+            "expr": "maagi_resource_encryption_status",
+            "legendFormat": "{{resource_type}}",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent"
+          }
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 32}
+      },
+      {
+        "id": 17,
+        "title": "Key Rotation Status",
+        "type": "stat",
+        "description": "Days since last key rotation",
+        "targets": [
+          {
+            "expr": "(time() - maagi_last_key_rotation_timestamp) / 86400",
+            "legendFormat": "Days"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "decimals": 0,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 60},
+                {"color": "red", "value": 90}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 40}
+      },
+      {
+        "id": 18,
+        "title": "Active Encryption Keys",
+        "type": "stat",
+        "description": "Number of active encryption keys",
+        "targets": [
+          {
+            "expr": "maagi_active_encryption_keys",
+            "legendFormat": "Keys"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 40}
+      },
+      {
+        "id": 19,
+        "title": "Compliance Report Generation",
+        "type": "timeseries",
+        "description": "Rate of compliance report generation",
+        "targets": [
+          {
+            "expr": "sum(rate(maagi_compliance_reports_generated_total[1h])) by (format)",
+            "legendFormat": "{{format}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        },
+        "gridPos": {"h": 4, "w": 12, "x": 12, "y": 40}
+      },
+      {
+        "id": 20,
+        "title": "Encryption Errors",
+        "type": "timeseries",
+        "description": "Rate of encryption/decryption errors",
+        "targets": [
+          {
+            "expr": "sum(rate(maagi_encryption_errors_total[5m])) by (operation, error_type)",
+            "legendFormat": "{{operation}} - {{error_type}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "errors",
+            "custom": {
+              "fillOpacity": 30
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "red", "value": 0.1}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 44}
+      },
+      {
+        "id": 21,
+        "title": "Document Encryption Queue",
+        "type": "stat",
+        "description": "Documents pending encryption in migration queue",
+        "targets": [
+          {
+            "expr": "maagi_documents_pending_encryption",
+            "legendFormat": "Pending"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 100},
+                {"color": "red", "value": 1000}
+              ]
+            }
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 44}
+      },
+      {
+        "id": 22,
+        "title": "Encrypted Data Size",
+        "type": "stat",
+        "description": "Total size of encrypted sensitive data",
+        "targets": [
+          {
+            "expr": "maagi_encrypted_data_bytes",
+            "legendFormat": "Size"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes"
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 44}
+      }
+    ],
+    "annotations": {
+      "list": [
+        {
+          "name": "Key Rotations",
+          "datasource": "Prometheus",
+          "enable": true,
+          "expr": "changes(maagi_encryption_key_version[1h]) > 0",
+          "iconColor": "blue",
+          "tagKeys": "event",
+          "titleFormat": "Key Rotation"
+        },
+        {
+          "name": "Security Anomalies",
+          "datasource": "Prometheus",
+          "enable": true,
+          "expr": "increase(maagi_security_anomalies_detected[5m]) > 0",
+          "iconColor": "red",
+          "tagKeys": "severity",
+          "titleFormat": "Security Anomaly Detected"
+        }
+      ]
+    },
+    "templating": {
+      "list": [
+        {
+          "name": "tenant_id",
+          "type": "query",
+          "datasource": "Prometheus",
+          "query": "label_values(maagi_sensitive_data_access_total, tenant_id)",
+          "refresh": 1,
+          "includeAll": true,
+          "allValue": ".*"
+        },
+        {
+          "name": "classification",
+          "type": "custom",
+          "options": [
+            {"text": "All", "value": "$__all"},
+            {"text": "CRITICAL", "value": "CRITICAL"},
+            {"text": "HIGH", "value": "HIGH"},
+            {"text": "MEDIUM", "value": "MEDIUM"},
+            {"text": "LOW", "value": "LOW"}
+          ],
+          "current": {"text": "All", "value": "$__all"},
+          "includeAll": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,344 @@
+/realtime/ws:
+  get:
+    summary: WebSocket connection
+    description: "Establish a WebSocket connection for bidirectional real-time communication.\n\n**Authentication**: Pass\
+      \ JWT token as query parameter: `?token=YOUR_JWT_TOKEN`\n\n**Message Types:**\n- `notification`: System notifications\n\
+      - `property_update`: Property changes\n- `maintenance_update`: Maintenance request updates\n- `financial_update`: Financial\
+      \ transaction alerts\n- `ping`: Heartbeat from client\n- `pong`: Heartbeat response from server\n\n**Example Client\
+      \ Code:**\n```javascript\nconst ws = new WebSocket('ws://localhost:8080/api/v1/realtime/ws?token=YOUR_TOKEN');\n\nws.onopen =\
+      \ () => {\n  console.log('Connected');\n  // Send heartbeat every 30 seconds\n  setInterval(() => ws.send(JSON.stringify({type:\
+      \ 'ping'})), 30000);\n};\n\nws.onmessage = (event) => {\n  const message = JSON.parse(event.data);\n  console.log('Received:',\
+      \ message.type, message.payload);\n};\n```\n"
+    tags:
+    - WebSocket
+    security:
+    - QueryAuth: []
+    responses:
+      '101':
+        description: Switching Protocols (WebSocket handshake successful)
+      '401':
+        description: Unauthorized (invalid or missing token)
+      '426':
+        description: Upgrade Required (not a WebSocket request)
+/realtime/ws/info:
+  get:
+    summary: WebSocket connection info
+    description: Get information about WebSocket server and active connections
+    tags:
+    - WebSocket
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: WebSocket server information
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/realtime.yaml#/WebSocketInfo
+      '401':
+        description: Unauthorized
+/realtime/sse/notifications:
+  get:
+    summary: Notifications stream
+    description: "Server-Sent Events stream for real-time notifications.\n\n**Example Client Code:**\n```javascript\nconst\
+      \ eventSource = new EventSource(\n  'http://localhost:8080/api/v1/realtime/sse/notifications',\n  {\n    headers: {\n      'Authorization':\
+      \ 'Bearer YOUR_TOKEN'\n    }\n  }\n);\n\neventSource.onmessage = (event) => {\n  const notification = JSON.parse(event.data);\n\
+      \  console.log('Notification:', notification);\n};\n\neventSource.onerror = (error) => {\n  console.error('SSE error:',\
+      \ error);\n};\n```\n"
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+      description: Resume stream from specific event ID
+    responses:
+      '200':
+        description: SSE stream established
+        content:
+          text/event-stream:
+            schema:
+              type: string
+              description: 'Server-Sent Events stream with format:
+
+                ```
+
+                event: notification
+
+                data: {"id":"123","type":"info","message":"..."}
+
+                id: event-id-123
+
+                ```
+
+                '
+      '401':
+        description: Unauthorized
+/realtime/sse/properties:
+  get:
+    summary: Property updates stream
+    description: Server-Sent Events stream for property-related updates
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+      description: Resume stream from specific event ID
+    - name: property_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter updates for specific property
+    responses:
+      '200':
+        description: Property updates stream
+        content:
+          text/event-stream:
+            schema:
+              type: string
+              description: 'SSE stream with property updates:
+
+                ```
+
+                event: property_update
+
+                data: {"property_id":"...","update_type":"status_change","data":{...}}
+
+                ```
+
+                '
+      '401':
+        description: Unauthorized
+/realtime/sse/maintenance:
+  get:
+    summary: Maintenance updates stream
+    description: Server-Sent Events stream for maintenance work order updates
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+    - name: request_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter updates for specific maintenance request
+    responses:
+      '200':
+        description: Maintenance updates stream
+        content:
+          text/event-stream:
+            schema:
+              type: string
+      '401':
+        description: Unauthorized
+/realtime/sse/financial:
+  get:
+    summary: Financial updates stream
+    description: Server-Sent Events stream for financial transaction updates
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Financial updates stream
+        content:
+          text/event-stream:
+            schema:
+              type: string
+              description: 'SSE stream with financial updates:
+
+                ```
+
+                event: financial_update
+
+                data: {"transaction_id":"...","type":"payment_received","amount":1000}
+
+                ```
+
+                '
+      '401':
+        description: Unauthorized
+/realtime/sse/messaging:
+  get:
+    summary: Messaging updates stream
+    description: Server-Sent Events stream for conversation and message updates
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+    responses:
+      '200':
+        description: SSE stream established
+        content:
+          text/event-stream:
+            schema:
+              type: string
+      '401':
+        description: Unauthorized
+/realtime/sse/announcements:
+  get:
+    summary: Announcements stream
+    description: Server-Sent Events stream for real-time announcement delivery to owners and renters
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+    responses:
+      '200':
+        description: SSE stream established
+        content:
+          text/event-stream:
+            schema:
+              type: string
+      '401':
+        description: Unauthorized
+/realtime/sse/owner-dashboard:
+  get:
+    summary: Owner dashboard stream
+    description: Server-Sent Events stream for real-time owner dashboard KPIs, payments, and maintenance updates
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+    responses:
+      '200':
+        description: SSE stream established
+        content:
+          text/event-stream:
+            schema:
+              type: string
+      '401':
+        description: Unauthorized
+/realtime/sse/reports:
+  get:
+    summary: Reports stream
+    description: Server-Sent Events stream for agency rollup report completion and failure events
+    tags:
+    - Server-Sent Events
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+    responses:
+      '200':
+        description: SSE stream established
+        content:
+          text/event-stream:
+            schema:
+              type: string
+      '401':
+        description: Unauthorized
+/realtime/sse/renter-dashboard:
+  get:
+    summary: SSE stream for renter dashboard
+    description: 'Server-Sent Events stream providing real-time updates for the renter dashboard.
+
+      Subscribes to NATS subjects for payments, maintenance requests, messages, and notifications
+
+      scoped to the renter''s tenant. Events include: payment-received, maintenance-update,
+
+      message-received, and notification.
+
+      '
+    operationId: streamRenterDashboard
+    tags:
+    - Renter Portal SSE
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: SSE stream established
+        content:
+          text/event-stream:
+            schema:
+              type: string
+              description: Server-Sent Events stream with event types payment-received, maintenance-update, message-received,
+                notification
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — renters only
+/realtime/metrics:
+  get:
+    summary: Real-time metrics
+    description: Get real-time server metrics and connection statistics
+    tags:
+    - Monitoring
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Real-time metrics
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      websocket:
+                        type: object
+                        properties:
+                          active_connections:
+                            type: integer
+                          total_messages_sent:
+                            type: integer
+                          total_messages_received:
+                            type: integer
+                      sse:
+                        type: object
+                        properties:
+                          active_streams:
+                            type: integer
+                          total_events_sent:
+                            type: integer
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden (admin only)

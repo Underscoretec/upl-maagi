@@ -1,0 +1,146 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 2: CONFIGURATION HEALTH & STATUS INDICATORS                         │
+│ Visual Health Monitoring System                                                │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+OVERALL DASHBOARD HEALTH INDICATOR:
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Configuration Health: ████████░░ 82% Complete                           │
+│                                                                         │
+│ 🟢 Fully Configured (4):  General, Team, Notifications, Templates      │
+│ ⚠️ Needs Attention (2):   Roles, Payments                              │
+│ ❌ Not Configured (0):    None                                          │
+└─────────────────────────────────────────────────────────────────────────┘
+
+MODULE-LEVEL STATUS INDICATORS:
+
+Status Colors & Meanings:
+🟢 GREEN (Fully Configured):
+   • All required settings completed
+   • All connections tested successfully
+   • No warnings or errors
+   • Module fully operational
+
+🟡 YELLOW (Partially Setup):
+   • Basic configuration complete
+   • Optional features available
+   • Working but could be enhanced
+   • No critical issues
+
+⚠️ AMBER (Needs Attention):
+   • Some required settings missing
+   • Has warnings that should be addressed
+   • Partially functional
+   • User action recommended
+
+🔴 RED (Not Configured):
+   • Module not set up
+   • Required action to enable
+   • Critical functionality unavailable
+   • Blocks dependent features
+
+🔵 BLUE (Optional):
+   • Module is optional
+   • Not critical for operations
+   • Can be configured later
+   • No immediate action required
+
+ITEM-LEVEL INDICATORS:
+
+✅ Configured / Active
+   • Item is properly set up
+   • Working as expected
+   • No issues detected
+
+⏳ In Progress / Pending
+   • Configuration started but incomplete
+   • Awaiting user action or external confirmation
+   • Expected to be completed soon
+
+⚠️ Warning / Review Needed
+   • Item configured but has warnings
+   • May need review or adjustment
+   • Still functional but not optimal
+
+❌ Not Setup / Error
+   • Item not configured
+   • Has errors preventing operation
+   • Requires immediate attention
+
+🔒 System Managed / Read-only
+   • Managed by system
+   • Cannot be modified by users
+   • View-only access
+
+PROGRESS BARS:
+
+Full Health (100%): ████████████ 100%
+High Health (82%):  ████████░░ 82%
+Medium (50%):       ██████░░░░░░ 50%
+Low (25%):          ███░░░░░░░░░ 25%
+Critical (<10%):    █░░░░░░░░░░░ 8%
+
+REAL-TIME STATUS UPDATES:
+
+Status changes are reflected immediately via WebSocket connections:
+• Connection status: Real-time monitoring
+• Transaction success: Live updates
+• Configuration changes: Instant reflection
+• Scheduled tasks: Countdown timers
+• Health calculations: Auto-refresh
+
+NOTIFICATION BADGES:
+
+Module cards show notification badges for pending actions:
+┌────────────────────────┐
+│ 🔐 Roles           ⚠️1│  <- Badge indicates 1 pending action
+└────────────────────────┘
+
+Badge Colors:
+• 🔴 Red: Critical action required
+• 🟡 Yellow: Recommended action
+• 🔵 Blue: Informational
+
+HEALTH CALCULATION FORMULA:
+
+Module Health = (Completed Items / Total Items) × 100%
+
+Overall Health = Average of all module health percentages
+
+Weighted by importance:
+• Critical modules (Team, Payments): 30% weight each
+• Important modules (Notifications, Templates): 20% weight each
+• Optional modules: 10% weight each
+
+CONTEXTUAL TOOLTIPS:
+
+Hovering over any status indicator shows detailed tooltip:
+┌─────────────────────────────────────────┐
+│ ⚠️ Needs Attention                      │
+├─────────────────────────────────────────┤
+│ Missing Items:                          │
+│ • MTN Mobile Money not configured       │
+│                                         │
+│ Recommendations:                        │
+│ • Complete MTN setup to expand coverage │
+│                                         │
+│ Last Updated: Feb 15, 2025 at 10:30 AM  │
+└─────────────────────────────────────────┘
+
+ACTIVITY INDICATORS:
+
+Live activity shown with animated indicators:
+⟳ Processing...
+✓ Complete
+⚠ Warning
+✗ Failed
+
+TREND INDICATORS:
+
+Show configuration health trends:
+↗ Improving (health increased)
+→ Stable (no change)
+↘ Declining (health decreased)
+
+Example:
+Configuration Health: 82% ↗ (+5% from last week)

@@ -1,0 +1,18 @@
+meta {
+  name: DELETE /commission-rules/:id (teardown)
+  type: http
+  seq: 6
+  tags: [
+    write
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/commission-rules/{{commissionRuleId}}
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

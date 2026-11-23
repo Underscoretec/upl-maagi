@@ -1,0 +1,136 @@
+// Alloy configuration for collecting logs and sending to Loki
+// Enhanced to collect test logs and application logs from /tmp
+
+// Test logs from container /tmp
+loki.source.file "test_logs" {
+  targets = [
+    {__path__ = "/tmp/test.log", job = "test", service = "test-app"},
+  ]
+  forward_to = [loki.process.test.receiver]
+}
+
+// Application logs from /tmp
+loki.source.file "app_logs" {
+  targets = [
+    {__path__ = "/tmp/app.log", job = "application", service = "maagi-app"},
+  ]
+  forward_to = [loki.process.app.receiver]
+}
+
+// JSON-structured application logs
+loki.source.file "json_app_logs" {
+  targets = [
+    {__path__ = "/tmp/app.json", job = "application", service = "maagi-json"},
+  ]
+  forward_to = [loki.process.json_app.receiver]
+}
+
+// Process test logs
+loki.process "test" {
+  forward_to = [loki.write.local.receiver]
+  
+  // Extract log level from message content
+  stage.regex {
+    expression = "(?i)(?P<detected_level>(error|err|warn|warning|info|debug|trace|fatal|panic))"
+  }
+
+  stage.labels {
+    values = {
+      level = "detected_level",
+    }
+  }
+
+  // Add static labels
+  stage.static_labels {
+    values = {
+      source    = "test-file",
+      component = "alloy-test",
+    }
+  }
+}
+
+// Process plain text application logs
+loki.process "app" {
+  forward_to = [loki.write.local.receiver]
+  
+  // Extract log level from message content
+  stage.regex {
+    expression = "(?i)(?P<detected_level>(error|err|warn|warning|info|debug|trace|fatal|panic))"
+  }
+
+  stage.labels {
+    values = {
+      level = "detected_level",
+    }
+  }
+
+  // Extract timestamp if present (ISO 8601 format)
+  stage.regex {
+    expression = "^(?P<timestamp>\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}[+-]\\d{2}:\\d{2})"
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "2006-01-02T15:04:05-07:00"
+  }
+
+  // Add static labels
+  stage.static_labels {
+    values = {
+      source    = "application",
+      component = "maagi-backend",
+    }
+  }
+}
+
+// Process JSON application logs
+loki.process "json_app" {
+  forward_to = [loki.write.local.receiver]
+
+  // Parse JSON structure
+  stage.json {
+    expressions = {
+      level     = "level",
+      timestamp = "time",
+      message   = "msg",
+      component = "component",
+      trace_id  = "trace_id",
+      span_id   = "span_id",
+    }
+  }
+
+  // Set labels from JSON fields
+  stage.labels {
+    values = {
+      level     = "",
+      component = "",
+      trace_id  = "",
+      span_id   = "",
+    }
+  }
+
+  // Handle timestamp from JSON
+  stage.timestamp {
+    source = "timestamp"
+    format = "2006-01-02T15:04:05-07:00"
+  }
+
+  // Add static labels
+  stage.static_labels {
+    values = {
+      source = "application-json",
+    }
+  }
+}
+
+// Write logs to Loki
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+
+  external_labels = {
+    environment = "development", 
+    cluster     = "local",
+  }
+}

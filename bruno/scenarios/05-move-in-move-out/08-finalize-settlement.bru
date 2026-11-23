@@ -1,0 +1,18 @@
+meta {
+  name: SCENARIO move — finalize settlement
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/move-events/{{sc_mv_moveEventId}}/settlement/finalize
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq finalized
+}

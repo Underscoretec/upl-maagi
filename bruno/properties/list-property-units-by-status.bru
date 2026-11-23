@@ -1,0 +1,25 @@
+meta {
+  name: GET /properties/{id}/units
+  type: http
+  seq: 10
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/properties/{{propertyId}}/units?status=available
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+docs {
+  Per-property units with the optional ?status= filter — the convenience route
+  that superseded the retired GET /properties/:id/units/available. An invalid
+  status is a 400 INVALID_UNIT_STATUS; a valid one (available, reserved, …)
+  returns only units in that status. Depends on {{propertyId}} from
+  list-properties (seq 1).
+}

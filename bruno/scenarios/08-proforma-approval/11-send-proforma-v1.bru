@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO proforma — send proforma v1
+  type: http
+  seq: 11
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/proforma
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "issue" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.current.status: eq issued
+  res.body.data.current.total_minor: isNumber
+}

@@ -1,0 +1,59 @@
+meta {
+  name: SCENARIO proforma — save the default terms on v2 (listing rent, inherited deposit/advance) -> no approval needed
+  type: http
+  seq: 18
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+put {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/lease-terms
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "property_id": "{{sc_pfa_propertyId}}",
+    "unit_id": "{{sc_pfa_unitId}}",
+    "monthly_rent": {
+      "amount": 150000,
+      "currency": "XOF"
+    },
+    "start_date": "2027-01-01T00:00:00Z",
+    "end_date": "2027-12-31T00:00:00Z",
+    "lease_type": "residential",
+    "composition_choice": "enregistrement",
+    "settings": {
+      "first_payment": {
+        "fee_quantities": {
+          "stamp_duty": 22
+        },
+        "fee_amounts": {
+          "recurring_fees": 10000
+        }
+      }
+    },
+    "rental_conditions": {
+      "fees": {
+        "one_time_fees": []
+      }
+    }
+  }
+}
+
+script:post-response {
+  const diff = res.body?.data?.approval?.diff || [];
+  if (diff.length) throw new Error("pfa: default terms must not differ, got " + JSON.stringify(diff));
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.current.version: eq 2
+  res.body.data.approval.required: eq false
+}

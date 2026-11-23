@@ -1,0 +1,1450 @@
+[
+    {
+        "name": "Full Access",
+        "slug": "*:*",
+        "scope": "tenant",
+        "category": "system",
+        "tenant_id": null,
+        "description": "Wildcard permission granting access to all resources and all actions"
+    },
+    {
+        "name": "View Agency Financial Performance",
+        "slug": "agency_financials:view",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "View agency-wide financial performance / Insights (earned revenue, margin, trends)"
+    },
+    {
+        "name": "Amenities Book",
+        "slug": "amenities:book",
+        "scope": "tenant",
+        "category": "renters",
+        "tenant_id": null,
+        "description": "Permission to amenities book"
+    },
+    {
+        "name": "Amenities Manage Bookings",
+        "slug": "amenities:manage:bookings",
+        "scope": "tenant",
+        "category": "renters",
+        "tenant_id": null,
+        "description": "Permission to amenities manage bookings"
+    },
+    {
+        "name": "Analytics * Office",
+        "slug": "analytics:*:office",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to analytics * office"
+    },
+    {
+        "name": "Analytics * Own",
+        "slug": "analytics:*:own",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to analytics * own"
+    },
+    {
+        "name": "Analytics * Region",
+        "slug": "analytics:*:region",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to analytics * region"
+    },
+    {
+        "name": "Analytics Read",
+        "slug": "analytics:read",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to analytics read"
+    },
+    {
+        "name": "Analytics Read Finance",
+        "slug": "analytics:read:finance",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to analytics read finance"
+    },
+    {
+        "name": "Analytics Read Own",
+        "slug": "analytics:read:own",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to analytics read own"
+    },
+    {
+        "name": "Analytics Read Team",
+        "slug": "analytics:read:team",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to analytics read team"
+    },
+    {
+        "name": "Api Read",
+        "slug": "api:read",
+        "scope": "tenant",
+        "category": "platform",
+        "tenant_id": null,
+        "description": "Permission to api read"
+    },
+    {
+        "name": "Api Read Own",
+        "slug": "api:read:own",
+        "scope": "tenant",
+        "category": "platform",
+        "tenant_id": null,
+        "description": "Permission to api read own"
+    },
+    {
+        "name": "Applications * Own",
+        "slug": "applications:*:own",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to applications * own"
+    },
+    {
+        "name": "Applications Process",
+        "slug": "applications:process",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to applications process"
+    },
+    {
+        "name": "Applications Read",
+        "slug": "applications:read",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to applications read"
+    },
+    {
+        "name": "Manage Collections",
+        "slug": "collections:manage",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Record and resolve collections cases (payment promises, follow-ups)"
+    },
+    {
+        "name": "View Collections",
+        "slug": "collections:view",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "View incoming collections (encaissements)"
+    },
+    {
+        "name": "Commissions * Region",
+        "slug": "commissions:*:region",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to commissions * region"
+    },
+    {
+        "name": "Commissions Calculate",
+        "slug": "commissions:calculate",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to commissions calculate"
+    },
+    {
+        "name": "Commissions Read",
+        "slug": "commissions:read",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to commissions read"
+    },
+    {
+        "name": "Commissions Read Office",
+        "slug": "commissions:read:office",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to commissions read office"
+    },
+    {
+        "name": "Commissions Read Own",
+        "slug": "commissions:read:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to commissions read own"
+    },
+    {
+        "name": "Commissions Read Team",
+        "slug": "commissions:read:team",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to commissions read team"
+    },
+    {
+        "name": "Dashboards * Region",
+        "slug": "dashboards:*:region",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to dashboards * region"
+    },
+    {
+        "name": "Approve Disbursements",
+        "slug": "disbursements:approve",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Approve owner/vendor outgoing-payment batches (maker-checker)"
+    },
+    {
+        "name": "Prepare Disbursements",
+        "slug": "disbursements:prepare",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Prepare owner/vendor outgoing-payment batches"
+    },
+    {
+        "name": "Documents * Own",
+        "slug": "documents:*:own",
+        "scope": "tenant",
+        "category": "documents",
+        "tenant_id": null,
+        "description": "Permission to documents * own"
+    },
+    {
+        "name": "Delete Documents",
+        "slug": "documents:delete",
+        "scope": "tenant",
+        "category": "documents",
+        "tenant_id": null,
+        "description": "Delete documents"
+    },
+    {
+        "name": "Read Documents",
+        "slug": "documents:read",
+        "scope": "tenant",
+        "category": "documents",
+        "tenant_id": null,
+        "description": "View documents"
+    },
+    {
+        "name": "Documents Read Own",
+        "slug": "documents:read:own",
+        "scope": "tenant",
+        "category": "documents",
+        "tenant_id": null,
+        "description": "Permission to documents read own"
+    },
+    {
+        "name": "Upload Documents",
+        "slug": "documents:upload",
+        "scope": "tenant",
+        "category": "documents",
+        "tenant_id": null,
+        "description": "Upload documents"
+    },
+    {
+        "name": "Documents Verify",
+        "slug": "documents:verify",
+        "scope": "tenant",
+        "category": "documents",
+        "tenant_id": null,
+        "description": "Permission to documents verify"
+    },
+    {
+        "name": "Financial Full Access",
+        "slug": "financial:*",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Full access to all financial operations"
+    },
+    {
+        "name": "Financial * Office",
+        "slug": "financial:*:office",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to financial * office"
+    },
+    {
+        "name": "Financial * Own",
+        "slug": "financial:*:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to financial * own"
+    },
+    {
+        "name": "Financial * Region",
+        "slug": "financial:*:region",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to financial * region"
+    },
+    {
+        "name": "Financial Audit",
+        "slug": "financial:audit",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to financial audit"
+    },
+    {
+        "name": "Create Financial",
+        "slug": "financial:create",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Create financial records"
+    },
+    {
+        "name": "Delete Financial",
+        "slug": "financial:delete",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Delete financial records"
+    },
+    {
+        "name": "Read Financial",
+        "slug": "financial:read",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "View financial information"
+    },
+    {
+        "name": "Financial Read Own",
+        "slug": "financial:read:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to financial read own"
+    },
+    {
+        "name": "Update Financial",
+        "slug": "financial:update",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Update financial records"
+    },
+    {
+        "name": "View Financials",
+        "slug": "financial:view",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "View agency-wide financial KPIs / dashboards (rent collection, overdue, reconciliation)"
+    },
+    {
+        "name": "Financial Write",
+        "slug": "financial:write",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to financial write"
+    },
+    {
+        "name": "Manage Financial Close",
+        "slug": "financial_close:manage",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Run and validate month-end financial close"
+    },
+    {
+        "name": "View Financial Control Center",
+        "slug": "financial_control:view",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "View the monthly financial control center (cycle progress, exceptions)"
+    },
+    {
+        "name": "Forecasting Read Own",
+        "slug": "forecasting:read:own",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to forecasting read own"
+    },
+    {
+        "name": "Invoices * Office",
+        "slug": "invoices:*:office",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to invoices * office"
+    },
+    {
+        "name": "Invoices * Own",
+        "slug": "invoices:*:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to invoices * own"
+    },
+    {
+        "name": "Invoices * Region",
+        "slug": "invoices:*:region",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to invoices * region"
+    },
+    {
+        "name": "Invoices Approve",
+        "slug": "invoices:approve",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to invoices approve"
+    },
+    {
+        "name": "Invoices Create Own",
+        "slug": "invoices:create:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to invoices create own"
+    },
+    {
+        "name": "Invoices Read",
+        "slug": "invoices:read",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to invoices read"
+    },
+    {
+        "name": "Invoices Read Own",
+        "slug": "invoices:read:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to invoices read own"
+    },
+    {
+        "name": "Lease * Own",
+        "slug": "lease:*:own",
+        "scope": "tenant",
+        "category": "leases",
+        "tenant_id": null,
+        "description": "Permission to lease * own"
+    },
+    {
+        "name": "Lease Read Own",
+        "slug": "lease:read:own",
+        "scope": "tenant",
+        "category": "leases",
+        "tenant_id": null,
+        "description": "Permission to lease read own"
+    },
+    {
+        "name": "Lease Renew",
+        "slug": "lease:renew",
+        "scope": "tenant",
+        "category": "leases",
+        "tenant_id": null,
+        "description": "Permission to lease renew"
+    },
+    {
+        "name": "Create Leases",
+        "slug": "leases:create",
+        "scope": "tenant",
+        "category": "leases",
+        "tenant_id": null,
+        "description": "Create lease records"
+    },
+    {
+        "name": "View Leases",
+        "slug": "leases:read",
+        "scope": "tenant",
+        "category": "leases",
+        "tenant_id": null,
+        "description": "View lease records"
+    },
+    {
+        "name": "Edit Leases",
+        "slug": "leases:write",
+        "scope": "tenant",
+        "category": "leases",
+        "tenant_id": null,
+        "description": "Edit lease records"
+    },
+    {
+        "name": "Approve Lease Terms",
+        "slug": "leases:approve_terms",
+        "scope": "tenant",
+        "category": "leases",
+        "tenant_id": null,
+        "description": "Approve or reject proforma / lease terms that differ from the agency defaults (agency-owner sign-off)"
+    },
+    {
+        "name": "Listings * Office",
+        "slug": "listings:*:office",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings * office"
+    },
+    {
+        "name": "Listings * Own",
+        "slug": "listings:*:own",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings * own"
+    },
+    {
+        "name": "Listings * Region",
+        "slug": "listings:*:region",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings * region"
+    },
+    {
+        "name": "Listings Approve",
+        "slug": "listings:approve",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings approve"
+    },
+    {
+        "name": "Listings Assign Team",
+        "slug": "listings:assign:team",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings assign team"
+    },
+    {
+        "name": "Create Listings",
+        "slug": "listings:create",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Create property listings"
+    },
+    {
+        "name": "Delete Listings",
+        "slug": "listings:delete",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Delete property listings"
+    },
+    {
+        "name": "Listings Publish",
+        "slug": "listings:publish",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings publish"
+    },
+    {
+        "name": "Read Listings",
+        "slug": "listings:read",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "View property listings"
+    },
+    {
+        "name": "Listings Read Own",
+        "slug": "listings:read:own",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings read own"
+    },
+    {
+        "name": "Listings Read Team",
+        "slug": "listings:read:team",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings read team"
+    },
+    {
+        "name": "Update Listings",
+        "slug": "listings:update",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Update property listings"
+    },
+    {
+        "name": "Listings Write",
+        "slug": "listings:write",
+        "scope": "tenant",
+        "category": "listings",
+        "tenant_id": null,
+        "description": "Permission to listings write"
+    },
+    {
+        "name": "Maintenance * Own",
+        "slug": "maintenance:*:own",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance * own"
+    },
+    {
+        "name": "Maintenance Approve",
+        "slug": "maintenance:approve",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance approve"
+    },
+    {
+        "name": "Maintenance Assign",
+        "slug": "maintenance:assign",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance assign"
+    },
+    {
+        "name": "Maintenance Complete",
+        "slug": "maintenance:complete",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance complete"
+    },
+    {
+        "name": "Create Maintenance",
+        "slug": "maintenance:create",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Create maintenance requests"
+    },
+    {
+        "name": "Read Maintenance",
+        "slug": "maintenance:read",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "View maintenance requests"
+    },
+    {
+        "name": "Maintenance Read Assigned",
+        "slug": "maintenance:read:assigned",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance read assigned"
+    },
+    {
+        "name": "Maintenance Read Own",
+        "slug": "maintenance:read:own",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance read own"
+    },
+    {
+        "name": "Maintenance Schedule",
+        "slug": "maintenance:schedule",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance schedule"
+    },
+    {
+        "name": "Update Maintenance",
+        "slug": "maintenance:update",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Update maintenance requests"
+    },
+    {
+        "name": "Maintenance Update Assigned",
+        "slug": "maintenance:update:assigned",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance update assigned"
+    },
+    {
+        "name": "Maintenance Write",
+        "slug": "maintenance:write",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to maintenance write"
+    },
+    {
+        "name": "Market Data Access",
+        "slug": "market_data:access",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to market data access"
+    },
+    {
+        "name": "Messages * Assigned",
+        "slug": "messages:*:assigned",
+        "scope": "tenant",
+        "category": "messaging",
+        "tenant_id": null,
+        "description": "Permission to messages * assigned"
+    },
+    {
+        "name": "Messages * Clients",
+        "slug": "messages:*:clients",
+        "scope": "tenant",
+        "category": "messaging",
+        "tenant_id": null,
+        "description": "Permission to messages * clients"
+    },
+    {
+        "name": "Messages * Own",
+        "slug": "messages:*:own",
+        "scope": "tenant",
+        "category": "messaging",
+        "tenant_id": null,
+        "description": "Permission to messages * own"
+    },
+    {
+        "name": "Messages * Vendors",
+        "slug": "messages:*:vendors",
+        "scope": "tenant",
+        "category": "messaging",
+        "tenant_id": null,
+        "description": "Permission to messages * vendors"
+    },
+    {
+        "name": "Messages Read Assigned",
+        "slug": "messages:read:assigned",
+        "scope": "tenant",
+        "category": "messaging",
+        "tenant_id": null,
+        "description": "Permission to messages read assigned"
+    },
+    {
+        "name": "Messages Send",
+        "slug": "messages:send",
+        "scope": "tenant",
+        "category": "messaging",
+        "tenant_id": null,
+        "description": "Permission to messages send"
+    },
+    {
+        "name": "Configure Move-in/Move-out template",
+        "slug": "move:configure",
+        "scope": "tenant",
+        "category": "move",
+        "tenant_id": null,
+        "description": "Configure the agency-wide move-in/move-out inspection template (checklist, condition scale, meters)"
+    },
+    {
+        "name": "Manage Move-ins/Move-outs",
+        "slug": "move:manage",
+        "scope": "tenant",
+        "category": "move",
+        "tenant_id": null,
+        "description": "Schedule and run move-in/move-out handovers (inspections, meters, keys)"
+    },
+    {
+        "name": "View Move-ins/Move-outs",
+        "slug": "move:view",
+        "scope": "tenant",
+        "category": "move",
+        "tenant_id": null,
+        "description": "View the move-in/move-out handover workspace"
+    },
+    {
+        "name": "Owners Approve",
+        "slug": "owners:approve",
+        "scope": "tenant",
+        "category": "owners",
+        "tenant_id": null,
+        "description": "Approve or reject owner verification (added by bug #88)"
+    },
+    {
+        "name": "Create Owners",
+        "slug": "owners:create",
+        "scope": "tenant",
+        "category": "owners",
+        "tenant_id": null,
+        "description": "Add owner records (portfolio onboarding)"
+    },
+    {
+        "name": "Delete Owners",
+        "slug": "owners:delete",
+        "scope": "tenant",
+        "category": "owners",
+        "tenant_id": null,
+        "description": "Delete owner records"
+    },
+    {
+        "name": "View Owners",
+        "slug": "owners:read",
+        "scope": "tenant",
+        "category": "owners",
+        "tenant_id": null,
+        "description": "View owner records"
+    },
+    {
+        "name": "Edit Owners",
+        "slug": "owners:write",
+        "scope": "tenant",
+        "category": "owners",
+        "tenant_id": null,
+        "description": "Edit owner records"
+    },
+    {
+        "name": "Manage Payment Gateways",
+        "slug": "payment_gateways:*",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Configure and enable/disable tenant payment gateway credentials"
+    },
+    {
+        "name": "View Payment Gateways",
+        "slug": "payment_gateways:read",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "View tenant payment gateway configuration (secrets masked)"
+    },
+    {
+        "name": "Payments * Own",
+        "slug": "payments:*:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to payments * own"
+    },
+    {
+        "name": "Payments Make",
+        "slug": "payments:make",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to payments make"
+    },
+    {
+        "name": "Payments Process",
+        "slug": "payments:process",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to payments process"
+    },
+    {
+        "name": "Payments Read Own",
+        "slug": "payments:read:own",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to payments read own"
+    },
+    {
+        "name": "Payments Schedule",
+        "slug": "payments:schedule",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Permission to payments schedule"
+    },
+    {
+        "name": "Properties * Assigned",
+        "slug": "properties:*:assigned",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties * assigned"
+    },
+    {
+        "name": "Properties * Office",
+        "slug": "properties:*:office",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties * office"
+    },
+    {
+        "name": "Properties * Region",
+        "slug": "properties:*:region",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties * region"
+    },
+    {
+        "name": "Properties Audit",
+        "slug": "properties:audit",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties audit"
+    },
+    {
+        "name": "Create Properties",
+        "slug": "properties:create",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Create new properties"
+    },
+    {
+        "name": "Delete Properties",
+        "slug": "properties:delete",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Delete properties"
+    },
+    {
+        "name": "Read Properties",
+        "slug": "properties:read",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "View property information"
+    },
+    {
+        "name": "Properties Read Assigned",
+        "slug": "properties:read:assigned",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties read assigned"
+    },
+    {
+        "name": "Properties Read Own",
+        "slug": "properties:read:own",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties read own"
+    },
+    {
+        "name": "Properties Read Team",
+        "slug": "properties:read:team",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties read team"
+    },
+    {
+        "name": "Update Properties",
+        "slug": "properties:update",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Update property information"
+    },
+    {
+        "name": "Properties Update Own",
+        "slug": "properties:update:own",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties update own"
+    },
+    {
+        "name": "Properties Write",
+        "slug": "properties:write",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties write"
+    },
+    {
+        "name": "Properties Write Assigned",
+        "slug": "properties:write:assigned",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to properties write assigned"
+    },
+    {
+        "name": "Property Read Rented",
+        "slug": "property:read:rented",
+        "scope": "tenant",
+        "category": "properties",
+        "tenant_id": null,
+        "description": "Permission to property read rented"
+    },
+    {
+        "name": "Prospects * Own",
+        "slug": "prospects:*:own",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to prospects * own"
+    },
+    {
+        "name": "Prospects Read",
+        "slug": "prospects:read",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to prospects read"
+    },
+    {
+        "name": "Prospects Write",
+        "slug": "prospects:write",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to prospects write"
+    },
+    {
+        "name": "Manage Reconciliation",
+        "slug": "reconciliation:manage",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Match and reconcile incoming payments against external transactions"
+    },
+    {
+        "name": "Create Renters",
+        "slug": "renters:create",
+        "scope": "tenant",
+        "category": "renters",
+        "tenant_id": null,
+        "description": "Add renter records"
+    },
+    {
+        "name": "Delete Renters",
+        "slug": "renters:delete",
+        "scope": "tenant",
+        "category": "renters",
+        "tenant_id": null,
+        "description": "Delete renter records"
+    },
+    {
+        "name": "View Renters",
+        "slug": "renters:read",
+        "scope": "tenant",
+        "category": "renters",
+        "tenant_id": null,
+        "description": "View renter records"
+    },
+    {
+        "name": "Edit Renters",
+        "slug": "renters:write",
+        "scope": "tenant",
+        "category": "renters",
+        "tenant_id": null,
+        "description": "Edit renter records"
+    },
+    {
+        "name": "Reports * Compliance",
+        "slug": "reports:*:compliance",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports * compliance"
+    },
+    {
+        "name": "Reports * Finance",
+        "slug": "reports:*:finance",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports * finance"
+    },
+    {
+        "name": "Reports * Office",
+        "slug": "reports:*:office",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports * office"
+    },
+    {
+        "name": "Reports * Own",
+        "slug": "reports:*:own",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports * own"
+    },
+    {
+        "name": "Reports * Region",
+        "slug": "reports:*:region",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports * region"
+    },
+    {
+        "name": "Reports Generate",
+        "slug": "reports:generate",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports generate"
+    },
+    {
+        "name": "Reports Generate Maintenance",
+        "slug": "reports:generate:maintenance",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports generate maintenance"
+    },
+    {
+        "name": "Reports Generate Own",
+        "slug": "reports:generate:own",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports generate own"
+    },
+    {
+        "name": "Reports Read Own",
+        "slug": "reports:read:own",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports read own"
+    },
+    {
+        "name": "Reports Read Team",
+        "slug": "reports:read:team",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "Permission to reports read team"
+    },
+    {
+        "name": "View Reports",
+        "slug": "reports:view",
+        "scope": "tenant",
+        "category": "reporting",
+        "tenant_id": null,
+        "description": "View system reports"
+    },
+    {
+        "name": "Roles Assign",
+        "slug": "roles:assign",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to roles assign"
+    },
+    {
+        "name": "Roles Assign Office",
+        "slug": "roles:assign:office",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to roles assign office"
+    },
+    {
+        "name": "Roles Assign Region",
+        "slug": "roles:assign:region",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to roles assign region"
+    },
+    {
+        "name": "Create Roles",
+        "slug": "roles:create",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Create new roles"
+    },
+    {
+        "name": "Delete Roles",
+        "slug": "roles:delete",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Delete roles"
+    },
+    {
+        "name": "Read Roles",
+        "slug": "roles:read",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "View role information"
+    },
+    {
+        "name": "Update Roles",
+        "slug": "roles:update",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Update role information"
+    },
+    {
+        "name": "Settings Read",
+        "slug": "settings:read",
+        "scope": "tenant",
+        "category": "settings",
+        "tenant_id": null,
+        "description": "Permission to settings read"
+    },
+    {
+        "name": "Settings Write",
+        "slug": "settings:write",
+        "scope": "tenant",
+        "category": "settings",
+        "tenant_id": null,
+        "description": "Permission to settings write"
+    },
+    {
+        "name": "Settings Write Region",
+        "slug": "settings:write:region",
+        "scope": "tenant",
+        "category": "settings",
+        "tenant_id": null,
+        "description": "Permission to settings write region"
+    },
+    {
+        "name": "System Admin",
+        "slug": "system:admin",
+        "scope": "tenant",
+        "category": "platform",
+        "tenant_id": null,
+        "description": "Full system administration access"
+    },
+    {
+        "name": "View Tasks",
+        "slug": "tasks:read",
+        "scope": "tenant",
+        "category": "tasks",
+        "tenant_id": null,
+        "description": "View work items (tasks) in My Work / task lists"
+    },
+    {
+        "name": "Manage Tasks",
+        "slug": "tasks:write",
+        "scope": "tenant",
+        "category": "tasks",
+        "tenant_id": null,
+        "description": "Create, assign, and transition work items (tasks)"
+    },
+    {
+        "name": "View Tax",
+        "slug": "tax:view",
+        "scope": "tenant",
+        "category": "tax",
+        "tenant_id": null,
+        "description": "View the tax dashboard, declarations and tax documents"
+    },
+    {
+        "name": "Tenant Bulk Import",
+        "slug": "tenant:bulk_import",
+        "scope": "tenant",
+        "category": "platform",
+        "tenant_id": null,
+        "description": "Perform bulk-import operations against tenant-scoped resources (renters, leases, payments, properties)."
+    },
+    {
+        "name": "View Tenants",
+        "slug": "tenants:read",
+        "scope": "all",
+        "category": "platform",
+        "tenant_id": null,
+        "description": "View tenant information"
+    },
+    {
+        "name": "Training Access",
+        "slug": "training:access",
+        "scope": "tenant",
+        "category": "platform",
+        "tenant_id": null,
+        "description": "Permission to training access"
+    },
+    {
+        "name": "Users Audit",
+        "slug": "users:audit",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users audit"
+    },
+    {
+        "name": "Users Coach Junior",
+        "slug": "users:coach:junior",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users coach junior"
+    },
+    {
+        "name": "Users Coach Team",
+        "slug": "users:coach:team",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users coach team"
+    },
+    {
+        "name": "Create Users",
+        "slug": "users:create",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Create new users"
+    },
+    {
+        "name": "Delete Users",
+        "slug": "users:delete",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Delete users"
+    },
+    {
+        "name": "Users Manage Region",
+        "slug": "users:manage:region",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users manage region"
+    },
+    {
+        "name": "Read Users",
+        "slug": "users:read",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "View user information"
+    },
+    {
+        "name": "Users Read Office",
+        "slug": "users:read:office",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users read office"
+    },
+    {
+        "name": "Users Read Team",
+        "slug": "users:read:team",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users read team"
+    },
+    {
+        "name": "Update Users",
+        "slug": "users:update",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Update user information"
+    },
+    {
+        "name": "Users Write",
+        "slug": "users:write",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users write"
+    },
+    {
+        "name": "Users Write Office",
+        "slug": "users:write:office",
+        "scope": "tenant",
+        "category": "identity",
+        "tenant_id": null,
+        "description": "Permission to users write office"
+    },
+    {
+        "name": "Vendors Assign",
+        "slug": "vendors:assign",
+        "scope": "tenant",
+        "category": "vendors",
+        "tenant_id": null,
+        "description": "Permission to vendors assign"
+    },
+    {
+        "name": "Vendors Read",
+        "slug": "vendors:read",
+        "scope": "tenant",
+        "category": "vendors",
+        "tenant_id": null,
+        "description": "Permission to vendors read"
+    },
+    {
+        "name": "Vendors Write",
+        "slug": "vendors:write",
+        "scope": "tenant",
+        "category": "vendors",
+        "tenant_id": null,
+        "description": "Permission to vendors write"
+    },
+    {
+        "name": "Viewings * Own",
+        "slug": "viewings:*:own",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to viewings * own"
+    },
+    {
+        "name": "Viewings Read",
+        "slug": "viewings:read",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to viewings read"
+    },
+    {
+        "name": "Viewings Schedule",
+        "slug": "viewings:schedule",
+        "scope": "tenant",
+        "category": "leasing",
+        "tenant_id": null,
+        "description": "Permission to viewings schedule"
+    },
+    {
+        "name": "Workorders Create",
+        "slug": "workorders:create",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to workorders create"
+    },
+    {
+        "name": "Workorders Read",
+        "slug": "workorders:read",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to workorders read"
+    },
+    {
+        "name": "Workorders Update",
+        "slug": "workorders:update",
+        "scope": "tenant",
+        "category": "maintenance",
+        "tenant_id": null,
+        "description": "Permission to workorders update"
+    }
+]

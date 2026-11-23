@@ -1,0 +1,54 @@
+{
+  "invoiceNumber": "AE0205.18/0061",
+  "period": "Octobre 2025",
+  "invoiceDate": "2025-10-01",
+  "dueDate": "2025-10-05",
+  "city": "Abidjan",
+  "currency": "XOF",
+
+  "tenant": {
+    "code": "183-17",
+    "name": "M. DIABATE Fousseni",
+    "phone": "07 09 96 36 92"
+  },
+
+  "property": {
+    "ownerCode": "0042AE-17",
+    "type": "Appartement 3 pièce(s)",
+    "location": "Riviera Palmeraie",
+    "contractCode": "",
+    "startDate": "2018-06-01",
+    "duration": "1 an",
+    "monthlyRent": 150000,
+    "charges": 10000,
+    "paymentMode": "Mensuel"
+  },
+
+  "items": [
+    {
+      "label": "Loyer Octobre 2025",
+      "rent": 150000,
+      "charges": 10000,
+      "penalties": 0,
+      "total": 160000
+    },
+    {
+      "label": "Arriéré Septembre 2025",
+      "rent": 150000,
+      "charges": 10000,
+      "penalties": 15000,
+      "total": 175000
+    }
+  ],
+
+  "totalRent": 300000,
+  "totalCharges": 20000,
+  "totalPenalties": 15000,
+  "total": 335000,
+  "totalInWords": "TROIS CENT TRENTE-CINQ MILLE FRANCS CFA",
+
+  "signatureTitle": "Service Comptabilité",
+
+  "penaltyRate": "10",
+  "penaltyAmount": 15000
+}

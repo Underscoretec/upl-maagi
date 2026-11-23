@@ -1,0 +1,32 @@
+meta {
+  name: SCENARIO proforma — create_lease finalizes the agreed draft lease (no payload)
+  type: http
+  seq: 21
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}/transition
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "create_lease" }
+}
+
+script:post-response {
+  const lid = res.body?.data?.prospect?.lease_id;
+  if (lid !== bru.getVar("sc_pfa_leaseId")) throw new Error("pfa: create_lease must finalize the proforma draft lease, got " + lid);
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.prospect.status: eq lease_created
+}

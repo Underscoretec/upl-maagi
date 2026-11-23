@@ -1,0 +1,1396 @@
+/tenants:
+  post:
+    summary: Create tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Management
+/admin/tenants:
+  get:
+    summary: List all tenants (system admin only)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Management
+/admin/tenants/{id}:
+  get:
+    summary: Get tenant details
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Tenant Management
+  put:
+    summary: Update tenant (full-resource edit)
+    description: Replace the editable fields on a tenant resource (name, settings, etc.). Use PATCH /tenants/{id} for state transitions (suspend / activate / reset).
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Management
+  patch:
+    summary: Patch tenant (state transitions, system admin only)
+    description: |
+      Single dispatcher endpoint for tenant state transitions. Replaces the
+      legacy POST /:id/suspend, /:id/activate, /:id/reset action-verb endpoints
+      (which remain live with `Deprecation: true` + `Sunset` headers — see RFC 8594
+      — until 2026-08-11).
+
+      Body shape:
+
+      ```
+      { "action": "suspend",  "reason": "..." }
+      { "action": "activate" }
+      { "action": "reset",    "reason": "...", "confirmation": "<tenant-name>" }
+      ```
+
+      The dispatcher rejects bodies that mix the action discriminator with
+      field-edit keys (`name`, etc.) — those belong on `PUT /tenants/{id}`.
+
+      Per migration plan: docs/proposals/api-simplification/patch-on-action-migration-tenant-admin-actions.md
+    operationId: patchTenant
+    tags:
+    - Tenant Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Tenant ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action:
+                type: string
+                enum: [suspend, activate, reset]
+              reason:
+                type: string
+                description: Required for action=suspend and action=reset.
+              confirmation:
+                type: string
+                description: Required for action=reset — must match the tenant's current name exactly.
+    responses:
+      '200':
+        description: Action completed successfully.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: |
+          Validation error. Codes:
+            - TENANT_ACTION_MISSING — `action` field absent.
+            - TENANT_ACTION_UNKNOWN — `action` is not one of the closed set.
+            - TENANT_BODY_MIXES_TRANSITION_AND_EDIT — body combines an action with field-edit fields (e.g. `name`).
+            - TENANT_ACTION_FIELD_MISSING — a per-action field (`reason` / `confirmation`) is missing.
+            - TENANT_RESET_CONFIRMATION_MISMATCH — `confirmation` doesn't match the tenant name.
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — caller is not a system admin
+      '404':
+        description: Tenant not found
+      '500':
+        description: Internal Server Error
+  delete:
+    summary: Delete tenant
+    description: Delete a tenant. Requires a reason for audit purposes.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request - Missing required reason field
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Tenant UUID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - reason
+            properties:
+              reason:
+                type: string
+                description: Reason for deleting the tenant (required for audit)
+                minLength: 1
+                example: Company closed operations
+          example:
+            reason: Company closed operations
+    tags:
+    - Tenant Management
+/tenants/current:
+  get:
+    summary: Get current tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Management
+/tenants/register:
+  post:
+    summary: Register new tenant (public)
+    description: Public tenant registration endpoint for agency registration
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '409':
+        description: Conflict - Tenant already exists
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Management
+/admin/tenants/search:
+  get:
+    summary: Search tenants (system admin only)
+    description: Search across all tenants with filters
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Management
+/admin/tenants/stats:
+  get:
+    summary: Get tenant statistics (system admin only)
+    description: System-wide tenant statistics and metrics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Management
+/tenants/express:
+  post:
+    summary: Create tenant express
+    description: Express tenant creation with simplified workflow
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Management
+/tenants/templates:
+  get:
+    summary: Get tenant templates
+    description: Retrieve available tenant setup templates
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Management
+/admin/tenants/{id}/onboarding:
+  get:
+    summary: Get onboarding status
+    description: Get onboarding status for a specific tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    tags:
+    - Tenant Onboarding
+/admin/tenants/{id}/onboarding/steps:
+  post:
+    summary: Complete onboarding step
+    description: Mark an onboarding step as completed
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Onboarding
+/admin/tenants/onboarding/active:
+  get:
+    summary: List tenants in onboarding (system admin only)
+    description: List all tenants currently in onboarding process
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Onboarding
+/admin/tenants/onboarding/metrics:
+  get:
+    summary: Get onboarding metrics (system admin only)
+    description: Retrieve system-wide onboarding metrics and statistics
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Onboarding
+/tenants/current/setup-preferences:
+  put:
+    summary: Save setup preferences
+    description: Save onboarding setup preferences for current tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Onboarding
+/tenants/current/basics:
+  put:
+    summary: Update agency basics
+    description: Update basic agency information during onboarding
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Onboarding
+/tenants/current/subscription:
+  put:
+    summary: Select / upgrade subscription plan (agency-admin only)
+    description: |
+      Selects or changes the current tenant's subscription plan. Updates the
+      `plan_code`, which drives the EntitlementService quotas (users / properties /
+      owners / renters / vendors) — e.g. upgrading starter → professional raises the
+      `users` cap 10 → 50; enterprise is unlimited. Used both during onboarding and
+      for post-onboarding upgrades.
+
+      **Agency-admin only** (`AgencyAdminOnlyMiddleware`): a plan change affects
+      billing + limits, so it is restricted to agency administrators. (A paid-upgrade
+      billing/checkout step is a separate product concern and is not yet in this path.)
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [plan_id]
+            properties:
+              plan_id: { type: string, enum: [starter, professional, enterprise] }
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid plan_id
+      '401':
+        description: Unauthorized
+      '403':
+        description: Requires agency administrator privileges
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Onboarding
+/tenants/current/onboarding-state:
+  get:
+    summary: Get current tenant onboarding state
+    description: Retrieve onboarding state for authenticated user's tenant
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Onboarding
+/tenants/current/complete-onboarding:
+  post:
+    summary: Complete tenant onboarding
+    description: Finalize and complete the onboarding process
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Onboarding
+/settings/lease-defaults:
+  patch:
+    tags:
+    - Tenant Settings
+    summary: Update tenant lease defaults (cadence + first-payment)
+    description: |
+      Sparse partial update of the tenant's lease defaults. Any field omitted from
+      `payment_profile` keeps its current value. Validates basis, frequency, due_day,
+      overflow, deposit_months (0..12), prepaid_rent_months (0..12), grace_days (0..31),
+      and that every fee_codes entry references a code in the current fee_catalog.
+
+      The optional `clear` array (v1.21.0) resets specific L2 fields — the resolver
+      then falls back to L1 (country pack) / L0 (platform default) for cleared fields.
+      Applied AFTER the sparse merge so a single request can override some fields and
+      reset others in one round-trip.
+
+      See CHANGELOG v1.18.0, v1.18.1, v1.20.0 (grace_days), v1.21.0 (clear).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              payment_profile:
+                type: object
+                properties:
+                  basis:
+                    type: string
+                    enum: [advance, arrears]
+                  frequency:
+                    type: string
+                    enum: [monthly, bimonthly, quarterly, quadrimonthly, semi_annually, annually]
+                  due_day:
+                    type: integer
+                    minimum: 1
+                    maximum: 31
+                  due_day_overflow:
+                    type: string
+                    enum: [clamp, next_month]
+                  grace_days:
+                    type: integer
+                    minimum: 0
+                    maximum: 31
+                    description: 'Days after due_day before the row is overdue. Sparse
+                      merge — omit to keep current value; set 0 for the legacy
+                      due_day==late_day semantics.'
+                  first_payment:
+                    type: object
+                    properties:
+                      deposit_months:
+                        type: integer
+                        minimum: 0
+                        maximum: 12
+                      prepaid_rent_months:
+                        type: integer
+                        minimum: 0
+                        maximum: 12
+                      fee_codes:
+                        type: array
+                        items:
+                          type: string
+              statement_day_of_month:
+                type: integer
+                minimum: 1
+                maximum: 28
+                description: 'Drives the per-tenant StatementWorkflow Schedule. Range 1..28
+                  (avoids months without 29-31).'
+              clear:
+                type: array
+                description: |
+                  Ordered list of L2 field paths to remove. Applied AFTER the sparse
+                  merge; each path drops the tenant-level override so the resolver
+                  falls back to L1/L0. Closed vocabulary — unknown paths return 400
+                  TENANT_LEASE_DEFAULTS_UNKNOWN_CLEAR_PATH.
+                items:
+                  type: string
+                  enum:
+                  - payment_profile.basis
+                  - payment_profile.frequency
+                  - payment_profile.due_day
+                  - payment_profile.due_day_overflow
+                  - payment_profile.grace_days
+                  - payment_profile.first_payment.deposit_months
+                  - payment_profile.first_payment.prepaid_rent_months
+                  - payment_profile.first_payment.fee_codes
+    responses:
+      '200':
+        description: Lease defaults updated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lease_defaults:
+                  type: object
+      '400':
+        description: 'Validation error. Codes: TENANT_LEASE_DEFAULTS_INVALID_BASIS,
+          INVALID_FREQUENCY, INVALID_DUE_DAY, INVALID_OVERFLOW, INVALID_GRACE_DAYS,
+          INVALID_DEPOSIT_MONTHS, INVALID_PREPAID_MONTHS, INVALID_STATEMENT_DAY,
+          UNKNOWN_FEE_CODE, UNKNOWN_CLEAR_PATH.'
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/settings/fee-catalog:
+  put:
+    tags:
+    - Tenant Settings
+    summary: Replace tenant fee catalog (atomic)
+    description: |
+      Atomically replaces the tenant's fee_catalog with the supplied list.
+
+      Each entry accepts one of two mutually-exclusive input styles (v1.21.0):
+
+      **Full shape** — caller supplies `code` + `translations`. Used for round-tripping
+      existing entries and for advanced/system callers that need control over the identifier.
+
+      **Label-only shape** — caller supplies only `label`. Used by the operator-facing
+      Customizations UI when the agency creates a new custom fee. The backend generates
+      the `code` (a slug of the label + a 4-char random suffix) and materializes
+      `translations` as `{tenant_primary_locale: label}`. Codes are then STABLE —
+      subsequent edits round-trip via the full shape so the code never changes just
+      because the label was edited.
+
+      Discriminator: `label` non-empty + `code` empty → label-only. Otherwise the
+      entry is treated as full-shape.
+
+      Validation (per entry): code matches ^[a-z][a-z0-9_]{2,40}$; at least one of
+      en/fr translation present; default_amount parses as decimal; currency is 3-char
+      uppercase ISO 4217; default_kind in {fixed, percent_of_monthly_rent}.
+
+      Empty array clears the catalog and falls through to the platform default at
+      lease-creation time.
+
+      See CHANGELOG v1.18.0, v1.21.0.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fees:
+                type: array
+                items:
+                  type: object
+                  required: [default_amount, currency, default_kind]
+                  properties:
+                    code:
+                      type: string
+                      pattern: '^[a-z][a-z0-9_]{2,40}$'
+                      description: 'Full-shape input: existing entry identifier. Omit for
+                        label-only shape (backend generates a code).'
+                    label:
+                      type: string
+                      description: 'Label-only shape: single human-readable label in the
+                        tenant''s primary locale. Backend generates `code` and populates
+                        `translations` from this. Omit for full-shape input.'
+                    translations:
+                      type: object
+                      description: 'Full-shape input: locale-keyed labels. Ignored when
+                        `label` is present.'
+                      additionalProperties:
+                        type: string
+                    default_amount:
+                      type: string
+                    currency:
+                      type: string
+                      minLength: 3
+                      maxLength: 3
+                    default_kind:
+                      type: string
+                      enum: [fixed, percent_of_monthly_rent]
+    responses:
+      '200':
+        description: Fee catalog replaced
+      '400':
+        description: 'Validation error. Code: TENANT_LEASE_DEFAULTS_INVALID_FEE_CATALOG
+          (message includes offending index).'
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+/admin/tenants/{id}/feature-flags:
+  patch:
+    summary: Update tenant feature flags
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/tenants/regulatory-profiles:
+  get:
+    summary: List regulatory profiles
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+  post:
+    summary: Create regulatory profile
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/tenants/regulatory-profiles/{id}:
+  get:
+    summary: Get regulatory profile
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Tenant Settings
+  put:
+    summary: Update regulatory profile
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/tenants/regulatory-profiles/{id}/history:
+  get:
+    summary: Get regulatory profile history
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Tenant Settings
+/tenants/regulatory-profiles/{id}/payment-profile:
+  patch:
+    summary: Update regulatory profile payment profile
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/tenants/regulatory-profiles/{id}/rollback:
+  post:
+    summary: Rollback regulatory profile
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/settings/accounting-settings:
+  patch:
+    summary: Update tenant accounting settings
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/settings/control-center-close:
+  patch:
+    summary: Update control center close
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/settings/generation-schedules:
+  get:
+    summary: Get tenant generation schedules
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+  patch:
+    summary: Update tenant generation schedules
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/settings/renter-payment-policy:
+  patch:
+    summary: Update renter payment policy
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/settings/renter-document-culture:
+  get:
+    summary: Get tenant renter document culture
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+/tenants/current/lease-numbering:
+  get:
+    summary: Get active lease numbering scheme
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+  put:
+    summary: Update lease numbering scheme
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/tenants/current/lease-numbering/history:
+  get:
+    summary: Get lease numbering scheme history
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+/tenants/current/lease-numbering/preview:
+  post:
+    summary: Preview lease numbering scheme
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/tenants/current/lease-numbering/confirm:
+  post:
+    summary: Confirm lease numbering scheme
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/settings/payment-method-catalog:
+  get:
+    summary: Get tenant payment method catalog
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+  put:
+    summary: Replace tenant payment method catalog
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+/settings/payment-gateways:
+  get:
+    summary: List tenant payment gateway credentials
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+/settings/payment-gateways/available:
+  get:
+    summary: List available payment gateways
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tenant Settings
+/settings/payment-gateways/{provider}:
+  put:
+    summary: Save payment gateway credential
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings
+  patch:
+    summary: Patch payment gateway credential
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Tenant Settings

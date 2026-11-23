@@ -1,0 +1,34 @@
+meta {
+  name: GET /renters
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/renters
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.renter_profiles: isArray
+  res.body.data.total: isNumber
+}
+
+docs {
+  The list lives under `data.renter_profiles` (EnrichedRenterProfilesResponse),
+  NOT `data.renters`. The new-lease "existing renter" search (LeasePartiesForm)
+  reads `data.renter_profiles`; asserting the key here guards that contract.
+}
+
+script:post-response {
+  const items = res.body?.data?.renter_profiles || [];
+  if (items.length) {
+    bru.setVar("renterProfileId", items[0].id);
+    const name = (items[0].last_name || items[0].first_name || items[0].full_name || "").split(" ")[0];
+    if (name) bru.setVar("renterSearchTerm", name);
+  }
+}

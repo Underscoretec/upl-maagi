@@ -1,0 +1,17 @@
+meta {
+  name: SCENARIO p2r — teardown: delete renter (prospect stays — 409 after convert)
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/renters/{{sc_p2r_renterProfileId}}
+}
+
+assert {
+  res.status: eq 204
+}

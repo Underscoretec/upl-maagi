@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Votre rapport {{.ReportType}} est prêt</title>
+</head>
+<body>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #2c3e50;">Votre rapport est prêt</h1>
+        <p>Bonjour,</p>
+        <p>Votre rapport <strong>{{.ReportType}}</strong> (tâche <code>{{.JobID}}</code>) a été généré avec succès.</p>
+        <div style="background-color: #d4edda; padding: 20px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #28a745;">
+            <h3>Détails du rapport :</h3>
+            <ul>
+                <li><strong>Type de rapport :</strong> {{.ReportType}}</li>
+                <li><strong>Identifiant de tâche :</strong> {{.JobID}}</li>
+                <li><strong>Durée de traitement :</strong> {{.DurationMS}} ms</li>
+                <li><strong>Disponible jusqu'au :</strong> {{.ResultExpiresAt}}</li>
+            </ul>
+        </div>
+        <p>Utilisez le bouton ci-dessous pour télécharger votre rapport. Le lien de téléchargement est valable 7 jours et ne peut être utilisé qu'une seule fois.</p>
+        <a href="{{.ResultURL}}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Télécharger le rapport</a>
+        <p style="margin-top: 30px; color: #6c757d; font-size: 12px;">Si vous n'avez pas demandé ce rapport, veuillez ignorer cet e-mail.</p>
+        <p style="margin-top: 10px;">Cordialement,<br>L'équipe MAAGI</p>
+    </div>
+</body>
+</html>

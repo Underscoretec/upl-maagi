@@ -1,0 +1,359 @@
+Unit:
+  type: object
+  description: A rentable unit within a multi-unit property
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    property_id:
+      type: string
+      format: uuid
+      description: ID of the parent property
+    unit_number:
+      type: string
+      description: Unit identifier (e.g., "101", "A-2", "PH-1")
+      example: '101'
+    unit_type:
+      type: string
+      enum:
+      - apartment
+      - studio
+      - penthouse
+      - loft
+      - duplex
+      - retail
+      - office
+      - warehouse
+      - parking
+      - storage
+      - commercial
+      example: apartment
+    floor_number:
+      type: integer
+      description: Floor where the unit is located
+      example: 3
+    total_area:
+      type: number
+      description: Unit area in square meters
+      example: 75.5
+    bedrooms:
+      type: integer
+      description: Number of bedrooms
+      example: 2
+    bathrooms:
+      type: integer
+      description: Number of bathrooms
+      example: 1
+    status:
+      type: string
+      enum:
+      - available
+      - rented
+      - owner_occupied
+      - maintenance
+      - renovation
+      - reserved
+      - inactive
+      example: available
+    owner_id:
+      type: string
+      format: uuid
+      description: Unit-level owner ID (for condo ownership model)
+    furnishing:
+      type: string
+      enum:
+      - unfurnished
+      - partially_furnished
+      - fully_furnished
+      example: unfurnished
+    description:
+      type: string
+      description: Additional unit description
+    market_rent:
+      type: object
+      properties:
+        amount:
+          type: integer
+          description: Rent amount in minor units (e.g., cents)
+          example: 75000000
+        currency:
+          type: string
+          example: XOF
+    features:
+      type: object
+      description: Additional features as key-value pairs
+      additionalProperties: true
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    created_by:
+      type: string
+      format: uuid
+CreateUnitRequest:
+  type: object
+  required:
+  - unit_number
+  - unit_type
+  properties:
+    unit_number:
+      type: string
+      description: Unit identifier (must be unique within the property)
+      example: '101'
+    unit_type:
+      type: string
+      enum:
+      - apartment
+      - studio
+      - penthouse
+      - loft
+      - duplex
+      - retail
+      - office
+      - warehouse
+      - parking
+      - storage
+      - commercial
+      example: apartment
+    floor_number:
+      type: integer
+      example: 3
+    total_area:
+      type: number
+      example: 75.5
+    bedrooms:
+      type: integer
+      example: 2
+    bathrooms:
+      type: integer
+      example: 1
+    furnishing:
+      type: string
+      enum:
+      - unfurnished
+      - partially_furnished
+      - fully_furnished
+      default: unfurnished
+    description:
+      type: string
+    owner_id:
+      type: string
+      format: uuid
+      description: Unit-level owner for condo ownership model
+    market_rent:
+      type: object
+      properties:
+        amount:
+          type: integer
+          example: 75000000
+        currency:
+          type: string
+          example: XOF
+UpdateUnitRequest:
+  type: object
+  properties:
+    unit_number:
+      type: string
+      example: 101A
+    unit_type:
+      type: string
+      enum:
+      - apartment
+      - studio
+      - penthouse
+      - loft
+      - duplex
+      - retail
+      - office
+      - warehouse
+      - parking
+      - storage
+      - commercial
+    floor_number:
+      type: integer
+    total_area:
+      type: number
+    bedrooms:
+      type: integer
+    bathrooms:
+      type: integer
+    furnishing:
+      type: string
+      enum:
+      - unfurnished
+      - partially_furnished
+      - fully_furnished
+    description:
+      type: string
+    owner_id:
+      type: string
+      format: uuid
+    market_rent:
+      type: object
+      properties:
+        amount:
+          type: integer
+        currency:
+          type: string
+UpdateUnitStatusRequest:
+  type: object
+  required:
+  - status
+  properties:
+    status:
+      type: string
+      enum:
+      - available
+      - rented
+      - owner_occupied
+      - maintenance
+      - renovation
+      - reserved
+      - inactive
+      example: rented
+UnitResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Unit retrieved successfully
+    data:
+      type: object
+      properties:
+        unit:
+          $ref: ./units.yaml#/Unit
+UnitsListResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Units retrieved successfully
+    data:
+      type: object
+      properties:
+        units:
+          type: array
+          items:
+            $ref: ./units.yaml#/Unit
+        total:
+          type: integer
+          format: int64
+          example: 12
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 1
+        has_next:
+          type: boolean
+          example: false
+        has_previous:
+          type: boolean
+          example: false
+UnitWithProperty:
+  type: object
+  description: A unit enriched with its property's label (tenant-wide drill-down rows).
+  allOf:
+  - $ref: ./units.yaml#/Unit
+  - type: object
+    properties:
+      property_name:
+        type: string
+        example: Concession Abobo Baoulé
+      property_code:
+        type: string
+        example: TSFMC-YB4LX-V
+UnitWithPropertyListResponse:
+  type: object
+  description: Paginated tenant-wide units in a status, each with its property label.
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Units retrieved successfully
+    data:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./units.yaml#/UnitWithProperty
+        total:
+          type: integer
+          format: int64
+          example: 59
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+        has_next:
+          type: boolean
+          example: true
+        has_previous:
+          type: boolean
+          example: false
+UnitStatisticsResponse:
+  type: object
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Unit statistics retrieved successfully
+    data:
+      type: object
+      properties:
+        property_id:
+          type: string
+          format: uuid
+        total_units:
+          type: integer
+          example: 24
+        available_units:
+          type: integer
+          example: 6
+        rented_units:
+          type: integer
+          example: 18
+        owner_occupied_units:
+          type: integer
+          example: 0
+        maintenance_units:
+          type: integer
+          example: 0
+        renovation_units:
+          type: integer
+          example: 0
+        reserved_units:
+          type: integer
+          example: 0
+        inactive_units:
+          type: integer
+          example: 0
+        occupancy_rate:
+          type: number
+          description: Percent (one decimal) of rented units out of the lettable units (total minus inactive and owner-occupied).
+          example: 75.0

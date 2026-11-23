@@ -1,0 +1,13 @@
+-- SQL
+SELECT COUNT(*)
+FROM financial.expenses e
+LEFT JOIN owner.owners o
+    ON o.id = e.bearer_id AND e.bearer_type = 'owner' AND o.tenant_id = e.tenant_id
+LEFT JOIN rental.renters r
+    ON r.id = e.bearer_id AND e.bearer_type = 'renter' AND r.tenant_id = e.tenant_id
+LEFT JOIN financial.vendors v ON v.id = e.vendor_id AND v.tenant_id = e.tenant_id WHERE e.tenant_id = $1 AND e.bearer_type = $2 AND e.incurred_date >= $3::date AND e.incurred_date <= $4::date
+-- ARGS
+"11111111-1111-1111-1111-111111111111"
+"renter"
+"2025-01-01"
+"2025-12-31"

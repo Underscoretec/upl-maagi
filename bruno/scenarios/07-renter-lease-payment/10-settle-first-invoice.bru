@@ -1,0 +1,42 @@
+meta {
+  name: SCENARIO lease — settle the first invoice (cash, synchronous)
+  type: http
+  seq: 10
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/payments/invoice-settlement
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "client_id": "{{sc_rlp_renterId}}",
+    "invoice_id": "{{sc_rlp_invoiceId}}",
+    "amount": { "amount": {{sc_rlp_invoiceOutstanding}}, "currency": "XOF" },
+    "method": "cash",
+    "receipt_ref": "RCPT-E2E-{{$timestamp}}",
+    "description": "First invoice settlement"
+  }
+}
+
+script:post-response {
+  // NOTE: this endpoint serializes the Go result struct in PascalCase
+  // (data.PaymentID / data.PendingClearance) rather than snake_case — a known
+  // API inconsistency. The real proof of settlement is the invoice reaching
+  // "paid" (verified in step 12), so we only assert the 201 here.
+  const id = res.body?.data?.PaymentID || res.body?.data?.payment_id;
+  if (id) bru.setVar("sc_rlp_paymentId", id);
+}
+
+assert {
+  res.status: eq 201
+}

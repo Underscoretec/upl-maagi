@@ -1,0 +1,181 @@
+{
+  "title": "User Management",
+  "subtitle": "Manage user accounts, roles, and permissions",
+  "addUser": "Add User",
+  "addUserToSystem": "Add a new user to the system",
+  "createNewUser": "Create New User",
+  "searchPlaceholder": "Search users by name or email...",
+  "userType": "User Type",
+  "selectUserType": "Select user type",
+  "lastLogin": "Last Login",
+  "created": "Created",
+  "filters": {
+    "allTypes": "All Types",
+    "allStatuses": "All Statuses",
+    "allRoles": "All Roles"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending",
+    "suspended": "Suspended",
+    "invited": "Invited"
+  },
+  "userTypes": {
+    "admin": "Admin",
+    "manager": "Manager",
+    "owner": "Owner",
+    "tenant": "Tenant"
+  },
+  "actions": {
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "suspend": "Suspend",
+    "activate": "Activate",
+    "resendInvite": "Resend Invite"
+  },
+  "bulk": {
+    "title": "Bulk Actions",
+    "selectAction": "Select action",
+    "apply": "Apply",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "delete": "Delete",
+    "assignRole": "Assign Role",
+    "removeRole": "Remove Role"
+  },
+  "table": {
+    "user": "User",
+    "type": "Type",
+    "status": "Status",
+    "roles": "Roles",
+    "lastLogin": "Last Login",
+    "created": "Created",
+    "actions": "Actions",
+    "noUsers": "No users found",
+    "loading": "Loading users..."
+  },
+  "basicInformation": "Basic Information",
+  "roleAssignment": "Role Assignment",
+  "loadingRoles": "Loading roles...",
+  "userCount": "{count} user | {count} users",
+  "profileInformation": "Profile Information",
+  "bio": "Bio",
+  "website": "Website",
+  "linkedin": "LinkedIn Profile",
+  "placeholders": {
+    "bio": "Brief description about the user...",
+    "website": "https://example.com",
+    "linkedin": "https://linkedin.com/in/username"
+  },
+  "addressInformation": "Address Information",
+  "street": "Street Address",
+  "stateProvince": "State/Province",
+  "country": "Country",
+  "notificationPreferences": "Notification Preferences",
+  "notifications": {
+    "email": "Email Notifications",
+    "sms": "SMS Notifications",
+    "push": "Push Notifications",
+    "marketing": "Marketing Communications",
+    "security": "Security Alerts"
+  },
+  "emailNotificationDesc": "Receive notifications via email",
+  "smsNotificationDesc": "Receive notifications via SMS",
+  "pushNotificationDesc": "Receive push notifications in browser",
+  "marketingNotificationDesc": "Receive updates about new features and promotions",
+  "securityNotificationDesc": "Receive notifications about security events",
+  "additionalOptions": "Additional Options",
+  "sendInvitationEmail": "Send invitation email to user",
+  "create": {
+    "title": "Create New User",
+    "subtitle": "Add a new user to the system",
+    "creating": "Creating...",
+    "submit": "Create User",
+    "success": "User created successfully",
+    "error": "Failed to create user"
+  },
+  "edit": {
+    "title": "Edit User",
+    "subtitle": "Update user information and settings",
+    "emailAddress": "Email Address",
+    "emailCannotChange": "Email cannot be changed",
+    "statusLabel": "Status",
+    "updating": "Updating...",
+    "updateUser": "Update User",
+    "success": "User updated successfully",
+    "error": "Failed to update user"
+  },
+  "detail": {
+    "title": "User Details",
+    "subtitle": "View user information and activity",
+    "editUser": "Edit User",
+    "rolesPermissions": "Roles & Permissions",
+    "assignedRolesLabel": "Assigned Roles",
+    "effectivePermissions": "Effective Permissions",
+    "website": "Website",
+    "linkedin": "LinkedIn",
+    "viewProfile": "View Profile",
+    "address": "Address",
+    "securitySettings": "Security & Settings",
+    "twoFactor": "Two-Factor Authentication",
+    "lastPasswordChange": "Last Password Change",
+    "sessionTimeout": "Session Timeout",
+    "minutesSuffix": "{count} minutes",
+    "maxLoginAttempts": "Max Login Attempts",
+    "recentActivity": "Recent Activity",
+    "successfulLogin": "Successful login",
+    "failedLogin": "Failed login attempt",
+    "loginFrom": "{time} from {location}",
+    "noActivity": "No recent activity"
+  },
+  "stats": {
+    "totalLogins": "Total Logins",
+    "assignedRoles": "Assigned Roles",
+    "lastLogin": "Last Login",
+    "memberSince": "Member Since",
+    "created": "Created",
+    "status": "Status",
+    "userStatistics": "User Statistics"
+  },
+  "common": {
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "online": "Online",
+    "offline": "Offline",
+    "never": "Never",
+    "loading": "Loading...",
+    "viewAll": "View All",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "firstNameRequired": "First name is required",
+    "lastNameRequired": "Last name is required",
+    "userTypeRequired": "User type is required",
+    "roleRequired": "At least one role must be selected"
+  },
+  "delete": {
+    "title": "Delete User",
+    "message": "Are you sure you want to delete this user? This action cannot be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel",
+    "success": "User deleted successfully",
+    "error": "Failed to delete user"
+  },
+  "roles": "Roles",
+  "user": "User",
+  "type": "Type",
+  "selectedCount": "{count} selected",
+  "noUsersFound": "No users found",
+  "tryAdjustingFilters": "Try adjusting your search or filters.",
+  "getStartedMessage": "Get started by adding your first user.",
+  "bulkActions": {
+    "chooseAction": "Choose action",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "suspend": "Suspend",
+    "assignRole": "Assign Role",
+    "execute": "Apply"
+  }
+}

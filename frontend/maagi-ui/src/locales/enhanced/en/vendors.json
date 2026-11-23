@@ -1,0 +1,68 @@
+{
+  "list": {
+    "title": "Vendors",
+    "subtitle": "Manage your service providers and suppliers",
+    "empty": "No vendors found",
+    "emptyHint": "Add your first vendor to get started",
+    "ariaLabel": "Vendors list",
+    "loadError": "Failed to load vendors"
+  },
+  "detail": {
+    "loadError": "Failed to load vendor details"
+  },
+  "create": {
+    "title": "Add Vendor",
+    "selectKind": "Select vendor type",
+    "error": "Failed to create vendor"
+  },
+  "actions": {
+    "create": "Add Vendor"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "account": "Account Balance",
+    "expenses": "Expenses"
+  },
+  "columns": {
+    "name": "Name",
+    "kind": "Type",
+    "status": "Status",
+    "contact": "Contact"
+  },
+  "fields": {
+    "displayName": "Display Name",
+    "kind": "Vendor Type",
+    "taxId": "Tax ID",
+    "paymentTerms": "Payment Terms"
+  },
+  "filter": {
+    "search": "Search",
+    "searchPlaceholder": "Search by name, email..."
+  },
+  "kind": {
+    "utility": "Utility",
+    "insurer": "Insurer",
+    "tax_authority": "Tax Authority",
+    "software": "Software",
+    "professional_services": "Professional Services",
+    "landlord": "Landlord",
+    "hoa": "HOA",
+    "other": "Other",
+    "contractor": "Contractor"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended"
+  },
+  "account": {
+    "title": "Payable Account",
+    "balance": "Outstanding Balance",
+    "currency": "Currency",
+    "status": "Account Status",
+    "loadError": "Failed to load account"
+  },
+  "expenses": {
+    "empty": "No expenses recorded for this vendor"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "navLabel": "Encaissements",
+  "title": "Encaissements",
+  "subtitle": "Paiements reçus — suivis de la réception au rapprochement",
+  "kpis": {
+    "receivedThisMonth": "Reçus ce mois-ci",
+    "inTransit": "En transit",
+    "toBeMatched": "À rapprocher",
+    "reconciled": "Rapprochés",
+    "readyToPay": "Prêts à reverser",
+    "count": "{count} paiement(s)"
+  },
+  "tabs": {
+    "all": "Tous",
+    "followUp": "Relances",
+    "reconciliation": "Rapprochement",
+    "partial": "Partiels",
+    "exceptions": "Exceptions",
+    "importHistory": "Historique d'import"
+  },
+  "search": {
+    "placeholder": "Rechercher par payeur ou référence…",
+    "clear": "Effacer la recherche"
+  },
+  "filters": {
+    "channel": "Canal",
+    "allChannels": "Tous les canaux",
+    "from": "Du",
+    "to": "Au"
+  },
+  "importHistory": {
+    "title": "L'historique d'import arrive bientôt",
+    "hint": "Cet onglet affichera les paiements importés en masse dès qu'un signal de source d'import sera disponible (F2b)."
+  },
+  "empty": "Aucun encaissement trouvé",
+  "emptyHint": "Les paiements reçus apparaîtront ici dès leur réception",
+  "noMatches": "Aucun paiement ne correspond à votre recherche ou vos filtres",
+  "loadFailed": "Échec du chargement des encaissements",
+  "table": {
+    "date": "Date",
+    "payer": "Locataire / Payeur",
+    "propertyUnit": "Propriété / Unité",
+    "channel": "Canal",
+    "reference": "Référence",
+    "amount": "Montant",
+    "allocation": "Affectation",
+    "unallocatedOf": "{amount} non affecté",
+    "status": "Statut"
+  },
+  "channel": {
+    "bank_transfer": "Virement bancaire",
+    "bank_deposit": "Dépôt bancaire",
+    "orange_money": "Orange Money",
+    "wave": "Wave",
+    "moov_money": "Moov Money",
+    "mtn_momo": "MTN MoMo",
+    "crypto": "Crypto",
+    "cash": "Espèces",
+    "check": "Chèque",
+    "card": "Carte",
+    "other": "Autre",
+    "pispi": "PI-SPI"
+  },
+  "clearanceState": {
+    "flagged": "Signalé",
+    "in_transit": "En transit",
+    "received": "Reçu",
+    "allocated": "Affecté",
+    "matched": "Compensé"
+  },
+  "nextStep": {
+    "label": "Prochaine étape",
+    "default": "Aucune action requise pour le moment.",
+    "flagged": "Examiner ce paiement — il nécessite une attention avant de pouvoir avancer.",
+    "in_transit": "En attente de la validation des fonds par la banque ou le prestataire de paiement.",
+    "received": "Rapprocher ce paiement d'une facture ou d'une charge du bail.",
+    "allocated": "Affectation enregistrée — en attente du rapprochement final.",
+    "matched": "Rapproché et compensé — aucune action supplémentaire nécessaire."
+  },
+  "workflow": {
+    "title": "Cycle de l'encaissement",
+    "steps": {
+      "flagged": "Signalé",
+      "received": "Reçu",
+      "reconciled": "Rapproché",
+      "allocated": "Affecté",
+      "matched": "Rapproché 1:1",
+      "compensated": "Compensé"
+    },
+    "hints": {
+      "flagged": "Une exception doit être examinée avant que ce paiement puisse avancer.",
+      "received": "Les fonds sont arrivés et sont prêts à être rapprochés.",
+      "reconciled": "Confirmé par rapport au relevé bancaire ou du prestataire.",
+      "allocated": "Affecté à la bonne facture, au bon bail ou à la bonne charge.",
+      "matched": "Associé un à un à la charge attendue.",
+      "compensated": "Entièrement réglé — l'état final."
+    }
+  }
+}

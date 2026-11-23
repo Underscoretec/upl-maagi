@@ -1,0 +1,22 @@
+meta {
+  name: GET /documents/:id
+  type: http
+  seq: 3
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/documents/{{documentId}}
+}
+
+docs {
+  Reads a single documents.documents row by id (chained off list-documents).
+  Validates the documents_management->documents rename (step 4) single-row path.
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

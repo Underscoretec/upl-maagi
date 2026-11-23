@@ -1,0 +1,279 @@
+{
+  "hub": {
+    "title": "Centre de documents",
+    "description": "Parcourir et gerer tous les documents importes a travers vos entites",
+    "allDocuments": "Tous les documents",
+    "filters": {
+      "all": "Tous",
+      "invoices": "Factures",
+      "receipts": "Quittances",
+      "statements": "Releves",
+      "other": "Autres",
+      "search": "Rechercher des documents...",
+      "type": "Type"
+    },
+    "bulkActions": {
+      "selected": "{count} document(s) selectionne(s)",
+      "deleteSelected": "Supprimer ({count})",
+      "confirmBulkDelete": "Supprimer {count} documents ?",
+      "confirmMessage": "Cette action est irreversible.",
+      "bulkDeleteSuccess": "{count} document(s) supprime(s)",
+      "bulkDeleteError": "Erreur lors de la suppression"
+    }
+  },
+  "browser": {
+    "title": "Documents",
+    "titleWithCount": "Documents ({count})",
+    "empty": "Aucun document trouve",
+    "emptyAfterImport": "Les documents apparaitront ici apres l'importation",
+    "loading": "Chargement des documents...",
+    "error": "Impossible de charger les documents",
+    "retry": "Reessayer",
+    "filter": {
+      "all": "Tous les types",
+      "property_image": "Images de propriete",
+      "property_document": "Documents de propriete",
+      "contract_document": "Contrats",
+      "financial_document": "Documents financiers",
+      "lease_document": "Documents de bail",
+      "legal_document": "Documents juridiques",
+      "maintenance_photo": "Photos de maintenance",
+      "tenant_document": "Documents de locataire",
+      "owner_document": "Documents de proprietaire",
+      "property_inspection": "Inspections",
+      "marketing_material": "Materiaux marketing",
+      "user_avatar": "Avatars",
+      "user_document": "Documents utilisateur",
+      "other": "Autre"
+    },
+    "docTypes": {
+      "proforma": "Facture proforma",
+      "invoice": "Facture",
+      "receipt": "Quittance",
+      "rentNotice": "Avis d'échéance",
+      "statement": "Relevé",
+      "lease": "Contrat de bail"
+    },
+    "columns": {
+      "name": "Nom",
+      "entity": "Entité",
+      "context": "Bien / Personne",
+      "category": "Categorie",
+      "size": "Taille",
+      "uploadedAt": "Date d'envoi",
+      "actions": "Actions"
+    },
+    "actions": {
+      "download": "Telecharger",
+      "preview": "Apercu",
+      "delete": "Supprimer",
+      "confirmDelete": "Etes-vous sur de vouloir supprimer ce document ?",
+      "deleteSuccess": "Document supprime avec succes",
+      "deleteError": "Impossible de supprimer le document"
+    },
+    "preview": {
+      "title": "Apercu du fichier",
+      "unsupported": "L'apercu n'est pas disponible pour ce type de fichier",
+      "downloadInstead": "Telecharger pour visualiser ce fichier"
+    },
+    "sort": {
+      "name": "Nom",
+      "date": "Date",
+      "size": "Taille"
+    },
+    "status": {
+      "voided": "Annulé",
+      "superseded": "Remplacé",
+      "active": "Actif"
+    },
+    "pagination": {
+      "showing": "Affichage de {from} à {to} sur {total}",
+      "previous": "Précédent",
+      "next": "Suivant"
+    }
+  },
+  "workflowOutputs": {
+    "title": "Documents par flux de travail",
+    "description": "Configurez les documents g\u00e9n\u00e9r\u00e9s automatiquement \u00e0 chaque \u00e9tape du flux de travail.",
+    "stage": "\u00c9tape",
+    "enabled": "Activ\u00e9",
+    "autoSend": "Envoi auto",
+    "template": "Mod\u00e8le",
+    "autoSelect": "Auto-s\u00e9lection",
+    "noOutputs": "Aucun document configur\u00e9 pour cette \u00e9tape",
+    "loading": "Chargement...",
+    "retry": "R\u00e9essayer",
+    "required": "Obligatoire",
+    "saved": "Param\u00e8tres des documents sauvegard\u00e9s",
+    "saveFailed": "\u00c9chec de la sauvegarde des param\u00e8tres",
+    "manageTemplates": "G\u00e9rer les mod\u00e8les",
+    "workflows": {
+      "prospect_to_renter": "Prospect vers Locataire",
+      "lease_lifecycle": "Cycle de vie du bail",
+      "maintenance_request": "Demande de maintenance"
+    },
+    "documentTypes": {
+      "proposal_invoice": "Facture proforma",
+      "receipt": "Quittance",
+      "invoice": "Facture",
+      "lease_agreement": "Contrat de bail",
+      "termination_notice": "Avis de resiliation",
+      "work_order": "Ordre de travail"
+    }
+  },
+  "templates": {
+    "title": "Modeles de documents",
+    "description": "Gerer et configurer les modeles de documents pour la generation de PDF",
+    "list": {
+      "empty": "Aucun modele trouve",
+      "emptyDescription": "Creez votre premier modele pour commencer a generer des documents",
+      "loading": "Chargement des modeles...",
+      "error": "Impossible de charger les modeles",
+      "searchPlaceholder": "Rechercher des modeles..."
+    },
+    "columns": {
+      "name": "Nom",
+      "documentType": "Type de document",
+      "category": "Categorie",
+      "version": "Version",
+      "status": "Statut",
+      "default": "Par defaut",
+      "lastUpdated": "Derniere mise a jour",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "draft": "Brouillon",
+      "published": "Publie",
+      "system": "Systeme",
+      "custom": "Personnalise",
+      "default": "Par defaut"
+    },
+    "setup": {
+      "title": "Configurer le modele",
+      "description": "Televersez un fichier Handlebars pour creer ou mettre a jour un modele",
+      "templateFile": "Fichier de modele",
+      "templateFilePlaceholder": "Selectionnez un fichier .hbs",
+      "templateFileHelp": "Televersez un fichier Handlebars (.hbs)",
+      "dragDrop": "Glissez-deposez votre fichier .hbs ici, ou cliquez pour parcourir",
+      "name": "Nom du modele",
+      "namePlaceholder": "ex. Modele de facture de location",
+      "documentType": "Type de document",
+      "documentTypePlaceholder": "Selectionnez le type de document",
+      "description": "Description",
+      "descriptionPlaceholder": "Breve description du modele",
+      "category": "Categorie",
+      "categoryPlaceholder": "Selectionnez la categorie",
+      "supportedLanguages": "Langues supportees",
+      "supportedLanguagesHelp": "Codes de langues separes par des virgules (ex. en,fr)",
+      "setDefault": "Definir comme modele par defaut pour ce type de document",
+      "branding": "Parametres de marque",
+      "brandingHelp": "Configuration JSON optionnelle de la marque",
+      "submit": "Configurer le modele",
+      "submitting": "Configuration en cours...",
+      "success": "Configuration du modele terminee",
+      "error": "Impossible de configurer le modele",
+      "uploadNewVersion": "Televerser une nouvelle version",
+      "changeNotes": "Notes de modification",
+      "changeNotesPlaceholder": "Decrivez ce qui a change dans cette version...",
+      "uploadingVersion": "Televersement en cours...",
+      "versionCreated": "Nouvelle version creee avec succes"
+    },
+    "rollback": {
+      "title": "Restaurer le modele",
+      "description": "Revenir a une version precedente de ce modele",
+      "confirm": "Etes-vous sur de vouloir restaurer ce modele ?",
+      "confirmDescription": "Cela creera une nouvelle version basee sur la version precedente selectionnee.",
+      "targetVersion": "Version cible",
+      "targetVersionHelp": "Laissez vide pour restaurer la version precedente",
+      "previousVersion": "Version precedente",
+      "submit": "Restaurer",
+      "submitting": "Restauration en cours...",
+      "success": "Modele restaure avec succes",
+      "error": "Impossible de restaurer le modele"
+    },
+    "versions": {
+      "title": "Historique des versions",
+      "description": "Consulter et gerer les versions du modele",
+      "empty": "Aucune version trouvee",
+      "current": "Actuelle",
+      "active": "Actif",
+      "published": "Publiee",
+      "draft": "Brouillon",
+      "createdBy": "Cree par",
+      "publishedAt": "Publiee le",
+      "useThisVersion": "Utiliser cette version",
+      "useThisVersionConfirm": "Voulez-vous vraiment activer la version {version} ? Elle sera utilisee pour toute generation future de documents.",
+      "activateSuccess": "La version {version} est maintenant active"
+    },
+    "actions": {
+      "create": "Creer un modele",
+      "setup": "Configurer le modele",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "clone": "Cloner",
+      "rollback": "Restaurer",
+      "setDefault": "Definir par defaut",
+      "viewVersions": "Voir les versions",
+      "generate": "Generer un document",
+      "confirmDelete": "Etes-vous sur de vouloir supprimer ce modele ?",
+      "deleteSuccess": "Modele supprime avec succes",
+      "deleteError": "Impossible de supprimer le modele"
+    },
+    "documentTypes": {
+      "invoice": "Facture",
+      "lease": "Contrat de bail",
+      "receipt": "Recu",
+      "notice": "Avis",
+      "report": "Rapport",
+      "contract": "Contrat",
+      "letter": "Lettre",
+      "statement": "Releve",
+      "work_order": "Ordre de travail",
+      "inspection": "Inspection",
+      "proposal_invoice": "Facture proforma"
+    },
+    "categories": {
+      "rental": "Location",
+      "financial": "Financier",
+      "legal": "Juridique",
+      "maintenance": "Maintenance",
+      "general": "General"
+    },
+    "generate": {
+      "title": "Generer un document",
+      "description": "Generer un document PDF a partir de ce modele",
+      "entityRef": "Reference d'entite",
+      "entityRefPlaceholder": "ex. invoice:abc-123",
+      "entityRefHelp": "Format : type_entite:id_entite - remplit automatiquement les donnees du modele",
+      "customData": "Donnees personnalisees",
+      "customDataHelp": "Donnees JSON supplementaires pour les variables du modele",
+      "submit": "Generer",
+      "submitting": "Generation en cours...",
+      "success": "Document genere avec succes",
+      "error": "Impossible de generer le document",
+      "downloadReady": "Telecharger le PDF",
+      "preview": "Apercu",
+      "previewing": "Apercu en cours...",
+      "previewDescription": "Apercu HTML du modele avec les donnees d'exemple",
+      "generateReceipt": "Generer une quittance",
+      "generateInvoice": "Generer un avis d'echeance",
+      "generateStatement": "Generer un releve de compte",
+      "documentType": "Type de document",
+      "documentTypePlaceholder": "Selectionnez le type de document",
+      "billingPeriod": "Periode de facturation",
+      "billingPeriodHelp": "Mois pour lequel generer le document",
+      "language": "Langue",
+      "entityReference": "Entite",
+      "titleLabel": "Titre",
+      "titlePlaceholder": "Titre du document",
+      "successDownload": "Cliquer pour telecharger",
+      "documentTypes": {
+        "receipt": "Quittance de loyer",
+        "invoice": "Avis d'echeance",
+        "statement": "Releve de compte proprietaire"
+      }
+    }
+  }
+}

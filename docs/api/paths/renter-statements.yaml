@@ -1,0 +1,200 @@
+# Renter statement (avis d'échéance) endpoints.
+#
+# Agency Statements UI (financial:* permission) plus self-scoped renter-portal
+# aliases under /renter-statements/me. The /me variants are DEPRECATED aliases
+# for the canonical /renters/me/statements namespace, kept live with
+# Deprecation/Link headers for unmigrated clients.
+#
+# See docs/proposals/agency/renter-statements-and-document-culture.md §4/§6.
+
+/renter-statements:
+  get:
+    summary: List renter statements
+    description: List renter statements for the Agency Statements UI (requires financial read permission)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Renter Statements
+/renter-statements/{id}/document:
+  get:
+    summary: Get renter statement document
+    description: Retrieve the generated statement document (metadata/download) for a renter statement
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Renter Statements
+/renter-statements/{id}/document/content:
+  get:
+    summary: Download renter statement document content
+    description: Stream the binary content of the generated renter statement document
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Renter Statements
+/renter-statements/me:
+  get:
+    deprecated: true
+    summary: List my renter statements (deprecated)
+    description: 'Self-scoped renter-portal list. Deprecated alias — use GET /renters/me/statements.'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    tags:
+    - Renter Statements
+/renter-statements/me/{id}/document:
+  get:
+    deprecated: true
+    summary: Get my renter statement document (deprecated)
+    description: 'Self-scoped renter-portal statement document. Deprecated alias — use GET /renters/me/statements/{id}/document.'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Renter Statements
+/renter-statements/me/{id}/document/content:
+  get:
+    deprecated: true
+    summary: Download my renter statement document content (deprecated)
+    description: 'Self-scoped renter-portal statement content stream. Deprecated alias — use GET /renters/me/statements/{id}/document/content.'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Renter Statements
+/renter-statements/{id}:
+  patch:
+    summary: Update renter statement
+    description: 'Partial update / action dispatch for a renter statement (generate / send) via PATCH-with-action. Requires financial update permission.'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request
+      '401':
+        description: Unauthorized
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    tags:
+    - Renter Statements

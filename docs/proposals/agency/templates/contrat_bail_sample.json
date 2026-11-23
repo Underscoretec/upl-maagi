@@ -1,0 +1,52 @@
+{
+  "agency": {
+    "name": "AGIRE Group",
+    "legalInfo": "SARL au capital de 2 000 000 FCFA",
+    "registeredOffice": "ABIDJAN-Cocody II Plateaux Cité les Vallons, immeuble SIROCCO 1er étage porte 145",
+    "rccm": "CI-ABJ-2005-B-3439",
+    "postalBox": "22 BP 278 ABIDJAN 22",
+    "phone": "27 22 41 00 16",
+    "email": "assistante@agiregroup.com",
+    "agrement": "N°1800044/MCLU/CAB/CAPPI/DK du 12/11/2018",
+    "representative": "Monsieur KOUAME Koutou René"
+  },
+  "owner": { "name": "KOFFI Jean-Baptiste", "capacity": "propriétaire" },
+  "tenant": {
+    "isCompany": false,
+    "civility": "M.",
+    "name": "SOW Alassane",
+    "registeredOffice": "Abidjan",
+    "idType": "CNI",
+    "idNumber": "C 0012345678",
+    "phone": "07 07 26 92 94",
+    "email": "sowalassane@example.com"
+  },
+  "property": {
+    "description": "un studio",
+    "type": "Studio",
+    "rooms": "01 pièce",
+    "location": "Cocody Abobo Plateau Dokui"
+  },
+  "lease": {
+    "usage": "habitation",
+    "contractCode": "BAIL-2026-0001",
+    "duration": "une (01) année",
+    "startDate": "1er janvier 2026",
+    "endDate": "31 décembre 2026",
+    "renewalClause": "renouvelable par tacite reconduction",
+    "rentAmount": "40 000",
+    "rentAmountWords": "quarante mille",
+    "chargesAmount": "2 000",
+    "currency": "Francs CFA",
+    "paymentFrequency": "mensuellement, au plus tard le 5 de chaque mois",
+    "specialConditions": "Néant."
+  },
+  "deposit": { "amount": "80 000", "amountWords": "quatre-vingt mille" },
+  "fees": { "registrationRate": "2,5%", "agencyRate": "1,5%", "borneBy": "PRENEUR" },
+  "execution": {
+    "place": "ABIDJAN",
+    "copies": "3 (trois) exemplaires originaux",
+    "date": "1er janvier 2026",
+    "mention": "lu et approuvé"
+  }
+}

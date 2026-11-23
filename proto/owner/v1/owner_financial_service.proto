@@ -1,0 +1,313 @@
+syntax = "proto3";
+
+package owner.v1;
+
+option go_package = "maagi/internal/grpc/generated/owner/v1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/common/v1/common.proto";
+
+// OwnerFinancialService provides financial reporting and integration operations
+service OwnerFinancialService {
+  // GetOwnerBalance retrieves the current balance for an owner
+  rpc GetOwnerBalance(GetOwnerBalanceRequest) returns (OwnerBalanceInfo);
+
+  // GetOwnerFinancialSummary retrieves a financial summary for an owner
+  rpc GetOwnerFinancialSummary(GetOwnerFinancialSummaryRequest) returns (OwnerFinancialSummary);
+
+  // GetOwnerTransactionHistory retrieves transaction history for an owner
+  rpc GetOwnerTransactionHistory(GetOwnerTransactionHistoryRequest) returns (TransactionListResponse);
+
+  // ReconcileOwnerAccount reconciles an owner's account
+  rpc ReconcileOwnerAccount(ReconcileOwnerAccountRequest) returns (ReconciliationResponse);
+
+  // GenerateOwnerFinancialReport generates a financial report for an owner
+  rpc GenerateOwnerFinancialReport(GenerateOwnerFinancialReportRequest) returns (FinancialReportResponse);
+
+  // GetOwnerPropertyPerformance retrieves performance metrics for an owner's properties
+  rpc GetOwnerPropertyPerformance(GetOwnerPropertyPerformanceRequest) returns (PropertyPerformanceResponse);
+
+  // UpdateOwnerBankAccount updates or adds bank account information
+  rpc UpdateOwnerBankAccount(UpdateOwnerBankAccountRequest) returns (BankAccountResponse);
+
+  // GetOwnerTaxSummary retrieves tax summary for an owner
+  rpc GetOwnerTaxSummary(GetOwnerTaxSummaryRequest) returns (TaxSummaryInfo);
+}
+
+// Transaction type enumeration
+enum TransactionType {
+  TRANSACTION_TYPE_UNSPECIFIED = 0;
+  TRANSACTION_TYPE_RENTAL_INCOME = 1;
+  TRANSACTION_TYPE_EXPENSE = 2;
+  TRANSACTION_TYPE_ADJUSTMENT = 3;
+  TRANSACTION_TYPE_PAYOUT = 4;
+  TRANSACTION_TYPE_COMMISSION = 5;
+  TRANSACTION_TYPE_TAX = 6;
+  TRANSACTION_TYPE_REFUND = 7;
+}
+
+// Report type enumeration
+enum ReportType {
+  REPORT_TYPE_UNSPECIFIED = 0;
+  REPORT_TYPE_INCOME_STATEMENT = 1;
+  REPORT_TYPE_CASH_FLOW = 2;
+  REPORT_TYPE_TAX_SUMMARY = 3;
+  REPORT_TYPE_PROPERTY_PERFORMANCE = 4;
+  REPORT_TYPE_YEAR_END = 5;
+  REPORT_TYPE_CUSTOM = 6;
+}
+
+// Report format enumeration
+enum ReportFormat {
+  REPORT_FORMAT_UNSPECIFIED = 0;
+  REPORT_FORMAT_PDF = 1;
+  REPORT_FORMAT_EXCEL = 2;
+  REPORT_FORMAT_CSV = 3;
+  REPORT_FORMAT_JSON = 4;
+}
+
+// Request messages
+
+message GetOwnerBalanceRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  optional google.protobuf.Timestamp as_of_date = 3;
+}
+
+message GetOwnerFinancialSummaryRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  google.protobuf.Timestamp start_date = 3;
+  google.protobuf.Timestamp end_date = 4;
+  repeated common.v1.ID property_ids = 5; // Optional: filter by specific properties
+}
+
+message GetOwnerTransactionHistoryRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  optional google.protobuf.Timestamp start_date = 3;
+  optional google.protobuf.Timestamp end_date = 4;
+  optional TransactionType transaction_type_filter = 5;
+  optional common.v1.ID property_id_filter = 6;
+  common.v1.PaginationInfo pagination = 7;
+}
+
+message ReconcileOwnerAccountRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  google.protobuf.Timestamp reconciliation_date = 4;
+  common.v1.Money expected_balance = 5;
+  string notes = 6;
+}
+
+message GenerateOwnerFinancialReportRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  ReportType report_type = 4;
+  ReportFormat format = 5;
+  google.protobuf.Timestamp start_date = 6;
+  google.protobuf.Timestamp end_date = 7;
+  repeated common.v1.ID property_ids = 8; // Optional: filter by specific properties
+  map<string, string> custom_parameters = 9; // Additional report parameters
+}
+
+message GetOwnerPropertyPerformanceRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  google.protobuf.Timestamp start_date = 3;
+  google.protobuf.Timestamp end_date = 4;
+  repeated common.v1.ID property_ids = 5; // Optional: filter by specific properties
+}
+
+message UpdateOwnerBankAccountRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  string bank_name = 4;
+  string account_number = 5;
+  string account_holder_name = 6;
+  string routing_number = 7;
+  string swift_code = 8;
+  string iban = 9;
+  bool is_primary = 10;
+}
+
+message GetOwnerTaxSummaryRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  int32 tax_year = 3;
+  repeated common.v1.ID property_ids = 4; // Optional: filter by specific properties
+}
+
+// Response messages
+
+message OwnerBalanceInfo {
+  common.v1.ID owner_id = 1;
+  common.v1.Money current_balance = 2;
+  common.v1.Money pending_income = 3;
+  common.v1.Money pending_expenses = 4;
+  common.v1.Money available_balance = 5;
+  google.protobuf.Timestamp last_payout_date = 6;
+  common.v1.Money last_payout_amount = 7;
+  google.protobuf.Timestamp next_payout_date = 8;
+  common.v1.Money next_payout_amount = 9;
+  google.protobuf.Timestamp as_of_date = 10;
+}
+
+message OwnerFinancialSummary {
+  common.v1.ID owner_id = 1;
+  google.protobuf.Timestamp period_start = 2;
+  google.protobuf.Timestamp period_end = 3;
+  common.v1.Money total_rental_income = 4;
+  common.v1.Money total_expenses = 5;
+  common.v1.Money total_commission = 6;
+  common.v1.Money total_adjustments = 7;
+  common.v1.Money net_income = 8;
+  common.v1.Money total_payouts = 9;
+  common.v1.Money current_balance = 10;
+  int32 total_properties = 11;
+  int32 occupied_properties = 12;
+  double occupancy_rate = 13;
+  double average_rent = 14;
+  repeated PropertySummary property_summaries = 15;
+  repeated MonthlyIncomeSummary monthly_income = 16;
+}
+
+message PropertySummary {
+  common.v1.ID property_id = 1;
+  string property_address = 2;
+  common.v1.Money rental_income = 3;
+  common.v1.Money expenses = 4;
+  common.v1.Money net_income = 5;
+  double roi = 6; // Return on investment percentage
+  bool is_occupied = 7;
+  google.protobuf.Timestamp last_payment_date = 8;
+}
+
+message MonthlyIncomeSummary {
+  int32 month = 1;
+  int32 year = 2;
+  common.v1.Money gross_income = 3;
+  common.v1.Money expenses = 4;
+  common.v1.Money net_income = 5;
+}
+
+message TransactionInfo {
+  common.v1.ID id = 1;
+  TransactionType transaction_type = 2;
+  common.v1.Money amount = 3;
+  string description = 4;
+  google.protobuf.Timestamp transaction_date = 5;
+  optional common.v1.ID property_id = 6;
+  optional common.v1.ID statement_id = 7;
+  string reference = 8;
+  bool is_debit = 9; // true for debits (expenses), false for credits (income)
+  common.v1.Money running_balance = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+
+message TransactionListResponse {
+  repeated TransactionInfo transactions = 1;
+  common.v1.PaginationInfo pagination = 2;
+  int32 total_count = 3;
+  common.v1.Money total_debits = 4;
+  common.v1.Money total_credits = 5;
+  common.v1.Money net_amount = 6;
+}
+
+message ReconciliationResponse {
+  bool success = 1;
+  string message = 2;
+  common.v1.Money calculated_balance = 3;
+  common.v1.Money expected_balance = 4;
+  common.v1.Money variance = 5;
+  bool is_balanced = 6;
+  repeated string discrepancies = 7;
+  google.protobuf.Timestamp reconciliation_date = 8;
+}
+
+message FinancialReportResponse {
+  common.v1.ID report_id = 1;
+  ReportType report_type = 2;
+  ReportFormat format = 3;
+  string file_url = 4;
+  string file_name = 5;
+  int64 file_size = 6; // File size in bytes
+  google.protobuf.Timestamp generated_at = 7;
+  bool success = 8;
+  string message = 9;
+}
+
+message PropertyPerformanceResponse {
+  repeated PropertyPerformanceInfo properties = 1;
+  common.v1.Money total_rental_income = 2;
+  common.v1.Money total_expenses = 3;
+  common.v1.Money total_net_income = 4;
+  double average_roi = 5;
+  double average_occupancy = 6;
+}
+
+message PropertyPerformanceInfo {
+  common.v1.ID property_id = 1;
+  string property_address = 2;
+  string property_type = 3;
+  common.v1.Money rental_income = 4;
+  common.v1.Money operating_expenses = 5;
+  common.v1.Money maintenance_expenses = 6;
+  common.v1.Money total_expenses = 7;
+  common.v1.Money net_operating_income = 8;
+  double roi = 9; // Return on investment percentage
+  double cap_rate = 10; // Capitalization rate
+  int32 vacancy_days = 11;
+  double occupancy_rate = 12;
+  google.protobuf.Timestamp last_occupied_date = 13;
+  common.v1.Money current_market_value = 14;
+}
+
+message BankAccountResponse {
+  common.v1.ID account_id = 1;
+  bool success = 2;
+  string message = 3;
+  BankAccountInfo account_info = 4;
+}
+
+message BankAccountInfo {
+  common.v1.ID id = 1;
+  common.v1.ID owner_id = 2;
+  string bank_name = 3;
+  string account_number_masked = 4; // Masked for security (e.g., ****1234)
+  string account_holder_name = 5;
+  bool is_primary = 6;
+  bool is_verified = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message TaxSummaryInfo {
+  common.v1.ID owner_id = 1;
+  int32 tax_year = 2;
+  common.v1.Money total_rental_income = 3;
+  common.v1.Money total_deductible_expenses = 4;
+  common.v1.Money mortgage_interest = 5;
+  common.v1.Money property_taxes = 6;
+  common.v1.Money depreciation = 7;
+  common.v1.Money repairs_and_maintenance = 8;
+  common.v1.Money insurance = 9;
+  common.v1.Money utilities = 10;
+  common.v1.Money management_fees = 11;
+  common.v1.Money other_expenses = 12;
+  common.v1.Money net_rental_income = 13;
+  repeated PropertyTaxInfo property_tax_details = 14;
+  google.protobuf.Timestamp generated_at = 15;
+}
+
+message PropertyTaxInfo {
+  common.v1.ID property_id = 1;
+  string property_address = 2;
+  common.v1.Money rental_income = 3;
+  common.v1.Money deductible_expenses = 4;
+  common.v1.Money net_income = 5;
+  int32 days_rented = 6;
+}

@@ -1,0 +1,22 @@
+meta {
+  name: GET /documents/templates
+  type: http
+  seq: 4
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/documents/templates
+}
+
+docs {
+  Lists documents.templates. Validates the documents_management->documents
+  rename (step 4) on the templates read path.
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

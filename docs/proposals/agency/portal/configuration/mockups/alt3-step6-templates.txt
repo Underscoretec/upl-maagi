@@ -1,0 +1,67 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ ALTERNATIVE 3: WIZARD STEP 6 - DOCUMENT TEMPLATES                               │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+Progress: Step 6 of 8 - Templates      ████████████████████████░░ 75%
+
+● ─ ● ─ ● ─ ● ─ ● ─ ● ─ ○ ─ ○
+1   2   3   4   5   6   7   8
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 📄 Setup document templates                                              │
+│ Choose templates for automated document generation                       │
+└───────────────────────────────────────────────────────────────────────────┘
+
+PRE-BUILT TEMPLATES (Recommended)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Select templates to activate:                                           │
+│                                                                         │
+│ Lease Documents:                                                        │
+│ ☑ Residential Lease Agreement (English + French)                        │
+│ ☐ Commercial Lease Agreement                                            │
+│ ☑ Lease Renewal Notice                                                  │
+│                                                                         │
+│ Financial Documents:                                                    │
+│ ☑ Monthly Rent Invoice (Auto-generated monthly)                         │
+│ ☑ Owner Financial Statement (Auto-generated bi-monthly)                 │
+│ ☑ Payment Receipt (Auto-generated on payment)                           │
+│                                                                         │
+│ Operational Documents:                                                  │
+│ ☑ Maintenance Work Order                                                │
+│ ☐ Property Inspection Report                                            │
+│ ☑ Move-In/Move-Out Checklist                                            │
+│                                                                         │
+│ [Preview Templates →]                                                   │
+└─────────────────────────────────────────────────────────────────────────┘
+
+AUTO-GENERATION SETTINGS
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Configure automatic document generation:                                │
+│                                                                         │
+│ ☑ Generate monthly rent invoices on 1st of each month                   │
+│ ☑ Generate owner statements on 11th and 20th of each month              │
+│ ☑ Generate payment receipts immediately after payment received          │
+│ ☑ Generate work orders when maintenance request is created              │
+│                                                                         │
+│ Document Delivery:                                                      │
+│ ☑ Email PDF to recipient                                                │
+│ ☑ Store in recipient's document portal                                  │
+│ ☑ Send notification after generation                                    │
+└─────────────────────────────────────────────────────────────────────────┘
+
+CUSTOMIZATION (Optional)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ (•) Use default templates - I'll customize later if needed              │
+│ ( ) Customize templates now                                             │
+│                                                                         │
+│ You can customize template content, layout, and variables later         │
+│ from Settings > Document Templates.                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────┬───────────────────┬──────────────────────────────┐
+│ [← Previous]       │ [Skip This Step]  │ [Continue to Payments →]     │
+└────────────────────┴───────────────────┴──────────────────────────────┘
+
+ℹ️ Recommended: Activate default templates         Estimated: 5-10 minutes
+
+See alt1-templates.txt for detailed template builder interface.

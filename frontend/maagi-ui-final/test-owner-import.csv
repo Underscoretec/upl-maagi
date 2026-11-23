@@ -1,0 +1,5 @@
+owner_type,first_name,last_name,company_name,manager_name,email,phone,address_street,address_city,address_region,address_postal_code,address_country,tax_id,tax_type,tax_rate,notes
+individual,John,Doe,,,john.doe.test@example.com,+221771234567,123 Main Street,Dakar,Dakar,12345,Senegal,SN123456789,VAT,18.0,Test owner 1
+individual,Jane,Smith,,,jane.smith.test@example.com,+221772345678,456 Oak Avenue,Thiès,Thiès,23456,Senegal,SN987654321,VAT,18.0,Test owner 2
+company,,,ABC Properties Test SARL,Sarah Johnson,contact.test@abcproperties.sn,+221773456789,789 Business Blvd,Dakar,Dakar,34567,Senegal,SN456789123,VAT,18.0,Test company owner
+

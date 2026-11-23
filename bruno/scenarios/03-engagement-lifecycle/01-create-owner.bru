@@ -1,0 +1,41 @@
+meta {
+  name: SCENARIO engagement — create owner (fixture)
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/owners
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "first_name": "Eng",
+    "last_name": "Fixture",
+    "email": "e2e-eng-owner-{{$timestamp}}@smoke.maagi.test",
+    "phone": "+221770000011",
+    "owner_type": "individual",
+    "status": "active",
+    "send_invitation": false
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("engagement: owner id missing");
+  bru.setVar("sc_eng_ownerId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.id: isDefined
+}

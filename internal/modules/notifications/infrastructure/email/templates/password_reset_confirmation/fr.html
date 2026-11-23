@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réinitialisation du mot de passe réussie - MAAGI</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+    <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; border-bottom: 2px solid #e9ecef; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="font-size: 32px; font-weight: bold; color: #2563eb; margin-bottom: 10px;">MAAGI</div>
+            <div>Plateforme de gestion immobilière</div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="font-size: 60px; margin-bottom: 15px;">✅</div>
+            <h1 style="color: #28a745; margin-bottom: 10px; font-size: 24px;">Réinitialisation du mot de passe réussie</h1>
+        </div>
+
+        <p>Bonjour{{if .FirstName}} {{.FirstName}}{{end}},</p>
+
+        <p>Le mot de passe de votre compte MAAGI a été réinitialisé avec succès. Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
+
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{.LoginURL}}" style="display: inline-block; background-color: #28a745; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">Se connecter maintenant</a>
+        </div>
+
+        <div style="background: #f8d7da; border-left: 4px solid #dc3545; padding: 15px 20px; margin: 20px 0; border-radius: 4px; font-size: 14px;">
+            <strong>🔒 Vous n'avez pas effectué ce changement ?</strong>
+            <p style="margin: 10px 0 0 0;">Si vous n'avez pas réinitialisé votre mot de passe, veuillez contacter immédiatement notre équipe d'assistance à <a href="mailto:{{.SupportEmail}}" style="color: #dc3545;">{{.SupportEmail}}</a>. Votre compte a peut-être été compromis.</p>
+        </div>
+
+        <p>Merci d'utiliser MAAGI.</p>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e9ecef; font-size: 14px; color: #6b7280; text-align: center;">
+            <p><strong>MAAGI Gestion Immobilière</strong></p>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 15px;">
+                Ceci est un e-mail automatique. Veuillez ne pas répondre directement à ce message.<br>
+                © {{.CurrentYear}} MAAGI. Tous droits réservés.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

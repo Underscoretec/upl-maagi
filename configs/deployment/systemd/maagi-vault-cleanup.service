@@ -1,0 +1,10 @@
+[Unit]
+Description=MAAGI Vault Role Cleanup
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/maagi/scripts/cleanup-vault-roles.sh --apply --quiet
+EnvironmentFile=-/opt/maagi/.env
+StandardOutput=journal
+StandardError=journal

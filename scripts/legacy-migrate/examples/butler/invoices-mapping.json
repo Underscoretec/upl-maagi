@@ -1,0 +1,44 @@
+{
+  "_revision_history": [
+    "v1 (2026-10-30): mapping for Butler's Dry-Run 01-factures.csv → standalone invoices (--skip-rows 2, run BEFORE payments). Same shape as KCRA's mapping-template.json invoices block EXCEPT the per-period amount columns are monthly_rent / monthly_charge / penalty (KCRA: mntloyer / mntcharge / penalite). Server-side resolution: iddem→legacy_renter_id + idbat→legacy_unit_id triangulate the billed lease (idpro→legacy_owner_id for correlation). total_amount + line_items come from invoice_decomposition (current-period charge scaled by `periode`); prior_balance = mnt_total_du − current charge is emitted as a distinct 'Solde anterieur' line."
+  ],
+  "customer": {
+    "name": "Butler — Invoices (Dry-Run 01-factures)",
+    "legacy_system": "Excel Spreadsheet",
+    "currency": "XOF",
+    "cutoff_date": null
+  },
+
+  "invoices": {
+    "columns": {
+      "numappel":   { "target": "legacy_invoice_id" },
+      "iddem":      { "target": "legacy_renter_id" },
+      "idbat":      { "target": "legacy_unit_id" },
+      "idpro":      { "target": "legacy_owner_id" },
+
+      "datedb": { "target": "issue_date", "date_format": "YYYY-MM-DD" },
+      "dateappel": [
+        { "target": "due_date",     "date_format": "YYYY-MM-DD" },
+        { "target": "period_start", "date_format": "YYYY-MM-DD", "derive": "month_start" }
+      ]
+    },
+    "defaults": {
+      "currency": "XOF",
+      "billing_role": "recurring"
+    },
+    "invoice_decomposition": {
+      "periode_source": "periode",
+      "rent_source": "monthly_rent",
+      "charge_source": "monthly_charge",
+      "penalty_source": "penalty",
+      "balance_source": "mnt_total_du",
+      "prior_balance_target": "prior_balance",
+      "rent_label": "Loyer",
+      "charge_label": "Charges",
+      "penalty_label": "Penalite",
+      "emit_opening_balance": true,
+      "opening_balance_role": "opening_balance",
+      "opening_balance_label": "Solde anterieur reporte"
+    }
+  }
+}

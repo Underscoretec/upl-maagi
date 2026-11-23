@@ -1,0 +1,17 @@
+meta {
+  name: SCENARIO payout — teardown: soft-delete statement
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/owners/{{sc_osd_ownerId}}/statements/{{sc_osd_statementId}}
+}
+
+assert {
+  res.status: lt 300
+}

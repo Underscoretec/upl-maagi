@@ -1,0 +1,84 @@
+{
+  "landing": {
+    "title": "Rejoignez la Communauté MAAGI",
+    "subtitle": "Choisissez votre parcours pour optimiser votre gestion immobilière",
+    "whyChoose": {
+      "title": "Pourquoi Choisir MAAGI ?",
+      "subtitle": "Découvrez l'avenir de la gestion immobilière avec notre plateforme complète"
+    },
+    "features": {
+      "easySetup": {
+        "title": "Configuration Facile",
+        "description": "Commencez en quelques minutes grâce à notre processus de configuration intuitif"
+      },
+      "secure": {
+        "title": "Sécurisé et Fiable",
+        "description": "Sécurité de niveau entreprise pour protéger vos données et transactions"
+      },
+      "support": {
+        "title": "Support 24/7",
+        "description": "Notre équipe dédiée est là pour vous aider à réussir"
+      }
+    },
+    "footer": {
+      "haveAccount": "Vous avez déjà un compte ? Connectez-vous ici.",
+      "agreement": "En vous inscrivant, vous acceptez nos",
+      "terms": "Conditions de Service",
+      "privacy": "Politique de Confidentialité"
+    }
+  },
+  "userTypes": {
+    "agency": {
+      "title": "Créez Votre Agence",
+      "description": "Créez et gérez votre agence immobilière avec des outils complets",
+      "features": {
+        "createOrganization": "Créez votre organisation",
+        "inviteMembers": "Invitez des membres de l'équipe",
+        "manageProperties": "Gérez plusieurs propriétés",
+        "fullReporting": "Accédez à la suite complète de rapports"
+      },
+      "button": "Créer un Compte Agence"
+    },
+    "owner": {
+      "title": "Propriétaire Immobilier",
+      "description": "Rejoignez une agence pour gérer efficacement vos propriétés",
+      "features": {
+        "joinAgency": "Rejoignez des agences existantes",
+        "addProperties": "Ajoutez et gérez des propriétés",
+        "manageTenants": "Gérez les relations avec les locataires",
+        "trackFinances": "Suivez les performances financières"
+      },
+      "button": "Créer un Compte Propriétaire"
+    },
+    "renter": {
+      "title": "Portail Locataire",
+      "description": "Accédez à vos informations et services de location",
+      "features": {
+        "findAgency": "Trouvez et connectez-vous avec des agences",
+        "onlinePayments": "Effectuez des paiements en ligne sécurisés",
+        "maintenanceRequests": "Soumettez des demandes de maintenance",
+        "leaseInfo": "Accédez aux informations de bail"
+      },
+      "button": "Créer un Compte Locataire"
+    }
+  },
+  "steps": {
+    "yourInformation": "Vos Informations",
+    "agencyDetails": "Détails de l'Agence",
+    "businessContactInfo": "Informations de Contact Professionnel"
+  },
+  "agency": {
+    "createYourAgency": "Créez Votre Agence",
+    "setupDescription": "Configurez votre agence immobilière pour commencer à gérer propriétés et clients",
+    "agencyName": "Nom de l'Agence",
+    "agencyNamePlaceholder": "Entrez le nom de votre agence",
+    "agencyDescription": "Description de l'Agence",
+    "descriptionPlaceholder": "Décrivez les services de votre agence...",
+    "businessLicense": "Numéro de Licence Commerciale",
+    "licensePlaceholder": "Entrez le numéro de licence",
+    "website": "Site Web (Optionnel)"
+  },
+  "backToSelection": "← Retour à la Sélection du Type d'Utilisateur",
+  "passwordPlaceholder": "Entrez votre mot de passe",
+  "confirmPasswordPlaceholder": "Confirmez votre mot de passe"
+}

@@ -1,0 +1,181 @@
+{
+  "title": "Gestion des utilisateurs",
+  "subtitle": "Gérer les comptes utilisateurs, les rôles et les permissions",
+  "addUser": "Ajouter un utilisateur",
+  "addUserToSystem": "Ajouter un nouvel utilisateur au système",
+  "createNewUser": "Créer un nouvel utilisateur",
+  "searchPlaceholder": "Rechercher des utilisateurs par nom ou email...",
+  "userType": "Type d'utilisateur",
+  "selectUserType": "Sélectionner un type d'utilisateur",
+  "lastLogin": "Dernière connexion",
+  "created": "Créé le",
+  "filters": {
+    "allTypes": "Tous les types",
+    "allStatuses": "Tous les statuts",
+    "allRoles": "Tous les rôles"
+  },
+  "status": {
+    "active": "Actif",
+    "inactive": "Inactif",
+    "pending": "En attente",
+    "suspended": "Suspendu",
+    "invited": "Invité"
+  },
+  "userTypes": {
+    "admin": "Administrateur",
+    "manager": "Gestionnaire",
+    "owner": "Propriétaire",
+    "tenant": "Locataire"
+  },
+  "actions": {
+    "view": "Voir",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "suspend": "Suspendre",
+    "activate": "Activer",
+    "resendInvite": "Renvoyer l'invitation"
+  },
+  "bulk": {
+    "title": "Actions groupées",
+    "selectAction": "Sélectionner une action",
+    "apply": "Appliquer",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "delete": "Supprimer",
+    "assignRole": "Attribuer un rôle",
+    "removeRole": "Retirer un rôle"
+  },
+  "table": {
+    "user": "Utilisateur",
+    "type": "Type",
+    "status": "Statut",
+    "roles": "Rôles",
+    "lastLogin": "Dernière connexion",
+    "created": "Créé le",
+    "actions": "Actions",
+    "noUsers": "Aucun utilisateur trouvé",
+    "loading": "Chargement des utilisateurs..."
+  },
+  "basicInformation": "Informations de base",
+  "roleAssignment": "Attribution des rôles",
+  "loadingRoles": "Chargement des rôles...",
+  "userCount": "{count} utilisateur | {count} utilisateurs",
+  "profileInformation": "Informations du profil",
+  "bio": "Biographie",
+  "website": "Site web",
+  "linkedin": "Profil LinkedIn",
+  "placeholders": {
+    "bio": "Brève description de l'utilisateur...",
+    "website": "https://exemple.com",
+    "linkedin": "https://linkedin.com/in/nom-utilisateur"
+  },
+  "addressInformation": "Adresse",
+  "street": "Adresse (rue)",
+  "stateProvince": "État/Province",
+  "country": "Pays",
+  "notificationPreferences": "Préférences de notification",
+  "notifications": {
+    "email": "Notifications par e-mail",
+    "sms": "Notifications par SMS",
+    "push": "Notifications push",
+    "marketing": "Communications marketing",
+    "security": "Alertes de sécurité"
+  },
+  "emailNotificationDesc": "Recevoir des notifications par e-mail",
+  "smsNotificationDesc": "Recevoir des notifications par SMS",
+  "pushNotificationDesc": "Recevoir des notifications push dans le navigateur",
+  "marketingNotificationDesc": "Recevoir des mises à jour sur les nouvelles fonctionnalités et les promotions",
+  "securityNotificationDesc": "Recevoir des notifications sur les événements de sécurité",
+  "additionalOptions": "Options supplémentaires",
+  "sendInvitationEmail": "Envoyer un e-mail d'invitation à l'utilisateur",
+  "create": {
+    "title": "Créer un nouvel utilisateur",
+    "subtitle": "Ajouter un nouvel utilisateur au système",
+    "creating": "Création...",
+    "submit": "Créer l'utilisateur",
+    "success": "Utilisateur créé avec succès",
+    "error": "Échec de la création de l'utilisateur"
+  },
+  "edit": {
+    "title": "Modifier l'utilisateur",
+    "subtitle": "Mettre à jour les informations et les paramètres de l'utilisateur",
+    "emailAddress": "Adresse e-mail",
+    "emailCannotChange": "L'adresse e-mail ne peut pas être modifiée",
+    "statusLabel": "Statut",
+    "updating": "Mise à jour...",
+    "updateUser": "Mettre à jour l'utilisateur",
+    "success": "Utilisateur mis à jour avec succès",
+    "error": "Échec de la mise à jour de l'utilisateur"
+  },
+  "detail": {
+    "title": "Détails de l'utilisateur",
+    "subtitle": "Voir les informations et l'activité de l'utilisateur",
+    "editUser": "Modifier l'utilisateur",
+    "rolesPermissions": "Rôles et permissions",
+    "assignedRolesLabel": "Rôles attribués",
+    "effectivePermissions": "Permissions effectives",
+    "website": "Site web",
+    "linkedin": "LinkedIn",
+    "viewProfile": "Voir le profil",
+    "address": "Adresse",
+    "securitySettings": "Sécurité et paramètres",
+    "twoFactor": "Authentification à deux facteurs",
+    "lastPasswordChange": "Dernier changement de mot de passe",
+    "sessionTimeout": "Délai d'expiration de session",
+    "minutesSuffix": "{count} minutes",
+    "maxLoginAttempts": "Nombre maximal de tentatives de connexion",
+    "recentActivity": "Activité récente",
+    "successfulLogin": "Connexion réussie",
+    "failedLogin": "Tentative de connexion échouée",
+    "loginFrom": "{time} depuis {location}",
+    "noActivity": "Aucune activité récente"
+  },
+  "stats": {
+    "totalLogins": "Connexions totales",
+    "assignedRoles": "Rôles attribués",
+    "lastLogin": "Dernière connexion",
+    "memberSince": "Membre depuis",
+    "created": "Créé le",
+    "status": "Statut",
+    "userStatistics": "Statistiques de l'utilisateur"
+  },
+  "common": {
+    "enabled": "Activé",
+    "disabled": "Désactivé",
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "never": "Jamais",
+    "loading": "Chargement...",
+    "viewAll": "Tout voir",
+    "cancel": "Annuler"
+  },
+  "errors": {
+    "firstNameRequired": "Le prénom est requis",
+    "lastNameRequired": "Le nom de famille est requis",
+    "userTypeRequired": "Le type d'utilisateur est requis",
+    "roleRequired": "Au moins un rôle doit être sélectionné"
+  },
+  "delete": {
+    "title": "Supprimer l'utilisateur",
+    "message": "Êtes-vous sûr de vouloir supprimer cet utilisateur ? Cette action ne peut pas être annulée.",
+    "confirm": "Supprimer",
+    "cancel": "Annuler",
+    "success": "Utilisateur supprimé avec succès",
+    "error": "Échec de la suppression de l'utilisateur"
+  },
+  "roles": "Rôles",
+  "user": "Utilisateur",
+  "type": "Type",
+  "selectedCount": "{count} sélectionné(s)",
+  "noUsersFound": "Aucun utilisateur trouvé",
+  "tryAdjustingFilters": "Essayez d'ajuster votre recherche ou vos filtres.",
+  "getStartedMessage": "Commencez par ajouter votre premier utilisateur.",
+  "bulkActions": {
+    "chooseAction": "Choisir une action",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "suspend": "Suspendre",
+    "assignRole": "Attribuer un rôle",
+    "execute": "Appliquer"
+  }
+}

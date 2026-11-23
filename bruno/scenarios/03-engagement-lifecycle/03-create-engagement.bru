@@ -1,0 +1,42 @@
+meta {
+  name: SCENARIO engagement — create (draft)
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/engagements
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "property_id": "{{sc_eng_propertyId}}",
+    "owner_id": "{{sc_eng_ownerId}}",
+    "engagement_type": "rental",
+    "start_date": "2026-11-01T00:00:00Z",
+    "end_date": "2027-10-31T00:00:00Z",
+    "commission_rate": 8.5,
+    "notes": "E2E engagement lifecycle"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("engagement: id missing");
+  bru.setVar("sc_eng_engagementId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.status: eq draft
+  res.body.data.engagement_type: eq rental
+}

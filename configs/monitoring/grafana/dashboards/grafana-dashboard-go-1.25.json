@@ -1,0 +1,539 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "MAAGI Go 1.25 Performance Dashboard",
+    "tags": ["maagi", "go1.25", "performance", "production"],
+    "style": "dark",
+    "timezone": "UTC",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "refresh": "30s",
+    "schemaVersion": 30,
+    "version": 1,
+    "panels": [
+      {
+        "id": 1,
+        "title": "Go 1.25 Runtime Overview",
+        "type": "row",
+        "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+        "collapsed": false
+      },
+      {
+        "id": 2,
+        "title": "Garbage Collection Performance",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 1},
+        "targets": [
+          {
+            "expr": "rate(go_gc_duration_seconds_sum[5m])",
+            "legendFormat": "GC Duration (Go 1.25)",
+            "refId": "A"
+          },
+          {
+            "expr": "go_memstats_gc_cpu_fraction",
+            "legendFormat": "GC CPU Fraction",
+            "refId": "B"
+          },
+          {
+            "expr": "rate(go_gc_duration_seconds_count[5m])",
+            "legendFormat": "GC Frequency",
+            "refId": "C"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Duration (seconds)",
+            "min": 0
+          },
+          {
+            "label": "Frequency (Hz)",
+            "min": 0
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 0.1,
+            "colorMode": "critical",
+            "op": "gt"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Memory Management (Go 1.25)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 1},
+        "targets": [
+          {
+            "expr": "go_memstats_alloc_bytes",
+            "legendFormat": "Allocated Memory",
+            "refId": "A"
+          },
+          {
+            "expr": "go_memstats_heap_inuse_bytes",
+            "legendFormat": "Heap In Use",
+            "refId": "B"
+          },
+          {
+            "expr": "go_memstats_stack_inuse_bytes",
+            "legendFormat": "Stack In Use",
+            "refId": "C"
+          },
+          {
+            "expr": "go_memstats_sys_bytes",
+            "legendFormat": "System Memory",
+            "refId": "D"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Bytes",
+            "min": 0,
+            "unit": "bytes"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Container Resource Utilization",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 9},
+        "targets": [
+          {
+            "expr": "container_memory_usage_bytes{container_label_com_docker_compose_service=\"maagi-api\"}",
+            "legendFormat": "Memory Usage",
+            "refId": "A"
+          },
+          {
+            "expr": "container_spec_memory_limit_bytes{container_label_com_docker_compose_service=\"maagi-api\"}",
+            "legendFormat": "Memory Limit",
+            "refId": "B"
+          },
+          {
+            "expr": "rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_service=\"maagi-api\"}[5m])",
+            "legendFormat": "CPU Usage",
+            "refId": "C"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Bytes / CPU Cores",
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Goroutine and Thread Management",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 9},
+        "targets": [
+          {
+            "expr": "go_goroutines",
+            "legendFormat": "Active Goroutines",
+            "refId": "A"
+          },
+          {
+            "expr": "go_threads",
+            "legendFormat": "OS Threads",
+            "refId": "B"
+          },
+          {
+            "expr": "process_open_fds",
+            "legendFormat": "Open File Descriptors",
+            "refId": "C"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Count",
+            "min": 0
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 10000,
+            "colorMode": "critical",
+            "op": "gt"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "HTTP Performance Metrics",
+        "type": "row",
+        "gridPos": {"h": 1, "w": 24, "x": 0, "y": 17},
+        "collapsed": false
+      },
+      {
+        "id": 7,
+        "title": "HTTP Request Rate & Latency",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 18},
+        "targets": [
+          {
+            "expr": "rate(http_requests_total[5m])",
+            "legendFormat": "Request Rate ({{method}} {{code}})",
+            "refId": "A"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "95th Percentile Latency",
+            "refId": "B"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "99th Percentile Latency",
+            "refId": "C"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Requests/sec",
+            "min": 0
+          },
+          {
+            "label": "Latency (seconds)",
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "HTTP Error Rates",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 18},
+        "targets": [
+          {
+            "expr": "rate(http_requests_total{code=~\"4..\"}[5m])",
+            "legendFormat": "4xx Errors ({{code}})",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(http_requests_total{code=~\"5..\"}[5m])",
+            "legendFormat": "5xx Errors ({{code}})",
+            "refId": "B"
+          },
+          {
+            "expr": "rate(http_requests_total[5m]) - rate(http_requests_total{code=~\"[45]..\"}[5m])",
+            "legendFormat": "Success Rate",
+            "refId": "C"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Errors/sec",
+            "min": 0
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 10,
+            "colorMode": "critical",
+            "op": "gt"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "gRPC Performance",
+        "type": "row",
+        "gridPos": {"h": 1, "w": 24, "x": 0, "y": 26},
+        "collapsed": false
+      },
+      {
+        "id": 10,
+        "title": "gRPC Request Metrics",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 27},
+        "targets": [
+          {
+            "expr": "rate(grpc_server_handled_total[5m])",
+            "legendFormat": "gRPC Requests ({{grpc_method}})",
+            "refId": "A"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(grpc_server_handling_seconds_bucket[5m]))",
+            "legendFormat": "95th Percentile Latency",
+            "refId": "B"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Requests/sec",
+            "min": 0
+          },
+          {
+            "label": "Latency (seconds)",
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "gRPC Connection Status",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 27},
+        "targets": [
+          {
+            "expr": "grpc_server_started_total - grpc_server_handled_total",
+            "legendFormat": "Active Connections",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(grpc_server_msg_sent_total[5m])",
+            "legendFormat": "Messages Sent/sec",
+            "refId": "B"
+          },
+          {
+            "expr": "rate(grpc_server_msg_received_total[5m])",
+            "legendFormat": "Messages Received/sec",
+            "refId": "C"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "min": 0,
+            "thresholds": {
+              "steps": [
+                {"color": "green", "value": null},
+                {"color": "yellow", "value": 100},
+                {"color": "red", "value": 1000}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 12,
+        "title": "Database Performance",
+        "type": "row",
+        "gridPos": {"h": 1, "w": 24, "x": 0, "y": 35},
+        "collapsed": false
+      },
+      {
+        "id": 13,
+        "title": "Database Connections & Queries",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 36},
+        "targets": [
+          {
+            "expr": "pg_stat_database_numbackends{datname=\"maagi_db\"}",
+            "legendFormat": "Active Connections",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(pg_stat_database_xact_commit{datname=\"maagi_db\"}[5m])",
+            "legendFormat": "Transactions/sec",
+            "refId": "B"
+          },
+          {
+            "expr": "rate(pg_stat_database_tup_inserted{datname=\"maagi_db\"}[5m])",
+            "legendFormat": "Inserts/sec",
+            "refId": "C"
+          },
+          {
+            "expr": "rate(pg_stat_database_tup_updated{datname=\"maagi_db\"}[5m])",
+            "legendFormat": "Updates/sec",
+            "refId": "D"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Count",
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "title": "Database Performance Indicators",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 36},
+        "targets": [
+          {
+            "expr": "pg_stat_database_blks_hit{datname=\"maagi_db\"} / (pg_stat_database_blks_hit{datname=\"maagi_db\"} + pg_stat_database_blks_read{datname=\"maagi_db\"}) * 100",
+            "legendFormat": "Cache Hit Ratio (%)",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(pg_stat_database_deadlocks{datname=\"maagi_db\"}[5m])",
+            "legendFormat": "Deadlocks/sec",
+            "refId": "B"
+          },
+          {
+            "expr": "avg(pg_stat_activity_max_tx_duration{datname=\"maagi_db\"})",
+            "legendFormat": "Avg Transaction Duration",
+            "refId": "C"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Percentage / Duration",
+            "min": 0
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 80,
+            "colorMode": "critical",
+            "op": "lt"
+          }
+        ]
+      },
+      {
+        "id": 15,
+        "title": "System Resources",
+        "type": "row",
+        "gridPos": {"h": 1, "w": 24, "x": 0, "y": 44},
+        "collapsed": false
+      },
+      {
+        "id": 16,
+        "title": "System CPU & Memory",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 45},
+        "targets": [
+          {
+            "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+            "legendFormat": "CPU Usage (%)",
+            "refId": "A"
+          },
+          {
+            "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100",
+            "legendFormat": "Memory Usage (%)",
+            "refId": "B"
+          },
+          {
+            "expr": "(node_filesystem_size_bytes{mountpoint=\"/\"} - node_filesystem_free_bytes{mountpoint=\"/\"}) / node_filesystem_size_bytes{mountpoint=\"/\"} * 100",
+            "legendFormat": "Disk Usage (%)",
+            "refId": "C"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Percentage",
+            "min": 0,
+            "max": 100
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 80,
+            "colorMode": "critical",
+            "op": "gt"
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "title": "Network I/O",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 45},
+        "targets": [
+          {
+            "expr": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m])",
+            "legendFormat": "Network Receive ({{device}})",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(node_network_transmit_bytes_total{device!=\"lo\"}[5m])",
+            "legendFormat": "Network Transmit ({{device}})",
+            "refId": "B"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Bytes/sec",
+            "min": 0,
+            "unit": "Bps"
+          }
+        ]
+      },
+      {
+        "id": 18,
+        "title": "Go 1.25 Optimization Metrics",
+        "type": "row",
+        "gridPos": {"h": 1, "w": 24, "x": 0, "y": 53},
+        "collapsed": false
+      },
+      {
+        "id": 19,
+        "title": "Memory Allocation Patterns",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 54},
+        "targets": [
+          {
+            "expr": "rate(go_memstats_mallocs_total[5m])",
+            "legendFormat": "Allocations/sec",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(go_memstats_frees_total[5m])",
+            "legendFormat": "Frees/sec",
+            "refId": "B"
+          },
+          {
+            "expr": "go_memstats_heap_objects",
+            "legendFormat": "Heap Objects",
+            "refId": "C"
+          },
+          {
+            "expr": "go_memstats_stack_sys_bytes",
+            "legendFormat": "Stack System Bytes",
+            "refId": "D"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Count / Bytes",
+            "min": 0
+          }
+        ]
+      },
+      {
+        "id": 20,
+        "title": "Container-Aware Optimizations",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 54},
+        "targets": [
+          {
+            "expr": "go_info{version=~\".*1\\.25.*\"}",
+            "legendFormat": "Go Version",
+            "refId": "A"
+          },
+          {
+            "expr": "go_memstats_gc_sys_bytes / go_memstats_sys_bytes * 100",
+            "legendFormat": "GC Overhead (%)",
+            "refId": "B"
+          },
+          {
+            "expr": "process_max_fds",
+            "legendFormat": "Max File Descriptors",
+            "refId": "C"
+          },
+          {
+            "expr": "process_virtual_memory_bytes",
+            "legendFormat": "Virtual Memory",
+            "refId": "D"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "thresholds": {
+              "steps": [
+                {"color": "green", "value": null},
+                {"color": "yellow", "value": 80},
+                {"color": "red", "value": 95}
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

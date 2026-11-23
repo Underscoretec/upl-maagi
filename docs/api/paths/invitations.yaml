@@ -1,0 +1,208 @@
+/invitations:
+  get:
+    summary: List invitations (unified, party-type-aware)
+    description: >-
+      Aggregates invitations across both engines into one party-type-agnostic
+      listing: staff/owner/vendor invitations from the team-invitations engine
+      and renter invitations from the renter flow. Optional `party_type` and
+      `status` query parameters narrow the result; with no `party_type`, rows
+      from both sides are returned (team rows first, then renter rows).
+    operationId: listInvitations
+    tags:
+    - Invitations
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: party_type
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [staff, owner, renter, vendor]
+    - name: status
+      in: query
+      required: false
+      description: >-
+        For staff/owner/vendor rows, one of pending/accepted/revoked/expired.
+        For renter rows, the renter's invitation_status
+        (pending/accepted/expired/cancelled).
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Invitations retrieved
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+  post:
+    summary: Create an invitation (unified, party-type-aware)
+    description: >-
+      Issues one invitation routed by `party_type`: `staff`/`owner`/`vendor` go
+      through the team-invitations engine (the user account is created on accept);
+      `renter` goes through the renter flow (an existing user is linked on accept).
+      For `owner`/`renter`/`vendor` pass `party_id` (owner_id / renter_id /
+      vendor_id); for `staff`/`owner` pass `email` + `role`. See
+      docs/proposals/architecture/unified-invitation-service.md.
+    operationId: createInvitation
+    tags:
+    - Invitations
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              party_type:
+                type: string
+                enum: [staff, owner, renter, vendor]
+                default: staff
+              email:
+                type: string
+                format: email
+                description: Required for staff/owner.
+              role:
+                type: string
+                description: Required for staff/owner.
+              party_id:
+                type: string
+                format: uuid
+                description: owner_id / renter_id / vendor_id (for owner/renter/vendor).
+              locale:
+                type: string
+              metadata:
+                type: object
+    responses:
+      '201':
+        description: Invitation created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Validation error (e.g. missing party_id for renter)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+/invitations/{id}:
+  patch:
+    summary: Revoke or resend an invitation (unified, party-type-aware)
+    description: >-
+      PATCH-with-action endpoint for invitation lifecycle actions, routed by
+      `party_type`: `renter` goes through the renter flow (`id` = renter_id);
+      `staff`/`owner`/`vendor` (and the default) go through the
+      team-invitations engine (`id` = team_invitation id). See
+      docs/proposals/architecture/unified-invitation-service.md.
+    operationId: actInvitation
+    tags:
+    - Invitations
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: team_invitation id (staff/owner/vendor) or renter_id (renter).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action:
+                type: string
+                enum: [revoke, resend]
+              party_type:
+                type: string
+                enum: [staff, owner, renter, vendor]
+                default: staff
+    responses:
+      '200':
+        description: Invitation revoked or resent
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request payload or unknown action
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '500':
+        description: Internal Server Error
+/invitations/bulk:
+  post:
+    summary: Create invitations in bulk (party-type-aware, partial success)
+    description: >-
+      Issues many invitations in one call. Each row is independent — a rejected
+      row never aborts the batch; the response reports per-row `successful` and
+      `failed` (with the reason) plus any email-send failures. Mixed party types
+      are allowed. Supersedes `POST /users/invitations/bulk`.
+    operationId: createInvitationsBulk
+    tags:
+    - Invitations
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [invitations]
+            properties:
+              invitations:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    party_type:
+                      type: string
+                      enum: [staff, owner, renter, vendor]
+                    email:
+                      type: string
+                      format: email
+                    role:
+                      type: string
+                    party_id:
+                      type: string
+                      format: uuid
+                    locale:
+                      type: string
+                    metadata:
+                      type: object
+    responses:
+      '200':
+        description: Bulk processed (partial success — see successful/failed)
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request payload
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error

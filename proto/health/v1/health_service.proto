@@ -1,0 +1,624 @@
+syntax = "proto3";
+
+package health.v1;
+
+option go_package = "maagi/internal/grpc/generated/health/v1;healthpb";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+
+// HealthService provides comprehensive health monitoring capabilities
+service HealthService {
+  // Health metric operations
+  rpc RecordMetric(RecordMetricRequest) returns (RecordMetricResponse);
+  rpc RecordBatchMetrics(RecordBatchMetricsRequest) returns (RecordBatchMetricsResponse);
+  rpc GetMetric(GetMetricRequest) returns (GetMetricResponse);
+  rpc GetMetrics(GetMetricsRequest) returns (GetMetricsResponse);
+  rpc GetMetricHistory(GetMetricHistoryRequest) returns (GetMetricHistoryResponse);
+
+  // Service health operations
+  rpc GetServiceHealth(GetServiceHealthRequest) returns (GetServiceHealthResponse);
+  rpc GetAllServicesHealth(GetAllServicesHealthRequest) returns (GetAllServicesHealthResponse);
+  rpc UpdateServiceHealth(UpdateServiceHealthRequest) returns (UpdateServiceHealthResponse);
+  rpc GetServiceHealthHistory(GetServiceHealthHistoryRequest) returns (GetServiceHealthHistoryResponse);
+
+  // System health operations
+  rpc GetSystemHealthOverview(GetSystemHealthOverviewRequest) returns (GetSystemHealthOverviewResponse);
+  rpc GetSystemHealthScore(GetSystemHealthScoreRequest) returns (GetSystemHealthScoreResponse);
+  rpc PerformHealthCheck(PerformHealthCheckRequest) returns (PerformHealthCheckResponse);
+
+  // Alerting and threshold operations
+  rpc SetMetricThreshold(SetMetricThresholdRequest) returns (SetMetricThresholdResponse);
+  rpc GetActiveAlerts(GetActiveAlertsRequest) returns (GetActiveAlertsResponse);
+  rpc AcknowledgeAlert(AcknowledgeAlertRequest) returns (AcknowledgeAlertResponse);
+
+  // Analytics operations
+  rpc GetHealthTrends(GetHealthTrendsRequest) returns (GetHealthTrendsResponse);
+  rpc GetServiceAvailability(GetServiceAvailabilityRequest) returns (GetServiceAvailabilityResponse);
+  rpc GetPerformanceMetrics(GetPerformanceMetricsRequest) returns (GetPerformanceMetricsResponse);
+
+  // Dashboard operations
+  rpc GetDashboardData(GetDashboardDataRequest) returns (GetDashboardDataResponse);
+  rpc ExportHealthData(ExportHealthDataRequest) returns (ExportHealthDataResponse);
+
+  // Streaming operations for real-time monitoring
+  rpc StreamHealthMetrics(StreamHealthMetricsRequest) returns (stream HealthMetricUpdate);
+  rpc StreamServiceHealth(StreamServiceHealthRequest) returns (stream ServiceHealthUpdate);
+  rpc StreamSystemAlerts(StreamSystemAlertsRequest) returns (stream SystemAlert);
+}
+
+// Enums
+enum MetricType {
+  METRIC_TYPE_UNSPECIFIED = 0;
+  METRIC_TYPE_COUNTER = 1;
+  METRIC_TYPE_GAUGE = 2;
+  METRIC_TYPE_HISTOGRAM = 3;
+  METRIC_TYPE_SUMMARY = 4;
+  METRIC_TYPE_UPTIME = 5;
+  METRIC_TYPE_LATENCY = 6;
+  METRIC_TYPE_ERROR = 7;
+  METRIC_TYPE_THROUGHPUT = 8;
+}
+
+enum HealthStatus {
+  HEALTH_STATUS_UNSPECIFIED = 0;
+  HEALTH_STATUS_HEALTHY = 1;
+  HEALTH_STATUS_WARNING = 2;
+  HEALTH_STATUS_CRITICAL = 3;
+  HEALTH_STATUS_UNKNOWN = 4;
+  HEALTH_STATUS_DEGRADED = 5;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;
+  SEVERITY_WARNING = 2;
+  SEVERITY_CRITICAL = 3;
+  SEVERITY_ERROR = 4;
+}
+
+enum AggregationType {
+  AGGREGATION_TYPE_UNSPECIFIED = 0;
+  AGGREGATION_TYPE_AVG = 1;
+  AGGREGATION_TYPE_SUM = 2;
+  AGGREGATION_TYPE_MIN = 3;
+  AGGREGATION_TYPE_MAX = 4;
+  AGGREGATION_TYPE_COUNT = 5;
+  AGGREGATION_TYPE_P50 = 6;
+  AGGREGATION_TYPE_P95 = 7;
+  AGGREGATION_TYPE_P99 = 8;
+}
+
+// Core message types
+message HealthMetric {
+  string id = 1;
+  string service_name = 2;
+  MetricType metric_type = 3;
+  string metric_name = 4;
+  double value = 5;
+  string unit = 6;
+  map<string, string> labels = 7;
+  google.protobuf.Timestamp timestamp = 8;
+  Severity severity = 9;
+  ThresholdConfig threshold = 10;
+  HealthStatus status = 11;
+  string message = 12;
+  MetricDetails details = 13;
+  google.protobuf.Duration retention_period = 14;
+  string tenant_id = 15;
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
+}
+
+message ThresholdConfig {
+  double warning_threshold = 1;
+  double critical_threshold = 2;
+  string comparison_operator = 3;
+  string evaluation_window = 4;
+  bool alert_on_breach = 5;
+}
+
+message MetricDetails {
+  string source = 1;
+  string module = 2;
+  string component = 3;
+  string environment = 4;
+  string region = 5;
+  google.protobuf.Struct metadata = 6;
+  repeated string tags = 7;
+}
+
+message ServiceHealthSnapshot {
+  string id = 1;
+  string service_name = 2;
+  HealthStatus overall_status = 3;
+  double health_score = 4;
+  int32 checks_total = 5;
+  int32 checks_passing = 6;
+  int32 checks_warning = 7;
+  int32 checks_critical = 8;
+  google.protobuf.Duration uptime = 9;
+  google.protobuf.Timestamp last_health_check = 10;
+  repeated ComponentHealthStatus component_statuses = 11;
+  repeated ActiveAlert alerts_active = 12;
+  ServicePerformanceMetrics performance_metrics = 13;
+  repeated DependencyStatus dependencies = 14;
+  string tenant_id = 15;
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
+}
+
+message ComponentHealthStatus {
+  string component_name = 1;
+  HealthStatus status = 2;
+  google.protobuf.Timestamp last_checked = 3;
+  string message = 4;
+  repeated MetricSummary metrics = 5;
+}
+
+message ActiveAlert {
+  string alert_id = 1;
+  string metric_name = 2;
+  Severity severity = 3;
+  string message = 4;
+  google.protobuf.Timestamp triggered_at = 5;
+  double value = 6;
+  double threshold = 7;
+  bool acknowledged = 8;
+  string acknowledged_by = 9;
+  google.protobuf.Timestamp acknowledged_at = 10;
+}
+
+message ServicePerformanceMetrics {
+  google.protobuf.Duration average_response_time = 1;
+  double requests_per_second = 2;
+  double error_rate = 3;
+  double cpu_usage = 4;
+  double memory_usage = 5;
+  double disk_usage = 6;
+}
+
+message DependencyStatus {
+  string dependency_name = 1;
+  string type = 2;
+  HealthStatus status = 3;
+  google.protobuf.Duration response_time = 4;
+  google.protobuf.Timestamp last_checked = 5;
+  string error_message = 6;
+}
+
+message MetricSummary {
+  string metric_name = 1;
+  double value = 2;
+  string unit = 3;
+  HealthStatus status = 4;
+  google.protobuf.Timestamp timestamp = 5;
+}
+
+// Request/Response messages for metric operations
+message RecordMetricRequest {
+  string service_name = 1;
+  string metric_name = 2;
+  MetricType metric_type = 3;
+  double value = 4;
+  string unit = 5;
+  map<string, string> labels = 6;
+  Severity severity = 7;
+  ThresholdConfig threshold = 8;
+  MetricDetails details = 9;
+  string tenant_id = 10;
+}
+
+message RecordMetricResponse {
+  string metric_id = 1;
+  bool success = 2;
+  string error = 3;
+  HealthStatus status = 4;
+  bool threshold_breached = 5;
+}
+
+message RecordBatchMetricsRequest {
+  repeated RecordMetricRequest metrics = 1;
+  string batch_id = 2;
+}
+
+message RecordBatchMetricsResponse {
+  string batch_id = 1;
+  int32 total_metrics = 2;
+  int32 successful = 3;
+  int32 failed = 4;
+  repeated string metric_ids = 5;
+  repeated string errors = 6;
+}
+
+message GetMetricRequest {
+  string metric_id = 1;
+  string tenant_id = 2;
+}
+
+message GetMetricResponse {
+  HealthMetric metric = 1;
+  string error = 2;
+}
+
+message GetMetricsRequest {
+  repeated string service_names = 1;
+  repeated string metric_names = 2;
+  repeated MetricType metric_types = 3;
+  repeated HealthStatus statuses = 4;
+  repeated Severity severities = 5;
+  google.protobuf.Timestamp start_time = 6;
+  google.protobuf.Timestamp end_time = 7;
+  map<string, string> labels = 8;
+  int32 limit = 9;
+  int32 offset = 10;
+  string order_by = 11;
+  string order_direction = 12;
+  string tenant_id = 13;
+}
+
+message GetMetricsResponse {
+  repeated HealthMetric metrics = 1;
+  int32 total_count = 2;
+  string error = 3;
+}
+
+message GetMetricHistoryRequest {
+  string service_name = 1;
+  string metric_name = 2;
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+  AggregationType aggregation = 5;
+  google.protobuf.Duration window = 6;
+  string tenant_id = 7;
+}
+
+message GetMetricHistoryResponse {
+  repeated MetricDataPoint data_points = 1;
+  string error = 2;
+}
+
+message MetricDataPoint {
+  google.protobuf.Timestamp timestamp = 1;
+  double value = 2;
+  HealthStatus status = 3;
+  string trend_direction = 4;
+}
+
+// Service health request/response messages
+message GetServiceHealthRequest {
+  string service_name = 1;
+  string tenant_id = 2;
+}
+
+message GetServiceHealthResponse {
+  ServiceHealthSnapshot snapshot = 1;
+  string error = 2;
+}
+
+message GetAllServicesHealthRequest {
+  repeated HealthStatus status_filter = 1;
+  string tenant_id = 2;
+}
+
+message GetAllServicesHealthResponse {
+  repeated ServiceHealthSnapshot snapshots = 1;
+  SystemHealthOverview overview = 2;
+  string error = 3;
+}
+
+message UpdateServiceHealthRequest {
+  string service_name = 1;
+  repeated HealthMetric metrics = 2;
+  string tenant_id = 3;
+}
+
+message UpdateServiceHealthResponse {
+  ServiceHealthSnapshot snapshot = 1;
+  bool health_changed = 2;
+  repeated string triggered_alerts = 3;
+  string error = 4;
+}
+
+message GetServiceHealthHistoryRequest {
+  string service_name = 1;
+  int32 hours = 2;
+  string tenant_id = 3;
+}
+
+message GetServiceHealthHistoryResponse {
+  repeated ServiceHealthSnapshot snapshots = 1;
+  repeated ServiceHealthTrend trends = 2;
+  string error = 3;
+}
+
+message ServiceHealthTrend {
+  google.protobuf.Timestamp timestamp = 1;
+  double health_score = 2;
+  HealthStatus status = 3;
+  int32 alerts_count = 4;
+  double response_time = 5;
+}
+
+// System health request/response messages
+message GetSystemHealthOverviewRequest {
+  string tenant_id = 1;
+}
+
+message GetSystemHealthOverviewResponse {
+  SystemHealthOverview overview = 1;
+  string error = 2;
+}
+
+message SystemHealthOverview {
+  int32 total_services = 1;
+  int32 healthy_services = 2;
+  int32 warning_services = 3;
+  int32 critical_services = 4;
+  int32 unknown_services = 5;
+  double overall_health_score = 6;
+  int32 active_alerts = 7;
+  google.protobuf.Timestamp last_updated = 8;
+  repeated ServiceHealthSummary service_summaries = 9;
+}
+
+message ServiceHealthSummary {
+  string service_name = 1;
+  HealthStatus current_status = 2;
+  double health_score = 3;
+  int32 active_alerts_count = 4;
+  int32 critical_issues_count = 5;
+  google.protobuf.Timestamp last_health_check = 6;
+  double uptime_percentage = 7;
+}
+
+message GetSystemHealthScoreRequest {
+  string tenant_id = 1;
+}
+
+message GetSystemHealthScoreResponse {
+  SystemHealthScore score = 1;
+  string error = 2;
+}
+
+message SystemHealthScore {
+  double score = 1;
+  string grade = 2;
+  map<string, double> component_scores = 3;
+  int32 critical_issues_count = 4;
+  repeated string recommendations = 5;
+  google.protobuf.Timestamp last_calculated = 6;
+}
+
+message PerformHealthCheckRequest {
+  string check_type = 1; // full_system, service_specific, dependency_check
+  repeated string service_names = 2;
+  string tenant_id = 3;
+}
+
+message PerformHealthCheckResponse {
+  string check_id = 1;
+  bool completed = 2;
+  int32 services_checked = 3;
+  int32 healthy_services = 4;
+  int32 unhealthy_services = 5;
+  int64 check_duration_ms = 6;
+  repeated HealthCheckResult results = 7;
+  string error = 8;
+}
+
+message HealthCheckResult {
+  string service_name = 1;
+  HealthStatus status = 2;
+  string message = 3;
+  google.protobuf.Duration response_time = 4;
+  repeated string issues = 5;
+}
+
+// Alerting request/response messages
+message SetMetricThresholdRequest {
+  string service_name = 1;
+  string metric_name = 2;
+  ThresholdConfig threshold = 3;
+  string tenant_id = 4;
+}
+
+message SetMetricThresholdResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+message GetActiveAlertsRequest {
+  repeated string service_names = 1;
+  repeated Severity severities = 2;
+  bool include_acknowledged = 3;
+  string tenant_id = 4;
+}
+
+message GetActiveAlertsResponse {
+  repeated ActiveAlert alerts = 1;
+  int32 total_count = 2;
+  string error = 3;
+}
+
+message AcknowledgeAlertRequest {
+  string alert_id = 1;
+  string acknowledged_by = 2;
+  string note = 3;
+  string tenant_id = 4;
+}
+
+message AcknowledgeAlertResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+// Analytics request/response messages
+message GetHealthTrendsRequest {
+  string service_name = 1;
+  string metric_name = 2;
+  google.protobuf.Duration period = 3;
+  string tenant_id = 4;
+}
+
+message GetHealthTrendsResponse {
+  repeated MetricTrend trends = 1;
+  string error = 2;
+}
+
+message MetricTrend {
+  google.protobuf.Timestamp timestamp = 1;
+  double value = 2;
+  HealthStatus status = 3;
+  string trend_direction = 4;
+}
+
+message GetServiceAvailabilityRequest {
+  string service_name = 1;
+  google.protobuf.Duration period = 2;
+  string tenant_id = 3;
+}
+
+message GetServiceAvailabilityResponse {
+  ServiceAvailability availability = 1;
+  string error = 2;
+}
+
+message ServiceAvailability {
+  string service_name = 1;
+  double uptime_percentage = 2;
+  google.protobuf.Duration total_uptime = 3;
+  google.protobuf.Duration total_downtime = 4;
+  int32 incident_count = 5;
+  google.protobuf.Duration mttr = 6; // Mean Time To Recovery
+  google.protobuf.Duration mtbf = 7; // Mean Time Between Failures
+  google.protobuf.Duration period = 8;
+  google.protobuf.Timestamp start_time = 9;
+  google.protobuf.Timestamp end_time = 10;
+}
+
+message GetPerformanceMetricsRequest {
+  string service_name = 1;
+  google.protobuf.Duration period = 2;
+  string tenant_id = 3;
+}
+
+message GetPerformanceMetricsResponse {
+  ResponseTimeMetrics response_time = 1;
+  ErrorRateMetrics error_rate = 2;
+  ThroughputMetrics throughput = 3;
+  string error = 4;
+}
+
+message ResponseTimeMetrics {
+  string service_name = 1;
+  double avg_response_time = 2;
+  double min_response_time = 3;
+  double max_response_time = 4;
+  double p50_response_time = 5;
+  double p95_response_time = 6;
+  double p99_response_time = 7;
+  int64 sample_count = 8;
+  google.protobuf.Duration period = 9;
+}
+
+message ErrorRateMetrics {
+  string service_name = 1;
+  double error_rate = 2;
+  int64 total_requests = 3;
+  int64 failed_requests = 4;
+  map<string, int64> errors_by_type = 5;
+  google.protobuf.Duration period = 6;
+}
+
+message ThroughputMetrics {
+  string service_name = 1;
+  double requests_per_second = 2;
+  int64 total_requests = 3;
+  double peak_rps = 4;
+  double min_rps = 5;
+  google.protobuf.Duration period = 6;
+}
+
+// Dashboard request/response messages
+message GetDashboardDataRequest {
+  repeated string service_names = 1;
+  string dashboard_type = 2; // overview, detailed, performance
+  google.protobuf.Duration time_range = 3;
+  string tenant_id = 4;
+}
+
+message GetDashboardDataResponse {
+  DashboardData data = 1;
+  string error = 2;
+}
+
+message DashboardData {
+  SystemHealthOverview system_overview = 1;
+  repeated ServiceHealthSnapshot service_snapshots = 2;
+  repeated ActiveAlert recent_alerts = 3;
+  repeated MetricSummary key_metrics = 4;
+  map<string, double> performance_summary = 5;
+  repeated string recommendations = 6;
+  google.protobuf.Timestamp last_updated = 7;
+}
+
+message ExportHealthDataRequest {
+  string export_format = 1; // json, csv, pdf
+  repeated string service_names = 2;
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+  bool include_metrics = 5;
+  bool include_alerts = 6;
+  bool include_trends = 7;
+  string tenant_id = 8;
+}
+
+message ExportHealthDataResponse {
+  bytes data = 1;
+  string filename = 2;
+  string content_type = 3;
+  int64 size_bytes = 4;
+  string error = 5;
+}
+
+// Streaming request/response messages
+message StreamHealthMetricsRequest {
+  repeated string service_names = 1;
+  repeated string metric_names = 2;
+  repeated HealthStatus status_filter = 3;
+  string tenant_id = 4;
+}
+
+message HealthMetricUpdate {
+  HealthMetric metric = 1;
+  string update_type = 2; // new, updated, threshold_breached
+  google.protobuf.Timestamp stream_timestamp = 3;
+}
+
+message StreamServiceHealthRequest {
+  repeated string service_names = 1;
+  repeated HealthStatus status_filter = 2;
+  string tenant_id = 3;
+}
+
+message ServiceHealthUpdate {
+  ServiceHealthSnapshot snapshot = 1;
+  string update_type = 2; // status_changed, metrics_updated, alerts_changed
+  repeated string changes = 3;
+  google.protobuf.Timestamp stream_timestamp = 4;
+}
+
+message StreamSystemAlertsRequest {
+  repeated Severity severity_filter = 1;
+  bool include_acknowledged = 2;
+  string tenant_id = 3;
+}
+
+message SystemAlert {
+  ActiveAlert alert = 1;
+  string alert_type = 2; // new, updated, resolved, acknowledged
+  string service_name = 3;
+  google.protobuf.Timestamp stream_timestamp = 4;
+}

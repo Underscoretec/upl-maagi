@@ -1,0 +1,27 @@
+meta {
+  name: GET /expenses
+  type: http
+  seq: 1
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/expenses?page=1&limit=5
+}
+
+params:query {
+  page: 1
+  limit: 5
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}
+
+script:post-response {
+  const items = res.body?.data?.items || [];
+  if (items.length) bru.setVar("expenseId", items[0].id);
+}

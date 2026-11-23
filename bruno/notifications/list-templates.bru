@@ -1,0 +1,17 @@
+meta {
+  name: GET /notifications/templates
+  type: http
+  seq: 2
+  tags: [
+    read
+  ]
+}
+
+get {
+  url: {{baseUrl}}/notifications/templates
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

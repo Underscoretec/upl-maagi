@@ -1,0 +1,273 @@
+User:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    email:
+      type: string
+      format: email
+    first_name:
+      type: string
+    last_name:
+      type: string
+    roles:
+      type: array
+      items:
+        type: string
+    primary_role_id:
+      type: string
+      format: uuid
+    ui_profile:
+      type: string
+      enum:
+      - ADMIN_DASHBOARD
+      - AGENCY_DASHBOARD
+      - PROPERTY_DASHBOARD
+      - FINANCIAL_DASHBOARD
+      - OWNER_PORTAL
+      - VENDOR_PORTAL
+      - RENTER_PORTAL
+UserPreferences:
+  type: object
+  description: Complete user preferences and settings
+  properties:
+    id:
+      type: string
+      format: uuid
+    user_id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    theme:
+      $ref: ./common.yaml#/Theme
+    language:
+      $ref: ./common.yaml#/Language
+    timezone:
+      type: string
+      example: Africa/Dakar
+    date_format:
+      type: string
+      example: DD/MM/YYYY
+    time_format:
+      type: string
+      enum:
+      - 12h
+      - 24h
+    currency:
+      type: string
+      example: XOF
+    email_enabled:
+      type: boolean
+    sms_enabled:
+      type: boolean
+    push_enabled:
+      type: boolean
+    working_hours:
+      $ref: ./common.yaml#/WorkingHours
+    saved_searches:
+      type: array
+      items:
+        $ref: ./search.yaml#/SavedSearch
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+UserCommunication:
+  type: object
+  description: User communication record
+  properties:
+    id:
+      type: string
+      format: uuid
+    user_id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    type:
+      $ref: ./notifications.yaml#/CommunicationType
+    channel:
+      $ref: ./notifications.yaml#/Channel
+    direction:
+      $ref: ./common.yaml#/Direction
+    status:
+      $ref: ./notifications.yaml#/MessageStatus
+    to_address:
+      type: string
+    subject:
+      type: string
+    content:
+      type: string
+    template:
+      type: string
+    priority:
+      $ref: ./common.yaml#/Priority
+    tags:
+      type: array
+      items:
+        type: string
+    created_at:
+      type: string
+      format: date-time
+    sent_at:
+      type: string
+      format: date-time
+    delivered_at:
+      type: string
+      format: date-time
+UserActivity:
+  type: object
+  description: User activity record with comprehensive tracking
+  properties:
+    id:
+      type: string
+      format: uuid
+    user_id:
+      type: string
+      format: uuid
+    tenant_id:
+      type: string
+      format: uuid
+    action:
+      type: string
+      example: property_view
+    resource:
+      type: string
+      example: property
+    resource_id:
+      type: string
+      format: uuid
+    category:
+      $ref: ./users.yaml#/ActivityCategory
+    severity:
+      $ref: ./users.yaml#/ActivitySeverity
+    description:
+      type: string
+    status:
+      $ref: ./users.yaml#/ActivityStatus
+    started_at:
+      type: string
+      format: date-time
+    completed_at:
+      type: string
+      format: date-time
+    duration:
+      type: integer
+      description: Activity duration in seconds
+    ip_address:
+      type: string
+    user_agent:
+      type: string
+    risk_score:
+      type: number
+      format: float
+      minimum: 0
+      maximum: 100
+    security_flags:
+      type: array
+      items:
+        $ref: ./maintenance.yaml#/SecurityFlag
+    changes:
+      type: array
+      items:
+        $ref: ./common.yaml#/FieldChange
+    tags:
+      type: array
+      items:
+        type: string
+    metadata:
+      type: object
+      additionalProperties: true
+ActivityCategory:
+  type: string
+  enum:
+  - auth
+  - property
+  - rental
+  - financial
+  - maintenance
+  - user
+  - system
+  - security
+  - compliance
+  - integration
+ActivitySeverity:
+  type: string
+  enum:
+  - info
+  - warning
+  - error
+  - critical
+ActivityStatus:
+  type: string
+  enum:
+  - started
+  - completed
+  - failed
+  - cancelled
+UpdateUIPreferencesRequest:
+  type: object
+  required:
+  - theme
+  - language
+  - timezone
+  - date_format
+  - time_format
+  - currency
+  properties:
+    theme:
+      $ref: ./common.yaml#/Theme
+    language:
+      $ref: ./common.yaml#/Language
+    timezone:
+      type: string
+    date_format:
+      type: string
+    time_format:
+      type: string
+      enum:
+      - 12h
+      - 24h
+    currency:
+      type: string
+TrackActivityRequest:
+  type: object
+  required:
+  - action
+  - resource
+  - category
+  - severity
+  properties:
+    action:
+      type: string
+    resource:
+      type: string
+    resource_id:
+      type: string
+      format: uuid
+    category:
+      $ref: ./users.yaml#/ActivityCategory
+    severity:
+      $ref: ./users.yaml#/ActivitySeverity
+    description:
+      type: string
+    changes:
+      type: array
+      items:
+        $ref: ./common.yaml#/FieldChange
+    tags:
+      type: array
+      items:
+        type: string
+    metadata:
+      type: object
+      additionalProperties: true

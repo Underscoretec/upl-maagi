@@ -1,0 +1,521 @@
+{
+  "sections": {
+    "main": "Main",
+    "systemAdmin": "System Administration",
+    "propertyManagement": "Property Management",
+    "propertyOps": "Property Operations",
+    "financial": "Financial",
+    "myProperties": "My Properties",
+    "workManagement": "Work Management",
+    "myRental": "My Rental",
+    "monitoring": "System Monitoring",
+    "clientManagement": "Client Management",
+    "workOrders": "Work Orders"
+  },
+  "systemOverview": "System Overview",
+  "userManagementByTenant": "User Management by Tenant",
+  "rolePermissionMatrix": "Role & Permission Matrix",
+  "tenantUserStatistics": "Tenant User Statistics",
+  "accessAudit": "Access Audit",
+  "tenantAnalytics": "Tenant Analytics",
+  "platformUsage": "Platform Usage",
+  "tenantHealthMetrics": "Tenant Health Metrics",
+  "systemPerformance": "System Performance",
+  "securityCenter": "Security Center",
+  "platformConfiguration": "Platform Configuration",
+  "users": "Users",
+  "reports": "Reports",
+  "contextual": {
+    "myProperties": {
+      "singular": "My Property",
+      "plural": "My {count} Properties"
+    },
+    "assignedProperties": {
+      "singular": "Assigned Property",
+      "plural": "{count} Assigned Properties"
+    },
+    "managedProperties": {
+      "singular": "Managed Property",
+      "plural": "{count} Managed Properties"
+    }
+  },
+  "roles": "Roles & Permissions",
+  "propertyOwners": "Owners",
+  "navProperties": "Properties",
+  "properties": "Properties",
+  "propertiesDashboard": "Properties Dashboard",
+  "myProperties": "My Properties",
+  "propertyPerformance": "Property Performance",
+  "prospects": "Prospects",
+  "dashboard": {
+    "ADMIN_DASHBOARD": "System Administration",
+    "AGENCY_DASHBOARD": "Agency Management",
+    "PROPERTY_DASHBOARD": "Property Management",
+    "FINANCIAL_DASHBOARD": "Financial Management",
+    "OWNER_PORTAL": "Property Overview",
+    "VENDOR_PORTAL": "Work Management",
+    "RENTER_PORTAL": "Resident Home",
+    "default": "Dashboard"
+  },
+  "stats": {
+    "totalProperties": "Total Properties",
+    "activeLeases": "Active Leases",
+    "monthlyRevenue": "Monthly Revenue",
+    "maintenanceRequests": "Maintenance Requests",
+    "vacantUnits": "Vacant Units",
+    "newApplications": "New Applications",
+    "upcomingRenewals": "Upcoming Renewals",
+    "overduePayments": "Overdue Payments",
+    "managingProperties": "Managing {count} properties"
+  },
+  "quickActions": "Quick Actions",
+  "manageOwners": "Manage Owners",
+  "addOwner": "Add Owner",
+  "createProperty": "Create Property",
+  "badges": {
+    "urgent": "URGENT",
+    "new": "NEW",
+    "enhanced": "ENHANCED",
+    "pending": "{count} pending",
+    "active": "{count} active",
+    "overdue": "{count} overdue",
+    "draft": "Draft",
+    "completed": "Completed",
+    "inProgress": "In Progress",
+    "attention": "Needs Attention"
+  },
+  "myProfile": "My Profile",
+  "signOut": "Sign Out",
+  "accessDenied": "Access not configured for your role",
+  "usersByRole": {
+    "ADMIN_DASHBOARD": "System Users",
+    "AGENCY_DASHBOARD": "Team & Clients",
+    "PROPERTY_DASHBOARD": "Property Users",
+    "OWNER_PORTAL": "My Contacts",
+    "default": "Users"
+  },
+  "financial": {
+    "ADMIN_DASHBOARD": "System Financials",
+    "AGENCY_DASHBOARD": "Financial Management",
+    "FINANCIAL_DASHBOARD": "Financial Operations",
+    "OWNER_PORTAL": "Statements & Payments",
+    "VENDOR_PORTAL": "Invoices & Payments",
+    "default": "Financial"
+  },
+  "reportsByRole": {
+    "ADMIN_DASHBOARD": "System Reports",
+    "AGENCY_DASHBOARD": "Business Reports",
+    "PROPERTY_DASHBOARD": "Property Reports",
+    "FINANCIAL_DASHBOARD": "Financial Reports",
+    "OWNER_PORTAL": "Property Performance",
+    "VENDOR_PORTAL": "Service Reports",
+    "default": "Reports"
+  },
+  "maintenance": {
+    "AGENCY_DASHBOARD": "Maintenance Management",
+    "PROPERTY_DASHBOARD": "Property Maintenance",
+    "OWNER_PORTAL": "Property Care",
+    "VENDOR_PORTAL": "Work Orders",
+    "RENTER_PORTAL": "Maintenance Requests",
+    "default": "Maintenance"
+  },
+  "communication": {
+    "AGENCY_DASHBOARD": "Client Communication",
+    "PROPERTY_DASHBOARD": "Property Communication",
+    "OWNER_PORTAL": "Messages",
+    "VENDOR_PORTAL": "Communication",
+    "RENTER_PORTAL": "Messages",
+    "default": "Communication"
+  },
+  "documents": {
+    "AGENCY_DASHBOARD": "Document Management",
+    "PROPERTY_DASHBOARD": "Property Documents",
+    "OWNER_PORTAL": "Important Documents",
+    "VENDOR_PORTAL": "Service Documents",
+    "RENTER_PORTAL": "My Documents",
+    "default": "Documents"
+  },
+  "settings": {
+    "ADMIN_DASHBOARD": "System Settings",
+    "AGENCY_DASHBOARD": "Agency Settings",
+    "PROPERTY_DASHBOARD": "Property Settings",
+    "OWNER_PORTAL": "Account Settings",
+    "VENDOR_PORTAL": "Profile Settings",
+    "RENTER_PORTAL": "My Settings",
+    "default": "Settings"
+  },
+  "quickActionsByRole": {
+    "ADMIN_DASHBOARD": {
+      "createUser": "Add User",
+      "viewSystemHealth": "System Health",
+      "manageRoles": "Manage Roles",
+      "viewAuditLog": "Audit Log",
+      "systemBackup": "System Backup"
+    },
+    "AGENCY_DASHBOARD": {
+      "addProperty": "Add Property",
+      "inviteClient": "Invite Client",
+      "newLease": "New Lease",
+      "monthlyReport": "Monthly Report",
+      "clientPortal": "Client Portal"
+    },
+    "PROPERTY_DASHBOARD": {
+      "createMaintenanceRequest": "New Maintenance",
+      "scheduleInspection": "Schedule Inspection",
+      "updatePropertyInfo": "Update Property",
+      "tenantCommunication": "Contact Tenant",
+      "propertyReport": "Property Report"
+    },
+    "FINANCIAL_DASHBOARD": {
+      "processPayment": "Process Payment",
+      "generateInvoice": "Generate Invoice",
+      "reconcileAccount": "Reconcile Account",
+      "financialReport": "Financial Report",
+      "taxDocuments": "Tax Documents"
+    },
+    "OWNER_PORTAL": {
+      "viewStatement": "View Statement",
+      "downloadTaxDoc": "Download Tax Documents",
+      "updateContact": "Update Contact Info",
+      "scheduleVisit": "Schedule Visit",
+      "propertyPerformance": "Property Performance"
+    },
+    "VENDOR_PORTAL": {
+      "updateWorkOrder": "Update Work Order",
+      "submitInvoice": "Submit Invoice",
+      "uploadPhoto": "Upload Photos",
+      "requestSupplies": "Request Supplies",
+      "scheduleService": "Schedule Service"
+    },
+    "RENTER_PORTAL": {
+      "payRent": "Pay Rent",
+      "requestMaintenance": "Request Maintenance",
+      "updateProfile": "Update Profile",
+      "contactManager": "Contact Manager",
+      "renewLease": "Renew Lease"
+    },
+    "addProperty": "Add Property",
+    "newClient": "New Client",
+    "processApplication": "Process Application",
+    "generateReport": "Generate Report"
+  },
+  "quickActionsMenu": {
+    "toggle": "Open quick actions menu",
+    "addClient": "Add Client",
+    "analytics": "View Analytics",
+    "bulkProcess": "Bulk Process",
+    "screenApplicant": "Screen Applicant",
+    "onboardTenant": "Onboard Tenant",
+    "processRenewal": "Process Renewal",
+    "viewPipeline": "View Pipeline",
+    "manageLeads": "Manage Leads",
+    "closeDeals": "Close Deals",
+    "addProperty": "Add Property",
+    "assignProperty": "Assign Property",
+    "vacancyManagement": "Vacancy Management",
+    "staffManagement": "Staff Management",
+    "performanceAnalytics": "Performance Analytics",
+    "generateReport": "Generate Report"
+  },
+  "performance": {
+    "loading": "Loading navigation...",
+    "cacheHit": "Using cached data",
+    "realTimeUpdate": "Live update",
+    "title": "Navigation Performance",
+    "score": "Score",
+    "cacheEntries": "Cache",
+    "cacheHitRate": "Hit Rate",
+    "loadTime": "Load Time",
+    "totalNavigations": "Navigations",
+    "errorRate": "Error Rate",
+    "memoryUsage": "Memory",
+    "sinceStart": "since start",
+    "estimated": "estimated",
+    "excellent": "Excellent",
+    "good": "Good",
+    "needsImprovement": "Needs Improvement",
+    "noErrors": "No errors",
+    "fewErrors": "Few errors",
+    "manyErrors": "High error rate",
+    "clearCache": "Clear Cache",
+    "optimize": "Optimize",
+    "export": "Export",
+    "tips": {
+      "lowScore": "Performance score is below optimal. Consider optimizing navigation.",
+      "lowCacheHitRate": "Cache hit rate is low. Enable aggressive caching for better performance.",
+      "slowLoad": "Navigation loading is slow. Check for unnecessary computations.",
+      "highErrorRate": "High error rate detected. Check for navigation issues.",
+      "largeCache": "Large cache size. Consider clearing cache to free memory."
+    }
+  },
+  "contextualTitles": {
+    "ADMIN_DASHBOARD": {
+      "welcome": "System Administration Console",
+      "overview": "Platform Overview",
+      "workingOn": "Managing {organizationCount} Organizations"
+    },
+    "AGENCY_DASHBOARD": {
+      "welcome": "Welcome to {organizationName}",
+      "overview": "Agency Management Dashboard",
+      "workingOn": "Managing {propertyCount} Properties"
+    },
+    "PROPERTY_DASHBOARD": {
+      "welcome": "Property Management Dashboard",
+      "overview": "Property Operations Center",
+      "workingOn": "Managing {assignedPropertyCount} Assigned Properties"
+    },
+    "FINANCIAL_DASHBOARD": {
+      "welcome": "Financial Management Center",
+      "overview": "Financial Operations Dashboard",
+      "workingOn": "Overseeing ${totalValue} in Assets"
+    },
+    "OWNER_PORTAL": {
+      "welcome": "Welcome, {ownerName}",
+      "overview": "Property Owner Portal",
+      "workingOn": "Monitoring {propertyCount} Properties"
+    },
+    "VENDOR_PORTAL": {
+      "welcome": "Service Provider Dashboard",
+      "overview": "Work Management Center",
+      "workingOn": "{activeWorkOrders} Active Work Orders"
+    },
+    "RENTER_PORTAL": {
+      "welcome": "Welcome Home, {renterName}",
+      "overview": "Resident Portal",
+      "workingOn": "Your Home at {propertyAddress}"
+    }
+  },
+  "roleSpecificSections": {
+    "ADMIN_DASHBOARD": {
+      "systemHealth": "System Health",
+      "userManagement": "User Management",
+      "organizationManagement": "Organization Management",
+      "systemConfiguration": "System Configuration",
+      "auditAndCompliance": "Audit & Compliance"
+    },
+    "AGENCY_DASHBOARD": {
+      "clientServices": "Client Services",
+      "propertyPortfolio": "Property Portfolio",
+      "leaseManagement": "Lease Management",
+      "financialOperations": "Financial Operations",
+      "teamManagement": "Team Management"
+    },
+    "PROPERTY_DASHBOARD": {
+      "propertyOperations": "Property Operations",
+      "tenantRelations": "Tenant Relations",
+      "maintenanceCoordination": "Maintenance Coordination",
+      "propertyInspections": "Property Inspections",
+      "documentManagement": "Document Management"
+    },
+    "FINANCIAL_DASHBOARD": {
+      "accountsReceivable": "Accounts Receivable",
+      "accountsPayable": "Accounts Payable",
+      "budgetManagement": "Budget Management",
+      "reportingAnalytics": "Reporting & Analytics",
+      "taxCompliance": "Tax Compliance"
+    },
+    "OWNER_PORTAL": {
+      "propertyPerformance": "Property Performance",
+      "financialStatements": "Financial Statements",
+      "propertyUpdates": "Property Updates",
+      "maintenanceHistory": "Maintenance History",
+      "marketAnalysis": "Market Analysis"
+    },
+    "VENDOR_PORTAL": {
+      "workOrderManagement": "Work Order Management",
+      "invoiceSubmission": "Invoice Submission",
+      "serviceScheduling": "Service Scheduling",
+      "inventoryTracking": "Inventory Tracking",
+      "qualityAssurance": "Quality Assurance"
+    },
+    "RENTER_PORTAL": {
+      "rentPayments": "Rent Payments",
+      "maintenanceRequests": "Maintenance Requests",
+      "leaseInformation": "Lease Information",
+      "communityResources": "Community Resources",
+      "emergencyContacts": "Emergency Contacts"
+    }
+  },
+  "myOverview": "My Overview",
+  "myFinances": "My Finances",
+  "financialSummary": "Financial Summary",
+  "statementsReports": "Statements & Reports",
+  "statementsReportsDescription": "View and download your financial statements",
+  "taxCenter": "Tax Center",
+  "taxRecords": "Tax Records",
+  "myTaxRecords": "My Tax Records",
+  "myTaxNotices": "My Tax Notices",
+  "myTaxPayments": "My Tax Payments",
+  "myTaxReports": "My Tax Reports",
+  "taxAccounts": "Tax Accounts",
+  "maintenanceOverview": "Maintenance Overview",
+  "myHomeDashboard": "My Home Dashboard",
+  "profileSettings": "Profile Settings",
+  "agencyOverview": "Agency Overview",
+  "propertyOwnersSection": "Owners",
+  "ownerDashboard": "Owner Dashboard",
+  "ownerAgreements": "Owner Agreements",
+  "ownerPortfolio": "Owner Portfolio",
+  "selectedOwnerView": "Selected Owner View",
+  "financials": "Financials",
+  "statements": "Statements",
+  "rentNotices": "Rent Notices",
+  "ownerReports": "Owner Reports",
+  "agencyOperations": "Invitations",
+  "bulkFinancialProcessing": "Bulk Financial Processing",
+  "teamManagement": "Team Management",
+  "customerExperience": "Customer Experience",
+  "multiOwnerReports": "Multi-Owner Reports",
+  "renters": "Renters",
+  "rentalAssignments": "Rental Assignments",
+  "saleAssignments": "Sale Assignments",
+  "applicantScreening": "Applicant Screening",
+  "onboarding": "Onboarding",
+  "activeRenters": "Active Renters",
+  "offboarding": "Offboarding",
+  "sales": "Sales",
+  "salesPipeline": "Sales Pipeline",
+  "leadManagement": "Lead Management",
+  "transactions": "Transactions",
+  "operations": "Operations",
+  "staffManagement": "Staff Management",
+  "performanceAnalytics": "Performance Analytics",
+  "newOwners": "New Owners",
+  "vacantProperties": "Vacant Properties",
+  "pendingApplications": "Pending Applications",
+  "activeSales": "Active Sales",
+  "pendingTasks": "Pending Tasks",
+  "breadcrumbs": {
+    "home": "Home",
+    "back": "Back",
+    "up": "Up one level"
+  },
+  "tooltips": {
+    "ADMIN_DASHBOARD": {
+      "dashboard": "System administration overview and key metrics",
+      "usersManagement": "Manage system users and their access privileges",
+      "organizations": "Manage organizations and their configurations",
+      "rolesManagement": "Define and manage system roles and permissions",
+      "reportsManagement": "Generate system-wide reports and analytics"
+    },
+    "AGENCY_DASHBOARD": {
+      "dashboard": "Agency overview with key performance indicators",
+      "properties": "Manage your property portfolio and client relationships",
+      "tenants": "Oversee tenant relationships and lease agreements",
+      "financials": "Track income, expenses, and financial performance",
+      "businessReports": "Generate business reports and analytics"
+    },
+    "PROPERTY_DASHBOARD": {
+      "dashboard": "Property management overview and task summary",
+      "maintenance": "Track and manage maintenance requests and schedules",
+      "inspections": "Schedule and record property inspections",
+      "tenants": "Manage tenant relationships and communications",
+      "documents": "Access and manage property-related documents"
+    },
+    "OWNER_PORTAL": {
+      "dashboard": "Your property portfolio overview and performance",
+      "statements": "View financial statements and payment history",
+      "properties": "Monitor your property details and status",
+      "communications": "Messages and updates from your property manager",
+      "propertyReports": "Property performance and market analysis reports"
+    },
+    "VENDOR_PORTAL": {
+      "dashboard": "Work management overview and active assignments",
+      "workOrders": "View and manage assigned work orders",
+      "invoices": "Submit invoices and track payment status",
+      "schedule": "Manage your service schedule and appointments",
+      "resources": "Access service guidelines and resources"
+    },
+    "RENTER_PORTAL": {
+      "dashboard": "Your home overview and important updates",
+      "payments": "Make rent payments and view payment history",
+      "maintenance": "Submit maintenance requests and track progress",
+      "lease": "Access your lease agreement and important dates",
+      "community": "Connect with community resources and neighbors"
+    }
+  },
+  "financialOverview": "Financial Overview",
+  "processPayments": "Process Payments",
+  "batchOperations": "Batch Operations",
+  "financialReports": "Financial Reports",
+  "paymentCenter": "Payment Center",
+  "transferManagement": "Transfer Management",
+  "byOwner": "By Owner",
+  "taxStatus": "Tax Status",
+  "paymentHistory": "Payment History",
+  "groups": {
+    "home": "Home",
+    "portfolio": "Portfolio",
+    "leasing": "Leasing",
+    "finance": "Finance",
+    "documents": "Documents",
+    "operations": "Operations",
+    "settings": "Settings",
+    "sales": "Sales",
+    "tax": "Tax"
+  },
+  "overview": "Overview",
+  "myWork": "My Work",
+  "leaseDashboard": "Lease Dashboard",
+  "maintenanceDashboard": "Maintenance Dashboard",
+  "leases": "Leases",
+  "engagements": "Engagements",
+  "salesListings": "Sales Listings",
+  "prospectsAndScreening": "Prospects",
+  "accountLedger": "Account Ledger",
+  "generalLedger": "Ledger",
+  "invoices": "Invoices",
+  "myInvoices": "My Invoices",
+  "myStatements": "My Statements",
+  "schedules": "Schedules",
+  "calendar": "Calendar",
+  "documentsHub": "Documents Hub",
+  "contractsAndLeases": "Contracts & Leases",
+  "invoicesAndReceipts": "Invoices & Receipts",
+  "taxDocuments": "Tax Documents",
+  "templates": "Templates",
+  "workflowOutputs": "Workflow Outputs",
+  "correspondence": "Correspondence",
+  "communicationCenter": "Communication Center",
+  "configuration": "Configuration",
+  "dataManagement": "Data Management",
+  "collapseSidebar": "Collapse sidebar",
+  "expandSidebar": "Expand sidebar",
+  "leaseNumbering": "Lease Numbering",
+  "renterStatementNumbering": "Renter Statement Numbering",
+  "ownerGroups": {
+    "title": "Owner Groups",
+    "create": "Create Group",
+    "edit": "Edit",
+    "delete": "Delete",
+    "name": "Group Name",
+    "description": "Description",
+    "type": "Group Type",
+    "types": {
+      "manual": "Manual",
+      "ruleBased": "Rule-Based",
+      "hybrid": "Hybrid"
+    },
+    "members": "Members",
+    "memberCount": "{count} members",
+    "noGroups": "No owner groups yet",
+    "noGroupsDescription": "Create your first owner group to organize owners for bulk operations like statements, payouts, and reporting.",
+    "noSearchResults": "No groups found",
+    "noSearchResultsDescription": "No owner groups match your search. Try a different term.",
+    "searchGroups": "Search groups...",
+    "addMembers": "Add Members",
+    "removeMember": "Remove Member",
+    "confirmRemoveMember": "Remove {name} from this group?",
+    "searchOwners": "Search owners to add...",
+    "system": "System",
+    "active": "Active",
+    "archived": "Archived",
+    "allActiveOwners": "All Active Owners",
+    "individualOwners": "Individual Owners",
+    "corporateOwners": "Corporate Owners",
+    "deleteConfirm": "Are you sure you want to archive this group?"
+  },
+  "expenses": "Expenses",
+  "vendors": "Vendors",
+  "comingSoon": "Soon"
+}

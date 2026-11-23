@@ -1,0 +1,43 @@
+meta {
+  name: SCENARIO p2r — create prospect
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/prospects
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "e2e-prospect-{{$timestamp}}@smoke.maagi.test",
+    "first_name": "Amadou",
+    "last_name": "Diallo",
+    "phone_number": "+221{{$timestamp}}",
+    "engagement_type": "rental",
+    "source": "website",
+    "notes": "E2E scenario prospect",
+    "tags": ["e2e"]
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.prospect?.id;
+  if (!id) throw new Error("p2r: prospect id missing");
+  bru.setVar("sc_p2r_prospectId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.prospect.status: eq prospect
+}

@@ -1,0 +1,110 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                    ALTERNATIVE 1: UNIFIED SETTINGS HUB                          │
+│                         Navigation Structure                                     │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────┬──────────────────────────────────────────────────────────┐
+│                      │                                                          │
+│  ⚙️ Settings         │  MAAGI Agency Configuration                             │
+│                      │                                                          │
+│  ┌────────────────┐  │  ┌────────────────────────────────────────────────────┐ │
+│  │ 🏢 General     │  │  │                                                    │ │
+│  └────────────────┘  │  │         Content Area (Dynamic)                     │ │
+│                      │  │                                                    │ │
+│  ┌────────────────┐  │  │                                                    │ │
+│  │ 👥 Team        │◄─┼──┤  Selected section content displays here           │ │
+│  └────────────────┘  │  │                                                    │ │
+│                      │  │                                                    │ │
+│  ┌────────────────┐  │  │                                                    │ │
+│  │ 🔐 Roles       │  │  │                                                    │ │
+│  └────────────────┘  │  │                                                    │ │
+│                      │  │                                                    │ │
+│  ┌────────────────┐  │  │                                                    │ │
+│  │ 🔔 Notifications│  │  │                                                    │ │
+│  └────────────────┘  │  │                                                    │ │
+│                      │  └────────────────────────────────────────────────────┘ │
+│  ┌────────────────┐  │                                                          │
+│  │ 📄 Templates   │  │                                                          │
+│  └────────────────┘  │                                                          │
+│                      │                                                          │
+│  ┌────────────────┐  │                                                          │
+│  │ 💳 Payments    │  │                                                          │
+│  └────────────────┘  │                                                          │
+│                      │                                                          │
+│                      │                                                          │
+└──────────────────────┴──────────────────────────────────────────────────────────┘
+
+Navigation Hierarchy:
+
+🏢 General
+   ├─ Agency Information
+   ├─ Regional Settings
+   │  ├─ Currency
+   │  ├─ Timezone
+   │  └─ Default Language
+   └─ Branding
+      ├─ Logo Upload
+      └─ Color Theme
+
+👥 Team Management
+   ├─ Team Members List
+   ├─ Invite Members
+   │  ├─ Single Invitation
+   │  └─ Bulk Invitations (CSV)
+   ├─ Pending Invitations
+   └─ Departments
+
+🔐 Roles & Permissions
+   ├─ System Roles (View Only)
+   ├─ Custom Roles
+   │  ├─ Create Custom Role
+   │  ├─ Edit Custom Role
+   │  └─ Permission Builder
+   └─ Role Assignments
+
+🔔 Notification Center
+   ├─ Channels Configuration
+   │  ├─ Email Settings
+   │  ├─ SMS Configuration (Twilio)
+   │  └─ WhatsApp Business API
+   ├─ Notification Schedules
+   │  ├─ Recurring Reminders
+   │  ├─ Invoice Generation
+   │  ├─ Statement Generation
+   │  └─ Property Tax Reminders
+   └─ Templates
+      ├─ Email Templates
+      ├─ SMS Templates
+      └─ WhatsApp Templates
+
+📄 Document Templates
+   ├─ Template Library
+   ├─ Create Template
+   │  ├─ Template Type Selection
+   │  ├─ Template Builder (Handlebars)
+   │  └─ Variable Mapping
+   ├─ Template Preview
+   └─ Auto-Generation Rules
+
+💳 Payment Gateways
+   ├─ Credit Card Processors
+   │  └─ Stripe Configuration
+   ├─ Mobile Money
+   │  ├─ Orange Money
+   │  ├─ Wave
+   │  └─ MTN Mobile Money
+   └─ Default Payment Method
+
+Interaction Patterns:
+
+1. Single-click navigation to any section
+2. Active section highlighted in sidebar
+3. Breadcrumb navigation in content area
+4. Unsaved changes warning when switching sections
+5. Responsive: sidebar collapses to hamburger menu on mobile
+
+Accessibility:
+- Keyboard navigation: Tab through sections, Enter to select
+- ARIA labels on all navigation items
+- Focus indicators with 3px primary-500 outline
+- Screen reader announces: "Settings navigation, X of Y items"

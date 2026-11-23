@@ -1,0 +1,18 @@
+meta {
+  name: SCENARIO payout — verify disbursement pending_signature
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/disbursements/{{sc_osd_disbursementId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq pending_signature
+}

@@ -1,0 +1,38 @@
+meta {
+  name: SCENARIO move — save exit condition report (état des lieux)
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+put {
+  url: {{baseUrl}}/move-events/{{sc_mv_moveEventId}}/condition-report
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "kind": "exit",
+    "items": [
+      { "area": "living_room", "item": "walls", "condition": "worn", "notes": "Scuff marks near entrance" },
+      { "area": "kitchen", "item": "sink", "condition": "good", "notes": "Clean, no damage" }
+    ]
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (id) bru.setVar("sc_mv_reportId", id);
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.kind: eq exit
+}

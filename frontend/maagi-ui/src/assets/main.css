@@ -1,0 +1,169 @@
+/* Import Inter font from Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@import './base.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom CSS Components */
+@layer components {
+  .btn {
+    @apply inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors duration-200;
+  }
+  
+  .btn-primary {
+    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500;
+  }
+  
+  .btn-secondary {
+    @apply btn bg-secondary-600 text-white hover:bg-secondary-700 focus:ring-secondary-500;
+  }
+  
+  .btn-danger {
+    @apply btn bg-danger-600 text-white hover:bg-danger-700 focus:ring-danger-500;
+  }
+  
+  .btn-outline {
+    @apply btn border-gray-300 text-gray-700 bg-white hover:bg-gray-50 focus:ring-primary-500;
+  }
+  
+  .card {
+    @apply bg-white shadow-default rounded-lg overflow-hidden;
+  }
+  
+  .input {
+    @apply appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-sm font-medium;
+    color: #111827 !important; /* Force dark text color */
+  }
+  
+  .input-error {
+    @apply input border-danger-300 text-danger-900 placeholder-danger-300 focus:ring-danger-500 focus:border-danger-500;
+  }
+  
+  .label {
+    @apply block text-sm font-medium text-gray-700 mb-1;
+  }
+  
+  .sidebar-item {
+    @apply flex items-center px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors duration-200;
+  }
+  
+  .sidebar-item-active {
+    @apply sidebar-item bg-primary-50 text-primary-700 border-r-2 border-primary-600;
+  }
+}
+
+/* Ensure all form inputs have proper text color */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+textarea,
+select {
+  color: #111827 !important; /* Dark gray text */
+  font-weight: 500;
+}
+
+/* Ensure placeholder text is visible but not too dark */
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280 !important; /* Medium gray for placeholders */
+  opacity: 1;
+}
+
+/* Specific styling for select elements */
+select {
+  color: #111827 !important;
+  font-weight: 500;
+}
+
+select option {
+  color: #111827 !important;
+  font-weight: 500;
+}
+
+/* Override any global text color variables that might be too light.
+   Excludes checkbox/radio because (a) they don't render text, and (b) the
+   `color` property on those types is interpreted as the accent color in modern
+   browsers — overriding it to dark gray erases the primary-blue checked fill. */
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+  color: #111827 !important;
+}
+
+/* Force dark text for any input that might inherit light colors */
+.form-control,
+.form-input,
+input.form-control,
+textarea.form-control,
+select.form-control {
+  color: #111827 !important;
+  font-weight: 500;
+}
+
+/* Ensure autocomplete and other states also have dark text */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #111827 !important;
+  color: #111827 !important;
+}
+
+/* Universal rule to ensure ALL inputs, textareas, and selects have dark text.
+   Same exclusion as above — checkbox/radio use `color` for the accent. */
+* input:not([type="checkbox"]):not([type="radio"]), * textarea, * select {
+  color: #111827 !important;
+  font-weight: 500 !important;
+}
+
+/* Make sure disabled inputs are still readable */
+input:disabled, textarea:disabled, select:disabled {
+  color: #6b7280 !important;
+  opacity: 0.75;
+}
+
+/* Override dark mode for form inputs - we want consistent light theme for forms.
+   The checkbox/radio exclusion is critical: `background-color: white !important`
+   on a checked checkbox erases the primary-blue accent fill, leaving the box
+   completely invisible against a white modal (the bug that brought us here). */
+@media (prefers-color-scheme: dark) {
+  input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+    color: #111827 !important;
+    background-color: white !important;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #6b7280 !important;
+  }
+}
+
+/* Override Tailwind Forms plugin defaults - highest specificity */
+input[type="text"],
+input[type="email"], 
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"],
+textarea,
+select {
+  color: #111827 !important;
+  font-weight: 500 !important;
+  background-color: white !important;
+}
+
+/* Ensure all form states have proper text color */
+input:focus, textarea:focus, select:focus,
+input:hover, textarea:hover, select:hover,
+input:active, textarea:active, select:active {
+  color: #111827 !important;
+}

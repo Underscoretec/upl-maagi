@@ -1,0 +1,39 @@
+meta {
+  name: SCENARIO lease — create renter profile
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/renters
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "renter_type": "individual",
+    "first_name": "Awa",
+    "last_name": "Diallo",
+    "email": "e2e-lease-renter-{{$timestamp}}@smoke.maagi.test",
+    "phone": "+225{{$timestamp}}"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.renter?.id;
+  if (!id) throw new Error("lease: renter id missing");
+  bru.setVar("sc_rlp_renterId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.renter.id: isDefined
+}

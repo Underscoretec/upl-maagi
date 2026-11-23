@@ -1,0 +1,42 @@
+meta {
+  name: SCENARIO maintenance — create request
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/maintenance/requests
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "property_id": "{{sc_mnt_propertyId}}",
+    "requestor_id": "{{userId}}",
+    "requestor_type": "property_manager",
+    "title": "E2E leak {{$timestamp}}",
+    "description": "Kitchen sink leak",
+    "category": "plumbing",
+    "priority": "high",
+    "contact_info": {}
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("maintenance: request id missing");
+  bru.setVar("sc_mnt_requestId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.status: eq submitted
+}

@@ -1,0 +1,251 @@
+syntax = "proto3";
+
+package owner.v1;
+
+option go_package = "maagi/internal/grpc/generated/owner/v1";
+
+import "google/protobuf/timestamp.proto";
+import "proto/common/v1/common.proto";
+
+// OwnerPayoutService provides operations for owner payout management
+service OwnerPayoutService {
+  // InitiateOwnerPayout initiates a payout to an owner
+  rpc InitiateOwnerPayout(InitiateOwnerPayoutRequest) returns (PayoutResponse);
+
+  // GetOwnerPayoutSchedule retrieves the payment schedule for an owner
+  rpc GetOwnerPayoutSchedule(GetOwnerPayoutScheduleRequest) returns (PayoutScheduleInfo);
+
+  // UpdateOwnerPayoutSchedule updates the payment schedule for an owner
+  rpc UpdateOwnerPayoutSchedule(UpdateOwnerPayoutScheduleRequest) returns (UpdatePayoutScheduleResponse);
+
+  // ProcessPaymentWave processes a batch of owner payouts
+  rpc ProcessPaymentWave(ProcessPaymentWaveRequest) returns (PaymentWaveResponse);
+
+  // GetPaymentWaveSchedule retrieves the payment wave schedule
+  rpc GetPaymentWaveSchedule(GetPaymentWaveScheduleRequest) returns (PaymentWaveScheduleInfo);
+
+  // CreateTransferOrders creates bank transfer orders for owner payouts
+  rpc CreateTransferOrders(CreateTransferOrdersRequest) returns (TransferOrdersResponse);
+
+  // CompleteOwnerPayout marks a payout as completed
+  rpc CompleteOwnerPayout(CompleteOwnerPayoutRequest) returns (PayoutResponse);
+
+  // GetOwnerPayoutHistory retrieves payout history for an owner
+  rpc GetOwnerPayoutHistory(GetOwnerPayoutHistoryRequest) returns (PayoutListResponse);
+}
+
+// Payout status enumeration
+enum PayoutStatus {
+  PAYOUT_STATUS_UNSPECIFIED = 0;
+  PAYOUT_STATUS_PENDING = 1;
+  PAYOUT_STATUS_SCHEDULED = 2;
+  PAYOUT_STATUS_PROCESSING = 3;
+  PAYOUT_STATUS_COMPLETED = 4;
+  PAYOUT_STATUS_FAILED = 5;
+  PAYOUT_STATUS_CANCELLED = 6;
+}
+
+// Payout frequency enumeration
+enum PayoutFrequency {
+  PAYOUT_FREQUENCY_UNSPECIFIED = 0;
+  PAYOUT_FREQUENCY_WEEKLY = 1;
+  PAYOUT_FREQUENCY_BIWEEKLY = 2;
+  PAYOUT_FREQUENCY_MONTHLY = 3;
+  PAYOUT_FREQUENCY_QUARTERLY = 4;
+  PAYOUT_FREQUENCY_ANNUAL = 5;
+}
+
+// Payment method enumeration
+enum PayoutMethod {
+  PAYOUT_METHOD_UNSPECIFIED = 0;
+  PAYOUT_METHOD_BANK_TRANSFER = 1;
+  PAYOUT_METHOD_CHECK = 2;
+  PAYOUT_METHOD_ACH = 3;
+  PAYOUT_METHOD_WIRE = 4;
+  PAYOUT_METHOD_PAYPAL = 5;
+  PAYOUT_METHOD_OTHER = 6;
+}
+
+// Payment wave status enumeration
+enum PaymentWaveStatus {
+  PAYMENT_WAVE_STATUS_UNSPECIFIED = 0;
+  PAYMENT_WAVE_STATUS_SCHEDULED = 1;
+  PAYMENT_WAVE_STATUS_PROCESSING = 2;
+  PAYMENT_WAVE_STATUS_COMPLETED = 3;
+  PAYMENT_WAVE_STATUS_FAILED = 4;
+  PAYMENT_WAVE_STATUS_PARTIALLY_COMPLETED = 5;
+}
+
+// Request messages
+
+message InitiateOwnerPayoutRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID statement_id = 2;
+  common.v1.ID tenant_id = 3;
+  common.v1.ID user_id = 4;
+  common.v1.Money amount = 5;
+  PayoutMethod payout_method = 6;
+  google.protobuf.Timestamp scheduled_date = 7;
+  string notes = 8;
+}
+
+message GetOwnerPayoutScheduleRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+}
+
+message UpdateOwnerPayoutScheduleRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  PayoutFrequency frequency = 4;
+  int32 cutoff_day = 5;
+  int32 payment_day = 6;
+  PayoutMethod default_method = 7;
+}
+
+message ProcessPaymentWaveRequest {
+  common.v1.ID tenant_id = 1;
+  common.v1.ID user_id = 2;
+  google.protobuf.Timestamp payment_date = 3;
+  int32 month = 4;
+  int32 year = 5;
+  repeated common.v1.ID owner_ids = 6; // Optional: process specific owners only
+}
+
+message GetPaymentWaveScheduleRequest {
+  common.v1.ID tenant_id = 1;
+  optional int32 month = 2;
+  optional int32 year = 3;
+}
+
+message CreateTransferOrdersRequest {
+  common.v1.ID tenant_id = 1;
+  common.v1.ID user_id = 2;
+  repeated common.v1.ID payout_ids = 3;
+  string batch_reference = 4;
+  google.protobuf.Timestamp transfer_date = 5;
+}
+
+message CompleteOwnerPayoutRequest {
+  common.v1.ID payout_id = 1;
+  common.v1.ID tenant_id = 2;
+  common.v1.ID user_id = 3;
+  string transaction_reference = 4;
+  google.protobuf.Timestamp completed_date = 5;
+}
+
+message GetOwnerPayoutHistoryRequest {
+  common.v1.ID owner_id = 1;
+  common.v1.ID tenant_id = 2;
+  optional google.protobuf.Timestamp start_date = 3;
+  optional google.protobuf.Timestamp end_date = 4;
+  optional PayoutStatus status_filter = 5;
+  common.v1.PaginationInfo pagination = 6;
+}
+
+// Response messages
+
+message PayoutResponse {
+  common.v1.ID payout_id = 1;
+  PayoutStatus status = 2;
+  bool success = 3;
+  string message = 4;
+  google.protobuf.Timestamp scheduled_date = 5;
+}
+
+message PayoutInfo {
+  common.v1.ID id = 1;
+  common.v1.ID owner_id = 2;
+  common.v1.ID statement_id = 3;
+  common.v1.Money amount = 4;
+  PayoutMethod payout_method = 5;
+  PayoutStatus status = 6;
+  google.protobuf.Timestamp scheduled_date = 7;
+  optional google.protobuf.Timestamp completed_date = 8;
+  optional string transaction_reference = 9;
+  optional string failure_reason = 10;
+  string notes = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message PayoutListResponse {
+  repeated PayoutInfo payouts = 1;
+  common.v1.PaginationInfo pagination = 2;
+  int32 total_count = 3;
+  common.v1.Money total_amount = 4;
+}
+
+message PayoutScheduleInfo {
+  common.v1.ID owner_id = 1;
+  PayoutFrequency frequency = 2;
+  int32 cutoff_day = 3;
+  int32 payment_day = 4;
+  PayoutMethod default_method = 5;
+  common.v1.Money minimum_payout_amount = 6;
+  bool auto_payout_enabled = 7;
+  google.protobuf.Timestamp next_scheduled_payout = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message UpdatePayoutScheduleResponse {
+  bool success = 1;
+  string message = 2;
+  PayoutScheduleInfo schedule = 3;
+}
+
+message PaymentWaveResponse {
+  common.v1.ID wave_id = 1;
+  int32 wave_number = 2;
+  PaymentWaveStatus status = 3;
+  int32 total_payouts = 4;
+  int32 successful_payouts = 5;
+  int32 failed_payouts = 6;
+  common.v1.Money total_amount = 7;
+  bool success = 8;
+  string message = 9;
+  google.protobuf.Timestamp processed_at = 10;
+}
+
+message PaymentWaveInfo {
+  common.v1.ID id = 1;
+  int32 wave_number = 2;
+  int32 month = 3;
+  int32 year = 4;
+  google.protobuf.Timestamp payment_date = 5;
+  PaymentWaveStatus status = 6;
+  int32 total_owners = 7;
+  int32 total_payouts = 8;
+  int32 successful_payouts = 9;
+  int32 failed_payouts = 10;
+  common.v1.Money total_amount = 11;
+  google.protobuf.Timestamp scheduled_date = 12;
+  optional google.protobuf.Timestamp processed_at = 13;
+  optional google.protobuf.Timestamp completed_at = 14;
+}
+
+message PaymentWaveScheduleInfo {
+  repeated PaymentWaveInfo waves = 1;
+  int32 total_count = 2;
+}
+
+message TransferOrdersResponse {
+  int32 total_orders = 1;
+  common.v1.Money total_amount = 2;
+  string batch_reference = 3;
+  bool success = 4;
+  string message = 5;
+  repeated TransferOrderInfo orders = 6;
+}
+
+message TransferOrderInfo {
+  common.v1.ID payout_id = 1;
+  common.v1.ID owner_id = 2;
+  common.v1.Money amount = 3;
+  string bank_account_number = 4;
+  string bank_name = 5;
+  string beneficiary_name = 6;
+  string reference = 7;
+}

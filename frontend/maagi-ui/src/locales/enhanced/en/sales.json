@@ -1,0 +1,381 @@
+{
+  "title": {
+    "AGENCY_DASHBOARD": "Sales Management",
+    "ADMIN_DASHBOARD": "System Sales",
+    "default": "Sales"
+  },
+  "subtitle": {
+    "AGENCY_DASHBOARD": "Manage your sales pipeline and transactions",
+    "ADMIN_DASHBOARD": "System-wide sales overview",
+    "default": "Sales management overview"
+  },
+  "sections": {
+    "pipeline": "Sales Pipeline",
+    "leads": "Lead Management",
+    "transactions": "Transaction Processing",
+    "commissions": "Commission Tracking",
+    "performance": "Performance Analytics",
+    "reports": "Sales Reports"
+  },
+  "pipeline": {
+    "title": "Sales Pipeline",
+    "stages": {
+      "inquiry": "Initial Inquiry",
+      "qualified": "Qualified Lead",
+      "viewing": "Property Viewing",
+      "offer": "Offer Submitted",
+      "negotiation": "Under Negotiation",
+      "accepted": "Offer Accepted",
+      "inspection": "Inspection Period",
+      "financing": "Financing Approval",
+      "closing": "Closing Process",
+      "closed": "Sale Closed",
+      "cancelled": "Cancelled"
+    },
+    "stageActions": {
+      "inquiry": "Qualify Lead",
+      "qualified": "Schedule Viewing",
+      "viewing": "Follow Up",
+      "offer": "Review Offer",
+      "negotiation": "Continue Negotiation",
+      "accepted": "Schedule Inspection",
+      "inspection": "Process Results",
+      "financing": "Monitor Progress",
+      "closing": "Finalize Documents",
+      "closed": "Archive",
+      "cancelled": "Archive"
+    },
+    "metrics": {
+      "conversionRate": "Conversion Rate",
+      "averageTimeToClose": "Avg. Time to Close",
+      "totalValue": "Total Pipeline Value",
+      "expectedRevenue": "Expected Revenue",
+      "wonDeals": "Won Deals",
+      "lostDeals": "Lost Deals"
+    },
+    "filters": {
+      "all": "All Stages",
+      "active": "Active Only",
+      "hot": "Hot Prospects",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "thisQuarter": "This Quarter"
+    }
+  },
+  "leads": {
+    "title": "Lead Management",
+    "sources": {
+      "website": "Website Inquiry",
+      "referral": "Client Referral",
+      "advertising": "Advertising",
+      "social": "Social Media",
+      "walkIn": "Walk-in",
+      "coldCall": "Cold Call",
+      "openHouse": "Open House",
+      "other": "Other"
+    },
+    "status": {
+      "new": "New Lead",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "nurturing": "Nurturing",
+      "cold": "Cold",
+      "converted": "Converted",
+      "lost": "Lost"
+    },
+    "priority": {
+      "high": "High Priority",
+      "medium": "Medium Priority",
+      "low": "Low Priority"
+    },
+    "actions": {
+      "contact": "Contact Lead",
+      "qualify": "Qualify Lead",
+      "schedule": "Schedule Meeting",
+      "followUp": "Follow Up",
+      "convert": "Convert to Client",
+      "archive": "Archive Lead"
+    },
+    "scoring": {
+      "title": "Lead Score",
+      "hot": "Hot Lead",
+      "warm": "Warm Lead",
+      "cold": "Cold Lead",
+      "factors": {
+        "budget": "Budget Confirmed",
+        "timeline": "Ready Timeline",
+        "authority": "Decision Maker",
+        "need": "Clear Need",
+        "engagement": "High Engagement"
+      }
+    }
+  },
+  "transactions": {
+    "title": "Transaction Processing",
+    "types": {
+      "sale": "Property Sale",
+      "purchase": "Property Purchase",
+      "lease": "Lease Transaction",
+      "renewal": "Lease Renewal"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending Review",
+      "approved": "Approved",
+      "inProgress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "onHold": "On Hold"
+    },
+    "documents": {
+      "contract": "Sales Contract",
+      "disclosure": "Property Disclosure",
+      "inspection": "Inspection Report",
+      "appraisal": "Property Appraisal",
+      "financing": "Financing Documents",
+      "closing": "Closing Statement",
+      "deed": "Property Deed"
+    },
+    "milestones": {
+      "contractSigned": "Contract Signed",
+      "depositReceived": "Deposit Received",
+      "inspectionCompleted": "Inspection Completed",
+      "financingApproved": "Financing Approved",
+      "finalWalkthrough": "Final Walkthrough",
+      "closingScheduled": "Closing Scheduled",
+      "fundsTransferred": "Funds Transferred",
+      "keysDelivered": "Keys Delivered"
+    },
+    "actions": {
+      "viewDetails": "View Details",
+      "editTransaction": "Edit Transaction",
+      "uploadDocument": "Upload Document",
+      "scheduleClosing": "Schedule Closing",
+      "processPayment": "Process Payment",
+      "generateReport": "Generate Report"
+    }
+  },
+  "commissions": {
+    "title": "Commission Tracking",
+    "types": {
+      "listing": "Listing Commission",
+      "selling": "Selling Commission",
+      "referral": "Referral Commission",
+      "bonus": "Performance Bonus"
+    },
+    "status": {
+      "pending": "Pending",
+      "calculated": "Calculated",
+      "approved": "Approved",
+      "paid": "Paid",
+      "disputed": "Disputed"
+    },
+    "calculations": {
+      "gross": "Gross Commission",
+      "splits": "Commission Splits",
+      "deductions": "Deductions",
+      "net": "Net Commission",
+      "taxes": "Tax Withholding",
+      "final": "Final Payout"
+    },
+    "periods": {
+      "weekly": "Weekly",
+      "biweekly": "Bi-weekly",
+      "monthly": "Monthly",
+      "quarterly": "Quarterly"
+    },
+    "reports": {
+      "summary": "Commission Summary",
+      "detailed": "Detailed Breakdown",
+      "yearToDate": "Year-to-Date",
+      "comparative": "Comparative Analysis"
+    }
+  },
+  "performance": {
+    "title": "Sales Performance",
+    "metrics": {
+      "totalSales": "Total Sales",
+      "salesVolume": "Sales Volume",
+      "averageSalePrice": "Avg. Sale Price",
+      "daysOnMarket": "Avg. Days on Market",
+      "listingToSaleRatio": "List-to-Sale Ratio",
+      "closingRate": "Closing Rate"
+    },
+    "periods": {
+      "today": "Today",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "thisQuarter": "This Quarter",
+      "thisYear": "This Year",
+      "lastYear": "Last Year"
+    },
+    "comparisons": {
+      "previousPeriod": "vs Previous Period",
+      "sameTimeLast Year": "vs Same Time Last Year",
+      "teamAverage": "vs Team Average",
+      "marketAverage": "vs Market Average"
+    },
+    "goals": {
+      "title": "Sales Goals",
+      "volume": "Volume Goal",
+      "units": "Units Goal",
+      "commission": "Commission Goal",
+      "progress": "Progress",
+      "remaining": "Remaining",
+      "onTrack": "On Track",
+      "ahead": "Ahead of Goal",
+      "behind": "Behind Goal"
+    }
+  },
+  "clients": {
+    "title": "Client Management",
+    "types": {
+      "buyer": "Buyer",
+      "seller": "Seller",
+      "both": "Buyer & Seller",
+      "investor": "Investor",
+      "tenant": "Tenant"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "prospect": "Prospect",
+      "closed": "Closed",
+      "referral": "Referral Source"
+    },
+    "preferences": {
+      "title": "Client Preferences",
+      "budget": "Budget Range",
+      "location": "Preferred Location",
+      "propertyType": "Property Type",
+      "timeline": "Timeline",
+      "financing": "Financing Type"
+    },
+    "communications": {
+      "lastContact": "Last Contact",
+      "nextFollowUp": "Next Follow-up",
+      "preferredMethod": "Preferred Method",
+      "frequency": "Contact Frequency"
+    }
+  },
+  "listings": {
+    "title": "Property Listings",
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "pending": "Pending Sale",
+      "sold": "Sold",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    },
+    "marketing": {
+      "title": "Marketing Activities",
+      "photography": "Professional Photos",
+      "virtualTour": "Virtual Tour",
+      "floorPlan": "Floor Plan",
+      "brochure": "Marketing Brochure",
+      "onlineAds": "Online Advertising",
+      "signage": "Property Signage",
+      "openHouse": "Open House"
+    },
+    "exposure": {
+      "mls": "MLS Listing",
+      "website": "Company Website",
+      "portals": "Real Estate Portals",
+      "social": "Social Media",
+      "email": "Email Marketing",
+      "print": "Print Advertising"
+    }
+  },
+  "analytics": {
+    "title": "Sales Analytics",
+    "dashboards": {
+      "overview": "Overview Dashboard",
+      "pipeline": "Pipeline Analysis",
+      "performance": "Performance Metrics",
+      "market": "Market Analysis",
+      "forecasting": "Sales Forecasting"
+    },
+    "reports": {
+      "daily": "Daily Sales Report",
+      "weekly": "Weekly Summary",
+      "monthly": "Monthly Analysis",
+      "quarterly": "Quarterly Review",
+      "annual": "Annual Report"
+    },
+    "insights": {
+      "trends": "Market Trends",
+      "opportunities": "Opportunities",
+      "challenges": "Challenges",
+      "recommendations": "Recommendations"
+    }
+  },
+  "actions": {
+    "create": "Create New",
+    "edit": "Edit",
+    "view": "View Details",
+    "delete": "Delete",
+    "archive": "Archive",
+    "export": "Export Data",
+    "import": "Import Data",
+    "print": "Print Report",
+    "share": "Share",
+    "duplicate": "Duplicate",
+    "schedule": "Schedule",
+    "contact": "Contact",
+    "followUp": "Follow Up",
+    "convert": "Convert",
+    "assign": "Assign Agent",
+    "reassign": "Reassign",
+    "escalate": "Escalate",
+    "approve": "Approve",
+    "reject": "Reject"
+  },
+  "filters": {
+    "all": "All",
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending",
+    "completed": "Completed",
+    "thisWeek": "This Week",
+    "thisMonth": "This Month",
+    "thisQuarter": "This Quarter",
+    "myItems": "My Items",
+    "teamItems": "Team Items",
+    "highValue": "High Value",
+    "urgent": "Urgent"
+  },
+  "messages": {
+    "success": {
+      "created": "Sale record created successfully",
+      "updated": "Sale record updated successfully",
+      "deleted": "Sale record deleted successfully",
+      "assigned": "Sale assigned successfully",
+      "approved": "Sale approved successfully",
+      "completed": "Sale completed successfully"
+    },
+    "errors": {
+      "notFound": "Sale record not found",
+      "accessDenied": "Access denied to sales data",
+      "validationFailed": "Please check all required fields",
+      "saveFailed": "Failed to save sales data",
+      "loadFailed": "Failed to load sales data"
+    },
+    "confirmations": {
+      "delete": "Are you sure you want to delete this sale record?",
+      "archive": "Are you sure you want to archive this sale record?",
+      "approve": "Are you sure you want to approve this sale?",
+      "reject": "Are you sure you want to reject this sale?"
+    }
+  },
+  "placeholders": {
+    "search": "Search sales...",
+    "filterBy": "Filter by...",
+    "selectAgent": "Select agent...",
+    "selectClient": "Select client...",
+    "selectProperty": "Select property...",
+    "notes": "Add notes...",
+    "amount": "Enter amount...",
+    "date": "Select date..."
+  }
+}

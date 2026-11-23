@@ -1,0 +1,151 @@
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│          ALTERNATIVE 3: WIZARD-BASED SETUP EXPERIENCE                           │
+│          Step-by-Step Guided Configuration Flow                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ Agency Configuration Wizard                                                     │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  Progress: Step 1 of 8                        ████░░░░░░░░░░░░░░░░░ 12%       │
+│                                                                                 │
+│  ┌───┬───┬───┬───┬───┬───┬───┬───┐                                            │
+│  │ 1 │ 2 │ 3 │ 4 │ 5 │ 6 │ 7 │ 8 │  Step Indicator                            │
+│  │ ● │ ○ │ ○ │ ○ │ ○ │ ○ │ ○ │ ○ │                                            │
+│  └───┴───┴───┴───┴───┴───┴───┴───┘                                            │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+WIZARD FLOW OVERVIEW:
+
+Step 1: Agency Information & Regional Settings
+├─ Agency name, contact details, address
+├─ Currency, timezone, language selection
+├─ Business hours configuration
+└─ Estimated time: 3-5 minutes
+
+Step 2: Branding & Appearance
+├─ Logo upload (optional)
+├─ Favicon upload (optional)
+├─ Color theme selection (coming soon)
+└─ Estimated time: 2-3 minutes
+
+Step 3: Team Setup
+├─ Invite team members (single or bulk)
+├─ Assign roles to invitations
+├─ Create departments (optional)
+└─ Estimated time: 5-10 minutes
+
+Step 4: Roles & Permissions
+├─ Review system roles
+├─ Create custom roles (optional)
+├─ Configure permissions for custom roles
+└─ Estimated time: 5-15 minutes
+
+Step 5: Notification Configuration
+├─ Configure email settings (required)
+├─ Setup SMS/WhatsApp (optional)
+├─ Create notification schedules
+└─ Estimated time: 10-15 minutes
+
+Step 6: Document Templates
+├─ Select pre-built templates
+├─ Customize templates (optional)
+├─ Configure auto-generation rules
+└─ Estimated time: 5-10 minutes
+
+Step 7: Payment Gateways
+├─ Configure Stripe (credit cards)
+├─ Setup Mobile Money (Orange, Wave, MTN)
+├─ Configure bank transfer details
+└─ Estimated time: 10-15 minutes
+
+Step 8: Review & Launch
+├─ Review all configurations
+├─ Test integrations
+├─ Launch agency portal
+└─ Estimated time: 5-10 minutes
+
+TOTAL ESTIMATED TIME: 45-75 minutes
+
+WIZARD NAVIGATION CONTROLS:
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                     │
+│                    [Step Content Here]                              │
+│                                                                     │
+│                                                                     │
+│ ┌────────────────┬────────────────┬────────────────┬──────────────┐│
+│ │ [← Previous]   │ [Save Draft]   │ [Skip Step]    │ [Next →]     ││
+│ └────────────────┴────────────────┴────────────────┴──────────────┘│
+│                                                                     │
+│ ℹ️ You can skip optional steps and return later                    │
+│                                                                     │
+│ [Exit Setup] - Progress will be saved automatically                │
+└─────────────────────────────────────────────────────────────────────┘
+
+WIZARD FEATURES:
+
+1. Progressive Disclosure:
+   • Shows only relevant fields based on previous answers
+   • Hides advanced options by default (with "Show advanced" toggle)
+   • Contextual help tooltips on every field
+
+2. Smart Defaults:
+   • Pre-fills common values based on country/region
+   • Suggests best practices
+   • Auto-detects timezone from browser
+
+3. Validation:
+   • Real-time field validation
+   • Cannot proceed with invalid required fields
+   • Clear error messages with correction guidance
+
+4. Save & Resume:
+   • Auto-saves progress every 30 seconds
+   • Can exit and resume later
+   • Progress indicator shows completion percentage
+
+5. Skip & Configure Later:
+   • Optional steps can be skipped
+   • Skipped steps marked for later completion
+   • Can access from post-setup dashboard
+
+6. Help & Support:
+   • Contextual help for each step
+   • Link to documentation
+   • Live chat support (if enabled)
+   • Video tutorials embedded
+
+MOBILE WIZARD EXPERIENCE:
+
+On mobile devices:
+• Full-screen wizard interface
+• One field per screen for easy input
+• Swipe gestures for navigation
+• Touch-optimized form controls
+• Progress saved on every screen change
+
+ACCESSIBILITY:
+
+• Keyboard navigation (Tab, Enter, Escape)
+• Screen reader support with ARIA labels
+• Focus management for each step
+• High contrast mode support
+• WCAG 2.1 AA compliant
+
+POST-WIZARD DASHBOARD:
+
+After completing wizard, user sees:
+• Summary of configuration status
+• Quick links to modify settings
+• Recommendations for next steps
+• Access to full configuration dashboard (Alt 2 style)
+
+SKIP WIZARD OPTION:
+
+Advanced users can skip wizard and go directly to:
+• Alternative 1: Unified Settings Hub, or
+• Alternative 2: Modular Dashboard
+
+Button shown: [Skip Setup Wizard - Configure Manually]

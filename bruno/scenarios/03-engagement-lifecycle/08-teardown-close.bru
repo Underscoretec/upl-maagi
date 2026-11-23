@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO engagement — teardown: close (no DELETE route; terminal)
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/engagements/{{sc_eng_engagementId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "close" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.status: eq closed
+}

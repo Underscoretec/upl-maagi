@@ -1,0 +1,19 @@
+meta {
+  name: SCENARIO maintenance — verify work order completed
+  type: http
+  seq: 11
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/maintenance/work-orders/{{sc_mnt_workOrderId}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: eq {{sc_mnt_workOrderId}}
+  res.body.data.status: eq completed
+}

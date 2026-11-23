@@ -1,0 +1,392 @@
+{
+  "title": {
+    "AGENCY_DASHBOARD": "Agency Operations",
+    "ADMIN_DASHBOARD": "System Operations",
+    "default": "Operations"
+  },
+  "subtitle": {
+    "AGENCY_DASHBOARD": "Manage staff, performance, and operational analytics",
+    "ADMIN_DASHBOARD": "System-wide operational oversight",
+    "default": "Operations management overview"
+  },
+  "sections": {
+    "staff": "Staff Management",
+    "performance": "Performance Analytics",
+    "kpis": "Key Performance Indicators",
+    "reporting": "Advanced Reporting",
+    "resources": "Resource Management",
+    "workflow": "Workflow Management"
+  },
+  "staff": {
+    "title": "Staff Management",
+    "roles": {
+      "agent": "Real Estate Agent",
+      "broker": "Broker",
+      "assistant": "Assistant",
+      "manager": "Manager",
+      "coordinator": "Coordinator",
+      "specialist": "Specialist",
+      "admin": "Administrator"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "onLeave": "On Leave",
+      "training": "In Training",
+      "probation": "Probationary",
+      "terminated": "Terminated"
+    },
+    "departments": {
+      "sales": "Sales Department",
+      "leasing": "Leasing Department",
+      "property": "Property Management",
+      "finance": "Finance Department",
+      "marketing": "Marketing Department",
+      "admin": "Administration"
+    },
+    "hierarchy": {
+      "title": "Organization Chart",
+      "director": "Director",
+      "manager": "Manager",
+      "supervisor": "Supervisor",
+      "senior": "Senior Agent",
+      "agent": "Agent",
+      "junior": "Junior Agent",
+      "trainee": "Trainee"
+    },
+    "schedules": {
+      "title": "Staff Schedules",
+      "fullTime": "Full-time",
+      "partTime": "Part-time",
+      "contractor": "Contractor",
+      "flexible": "Flexible Hours",
+      "remote": "Remote Work",
+      "onSite": "On-site"
+    },
+    "actions": {
+      "hire": "Hire Staff Member",
+      "terminate": "Terminate Employment",
+      "promote": "Promote",
+      "transfer": "Transfer Department",
+      "schedule": "Manage Schedule",
+      "review": "Performance Review",
+      "training": "Assign Training"
+    }
+  },
+  "performance": {
+    "title": "Performance Analytics",
+    "metrics": {
+      "productivity": "Productivity Score",
+      "efficiency": "Efficiency Rating",
+      "clientSatisfaction": "Client Satisfaction",
+      "revenue": "Revenue Generation",
+      "retention": "Client Retention",
+      "growth": "Growth Rate"
+    },
+    "periods": {
+      "daily": "Daily Performance",
+      "weekly": "Weekly Summary",
+      "monthly": "Monthly Review",
+      "quarterly": "Quarterly Assessment",
+      "annual": "Annual Review"
+    },
+    "categories": {
+      "individual": "Individual Performance",
+      "team": "Team Performance",
+      "department": "Department Performance",
+      "agency": "Agency Performance"
+    },
+    "benchmarks": {
+      "excellent": "Excellent (90-100%)",
+      "good": "Good (80-89%)",
+      "satisfactory": "Satisfactory (70-79%)",
+      "needsImprovement": "Needs Improvement (60-69%)",
+      "unsatisfactory": "Unsatisfactory (Below 60%)"
+    },
+    "reviews": {
+      "title": "Performance Reviews",
+      "scheduled": "Scheduled Review",
+      "completed": "Completed Review",
+      "overdue": "Overdue Review",
+      "annual": "Annual Review",
+      "probationary": "Probationary Review",
+      "improvement": "Improvement Plan"
+    }
+  },
+  "kpis": {
+    "title": "Key Performance Indicators",
+    "financial": {
+      "title": "Financial KPIs",
+      "revenue": "Total Revenue",
+      "profit": "Profit Margin",
+      "costs": "Operating Costs",
+      "roi": "Return on Investment",
+      "growth": "Revenue Growth",
+      "efficiency": "Cost Efficiency"
+    },
+    "operational": {
+      "title": "Operational KPIs",
+      "productivity": "Staff Productivity",
+      "utilization": "Resource Utilization",
+      "turnaround": "Average Turnaround Time",
+      "accuracy": "Process Accuracy",
+      "compliance": "Compliance Rate",
+      "automation": "Automation Level"
+    },
+    "client": {
+      "title": "Client KPIs",
+      "satisfaction": "Client Satisfaction Score",
+      "retention": "Client Retention Rate",
+      "acquisition": "New Client Acquisition",
+      "lifetime": "Client Lifetime Value",
+      "referrals": "Referral Rate",
+      "complaints": "Complaint Resolution Time"
+    },
+    "property": {
+      "title": "Property KPIs",
+      "occupancy": "Occupancy Rate",
+      "vacancyTime": "Average Vacancy Time",
+      "maintenance": "Maintenance Response Time",
+      "inspection": "Inspection Completion Rate",
+      "renewal": "Lease Renewal Rate",
+      "turnover": "Tenant Turnover Rate"
+    },
+    "targets": {
+      "title": "Performance Targets",
+      "achieved": "Target Achieved",
+      "onTrack": "On Track",
+      "atRisk": "At Risk",
+      "missed": "Target Missed",
+      "exceeded": "Target Exceeded"
+    }
+  },
+  "reporting": {
+    "title": "Advanced Reporting",
+    "types": {
+      "executive": "Executive Dashboard",
+      "operational": "Operational Reports",
+      "financial": "Financial Reports",
+      "compliance": "Compliance Reports",
+      "performance": "Performance Reports",
+      "custom": "Custom Reports"
+    },
+    "formats": {
+      "dashboard": "Interactive Dashboard",
+      "pdf": "PDF Report",
+      "excel": "Excel Spreadsheet",
+      "csv": "CSV Export",
+      "presentation": "Presentation Slides",
+      "email": "Email Summary"
+    },
+    "frequency": {
+      "realTime": "Real-time",
+      "hourly": "Hourly",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Quarterly",
+      "annual": "Annual"
+    },
+    "distribution": {
+      "title": "Report Distribution",
+      "email": "Email Recipients",
+      "dashboard": "Dashboard Users",
+      "portal": "Client Portal",
+      "api": "API Integration",
+      "automated": "Automated Distribution"
+    }
+  },
+  "workflow": {
+    "title": "Workflow Management",
+    "processes": {
+      "onboarding": "Staff Onboarding",
+      "clientIntake": "Client Intake Process",
+      "propertyListing": "Property Listing Process",
+      "leasing": "Leasing Workflow",
+      "maintenance": "Maintenance Workflow",
+      "finance": "Financial Processes"
+    },
+    "automation": {
+      "title": "Process Automation",
+      "triggers": "Automated Triggers",
+      "rules": "Business Rules",
+      "approvals": "Approval Workflows",
+      "notifications": "Automated Notifications",
+      "escalation": "Escalation Procedures"
+    },
+    "optimization": {
+      "title": "Process Optimization",
+      "bottlenecks": "Identify Bottlenecks",
+      "efficiency": "Improve Efficiency",
+      "standardization": "Process Standardization",
+      "documentation": "Process Documentation",
+      "training": "Staff Training"
+    }
+  },
+  "resources": {
+    "title": "Resource Management",
+    "types": {
+      "human": "Human Resources",
+      "equipment": "Equipment & Tools",
+      "software": "Software Licenses",
+      "facilities": "Facilities & Space",
+      "vehicles": "Vehicle Fleet",
+      "marketing": "Marketing Materials"
+    },
+    "allocation": {
+      "title": "Resource Allocation",
+      "available": "Available Resources",
+      "assigned": "Assigned Resources",
+      "utilization": "Utilization Rate",
+      "capacity": "Capacity Planning",
+      "optimization": "Resource Optimization"
+    },
+    "inventory": {
+      "title": "Inventory Management",
+      "inStock": "In Stock",
+      "lowStock": "Low Stock",
+      "outOfStock": "Out of Stock",
+      "onOrder": "On Order",
+      "reserved": "Reserved",
+      "maintenance": "Under Maintenance"
+    }
+  },
+  "analytics": {
+    "title": "Operational Analytics",
+    "dashboards": {
+      "overview": "Operations Overview",
+      "efficiency": "Efficiency Metrics",
+      "capacity": "Capacity Analysis",
+      "trends": "Trend Analysis",
+      "forecasting": "Operational Forecasting",
+      "benchmarking": "Performance Benchmarking"
+    },
+    "insights": {
+      "title": "Operational Insights",
+      "patterns": "Pattern Recognition",
+      "anomalies": "Anomaly Detection",
+      "opportunities": "Improvement Opportunities",
+      "risks": "Risk Assessment",
+      "recommendations": "Optimization Recommendations"
+    }
+  },
+  "compliance": {
+    "title": "Compliance Management",
+    "areas": {
+      "legal": "Legal Compliance",
+      "regulatory": "Regulatory Requirements",
+      "safety": "Safety Standards",
+      "quality": "Quality Assurance",
+      "environmental": "Environmental Compliance",
+      "data": "Data Protection"
+    },
+    "status": {
+      "compliant": "Compliant",
+      "nonCompliant": "Non-compliant",
+      "pending": "Pending Review",
+      "expired": "Expired",
+      "upcoming": "Upcoming Deadline"
+    },
+    "audits": {
+      "title": "Compliance Audits",
+      "scheduled": "Scheduled Audit",
+      "inProgress": "Audit in Progress",
+      "completed": "Audit Completed",
+      "findings": "Audit Findings",
+      "actions": "Corrective Actions"
+    }
+  },
+  "training": {
+    "title": "Training Management",
+    "types": {
+      "onboarding": "New Employee Onboarding",
+      "skills": "Skills Development",
+      "compliance": "Compliance Training",
+      "safety": "Safety Training",
+      "technology": "Technology Training",
+      "leadership": "Leadership Development"
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "inProgress": "In Progress",
+      "completed": "Completed",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled"
+    },
+    "tracking": {
+      "title": "Training Tracking",
+      "completion": "Completion Rate",
+      "certification": "Certifications",
+      "renewal": "Renewal Required",
+      "assessment": "Assessment Scores",
+      "feedback": "Training Feedback"
+    }
+  },
+  "actions": {
+    "create": "Create New",
+    "edit": "Edit",
+    "view": "View Details",
+    "delete": "Delete",
+    "archive": "Archive",
+    "export": "Export Data",
+    "import": "Import Data",
+    "print": "Print Report",
+    "schedule": "Schedule",
+    "assign": "Assign",
+    "approve": "Approve",
+    "reject": "Reject",
+    "escalate": "Escalate",
+    "notify": "Send Notification",
+    "track": "Track Progress",
+    "analyze": "Analyze Data",
+    "optimize": "Optimize Process"
+  },
+  "filters": {
+    "all": "All",
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending",
+    "completed": "Completed",
+    "overdue": "Overdue",
+    "myTeam": "My Team",
+    "department": "Department",
+    "thisWeek": "This Week",
+    "thisMonth": "This Month",
+    "thisQuarter": "This Quarter",
+    "highPriority": "High Priority",
+    "needsAttention": "Needs Attention"
+  },
+  "messages": {
+    "success": {
+      "created": "Operations record created successfully",
+      "updated": "Operations record updated successfully",
+      "deleted": "Operations record deleted successfully",
+      "assigned": "Task assigned successfully",
+      "approved": "Operation approved successfully",
+      "completed": "Operation completed successfully"
+    },
+    "errors": {
+      "notFound": "Operations record not found",
+      "accessDenied": "Access denied to operations data",
+      "validationFailed": "Please check all required fields",
+      "saveFailed": "Failed to save operations data",
+      "loadFailed": "Failed to load operations data"
+    },
+    "confirmations": {
+      "delete": "Are you sure you want to delete this operations record?",
+      "archive": "Are you sure you want to archive this operations record?",
+      "approve": "Are you sure you want to approve this operation?",
+      "reject": "Are you sure you want to reject this operation?"
+    }
+  },
+  "placeholders": {
+    "search": "Search operations...",
+    "filterBy": "Filter by...",
+    "selectStaff": "Select staff member...",
+    "selectDepartment": "Select department...",
+    "selectRole": "Select role...",
+    "notes": "Add notes...",
+    "target": "Set target...",
+    "date": "Select date..."
+  }
+}

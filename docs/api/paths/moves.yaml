@@ -1,0 +1,1784 @@
+/move-events:
+  get:
+    summary: List move-in / move-out handovers
+    description: >-
+      Return a filtered, paginated queue of lease handovers for the tenant.
+      Requires `move:view`. Money amounts are not present on this resource;
+      display fields `renter_name` / `property_title` are populated via a join.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: direction
+      in: query
+      required: false
+      description: Filter by handover direction.
+      schema:
+        type: string
+        enum:
+        - move_in
+        - move_out
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - scheduled
+        - in_progress
+        - inspection_done
+        - completed
+        - cancelled
+    - name: lease_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    - name: from
+      in: query
+      required: false
+      description: Lower bound on scheduled_at (RFC3339 or YYYY-MM-DD).
+      schema:
+        type: string
+    - name: to
+      in: query
+      required: false
+      description: Upper bound on scheduled_at (RFC3339 or YYYY-MM-DD).
+      schema:
+        type: string
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    responses:
+      '200':
+        description: Move events retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/MoveEvent'
+                    total:
+                      type: integer
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+            example:
+              success: true
+              message: Move events retrieved
+              data:
+                items:
+                - id: 550e8400-e29b-41d4-a716-446655440010
+                  lease_id: 550e8400-e29b-41d4-a716-446655440001
+                  direction: move_out
+                  status: scheduled
+                  scheduled_at: '2026-01-15T09:00:00Z'
+                  assignee_id: 550e8400-e29b-41d4-a716-446655440020
+                  notes: Tenant leaving end of month
+                  renter_name: Awa Diop
+                  property_title: Résidence Les Palmiers — Apt 101
+                  created_at: '2026-01-02T10:00:00Z'
+                  updated_at: '2026-01-02T10:00:00Z'
+                total: 1
+                page: 1
+                page_size: 20
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:view
+  post:
+    summary: Schedule a move-in / move-out handover
+    description: >-
+      Create (schedule) a handover for a lease. Requires `move:manage`.
+      `direction` must be `move_in` or `move_out`. `scheduled_at` accepts
+      RFC3339 or YYYY-MM-DD.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - lease_id
+            - direction
+            properties:
+              lease_id:
+                type: string
+                format: uuid
+              direction:
+                type: string
+                enum:
+                - move_in
+                - move_out
+              scheduled_at:
+                type: string
+                description: RFC3339 or YYYY-MM-DD.
+              assignee_id:
+                type: [string, "null"]
+                format: uuid
+              notes:
+                type: string
+          example:
+            lease_id: 550e8400-e29b-41d4-a716-446655440001
+            direction: move_out
+            scheduled_at: '2026-01-15T09:00:00Z'
+            assignee_id: 550e8400-e29b-41d4-a716-446655440020
+            notes: Tenant leaving end of month
+    responses:
+      '201':
+        description: Move event scheduled
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/MoveEvent'
+      '400':
+        description: Validation error (invalid lease_id, direction, or scheduled_at)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+/move-events/summary:
+  get:
+    summary: Move handover KPI summary
+    description: Workspace KPI counts for the handover queue. Requires `move:view`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Move event summary
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    scheduled_move_ins:
+                      type: integer
+                    scheduled_move_outs:
+                      type: integer
+                    in_progress:
+                      type: integer
+                    completed_recent:
+                      type: integer
+                      description: Completed in the last 30 days.
+                    overdue:
+                      type: integer
+                      description: Scheduled in the past, not yet completed.
+            example:
+              success: true
+              message: Move event summary
+              data:
+                scheduled_move_ins: 3
+                scheduled_move_outs: 2
+                in_progress: 1
+                completed_recent: 7
+                overdue: 1
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:view
+/move-events/inspection-template:
+  get:
+    summary: Get the resolved inspection template (checklist)
+    description: >-
+      Return the configurable condition-report checklist (rooms → items,
+      condition scale, meters) the inspection UI renders, resolved through the
+      customizations ladder (L0 platform → L1 country pack → L2 tenant). Falls
+      back to the platform default if no tenant resolver/override applies.
+      Requires `move:view`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: furnished
+      in: query
+      required: false
+      description: '`true` resolves the furnished-unit variant.'
+      schema:
+        type: boolean
+    responses:
+      '200':
+        description: Inspection template
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/MoveInspectionTemplate'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:view
+/move-events/inspection-template/override:
+  get:
+    summary: Get the tenant inspection-template override (editor payload)
+    description: >-
+      Return the tenant self-service editor payload: the resolved `effective`
+      template, the raw L2 `override`, and the platform `default`, plus
+      `has_override`. Gated on `move:configure` (an admin-tier action, distinct
+      from running a handover with `move:manage`).
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: furnished
+      in: query
+      required: false
+      schema:
+        type: boolean
+    responses:
+      '200':
+        description: Inspection template override
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    effective:
+                      $ref: '#/components/MoveInspectionTemplate'
+                    override:
+                      $ref: '#/components/MoveInspectionTemplate'
+                    default:
+                      $ref: '#/components/MoveInspectionTemplate'
+                    has_override:
+                      type: boolean
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:configure
+      '503':
+        description: Template store unavailable (no L2 override store wired)
+  put:
+    summary: Save the tenant inspection-template override
+    description: >-
+      Persist the tenant's L2 template override. Only non-empty sections are
+      stored as custom; empty sections inherit L1/L0. Passing an all-empty
+      template clears the override. The `furnished` flag is never stored on an
+      override. Requires `move:configure`. Returns the refreshed editor payload.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/MoveInspectionTemplate'
+          example:
+            condition_scale:
+            - code: good
+              label: Bon état
+            - code: worn
+              label: Usagé
+            meters:
+            - code: electricity
+              unit: kWh
+              label: CIE
+            rooms:
+            - key: living_room
+              label: Salon
+              items:
+              - key: walls
+                label: Murs
+              - key: floor
+                label: Sol
+    responses:
+      '200':
+        description: Inspection template override saved (editor payload returned)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    effective:
+                      $ref: '#/components/MoveInspectionTemplate'
+                    override:
+                      $ref: '#/components/MoveInspectionTemplate'
+                    default:
+                      $ref: '#/components/MoveInspectionTemplate'
+                    has_override:
+                      type: boolean
+      '400':
+        description: Invalid request body
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:configure
+      '503':
+        description: Template store unavailable
+  delete:
+    summary: Reset the tenant inspection-template override
+    description: >-
+      Clear the tenant's L2 template override (full inherit from L1/L0).
+      Requires `move:configure`. Returns the refreshed editor payload.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: furnished
+      in: query
+      required: false
+      schema:
+        type: boolean
+    responses:
+      '200':
+        description: Inspection template override reset
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:configure
+      '503':
+        description: Template store unavailable
+/move-events/{id}:
+  get:
+    summary: Get a handover with its artifacts
+    description: >-
+      Return a handover plus its condition reports (état des lieux), meter
+      readings and key custody records. Requires `move:view`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Move event retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/MoveEventDetail'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:view
+      '404':
+        description: Move event not found
+  patch:
+    summary: Edit a handover or advance its lifecycle
+    description: >-
+      Action dispatcher. Omit `action` (or send `""`) to edit mutable fields
+      (`scheduled_at`, `assignee_id`, `notes`) while not terminal. Send
+      `{"action":"start|complete_inspection|complete|cancel"}` to transition the
+      handover. A completed move-in best-effort activates the lease; completion
+      publishes the move-in/move-out domain event. Requires `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum:
+                - start
+                - complete_inspection
+                - complete
+                - cancel
+                description: Lifecycle transition. Omit for a partial field edit.
+              scheduled_at:
+                type: string
+                description: RFC3339 or YYYY-MM-DD (field edit only).
+              assignee_id:
+                type: [string, "null"]
+                format: uuid
+              notes:
+                type: string
+          example:
+            action: start
+    responses:
+      '200':
+        description: Move event updated
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/MoveEvent'
+      '400':
+        description: Validation error (unknown action, illegal transition, or editing a terminal event)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '404':
+        description: Move event not found
+/move-events/{id}/condition-report:
+  put:
+    summary: Save the entry/exit condition report
+    description: >-
+      Upsert the condition report (état des lieux) of a given `kind` and replace
+      its items. `sign: true` signs as the current actor server-side. Requires
+      `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - kind
+            properties:
+              kind:
+                type: string
+                enum:
+                - entry
+                - exit
+              sign:
+                type: boolean
+                description: Sign the report as the current actor.
+              signed_by:
+                type: [string, "null"]
+                format: uuid
+              acceptance:
+                type: object
+                additionalProperties: true
+              items:
+                type: array
+                items:
+                  $ref: '#/components/ConditionItem'
+          example:
+            kind: exit
+            sign: false
+            items:
+            - area: living_room
+              item: walls
+              condition: worn
+              notes: Scuff marks near the window
+              photo_file_ids:
+              - 550e8400-e29b-41d4-a716-446655440030
+    responses:
+      '200':
+        description: Condition report saved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/ConditionReport'
+      '400':
+        description: Validation error (kind must be entry or exit; invalid photo_file_ids)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '404':
+        description: Move event not found
+/move-events/{id}/condition-report/sign:
+  post:
+    summary: Sign the condition report
+    description: >-
+      Record one party's signature (`renter` or `agency`) on the entry/exit
+      report, which must already exist. `typed` requires `signatory_name`;
+      `drawn` / `uploaded_pdf` require `signature_file_id`. Requires
+      `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - kind
+            - role
+            properties:
+              kind:
+                type: string
+                enum:
+                - entry
+                - exit
+              role:
+                type: string
+                enum:
+                - renter
+                - agency
+              method:
+                type: string
+                enum:
+                - typed
+                - drawn
+                - uploaded_pdf
+                - esign
+                default: typed
+              signatory_name:
+                type: string
+                description: Required for a typed signature.
+              signature_file_id:
+                type: [string, "null"]
+                format: uuid
+                description: Required for a drawn or uploaded_pdf signature.
+          example:
+            kind: exit
+            role: agency
+            method: typed
+            signatory_name: Koffi Mensah
+    responses:
+      '200':
+        description: Condition report signed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/ConditionReport'
+      '400':
+        description: Validation error (bad kind/role/method; missing signatory_name or signature_file_id; no report to sign)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '404':
+        description: Move event not found
+/move-events/{id}/meter-readings:
+  post:
+    summary: Record a meter reading
+    description: Record a utility meter reading on a handover. Requires `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - utility
+            properties:
+              utility:
+                type: string
+                description: Meter code (e.g. electricity, water, gas).
+              value:
+                type: number
+              unit:
+                type: string
+                description: e.g. kWh, m3.
+              read_at:
+                type: string
+                description: RFC3339 or YYYY-MM-DD.
+              photo_file_id:
+                type: [string, "null"]
+                format: uuid
+          example:
+            utility: electricity
+            value: 14523.5
+            unit: kWh
+            read_at: '2026-01-15T09:30:00Z'
+    responses:
+      '201':
+        description: Meter reading recorded
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    utility:
+                      type: string
+                    value:
+                      type: number
+                    unit:
+                      type: string
+                    read_at:
+                      type: [string, "null"]
+                    photo_file_id:
+                      type: [string, "null"]
+                      format: uuid
+      '400':
+        description: Validation error (utility required; invalid read_at or photo_file_id)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '404':
+        description: Move event not found
+/move-events/{id}/keys:
+  post:
+    summary: Record a key handover / return
+    description: Record a key custody event on a handover. Requires `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - action
+            properties:
+              label:
+                type: string
+                description: Key/badge label.
+              count:
+                type: integer
+                description: Defaults to 1 when below 1.
+              holder_id:
+                type: [string, "null"]
+                format: uuid
+              action:
+                type: string
+                enum:
+                - handed_over
+                - returned
+              occurred_at:
+                type: string
+                description: RFC3339 or YYYY-MM-DD.
+          example:
+            label: Front door
+            count: 2
+            action: returned
+            occurred_at: '2026-01-15T10:00:00Z'
+    responses:
+      '201':
+        description: Key custody recorded
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    label:
+                      type: string
+                    count:
+                      type: integer
+                    holder_id:
+                      type: [string, "null"]
+                      format: uuid
+                    action:
+                      type: string
+                      enum:
+                      - handed_over
+                      - returned
+                    occurred_at:
+                      type: [string, "null"]
+      '400':
+        description: Validation error (action must be handed_over or returned; invalid holder_id or occurred_at)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '404':
+        description: Move event not found
+/move-events/charge-schedule:
+  get:
+    summary: Get the resolved charge schedule (barème)
+    description: >-
+      Return the resolved standard-charge schedule (barème) used to pre-fill
+      move-out settlement restoration amounts. Empty when no resolver is wired or
+      the tenant has no schedule. Requires `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Charge schedule
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: array
+                  items:
+                    $ref: '#/components/ChargeScheduleItem'
+            example:
+              success: true
+              message: Charge schedule
+              data:
+              - code: key_replacement
+                label: Remplacement de clé
+                default_amount:
+                  amount: 15000
+                  currency: XOF
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+/move-events/charge-schedule/override:
+  get:
+    summary: Get the tenant charge-schedule override (barème editor)
+    description: >-
+      Return the barème editor payload: the resolved `effective` schedule and the
+      tenant's raw L2 `override`. Gated on `move:configure`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Charge schedule override
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    effective:
+                      type: array
+                      items:
+                        $ref: '#/components/ChargeScheduleItem'
+                    override:
+                      type: array
+                      items:
+                        $ref: '#/components/ChargeScheduleItem'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:configure
+      '503':
+        description: Charge schedule store unavailable
+  put:
+    summary: Save the tenant charge-schedule override
+    description: >-
+      Persist the tenant's L2 barème (sanitized; blank codes dropped). Requires
+      `move:configure`. Returns the refreshed editor payload.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: '#/components/ChargeScheduleItem'
+          example:
+            items:
+            - code: key_replacement
+              label: Remplacement de clé
+              default_amount:
+                amount: 15000
+                currency: XOF
+            - code: standard_cleaning
+              label: Nettoyage standard
+              default_amount:
+                amount: 25000
+                currency: XOF
+    responses:
+      '200':
+        description: Charge schedule saved (editor payload returned)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    effective:
+                      type: array
+                      items:
+                        $ref: '#/components/ChargeScheduleItem'
+                    override:
+                      type: array
+                      items:
+                        $ref: '#/components/ChargeScheduleItem'
+      '400':
+        description: Invalid request body
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:configure
+      '503':
+        description: Charge schedule store unavailable
+  delete:
+    summary: Reset the tenant charge-schedule override
+    description: Clear the tenant's L2 barème. Requires `move:configure`. Returns the refreshed editor payload.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Charge schedule reset
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:configure
+      '503':
+        description: Charge schedule store unavailable
+/move-events/{id}/settlement:
+  get:
+    summary: Get or draft the move-out settlement
+    description: >-
+      Return the move-out's persisted settlement (solde de tout compte), or a
+      fresh unsaved draft (security deposit + best-effort auto-pulled outstanding)
+      when none exists. Keyed by the move-out handover id. Requires `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Move-out handover id.
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Settlement retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/LeaseSettlement'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '409':
+        description: This lease has no move-out to settle
+  put:
+    summary: Save the move-out settlement lines
+    description: >-
+      Persist the settlement (creating it on first save), replacing its lines.
+      Each line has a `section`, a `label`, a money `amount`, and a `source`
+      (`auto` for math-derived, `manual` for agency-entered). Requires
+      `move:manage`. A finalized settlement cannot be edited.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              refund_deadline:
+                type: [string, "null"]
+                description: RFC3339 or YYYY-MM-DD.
+              exit_inspection_ref:
+                type: string
+              notes:
+                type: string
+              lines:
+                type: array
+                items:
+                  $ref: '#/components/SettlementLine'
+          example:
+            refund_deadline: '2026-02-15'
+            exit_inspection_ref: EDL-2026-0042
+            notes: Deductions agreed with tenant
+            lines:
+            - section: unpaid_rent
+              label: Loyer impayé janvier
+              amount:
+                amount: 150000
+                currency: XOF
+              source: auto
+            - section: restoration_works
+              label: Repeinture salon
+              amount:
+                amount: 45000
+                currency: XOF
+              source: manual
+              bareme_ref: standard_cleaning
+    responses:
+      '200':
+        description: Settlement saved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/LeaseSettlement'
+      '400':
+        description: Validation error (e.g. refund_deadline format)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '409':
+        description: No move-out to settle, or settlement already finalized
+/move-events/{id}/settlement/finalize:
+  post:
+    summary: Finalize the move-out settlement
+    description: >-
+      Lock the settlement and emit the settlement-calculated domain event (signed
+      net balance). Idempotent — a finalized settlement is returned unchanged.
+      Requires `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Settlement finalized
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/LeaseSettlement'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '404':
+        description: Settlement not found
+      '409':
+        description: No move-out to settle
+/move-events/{id}/settlement/lines/{lineId}/repair:
+  post:
+    summary: Create a repair work order for a settlement line
+    description: >-
+      Spin up a maintenance work order for a restoration settlement line and link
+      it back (`work_order_id`). Idempotent — a line that already has a work order
+      is returned unchanged. Requires `move:manage`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Move-out handover id.
+      schema:
+        type: string
+        format: uuid
+    - name: lineId
+      in: path
+      required: true
+      description: Settlement line id.
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Repair created
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/LeaseSettlement'
+      '400':
+        description: Validation error (settlement line not found)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden — missing move:manage
+      '404':
+        description: Settlement not found
+      '503':
+        description: Repair creation unavailable (no maintenance creator wired)
+/renters/me/move-events:
+  get:
+    summary: List the renter's own handovers
+    description: >-
+      Renter-portal view of move-in/move-out. Own-scoped (persona-gated, NOT
+      permission-gated): resolves the current renter from the JWT and returns only
+      handovers on their own leases.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: direction
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - move_in
+        - move_out
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - scheduled
+        - in_progress
+        - inspection_done
+        - completed
+        - cancelled
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    responses:
+      '200':
+        description: Move events retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/MoveEvent'
+                    total:
+                      type: integer
+                    page:
+                      type: integer
+                    page_size:
+                      type: integer
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+/renters/me/move-events/inspection-template:
+  get:
+    summary: Get the resolved inspection template (renter portal)
+    description: >-
+      Return the resolved inspection template so the renter can render the
+      checklist. Tenant-wide config; own-scoped only to the extent of resolving
+      the current renter (no per-event ownership needed).
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: furnished
+      in: query
+      required: false
+      schema:
+        type: boolean
+    responses:
+      '200':
+        description: Inspection template
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/MoveInspectionTemplate'
+      '401':
+        description: Unauthorized
+      '404':
+        description: No renter account linked to this user
+/renters/me/move-events/{id}:
+  get:
+    summary: Get one of the renter's own handovers
+    description: >-
+      Return one of the renter's own handovers with its artifacts. A move event
+      not found or not owned by the renter both return 404 (the renter is not told
+      which).
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Move event retrieved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/MoveEventDetail'
+      '401':
+        description: Unauthorized
+      '404':
+        description: Move event not found (or not owned by the renter)
+/renters/me/move-events/{id}/condition-report:
+  put:
+    summary: Record the renter's own condition report
+    description: >-
+      Upsert the renter's own entry/exit inspection. A renter never signs via this
+      path (sign fields are ignored); signing is done via the explicit sign action.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - kind
+            properties:
+              kind:
+                type: string
+                enum:
+                - entry
+                - exit
+              acceptance:
+                type: object
+                additionalProperties: true
+              items:
+                type: array
+                items:
+                  $ref: '#/components/ConditionItem'
+          example:
+            kind: exit
+            items:
+            - area: kitchen
+              item: sink
+              condition: good
+              notes: ''
+    responses:
+      '200':
+        description: Condition report saved
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/ConditionReport'
+      '400':
+        description: Validation error (kind must be entry or exit)
+      '401':
+        description: Unauthorized
+      '404':
+        description: Move event not found (or not owned by the renter)
+/renters/me/move-events/{id}/condition-report/sign:
+  post:
+    summary: Sign the renter's own condition report
+    description: >-
+      Record the renter's own signature on the entry/exit report (role is forced
+      to `renter`). `typed` requires `signatory_name`; `drawn` / `uploaded_pdf`
+      require `signature_file_id`.
+    tags:
+    - Move-in / Move-out
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - kind
+            properties:
+              kind:
+                type: string
+                enum:
+                - entry
+                - exit
+              method:
+                type: string
+                enum:
+                - typed
+                - drawn
+                - uploaded_pdf
+                - esign
+                default: typed
+              signatory_name:
+                type: string
+                description: Required for a typed signature.
+              signature_file_id:
+                type: [string, "null"]
+                format: uuid
+                description: Required for a drawn or uploaded_pdf signature.
+          example:
+            kind: exit
+            method: typed
+            signatory_name: Awa Diop
+    responses:
+      '200':
+        description: Condition report signed
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  $ref: '#/components/ConditionReport'
+      '400':
+        description: Validation error (bad kind/method; missing signatory_name or signature_file_id; no report to sign)
+      '401':
+        description: Unauthorized
+      '404':
+        description: Move event not found (or not owned by the renter)
+
+# ── Local component schemas (inline; referenced via #/components/… within this file) ──
+components:
+  MoveEvent:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      lease_id:
+        type: string
+        format: uuid
+      direction:
+        type: string
+        enum:
+        - move_in
+        - move_out
+      status:
+        type: string
+        enum:
+        - scheduled
+        - in_progress
+        - inspection_done
+        - completed
+        - cancelled
+      scheduled_at:
+        type: [string, "null"]
+      started_at:
+        type: [string, "null"]
+      completed_at:
+        type: [string, "null"]
+      assignee_id:
+        type: [string, "null"]
+        format: uuid
+      notes:
+        type: string
+      renter_name:
+        type: string
+        description: Display-only; populated on the list/queue via a join.
+      property_title:
+        type: string
+        description: Display-only; populated on the list/queue via a join.
+      created_at:
+        type: string
+      updated_at:
+        type: string
+  MoveEventDetail:
+    allOf:
+    - $ref: '#/components/MoveEvent'
+    - type: object
+      properties:
+        condition_reports:
+          type: array
+          items:
+            $ref: '#/components/ConditionReport'
+        meter_readings:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              utility:
+                type: string
+              value:
+                type: number
+              unit:
+                type: string
+              read_at:
+                type: [string, "null"]
+              photo_file_id:
+                type: [string, "null"]
+                format: uuid
+        key_custody:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              label:
+                type: string
+              count:
+                type: integer
+              holder_id:
+                type: [string, "null"]
+                format: uuid
+              action:
+                type: string
+                enum:
+                - handed_over
+                - returned
+              occurred_at:
+                type: [string, "null"]
+  ConditionItem:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      area:
+        type: string
+      item:
+        type: string
+      condition:
+        type: string
+        description: A condition-scale code from the inspection template.
+      notes:
+        type: string
+      photo_file_ids:
+        type: array
+        items:
+          type: string
+          format: uuid
+  ConditionReport:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      move_event_id:
+        type: string
+        format: uuid
+      kind:
+        type: string
+        enum:
+        - entry
+        - exit
+      signed_by:
+        type: [string, "null"]
+        format: uuid
+      signed_at:
+        type: [string, "null"]
+      acceptance:
+        type: object
+        additionalProperties: true
+      items:
+        type: array
+        items:
+          $ref: '#/components/ConditionItem'
+      signatures:
+        type: array
+        items:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            role:
+              type: string
+              enum:
+              - renter
+              - agency
+            method:
+              type: string
+              enum:
+              - typed
+              - drawn
+              - uploaded_pdf
+              - esign
+            signatory_name:
+              type: string
+            signed_by:
+              type: [string, "null"]
+              format: uuid
+            signature_file_id:
+              type: [string, "null"]
+              format: uuid
+            signed_at:
+              type: [string, "null"]
+  MoveInspectionTemplate:
+    type: object
+    description: >-
+      Configurable condition-report checklist. Values are stable codes the UI
+      localizes, falling back to the optional label.
+    properties:
+      furnished:
+        type: boolean
+        description: Which variant was resolved. Meaningless on a stored override.
+      condition_scale:
+        type: array
+        items:
+          type: object
+          properties:
+            code:
+              type: string
+            label:
+              type: string
+      meters:
+        type: array
+        items:
+          type: object
+          properties:
+            code:
+              type: string
+              description: electricity | water | gas | ...
+            unit:
+              type: string
+            label:
+              type: string
+      rooms:
+        type: array
+        items:
+          type: object
+          properties:
+            key:
+              type: string
+            label:
+              type: string
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  label:
+                    type: string
+  ChargeScheduleItem:
+    type: object
+    description: One standard charge (barème) entry.
+    properties:
+      code:
+        type: string
+      label:
+        type: string
+      default_amount:
+        $ref: '../components/schemas/common.yaml#/Money'
+  SettlementLine:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      section:
+        type: string
+        enum:
+        - unpaid_rent
+        - charges
+        - utility_bills
+        - restoration_works
+        - other
+      label:
+        type: string
+      amount:
+        $ref: '../components/schemas/common.yaml#/Money'
+      source:
+        type: string
+        enum:
+        - auto
+        - manual
+      bareme_ref:
+        type: string
+        description: Code of the charge-schedule (barème) item this line pre-filled from.
+      evidence_file_id:
+        type: [string, "null"]
+        format: uuid
+      work_order_id:
+        type: [string, "null"]
+        format: uuid
+        description: Set once a repair work order is created for the line.
+  LeaseSettlement:
+    type: object
+    description: >-
+      Move-out final settlement (solde de tout compte). Signed net (`solde`) may be
+      a refund to the renter or a balance the renter owes.
+    properties:
+      id:
+        type: string
+        format: uuid
+      lease_id:
+        type: string
+        format: uuid
+      move_event_id:
+        type: [string, "null"]
+        format: uuid
+      renter_id:
+        type: string
+        format: uuid
+      property_id:
+        type: string
+        format: uuid
+      security_deposit:
+        $ref: '../components/schemas/common.yaml#/Money'
+      lines:
+        type: array
+        items:
+          $ref: '#/components/SettlementLine'
+      resources_total:
+        $ref: '../components/schemas/common.yaml#/Money'
+      expenses_total:
+        $ref: '../components/schemas/common.yaml#/Money'
+      solde:
+        $ref: '../components/schemas/common.yaml#/Money'
+      direction:
+        type: string
+        description: Signed-net direction (whether the net is a refund or a balance owed).
+      status:
+        type: string
+        enum:
+        - draft
+        - shared
+        - finalized
+      refund_deadline:
+        type: [string, "null"]
+      exit_inspection_ref:
+        type: string
+      notes:
+        type: string
+      persisted:
+        type: boolean
+        description: False when the payload is an unsaved draft.

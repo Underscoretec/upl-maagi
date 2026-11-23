@@ -1,0 +1,26 @@
+meta {
+  name: SCENARIO onboarding — teardown: close engagement (no DELETE route)
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/engagements/{{sc_onb_engagementId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "action": "close" }
+}
+
+assert {
+  res.status: eq 200
+}

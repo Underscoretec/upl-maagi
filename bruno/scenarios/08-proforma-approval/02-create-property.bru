@@ -1,0 +1,41 @@
+meta {
+  name: SCENARIO proforma — create multi-unit property (fixture)
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/properties
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "E2E Lease Bldg {{$timestamp}}",
+    "property_type": "building",
+    "is_multi_unit": true,
+    "owner_id": "{{sc_pfa_ownerId}}",
+    "city": "Abidjan",
+    "country": "CI",
+    "address": { "street": "Rue 12", "city": "Abidjan", "region": "Lagunes", "country": "CI" }
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.property?.id;
+  if (!id) throw new Error("lease: property id missing");
+  bru.setVar("sc_pfa_propertyId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.property.id: isDefined
+}

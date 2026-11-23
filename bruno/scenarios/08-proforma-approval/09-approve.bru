@@ -1,0 +1,27 @@
+meta {
+  name: SCENARIO proforma — approve (no proforma PDF on approval)
+  type: http
+  seq: 9
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/prospects/{{sc_pfa_prospectId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {"action": "approve", "reason": "Passed vetting", "auto_convert": false}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.prospect.status: eq approved
+}

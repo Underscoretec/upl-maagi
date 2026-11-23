@@ -1,0 +1,318 @@
+{
+  "create": {
+    "ADMIN_DASHBOARD": "Create",
+    "AGENCY_DASHBOARD": "Add New",
+    "PROPERTY_DASHBOARD": "Create",
+    "OWNER_PORTAL": "Add",
+    "VENDOR_PORTAL": "Create",
+    "RENTER_PORTAL": "Submit",
+    "default": "Create"
+  },
+  "edit": {
+    "ADMIN_DASHBOARD": "Configure",
+    "AGENCY_DASHBOARD": "Edit",
+    "PROPERTY_DASHBOARD": "Update",
+    "OWNER_PORTAL": "Modify",
+    "VENDOR_PORTAL": "Update",
+    "RENTER_PORTAL": "Edit",
+    "default": "Edit"
+  },
+  "delete": {
+    "ADMIN_DASHBOARD": "Remove from System",
+    "AGENCY_DASHBOARD": "Delete",
+    "PROPERTY_DASHBOARD": "Remove",
+    "OWNER_PORTAL": "Delete",
+    "VENDOR_PORTAL": "Remove",
+    "RENTER_PORTAL": "Delete",
+    "default": "Delete"
+  },
+  "view": {
+    "ADMIN_DASHBOARD": "Inspect",
+    "AGENCY_DASHBOARD": "View Details",
+    "PROPERTY_DASHBOARD": "View",
+    "OWNER_PORTAL": "View Details",
+    "VENDOR_PORTAL": "View",
+    "RENTER_PORTAL": "View",
+    "default": "View"
+  },
+  "save": {
+    "ADMIN_DASHBOARD": "Apply Changes",
+    "AGENCY_DASHBOARD": "Save",
+    "PROPERTY_DASHBOARD": "Save Changes",
+    "OWNER_PORTAL": "Save",
+    "VENDOR_PORTAL": "Save",
+    "RENTER_PORTAL": "Save",
+    "default": "Save"
+  },
+  "cancel": {
+    "ADMIN_DASHBOARD": "Abort",
+    "AGENCY_DASHBOARD": "Cancel",
+    "PROPERTY_DASHBOARD": "Cancel",
+    "OWNER_PORTAL": "Cancel",
+    "VENDOR_PORTAL": "Cancel",
+    "RENTER_PORTAL": "Cancel",
+    "default": "Cancel"
+  },
+  "submit": {
+    "ADMIN_DASHBOARD": "Execute",
+    "AGENCY_DASHBOARD": "Submit",
+    "PROPERTY_DASHBOARD": "Submit",
+    "OWNER_PORTAL": "Submit",
+    "VENDOR_PORTAL": "Submit Request",
+    "RENTER_PORTAL": "Send Request",
+    "default": "Submit"
+  },
+  "approve": {
+    "ADMIN_DASHBOARD": "Authorize",
+    "AGENCY_DASHBOARD": "Approve",
+    "PROPERTY_DASHBOARD": "Accept",
+    "OWNER_PORTAL": "Approve",
+    "default": "Approve"
+  },
+  "reject": {
+    "ADMIN_DASHBOARD": "Deny",
+    "AGENCY_DASHBOARD": "Reject",
+    "PROPERTY_DASHBOARD": "Decline",
+    "OWNER_PORTAL": "Reject",
+    "default": "Reject"
+  },
+  "assign": {
+    "ADMIN_DASHBOARD": "Allocate",
+    "AGENCY_DASHBOARD": "Assign",
+    "PROPERTY_DASHBOARD": "Assign",
+    "default": "Assign"
+  },
+  "retry": {
+    "ADMIN_DASHBOARD": "Retry",
+    "AGENCY_DASHBOARD": "Retry",
+    "PROPERTY_DASHBOARD": "Retry",
+    "OWNER_PORTAL": "Try Again",
+    "VENDOR_PORTAL": "Retry",
+    "RENTER_PORTAL": "Try Again",
+    "default": "Retry"
+  },
+  "contactManager": {
+    "OWNER_PORTAL": "Contact Property Manager",
+    "VENDOR_PORTAL": "Contact Client",
+    "RENTER_PORTAL": "Contact Management",
+    "default": "Contact Manager"
+  },
+  "payRent": {
+    "RENTER_PORTAL": "Pay My Rent",
+    "default": "Pay Rent"
+  },
+  "payMobileMoney": {
+    "RENTER_PORTAL": "Pay online",
+    "default": "Pay online"
+  },
+  "maintenanceRequest": {
+    "OWNER_PORTAL": "Request Maintenance",
+    "RENTER_PORTAL": "Report Issue",
+    "VENDOR_PORTAL": "View Work Orders",
+    "default": "Maintenance Request"
+  },
+  "workflowSpecific": {
+    "ADMIN_DASHBOARD": {
+      "backup": "Backup System",
+      "restore": "Restore Data",
+      "audit": "Run Audit",
+      "configure": "Configure System",
+      "monitor": "Monitor Health",
+      "deploy": "Deploy Update",
+      "rollback": "Rollback Changes",
+      "migrate": "Migrate Data"
+    },
+    "AGENCY_DASHBOARD": {
+      "onboard": "Onboard Client",
+      "schedule": "Schedule Appointment",
+      "invoice": "Generate Invoice",
+      "reconcile": "Reconcile Account",
+      "market": "Market Property",
+      "analyze": "Analyze Performance",
+      "negotiate": "Negotiate Terms",
+      "close": "Close Deal"
+    },
+    "PROPERTY_DASHBOARD": {
+      "inspect": "Schedule Inspection",
+      "maintain": "Schedule Maintenance",
+      "notify": "Notify Tenant",
+      "document": "Document Issue",
+      "coordinate": "Coordinate Service",
+      "update": "Update Status",
+      "escalate": "Escalate Issue",
+      "complete": "Mark Complete"
+    },
+    "FINANCIAL_DASHBOARD": {
+      "process": "Process Payment",
+      "reconcile": "Reconcile Account",
+      "forecast": "Generate Forecast",
+      "budget": "Create Budget",
+      "analyze": "Analyze Trends",
+      "report": "Generate Report",
+      "tax": "Prepare Tax Documents",
+      "audit": "Review Audit"
+    },
+    "OWNER_PORTAL": {
+      "review": "Review Statement",
+      "download": "Download Document",
+      "schedule": "Schedule Visit",
+      "approve": "Approve Work",
+      "contact": "Contact Manager",
+      "update": "Update Information",
+      "request": "Request Service",
+      "track": "Track Performance"
+    },
+    "VENDOR_PORTAL": {
+      "accept": "Accept Work Order",
+      "update": "Update Progress",
+      "complete": "Complete Work",
+      "invoice": "Submit Invoice",
+      "photograph": "Upload Photos",
+      "request": "Request Materials",
+      "schedule": "Reschedule",
+      "report": "Report Issue"
+    },
+    "RENTER_PORTAL": {
+      "pay": "Make Payment",
+      "report": "Report Problem",
+      "request": "Request Service",
+      "renew": "Renew Lease",
+      "update": "Update Profile",
+      "communicate": "Send Message",
+      "download": "Download Document",
+      "schedule": "Schedule Tour"
+    }
+  },
+  "contextual": {
+    "emergency": {
+      "ADMIN_DASHBOARD": "Emergency Protocol",
+      "AGENCY_DASHBOARD": "Emergency Response",
+      "PROPERTY_DASHBOARD": "Emergency Action",
+      "OWNER_PORTAL": "Emergency Contact",
+      "VENDOR_PORTAL": "Emergency Service",
+      "RENTER_PORTAL": "Emergency Request",
+      "default": "Emergency"
+    },
+    "priority": {
+      "ADMIN_DASHBOARD": "Set Critical",
+      "AGENCY_DASHBOARD": "Mark Priority",
+      "PROPERTY_DASHBOARD": "High Priority",
+      "OWNER_PORTAL": "Mark Important",
+      "VENDOR_PORTAL": "Rush Order",
+      "RENTER_PORTAL": "Urgent Request",
+      "default": "Set Priority"
+    },
+    "delegate": {
+      "ADMIN_DASHBOARD": "Assign System Task",
+      "AGENCY_DASHBOARD": "Delegate to Team",
+      "PROPERTY_DASHBOARD": "Assign to Contractor",
+      "default": "Delegate Task"
+    },
+    "escalate": {
+      "ADMIN_DASHBOARD": "System Alert",
+      "AGENCY_DASHBOARD": "Escalate to Management",
+      "PROPERTY_DASHBOARD": "Escalate Issue",
+      "VENDOR_PORTAL": "Request Support",
+      "RENTER_PORTAL": "Contact Manager",
+      "default": "Escalate"
+    },
+    "archive": {
+      "ADMIN_DASHBOARD": "Archive Record",
+      "AGENCY_DASHBOARD": "Archive Client",
+      "PROPERTY_DASHBOARD": "Archive Document",
+      "OWNER_PORTAL": "Archive Statement",
+      "VENDOR_PORTAL": "Archive Order",
+      "RENTER_PORTAL": "Archive Message",
+      "default": "Archive"
+    },
+    "restore": {
+      "ADMIN_DASHBOARD": "System Restore",
+      "AGENCY_DASHBOARD": "Restore Client",
+      "PROPERTY_DASHBOARD": "Restore Document",
+      "OWNER_PORTAL": "Restore Access",
+      "default": "Restore"
+    }
+  },
+  "confirmations": {
+    "ADMIN_DASHBOARD": {
+      "delete": "Are you sure you want to permanently remove this from the system?",
+      "backup": "Confirm system backup operation?",
+      "deploy": "Deploy system update? This cannot be undone.",
+      "reset": "Reset system configuration to defaults?"
+    },
+    "AGENCY_DASHBOARD": {
+      "delete": "Delete this item permanently?",
+      "archive": "Archive this client record?",
+      "terminate": "Terminate this lease agreement?",
+      "invoice": "Generate and send invoice?"
+    },
+    "PROPERTY_DASHBOARD": {
+      "delete": "Remove this property record?",
+      "complete": "Mark this maintenance as completed?",
+      "notify": "Send notification to tenant?",
+      "schedule": "Confirm maintenance scheduling?"
+    },
+    "OWNER_PORTAL": {
+      "approve": "Approve this maintenance work?",
+      "update": "Update your contact information?",
+      "download": "Download tax documents?",
+      "schedule": "Schedule property visit?"
+    },
+    "VENDOR_PORTAL": {
+      "complete": "Mark work order as completed?",
+      "invoice": "Submit invoice for payment?",
+      "accept": "Accept this work order?",
+      "reschedule": "Reschedule this appointment?"
+    },
+    "RENTER_PORTAL": {
+      "pay": "Confirm rent payment of ${amount}?",
+      "submit": "Submit maintenance request?",
+      "renew": "Renew lease agreement?",
+      "update": "Update your profile information?"
+    }
+  },
+  "success": {
+    "ADMIN_DASHBOARD": {
+      "created": "System entity created successfully",
+      "updated": "System configuration updated",
+      "deleted": "Entity removed from system",
+      "backup": "System backup completed",
+      "deploy": "Update deployed successfully"
+    },
+    "AGENCY_DASHBOARD": {
+      "created": "New record created successfully",
+      "updated": "Information updated successfully",
+      "deleted": "Record deleted successfully",
+      "scheduled": "Appointment scheduled",
+      "sent": "Document sent to client"
+    },
+    "PROPERTY_DASHBOARD": {
+      "scheduled": "Maintenance scheduled successfully",
+      "updated": "Property information updated",
+      "notified": "Tenant notification sent",
+      "completed": "Task marked as completed",
+      "coordinated": "Service coordinated"
+    },
+    "OWNER_PORTAL": {
+      "approved": "Maintenance work approved",
+      "updated": "Contact information updated",
+      "downloaded": "Document downloaded successfully",
+      "scheduled": "Visit scheduled",
+      "requested": "Service requested"
+    },
+    "VENDOR_PORTAL": {
+      "accepted": "Work order accepted",
+      "updated": "Progress updated",
+      "completed": "Work order completed",
+      "submitted": "Invoice submitted",
+      "uploaded": "Photos uploaded"
+    },
+    "RENTER_PORTAL": {
+      "paid": "Payment processed successfully",
+      "submitted": "Request submitted",
+      "updated": "Profile updated",
+      "renewed": "Lease renewal initiated",
+      "sent": "Message sent to management"
+    }
+  }
+}

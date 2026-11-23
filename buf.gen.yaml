@@ -1,0 +1,12 @@
+version: v1
+plugins:
+  - plugin: go
+    out: internal/grpc/generated
+    opt: 
+      - paths=source_relative
+      - Mproto/common/v1/common.proto=maagi/internal/grpc/generated/proto/common/v1
+  - plugin: go-grpc
+    out: internal/grpc/generated
+    opt: 
+      - paths=source_relative
+      - Mproto/common/v1/common.proto=maagi/internal/grpc/generated/proto/common/v1

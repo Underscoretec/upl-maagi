@@ -1,0 +1,40 @@
+meta {
+  name: SCENARIO payout — generate owner statement (draft)
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/owners/{{sc_osd_ownerId}}/statements
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "period_start": "2026-09-01",
+    "period_end": "2026-09-30",
+    "statement_type": "monthly",
+    "currency": "XOF",
+    "include_empty": true
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error("payout: statement id missing");
+  bru.setVar("sc_osd_statementId", id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.id: isDefined
+  res.body.data.status: eq issued
+}

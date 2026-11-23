@@ -1,0 +1,52 @@
+{
+  "auth": {
+    "loginSuccessful": "Connexion réussie",
+    "logoutSuccessful": "Déconnexion réussie",
+    "passwordChanged": "Mot de passe modifié avec succès",
+    "profileUpdated": "Profil mis à jour avec succès",
+    "emailVerified": "Email vérifié avec succès"
+  },
+  "crud": {
+    "created": "Créé avec succès",
+    "updated": "Mis à jour avec succès",
+    "deleted": "Supprimé avec succès",
+    "saved": "Enregistré avec succès"
+  },
+  "property": {
+    "propertyAdded": "Bien ajouté avec succès",
+    "propertyUpdated": "Bien mis à jour avec succès",
+    "leaseCreated": "Bail créé avec succès",
+    "leaseRenewed": "Bail renouvelé avec succès",
+    "leaseTerminated": "Bail résilié avec succès"
+  },
+  "maintenance": {
+    "requestSubmitted": "Demande de maintenance soumise",
+    "requestAssigned": "Demande assignée avec succès",
+    "workCompleted": "Travaux terminés avec succès",
+    "invoiceSubmitted": "Facture soumise avec succès",
+    "paymentProcessed": "Paiement traité avec succès"
+  },
+  "communication": {
+    "messageSent": "Message envoyé avec succès",
+    "notificationSent": "Notification envoyée",
+    "emailSent": "Email envoyé avec succès"
+  },
+  "financial": {
+    "paymentReceived": "Paiement reçu avec succès",
+    "invoiceGenerated": "Facture générée avec succès",
+    "reportGenerated": "Rapport généré avec succès",
+    "expenseRecorded": "Dépense enregistrée avec succès"
+  },
+  "document": {
+    "uploaded": "Document téléversé avec succès",
+    "downloaded": "Document téléchargé avec succès",
+    "shared": "Document partagé avec succès",
+    "signed": "Document signé avec succès"
+  },
+  "system": {
+    "settingsUpdated": "Paramètres mis à jour avec succès",
+    "backupCreated": "Sauvegarde créée avec succès",
+    "dataImported": "Données importées avec succès",
+    "dataExported": "Données exportées avec succès"
+  }
+}

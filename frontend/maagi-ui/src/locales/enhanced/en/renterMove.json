@@ -1,0 +1,17 @@
+{
+  "renterMove": {
+    "none": "No move-out in progress",
+    "noneHint": "When your move-out is scheduled, your exit inspection will appear here.",
+    "property": "Property",
+    "scheduled": "Scheduled",
+    "intro": "Record the condition of each item as you leave, then sign. Your agency co-signs the état des lieux.",
+    "exitInspection": "Exit inspection (état des lieux de sortie)",
+    "youSigned": "You signed",
+    "sign": "Sign",
+    "saveBeforeSign": "Save before signing",
+    "locked": "You have signed — the inspection is locked.",
+    "loadFailed": "Could not load your move-out.",
+    "saveFailed": "Could not save. Please try again.",
+    "signPrompt": "Type your full name to sign (acknowledgement):"
+  }
+}

@@ -1,0 +1,252 @@
+# MAAGI Backend i18n — Messages en Français
+# Utilisé par internal/shared/i18n pour le texte généré par le système.
+
+# ── Facturation / Documents ──
+
+[RentLineItemDescription]
+other = "Loyer pour {{.Month}}"
+
+[ArrearsLineItemDescription]
+other = "Impayés {{.From}} - {{.To}}"
+
+[PenaltiesLineItemDescription]
+other = "Pénalités de retard"
+
+[InvoicePreviewTitle]
+other = "Loyer - {{.Month}}"
+
+[LeaseAgreementTitle]
+other = "Contrat de bail - {{.ID}}"
+
+[LeaseAgreementDescription]
+other = "Contrat de bail pour le bien {{.ID}}"
+
+[LeaseAgreementDateRange]
+other = "Contrat de bail du {{.Start}} au {{.End}}"
+
+# ── Règlement / Comptabilité ──
+
+[SettlementDeduction]
+other = "Règlement : {{.Type}} — {{.Description}}"
+
+# ── Libellés d'entrées de grand livre (import + écriture) ──
+
+[LedgerHistoricalRentPayment]
+other = "Paiement de loyer (import historique)"
+
+[LedgerHistoricalRentCharge]
+other = "Charge de loyer (import historique)"
+
+[LedgerNetOfCommission]
+other = "{{.Description}} (déduction faite de la commission de {{.Rate}}%)"
+
+[LedgerCommissionOnRent]
+other = "Commission sur paiement de loyer ({{.Rate}}%)"
+
+[LedgerOwnerPayout]
+other = "Versement au propriétaire"
+
+[LedgerHistoricalDisbursementOwner]
+other = "Versement au propriétaire (import historique)"
+
+[LedgerHistoricalDisbursementAgency]
+other = "Sortie de caisse — versement au propriétaire (import historique)"
+
+[LedgerDisbursementOwner]
+other = "Versement au propriétaire — {{.Name}}"
+
+[LedgerDisbursementAgency]
+other = "Sortie de caisse — versement à {{.Name}}"
+
+[LedgerOpeningBalance]
+other = "Solde reporté du système précédent"
+
+[SecurityDepositApplied]
+other = "Caution appliquée au règlement"
+
+[SecurityDepositRefund]
+other = "Remboursement de caution au locataire"
+
+# ── Rappels (avec support du pluriel) ──
+
+[ReminderSubjectDue]
+one = "Rappel de paiement - Échéance dans {{.Count}} jour"
+other = "Rappel de paiement - Échéance dans {{.Count}} jours"
+
+[ReminderSubjectOverdue]
+one = "URGENT : Paiement en retard - {{.Count}} jour de retard"
+other = "URGENT : Paiement en retard - {{.Count}} jours de retard"
+
+[ReminderSubjectExpiry]
+one = "Avis d'expiration du bail - {{.Count}} jour restant"
+other = "Avis d'expiration du bail - {{.Count}} jours restants"
+
+[ReminderBodyDue]
+other = "Le paiement du loyer de {{.Amount}} est dû le {{.DueDate}} ({{.Count}} jours restants)"
+
+[ReminderBodyOverdue]
+other = "URGENT : Le paiement du loyer de {{.Amount}} est en retard de {{.Count}} jours. Total dû avec pénalités : {{.TotalDue}}"
+
+[ReminderBodyExpiry]
+other = "Votre bail expire le {{.ExpiryDate}} ({{.Count}} jours restants). Contactez-nous pour discuter du renouvellement."
+
+# ── Corps des e-mails ──
+
+[EmailBodyRentDue]
+other = """Cher(e) {{.TenantName}},
+
+Ceci est un rappel amical concernant votre prochain paiement de loyer.
+
+Détails du paiement :
+- Montant dû : {{.AmountDue}}
+- Date d'échéance : {{.DueDate}}
+- Jours restants : {{.DaysUntilDue}}
+
+Veuillez vous assurer que votre paiement est effectué au plus tard à la date d'échéance afin d'éviter des frais de retard.
+
+Vous pouvez effectuer votre paiement via notre portail en ligne ou par votre moyen de paiement habituel.
+
+Si vous avez déjà effectué ce paiement, veuillez ne pas tenir compte de ce rappel.
+
+Merci de votre attention.
+
+Cordialement,
+L'équipe de gestion immobilière"""
+
+[EmailBodyOverdue]
+other = """Cher(e) {{.TenantName}},
+
+URGENT : Votre paiement de loyer est en retard.
+
+Détails du paiement :
+- Montant initial dû : {{.AmountDue}}
+- Frais de retard : {{.LateFee}}
+- Montant total dû : {{.TotalDue}}
+- Date d'échéance initiale : {{.DueDate}}
+- Jours de retard : {{.DaysOverdue}}
+
+Veuillez effectuer votre paiement immédiatement afin d'éviter des frais supplémentaires et d'éventuelles poursuites.
+
+Si vous rencontrez des difficultés financières, veuillez nous contacter immédiatement pour discuter d'un arrangement de paiement.
+
+Cette situation nécessite votre attention immédiate.
+
+Cordialement,
+L'équipe de gestion immobilière"""
+
+[EmailBodyLeaseExpiry]
+other = """Cher(e) {{.TenantName}},
+
+Nous vous informons que votre contrat de bail arrive bientôt à expiration.
+
+Détails du bail :
+- Date d'expiration : {{.LeaseEndDate}}
+- Jours restants : {{.DaysUntilExpiry}}
+{{.RenewalText}}
+Prochaines étapes importantes :
+1. Si vous souhaitez renouveler votre bail, veuillez nous contacter au moins 30 jours avant l'expiration
+2. Si vous prévoyez de quitter le logement, veuillez fournir un préavis écrit conformément aux termes de votre bail
+3. Planifiez un état des lieux de sortie si vous ne renouvelez pas
+
+Veuillez nous contacter dès que possible pour discuter de vos intentions.
+
+Cordialement,
+L'équipe de gestion immobilière"""
+
+[EmailRenewalEligible]
+other = "\nVotre bail est éligible au renouvellement. Veuillez nous contacter pour discuter des conditions de renouvellement."
+
+# ── Bannières d'urgence du portail ──
+
+[UrgencyBannerOverdue]
+one = "Le loyer de {{.Amount}} {{.Currency}} est en retard de {{.Count}} jour"
+other = "Le loyer de {{.Amount}} {{.Currency}} est en retard de {{.Count}} jours"
+
+[UrgencyBannerDueSoon]
+one = "Le loyer de {{.Amount}} {{.Currency}} est dû dans {{.Count}} jour"
+other = "Le loyer de {{.Amount}} {{.Currency}} est dû dans {{.Count}} jours"
+
+[UrgencyBannerLeaseExpiring]
+one = "Votre bail expire dans {{.Count}} jour"
+other = "Votre bail expire dans {{.Count}} jours"
+
+# ── Noms des mois ──
+
+[MonthJan]
+other = "Janv"
+
+[MonthFeb]
+other = "Févr"
+
+[MonthMar]
+other = "Mars"
+
+[MonthApr]
+other = "Avr"
+
+[MonthMay]
+other = "Mai"
+
+[MonthJun]
+other = "Juin"
+
+[MonthJul]
+other = "Juil"
+
+[MonthAug]
+other = "Août"
+
+[MonthSep]
+other = "Sept"
+
+[MonthOct]
+other = "Oct"
+
+[MonthNov]
+other = "Nov"
+
+[MonthDec]
+other = "Déc"
+
+# ── Noms complets des mois ──
+
+[MonthFullJan]
+other = "Janvier"
+
+[MonthFullFeb]
+other = "Février"
+
+[MonthFullMar]
+other = "Mars"
+
+[MonthFullApr]
+other = "Avril"
+
+[MonthFullMay]
+other = "Mai"
+
+[MonthFullJun]
+other = "Juin"
+
+[MonthFullJul]
+other = "Juillet"
+
+[MonthFullAug]
+other = "Août"
+
+[MonthFullSep]
+other = "Septembre"
+
+[MonthFullOct]
+other = "Octobre"
+
+[MonthFullNov]
+other = "Novembre"
+
+[MonthFullDec]
+other = "Décembre"
+
+# ── Relevé de propriétaire — En-tête de révision (Wave 2.5) ──
+
+[StatementRevisionHeader]
+other = "Révisé le {{.SupersededAt}}, remplace la version du {{.OriginalDate}}"

@@ -1,0 +1,52 @@
+meta {
+  name: POST /commission-rules (create unit override)
+  type: http
+  seq: 1
+  tags: [
+    write
+  ]
+}
+
+post {
+  url: {{baseUrl}}/commission-rules
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+script:pre-request {
+  // Sandbox-safe v4 UUID (Bruno's script runtime does not expose require('crypto')).
+  const uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+  bru.setVar('commissionUnitId', uuid);
+}
+
+body:json {
+  {
+    "scope": "unit",
+    "scope_id": "{{commissionUnitId}}",
+    "calc_type": "percentage",
+    "rate_percent": 15,
+    "notes": "bruno smoke override"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.scope: eq unit
+  res.body.data.calc_type: eq percentage
+  res.body.data.rate_percent: eq 15
+}
+
+script:post-response {
+  const id = res.body?.data?.id;
+  if (!id) throw new Error('create commission rule: data.id missing');
+  bru.setVar('commissionRuleId', id);
+}

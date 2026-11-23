@@ -1,0 +1,40 @@
+{
+  "title": "Modalités de paiement",
+  "subtitle": "Périodicité + composition du premier paiement résolues à partir des défauts de l'agence et des surcharges spécifiques au bail. Les champs étiquetés 'défaut' héritent des paramètres de l'agence.",
+  "edit": "Remplacer",
+  "editHelp": "Laissez un champ vide pour hériter du défaut de l'agence. Renseigner une valeur ici surcharge le défaut pour ce bail uniquement. Note : les modifications NE régénèrent PAS le calendrier récurrent en v1.",
+  "save": "Enregistrer la surcharge",
+  "saving": "Enregistrement…",
+  "cancel": "Annuler",
+  "defaultChip": "défaut",
+  "useDefault": "Utiliser le défaut de l'agence",
+  "inheritedLabel": "Défaut : {value}",
+  "prepaidAuto": "auto (périodicité)",
+  "gracePreview": "{graceDays} jour(s) — en retard à partir du {lateAfter} (échéance le {dueDay})",
+  "fields": {
+    "basis": "Base de facturation",
+    "frequency": "Périodicité",
+    "dueDay": "Jour d'échéance",
+    "overflow": "Règle de dépassement",
+    "graceDays": "Délai de grâce (jours)",
+    "depositMonths": "Caution (mois de loyer)",
+    "prepaidMonths": "Loyer payé d'avance (mois)",
+    "feeCodes": "Codes de frais"
+  },
+  "basis": {
+    "advance": "Avance",
+    "arrears": "Échu"
+  },
+  "frequency": {
+    "monthly": "Mensuel",
+    "bimonthly": "Bimensuel",
+    "quarterly": "Trimestriel",
+    "quadrimonthly": "Quadrimestriel",
+    "semi_annually": "Semestriel",
+    "annually": "Annuel"
+  },
+  "overflow": {
+    "clamp": "Borné à la fin du mois",
+    "next_month": "Reporté au mois suivant"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "receiptNumber": "QR-2025-0042",
+  "receiptDate": "15 octobre 2025",
+  "printedDate": "16/10/2025 09:32",
+  "currency": "XOF",
+
+  "tenantName": "M. DIABATE Fousseni",
+  "propertyLocation": "Riviera Palmeraie",
+  "propertyDescription": "Appartement 3P — Résidence Les Palmiers, Porte 12",
+
+  "billingPeriod": "Octobre 2025",
+  "billingAmount": "160 000",
+  "monthlyRent": "150 000",
+
+  "lineItems": [
+    {
+      "period": "Loyer Octobre 2025",
+      "amount": "150 000"
+    },
+    {
+      "period": "Charges Octobre 2025",
+      "amount": "10 000"
+    }
+  ],
+
+  "totalAmount": "160 000",
+  "totalAmountWords": "CENT SOIXANTE MILLE FRANCS CFA",
+
+  "paymentMethod": "Virement bancaire",
+  "remainingBalance": "0",
+
+  "agentName": "René KOUAME"
+}
