@@ -1,0 +1,203 @@
+import { computed, shallowRef } from 'vue'
+import { defineStore } from 'pinia'
+
+import { isApiError } from '@/lib/api'
+import * as authApi from './api'
+import type { ApiAuthResponse, ApiAuthUser, ApiTenantOption, LoginCredentials } from './types'
+import { HOME_ROUTE, normalizeProfile, type UIProfile } from './workspace'
+
+/**
+ * Session rules (docs/DEVELOPMENT_GUIDE.md §11):
+ * - The access token lives in memory only.
+ * - The refresh token lives in localStorage under this key until the backend
+ *   can set it as an httpOnly cookie. It rotates on every refresh.
+ * - Only this store and the API client touch tokens.
+ */
+export const REFRESH_TOKEN_KEY = 'maagi.refresh'
+
+/** The signed-in person, normalised from the login and refresh responses. */
+export interface SessionUser {
+  id?: string
+  email: string
+  fullName: string
+  agencyId?: string
+  agencyName?: string
+  profile: UIProfile | null
+  role: { name: string; slug: string } | null
+  permissions: string[]
+  preferredLanguage?: string
+}
+
+export type LoginOutcome =
+  { status: 'signed_in' } | { status: 'select_agency'; agencies: ApiTenantOption[] }
+
+/** Why the session ended: decides where the router sends the user. */
+export type SignOutReason = 'logout' | 'expired'
+
+function toSessionUser(u: ApiAuthUser, previous: SessionUser | null): SessionUser {
+  const roles = [u.primary_role, ...(u.roles ?? [])].filter((r) => r != null)
+  const permissions = new Set(roles.flatMap((r) => r.permissions ?? []).map((p) => p.slug))
+  const sameAgency = previous?.agencyId === u.tenant_id
+  return {
+    id: u.id,
+    email: u.email,
+    fullName: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email,
+    agencyId: u.tenant_id,
+    // The refresh response has no tenant_name: keep the one login gave us.
+    agencyName: u.tenant_name || (sameAgency ? previous?.agencyName : undefined),
+    profile: normalizeProfile(u.ui_profile ?? u.primary_role?.ui_profile),
+    role: u.primary_role ? { name: u.primary_role.name, slug: u.primary_role.slug } : null,
+    permissions: [...permissions],
+    preferredLanguage: u.preferred_language,
+  }
+}
+
+function readRefreshToken(): string | null {
+  try {
+    return localStorage.getItem(REFRESH_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+function parseAgencies(details: unknown): ApiTenantOption[] {
+  const tenants = (details as { tenants?: unknown } | null)?.tenants
+  return Array.isArray(tenants)
+    ? tenants.filter((t): t is ApiTenantOption => typeof t?.tenant_id === 'string')
+    : []
+}
+
+/** Only one tab refreshes at a time: the refresh token rotates, so a second tab would use a dead one. */
+function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+  return locks?.request ? locks.request('maagi.refresh', fn) : fn()
+}
+
+export const useAuthStore = defineStore('auth', () => {
+  const accessToken = shallowRef<string | null>(null)
+  const user = shallowRef<SessionUser | null>(null)
+  const signOutReason = shallowRef<SignOutReason | null>(null)
+
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined
+  let refreshing: Promise<boolean> | null = null
+  let restoring: Promise<void> | null = null
+
+  const isAuthenticated = computed(() => accessToken.value !== null && user.value !== null)
+  const profile = computed(() => user.value?.profile ?? null)
+  /** Route name of the user's landing page, or null if their profile is unknown. */
+  const homeRouteName = computed(() => (profile.value ? HOME_ROUTE[profile.value] : null))
+
+  function scheduleRefresh(expiresIn: number) {
+    clearTimeout(refreshTimer)
+    if (!expiresIn) return
+    // Renew at 80% of the token's life so requests rarely meet a 401.
+    refreshTimer = setTimeout(() => void refresh(), Math.max(expiresIn * 800, 10_000))
+  }
+
+  function setSession(response: ApiAuthResponse) {
+    accessToken.value = response.access_token
+    user.value = toSessionUser(response.user, user.value)
+    signOutReason.value = null
+    if (response.refresh_token) localStorage.setItem(REFRESH_TOKEN_KEY, response.refresh_token)
+    scheduleRefresh(response.expires_in)
+  }
+
+  function clearSession(reason: SignOutReason) {
+    clearTimeout(refreshTimer)
+    // Set the reason first: the router watcher reads it when isAuthenticated flips.
+    if (isAuthenticated.value) signOutReason.value = reason
+    accessToken.value = null
+    user.value = null
+    try {
+      localStorage.removeItem(REFRESH_TOKEN_KEY)
+    } catch {
+      // Storage unavailable: nothing to remove.
+    }
+  }
+
+  async function login(credentials: LoginCredentials): Promise<LoginOutcome> {
+    try {
+      setSession(await authApi.login(credentials))
+      return { status: 'signed_in' }
+    } catch (error) {
+      if (isApiError(error) && error.code === 'tenant_selection_required') {
+        return { status: 'select_agency', agencies: parseAgencies(error.details) }
+      }
+      throw error
+    }
+  }
+
+  async function doRefresh(): Promise<boolean> {
+    const token = readRefreshToken()
+    if (!token) {
+      clearSession('expired')
+      return false
+    }
+    try {
+      setSession(await authApi.refresh(token))
+      return true
+    } catch (error) {
+      if (!isApiError(error) || error.status === 0 || error.status >= 500) {
+        return false // Offline or server trouble: keep the session, try again later.
+      }
+      // Without Web Locks another tab may have rotated the token meanwhile: try its new one.
+      const latest = readRefreshToken()
+      if (latest && latest !== token) {
+        try {
+          setSession(await authApi.refresh(latest))
+          return true
+        } catch {
+          // Fall through: the session is over.
+        }
+      }
+      clearSession('expired')
+      return false
+    }
+  }
+
+  /** Renew the access token. Concurrent callers share one request. */
+  function refresh(): Promise<boolean> {
+    refreshing ??= withRefreshLock(doRefresh).finally(() => {
+      refreshing = null
+    })
+    return refreshing
+  }
+
+  /** Restore the session on app start; runs once, later calls wait for it. */
+  function restore(): Promise<void> {
+    restoring ??= (async () => {
+      if (readRefreshToken()) await refresh()
+    })()
+    return restoring
+  }
+
+  async function logout() {
+    const token = readRefreshToken()
+    try {
+      if (token && accessToken.value) await authApi.logout(token)
+    } catch {
+      // Signing out locally matters more than telling the server.
+    } finally {
+      clearSession('logout')
+    }
+  }
+
+  /** The session ended outside this tab's control (refresh failed, another tab signed out). */
+  function endSession(reason: SignOutReason) {
+    clearSession(reason)
+  }
+
+  return {
+    accessToken,
+    user,
+    signOutReason,
+    isAuthenticated,
+    profile,
+    homeRouteName,
+    login,
+    refresh,
+    restore,
+    logout,
+    endSession,
+  }
+})

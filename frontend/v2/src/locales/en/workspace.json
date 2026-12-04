@@ -1,0 +1,17 @@
+{
+  "names": {
+    "admin": "Platform admin",
+    "agency": "Agency",
+    "owner": "Owner portal",
+    "renter": "Renter portal",
+    "vendor": "Vendor portal"
+  },
+  "welcome": "Welcome, {name}",
+  "placeholder": "This workspace is being built. You're signed in and this is your landing page.",
+  "role": "Role",
+  "agency": "Agency",
+  "email": "Email",
+  "account": "Account menu",
+  "signOut": "Sign out",
+  "signingOut": "Signing out…"
+}

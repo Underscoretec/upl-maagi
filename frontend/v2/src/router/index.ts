@@ -1,0 +1,110 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+import { authRoutes } from '@/features/auth/routes'
+import { useAuthStore } from '@/features/auth/store'
+import type { UIProfile } from '@/features/auth/workspace'
+import { applyLocale, detectLocale, i18n, isLocale, SUPPORTED_LOCALES } from '@/i18n'
+import { adminRoutes } from '@/workspaces/admin/routes'
+import { agencyRoutes } from '@/workspaces/agency/routes'
+import { portalRoutes } from '@/workspaces/portal/routes'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** i18n key of the page title, shown as "<title> · MAAGI". */
+    titleKey?: string
+    /** Signed-in users only; others go to the login page and come back after. */
+    requiresAuth?: boolean
+    /** Signed-out users only (login…); signed-in users go to their workspace. */
+    guestOnly?: boolean
+    /** UI profiles allowed in this route group; others go to their own workspace. */
+    profiles?: readonly UIProfile[]
+  }
+}
+
+// Every page lives under /en/... or /fr/...
+const localeParam = `:locale(${SUPPORTED_LOCALES.join('|')})`
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      redirect: () => `/${detectLocale()}`,
+    },
+    {
+      path: `/${localeParam}`,
+      // Route groups: each is a pathless (or prefixed) layout route.
+      children: [
+        // Public pages, with the navbar. First: on equal paths ('') the first group wins.
+        {
+          path: '',
+          component: () => import('@/layouts/PublicLayout.vue'),
+          children: [
+            {
+              path: '',
+              name: 'home',
+              component: () => import('@/views/HomeView.vue'),
+            },
+            {
+              path: ':pathMatch(.*)*',
+              name: 'not-found',
+              component: () => import('@/views/NotFoundView.vue'),
+              meta: { titleKey: 'common.notFound.title' },
+            },
+          ],
+        },
+        // Sign-in and other pre-auth pages, without the navbar.
+        ...authRoutes,
+        // The three workspaces (docs/DEVELOPMENT_GUIDE.md §4).
+        ...adminRoutes,
+        ...agencyRoutes,
+        ...portalRoutes,
+      ],
+    },
+    {
+      // A path without a locale (e.g. /properties) gets the detected one: /en/properties.
+      path: '/:pathMatch(.*)*',
+      redirect: (to) => `/${detectLocale()}${to.fullPath}`,
+    },
+  ],
+})
+
+/**
+ * The one access guard (docs/DEVELOPMENT_GUIDE.md §4). It is for user
+ * experience only: the backend checks every request.
+ */
+router.beforeEach(async (to) => {
+  const { locale } = to.params
+  if (isLocale(locale)) applyLocale(locale)
+
+  const { requiresAuth, guestOnly, profiles } = to.meta
+  if (!requiresAuth && !guestOnly) return
+
+  const auth = useAuthStore()
+  await auth.restore()
+
+  if (requiresAuth && !auth.isAuthenticated) {
+    return { name: 'login', params: { locale }, query: { redirect: to.fullPath } }
+  }
+
+  const home = auth.homeRouteName
+  if (auth.isAuthenticated && !home) {
+    // Signed in, but with a profile no workspace serves.
+    auth.endSession('logout')
+    return { name: 'login', params: { locale }, query: { reason: 'no_workspace' } }
+  }
+  if (guestOnly && auth.isAuthenticated && home) {
+    return { name: home, params: { locale } }
+  }
+  if (profiles && home && !(auth.profile && profiles.includes(auth.profile))) {
+    return { name: home, params: { locale } }
+  }
+})
+
+router.afterEach((to) => {
+  const appName = i18n.global.t('common.appName')
+  const { titleKey } = to.meta
+  document.title = titleKey ? `${i18n.global.t(titleKey)} · ${appName}` : appName
+})
+
+export default router

@@ -1,0 +1,17 @@
+{
+  "names": {
+    "admin": "Administration de la plateforme",
+    "agency": "Agence",
+    "owner": "Portail propriétaire",
+    "renter": "Portail locataire",
+    "vendor": "Portail prestataire"
+  },
+  "welcome": "Bienvenue, {name}",
+  "placeholder": "Cet espace est en cours de construction. Vous êtes connecté et voici votre page d'accueil.",
+  "role": "Rôle",
+  "agency": "Agence",
+  "email": "E-mail",
+  "account": "Menu du compte",
+  "signOut": "Se déconnecter",
+  "signingOut": "Déconnexion…"
+}
