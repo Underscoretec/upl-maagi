@@ -379,6 +379,10 @@ api-bundle: ## Bundle modular OpenAPI spec into a single file
 	@npx @redocly/cli bundle docs/api/openapi.yaml -o docs/api/dist/openapi-bundled.yaml
 	@echo "Bundled spec at docs/api/dist/openapi-bundled.yaml"
 
+api-embed: ## Bundle docs/api/openapi.yaml into internal/apidocs (embedded + served at /api-docs in non-production)
+	@npx @redocly/cli bundle docs/api/openapi.yaml -o internal/apidocs/openapi.yaml
+	@echo "Embedded spec updated at internal/apidocs/openapi.yaml (commit it)"
+
 api-preview: ## Preview API docs with live reload (dev server)
 	@echo "Starting Redoc preview server..."
 	@npx @redocly/cli preview docs/api/openapi.yaml
