@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { HTMLAttributes } from 'vue'
 import { Monitor, Moon, Sun } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
@@ -11,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useTheme, type ThemePreference } from '@/composables/useTheme'
+
+const props = defineProps<{ class?: HTMLAttributes['class'] }>()
 
 const { t } = useI18n()
 const { preference, resolved } = useTheme()
@@ -28,6 +31,7 @@ const options: { value: ThemePreference; icon: typeof Sun }[] = [
       <Button
         variant="ghost"
         size="icon"
+        :class="props.class"
         :aria-label="t('theme.toggle')"
         data-testid="theme-toggle"
       >

@@ -65,7 +65,7 @@ Each group is a pathless layout route under `/:locale`:
 | Public | `layouts/PublicLayout.vue` (navbar) | home, 404 |
 | Auth | `layouts/AuthLayout.vue` (logo, language, theme; no navigation) | `/:locale/login`; add forgot/reset password and invitations in `features/auth/routes.ts` |
 | Platform Admin | `workspaces/shared/WorkspaceLayout.vue` (temporary) | `/:locale/admin` |
-| Agency | same, until the sidebar layout lands | `/:locale/agency` |
+| Agency | `workspaces/agency/AgencyLayout.vue` (sidebar-07, top bar, ⌘K search) | `/:locale/agency/...`, one route per menu page |
 | Portals | same | `/:locale/portal/{owner,renter,vendor}` |
 
 Set `meta.titleKey` on a route to an i18n key to get a translated tab title ("Connexion · MAAGI").
@@ -77,6 +77,13 @@ Access is declared in route `meta` and enforced by the one guard in `src/router/
 - `profiles`: the UI profiles allowed in a workspace; anyone else goes to their own workspace home.
 
 The guard is for user experience; the backend checks every request.
+
+## Agency workspace
+
+- **Menu:** `src/workspaces/agency/navigation.ts` is the one definition of the agency menu. The sidebar, the routes and the ⌘K search are built from it. Each section or page can require a permission (`"tax:view"`); the menu hides it and the router guard refuses it. Wildcards work as on the backend (`*:*`, `owners:*`).
+- **New page:** it already has a route and a "coming soon" view. Build the view and register it in `BUILT` in `workspaces/agency/routes.ts`.
+- **Sidebar:** shadcn sidebar-07, floating; collapses to icons with ⌘B / Ctrl+B, and groups then open as a menu beside the icon. On mobile it is a sheet.
+- **Brand colour:** the workspace loads `GET /settings/brand` and paints `--primary` in the agency's colour (`src/lib/brand.ts`), adjusted to stay readable in light and dark mode. Everything brand-coloured derives from `--primary` in `main.css`. The colour is cached so the next visit paints in it at once, and reset on sign-out. Without a colour, MAAGI's teal is used.
 
 ## Sign-in and session
 

@@ -1,0 +1,69 @@
+{
+  "nav": {
+    "label": "Navigation de l'agence",
+    "sections": {
+      "home": "Accueil",
+      "portfolio": "Portefeuille",
+      "leasing": "Location",
+      "sales": "Ventes",
+      "tax": "Fiscalité",
+      "finance": "Finance",
+      "documents": "Documents",
+      "operations": "Opérations",
+      "settings": "Paramètres",
+      "notifications": "Notifications"
+    },
+    "pages": {
+      "home": "Accueil",
+      "owners": "Propriétaires",
+      "properties": "Biens",
+      "engagements": "Mandats",
+      "prospects": "Prospects",
+      "leases": "Baux",
+      "renters": "Locataires",
+      "sales": "Vue d'ensemble des ventes",
+      "taxCenter": "Centre fiscal",
+      "taxDocuments": "Documents fiscaux",
+      "controlCenter": "Centre de contrôle",
+      "payouts": "Reversements aux propriétaires",
+      "collections": "Encaissements",
+      "arrears": "Impayés",
+      "invoices": "Factures",
+      "expenses": "Dépenses",
+      "statements": "Relevés",
+      "ledger": "Grand livre",
+      "documents": "Tous les documents",
+      "maintenance": "Maintenance",
+      "maintenanceRequests": "Demandes de maintenance",
+      "moves": "Entrées et sorties",
+      "vendors": "Prestataires",
+      "communication": "Communication",
+      "schedules": "Plannings",
+      "calendar": "Calendrier",
+      "team": "Équipe et invitations",
+      "financialReports": "Rapports financiers",
+      "performance": "Analyse des performances",
+      "settings": "Paramètres",
+      "notifications": "Notifications"
+    }
+  },
+  "shell": {
+    "account": "Menu du compte",
+    "signOut": "Se déconnecter",
+    "signingOut": "Déconnexion…"
+  },
+  "search": {
+    "open": "Rechercher",
+    "title": "Rechercher",
+    "description": "Aller à une page.",
+    "placeholder": "Rechercher propriétaires, biens, mandats…",
+    "empty": "Aucun résultat."
+  },
+  "home": {
+    "placeholder": "Votre tableau de bord arrive bientôt. Utilisez le menu pour ouvrir une page."
+  },
+  "comingSoon": {
+    "title": "Bientôt disponible",
+    "description": "Cette page est en cours de construction. Elle apparaîtra ici dès qu'elle sera prête."
+  }
+}

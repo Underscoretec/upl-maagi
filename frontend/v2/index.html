@@ -1,17 +1,38 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MAAGI</title>
     <script>
       // Apply the saved theme before the first paint, so dark mode never flashes white.
       // Same storage key and values as src/composables/useTheme.ts.
       try {
         var theme = localStorage.getItem('maagi.theme')
-        if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (
+          theme === 'dark' ||
+          (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
           document.documentElement.classList.add('dark')
+        }
+      } catch (e) {}
+
+      // Apply the agency's cached brand colour the same way (src/lib/brand.ts).
+      // Only #rrggbb values are accepted; anything else is ignored.
+      try {
+        var brand = JSON.parse(localStorage.getItem('maagi.brand') || 'null')
+        var hex = /^#[0-9a-f]{6}$/i
+        var vars = function (v) {
+          if (!v || !hex.test(v.primary) || !hex.test(v.primaryForeground)) throw 0
+          return '--primary:' + v.primary + ';--primary-foreground:' + v.primaryForeground + ';'
+        }
+        if (brand) {
+          var style = document.createElement('style')
+          style.id = 'maagi-brand'
+          style.textContent =
+            'html:root{' + vars(brand.light) + '}html.dark{' + vars(brand.dark) + '}'
+          document.head.appendChild(style)
         }
       } catch (e) {}
     </script>

@@ -1,21 +1,30 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 import { AGENCY_PROFILES } from '@/features/auth/workspace'
+import { agencyRouteName, allAgencyPages } from './navigation'
 
-/** Agency workspace: /:locale/agency/... (manager, property and finance views share it). */
+/**
+ * Agency workspace: /:locale/agency/... (manager, property and finance views
+ * share it). One route per menu page (navigation.ts). Pages not built yet show
+ * a "coming soon" page; replace the component as each one lands.
+ */
+const BUILT: Record<string, () => Promise<unknown>> = {
+  home: () => import('./views/AgencyHomeView.vue'),
+}
+
 export const agencyRoutes: RouteRecordRaw[] = [
   {
     path: 'agency',
-    component: () => import('../shared/WorkspaceLayout.vue'),
+    component: () => import('./AgencyLayout.vue'),
     meta: { requiresAuth: true, profiles: AGENCY_PROFILES },
-    children: [
-      {
-        path: '',
-        name: 'agency.home',
-        component: () => import('../shared/WorkspaceHomeView.vue'),
-        props: { workspace: 'agency' },
-        meta: { titleKey: 'workspace.names.agency' },
+    children: allAgencyPages().map(({ page, permissions }) => ({
+      path: page.path,
+      name: agencyRouteName(page),
+      component: BUILT[page.id] ?? (() => import('./views/ComingSoonView.vue')),
+      meta: {
+        titleKey: `agency.nav.pages.${page.id}`,
+        ...(permissions.length > 0 ? { permissions } : {}),
       },
-    ],
+    })),
   },
 ]

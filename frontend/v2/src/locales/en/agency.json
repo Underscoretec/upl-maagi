@@ -1,0 +1,69 @@
+{
+  "nav": {
+    "label": "Agency navigation",
+    "sections": {
+      "home": "Home",
+      "portfolio": "Portfolio",
+      "leasing": "Leasing",
+      "sales": "Sales",
+      "tax": "Tax",
+      "finance": "Finance",
+      "documents": "Documents",
+      "operations": "Operations",
+      "settings": "Settings",
+      "notifications": "Notifications"
+    },
+    "pages": {
+      "home": "Home",
+      "owners": "Owners",
+      "properties": "Properties",
+      "engagements": "Engagements",
+      "prospects": "Prospects",
+      "leases": "Leases",
+      "renters": "Renters",
+      "sales": "Sales overview",
+      "taxCenter": "Tax center",
+      "taxDocuments": "Tax documents",
+      "controlCenter": "Control center",
+      "payouts": "Owner payouts",
+      "collections": "Collections",
+      "arrears": "Arrears",
+      "invoices": "Invoices",
+      "expenses": "Expenses",
+      "statements": "Statements",
+      "ledger": "General ledger",
+      "documents": "All documents",
+      "maintenance": "Maintenance",
+      "maintenanceRequests": "Maintenance requests",
+      "moves": "Move-ins and move-outs",
+      "vendors": "Vendors",
+      "communication": "Communication",
+      "schedules": "Schedules",
+      "calendar": "Calendar",
+      "team": "Team and invitations",
+      "financialReports": "Financial reports",
+      "performance": "Performance analytics",
+      "settings": "Settings",
+      "notifications": "Notifications"
+    }
+  },
+  "shell": {
+    "account": "Account menu",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…"
+  },
+  "search": {
+    "open": "Search",
+    "title": "Search",
+    "description": "Go to a page.",
+    "placeholder": "Search owners, properties, engagements…",
+    "empty": "No results."
+  },
+  "home": {
+    "placeholder": "Your dashboard is coming soon. Use the menu to open a page."
+  },
+  "comingSoon": {
+    "title": "Coming soon",
+    "description": "This page is being built. It will appear here as soon as it is ready."
+  }
+}

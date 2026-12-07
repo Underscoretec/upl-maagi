@@ -1,4 +1,5 @@
 import type { MessageSchema } from '../en'
+import agency from './agency.json'
 import auth from './auth.json'
 import common from './common.json'
 import home from './home.json'
@@ -7,6 +8,6 @@ import theme from './theme.json'
 import workspace from './workspace.json'
 
 // Typed against English: a missing or misspelled key fails `npm run type-check`.
-const fr: MessageSchema = { auth, common, home, nav, theme, workspace }
+const fr: MessageSchema = { agency, auth, common, home, nav, theme, workspace }
 
 export default fr

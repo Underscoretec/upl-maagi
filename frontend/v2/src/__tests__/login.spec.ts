@@ -6,10 +6,10 @@ import { identifierSchema, passwordSchema } from '../features/auth/schemas'
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { networkError, toApiError } from '../lib/api/errors'
 import {
+  type ApiCall,
   authResponse,
   discovered,
   fail,
-  lastCall,
   mockApi,
   mountAt,
   ok,
@@ -74,6 +74,9 @@ describe('authErrorKey', () => {
   })
 })
 
+/** The last sign-in request (the agency workspace also loads its brand). */
+const lastLogin = (calls: ApiCall[]) => calls.filter((c) => c.route === 'POST /auth/login').pop()
+
 describe('login page', () => {
   type Wrapper = Awaited<ReturnType<typeof mountAt>>['wrapper']
 
@@ -132,8 +135,9 @@ describe('login page', () => {
     await enterPassword(wrapper)
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/en/agency'))
-    expect(calls.map((c) => c.route)).toEqual(['POST /auth/discover', 'POST /auth/login'])
-    expect(calls[1]?.body).toEqual({ email: 'admin@maagi-demo.com', password: 'password123' })
+    const authCalls = calls.filter((c) => c.route.startsWith('POST /auth/'))
+    expect(authCalls.map((c) => c.route)).toEqual(['POST /auth/discover', 'POST /auth/login'])
+    expect(authCalls[1]?.body).toEqual({ email: 'admin@maagi-demo.com', password: 'password123' })
     expect(auth.isAuthenticated).toBe(true)
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toMatch(/^refresh-/)
     await vi.waitFor(() =>
@@ -163,7 +167,7 @@ describe('login page', () => {
     await choice!.trigger('click')
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/en/portal/owner'))
-    expect(lastCall(calls)?.body).toEqual({
+    expect(lastLogin(calls)?.body).toEqual({
       email: 'admin@maagi-demo.com',
       password: 'password123',
       tenant_id: 'a-2',
@@ -190,7 +194,7 @@ describe('login page', () => {
 
     await enterPassword(wrapper)
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/en/agency'))
-    expect((lastCall(calls)?.body as { tenant_id?: string } | undefined)?.tenant_id).toBe('a-1')
+    expect((lastLogin(calls)?.body as { tenant_id?: string } | undefined)?.tenant_id).toBe('a-1')
   })
 
   it('shows the error for wrong credentials and stays on the password step', async () => {

@@ -18,6 +18,8 @@ declare module 'vue-router' {
     guestOnly?: boolean
     /** UI profiles allowed in this route group; others go to their own workspace. */
     profiles?: readonly UIProfile[]
+    /** Permissions ("resource:action") the user must all hold; others go to their workspace home. */
+    permissions?: readonly string[]
   }
 }
 
@@ -77,7 +79,7 @@ router.beforeEach(async (to) => {
   const { locale } = to.params
   if (isLocale(locale)) applyLocale(locale)
 
-  const { requiresAuth, guestOnly, profiles } = to.meta
+  const { requiresAuth, guestOnly, profiles, permissions } = to.meta
   if (!requiresAuth && !guestOnly) return
 
   const auth = useAuthStore()
@@ -97,6 +99,9 @@ router.beforeEach(async (to) => {
     return { name: home, params: { locale } }
   }
   if (profiles && home && !(auth.profile && profiles.includes(auth.profile))) {
+    return { name: home, params: { locale } }
+  }
+  if (permissions && home && to.name !== home && !permissions.every((p) => auth.can(p))) {
     return { name: home, params: { locale } }
   }
 })

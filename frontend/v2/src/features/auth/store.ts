@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 
 import { isApiError } from '@/lib/api'
 import * as authApi from './api'
+import { hasPermission } from './permissions'
 import type { ApiAuthResponse, ApiAuthUser, ApiTenantOption, LoginCredentials } from './types'
 import { HOME_ROUTE, normalizeProfile, type UIProfile } from './workspace'
 
@@ -86,6 +87,11 @@ export const useAuthStore = defineStore('auth', () => {
   const profile = computed(() => user.value?.profile ?? null)
   /** Route name of the user's landing page, or null if their profile is unknown. */
   const homeRouteName = computed(() => (profile.value ? HOME_ROUTE[profile.value] : null))
+
+  /** Whether the user holds a permission ("resource:action", wildcards understood). */
+  function can(permission: string): boolean {
+    return hasPermission(user.value?.permissions ?? [], permission)
+  }
 
   function scheduleRefresh(expiresIn: number) {
     clearTimeout(refreshTimer)
@@ -182,6 +188,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** The refresh response has no agency name: the workspace fills it in. */
+  function setAgencyName(name: string) {
+    if (user.value && name) user.value = { ...user.value, agencyName: name }
+  }
+
   /** The session ended outside this tab's control (refresh failed, another tab signed out). */
   function endSession(reason: SignOutReason) {
     clearSession(reason)
@@ -194,10 +205,12 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     profile,
     homeRouteName,
+    can,
     login,
     refresh,
     restore,
     logout,
     endSession,
+    setAgencyName,
   }
 })
