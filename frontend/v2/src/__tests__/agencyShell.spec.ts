@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 
 import { hasPermission } from '../features/auth/permissions'
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
-import { applyBrand } from '../lib/brand'
+import { applyBrand, BRAND_STORAGE_KEY } from '../lib/brand'
 import { AGENCY_NAV, visibleNav } from '../workspaces/agency/navigation'
 import { authResponse, fail, mockApi, mountAt, ok, router, setBrowserLanguages } from './helpers'
 
@@ -95,11 +95,11 @@ describe('agency menu', () => {
 
   it('opens the group of the current page and marks the page', async () => {
     agencyUser(['*:*'])
-    const { wrapper } = await mountAt('/en/agency/owners')
+    const { wrapper } = await mountAt('/en/agency/engagements')
     const current = wrapper.get('[data-sidebar="content"] a[aria-current="page"]')
-    expect(current.text()).toBe('Owners')
+    expect(current.text()).toBe('Engagements')
     expect(wrapper.text()).toContain('Coming soon')
-    expect(document.title).toBe('Owners · MAAGI')
+    expect(document.title).toBe('Engagements · MAAGI')
   })
 
   it('sends a user to the agency home when a page needs a permission they lack', async () => {
@@ -121,18 +121,60 @@ describe('agency context', () => {
     await flushPromises()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
     expect(document.getElementById('maagi-brand')).toBeNull()
+    expect(localStorage.getItem(BRAND_STORAGE_KEY)).toBeNull()
   })
 
-  it("ignores the backend's placeholder colour and a failing brand request", async () => {
+  it("keeps the agency's colour inside its workspace, and remembers it on the way out", async () => {
+    agencyUser(['*:*'])
+    await mountAt('/en/agency')
+    await vi.waitFor(() => expect(document.getElementById('maagi-brand')).not.toBeNull())
+
+    // MAAGI's own pages (home, not found…) keep MAAGI's colour.
+    for (const path of ['/en', '/en/no-such-page']) {
+      await router.push(path)
+      await flushPromises()
+      expect(document.getElementById('maagi-brand')).toBeNull()
+    }
+    // Still signed in: the colour is remembered for the way back.
+    expect(localStorage.getItem(BRAND_STORAGE_KEY)).toContain('#7c3aed')
+
+    await router.push('/en/agency/owners')
+    await flushPromises()
+    expect(document.getElementById('maagi-brand')?.textContent).toContain('#7c3aed')
+  })
+
+  it('forgets a saved colour when the session had expired before startup', async () => {
+    applyBrand('#7c3aed')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'expired-refresh')
+    mockApi({ 'POST /auth/refresh': fail(401, 'unauthorized') })
+    await mountAt('/en/agency')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
+    expect(document.getElementById('maagi-brand')).toBeNull()
+    expect(localStorage.getItem(BRAND_STORAGE_KEY)).toBeNull()
+  })
+
+  it('uses the colour exactly as the backend sends it, defaults included', async () => {
+    // #1A73E8 is the backend's default for an agency that never chose one: still the backend's call.
     agencyUser(['*:*'], { 'GET /settings/brand': ok({ primary_color: '#1A73E8' }) })
     await mountAt('/en/agency')
-    await flushPromises()
-    expect(document.getElementById('maagi-brand')).toBeNull()
+    await vi.waitFor(() =>
+      expect(document.getElementById('maagi-brand')?.textContent).toContain('--primary:#1a73e8'),
+    )
+  })
 
-    agencyUser(['*:*'], { 'GET /settings/brand': fail(403, 'forbidden') })
-    await mountAt('/en/agency/owners')
-    await flushPromises()
-    expect(document.getElementById('maagi-brand')).toBeNull()
+  it("keeps MAAGI's colour when there is no valid colour", async () => {
+    for (const reply of [
+      fail(403, 'forbidden'),
+      ok({ primary_color: '' }),
+      ok({}),
+      ok({ primary_color: 'blue' }),
+    ]) {
+      applyBrand(null)
+      agencyUser(['*:*'], { 'GET /settings/brand': reply })
+      await mountAt('/en/agency/engagements')
+      await flushPromises()
+      expect(document.getElementById('maagi-brand')).toBeNull()
+    }
   })
 
   it('loads the agency name when the session was restored without it', async () => {

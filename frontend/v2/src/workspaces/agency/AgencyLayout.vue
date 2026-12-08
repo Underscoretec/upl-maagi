@@ -13,9 +13,10 @@ const searchOpen = ref(false)
 
 <template>
   <!-- Grey page; floating sidebar card on the left, content card on the right (the design). -->
-  <SidebarProvider class="bg-muted dark:bg-background">
+  <!-- 14rem: the mockup's sidebar card (about 208px plus the floating margin). -->
+  <SidebarProvider class="bg-muted dark:bg-background" :style="{ '--sidebar-width': '14rem' }">
     <AgencySidebar />
-    <SidebarInset class="min-w-0 md:my-2 md:mr-2 md:rounded-xl md:border md:shadow-sm dark:bg-card">
+    <SidebarInset class="min-w-0 bg-workspace md:my-2 md:mr-2 md:rounded-xl md:border md:shadow-sm">
       <AgencyTopbar @search="searchOpen = true" />
       <div class="flex-1 px-3 pb-6 sm:px-4">
         <RouterView />

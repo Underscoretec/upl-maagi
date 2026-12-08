@@ -1,0 +1,70 @@
+{
+  "tabs": {
+    "owners": "Owners",
+    "groups": "Owner groups"
+  },
+  "kpi": {
+    "label": "Owner figures",
+    "total": "Total",
+    "active": "Active",
+    "individual": "Individual",
+    "corporate": "Corporate",
+    "vsLastMonth": "vs last month",
+    "viewDetails": "view details"
+  },
+  "filters": {
+    "status": "Status",
+    "contactPerson": "Contact person"
+  },
+  "actions": {
+    "bulk": "Bulk options",
+    "export": "Export to CSV",
+    "changeStatus": "Change status",
+    "add": "Add owner",
+    "addOne": "New owner",
+    "import": "Import owners"
+  },
+  "columns": {
+    "name": "Name",
+    "code": "ID",
+    "type": "Type",
+    "phone": "Phone",
+    "contact": "Contact person",
+    "manager": "Manager",
+    "properties": "Properties",
+    "status": "Status"
+  },
+  "table": {
+    "selectAll": "Select all owners on this page",
+    "select": "Select {name}",
+    "actions": "Actions",
+    "edit": "Edit {name}",
+    "view": "View {name}"
+  },
+  "types": {
+    "individual": "Individual",
+    "company": "Company",
+    "trust": "Trust",
+    "partnership": "Partnership",
+    "joint_tenancy": "Joint tenancy"
+  },
+  "statuses": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending"
+  },
+  "empty": {
+    "title": "No owners yet",
+    "description": "Owners you add will appear here.",
+    "filteredTitle": "No owners match these filters",
+    "filteredDescription": "Try another status, or clear the filters to see every owner.",
+    "clearFilters": "Clear filters"
+  },
+  "errors": {
+    "load": "The owners could not be loaded.",
+    "forbidden": "You do not have access to the owners."
+  },
+  "groups": {
+    "comingSoon": "Owner groups will appear here."
+  }
+}

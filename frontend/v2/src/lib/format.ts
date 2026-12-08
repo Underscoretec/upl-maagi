@@ -1,0 +1,55 @@
+/**
+ * Number formatting in the page language (docs/DEVELOPMENT_GUIDE.md §10).
+ * French writes 1 234,5 (narrow space, comma); English 1,234.5.
+ * Pass the active locale: `useI18n().locale.value`.
+ */
+
+export function formatNumber(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale).format(value)
+}
+
+/** A change in percent, always signed: +10.1 % / −2.2 %. `value` is in percent (10.1, not 0.101). */
+export function formatPercentChange(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    signDisplay: 'exceptZero',
+    maximumFractionDigits: 1,
+  }).format(value / 100)
+}
+
+/** An amount as the API sends it: an integer in the currency's minor units (XOF has none). */
+export interface Money {
+  amount: number
+  currency: string
+}
+
+/**
+ * 1 500 F CFA / CFA 1,500 / 15,00 €: the amount converted with the currency's
+ * own exponent (never a hard-coded 100) and formatted for the locale.
+ */
+export function formatMoney(money: Money, locale: string): string {
+  try {
+    const format = new Intl.NumberFormat(locale, { style: 'currency', currency: money.currency })
+    const exponent = format.resolvedOptions().maximumFractionDigits ?? 2
+    return format.format(money.amount / 10 ** exponent)
+  } catch {
+    // Not an ISO 4217 code: show the raw amount with its code rather than nothing.
+    return `${formatNumber(money.amount, locale)} ${money.currency}`
+  }
+}
+
+const DAY = 86_400_000
+
+/**
+ * "today", "3 days ago", "last month", "in 2 weeks": how far a timestamp is
+ * from now, in the largest unit that reads naturally.
+ */
+export function formatRelativeTime(iso: string, locale: string, now = Date.now()): string {
+  const days = (new Date(iso).getTime() - now) / DAY
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const abs = Math.abs(days)
+  if (abs < 7) return format.format(Math.round(days), 'day')
+  if (abs < 30) return format.format(Math.round(days / 7), 'week')
+  if (abs < 365) return format.format(Math.round(days / 30), 'month')
+  return format.format(Math.round(days / 365), 'year')
+}

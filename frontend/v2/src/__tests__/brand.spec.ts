@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { applyBrand, BRAND_STORAGE_KEY, brandPalette, contrast, parseHex } from '../lib/brand'
+import {
+  applyBrand,
+  BRAND_STORAGE_KEY,
+  brandPalette,
+  contrast,
+  hideBrand,
+  parseHex,
+  showCachedBrand,
+} from '../lib/brand'
 
 afterEach(() => {
   applyBrand(null)
@@ -53,5 +61,20 @@ describe('brand colour', () => {
     applyBrand(null)
     expect(document.getElementById('maagi-brand')).toBeNull()
     expect(localStorage.getItem(BRAND_STORAGE_KEY)).toBeNull()
+  })
+  it('hides the colour without forgetting it, and shows only a valid cached one', () => {
+    applyBrand('#7c3aed')
+    hideBrand()
+    expect(document.getElementById('maagi-brand')).toBeNull()
+
+    showCachedBrand()
+    expect(document.getElementById('maagi-brand')?.textContent).toContain('--primary:#7c3aed;')
+
+    hideBrand()
+    for (const bad of ['{"light":{"primary":"red"}}', 'not json', '{}']) {
+      localStorage.setItem(BRAND_STORAGE_KEY, bad)
+      showCachedBrand()
+      expect(document.getElementById('maagi-brand')).toBeNull()
+    }
   })
 })

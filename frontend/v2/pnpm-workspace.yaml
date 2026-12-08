@@ -1,2 +1,5 @@
+allowBuilds:
+  # Its postinstall only picks the Vue 2/3 build; the published files already target Vue 3.
+  vue-demi: false
 minimumReleaseAgeExclude:
   - '@lucide/vue@1.87.0'

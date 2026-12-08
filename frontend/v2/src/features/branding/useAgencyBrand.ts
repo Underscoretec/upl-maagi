@@ -1,27 +1,26 @@
 import { onMounted, onUnmounted } from 'vue'
 
-import { applyBrand } from '@/lib/brand'
+import { applyBrand, hideBrand, showCachedBrand } from '@/lib/brand'
 import { getBrand } from './api'
 
 /**
- * The colour the backend returns when an agency never chose one. It is not
- * the agency's brand, so MAAGI's own colour is used instead. (Asked the
- * backend to return no colour in that case; remove this then.)
- */
-const BACKEND_DEFAULT_COLOR = '#1a73e8'
-
-/**
- * Paint the workspace in the signed-in agency's colour while it is mounted,
- * and go back to MAAGI's colour when it unmounts (sign-out).
+ * Paint the agency workspace in the signed-in agency's colour while it is
+ * mounted. Only the workspace: MAAGI's own pages keep MAAGI's colour (the
+ * router hides it outside, index.html paints the cache only on agency URLs).
+ *
+ * The backend decides the colour, including any default for an agency that
+ * never chose one: it is used as sent. MAAGI's colour applies only when there
+ * is no valid colour (none sent, not a hex colour, request failed).
  */
 export function useAgencyBrand() {
   let active = true
+  // Back into the workspace: the last known colour at once, no flash of MAAGI's.
+  showCachedBrand()
 
   onMounted(async () => {
     try {
       const brand = await getBrand()
-      const color = brand.primary_color?.trim().toLowerCase()
-      if (active) applyBrand(color && color !== BACKEND_DEFAULT_COLOR ? color : null)
+      if (active) applyBrand(brand.primary_color?.trim() || null)
     } catch {
       // No brand (missing permission, offline…): keep the current colour.
     }
@@ -29,6 +28,7 @@ export function useAgencyBrand() {
 
   onUnmounted(() => {
     active = false
-    applyBrand(null)
+    // Leaving the workspace keeps the cache; signing out forgets it (session.ts).
+    hideBrand()
   })
 }

@@ -1,0 +1,105 @@
+{
+  "list": {
+    "label": "Biens"
+  },
+  "kpi": {
+    "label": "Chiffres des biens",
+    "total": "Total",
+    "fullyRented": "Entièrement loués",
+    "partiallyRented": "Partiellement loués",
+    "available": "Disponibles",
+    "maintenance": "En maintenance",
+    "vsLastMonth": "vs mois dernier",
+    "viewDetails": "voir le détail"
+  },
+  "filters": {
+    "type": "Type de bien",
+    "status": "Statut",
+    "rent": "Loyer",
+    "bedrooms": "Chambres",
+    "city": "Ville",
+    "owner": "Propriétaire",
+    "area": "Surface (m²)"
+  },
+  "actions": {
+    "refresh": "Actualiser",
+    "export": "Tout exporter",
+    "exportCsv": "Exporter en CSV",
+    "add": "Ajouter un bien",
+    "addOne": "Nouveau bien",
+    "import": "Importer des biens"
+  },
+  "card": {
+    "owner": "Propriétaire : {name}",
+    "ownerUnknown": "Propriétaire inconnu",
+    "units": "Lots de ce bien",
+    "unitCount": "{count} lot | {count} lots",
+    "occupied": "{count} occupé(s)",
+    "available": "{count} disponible(s)",
+    "reserved": "{count} réservé(s)",
+    "renovation": "{count} en rénovation",
+    "maintenance": "{count} en maintenance",
+    "unit": "Lot {number}",
+    "noUnits": "Aucun lot enregistré pour ce bien.",
+    "facts": "Caractéristiques",
+    "area": "{value} m²",
+    "bedrooms": "{count} chambre | {count} chambres",
+    "bathrooms": "{count} salle de bain | {count} salles de bain",
+    "activity": "Activité",
+    "rentCollected": "Loyers encaissés",
+    "openRepairs": "Réparations en cours",
+    "lastInspection": "Dernière inspection",
+    "neverInspected": "Jamais",
+    "actions": "Actions pour {name}",
+    "edit": "Modifier {name}",
+    "view": "Voir {name}",
+    "favourite": "Ajouter {name} aux favoris"
+  },
+  "types": {
+    "residential": "Résidentiel",
+    "apartment": "Appartement",
+    "house": "Maison",
+    "villa": "Villa",
+    "studio": "Studio",
+    "building": "Immeuble",
+    "concession": "Concession",
+    "commercial": "Local commercial",
+    "land": "Terrain",
+    "office": "Bureau",
+    "warehouse": "Entrepôt",
+    "retail": "Boutique",
+    "venue": "Salle",
+    "unknown": "Autre"
+  },
+  "statuses": {
+    "available": "Disponible",
+    "partially_rented": "Partiellement loué",
+    "fully_rented": "Entièrement loué",
+    "rented": "Loué",
+    "sold": "Vendu",
+    "under_construction": "En construction",
+    "maintenance": "En maintenance",
+    "terminated": "Mandat terminé",
+    "inactive": "Inactif"
+  },
+  "unitStatuses": {
+    "available": "Disponible",
+    "rented": "Loué",
+    "owner_occupied": "Occupé par le propriétaire",
+    "maintenance": "Maintenance",
+    "renovation": "Rénovation",
+    "reserved": "Réservé",
+    "inactive": "Inactif"
+  },
+  "empty": {
+    "title": "Aucun bien pour l’instant",
+    "description": "Les biens que vous ajoutez apparaîtront ici.",
+    "filteredTitle": "Aucun bien ne correspond à ces filtres",
+    "filteredDescription": "Essayez un autre statut ou propriétaire, ou effacez les filtres pour voir tous les biens.",
+    "clearFilters": "Effacer les filtres"
+  },
+  "errors": {
+    "load": "Les biens n’ont pas pu être chargés.",
+    "forbidden": "Vous n’avez pas accès aux biens."
+  }
+}

@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
 
 import { detectLocale } from '../i18n/locales'
-import { mountAt, router, setBrowserLanguages } from './helpers'
+import { chooseLanguage, mountAt, router, setBrowserLanguages } from './helpers'
 
 beforeEach(() => {
   localStorage.clear()
@@ -56,8 +55,11 @@ describe('locale routes', () => {
 
   it('switches language by swapping only the locale segment', async () => {
     const { wrapper } = await mountAt('/en?tab=overview')
-    await wrapper.get('button[lang="fr"]').trigger('click')
-    await flushPromises()
+    const trigger = wrapper.get('[data-testid="language-switcher"]')
+    expect(trigger.attributes('aria-label')).toBe('Language: English')
+
+    const french = await chooseLanguage(wrapper, 'fr')
+    expect(french.textContent?.trim()).toBe('Français')
 
     expect(router.currentRoute.value.fullPath).toBe('/fr?tab=overview')
     expect(wrapper.text()).toContain('Bienvenue sur MAAGI')

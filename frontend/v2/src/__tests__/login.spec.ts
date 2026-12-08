@@ -8,6 +8,7 @@ import { networkError, toApiError } from '../lib/api/errors'
 import {
   type ApiCall,
   authResponse,
+  chooseLanguage,
   discovered,
   fail,
   mockApi,
@@ -114,8 +115,7 @@ describe('login page', () => {
       expect(errorsOn(wrapper)).toEqual(['Enter your email address or phone number.']),
     )
 
-    await wrapper.get('button[lang="fr"]').trigger('click')
-    await flushPromises()
+    await chooseLanguage(wrapper, 'fr')
     await vi.waitFor(() =>
       expect(errorsOn(wrapper)).toEqual([
         'Saisissez votre adresse e-mail ou votre numéro de téléphone.',

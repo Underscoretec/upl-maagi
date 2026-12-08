@@ -3,10 +3,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { authRoutes } from '@/features/auth/routes'
 import { useAuthStore } from '@/features/auth/store'
 import type { UIProfile } from '@/features/auth/workspace'
+import { applyBrand, hideBrand } from '@/lib/brand'
 import { applyLocale, detectLocale, i18n, isLocale, SUPPORTED_LOCALES } from '@/i18n'
 import { adminRoutes } from '@/workspaces/admin/routes'
 import { agencyRoutes } from '@/workspaces/agency/routes'
 import { portalRoutes } from '@/workspaces/portal/routes'
+import { trackNavigation } from './progress'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -20,6 +22,8 @@ declare module 'vue-router' {
     profiles?: readonly UIProfile[]
     /** Permissions ("resource:action") the user must all hold; others go to their workspace home. */
     permissions?: readonly string[]
+    /** Pages in the signed-in agency's colour (the agency workspace); all others keep MAAGI's. */
+    agencyBrand?: boolean
   }
 }
 
@@ -71,6 +75,9 @@ const router = createRouter({
   ],
 })
 
+// First, so the progress bar starts before the access guard waits for the session.
+trackNavigation(router)
+
 /**
  * The one access guard (docs/DEVELOPMENT_GUIDE.md §4). It is for user
  * experience only: the backend checks every request.
@@ -107,6 +114,12 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
+  // The agency's colour shows only in its workspace (this also clears one index.html
+  // painted for a workspace the user did not reach). Sign-in pages are reached only
+  // signed out (e.g. a session that expired before startup): no one's colour is kept.
+  if (to.meta.guestOnly) applyBrand(null)
+  else if (!to.matched.some((record) => record.meta.agencyBrand)) hideBrand()
+
   const appName = i18n.global.t('common.appName')
   const { titleKey } = to.meta
   document.title = titleKey ? `${i18n.global.t(titleKey)} · ${appName}` : appName

@@ -2,6 +2,8 @@ import { watch } from 'vue'
 import type { Router } from 'vue-router'
 
 import { configureApiAuth } from '@/lib/api'
+import { applyBrand } from '@/lib/brand'
+import { queryClient } from '@/lib/query'
 import { REFRESH_TOKEN_KEY, useAuthStore } from './store'
 
 /**
@@ -22,6 +24,9 @@ export function setupAuth(router: Router): () => void {
     () => auth.isAuthenticated,
     (signedIn, wasSignedIn) => {
       if (signedIn || !wasSignedIn) return
+      // The next person on this device must not see the last one's data.
+      queryClient.clear()
+      applyBrand(null)
       const current = router.currentRoute.value
       const locale = current.params.locale
       if (auth.signOutReason === 'expired' && current.meta.requiresAuth) {

@@ -98,24 +98,8 @@ function css(p: BrandPalette): string {
   return `html:root{${vars(p.light)}}html.dark{${vars(p.dark)}}`
 }
 
-/**
- * Apply an agency's colour, or go back to MAAGI's default with null. The
- * palette is cached so the next visit paints in the right colour at once.
- */
-export function applyBrand(hex: string | null | undefined): void {
-  const palette = hex ? brandPalette(hex) : null
+function paint(palette: BrandPalette): void {
   let style = document.getElementById(STYLE_ID)
-
-  if (!palette) {
-    style?.remove()
-    try {
-      localStorage.removeItem(BRAND_STORAGE_KEY)
-    } catch {
-      // Storage unavailable: nothing cached.
-    }
-    return
-  }
-
   if (!style) {
     style = document.createElement('style')
     style.id = STYLE_ID
@@ -123,9 +107,49 @@ export function applyBrand(hex: string | null | undefined): void {
   }
   // textContent, never innerHTML: the values are validated hex colours anyway.
   style.textContent = css(palette)
+}
+
+/**
+ * Apply an agency's colour, or go back to MAAGI's default and forget the
+ * cached one with null (sign-out). The palette is cached so the next visit
+ * paints in the right colour at once.
+ */
+export function applyBrand(hex: string | null | undefined): void {
+  const palette = hex ? brandPalette(hex) : null
+  if (!palette) {
+    hideBrand()
+    try {
+      localStorage.removeItem(BRAND_STORAGE_KEY)
+    } catch {
+      // Storage unavailable: nothing cached.
+    }
+    return
+  }
+  paint(palette)
   try {
     localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(palette))
   } catch {
     // Storage unavailable: the colour applies for this visit only.
+  }
+}
+
+/** Show MAAGI's colour but keep the agency's cached for a return to the workspace. */
+export function hideBrand(): void {
+  document.getElementById(STYLE_ID)?.remove()
+}
+
+/** Paint the cached agency colour, if any, while the current one is fetched. */
+export function showCachedBrand(): void {
+  try {
+    const cached: unknown = JSON.parse(localStorage.getItem(BRAND_STORAGE_KEY) ?? 'null')
+    const valid = (v: unknown): v is BrandPalette['light'] => {
+      const hex = /^#[0-9a-f]{6}$/i
+      const o = v as Partial<BrandPalette['light']> | null
+      return !!o && hex.test(String(o.primary)) && hex.test(String(o.primaryForeground))
+    }
+    const p = cached as Partial<BrandPalette> | null
+    if (p && valid(p.light) && valid(p.dark)) paint({ light: p.light, dark: p.dark })
+  } catch {
+    // Unreadable cache: keep the current colour.
   }
 }

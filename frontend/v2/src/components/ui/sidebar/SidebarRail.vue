@@ -11,7 +11,7 @@ const { toggleSidebar } = useSidebar()
 </script>
 
 <template>
-  <button
+  <!-- <button
     data-sidebar="rail"
     data-slot="sidebar-rail"
     aria-label="Toggle Sidebar"
@@ -31,5 +31,5 @@ const { toggleSidebar } = useSidebar()
     @click="toggleSidebar"
   >
     <slot />
-  </button>
+  </button> -->
 </template>

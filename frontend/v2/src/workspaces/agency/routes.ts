@@ -10,13 +10,15 @@ import { agencyRouteName, allAgencyPages } from './navigation'
  */
 const BUILT: Record<string, () => Promise<unknown>> = {
   home: () => import('./views/AgencyHomeView.vue'),
+  owners: () => import('@/features/owners/views/OwnersListView.vue'),
+  properties: () => import('@/features/properties/views/PropertiesListView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [
   {
     path: 'agency',
     component: () => import('./AgencyLayout.vue'),
-    meta: { requiresAuth: true, profiles: AGENCY_PROFILES },
+    meta: { requiresAuth: true, profiles: AGENCY_PROFILES, agencyBrand: true },
     children: allAgencyPages().map(({ page, permissions }) => ({
       path: page.path,
       name: agencyRouteName(page),

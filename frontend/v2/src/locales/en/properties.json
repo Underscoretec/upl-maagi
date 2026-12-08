@@ -1,0 +1,105 @@
+{
+  "list": {
+    "label": "Properties"
+  },
+  "kpi": {
+    "label": "Property figures",
+    "total": "Total",
+    "fullyRented": "Fully rented",
+    "partiallyRented": "Partially rented",
+    "available": "Available",
+    "maintenance": "Maintenance",
+    "vsLastMonth": "vs last month",
+    "viewDetails": "view details"
+  },
+  "filters": {
+    "type": "Property type",
+    "status": "Status",
+    "rent": "Rent",
+    "bedrooms": "Bedrooms",
+    "city": "City",
+    "owner": "Owner",
+    "area": "Area (m²)"
+  },
+  "actions": {
+    "refresh": "Refresh",
+    "export": "Export all",
+    "exportCsv": "Export to CSV",
+    "add": "Add property",
+    "addOne": "New property",
+    "import": "Import properties"
+  },
+  "card": {
+    "owner": "Owner: {name}",
+    "ownerUnknown": "Owner unknown",
+    "units": "Units in this property",
+    "unitCount": "{count} unit | {count} units",
+    "occupied": "{count} occupied",
+    "available": "{count} available",
+    "reserved": "{count} reserved",
+    "renovation": "{count} under renovation",
+    "maintenance": "{count} in maintenance",
+    "unit": "Unit {number}",
+    "noUnits": "No units recorded for this property.",
+    "facts": "Characteristics",
+    "area": "{value} m²",
+    "bedrooms": "{count} bedroom | {count} bedrooms",
+    "bathrooms": "{count} bathroom | {count} bathrooms",
+    "activity": "Activity",
+    "rentCollected": "Rent collected",
+    "openRepairs": "Open repairs",
+    "lastInspection": "Last inspection",
+    "neverInspected": "Never",
+    "actions": "Actions for {name}",
+    "edit": "Edit {name}",
+    "view": "View {name}",
+    "favourite": "Add {name} to favourites"
+  },
+  "types": {
+    "residential": "Residential",
+    "apartment": "Apartment",
+    "house": "House",
+    "villa": "Villa",
+    "studio": "Studio",
+    "building": "Building",
+    "concession": "Concession",
+    "commercial": "Commercial",
+    "land": "Land",
+    "office": "Office",
+    "warehouse": "Warehouse",
+    "retail": "Retail",
+    "venue": "Venue",
+    "unknown": "Other"
+  },
+  "statuses": {
+    "available": "Available",
+    "partially_rented": "Partially rented",
+    "fully_rented": "Fully rented",
+    "rented": "Rented",
+    "sold": "Sold",
+    "under_construction": "Under construction",
+    "maintenance": "Maintenance",
+    "terminated": "Terminated",
+    "inactive": "Inactive"
+  },
+  "unitStatuses": {
+    "available": "Available",
+    "rented": "Rented",
+    "owner_occupied": "Owner occupied",
+    "maintenance": "Maintenance",
+    "renovation": "Renovation",
+    "reserved": "Reserved",
+    "inactive": "Inactive"
+  },
+  "empty": {
+    "title": "No properties yet",
+    "description": "Properties you add will appear here.",
+    "filteredTitle": "No properties match these filters",
+    "filteredDescription": "Try another status or owner, or clear the filters to see every property.",
+    "clearFilters": "Clear filters"
+  },
+  "errors": {
+    "load": "The properties could not be loaded.",
+    "forbidden": "You do not have access to the properties."
+  }
+}

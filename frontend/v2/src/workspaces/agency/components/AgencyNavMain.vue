@@ -34,11 +34,17 @@ const label = (section: NavSection) => t(`agency.nav.sections.${section.id}`)
 </script>
 
 <template>
-  <SidebarMenu>
+  <!-- Spacing from the mockup: 36px rows, 4px apart; pages highlighted across the full width. -->
+  <SidebarMenu class="gap-1">
     <template v-for="section in sections" :key="section.id">
       <!-- A single page: a plain link. -->
       <SidebarMenuItem v-if="section.page">
-        <SidebarMenuButton as-child :tooltip="label(section)" :is-active="isActive(section.page)">
+        <SidebarMenuButton
+          as-child
+          class="h-9"
+          :tooltip="label(section)"
+          :is-active="isActive(section.page)"
+        >
           <RouterLink :to="{ name: agencyRouteName(section.page) }">
             <component :is="section.icon" />
             <span>{{ label(section) }}</span>
@@ -74,7 +80,7 @@ const label = (section: NavSection) => t(`agency.nav.sections.${section.id}`)
       <Collapsible v-else as-child :default-open="sectionActive(section)" class="group/collapsible">
         <SidebarMenuItem>
           <CollapsibleTrigger as-child>
-            <SidebarMenuButton :tooltip="label(section)">
+            <SidebarMenuButton class="h-9" :tooltip="label(section)">
               <component :is="section.icon" />
               <span>{{ label(section) }}</span>
               <ChevronRight
@@ -83,9 +89,14 @@ const label = (section: NavSection) => t(`agency.nav.sections.${section.id}`)
             </SidebarMenuButton>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <SidebarMenuSub class="mr-0 border-l-0 pr-0">
+            <!-- Full width, text lined up with the section's label (icon + gap = pl-8). -->
+            <SidebarMenuSub class="mx-0 mt-1 translate-x-0 border-l-0 px-0">
               <SidebarMenuSubItem v-for="page in section.pages" :key="page.id">
-                <SidebarMenuSubButton as-child :is-active="isActive(page)">
+                <SidebarMenuSubButton
+                  as-child
+                  class="h-9 translate-x-0 pl-8"
+                  :is-active="isActive(page)"
+                >
                   <RouterLink
                     :to="{ name: agencyRouteName(page) }"
                     :aria-current="isActive(page) ? 'page' : undefined"

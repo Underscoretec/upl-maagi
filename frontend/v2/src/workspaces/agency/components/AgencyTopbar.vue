@@ -21,7 +21,7 @@ const modifier = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'
     <!-- Looks like a search field, opens the ⌘K search. -->
     <button
       type="button"
-      class="flex h-9 w-full max-w-md min-w-0 items-center gap-2 rounded-full border bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      class="flex h-10 w-full max-w-2xl min-w-0 items-center gap-2 rounded-full border bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       :aria-label="t('agency.search.open')"
       aria-haspopup="dialog"
       data-testid="open-search"

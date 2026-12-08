@@ -12,6 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
 } from '@/components/ui/sidebar'
 import { useAuthStore } from '@/features/auth/store'
 import { AGENCY_NAV, AGENCY_NAV_FOOTER, visibleNav } from '../navigation'
@@ -58,6 +59,7 @@ const footer = computed(() => visibleNav(AGENCY_NAV_FOOTER, auth.can))
       </SidebarGroup>
     </SidebarContent>
 
+    <SidebarSeparator class="mx-3 data-[orientation=horizontal]:w-auto" />
     <SidebarFooter>
       <AgencyNavUser />
     </SidebarFooter>

@@ -1,6 +1,7 @@
 {
   "appName": "MAAGI",
   "language": "Language",
+  "languageCurrent": "Language: {name}",
   "notFound": {
     "title": "Page not found",
     "description": "The page you are looking for does not exist or has moved.",
@@ -10,5 +11,21 @@
     "toggle": "Toggle sidebar",
     "title": "Menu",
     "description": "The app's main menu."
+  },
+  "comingSoon": "Coming soon",
+  "retry": "Try again",
+  "filter": {
+    "all": "All",
+    "summary": "{label}: {value}"
+  },
+  "copy": {
+    "label": "Copy {value}",
+    "copied": "Copied"
+  },
+  "pagination": {
+    "label": "Pages",
+    "summary": "Showing {from}–{to} of {total}",
+    "previous": "Previous",
+    "next": "Next"
   }
 }

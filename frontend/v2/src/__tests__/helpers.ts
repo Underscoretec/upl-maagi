@@ -1,6 +1,7 @@
 import { afterEach, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { START_LOCATION } from 'vue-router'
 
 import App from '../App.vue'
@@ -9,14 +10,22 @@ import { i18n } from '../i18n'
 import { setupAuth } from '../features/auth/session'
 import { useAuthStore } from '../features/auth/store'
 import type { ApiAuthResponse } from '../features/auth/types'
+import { queryClient } from '../lib/query'
 
 // The router is shared: unmount each test's app so it can't re-render into a later test.
 enableAutoUnmount(afterEach)
+
+// Tests describe each response once: no retries (and their delays), no data kept between tests.
+queryClient.setDefaultOptions({
+  ...queryClient.getDefaultOptions(),
+  queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+})
 
 let teardownAuth: (() => void) | null = null
 afterEach(() => {
   teardownAuth?.()
   teardownAuth = null
+  queryClient.clear()
 })
 
 /** A fresh Pinia (so a fresh, signed-out auth store) wired to the router and API client. */
@@ -37,11 +46,25 @@ export async function mountAt(path: string) {
   await router.push(path)
   await router.isReady()
   const wrapper = mount(App, {
-    global: { plugins: [router, i18n, pinia] },
+    global: { plugins: [router, i18n, pinia, [VueQueryPlugin, { queryClient }]] },
     attachTo: document.body,
   })
   await flushPromises()
   return { wrapper, auth }
+}
+
+/** Pick a language in the language menu (it opens in a portal on <body>). */
+export async function chooseLanguage(
+  wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'],
+  locale: string,
+) {
+  await wrapper.get('[data-testid="language-switcher"]').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  const item = document.querySelector<HTMLElement>(`[role="menuitemradio"][lang="${locale}"]`)
+  if (!item) throw new Error(`No "${locale}" in the language menu`)
+  item.click()
+  await flushPromises()
+  return item
 }
 
 export function setBrowserLanguages(languages: string[]) {
@@ -52,11 +75,13 @@ export function setBrowserLanguages(languages: string[]) {
 // A fake backend: tests describe the responses, the real API client runs.
 
 type Reply = [status: number, body?: unknown]
-type Handler = (body: unknown, init: RequestInit) => Reply
+type Handler = (body: unknown, init: RequestInit, query: Record<string, string>) => Reply
 export interface ApiCall {
   route: string
   body: unknown
   headers: Record<string, string>
+  /** Query string parameters, e.g. { page: '2', status: 'active' }. */
+  query: Record<string, string>
 }
 
 /**
@@ -69,12 +94,13 @@ export function mockApi(handlers: Record<string, Handler | Reply>) {
     const url = new URL(String(input), 'http://localhost')
     const route = `${init.method ?? 'GET'} ${url.pathname.replace(/^\/api\/v1/, '')}`
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
-    calls.push({ route, body, headers: (init.headers ?? {}) as Record<string, string> })
+    const query = Object.fromEntries(url.searchParams)
+    calls.push({ route, body, headers: (init.headers ?? {}) as Record<string, string>, query })
 
     const handler = handlers[route]
     const [status, payload] =
       typeof handler === 'function'
-        ? handler(body, init)
+        ? handler(body, init, query)
         : (handler ?? [404, { error: 'not_found', code: 'not_found' }])
     return new Response(payload === undefined ? null : JSON.stringify(payload), {
       status,
