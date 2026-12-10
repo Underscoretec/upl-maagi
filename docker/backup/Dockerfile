@@ -1,7 +1,7 @@
 # Lightweight PostgreSQL backup sidecar
 # Uses pg_dump from the official PostgreSQL 17 Alpine client package
 # and AWS CLI for S3-compatible uploads (Hetzner Object Storage, MinIO, etc.)
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk add --no-cache \
     postgresql17-client \
