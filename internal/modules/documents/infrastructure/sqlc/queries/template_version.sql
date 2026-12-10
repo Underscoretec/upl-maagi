@@ -29,10 +29,12 @@ LIMIT 1;
 -- name: CreateTemplateVersion :exec
 INSERT INTO documents.template_versions (
     id, template_id, version_number, html_template, css_content,
-    changelog, status, published_at, created_at, created_by
+    changelog, status, published_at, created_at, created_by,
+    engine
 ) VALUES (
     $1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10
+    $6, $7, $8, $9, $10,
+    $11
 );
 
 -- name: UpdateTemplateVersion :execrows
@@ -46,7 +48,8 @@ SET
     changelog = $5,
     status = $6,
     published_at = $7,
-    created_by = $8
+    created_by = $8,
+    engine = $9
 WHERE id = $1;
 
 -- name: DeleteTemplateVersion :execrows

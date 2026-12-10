@@ -59,6 +59,9 @@ Renter:
   type: object
   description: Renter entity representing a person who rents properties
   properties:
+    salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Title of the renter, or of the contact person when the renter is a company
     id:
       type: string
       format: uuid
@@ -168,6 +171,9 @@ CreateRenterRequest:
   - email
   - phone
   properties:
+    salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Title of the renter, or of the contact person when the renter is a company
     user_id:
       type: string
       format: uuid
@@ -194,6 +200,9 @@ CreateRenterRequest:
 UpdateRenterRequest:
   type: object
   properties:
+    salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Omit to leave unchanged; null or an empty string clears it
     first_name:
       type: string
     last_name:
@@ -1881,6 +1890,9 @@ SendRenterMessageRequest:
 Prospect:
   type: object
   properties:
+    salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Title of the prospect
     id:
       type: string
       format: uuid
@@ -1979,6 +1991,9 @@ CreateProspectRequest:
   - phone
   - source
   properties:
+    salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Title of the prospect
     first_name:
       type: string
       example: Jean
@@ -2021,6 +2036,9 @@ CreateProspectRequest:
 UpdateProspectRequest:
   type: object
   properties:
+    salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Omit to leave unchanged; null or an empty string clears it
     first_name:
       type: string
       example: Jean
@@ -2780,7 +2798,13 @@ RentPayment:
       description: Free-form metadata. For cheque payments, holds `cheque_bank` + `cheque_number`.
     source:
       type: string
-      enum: [manual, import, system]
+      enum: [invoice, advance]
+      description: |
+        `invoice` — the row is one of the lease's invoices (`invoice_id` set).
+        `advance` — a payment recorded on the lease without an invoice. Nothing
+        is billed on it (`amount_due` is zero); `payment_id` is the payment. A
+        staged cheque or transfer has `clearance_status=pending` and is cleared
+        or reversed with `PATCH /payments/invoice-settlement/{paymentId}`.
     ledger_status:
       type: string
       enum: [pending, posted, failed]

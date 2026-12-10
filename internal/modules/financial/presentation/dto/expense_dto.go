@@ -68,6 +68,28 @@ type CreateExpenseRequest struct {
 	IncurredDate string                 `json:"incurred_date" binding:"required"` // RFC3339 or YYYY-MM-DD
 	DueDate      *string                `json:"due_date,omitempty"`
 	Metadata     map[string]interface{} `json:"metadata,omitempty"`
+	ExpenseLineDTO
+}
+
+// ExpenseLineDTO carries the statement-line attributes of an expense. Empty
+// fields take defaults from the bearer (purpose; funded_by for owner-share lines).
+type ExpenseLineDTO struct {
+	Purpose          string `json:"purpose,omitempty"`
+	FundedBy         string `json:"funded_by,omitempty"`
+	Channel          string `json:"channel,omitempty"`
+	ChannelDetail    string `json:"channel_detail,omitempty"`
+	PaymentReference string `json:"payment_reference,omitempty"`
+	RecipientType    string `json:"recipient_type,omitempty"`
+	RecipientName    string `json:"recipient_name,omitempty"`
+}
+
+// ToDomain converts the DTO to domain line attributes.
+func (l ExpenseLineDTO) ToDomain() domain.LineAttributes {
+	return domain.LineAttributes{
+		Purpose: domain.LinePurpose(l.Purpose), FundedBy: domain.FundedBy(l.FundedBy),
+		Channel: l.Channel, ChannelDetail: l.ChannelDetail, PaymentReference: l.PaymentReference,
+		RecipientType: domain.RecipientType(l.RecipientType), RecipientName: l.RecipientName,
+	}
 }
 
 // UpdateExpenseRequest is the request body for PATCH /expenses/:id.
@@ -79,6 +101,9 @@ type UpdateExpenseRequest struct {
 	DueDate     *string                `json:"due_date,omitempty"`
 	Subcategory *string                `json:"subcategory,omitempty"`
 	Metadata    map[string]interface{} `json:"metadata,omitempty"`
+	// Any statement-line field present replaces all of them (absent ones take
+	// their defaults), so send the full set when changing one.
+	*ExpenseLineDTO
 }
 
 // RejectExpenseRequest is the request body for POST /expenses/:id/reject.
@@ -88,7 +113,10 @@ type RejectExpenseRequest struct {
 
 // MarkExpensePaidRequest is the request body for POST /expenses/:id/mark-paid.
 type MarkExpensePaidRequest struct {
-	PaidAt string `json:"paid_at" binding:"required"` // RFC3339
+	PaidAt           string `json:"paid_at" binding:"required"` // RFC3339
+	Channel          string `json:"channel,omitempty"`
+	ChannelDetail    string `json:"channel_detail,omitempty"`
+	PaymentReference string `json:"payment_reference,omitempty"`
 }
 
 // VoidExpenseRequest is the request body for POST /expenses/:id/void.
@@ -121,6 +149,14 @@ type ExpenseResponse struct {
 	SourceID            *string                `json:"source_id,omitempty"`
 	VendorID            *string                `json:"vendor_id,omitempty"`
 	VendorName          string                 `json:"vendor_name,omitempty"`
+	Purpose             string                 `json:"purpose"`
+	CostType            string                 `json:"cost_type,omitempty"`
+	FundedBy            string                 `json:"funded_by,omitempty"`
+	Channel             string                 `json:"channel,omitempty"`
+	ChannelDetail       string                 `json:"channel_detail,omitempty"`
+	PaymentReference    string                 `json:"payment_reference,omitempty"`
+	RecipientType       string                 `json:"recipient_type,omitempty"`
+	RecipientName       string                 `json:"recipient_name,omitempty"`
 	Status              string                 `json:"status"`
 	IncurredDate        string                 `json:"incurred_date"`
 	DueDate             *string                `json:"due_date,omitempty"`
@@ -185,6 +221,12 @@ func ExpenseToResponse(e *domain.Expense) *ExpenseResponse {
 		BearerType:    string(e.BearerType),
 		SourceType:    string(e.SourceType),
 		VendorName:    e.VendorName,
+		Purpose:       string(e.Purpose),
+		FundedBy:      string(e.FundedBy),
+		Channel:       e.Channel,
+		ChannelDetail: e.ChannelDetail,
+		RecipientType: string(e.RecipientType),
+		RecipientName: e.RecipientName,
 		Status:        string(e.Status),
 		IncurredDate:  e.IncurredDate.UTC().Format(time.RFC3339),
 		RejectionNote: e.RejectionNote,
@@ -195,6 +237,10 @@ func ExpenseToResponse(e *domain.Expense) *ExpenseResponse {
 		Version:       e.Version,
 	}
 
+	resp.PaymentReference = e.PaymentReference
+	if e.Purpose == domain.PurposeOwnerCost {
+		resp.CostType = string(e.Category.CostType())
+	}
 	if e.BearerID != nil {
 		s := e.BearerID.String()
 		resp.BearerID = &s

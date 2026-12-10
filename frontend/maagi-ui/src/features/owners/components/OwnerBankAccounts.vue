@@ -419,7 +419,7 @@ const useOtherBank = computed(() => bankSelection.value === '__other__')
 async function loadBanks(): Promise<void> {
   banksLoading.value = true
   try {
-    banks.value = await bankCatalogApi.listBanks('CI')
+    banks.value = await bankCatalogApi.listBanks()
   } catch {
     // Soft-fail: the operator can still type a name via the "Other" escape.
     banks.value = []

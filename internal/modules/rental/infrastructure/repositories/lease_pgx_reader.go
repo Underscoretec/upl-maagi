@@ -32,7 +32,7 @@ import (
 // framework intentionally does not model. See
 // docs/proposals/api-simplification/generic-query-filtering.md §8.
 
-// leaseSearchExprs are the SQL expressions ILIKE'd for the free-text `q`. They
+// leaseSearchExprs are the SQL expressions searched for the free-text `q`. They
 // are trusted, developer-authored identifiers/expressions (never user input) and
 // are interpolated verbatim by query.BuildWhere. Mirrors the GORM search set.
 var leaseSearchExprs = []string{

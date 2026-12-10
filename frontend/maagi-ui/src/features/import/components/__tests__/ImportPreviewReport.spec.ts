@@ -115,7 +115,7 @@ describe('ImportPreviewReport — complete payload', () => {
     const wrapper = mountReport(completeMockPreview)
     expect(wrapper.text()).toContain('import.wizard.preview.warnings')
     expect(wrapper.text()).toContain('recurring_fees parse failure: invalid JSON')
-    expect(wrapper.text()).toContain('Row 165')
+    expect(wrapper.text()).toContain('import.wizard.preview.row')
   })
 })
 
@@ -310,5 +310,22 @@ describe('ImportPreviewReport — i18n key presence', () => {
     for (const key of expectedKeys) {
       expect(renderedText, `Expected "${key}" to appear in rendered text`).toContain(key)
     }
+  })
+})
+
+describe('ImportPreviewReport — translated warnings', () => {
+  it('shows a missing property title as a translated sentence, not the backend text', () => {
+    const w = mountReport({
+      ...completeMockPreview,
+      warnings: [
+        { row: 12, type: 'warning_property_title_missing', message: 'legacy_property_id=248 has no property_title', params: { legacy_property_id: '248', title: 'Property 248' } },
+        { row: 13, type: 'warning_owner_account', message: 'owner_id=x: boom' }
+      ]
+    })
+    const missing = w.find('[data-testid="preview-warning-warning_property_title_missing"]')
+    expect(missing.text()).toContain('warningTypes.warning_property_title_missing')
+    expect(missing.text()).not.toContain('legacy_property_id=248')
+    // Types without a translation keep their current text.
+    expect(w.find('[data-testid="preview-warning-warning_owner_account"]').text()).toBe('owner_id=x: boom')
   })
 })

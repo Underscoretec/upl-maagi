@@ -111,7 +111,11 @@ func (s *RenterAccountService) processSettlementAltB(ctx context.Context, req Pr
 			// still settle the AR.
 			var commissionMinor int64
 			ownerAccountID := ""
-			if settledArrearsMinor > 0 && s.ownerReader != nil {
+			var ownerBalanceMinor int64
+			// Who holds the deposit: an owner-held deposit is returned from the
+			// owner's balance, not released from the agency's deposit bucket.
+			ownerHeld := s.depositHeldByOwner(txCtx, req)
+			if (settledArrearsMinor > 0 || ownerHeld) && s.ownerReader != nil {
 				ownerAcct, ownerErr := s.ownerReader.GetByOwnerID(txCtx, account.OwnerID, req.TenantID)
 				if ownerErr != nil || ownerAcct == nil {
 					if s.logger != nil {
@@ -121,16 +125,17 @@ func (s *RenterAccountService) processSettlementAltB(ctx context.Context, req Pr
 					}
 				} else {
 					ownerAccountID = ownerAcct.GetID().String()
+					ownerBalanceMinor = ownerAcct.Balance.Amount
 					// Commission on recovered arrears is a per-tenant policy (default
 					// on = AGIRE). When off, the owner receives the full settled
 					// arrears and no commission leg is posted.
-					if policy.CommissionOnArrears {
+					if policy.CommissionOnArrears && settledArrearsMinor > 0 {
 						commissionMinor = int64(math.Round(float64(settledArrearsMinor) * ownerAcct.CommissionRate / 100))
 						// Authored commission rule (if any) wins over the owner-account
 						// rate — brings per-unit/per-lease overrides and fixed amounts
-						// online (§14). The recovered arrears is both the recovered and
-						// the base here, so a fixed rule recognises its full amount. The
-						// legacy rate path is unchanged when no rule is authored.
+						// online (§14). Fixed and tiered rules are prorated against the
+						// lease's monthly rent, so recovered arrears of two months earn
+						// two months' fee. The legacy rate path is unchanged when no rule.
 						if s.commissionResolver != nil {
 							leaseID, propertyID := req.LeaseID, req.PropertyID
 							chain := domain.CommissionScopeChain{LeaseID: &leaseID, PropertyID: &propertyID}
@@ -141,7 +146,7 @@ func (s *RenterAccountService) processSettlementAltB(ctx context.Context, req Pr
 										sharedDomain.Field{Key: "error", Value: rerr.Error()})
 								}
 							} else if rule != nil {
-								commissionMinor = rule.Compute(settledArrearsMinor, settledArrearsMinor)
+								commissionMinor = s.commissionResolver.Commission(txCtx, req.TenantID, rule, &leaseID, settledArrearsMinor)
 							}
 						}
 					}
@@ -163,44 +168,62 @@ func (s *RenterAccountService) processSettlementAltB(ctx context.Context, req Pr
 				meta["owner_account_id"] = ownerAccountID
 				meta["arrears_settled"] = recognisedArrears
 			}
+			nothingMoves := false
+			if ownerHeld {
+				if ownerAccountID == "" {
+					return sharedDomain.NewDomainError("owner_account_required",
+						"the deposit is held by the owner, but the owner's account could not be found")
+				}
+				// The agency pays the refund from the owner's available funds, if
+				// any; the rest is owed to the renter by the owner directly.
+				refundPaid := ownerHeldRefundPaid(refundMinor, ownerBalanceMinor, appliedMinor, recognisedArrears-commissionMinor)
+				meta["deposit_custody"] = "held_by_owner"
+				meta["owner_account_id"] = ownerAccountID
+				meta["refund_amount"] = refundPaid
+				meta["refund_owed_by_owner"] = refundMinor - refundPaid
+				// Nothing owed and no owner funds to refund from: no money moves.
+				nothingMoves = appliedMinor == 0 && refundPaid == 0
+			}
 
-			desc := i18n.T(lang, "SecurityDepositApplied", nil)
-			txReq := CreateTransactionRequest{
-				TransactionType: "renter_deposit_application",
-				Category:        domain.CategoryDepositApplication,
-				Description:     desc,
-				// Amount = D (the full deposit processed). The applied amount A is
-				// carried in metadata so the A==0 full-refund case still posts a
-				// valid >0-amount transaction (the transaction service rejects
-				// amount ≤ 0). See deriveDepositApplication.
-				Amount:        req.SecurityDepositHeld,
-				ClientID:      req.RenterID,
-				ClientName:    req.RenterID.String(),
-				AgentID:       req.CalculatedBy,
-				AgentName:     req.CalculatedBy.String(),
-				PropertyID:    req.PropertyID,
-				PropertyTitle: "renter_settlement",
-				SourceType:    "renter_settlement",
-				SourceID:      &accountID,
-			}
-			createdTx, txErr := s.transactionService.CreateTransactionCtx(txCtx, txReq, req.TenantID, req.CalculatedBy)
-			if txErr != nil {
-				return fmt.Errorf("failed to create deposit application transaction: %w", txErr)
-			}
-			// CreateTransactionCtx builds a narrow aggregate (no Metadata, and it
-			// computes commission only from a rate). Stamp the metadata + the
-			// pre-computed commission on the aggregate before projection — the
-			// projector reads both from the transaction (buildPayloadFromTransaction).
-			metaBytes, marshalErr := json.Marshal(meta)
-			if marshalErr != nil {
-				return fmt.Errorf("failed to marshal deposit application metadata: %w", marshalErr)
-			}
-			createdTx.Metadata = sharedDomain.JSONRaw(metaBytes)
-			if commissionMinor > 0 {
-				createdTx.CommissionAmount = sharedDomain.NewMoneyFromMinorUnits(commissionMinor, currency)
-			}
-			if projErr := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); projErr != nil {
-				return fmt.Errorf("failed to project deposit application transaction: %w", projErr)
+			if !nothingMoves {
+				desc := i18n.T(lang, "SecurityDepositApplied", nil)
+				txReq := CreateTransactionRequest{
+					TransactionType: "renter_deposit_application",
+					Category:        domain.CategoryDepositApplication,
+					Description:     desc,
+					// Amount = D (the full deposit processed). The applied amount A is
+					// carried in metadata so the A==0 full-refund case still posts a
+					// valid >0-amount transaction (the transaction service rejects
+					// amount ≤ 0). See deriveDepositApplication.
+					Amount:        req.SecurityDepositHeld,
+					ClientID:      req.RenterID,
+					ClientName:    req.RenterID.String(),
+					AgentID:       req.CalculatedBy,
+					AgentName:     req.CalculatedBy.String(),
+					PropertyID:    req.PropertyID,
+					PropertyTitle: "renter_settlement",
+					SourceType:    "renter_settlement",
+					SourceID:      &accountID,
+				}
+				createdTx, txErr := s.transactionService.CreateTransactionCtx(txCtx, txReq, req.TenantID, req.CalculatedBy)
+				if txErr != nil {
+					return fmt.Errorf("failed to create deposit application transaction: %w", txErr)
+				}
+				// CreateTransactionCtx builds a narrow aggregate (no Metadata, and it
+				// computes commission only from a rate). Stamp the metadata + the
+				// pre-computed commission on the aggregate before projection — the
+				// projector reads both from the transaction (buildPayloadFromTransaction).
+				metaBytes, marshalErr := json.Marshal(meta)
+				if marshalErr != nil {
+					return fmt.Errorf("failed to marshal deposit application metadata: %w", marshalErr)
+				}
+				createdTx.Metadata = sharedDomain.JSONRaw(metaBytes)
+				if commissionMinor > 0 {
+					createdTx.CommissionAmount = sharedDomain.NewMoneyFromMinorUnits(commissionMinor, currency)
+				}
+				if projErr := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); projErr != nil {
+					return fmt.Errorf("failed to project deposit application transaction: %w", projErr)
+				}
 			}
 		}
 
@@ -331,4 +354,37 @@ func (s *RenterAccountService) recordRefundAltB(ctx context.Context, accountID, 
 		return nil, err
 	}
 	return &RenterAccountResponse{Account: account}, nil
+}
+
+// depositHeldByOwner reports whether the lease's deposit is held by the owner.
+// Unknown (no reader, read error) is agency-held, as before.
+func (s *RenterAccountService) depositHeldByOwner(ctx context.Context, req ProcessSettlementRequest) bool {
+	if s.depositCustody == nil {
+		return false
+	}
+	custody, err := s.depositCustody.LeaseDepositCustody(ctx, req.LeaseID, req.TenantID)
+	if err != nil {
+		if s.logger != nil {
+			s.logger.Warn("deposit settlement: could not read deposit custody; treating the deposit as held by the agency",
+				sharedDomain.Field{Key: "lease_id", Value: req.LeaseID.String()},
+				sharedDomain.Field{Key: "error", Value: err.Error()})
+		}
+		return false
+	}
+	return custody == "held_by_owner"
+}
+
+// ownerHeldRefundPaid is how much of the refund the agency pays the renter for an
+// owner-held deposit: the owner's funds available after the settlement (balance
+// − deposit applied + net arrears credited), never more than the refund, never
+// below zero.
+func ownerHeldRefundPaid(refund, ownerBalance, applied, netArrears int64) int64 {
+	available := ownerBalance - applied + netArrears
+	if available <= 0 || refund <= 0 {
+		return 0
+	}
+	if available < refund {
+		return available
+	}
+	return refund
 }

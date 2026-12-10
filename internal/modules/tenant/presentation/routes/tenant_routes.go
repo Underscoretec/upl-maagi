@@ -98,6 +98,8 @@ func TenantRoutes(r *gin.RouterGroup, tenantHandler *handlers.TenantHandler, onb
 		// The tenant_id is extracted from JWT context, NOT from request body
 		protected.PUT("/current/setup-preferences", onboardingHandler.SaveSetupPreferences)
 		protected.PUT("/current/basics", onboardingHandler.UpdateAgencyBasics)
+		// Agency short code ({TENANT_CODE} numbering token) — agency admin only.
+		protected.PUT("/current/agency-code", middleware.AgencyAdminOnlyMiddleware(), tenantHandler.SetAgencyCode)
 		// Plan selection / upgrade is agency-admin only — it changes the tenant's plan_code, which drives
 		// the EntitlementService quotas (users/properties/...). The onboarding admin holds this role, so
 		// this gates both the onboarding selection and post-onboarding upgrades. (A paid-upgrade billing

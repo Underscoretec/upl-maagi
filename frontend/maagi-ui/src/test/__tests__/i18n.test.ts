@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { h } from 'vue'
@@ -8,13 +8,16 @@ import enOwner from '../../locales/enhanced/en/owner.json'
 import frOwner from '../../locales/enhanced/fr/owner.json'
 
 // Test component that uses i18n
+// The global test setup already installs an en-only i18n plugin that owns `$t`,
+// so this component receives the local instance's `t` as a prop instead.
 const TestComponent = {
+  props: { t: { type: Function, required: true } },
   template: `
     <div>
-      <h1>{{ $t('financial.dashboard.title') }}</h1>
-      <p>{{ $t('financial.dashboard.subtitle') }}</p>
-      <span>{{ $t('navigation.financialManagement') }}</span>
-      <span>{{ $t('months.january') }}</span>
+      <h1>{{ t('financial.dashboard.title') }}</h1>
+      <p>{{ t('financial.dashboard.subtitle') }}</p>
+      <span>{{ t('navigation.financialManagement') }}</span>
+      <span>{{ t('months.january') }}</span>
     </div>
   `
 }
@@ -60,12 +63,10 @@ describe('Internationalization (i18n)', () => {
   })
 
   it('renders English translations correctly', () => {
-    i18n.global.locale = 'en'
+    i18n.global.locale.value = 'en'
     
     const wrapper = mount(TestComponent, {
-      global: {
-        plugins: [i18n]
-      }
+      props: { t: (...args: any[]) => (i18n.global.t as any)(...args) }
     })
 
     expect(wrapper.text()).toContain('Financial Dashboard')
@@ -75,12 +76,10 @@ describe('Internationalization (i18n)', () => {
   })
 
   it('renders French translations correctly', () => {
-    i18n.global.locale = 'fr'
+    i18n.global.locale.value = 'fr'
     
     const wrapper = mount(TestComponent, {
-      global: {
-        plugins: [i18n]
-      }
+      props: { t: (...args: any[]) => (i18n.global.t as any)(...args) }
     })
 
     expect(wrapper.text()).toContain('Tableau de Bord Financier')
@@ -90,19 +89,17 @@ describe('Internationalization (i18n)', () => {
   })
 
   it('switches languages dynamically', async () => {
-    i18n.global.locale = 'en'
+    i18n.global.locale.value = 'en'
     
     const wrapper = mount(TestComponent, {
-      global: {
-        plugins: [i18n]
-      }
+      props: { t: (...args: any[]) => (i18n.global.t as any)(...args) }
     })
 
     // Initial English content
     expect(wrapper.text()).toContain('Financial Dashboard')
 
     // Switch to French
-    i18n.global.locale = 'fr'
+    i18n.global.locale.value = 'fr'
     await wrapper.vm.$nextTick()
 
     // Should now show French content
@@ -182,23 +179,21 @@ describe('Internationalization (i18n)', () => {
 
   it('maintains reactivity when locale changes', async () => {
     const wrapper = mount(TestComponent, {
-      global: {
-        plugins: [i18n]
-      }
+      props: { t: (...args: any[]) => (i18n.global.t as any)(...args) }
     })
 
     // Start with English
-    i18n.global.locale = 'en'
+    i18n.global.locale.value = 'en'
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('Financial Management')
 
     // Switch to French
-    i18n.global.locale = 'fr'
+    i18n.global.locale.value = 'fr'
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('Gestion Financière')
 
     // Switch back to English
-    i18n.global.locale = 'en'
+    i18n.global.locale.value = 'en'
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('Financial Management')
   })

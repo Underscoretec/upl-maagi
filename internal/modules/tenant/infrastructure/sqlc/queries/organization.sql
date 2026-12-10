@@ -46,18 +46,18 @@ ORDER BY created_at DESC;
 
 -- name: SearchTenants :many
 SELECT * FROM tenant.organizations
-WHERE (LOWER(name) LIKE $1
-    OR LOWER(domain) LIKE $1
-    OR LOWER(company_info->>'legal_name') LIKE $1)
+WHERE (app.search_key(name) LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+    OR app.search_key(domain) LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+    OR app.search_key(company_info->>'legal_name') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%')
   AND deleted_at IS NULL
 ORDER BY created_at DESC
-LIMIT $2 OFFSET $3;
+LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 
 -- name: CountSearchTenants :one
 SELECT COUNT(*) FROM tenant.organizations
-WHERE (LOWER(name) LIKE $1
-    OR LOWER(domain) LIKE $1
-    OR LOWER(company_info->>'legal_name') LIKE $1)
+WHERE (app.search_key(name) LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+    OR app.search_key(domain) LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+    OR app.search_key(company_info->>'legal_name') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%')
   AND deleted_at IS NULL;
 
 -- name: CountTenantsByDomainActive :one

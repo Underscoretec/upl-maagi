@@ -22,7 +22,7 @@ var (
 	ErrRenterProfileIncomplete         = errors.New("renter profile is incomplete")
 	ErrInvalidVerificationTransition   = errors.New("invalid verification status transition")
 	ErrDuplicateEmail                  = errors.New("email address already in use")
-	ErrDuplicatePhone                  = errors.New("phone number already in use")
+	ErrDuplicatePhone                  = errors.New("phone number already in use") // no longer returned: renters may share a phone
 )
 
 type RenterProfileService struct {
@@ -68,6 +68,9 @@ type CreateRenterProfileRequest struct {
 	CompanyName        string `json:"company_name,omitempty"`
 	RegistrationNumber string `json:"registration_number,omitempty"`
 	ContactPersonName  string `json:"contact_person_name,omitempty"`
+
+	// Salutation: title code (mr, mrs, miss, dr, me, pr) of the renter, or of the contact person for a company.
+	Salutation string `json:"salutation,omitempty"`
 
 	// Common fields
 	Email          string     `json:"email" binding:"required,email"`
@@ -116,11 +119,24 @@ type UpdateRenterProfileRequest struct {
 	RegistrationNumber *string `json:"registration_number,omitempty"`
 	ContactPersonName  *string `json:"contact_person_name,omitempty"`
 
+	// Salutation: nil leaves it unchanged; "" clears it.
+	Salutation *string `json:"salutation,omitempty"`
+
 	// Common fields
 	Email          *string    `json:"email,omitempty"`
 	Phone          *string    `json:"phone,omitempty"`
 	SecondaryPhone *string    `json:"secondary_phone,omitempty"`
 	DateOfBirth    *time.Time `json:"date_of_birth,omitempty"`
+}
+
+// SalutationValid reports whether the salutation code is valid (or empty).
+func (r CreateRenterProfileRequest) SalutationValid() bool {
+	return domain.IsValidSalutationCode(r.Salutation)
+}
+
+// SalutationValid reports whether the provided salutation code is valid (or empty).
+func (r UpdateRenterProfileRequest) SalutationValid() bool {
+	return r.Salutation == nil || domain.IsValidSalutationCode(*r.Salutation)
 }
 
 type SetEmploymentInfoRequest struct {
@@ -300,6 +316,10 @@ func (s *RenterProfileService) SetListEnrichmentRepository(repo *repositories.Re
 func (s *RenterProfileService) CreateRenterProfile(ctx context.Context, req CreateRenterProfileRequest, tenantID, createdBy domain.ID) (*RenterProfileResponse, error) {
 	var err error
 
+	if !req.SalutationValid() {
+		return nil, fmt.Errorf("%w: salutation", ErrInvalidRenterProfileData)
+	}
+
 	// Enforce the tenant's subscription-plan renter cap before creating. Nil-safe.
 	if s.quotaChecker != nil {
 		count, cErr := s.renterRepo.Count(ctx, tenantID)
@@ -323,13 +343,8 @@ func (s *RenterProfileService) CreateRenterProfile(ctx context.Context, req Crea
 		}
 	}
 
-	// Check if phone is already in use (skip if phone is empty)
-	if req.Phone != "" {
-		existingByPhone, lookupErr := s.renterRepo.GetByPhone(ctx, req.Phone, tenantID)
-		if lookupErr == nil && existingByPhone != nil {
-			return nil, ErrDuplicatePhone
-		}
-	}
+	// A phone number may be shared (family members, a company's staff), so it
+	// is not checked for uniqueness. Email stays unique.
 
 	// Check if renter profile already exists for this user (only if user ID provided)
 	if req.UserID != nil && !req.UserID.IsEmpty() {
@@ -407,6 +422,8 @@ func (s *RenterProfileService) CreateRenterProfile(ctx context.Context, req Crea
 			}
 		}
 	}
+
+	profile.Salutation = domain.SalutationPtr(req.Salutation)
 
 	// Born Upcoming when created inline for a not-yet-active lease (unified
 	// New-Lease new_renter path) — mirrors the prospect-conversion path.
@@ -570,13 +587,7 @@ func (s *RenterProfileService) UpdateRenterProfile(ctx context.Context, profileI
 
 		phone := profile.Phone
 		if req.Phone != nil {
-			if *req.Phone != profile.Phone {
-				existingByPhone, err := s.renterRepo.GetByPhone(ctx, *req.Phone, tenantID)
-				if err == nil && existingByPhone != nil && existingByPhone.ID != profile.ID {
-					return nil, ErrDuplicatePhone
-				}
-			}
-			phone = *req.Phone
+			phone = *req.Phone // may be shared with another renter
 		}
 
 		secondaryPhone := profile.SecondaryPhone
@@ -618,13 +629,7 @@ func (s *RenterProfileService) UpdateRenterProfile(ctx context.Context, profileI
 
 		phone := profile.Phone
 		if req.Phone != nil {
-			if *req.Phone != profile.Phone {
-				existingByPhone, err := s.renterRepo.GetByPhone(ctx, *req.Phone, tenantID)
-				if err == nil && existingByPhone != nil && existingByPhone.ID != profile.ID {
-					return nil, ErrDuplicatePhone
-				}
-			}
-			phone = *req.Phone
+			phone = *req.Phone // may be shared with another renter
 		}
 
 		secondaryPhone := profile.SecondaryPhone
@@ -642,12 +647,41 @@ func (s *RenterProfileService) UpdateRenterProfile(ctx context.Context, profileI
 		}
 	}
 
+	if req.Salutation != nil {
+		profile.Salutation = domain.SalutationPtr(*req.Salutation)
+	}
+
 	// Save updates
 	if err := s.renterRepo.Update(ctx, profile); err != nil {
 		return nil, fmt.Errorf("failed to update renter profile: %w", err)
 	}
 
 	return &RenterProfileResponse{RenterProfile: profile}, nil
+}
+
+// SetSalutation updates only the renter's salutation code (used by imports that
+// re-run over existing renters). An empty code is ignored; a code equal to the
+// stored one is a no-op.
+func (s *RenterProfileService) SetSalutation(ctx context.Context, profileID domain.ID, salutation string, tenantID, updatedBy domain.ID) error {
+	if salutation == "" {
+		return nil
+	}
+	if !domain.IsValidSalutationCode(salutation) {
+		return fmt.Errorf("%w: salutation", ErrInvalidRenterProfileData)
+	}
+	profile, err := s.renterRepo.GetByIDWithTenant(ctx, profileID, tenantID)
+	if err != nil {
+		return ErrRenterProfileNotFound
+	}
+	if profile.Salutation != nil && *profile.Salutation == salutation {
+		return nil
+	}
+	profile.Salutation = &salutation
+	profile.UpdatedBy = updatedBy
+	if err := s.renterRepo.Update(ctx, profile); err != nil {
+		return fmt.Errorf("failed to update renter salutation: %w", err)
+	}
+	return nil
 }
 
 // SetEmploymentInfo updates employment information
@@ -1012,6 +1046,16 @@ func (s *RenterProfileService) SearchRenterProfiles(ctx context.Context, criteri
 		RenterProfiles: profiles,
 		Total:          int64(len(profiles)),
 	}, nil
+}
+
+// SearchRenterProfilesByPhone returns the agency's renter profiles with this phone.
+func (s *RenterProfileService) SearchRenterProfilesByPhone(ctx context.Context, tenantID domain.ID, phone string) (*RenterProfilesResponse, error) {
+	return s.SearchRenterProfiles(ctx, rentalDomain.RenterSearchCriteria{TenantID: tenantID, Phone: &phone})
+}
+
+// SearchRenterProfilesByEmail returns the agency's renter profiles with this email.
+func (s *RenterProfileService) SearchRenterProfilesByEmail(ctx context.Context, tenantID domain.ID, email string) (*RenterProfilesResponse, error) {
+	return s.SearchRenterProfiles(ctx, rentalDomain.RenterSearchCriteria{TenantID: tenantID, Email: &email})
 }
 
 // VerifyTenantForLease verifies if a tenant is qualified for a specific lease

@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import RecordDisbursementModal from '../RecordDisbursementModal.vue'
 import type { Disbursement } from '@/stores/disbursements'
@@ -209,9 +209,14 @@ describe('RecordDisbursementModal', () => {
         tenantId: 't1',
         payeeType: 'owner',
         payeeId: 'o1',
-        destinationKind: 'bank_account',
+        destinationKind: 'bank_transfer',
         displayLabel: 'Main Bank',
         isPrimary: true,
+        purposes: ['payout'],
+        bankId: null,
+        showOnDocuments: false,
+        sortOrder: 0,
+        notes: '',
         isVerified: true,
         verificationMethod: 'manual_review',
         verifiedAt: null,
@@ -245,6 +250,44 @@ describe('RecordDisbursementModal', () => {
         b.text().includes('Add')
       )
       expect(addNewBtn?.exists()).toBe(true)
+    })
+  })
+
+  describe('Adding a destination', () => {
+    it('shows a plain sentence, never the error code, when the save is refused', async () => {
+      mockDestinationsStore.create.mockImplementationOnce(async () => {
+        mockDestinationsStore.error = 'PAYMENT_DESTINATION_UNEXPECTED_ERROR'
+        return null
+      })
+      const wrapper = mount(RecordDisbursementModal, {
+        props: { modelValue: false, prefill: { payeeType: 'owner', payeeId: 'o1' } },
+        global: {
+          plugins: [createPinia()],
+          stubs: {
+            Teleport: true,
+            Transition: { template: '<div><slot /></div>' },
+            // A complete destination: the stub reports itself valid.
+            DestinationKindForm: {
+              emits: ['update:valid'],
+              mounted() { this.$emit('update:valid', true) },
+              template: '<div data-testid="dest-kind-form" />',
+            },
+          },
+        },
+      })
+      // Opening applies the prefill (owner chosen), so the dialog starts at the amount.
+      await wrapper.setProps({ modelValue: true })
+      await flushPromises()
+      await wrapper.find('[data-testid="disbursement-amount"]').setValue(50000)
+      await wrapper.find('[data-testid="continue-btn"]').trigger('click')
+      await wrapper.find('[data-testid="add-destination-toggle"]').trigger('click')
+      await wrapper.find('[data-testid="create-destination-btn"]').trigger('click')
+      await flushPromises()
+
+      const message = wrapper.find('[data-testid="new-destination-error"]')
+      expect(message.exists()).toBe(true)
+      expect(message.text()).not.toMatch(/PAYMENT_DESTINATION|SQLSTATE|_/)
+      mockDestinationsStore.error = null
     })
   })
 

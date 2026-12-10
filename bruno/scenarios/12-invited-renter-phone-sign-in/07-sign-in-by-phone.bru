@@ -1,0 +1,37 @@
+meta {
+  name: SCENARIO invited renter — sign in by phone as the accepted account
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "session_id": "{{sc_irp_session}}",
+    "code": "{{sc_irp_code}}"
+  }
+}
+
+script:post-response {
+  // The account created on accepting took the renter's phone.
+  const d = res.body?.data;
+  if (!d?.access_token) throw new Error("irp: phone sign-in failed: " + JSON.stringify(res.body));
+  if (d.user?.id !== bru.getVar("sc_irp_userId")) throw new Error("irp: signed in as " + d.user?.id + ", not the invited renter's account");
+}
+
+assert {
+  res.status: eq 200
+}

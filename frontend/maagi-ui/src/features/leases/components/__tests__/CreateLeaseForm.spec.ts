@@ -1,7 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import en from '@/locales/enhanced/en/leases.json'
+
+// Unmount each form after its test: a form left mounted re-renders after the
+// test environment is torn down ("window is not defined").
+enableAutoUnmount(afterEach)
 
 const getFinancialEffective = vi.fn()
 const getProspect = vi.fn()

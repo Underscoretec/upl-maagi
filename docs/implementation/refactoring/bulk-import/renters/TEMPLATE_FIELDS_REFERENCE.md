@@ -40,6 +40,7 @@ The template supports four renter types:
 | `company_name` | Company Name | Conditional** | string | Legal or trading name (required for company types) | `Senegal Tech SARL` |
 | `registration_number` | Registration Number | No | string | Company registration/NINEA number | `SN12345678901234` |
 | `contact_person_name` | Contact Person | No | string | Who to ask for when calling | `Fatou Sow` |
+| `renter_salutation` | Renter Title | No | string | Title of the renter, or of the contact person for a company: M., Mme, Mlle, Dr, Me, Pr. An unknown value is left empty with a warning. | `Mme` |
 | `phone` | Phone Number | **Yes** | string | Primary phone number (Senegalese format) | `+221771234567` |
 | `email` | Email | No | email | Email address (optional) | `amadou@example.com` |
 | `secondary_phone` | Secondary Phone | No | string | Alternative phone number | `+221338001234` |

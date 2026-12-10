@@ -2,311 +2,176 @@ package services
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"github.com/stretchr/testify/suite"
-	
+
+	documentsServices "maagi/internal/modules/documents/application/services"
+	documentsDomain "maagi/internal/modules/documents/domain"
 	"maagi/internal/modules/rental/domain"
 	sharedDomain "maagi/internal/shared/domain"
+	i18n "maagi/internal/shared/i18n"
 )
 
-// Using shared mock definitions from test_mocks.go
+// Every lease document goes through the documents module: these tests check
+// the request each route sends to it.
 
-// DocumentServiceTestSuite tests the document service
-type DocumentServiceTestSuite struct {
-	suite.Suite
-	ctx             context.Context
-	service         *DocumentService
-	leaseRepo       *MockLeaseRepository
-	tenantRepo      *MockRenterProfileRepository
-	fileStorage     *MockFileStorageService
-	logger          *MockLogger
-	testTenantID    sharedDomain.ID
-	testUserID      sharedDomain.ID
-	testLeaseID     sharedDomain.ID
-	testPaymentID   sharedDomain.ID
+type fakeDocumentGenerator struct {
+	reqs []documentsServices.GenerateDocumentRequest
+	err  error
 }
 
-func (suite *DocumentServiceTestSuite) SetupSuite() {
-	suite.ctx = context.Background()
-	suite.testTenantID = sharedDomain.NewID()
-	suite.testUserID = sharedDomain.NewID()
-	suite.testLeaseID = sharedDomain.NewID()
-	suite.testPaymentID = sharedDomain.NewID()
+func (f *fakeDocumentGenerator) GenerateDocument(_ context.Context, req documentsServices.GenerateDocumentRequest) (*documentsServices.GenerateDocumentResponse, error) {
+	f.reqs = append(f.reqs, req)
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &documentsServices.GenerateDocumentResponse{
+		Document: &documentsDomain.Document{ID: sharedDomain.NewID(), GeneratedAt: time.Now()},
+		PDFPath:  "s3://documents/doc.pdf",
+	}, nil
 }
 
-func (suite *DocumentServiceTestSuite) SetupTest() {
-	suite.leaseRepo = new(MockLeaseRepository)
-	suite.tenantRepo = new(MockRenterProfileRepository)
-	suite.fileStorage = new(MockFileStorageService)
-	suite.logger = new(MockLogger)
-	
-	suite.service = NewDocumentService(
-		suite.leaseRepo,
-		suite.tenantRepo,
-		suite.fileStorage,
-		nil, // documentService - not needed for these tests
-		suite.logger,
-	)
-	
-	// Setup logger expectations
-	suite.logger.On("Info", mock.Anything, mock.Anything).Maybe()
-	suite.logger.On("Error", mock.Anything, mock.Anything).Maybe()
-	suite.logger.On("Warn", mock.Anything, mock.Anything).Maybe()
+type fakeReceiptRenderer struct {
+	docID     sharedDomain.ID
+	paymentID sharedDomain.ID
+	err       error
 }
 
-func (suite *DocumentServiceTestSuite) TestGenerateLeaseAgreement() {
-	// Create test lease using constructor
-	renterID := suite.testUserID
-	testLease, err := domain.NewLease(
-		context.Background(),
-		sharedDomain.NewID(), // propertyID
-		&renterID,            // tenantUserID (as pointer)
-		suite.testTenantID,   // tenantID
-		suite.testUserID,     // createdBy
-		sharedDomain.Money{Amount: 500000, Currency: "XOF"},  // monthlyRent
-		sharedDomain.Money{Amount: 1000000, Currency: "XOF"}, // securityDeposit
-		time.Now().AddDate(0, 0, 7),  // startDate
-		time.Now().AddDate(1, 0, 7),  // endDate
-		&domain.LeaseTerms{
-			PaymentFrequency:      domain.PaymentFrequencyMonthly,
-			PaymentDay:           1,
-			GracePeriodDays:       5,
-			LateFeePercentage:     5.0,
-			Renewable:             true,
-			MaxOccupants:          4,
-			PetsAllowed:           false,
-			TerminationNoticeDays: 30,
-		},
-		nil,
-		nil,
-	)
-	require.NoError(suite.T(), err)
-	require.NotNil(suite.T(), testLease)
-	testLease.ID = suite.testLeaseID
-	
-	// Create test renter profile using constructor
-	testTenant, _ := domain.NewRenterProfile(
-		suite.testUserID,     // tenantUserID
-		"John",               // firstName 
-		"Doe",                // lastName
-		"john.doe@example.com", // email
-		"+221771234567",      // phoneNumber
-		suite.testTenantID,   // tenantID
-		suite.testUserID,     // createdBy
-	)
-	testTenant.Verify(suite.testUserID, "Verified")
-	
-	suite.Run("Should generate lease agreement successfully", func() {
-		// Setup expectations
-		suite.leaseRepo.On("GetByIDWithTenant", suite.ctx, suite.testLeaseID, suite.testTenantID).
-			Return(testLease, nil)
+func (f *fakeReceiptRenderer) RenderPaymentReceipt(_ context.Context, _, paymentID sharedDomain.ID) (sharedDomain.ID, error) {
+	f.paymentID = paymentID
+	return f.docID, f.err
+}
 
-		// The implementation calls GetByIDWithTenant using lease.RenterID, not GetByUserID
-		suite.tenantRepo.On("GetByIDWithTenant", suite.ctx, *testLease.RenterID, suite.testTenantID).
-			Return(testTenant, nil)
+type documentFixture struct {
+	ctx      context.Context
+	tenantID sharedDomain.ID
+	lease    *domain.Lease
+	renter   *domain.RenterProfile
+	leases   *MockLeaseRepository
+	renters  *MockRenterProfileRepository
+	docs     *fakeDocumentGenerator
+	service  *DocumentService
+}
 
-		expectedURL := "https://storage.example.com/documents/lease_agreement.pdf"
-		suite.fileStorage.On("Upload", suite.ctx, mock.AnythingOfType("string"), mock.AnythingOfType("[]uint8")).
-			Return(expectedURL, nil)
+func newDocumentFixture(t *testing.T) *documentFixture {
+	t.Helper()
+	i18n.Init()
+	ctx := context.Background()
+	tenantID, userID := sharedDomain.NewID(), sharedDomain.NewID()
+	renterID := sharedDomain.NewID()
+	lease, err := domain.NewLease(ctx, sharedDomain.NewID(), &renterID, tenantID, userID,
+		sharedDomain.Money{Amount: 500000, Currency: "XOF"}, sharedDomain.Money{Amount: 1000000, Currency: "XOF"},
+		time.Now().AddDate(0, 0, 7), time.Now().AddDate(1, 0, 7),
+		&domain.LeaseTerms{PaymentFrequency: domain.PaymentFrequencyMonthly, PaymentDay: 1, MaxOccupants: 2, TerminationNoticeDays: 30},
+		nil, nil)
+	require.NoError(t, err)
+	property, unit := "Résidence Les Palmiers", "A12"
+	lease.PropertyName, lease.UnitNumber = &property, &unit
+	renter, err := domain.NewRenterProfile(userID, "Awa", "Koné", "awa@example.com", "+2250701020304", tenantID, userID)
+	require.NoError(t, err)
 
-		suite.leaseRepo.On("Update", suite.ctx, mock.AnythingOfType("*domain.Lease")).
-			Return(nil)
+	f := &documentFixture{
+		ctx: ctx, tenantID: tenantID, lease: lease, renter: renter,
+		leases: new(MockLeaseRepository), renters: new(MockRenterProfileRepository), docs: &fakeDocumentGenerator{},
+	}
+	f.leases.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
+	f.leases.On("Update", ctx, mock.AnythingOfType("*domain.Lease")).Return(nil).Maybe()
+	f.renters.On("GetByIDWithTenant", ctx, renterID, tenantID).Return(renter, nil)
+	logger := new(MockLogger)
+	logger.On("Info", mock.Anything, mock.Anything).Maybe()
+	logger.On("Error", mock.Anything, mock.Anything).Maybe()
+	f.service = NewDocumentService(f.leases, f.renters, f.docs, logger)
+	return f
+}
 
-		// Execute
-		response, err := suite.service.GenerateLeaseAgreement(suite.ctx, suite.testLeaseID, suite.testTenantID)
+func TestDocumentService_GenerateLeaseAgreement(t *testing.T) {
+	f := newDocumentFixture(t)
 
-		// Assert
-		assert.NoError(suite.T(), err)
-		assert.NotNil(suite.T(), response)
-		assert.Equal(suite.T(), "lease_agreement", response.DocumentType)
-		assert.Equal(suite.T(), expectedURL, response.URL)
-		assert.Contains(suite.T(), response.FileName, "lease_")
-		assert.Contains(suite.T(), response.FileName, ".pdf")
+	resp, err := f.service.GenerateLeaseAgreement(f.ctx, f.lease.ID, f.tenantID)
 
-		suite.leaseRepo.AssertExpectations(suite.T())
-		suite.tenantRepo.AssertExpectations(suite.T())
-		suite.fileStorage.AssertExpectations(suite.T())
+	require.NoError(t, err)
+	require.Equal(t, "lease_agreement", resp.DocumentType)
+	require.Len(t, f.docs.reqs, 1)
+	require.Equal(t, documentsDomain.TypeLease, f.docs.reqs[0].DocumentType)
+	require.Equal(t, "lease:"+f.lease.ID.String(), f.docs.reqs[0].RelatedEntity)
+	require.Equal(t, "s3://documents/doc.pdf", *f.lease.SignedContractURL, "the lease records its agreement")
+}
+
+func TestDocumentService_GenerateTerminationNotice(t *testing.T) {
+	f := newDocumentFixture(t)
+	date := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+
+	resp, err := f.service.GenerateTerminationNotice(f.ctx, f.lease.ID, f.tenantID, "Départ de l'occupant", date)
+
+	require.NoError(t, err)
+	require.Equal(t, "termination_notice", resp.DocumentType)
+	req := f.docs.reqs[0]
+	require.Equal(t, documentsDomain.TypeNotice, req.DocumentType)
+	require.True(t, req.NewVersion, "each notice is a new document")
+	require.Equal(t, "Awa Koné", req.Data["tenantName"], "real renter, no placeholder")
+	require.Equal(t, "Résidence Les Palmiers - A12", req.Data["propertyAddress"])
+	require.Equal(t, "Départ de l'occupant", req.Data["reason"])
+	require.Equal(t, 30, req.Data["noticeDays"])
+	require.Equal(t, date.Format(time.RFC3339), req.Data["terminationDate"])
+}
+
+func TestDocumentService_GenerateRenewalOffer(t *testing.T) {
+	f := newDocumentFixture(t)
+	newEnd := f.lease.EndDate.AddDate(1, 0, 0)
+
+	resp, err := f.service.GenerateRenewalOffer(f.ctx, f.lease.ID, f.tenantID, nil, newEnd)
+
+	require.NoError(t, err)
+	require.Equal(t, "renewal_offer", resp.DocumentType)
+	req := f.docs.reqs[0]
+	require.Equal(t, documentsDomain.TypeLetter, req.DocumentType)
+	data := req.Data
+	require.Equal(t, "Awa Koné", data["recipient"].(map[string]interface{})["name"])
+	require.NotEmpty(t, data["subject"])
+	require.Contains(t, data["body"], "500")
+}
+
+func TestDocumentService_GenerateRentReceipt(t *testing.T) {
+	f := newDocumentFixture(t)
+	receipts := &fakeReceiptRenderer{docID: sharedDomain.NewID()}
+	f.service.SetPaymentReceiptRenderer(receipts)
+	paymentID := sharedDomain.NewID()
+
+	resp, err := f.service.GenerateRentReceipt(f.ctx, paymentID, f.tenantID)
+
+	require.NoError(t, err)
+	require.Equal(t, paymentID, receipts.paymentID)
+	require.Equal(t, receipts.docID.String(), resp.DocumentID)
+	require.Equal(t, "/api/v1/documents/"+receipts.docID.String()+"/download", resp.URL)
+	require.Empty(t, f.docs.reqs, "the receipt comes from the financial receipt path")
+}
+
+func TestDocumentService_Errors(t *testing.T) {
+	t.Run("documents module error", func(t *testing.T) {
+		f := newDocumentFixture(t)
+		f.docs.err = errors.New("render failed")
+		_, err := f.service.GenerateLeaseAgreement(f.ctx, f.lease.ID, f.tenantID)
+		require.Error(t, err)
 	})
-	
-	suite.Run("Should handle lease not found error", func() {
-		// Create fresh mocks for this subtest
-		leaseRepo := new(MockLeaseRepository)
-		tenantRepo := new(MockRenterProfileRepository)
-		fileStorage := new(MockFileStorageService)
-		logger := new(MockLogger)
 
-		service := NewDocumentService(leaseRepo, tenantRepo, fileStorage, nil, logger)
-
-		// Setup expectations
-		leaseRepo.On("GetByIDWithTenant", suite.ctx, suite.testLeaseID, suite.testTenantID).
-			Return(nil, sharedDomain.ErrNotFound)
-		logger.On("Info", mock.Anything, mock.Anything).Maybe()
-		logger.On("Error", mock.Anything, mock.Anything).Maybe()
-		logger.On("Warn", mock.Anything, mock.Anything).Maybe()
-
-		// Execute
-		response, err := service.GenerateLeaseAgreement(suite.ctx, suite.testLeaseID, suite.testTenantID)
-
-		// Assert
-		assert.Error(suite.T(), err)
-		assert.Nil(suite.T(), response)
-		if err != nil {
-			assert.Contains(suite.T(), err.Error(), "failed to get lease")
-		}
+	t.Run("no documents module", func(t *testing.T) {
+		f := newDocumentFixture(t)
+		svc := NewDocumentService(f.leases, f.renters, (*documentsServices.DocumentGenerationService)(nil), new(MockLogger))
+		_, err := svc.GenerateTerminationNotice(f.ctx, f.lease.ID, f.tenantID, "", time.Now())
+		require.ErrorIs(t, err, errDocumentsUnavailable)
+		_, err = svc.GenerateRentReceipt(f.ctx, sharedDomain.NewID(), f.tenantID)
+		require.ErrorIs(t, err, errDocumentsUnavailable)
 	})
-}
 
-func (suite *DocumentServiceTestSuite) TestGenerateRentReceipt() {
-	suite.Run("Should generate rent receipt successfully", func() {
-		expectedURL := "https://storage.example.com/documents/rent_receipt.pdf"
-		suite.fileStorage.On("Upload", suite.ctx, mock.AnythingOfType("string"), mock.AnythingOfType("[]uint8")).
-			Return(expectedURL, nil)
-		
-		// Execute
-		response, err := suite.service.GenerateRentReceipt(suite.ctx, suite.testPaymentID, suite.testTenantID)
-		
-		// Assert
-		assert.NoError(suite.T(), err)
-		assert.NotNil(suite.T(), response)
-		assert.Equal(suite.T(), "rent_receipt", response.DocumentType)
-		assert.Equal(suite.T(), expectedURL, response.URL)
-		assert.Contains(suite.T(), response.FileName, "receipt_")
-		assert.Contains(suite.T(), response.FileName, ".pdf")
-		
-		suite.fileStorage.AssertExpectations(suite.T())
+	t.Run("lease without renter", func(t *testing.T) {
+		f := newDocumentFixture(t)
+		f.lease.RenterID = nil
+		_, err := f.service.GenerateRenewalOffer(f.ctx, f.lease.ID, f.tenantID, nil, time.Now())
+		require.Error(t, err)
+		require.Empty(t, f.docs.reqs)
 	})
 }
-
-func (suite *DocumentServiceTestSuite) TestGenerateTerminationNotice() {
-	// Create test lease using constructor with future dates
-	renterID := suite.testUserID
-	testLease, err := domain.NewLease(
-		context.Background(),
-		sharedDomain.NewID(),              // propertyID
-		&renterID,                         // tenantUserID (as pointer)
-		suite.testTenantID,                // tenantID
-		suite.testUserID,                  // createdBy
-		sharedDomain.Money{Amount: 500000, Currency: "XOF"}, // monthlyRent
-		sharedDomain.Money{Amount: 1000000, Currency: "XOF"}, // securityDeposit
-		time.Now().AddDate(0, 0, 1),      // startDate (tomorrow)
-		time.Now().AddDate(1, 0, 0),      // endDate (next year)
-		&domain.LeaseTerms{
-			PaymentFrequency:      domain.PaymentFrequencyMonthly,
-			PaymentDay:           1,
-			TerminationNoticeDays: 30,
-			MaxOccupants:         4,
-			GracePeriodDays:      5,
-			LateFeePercentage:    500,
-		},
-		nil,
-		nil,
-	)
-	require.NoError(suite.T(), err, "Failed to create test lease")
-	testLease.ID = suite.testLeaseID
-	testLease.Status = domain.LeaseStatusActive
-	
-	suite.Run("Should generate termination notice successfully", func() {
-		// Setup expectations
-		suite.leaseRepo.On("GetByIDWithTenant", suite.ctx, suite.testLeaseID, suite.testTenantID).
-			Return(testLease, nil)
-		
-		expectedURL := "https://storage.example.com/documents/termination_notice.pdf"
-		suite.fileStorage.On("Upload", suite.ctx, mock.AnythingOfType("string"), mock.AnythingOfType("[]uint8")).
-			Return(expectedURL, nil)
-		
-		// Execute
-		terminationDate := time.Now().AddDate(0, 1, 0)
-		response, err := suite.service.GenerateTerminationNotice(
-			suite.ctx,
-			suite.testLeaseID,
-			suite.testTenantID,
-			"Lease expiry",
-			terminationDate,
-		)
-		
-		// Assert
-		assert.NoError(suite.T(), err)
-		assert.NotNil(suite.T(), response)
-		assert.Equal(suite.T(), "termination_notice", response.DocumentType)
-		assert.Equal(suite.T(), expectedURL, response.URL)
-		assert.Contains(suite.T(), response.FileName, "termination_notice_")
-		
-		suite.leaseRepo.AssertExpectations(suite.T())
-		suite.fileStorage.AssertExpectations(suite.T())
-	})
-}
-
-func (suite *DocumentServiceTestSuite) TestGenerateRenewalOffer() {
-	// Create test lease using constructor with future dates
-	renterID := suite.testUserID
-	testLease, err := domain.NewLease(
-		context.Background(),
-		sharedDomain.NewID(),              // propertyID
-		&renterID,                         // tenantUserID (as pointer)
-		suite.testTenantID,                // tenantID
-		suite.testUserID,                  // createdBy
-		sharedDomain.Money{Amount: 500000, Currency: "XOF"}, // monthlyRent
-		sharedDomain.Money{Amount: 1000000, Currency: "XOF"}, // securityDeposit
-		time.Now().AddDate(0, 0, 1),      // startDate (tomorrow)
-		time.Now().AddDate(1, 0, 0),      // endDate (next year)
-		&domain.LeaseTerms{
-			PaymentFrequency: domain.PaymentFrequencyMonthly,
-			PaymentDay:      1,
-			Renewable:       true,
-			MaxOccupants:    4,
-			GracePeriodDays: 5,
-			LateFeePercentage: 500,
-		},
-		nil,
-		nil,
-	)
-	require.NoError(suite.T(), err, "Failed to create test lease")
-	testLease.ID = suite.testLeaseID
-	testLease.Status = domain.LeaseStatusActive
-	
-	suite.Run("Should generate renewal offer successfully", func() {
-		// Setup expectations
-		suite.leaseRepo.On("GetByIDWithTenant", suite.ctx, suite.testLeaseID, suite.testTenantID).
-			Return(testLease, nil)
-		
-		expectedURL := "https://storage.example.com/documents/renewal_offer.pdf"
-		suite.fileStorage.On("Upload", suite.ctx, mock.AnythingOfType("string"), mock.AnythingOfType("[]uint8")).
-			Return(expectedURL, nil)
-		
-		// Execute
-		newEndDate := time.Now().AddDate(1, 1, 0)
-		newTerms := &domain.LeaseTerms{
-			PaymentFrequency: domain.PaymentFrequencyMonthly,
-			PaymentDay:      1,
-			Renewable:       true,
-		}
-		
-		response, err := suite.service.GenerateRenewalOffer(
-			suite.ctx,
-			suite.testLeaseID,
-			suite.testTenantID,
-			newTerms,
-			newEndDate,
-		)
-		
-		// Assert
-		assert.NoError(suite.T(), err)
-		assert.NotNil(suite.T(), response)
-		assert.Equal(suite.T(), "renewal_offer", response.DocumentType)
-		assert.Equal(suite.T(), expectedURL, response.URL)
-		assert.Contains(suite.T(), response.FileName, "renewal_offer_")
-		
-		suite.leaseRepo.AssertExpectations(suite.T())
-		suite.fileStorage.AssertExpectations(suite.T())
-	})
-}
-
-func TestDocumentServiceTestSuite(t *testing.T) {
-	suite.Run(t, new(DocumentServiceTestSuite))
-}
-

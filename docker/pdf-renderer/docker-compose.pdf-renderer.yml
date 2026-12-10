@@ -1,0 +1,55 @@
+# pdf-renderer for dev (PoC). A separate compose project, so it never touches
+# the running dev stack:
+#
+#   podman compose -p pdfpoc -f docker/pdf-renderer/docker-compose.pdf-renderer.yml up -d --build
+#   podman compose -p pdfpoc -f docker/pdf-renderer/docker-compose.pdf-renderer.yml down
+#
+# The renderer sits on an internal network only: no published port and no
+# outbound route. Clients (the PoC scripts, later the API) join that network.
+# Hardening per proposal §4.2: non-root, read-only root fs, /tmp on tmpfs,
+# all capabilities dropped, no-new-privileges, memory and process limits.
+
+name: pdfpoc
+
+services:
+  pdf-renderer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: localhost/pdfpoc-renderer:poc
+    container_name: pdfpoc-renderer
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    mem_limit: ${PDF_RENDERER_MEMORY:-1g}
+    pids_limit: 128
+    environment:
+      # The PoC scripts send the same token (tools/pdfpoc/run.sh).
+      PDF_RENDERER_TOKEN: "${PDF_RENDERER_TOKEN:-poc-token}"
+      POOL_SIZE: "${POOL_SIZE:-2}"
+      RENDER_TIMEOUT_S: "30"
+      WORKER_MEMORY_MB: "1024"
+      MAX_RENDERS_PER_WORKER: "200"
+      MAX_PAGES: "300"
+      # One layout thread per Typst render: the pool already renders in
+      # parallel, and each extra rayon thread reserves address space that
+      # counts against WORKER_MEMORY_MB (RLIMIT_AS); past it rayon aborts the
+      # worker ("worker died during render").
+      RAYON_NUM_THREADS: "1"
+      # glibc reserves a 64 MB malloc arena per thread, also counted by
+      # RLIMIT_AS: after many renders a worker could no longer start a thread
+      # (pango's fontconfig thread failed, the worker died).
+      MALLOC_ARENA_MAX: "2"
+    networks:
+      - pdf-internal
+    restart: unless-stopped
+
+networks:
+  pdf-internal:
+    name: pdfpoc-internal
+    internal: true

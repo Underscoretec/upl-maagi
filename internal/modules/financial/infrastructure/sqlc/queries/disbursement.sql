@@ -35,10 +35,10 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('amount_min')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('amount_min'))
   AND (sqlc.narg('amount_max')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('amount_max'))
   AND (sqlc.narg('q')::text IS NULL OR (
-        notes ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR reference ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR payee_snapshot->>'name' ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR payee_snapshot->>'code' ILIKE '%' || sqlc.narg('q')::text || '%'
+        app.search_key(notes) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
       ))
 ORDER BY created_at DESC
 LIMIT sqlc.arg('lim') OFFSET sqlc.arg('off');
@@ -56,10 +56,10 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('amount_min')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('amount_min'))
   AND (sqlc.narg('amount_max')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('amount_max'))
   AND (sqlc.narg('q')::text IS NULL OR (
-        notes ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR reference ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR payee_snapshot->>'name' ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR payee_snapshot->>'code' ILIKE '%' || sqlc.narg('q')::text || '%'
+        app.search_key(notes) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
       ));
 
 -- name: SumPendingOwnerDisbursements :one

@@ -25,9 +25,9 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('kind')::text IS NULL OR vendor_kind = sqlc.narg('kind'))
   AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
   AND (sqlc.narg('search')::text IS NULL OR (
-        display_name ILIKE '%' || sqlc.narg('search')::text || '%'
-        OR legal_name ILIKE '%' || sqlc.narg('search')::text || '%'
-        OR email ILIKE '%' || sqlc.narg('search')::text || '%'
+        app.search_key(display_name) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(legal_name) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(email) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
       ))
 ORDER BY display_name ASC
 LIMIT sqlc.arg('lim') OFFSET sqlc.arg('off');
@@ -39,9 +39,9 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('kind')::text IS NULL OR vendor_kind = sqlc.narg('kind'))
   AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
   AND (sqlc.narg('search')::text IS NULL OR (
-        display_name ILIKE '%' || sqlc.narg('search')::text || '%'
-        OR legal_name ILIKE '%' || sqlc.narg('search')::text || '%'
-        OR email ILIKE '%' || sqlc.narg('search')::text || '%'
+        app.search_key(display_name) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(legal_name) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(email) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
       ));
 
 -- C-writes (Phase B pilot): vendors. VendorRepository is now GORM-free.
@@ -58,19 +58,21 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- path, not something introduced by this migration.
 
 -- name: CreateVendor :exec
+-- Bank details are not a vendor column: they are the vendor's primary payout
+-- account in financial.party_accounts (VendorRepository writes both).
 -- Mirrors VendorRepository.Create (plain db.Create(vendor); no hooks besides
 -- GORM's autoCreateTime/autoUpdateTime, both already satisfied by the values
 -- NewVendor's NewAggregateRoot sets at construction time).
 INSERT INTO financial.vendors (
     id, tenant_id, created_at, updated_at, created_by, updated_by,
     vendor_kind, display_name, legal_name, business_type, tax_id,
-    email, phone, address, bank_details, payment_terms,
+    email, phone, address, payment_terms,
     status, notes, metadata
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
-    $12, $13, $14, $15, $16,
-    $17, $18, $19
+    $12, $13, $14, $15,
+    $16, $17, $18
 );
 
 -- name: UpdateVendor :execrows
@@ -83,6 +85,6 @@ UPDATE financial.vendors
 SET
     updated_at = $3, updated_by = $4,
     vendor_kind = $5, display_name = $6, legal_name = $7, business_type = $8, tax_id = $9,
-    email = $10, phone = $11, address = $12, bank_details = $13, payment_terms = $14,
-    status = $15, notes = $16, metadata = $17
+    email = $10, phone = $11, address = $12, payment_terms = $13,
+    status = $14, notes = $15, metadata = $16
 WHERE id = $1 AND tenant_id = $2;

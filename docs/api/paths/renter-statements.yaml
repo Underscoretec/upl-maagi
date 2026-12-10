@@ -1,14 +1,13 @@
-# Renter statement (avis d'échéance) endpoints.
-#
-# Agency Statements UI (financial:* permission) plus self-scoped renter-portal
-# aliases under /renter-statements/me. The /me variants are DEPRECATED aliases
-# for the canonical /renters/me/statements namespace, kept live with
-# Deprecation/Link headers for unmigrated clients.
+# DEPRECATED: rent notices (avis d'échéance) under their former name. Every
+# path here is a live alias of ./rent-notices.yaml, answered with
+# Deprecation/Link headers: /renter-statements → /rent-notices,
+# /renter-statements/me → /renters/me/rent-notices.
 #
 # See docs/proposals/agency/renter-statements-and-document-culture.md §4/§6.
 
 /renter-statements:
   get:
+    deprecated: true
     summary: List renter statements
     description: List renter statements for the Agency Statements UI (requires financial read permission)
     responses:
@@ -30,6 +29,7 @@
     - Renter Statements
 /renter-statements/{id}/document:
   get:
+    deprecated: true
     summary: Get renter statement document
     description: Retrieve the generated statement document (metadata/download) for a renter statement
     responses:
@@ -58,6 +58,7 @@
     - Renter Statements
 /renter-statements/{id}/document/content:
   get:
+    deprecated: true
     summary: Download renter statement document content
     description: Stream the binary content of the generated renter statement document
     responses:
@@ -88,7 +89,7 @@
   get:
     deprecated: true
     summary: List my renter statements (deprecated)
-    description: 'Self-scoped renter-portal list. Deprecated alias — use GET /renters/me/statements.'
+    description: 'Self-scoped renter-portal list. Deprecated alias — use GET /renters/me/rent-notices.'
     responses:
       '200':
         description: Success
@@ -110,7 +111,7 @@
   get:
     deprecated: true
     summary: Get my renter statement document (deprecated)
-    description: 'Self-scoped renter-portal statement document. Deprecated alias — use GET /renters/me/statements/{id}/document.'
+    description: 'Self-scoped renter-portal statement document. Deprecated alias — use GET /renters/me/rent-notices/{id}/document.'
     responses:
       '200':
         description: Success
@@ -139,7 +140,7 @@
   get:
     deprecated: true
     summary: Download my renter statement document content (deprecated)
-    description: 'Self-scoped renter-portal statement content stream. Deprecated alias — use GET /renters/me/statements/{id}/document/content.'
+    description: 'Self-scoped renter-portal statement content stream. Deprecated alias — use GET /renters/me/rent-notices/{id}/document/content.'
     responses:
       '200':
         description: Success
@@ -166,8 +167,9 @@
     - Renter Statements
 /renter-statements/{id}:
   patch:
+    deprecated: true
     summary: Update renter statement
-    description: 'Partial update / action dispatch for a renter statement (generate / send) via PATCH-with-action. Requires financial update permission.'
+    description: 'Partial update / action dispatch for a renter statement (generate / regenerate / send) via PATCH-with-action. Deprecated alias — use PATCH /rent-notices/{id}. Requires financial update permission.'
     responses:
       '200':
         description: Success

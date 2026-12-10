@@ -205,3 +205,15 @@ func scanNumberingScheme(row interface{ Scan(...any) error }) (*NumberingScheme,
 		CreatedAt:     createdAt,
 	}, nil
 }
+
+// AgencyCode returns the agency's effective code ({TENANT_CODE}): its
+// company_info.short_code, or the deterministic default when unset.
+func (r *PgxPoolRepository) AgencyCode(ctx context.Context, tenantID domain.ID) (string, error) {
+	var code string
+	err := database.InTenantTx(ctx, r.pool, tenantID.String(), r.role(ctx), func(txCtx context.Context, tx pgx.Tx) error {
+		c, err := AgencyCode(txCtx, tx, tenantID)
+		code = c
+		return err
+	})
+	return code, err
+}

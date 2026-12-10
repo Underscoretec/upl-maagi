@@ -225,6 +225,9 @@ export interface UISchemaField {
   /** Optional cluster marker. Consecutive fields with the same value
    *  render as one titled sub-block on forms. Empty = ungrouped. */
   groupKey?: string
+  /** Shown (and required) only while every named field has that value,
+   *  e.g. { identification: 'idu' }. */
+  appliesWhen?: Record<string, string>
 }
 
 export interface UISchema {
@@ -262,6 +265,7 @@ interface UISchemaFieldWire {
   value?: unknown
   options?: UISchemaFieldOptionWire[]
   group_key?: string
+  applies_when?: Record<string, string>
 }
 
 interface UISchemaWire {
@@ -297,6 +301,7 @@ function schemaFromWire(w: UISchemaWire): UISchema {
       value: f.value,
       options: f.options?.map((o) => ({ value: o.value, labelKey: o.label_key })),
       groupKey: f.group_key,
+      appliesWhen: f.applies_when,
     })),
   }
 }
@@ -481,6 +486,28 @@ class CustomizationsApiService {
    * PhoneInput's country picker interprets it as "no default; start at
    * 'International' and require full E.164 from the user".
    */
+  /**
+   * The agency's phone defaults: dial code, its country (ISO 3166) and the
+   * countries listed first in phone pickers (the agency's own leads).
+   */
+  async getPhoneDefaults(): Promise<PhoneDefaults> {
+    try {
+      const resp = await apiClient.get<ApiResponse<PhoneDefaults>>('/settings/dial-code')
+      return normalizePhoneDefaults(handleApiResponse(resp))
+    } catch (err) {
+      throw extractError(err, 'CUSTOMIZATIONS_DIAL_CODE_LOAD_FAILED')
+    }
+  }
+
+  /** The platform's phone defaults, for screens shown before sign-in. */
+  async getPublicPhoneDefaults(): Promise<PhoneDefaults> {
+    const resp = await apiClient.get<ApiResponse<PhoneDefaults>>('/phone-defaults', {
+      skipAuth: true,
+      skipAuthRedirect: true,
+    } as Record<string, unknown>)
+    return normalizePhoneDefaults(handleApiResponse(resp))
+  }
+
   async getDefaultDialCode(): Promise<string> {
     try {
       const resp = await apiClient.get<ApiResponse<{ dial_code: string }>>(
@@ -518,3 +545,18 @@ function buildPaymentProfilePatch(
 }
 
 export const customizationsApi = new CustomizationsApiService()
+
+/** Where phone fields start from (see GET /settings/dial-code and /phone-defaults). */
+export interface PhoneDefaults {
+  dial_code: string
+  country?: string
+  preferred_countries: string[]
+}
+
+function normalizePhoneDefaults(data: Partial<PhoneDefaults> | null | undefined): PhoneDefaults {
+  return {
+    dial_code: data?.dial_code ?? '',
+    country: data?.country || undefined,
+    preferred_countries: data?.preferred_countries ?? [],
+  }
+}

@@ -20,11 +20,13 @@ vi.mock('@/stores/paymentMethods', () => ({
 // Mock useI18n so we can control the locale
 let mockLocaleValue = 'en'
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    locale: { get value() { return mockLocaleValue } },
-    t: (key: string, fallback?: string) => fallback ?? key,
-  }),
+// formatPaymentMethod reads the locale from the live i18n instance
+vi.mock('@/plugins/i18n', () => ({
+  i18n: {
+    global: {
+      locale: { get value() { return mockLocaleValue } },
+    },
+  },
 }))
 
 // Import after mocking

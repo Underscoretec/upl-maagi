@@ -10,6 +10,9 @@
       </p>
     </div>
 
+    <!-- Documents whose PDF could not be rendered (agency admins) -->
+    <RenderFailuresPanel v-if="isAgencyAdmin" />
+
     <!-- Filter Bar -->
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <!-- Type dropdown -->
@@ -23,6 +26,7 @@
           class="rounded-md border border-gray-300 bg-white py-1.5 pl-3 pr-8 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
         >
           <option value="all">{{ t('documents.hub.filters.all') }}</option>
+          <option value="rent_notices">{{ t('documents.hub.filters.rentNotices') }}</option>
           <option value="invoices">{{ t('documents.hub.filters.invoices') }}</option>
           <option value="receipts">{{ t('documents.hub.filters.receipts') }}</option>
           <option value="statements">{{ t('documents.hub.filters.statements') }}</option>
@@ -54,8 +58,7 @@
       :show-delete="true"
       :show-bulk-select="true"
       :show-entity-context="true"
-      :name-filter="activeNameFilter"
-      :exclude-name-prefixes="activeExcludeNamePrefixes"
+      :document-types="filterType === 'all' ? undefined : [filterType]"
       :search-query="searchQuery"
       @selection-changed="(ids: string[]) => (selectedIds = ids)"
     />
@@ -102,10 +105,13 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import EntityDocumentBrowser from '../components/EntityDocumentBrowser.vue'
 import BulkActionBar from '../components/BulkActionBar.vue'
-import { entityFileApi } from '@/services/entityFileApi'
+import RenderFailuresPanel from '../components/RenderFailuresPanel.vue'
+import { useRolePermissions } from '@/composables/useRolePermissions'
+import { entityFileApi, type DocumentGroup } from '@/services/entityFileApi'
 
 const { t } = useI18n()
 const toast = useToast()
+const { isAgencyAdmin } = useRolePermissions()
 
 const browserRef = ref<InstanceType<typeof EntityDocumentBrowser> | null>(null)
 const selectedIds = ref<string[]>([])
@@ -126,33 +132,9 @@ async function handleBulkDelete() {
   }
 }
 
-type FilterType = 'all' | 'invoices' | 'receipts' | 'statements' | 'other'
-
+// Type filters on the kind of document a file is the PDF of (the server
+// matches it to its document); Other is every other file.
+type FilterType = 'all' | DocumentGroup
 const filterType = ref<FilterType>('all')
 const searchQuery = ref('')
-
-const INVOICES_PREFIX = 'INV-'
-const RECEIPTS_PREFIX = 'REC-'
-const STATEMENTS_PREFIX = 'STMT-'
-const ALL_KNOWN_PREFIXES = [INVOICES_PREFIX, RECEIPTS_PREFIX, STATEMENTS_PREFIX]
-
-const activeNameFilter = computed<string | undefined>(() => {
-  switch (filterType.value) {
-    case 'invoices':
-      return INVOICES_PREFIX
-    case 'receipts':
-      return RECEIPTS_PREFIX
-    case 'statements':
-      return STATEMENTS_PREFIX
-    default:
-      return undefined
-  }
-})
-
-const activeExcludeNamePrefixes = computed<string[] | undefined>(() => {
-  if (filterType.value === 'other') {
-    return ALL_KNOWN_PREFIXES
-  }
-  return undefined
-})
 </script>

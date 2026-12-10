@@ -91,6 +91,38 @@
           </div>
         </dl>
 
+        <!-- How it was paid -->
+        <dl
+          v-if="hasPaymentInfo"
+          class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-gray-100 pt-4 text-sm"
+          data-testid="expense-payment-info"
+        >
+          <div v-if="expense.purpose">
+            <dt class="text-gray-500">{{ t('expenses.payment.purpose') }}</dt>
+            <dd class="text-gray-800">{{ t(`expenses.purpose.${expense.purpose}`) }}</dd>
+          </div>
+          <div v-if="expense.funded_by">
+            <dt class="text-gray-500">{{ t('expenses.payment.fundedBy') }}</dt>
+            <dd class="text-gray-800">{{ t(`expenses.fundedBy.${expense.funded_by}`) }}</dd>
+          </div>
+          <div v-if="expense.channel">
+            <dt class="text-gray-500">{{ t('expenses.payment.channelLabel') }}</dt>
+            <dd class="text-gray-800">
+              {{ channelLabel(expense.channel) }}<template v-if="expense.channel_detail"> &mdash; {{ expense.channel_detail }}</template>
+            </dd>
+          </div>
+          <div v-if="expense.payment_reference">
+            <dt class="text-gray-500">{{ t('expenses.payment.paymentReference') }}</dt>
+            <dd class="text-gray-800">{{ expense.payment_reference }}</dd>
+          </div>
+          <div v-if="expense.recipient_type">
+            <dt class="text-gray-500">{{ t('expenses.payment.recipient') }}</dt>
+            <dd class="text-gray-800">
+              {{ t(`expenses.recipientType.${expense.recipient_type}`) }}<template v-if="expense.recipient_name"> &mdash; {{ expense.recipient_name }}</template>
+            </dd>
+          </div>
+        </dl>
+
         <!-- Action buttons -->
         <div class="mt-5 border-t border-gray-100 pt-4" aria-live="polite">
           <ExpenseApprovalActions
@@ -182,6 +214,42 @@
           type="date"
           class="block w-full rounded-md border border-gray-300 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
+        <div class="mt-3 space-y-3">
+          <div>
+            <label for="paid-channel" class="block text-sm text-gray-700 mb-1">{{ t('expenses.payment.channel') }}</label>
+            <select
+              id="paid-channel"
+              v-model="paidChannel"
+              class="block w-full rounded-md border border-gray-300 text-sm py-2 pl-2 pr-8 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              data-testid="paid-channel"
+            >
+              <option value="">{{ t('expenses.payment.channelNone') }}</option>
+              <option v-for="m in channelOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label for="paid-channel-detail" class="block text-sm text-gray-700 mb-1">{{ t('expenses.payment.channelDetail') }}</label>
+            <input
+              id="paid-channel-detail"
+              v-model="paidChannelDetail"
+              type="text"
+              maxlength="200"
+              :placeholder="t('expenses.payment.channelDetailPlaceholder')"
+              class="block w-full rounded-md border border-gray-300 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
+            />
+          </div>
+          <div>
+            <label for="paid-reference" class="block text-sm text-gray-700 mb-1">{{ t('expenses.payment.paymentReference') }}</label>
+            <input
+              id="paid-reference"
+              v-model="paidReference"
+              type="text"
+              maxlength="200"
+              class="block w-full rounded-md border border-gray-300 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
+            />
+          </div>
+        </div>
+        <p v-if="paidError" class="mt-3 text-sm text-red-600" role="alert">{{ paidError }}</p>
         <div class="mt-4 flex justify-end gap-2">
           <button class="btn-secondary text-sm" @click="showPaidDialog = false">
             {{ t('common.cancel') }}
@@ -245,6 +313,8 @@ import ExpenseApprovalActions from '../components/ExpenseApprovalActions.vue'
 import ExpenseTimeline from '../components/ExpenseTimeline.vue'
 import ReceiptDropzone from '../components/ReceiptDropzone.vue'
 import ReceiptThumbnailGrid from '../components/ReceiptThumbnailGrid.vue'
+import { usePaymentMethodsStore } from '@/stores/paymentMethods'
+import { statementLineErrorMessage } from '../utils/statementLine'
 import { formatMoney } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { apiClient, handleApiResponse } from '@/services/apiClient'
@@ -268,8 +338,26 @@ const showVoidDialog = ref(false)
 const rejectReason = ref('')
 const paidAt = ref(new Date().toISOString().split('T')[0])
 const voidReason = ref('')
+const paidChannel = ref('')
+const paidChannelDetail = ref('')
+const paidReference = ref('')
+const paidError = ref('')
+
+const paymentMethodsStore = usePaymentMethodsStore()
+const channelOptions = computed(() => paymentMethodsStore.options(locale.value.startsWith('fr') ? 'fr' : 'en'))
+
+/** Human label for a payment-method code (falls back to the code). */
+function channelLabel(code: string): string {
+  return channelOptions.value.find((m) => m.value === code)?.label ?? code
+}
+
+const hasPaymentInfo = computed(() => {
+  const e = expense.value
+  return !!e && !!(e.purpose || e.funded_by || e.channel || e.payment_reference || e.recipient_type)
+})
 
 onMounted(async () => {
+  paymentMethodsStore.load().catch(() => { /* optional; falls back to the raw code */ })
   const id = route.params.id as string
   await store.fetchOne(id)
   // Resolve property and unit names from IDs
@@ -317,8 +405,21 @@ async function handleReject() {
 
 async function handleMarkPaid() {
   if (!expense.value || !paidAt.value) return
-  await store.markPaid(expense.value.id, `${paidAt.value}T00:00:00Z`)
+  paidError.value = ''
+  const details: { channel?: string; channel_detail?: string; payment_reference?: string } = {}
+  if (paidChannel.value) details.channel = paidChannel.value
+  if (paidChannelDetail.value.trim()) details.channel_detail = paidChannelDetail.value.trim()
+  if (paidReference.value.trim()) details.payment_reference = paidReference.value.trim()
+  try {
+    await store.markPaid(expense.value.id, `${paidAt.value}T00:00:00Z`, details)
+  } catch (err: unknown) {
+    paidError.value = statementLineErrorMessage(err, t) ?? store.error ?? t('expenses.errors.generic')
+    return
+  }
   showPaidDialog.value = false
+  paidChannel.value = ''
+  paidChannelDetail.value = ''
+  paidReference.value = ''
 }
 
 async function handleVoid() {

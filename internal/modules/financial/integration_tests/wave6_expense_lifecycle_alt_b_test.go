@@ -407,3 +407,128 @@ func TestWave6_RenterBearerExpense_AltB(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(100_000), ra2.Balance.Amount, "renter AR unchanged by the vendor payment")
 }
+
+// TestWave6_OwnerExpenseWithoutVendor_MovesCashNotCommission covers an owner cost the
+// agency pays directly with no tracked vendor (an imported statement line, say): the
+// owner is charged, trust cash goes out at payment, and the agency's commission is
+// untouched.
+func TestWave6_OwnerExpenseWithoutVendor_MovesCashNotCommission(t *testing.T) {
+	ctx := context.Background()
+	tenantID := sharedDomain.NewID()
+	actorID := sharedDomain.NewID()
+	ownerID := sharedDomain.NewID()
+	expenseID := sharedDomain.NewID()
+	propertyID := sharedDomain.NewID()
+
+	defer cleanupExpenseTestData(t, tenantID)
+
+	createTestOwnerAccountForExpense(t, tenantID, ownerID)
+	ensureAgencyAccount(t, tenantID)
+	db := openTransactionTestDB(t)
+	require.NoError(t, dbExec(db, `
+		INSERT INTO financial.expenses
+			(id, tenant_id, category, description, amount, total_amount,
+			 bearer_type, bearer_id, source_type, status, incurred_date, created_by)
+		VALUES (?, ?, 'maintenance', 'Garden works',
+			 '{"amount":100000,"currency":"XOF"}'::jsonb,
+			 '{"amount":100000,"currency":"XOF"}'::jsonb,
+			 'owner', ?, 'manual', 'approved', NOW()::date, ?)`,
+		expenseID.String(), tenantID.String(), ownerID.String(), tenantID.String(),
+	).Error, "seed financial.expenses")
+
+	svc := buildLedgerServiceAltBExpense(t)
+	amount := sharedDomain.NewMoneyFromMinorUnits(100_000, "XOF")
+
+	accrual, err := svc.PostExpenseAccrual(ctx, financialSvc.PostExpenseAccrualRequest{
+		ExpenseID:   expenseID,
+		BearerType:  financialDomain.ExpenseBearerOwner,
+		BearerID:    &ownerID,
+		PropertyID:  &propertyID,
+		Amount:      amount,
+		Category:    "maintenance",
+		Description: "Garden works",
+		OccurredAt:  time.Now().UTC(),
+	}, tenantID, actorID)
+	require.NoError(t, err)
+
+	_, err = svc.PostExpensePayment(ctx, financialSvc.PostExpensePaymentRequest{
+		ExpenseID:            expenseID,
+		AccrualTransactionID: accrual.TransactionID,
+		BearerType:           financialDomain.ExpenseBearerOwner,
+		Amount:               amount,
+		Description:          "Garden works paid",
+		OccurredAt:           time.Now().UTC(),
+	}, tenantID, actorID)
+	require.NoError(t, err)
+
+	bucketDelta := func(bucket string) int64 {
+		var delta int64
+		require.NoError(t, dbQueryRow(db, `
+			SELECT COALESCE(SUM(CASE
+			    WHEN (amount->>'amount')::bigint < 0 THEN (amount->>'amount')::bigint
+			    WHEN entry_type = 'credit' THEN (amount->>'amount')::bigint
+			    ELSE -(amount->>'amount')::bigint END), 0)
+			FROM financial.ledger_entries
+			WHERE tenant_id = ? AND account_type = 'agency' AND agency_bucket = ?`,
+			tenantID, bucket).Scan(&delta))
+		return delta
+	}
+	assert.Equal(t, int64(-100_000), bucketDelta(string(financialDomain.AgencyBucketCash)),
+		"trust cash goes out when the cost is paid")
+	assert.Equal(t, int64(0), bucketDelta(string(financialDomain.AgencyBucketCommission)),
+		"an owner's cost is not the agency's expense")
+}
+
+// TestWave6_OwnerExpenseAccrual_ChargesOwnerBeforeBearerIsSaved covers approval:
+// the expense service fills the owner from the property in memory and saves the
+// row only after posting the accrual. The owner must still be charged.
+func TestWave6_OwnerExpenseAccrual_ChargesOwnerBeforeBearerIsSaved(t *testing.T) {
+	ctx := context.Background()
+	tenantID := sharedDomain.NewID()
+	actorID := sharedDomain.NewID()
+	ownerID := sharedDomain.NewID()
+	expenseID := sharedDomain.NewID()
+	propertyID := sharedDomain.NewID()
+
+	defer cleanupExpenseTestData(t, tenantID)
+
+	createTestOwnerAccountForExpense(t, tenantID, ownerID)
+	ensureAgencyAccount(t, tenantID)
+	db := openTransactionTestDB(t)
+	// The saved row has no bearer yet, as at approval time.
+	require.NoError(t, dbExec(db, `
+		INSERT INTO financial.expenses
+			(id, tenant_id, category, description, amount, total_amount,
+			 bearer_type, source_type, status, incurred_date, created_by)
+		VALUES (?, ?, 'maintenance', 'Plumbing',
+			 '{"amount":100000,"currency":"XOF"}'::jsonb,
+			 '{"amount":100000,"currency":"XOF"}'::jsonb,
+			 'owner', 'import', 'pending_approval', NOW()::date, ?)`,
+		expenseID.String(), tenantID.String(), tenantID.String(),
+	).Error, "seed financial.expenses")
+
+	svc := buildLedgerServiceAltBExpense(t)
+	_, err := svc.PostExpenseAccrual(ctx, financialSvc.PostExpenseAccrualRequest{
+		ExpenseID:   expenseID,
+		BearerType:  financialDomain.ExpenseBearerOwner,
+		BearerID:    &ownerID,
+		PropertyID:  &propertyID,
+		Amount:      sharedDomain.NewMoneyFromMinorUnits(100_000, "XOF"),
+		Category:    "maintenance",
+		Description: "Plumbing",
+		OccurredAt:  time.Now().UTC(),
+	}, tenantID, actorID)
+	require.NoError(t, err)
+
+	var balance int64
+	var onAccount int
+	require.NoError(t, dbQueryRow(db, `
+		SELECT (oa.balance->>'amount')::bigint,
+		       (SELECT COUNT(*) FROM financial.ledger_entries le
+		         WHERE le.account_id = oa.id AND le.source_type = 'expense_accrual')
+		FROM financial.owner_accounts oa
+		WHERE oa.tenant_id = ? AND oa.owner_id = ?`,
+		tenantID, ownerID).Scan(&balance, &onAccount))
+	assert.Equal(t, 1, onAccount, "the owner leg posts to the owner's account")
+	assert.Equal(t, int64(400_000), balance, "the owner bears the cost (seeded at 500,000)")
+}

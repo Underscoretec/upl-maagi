@@ -9,8 +9,8 @@
 //
 // The container is deliberately NOT terminated when this process exits — it must
 // outlive the builder for the test packages to connect. Run with
-// TESTCONTAINERS_RYUK_DISABLED=true; the make target reaps the container
-// afterwards by its testcontainers label.
+// TESTCONTAINERS_RYUK_DISABLED=true; the make target removes the container
+// afterwards by the MAAGI_IT_SHARED_CONTAINER_ID written here.
 package main
 
 import (
@@ -34,13 +34,13 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
-	host, port, err := it.BuildSharedTemplate(ctx)
+	host, port, containerID, err := it.BuildSharedTemplate(ctx)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "ittemplate: build shared template: %v\n", err)
 		os.Exit(1)
 	}
 
-	content := fmt.Sprintf("MAAGI_IT_SHARED_HOST=%s\nMAAGI_IT_SHARED_PORT=%s\n", host, port)
+	content := fmt.Sprintf("MAAGI_IT_SHARED_HOST=%s\nMAAGI_IT_SHARED_PORT=%s\nMAAGI_IT_SHARED_CONTAINER_ID=%s\n", host, port, containerID)
 	if err := os.WriteFile(*out, []byte(content), 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "ittemplate: write env file %s: %v\n", *out, err)
 		os.Exit(1)

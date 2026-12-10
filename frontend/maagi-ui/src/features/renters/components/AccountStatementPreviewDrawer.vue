@@ -54,16 +54,28 @@
         <!-- Header -->
         <header class="flex items-center justify-between gap-3 border-b border-gray-200 px-6 py-4">
           <h2 class="truncate text-lg font-semibold text-gray-900">{{ title }}</h2>
-          <button
-            type="button"
-            class="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            :aria-label="t('common.close')"
-            data-testid="account-statement-preview-close"
-            @click="close"
-          >
-            <XMarkIcon class="h-5 w-5" />
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              v-if="html"
+              type="button"
+              class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              data-testid="account-statement-preview-print"
+              @click="printPreview"
+            >
+              <PrinterIcon class="mr-1.5 h-4 w-4" aria-hidden="true" />{{ t('documents.preview.printOrSave') }}
+            </button>
+            <button
+              type="button"
+              class="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              :aria-label="t('common.close')"
+              data-testid="account-statement-preview-close"
+              @click="close"
+            >
+              <XMarkIcon class="h-5 w-5" />
+            </button>
+          </div>
         </header>
+        <p v-if="printError" class="border-b border-gray-200 px-6 py-2 text-sm text-red-700" role="alert">{{ printError }}</p>
 
         <!-- Body -->
         <div class="relative flex-1 overflow-hidden bg-gray-50">
@@ -98,7 +110,8 @@
 <script setup lang="ts">
 import { ref, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { XMarkIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
+import { XMarkIcon, ExclamationTriangleIcon, PrinterIcon } from '@heroicons/vue/24/outline'
+import { printHtml } from '@/utils/printHtml'
 
 const props = defineProps<{
   modelValue: boolean
@@ -116,6 +129,18 @@ const { t } = useI18n()
 const html = ref<string | null>(null)
 const loading = ref(false)
 const loadError = ref(false)
+const printError = ref('')
+
+// Prints the statement from the browser (which can also save it as PDF).
+async function printPreview() {
+  if (!html.value) return
+  printError.value = ''
+  try {
+    await printHtml(html.value)
+  } catch {
+    printError.value = t('documents.preview.printFailed')
+  }
+}
 
 function close() {
   emit('update:modelValue', false)

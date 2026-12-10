@@ -209,7 +209,7 @@ func (m *rentalInvoiceMockCountryReader) GetCountry(ctx context.Context, tenantI
 
 func TestRentalInvoiceAssembler_SupportedEntityType(t *testing.T) {
 	assembler := NewRentalInvoiceAssembler(
-		nil, nil, nil, nil, nil,
+		nil, nil, nil, nil,
 		&leaseReceiptMockLogger{},
 	)
 	assert.Equal(t, "rental_invoice", assembler.SupportedEntityType())
@@ -217,7 +217,7 @@ func TestRentalInvoiceAssembler_SupportedEntityType(t *testing.T) {
 
 func TestRentalInvoiceAssembler_SupportedDocumentTypes(t *testing.T) {
 	assembler := NewRentalInvoiceAssembler(
-		nil, nil, nil, nil, nil,
+		nil, nil, nil, nil,
 		&leaseReceiptMockLogger{},
 	)
 	types := assembler.SupportedDocumentTypes()
@@ -255,13 +255,9 @@ func TestRentalInvoiceAssembler_AssembleData_HappyPath(t *testing.T) {
 			property.OwnerID.String(): owner,
 		},
 	}
-	paymentRepo := &leaseReceiptMockPaymentRepo{
-		payments: map[string]*rentalDomain.RentPayment{},
-		byLease:  map[string][]*rentalDomain.RentPayment{},
-	}
 
 	assembler := NewRentalInvoiceAssembler(
-		leaseRepo, renterRepo, propertyRepo, ownerRepo, paymentRepo,
+		leaseRepo, renterRepo, propertyRepo, ownerRepo,
 		&leaseReceiptMockLogger{},
 	)
 	// Côte d'Ivoire tenant → civil DD/MM/YYYY dates.
@@ -335,9 +331,8 @@ func TestRentalInvoiceAssembler_AssembleData_CreditCarriedForward(t *testing.T) 
 	renterRepo := &leaseReceiptMockRenterRepo{renters: map[string]*rentalDomain.Renter{lease.RenterID.String(): renter}}
 	propertyRepo := &leaseReceiptMockPropertyRepo{properties: map[string]*propertyDomain.Property{lease.PropertyID.String(): property}}
 	ownerRepo := &rentalInvoiceMockOwnerRepo{owners: map[string]*ownerDomain.Owner{property.OwnerID.String(): owner}}
-	paymentRepo := &leaseReceiptMockPaymentRepo{payments: map[string]*rentalDomain.RentPayment{}, byLease: map[string][]*rentalDomain.RentPayment{}}
 
-	assembler := NewRentalInvoiceAssembler(leaseRepo, renterRepo, propertyRepo, ownerRepo, paymentRepo, &leaseReceiptMockLogger{})
+	assembler := NewRentalInvoiceAssembler(leaseRepo, renterRepo, propertyRepo, ownerRepo, &leaseReceiptMockLogger{})
 	assembler.SetRenterCreditBalanceReader(&rentalInvoiceMockCreditReader{balance: 50000})
 
 	// currentPaid = 80k already settled on this invoice (cash + applied credit).
@@ -378,12 +373,8 @@ func TestRentalInvoiceAssembler_CountryDrivenDateFormat(t *testing.T) {
 		ownerRepo := &rentalInvoiceMockOwnerRepo{
 			owners: map[string]*ownerDomain.Owner{property.OwnerID.String(): owner},
 		}
-		paymentRepo := &leaseReceiptMockPaymentRepo{
-			payments: map[string]*rentalDomain.RentPayment{},
-			byLease:  map[string][]*rentalDomain.RentPayment{},
-		}
 		return NewRentalInvoiceAssembler(
-			leaseRepo, renterRepo, propertyRepo, ownerRepo, paymentRepo,
+			leaseRepo, renterRepo, propertyRepo, ownerRepo,
 			&leaseReceiptMockLogger{},
 		), lease
 	}
@@ -416,108 +407,13 @@ func TestRentalInvoiceAssembler_CountryDrivenDateFormat(t *testing.T) {
 	})
 }
 
-func TestRentalInvoiceAssembler_AssembleData_WithArrears(t *testing.T) {
-	lease := createTestLease()
-	renter := createTestRenter()
-	property := createTestProperty()
-	owner := createTestOwner()
-
-	overduePayments := []*rentalDomain.RentPayment{
-		{
-			AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), lease.TenantID, sharedDomain.NewID()),
-			LeaseID:       lease.ID,
-			AmountDue:     sharedDomain.Money{Amount: 200000, Currency: "XOF"},
-			DueDate:       time.Date(2025, 7, 1, 0, 0, 0, 0, time.UTC),
-			Status:        rentalDomain.PaymentStatusOverdue,
-		},
-		{
-			AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), lease.TenantID, sharedDomain.NewID()),
-			LeaseID:       lease.ID,
-			AmountDue:     sharedDomain.Money{Amount: 200000, Currency: "XOF"},
-			DueDate:       time.Date(2025, 8, 1, 0, 0, 0, 0, time.UTC),
-			Status:        rentalDomain.PaymentStatusPending,
-		},
-		{
-			AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), lease.TenantID, sharedDomain.NewID()),
-			LeaseID:       lease.ID,
-			AmountDue:     sharedDomain.Money{Amount: 200000, Currency: "XOF"},
-			DueDate:       time.Date(2025, 9, 1, 0, 0, 0, 0, time.UTC),
-			Status:        rentalDomain.PaymentStatusOverdue,
-		},
-	}
-
-	leaseRepo := &leaseReceiptMockLeaseRepo{
-		leases: map[string]*rentalDomain.Lease{
-			lease.ID.String(): lease,
-		},
-	}
-	renterRepo := &leaseReceiptMockRenterRepo{
-		renters: map[string]*rentalDomain.Renter{
-			lease.RenterID.String(): renter,
-		},
-	}
-	propertyRepo := &leaseReceiptMockPropertyRepo{
-		properties: map[string]*propertyDomain.Property{
-			lease.PropertyID.String(): property,
-		},
-	}
-	ownerRepo := &rentalInvoiceMockOwnerRepo{
-		owners: map[string]*ownerDomain.Owner{
-			property.OwnerID.String(): owner,
-		},
-	}
-	paymentRepo := &leaseReceiptMockPaymentRepo{
-		payments: map[string]*rentalDomain.RentPayment{},
-		byLease: map[string][]*rentalDomain.RentPayment{
-			lease.ID.String(): overduePayments,
-		},
-	}
-
-	assembler := NewRentalInvoiceAssembler(
-		leaseRepo, renterRepo, propertyRepo, ownerRepo, paymentRepo,
-		&leaseReceiptMockLogger{},
-	)
-
-	ctx := context.Background()
-	ref := services.EntityRef{
-		EntityType: "rental_invoice",
-		EntityID:   lease.ID,
-	}
-	options := map[string]interface{}{
-		"billingMonth": "2025-10",
-	}
-
-	data, err := assembler.AssembleData(ctx, ref, lease.TenantID, options)
-
-	require.NoError(t, err)
-	require.NotNil(t, data)
-
-	items := data["items"].([]map[string]interface{})
-	require.Len(t, items, 2)
-
-	// First item should be arrears
-	arrearsItem := items[0]
-	assert.Contains(t, arrearsItem["label"], "Impayes")
-	assert.Equal(t, int64(600000), arrearsItem["rent"])
-
-	// Second item should be current month
-	currentItem := items[1]
-	assert.Contains(t, currentItem["label"], "Loyer Octobre 2025")
-	assert.Equal(t, int64(200000), currentItem["rent"])
-
-	// Check totals
-	assert.Equal(t, int64(800000), data["totalRent"])
-	assert.Equal(t, int64(800000), data["total"])
-	assert.Equal(t, int64(800000), data["subtotal"])
-}
-
 func TestRentalInvoiceAssembler_AssembleData_LeaseNotFound(t *testing.T) {
 	leaseRepo := &leaseReceiptMockLeaseRepo{
 		leases: map[string]*rentalDomain.Lease{},
 	}
 
 	assembler := NewRentalInvoiceAssembler(
-		leaseRepo, nil, nil, nil, nil,
+		leaseRepo, nil, nil, nil,
 		&leaseReceiptMockLogger{},
 	)
 
@@ -564,13 +460,9 @@ func TestRentalInvoiceAssembler_AssembleData_DefaultsToCurrentMonth(t *testing.T
 			property.OwnerID.String(): owner,
 		},
 	}
-	paymentRepo := &leaseReceiptMockPaymentRepo{
-		payments: map[string]*rentalDomain.RentPayment{},
-		byLease:  map[string][]*rentalDomain.RentPayment{},
-	}
 
 	assembler := NewRentalInvoiceAssembler(
-		leaseRepo, renterRepo, propertyRepo, ownerRepo, paymentRepo,
+		leaseRepo, renterRepo, propertyRepo, ownerRepo,
 		&leaseReceiptMockLogger{},
 	)
 
@@ -608,32 +500,19 @@ func (f *fakeInvoiceArrearsReader) ArrearsBefore(_ context.Context, _, _ sharedD
 
 // An invoice-mode lease sources its arrears line from the invoice ledger, not
 // from rent_payments — even when rent_payments carries a (stale) figure.
-func TestRentalInvoiceAssembler_AssembleData_InvoiceModeArrearsFromLedger(t *testing.T) {
+func TestRentalInvoiceAssembler_AssembleData_ArrearsFromLedger(t *testing.T) {
 	lease := createTestLease()
 	lease.BillingMode = rentalDomain.BillingModeInvoice
 	renter := createTestRenter()
 	property := createTestProperty()
 	owner := createTestOwner()
 
-	// Stale rent_payments arrears that MUST be ignored for an invoice-mode lease.
-	staleSchedule := []*rentalDomain.RentPayment{{
-		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), lease.TenantID, sharedDomain.NewID()),
-		LeaseID:       lease.ID,
-		AmountDue:     sharedDomain.Money{Amount: 999999, Currency: "XOF"},
-		DueDate:       time.Date(2025, 7, 1, 0, 0, 0, 0, time.UTC),
-		Status:        rentalDomain.PaymentStatusOverdue,
-	}}
-
 	leaseRepo := &leaseReceiptMockLeaseRepo{leases: map[string]*rentalDomain.Lease{lease.ID.String(): lease}}
 	renterRepo := &leaseReceiptMockRenterRepo{renters: map[string]*rentalDomain.Renter{lease.RenterID.String(): renter}}
 	propertyRepo := &leaseReceiptMockPropertyRepo{properties: map[string]*propertyDomain.Property{lease.PropertyID.String(): property}}
 	ownerRepo := &rentalInvoiceMockOwnerRepo{owners: map[string]*ownerDomain.Owner{property.OwnerID.String(): owner}}
-	paymentRepo := &leaseReceiptMockPaymentRepo{
-		payments: map[string]*rentalDomain.RentPayment{},
-		byLease:  map[string][]*rentalDomain.RentPayment{lease.ID.String(): staleSchedule},
-	}
 
-	assembler := NewRentalInvoiceAssembler(leaseRepo, renterRepo, propertyRepo, ownerRepo, paymentRepo, &leaseReceiptMockLogger{})
+	assembler := NewRentalInvoiceAssembler(leaseRepo, renterRepo, propertyRepo, ownerRepo, &leaseReceiptMockLogger{})
 	reader := &fakeInvoiceArrearsReader{
 		amount: 600000,
 		first:  time.Date(2025, 7, 1, 0, 0, 0, 0, time.UTC),
@@ -652,9 +531,9 @@ func TestRentalInvoiceAssembler_AssembleData_InvoiceModeArrearsFromLedger(t *tes
 
 	items := data["items"].([]map[string]interface{})
 	require.Len(t, items, 2)
-	assert.Contains(t, items[0]["label"], "Impayes")
-	assert.Equal(t, int64(600000), items[0]["rent"], "arrears sourced from the invoice ledger, not the stale rent_payments 999999")
+	assert.Equal(t, "Impayés Juillet 2025 – Septembre 2025", items[0]["label"])
+	assert.Equal(t, int64(600000), items[0]["rent"], "arrears sourced from the invoice ledger")
 	assert.Equal(t, int64(200000), items[1]["rent"], "current month rent (lease-derived, unchanged)")
 	assert.Equal(t, int64(800000), data["totalRent"])
-	assert.True(t, reader.called, "invoice-mode lease must read arrears from the ledger")
+	assert.True(t, reader.called)
 }

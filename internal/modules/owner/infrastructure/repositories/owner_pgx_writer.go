@@ -84,6 +84,8 @@ func (r *ownerRepository) CreateOnTx(ctx context.Context, tx pgx.Tx, o *ownerDom
 		DefaultCommissionType:   pgconv.PgText(ownerOrDefault(o.DefaultCommissionType, "percentage")),
 		DefaultCommissionValue:  pgconv.PgNumeric(o.DefaultCommissionValue),
 		Metadata:                ownerMetadataOrEmpty(o.Metadata),
+		Salutation:              pgconv.PgText(o.Salutation),
+		ManagerSalutation:       pgconv.PgText(o.ManagerSalutation),
 	}); err != nil {
 		return fmt.Errorf("create owner (pgx): %w", err)
 	}
@@ -138,6 +140,8 @@ func (r *ownerRepository) UpdateOnTx(ctx context.Context, tx pgx.Tx, o *ownerDom
 		DefaultCommissionType:   pgconv.PgText(ownerOrDefault(o.DefaultCommissionType, "percentage")),
 		DefaultCommissionValue:  pgconv.PgNumeric(o.DefaultCommissionValue),
 		Metadata:                ownerMetadataOrEmpty(o.Metadata),
+		Salutation:              pgconv.PgText(o.Salutation),
+		ManagerSalutation:       pgconv.PgText(o.ManagerSalutation),
 		TenantID:                pgconv.IDToPgUUID(o.TenantID),
 	})
 	if err != nil {

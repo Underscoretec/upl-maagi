@@ -32,7 +32,7 @@
           <dl class="space-y-1 text-sm">
             <div class="flex justify-between gap-4">
               <dt class="text-gray-500">{{ t('statements.accountStatement.name') }}</dt>
-              <dd class="font-medium text-gray-900">{{ view.renter.name || '-' }}</dd>
+              <dd class="font-medium text-gray-900">{{ view.renter.display_name || view.renter.name || '-' }}</dd>
             </div>
             <div v-if="view.renter.code" class="flex justify-between gap-4">
               <dt class="text-gray-500">{{ t('statements.accountStatement.code') }}</dt>

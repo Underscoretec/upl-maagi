@@ -107,75 +107,6 @@ func (r *StatisticsRepositoryImpl) GetLeaseStatistics(ctx context.Context, tenan
 	return stats, nil
 }
 
-func (r *StatisticsRepositoryImpl) GetPaymentStatistics(ctx context.Context, tenantID domain.ID, dateRange *rentalDomain.DateRange) (*rentalDomain.PaymentStatistics, error) {
-	stats := &rentalDomain.PaymentStatistics{}
-	dateFilter := ""
-	args := []interface{}{tenantID.String()}
-	if dateRange != nil {
-		args = append(args, dateRange.StartDate, dateRange.EndDate)
-		dateFilter = " AND due_date BETWEEN $2 AND $3"
-	}
-
-	err := runInTenantTx(ctx, r.pool, tenantID.String(), func(ctx context.Context, tx pgx.Tx) error {
-		// Basic counts.
-		if e := tx.QueryRow(ctx,
-			"SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'paid'), COUNT(*) FILTER (WHERE status = 'overdue') FROM rental.rent_payments WHERE tenant_id = $1"+dateFilter,
-			args...).Scan(&stats.TotalPayments, &stats.PaidPayments, &stats.OverduePayments); e != nil {
-			return e
-		}
-
-		// Collected (paid) + modal currency.
-		var totalCollected float64
-		var currency *string
-		if e := tx.QueryRow(ctx,
-			"SELECT COALESCE(SUM(CAST(amount_paid->>'amount' AS NUMERIC)),0), MODE() WITHIN GROUP (ORDER BY amount_due->>'currency') FROM rental.rent_payments WHERE status = 'paid' AND tenant_id = $1"+dateFilter,
-			args...).Scan(&totalCollected, &currency); e != nil {
-			return e
-		}
-
-		// Outstanding (pending/overdue/partial).
-		var totalOutstanding float64
-		if e := tx.QueryRow(ctx, `
-			SELECT COALESCE(SUM(
-				CAST(amount_due->>'amount' AS NUMERIC) +
-				CAST(late_fee_amount->>'amount' AS NUMERIC) -
-				CAST(amount_paid->>'amount' AS NUMERIC)),0)
-			FROM rental.rent_payments
-			WHERE status IN ('pending','overdue','partial') AND tenant_id = $1`+dateFilter,
-			args...).Scan(&totalOutstanding); e != nil {
-			return e
-		}
-
-		paymentCurrency := tenantCurrencyFallback
-		if currency != nil && *currency != "" {
-			paymentCurrency = *currency
-		}
-		stats.TotalCollected = domain.Money{Amount: int64(totalCollected), Currency: paymentCurrency}
-		stats.TotalOutstanding = domain.Money{Amount: int64(totalOutstanding), Currency: paymentCurrency}
-
-		totalDue := totalCollected + totalOutstanding
-		if totalDue > 0 {
-			stats.CollectionRate = totalCollected / totalDue
-		}
-
-		// Average payment time (days between due and paid).
-		var avgDays *float64
-		if e := tx.QueryRow(ctx,
-			"SELECT AVG(EXTRACT(EPOCH FROM (paid_date - due_date)) / 86400) FROM rental.rent_payments WHERE status = 'paid' AND paid_date IS NOT NULL AND tenant_id = $1"+dateFilter,
-			args...).Scan(&avgDays); e != nil {
-			return e
-		}
-		if avgDays != nil {
-			stats.AveragePaymentTime = *avgDays
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return stats, nil
-}
-
 func (r *StatisticsRepositoryImpl) GetTenantStatistics(ctx context.Context, tenantID domain.ID) (*rentalDomain.TenantStatistics, error) {
 	stats := &rentalDomain.TenantStatistics{TenantsByStatus: make(map[string]int64)}
 
@@ -237,13 +168,6 @@ func (r *StatisticsRepositoryImpl) GetLeasesTrend(ctx context.Context, tenantID 
 		"created_at",
 		"AVG(CAST(monthly_rent->>'amount' AS NUMERIC))",
 		"rental.leases")
-}
-
-func (r *StatisticsRepositoryImpl) GetPaymentsTrend(ctx context.Context, tenantID domain.ID, dateRange rentalDomain.DateRange, groupBy string) ([]rentalDomain.TrendDataPoint, error) {
-	return r.trend(ctx, tenantID, dateRange, groupBy,
-		"due_date",
-		"SUM(CAST(amount_paid->>'amount' AS NUMERIC))",
-		"rental.rent_payments")
 }
 
 // trend runs a date-grouped aggregate. groupBy is validated against a fixed set,

@@ -64,6 +64,7 @@ type TenantModule struct {
 	// (Property, Invoice, etc.) can fetch them during their own Startup
 	// via ServiceRegistry lookup. Fetched once, reused across every request.
 	countryPackReader              *tenantResolvers.PostgresCountryPackReader
+	uiSchemaResolver               *tenantResolvers.UISchemaResolver
 	currencyResolver               *tenantResolvers.CurrencyResolver
 	dialCodeResolver               *tenantResolvers.DialCodeResolver
 	feeCatalogResolver             *tenantResolvers.FeeCatalogResolver
@@ -410,7 +411,11 @@ func (m *TenantModule) RegisterRoutes(
 		customizationsHandler.WithPlatformWrite(platformStore, platformValidators)
 	}
 	uiSchemaResolver := tenantResolvers.NewUISchemaResolver(m.countryPackReader)
+	m.uiSchemaResolver = uiSchemaResolver
 	uiSchemaHandler := tenantHandlers.NewUISchemaHandler(uiSchemaResolver)
+	legalDetailsHandler := tenantHandlers.NewLegalDetailsHandler(
+		tenantServices.NewLegalDetailsService(uiSchemaResolver, m.tenantService))
+	tenantRoutes.LegalDetailsRoutes(app.Router.Group("/api/v1"), legalDetailsHandler, authMiddleware)
 
 	// Item 4a — country picker: HTTP handler over the dial code resolver
 	// (constructed in Startup so downstream modules could depend on it).
@@ -474,6 +479,11 @@ func (m *TenantModule) GetRegistrationRepository() tenantInterfaces.Registration
 }
 
 // GetTenantService returns the tenant service
+// GetUISchemaResolver returns the country form resolver (set in RegisterRoutes).
+func (m *TenantModule) GetUISchemaResolver() *tenantResolvers.UISchemaResolver {
+	return m.uiSchemaResolver
+}
+
 func (m *TenantModule) GetTenantService() *tenantServices.TenantService {
 	return m.tenantService
 }

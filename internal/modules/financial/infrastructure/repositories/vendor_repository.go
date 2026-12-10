@@ -17,8 +17,13 @@ import (
 // used to. The read bodies live in vendor_sqlc_reader.go; the write bodies
 // (Create/Update) live in vendor_sqlc_writer.go. There is no GORM anywhere in
 // this repository.
+//
+// A vendor's bank details are its primary payout bank account in
+// financial.party_accounts (holder_type vendor), written in the same
+// transaction as the vendor and read back with it.
 type VendorRepository struct {
 	pilotPool *pgxpool.Pool
+	accounts  domain.PartyAccountRepository
 }
 
 // NewVendorRepository creates a new VendorRepository bound to the sqlc pilot
@@ -26,8 +31,10 @@ type VendorRepository struct {
 // cmd/api/bootstrap/modules/financial.go and .../maintenance.go — the latter
 // wires the same repository into the maintenance module's ContractorService
 // for vendor identity sync); tests may pass a real testcontainer-backed pool.
-func NewVendorRepository(pool *pgxpool.Pool) domain.VendorRepository {
-	return &VendorRepository{pilotPool: pool}
+// accounts stores the vendors' bank details; production passes the encrypting
+// party account repository.
+func NewVendorRepository(pool *pgxpool.Pool, accounts domain.PartyAccountRepository) domain.VendorRepository {
+	return &VendorRepository{pilotPool: pool, accounts: accounts}
 }
 
 // Create persists a new vendor.

@@ -1,9 +1,9 @@
-email,first_name,last_name,phone_number,source,interested_properties,tags,notes
-john.doe@example.com,John,Doe,+1234567890,website,550e8400-e29b-41d4-a716-446655440401,"urgent,qualified","Interested in 3BR apartments near downtown"
-jane.smith@example.com,Jane,Smith,+2211234567,agent,,"vip,returning-client","Referred by current tenant, very satisfied"
-robert.jones@example.com,Robert,Jones,+33612345678,social_media,550e8400-e29b-41d4-a716-446655440401|550e8400-e29b-41d4-a716-446655440402,"qualified,high-budget","Looking for luxury properties with pool"
-maria.garcia@example.com,Maria,Garcia,+34612345678,referral,,"needs-follow-up","Interested in family-friendly neighborhoods"
-ahmed.hassan@example.com,Ahmed,Hassan,+221771234567,website,550e8400-e29b-41d4-a716-446655440403,"urgent,english-speaker","Relocating for work, needs immediate housing"
-sophie.laurent@example.com,Sophie,Laurent,+33601234567,walk_in,,"qualified","Visited office, looking for studio apartment"
-david.kim@example.com,David,Kim,+82101234567,advertisement,,"warm-lead,facebook-campaign","Responded to Q4 2025 Facebook ads"
-lisa.chen@example.com,Lisa,Chen,+8613912345678,agent,550e8400-e29b-41d4-a716-446655440401,"vip,corporate-client","Corporate relocation, flexible budget"
+email,first_name,last_name,phone_number,prospect_salutation,source,interested_properties,tags,notes
+john.doe@example.com,John,Doe,+1234567890,M.,website,550e8400-e29b-41d4-a716-446655440401,"urgent,qualified","Interested in 3BR apartments near downtown"
+jane.smith@example.com,Jane,Smith,+2211234567,Mme,agent,,"vip,returning-client","Referred by current tenant, very satisfied"
+robert.jones@example.com,Robert,Jones,+33612345678,,social_media,550e8400-e29b-41d4-a716-446655440401|550e8400-e29b-41d4-a716-446655440402,"qualified,high-budget","Looking for luxury properties with pool"
+maria.garcia@example.com,Maria,Garcia,+34612345678,,referral,,"needs-follow-up","Interested in family-friendly neighborhoods"
+ahmed.hassan@example.com,Ahmed,Hassan,+221771234567,,website,550e8400-e29b-41d4-a716-446655440403,"urgent,english-speaker","Relocating for work, needs immediate housing"
+sophie.laurent@example.com,Sophie,Laurent,+33601234567,,walk_in,,"qualified","Visited office, looking for studio apartment"
+david.kim@example.com,David,Kim,+82101234567,,advertisement,,"warm-lead,facebook-campaign","Responded to Q4 2025 Facebook ads"
+lisa.chen@example.com,Lisa,Chen,+8613912345678,,agent,550e8400-e29b-41d4-a716-446655440401,"vip,corporate-client","Corporate relocation, flexible budget"

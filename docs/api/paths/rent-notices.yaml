@@ -1,0 +1,168 @@
+# Rent notice (avis d'échéance) endpoints.
+#
+# A rent notice is the numbered, per-period notice issued to a renter for a
+# lease (current charge plus arrears carried). It is not the renter's account
+# statement (relevé de compte, /renters/{id}/account-statement).
+#
+# These paths replace /renter-statements and /renters/me/statements, which stay
+# live, deprecated (Deprecation/Link headers), until clients have moved.
+
+/rent-notices:
+  get:
+    summary: List rent notices
+    description: |
+      The agency's issued rent notices, one per lease by default (the latest period). Requires financial read permission.
+      With `invoice_id`, the notice issued for that invoice's lease period: zero or one row (none for an invoice that is not a lease period invoice).
+    parameters:
+    - { name: renter_id, in: query, schema: { type: string, format: uuid } }
+    - { name: lease_id, in: query, schema: { type: string, format: uuid } }
+    - { name: invoice_id, in: query, schema: { type: string, format: uuid } }
+    - { name: latest_per_lease, in: query, schema: { type: boolean, default: true } }
+    - { name: page, in: query, schema: { type: integer, default: 1 } }
+    - { name: page_size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+    responses:
+      '200':
+        description: Paginated rent notices (`items`, `total`, `page`, `page_size`, …). Each carries `statement_number`, `period_start`, `total_due`, `has_pdf`, `document_id`, `can_send` and `recipient_email`.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Bad Request (an id is not a valid UUID)
+      '401':
+        description: Unauthorized
+    tags:
+    - Rent Notices
+/rent-notices/{id}:
+  patch:
+    summary: Act on a rent notice
+    description: |
+      PATCH-with-action. Requires financial update permission.
+      - `generate`: render the notice's PDF if it has none.
+      - `regenerate`: render it again with the current templates and document settings (`documents.print.*`). The notice keeps its number; the previous PDF stays in the agency's documents.
+      - `send`: email the renter that the notice is ready, with a link to their portal (no attachment). `recipient_email` overrides the renter's address. `422 RENTER_NO_EMAIL` when there is no deliverable address.
+    parameters:
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: { type: string, enum: [generate, regenerate, send] }
+              recipient_email: { type: string, format: email }
+          examples:
+            regenerate:
+              summary: Render the notice again
+              value: { action: regenerate }
+            send:
+              summary: Tell the renter the notice is ready
+              value: { action: send, recipient_email: renter@example.com }
+    responses:
+      '200':
+        description: The notice, with `has_pdf` and `document_id` updated.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '202':
+        description: |
+          `generate` / `regenerate`: the PDF is still being prepared by a background job. The notice is returned
+          with `pdf_status: rendering`; a regenerated notice keeps serving its earlier PDF until then. A request
+          for a notice already rendering joins that render.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '503':
+        description: '`document_preparing` (with `Retry-After: 3`) or `document_renderer_busy`: try again in a moment'
+      '400':
+        description: Unknown action
+      '404':
+        description: No such notice, or no invoice for its period
+      '422':
+        description: RENTER_NO_EMAIL (send)
+    tags:
+    - Rent Notices
+/rent-notices/{id}/document:
+  get:
+    summary: Get a rent notice's download link
+    description: A time-limited download URL for the notice's PDF (`download_url`). Requires financial read permission.
+    parameters:
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404':
+        description: No such notice, or its PDF has not been generated
+    tags:
+    - Rent Notices
+/rent-notices/{id}/document/content:
+  get:
+    summary: Download a rent notice's PDF
+    description: The notice's PDF, inline. Rendered first when it has none. Requires financial read permission.
+    parameters:
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: The PDF
+        content:
+          application/pdf: {}
+      '404':
+        description: No such notice
+      '503':
+        description: '`document_preparing` (with `Retry-After: 3`) or `document_renderer_busy`: try again in a moment'
+    tags:
+    - Rent Notices
+/renters/me/rent-notices:
+  get:
+    summary: List my rent notices
+    description: The signed-in renter's own rent notices, newest period first.
+    parameters:
+    - { name: page, in: query, schema: { type: integer, default: 1 } }
+    - { name: page_size, in: query, schema: { type: integer, default: 20 } }
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+    tags:
+    - Rent Notices
+/renters/me/rent-notices/{id}/document:
+  get:
+    summary: Get my rent notice's download link
+    parameters:
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404':
+        description: Not one of my notices
+    tags:
+    - Rent Notices
+/renters/me/rent-notices/{id}/document/content:
+  get:
+    summary: Download my rent notice's PDF
+    parameters:
+    - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: The PDF
+        content:
+          application/pdf: {}
+      '404':
+        description: Not one of my notices
+    tags:
+    - Rent Notices

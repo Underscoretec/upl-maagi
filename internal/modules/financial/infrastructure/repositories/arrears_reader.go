@@ -71,10 +71,11 @@ const arrearsSelectSQL = `
       AND (inv.outstanding_amount->>'amount')::bigint > 0
       AND (
             $2::text IS NULL
-            OR r.first_name ILIKE '%' || $2 || '%'
-            OR r.last_name ILIKE '%' || $2 || '%'
-            OR r.company_name ILIKE '%' || $2 || '%'
-            OR prop.title ILIKE '%' || $2 || '%'
+            OR app.search_key(r.first_name) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(r.last_name) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(r.company_name) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(prop.title) LIKE '%' || app.search_pattern($2) || '%'
           )
     GROUP BY r.id, r.first_name, r.last_name, r.company_name
     HAVING COALESCE(SUM((inv.outstanding_amount->>'amount')::bigint), 0) > 0
@@ -97,10 +98,11 @@ const arrearsCountSQL = `
           AND (inv.outstanding_amount->>'amount')::bigint > 0
           AND (
                 $2::text IS NULL
-                OR r.first_name ILIKE '%' || $2 || '%'
-                OR r.last_name ILIKE '%' || $2 || '%'
-                OR r.company_name ILIKE '%' || $2 || '%'
-                OR prop.title ILIKE '%' || $2 || '%'
+                OR app.search_key(r.first_name) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(r.last_name) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(r.company_name) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(prop.title) LIKE '%' || app.search_pattern($2) || '%'
               )
         GROUP BY r.id
         HAVING COALESCE(SUM((inv.outstanding_amount->>'amount')::bigint), 0) > 0

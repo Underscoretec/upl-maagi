@@ -42,7 +42,13 @@
       "DD": "Jour sur 2 chiffres (ex. 06).",
       "SEQ": "Numéro de séquence auto-incrémenté, complété à la largeur définie ci-dessus.",
       "SEQN": "SEQ:N — séquence complétée à N chiffres, quel que soit le remplissage.",
-      "RAND": "Suffixe hexadécimal aléatoire de 8 caractères."
+      "RAND": "Suffixe hexadécimal aléatoire de 8 caractères.",
+      "TENANT_CODE": "Le code de votre agence (ex. Y5CW4). À définir ci-dessus.",
+      "OWNER_CODE": "Le code du propriétaire du bien (ex. P-36RGB).",
+      "LEASE_CODE": "Le numéro du bail auquel se rapporte le document.",
+      "PROP_CODE": "Le code du bien (ex. Y5CW4-2PR5N-J).",
+      "PROP": "Le code du bien (identique à PROP_CODE).",
+      "UNIT": "Le numéro du lot (ex. A12)."
     }
   },
   "preview": {

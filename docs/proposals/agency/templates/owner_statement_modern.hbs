@@ -431,7 +431,7 @@
       <div class="owner-card-title">Propri&eacute;taire</div>
       <div class="owner-row">
         <span class="owner-label">Nom</span>
-        <span class="owner-value">{{data.owner.name}}</span>
+        <span class="owner-value">{{#if data.owner.civility}}{{data.owner.civility}} {{/if}}{{data.owner.name}}</span>
       </div>
       <div class="owner-row">
         <span class="owner-label">Code</span>

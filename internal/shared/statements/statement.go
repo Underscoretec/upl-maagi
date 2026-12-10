@@ -49,6 +49,7 @@ type Statement struct {
 	PartyType       PartyType  `json:"party_type"`
 	PartyID         string     `json:"party_id"`
 	PartyName       string     `json:"party_name"`
+	Salutation      string     `json:"salutation,omitempty"` // the party's title code when a person (renter lists); omitted when none
 	PartyCode       string     `json:"party_code,omitempty"` // the party's human-facing code (e.g. renter_code); FE prefers this over PartyName's generic label where available
 	PeriodStart     *time.Time `json:"period_start,omitempty"`
 	PeriodEnd       *time.Time `json:"period_end,omitempty"`

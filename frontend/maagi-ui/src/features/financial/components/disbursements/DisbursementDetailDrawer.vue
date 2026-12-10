@@ -192,6 +192,14 @@
             </p>
           </section>
 
+          <!-- Payments (partial / instalment payments) -->
+          <DisbursementPaymentsSection
+            v-if="showPayments"
+            :disbursement="disbursement"
+            @loaded="paymentCount = $event"
+            @changed="onTransitioned"
+          />
+
           <!-- Actions: reuse the transition menu -->
           <section
             v-if="!isTerminalStatus"
@@ -203,6 +211,7 @@
             </h3>
             <DisbursementTransitionMenu
               :disbursement="disbursement"
+              :has-payments="paymentCount > 0"
               placement="left"
               @transitioned="onTransitioned"
             />
@@ -214,11 +223,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisbursementsStore } from '@/stores/disbursements'
 import type { Disbursement, DisbursementStatus } from '@/services/disbursementApi'
 import DisbursementTransitionMenu from './DisbursementTransitionMenu.vue'
+import DisbursementPaymentsSection from './DisbursementPaymentsSection.vue'
 
 interface Props {
   modelValue: boolean
@@ -311,6 +321,13 @@ const statusBadgeClass = computed(() => {
   return disbursement.value ? map[disbursement.value.status] : ''
 })
 
+// Payments exist only once a payout is signed; draft/cancelled/failed never have any.
+const showPayments = computed(() => {
+  const s = disbursement.value?.status
+  return s === 'pending_signature' || s === 'deposited' || s === 'confirmed' || s === 'validated'
+})
+const paymentCount = ref(0)
+
 const isTerminalStatus = computed(() => {
   const s = disbursement.value?.status
   return s === 'validated' || s === 'cancelled' || s === 'failed'
@@ -350,7 +367,7 @@ const destinationLines = computed<string[]>(() => {
   const label = (snap.label ?? snap.name) as string | undefined
   if (label) lines.push(label)
   const details = (snap.details ?? {}) as Record<string, unknown>
-  for (const key of ['bank_name', 'account_number', 'iban', 'provider', 'phone_number'] as const) {
+  for (const key of ['bank_name', 'account_number', 'iban', 'provider', 'phone'] as const) {
     const v = details[key]
     if (typeof v === 'string' && v.length > 0) lines.push(`${key.replace('_', ' ')}: ${v}`)
   }

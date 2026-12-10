@@ -128,3 +128,29 @@ func TestDurationAndQuantityLabels(t *testing.T) {
 	assert.Equal(t, "15", formatQuantity(15))
 	assert.Equal(t, "1.5", formatQuantity(1.5))
 }
+
+func TestProformaAssembler_SalutationFillsCivility(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	prospect := createTestProspect(tenantID)
+	mrs := "mrs"
+	prospect.Salutation = &mrs
+	repo := &proformaMockProspectRepo{prospects: map[string]*rentalDomain.Prospect{prospect.ID.String(): prospect}}
+	ref := services.EntityRef{EntityType: "prospect", EntityID: prospect.ID}
+
+	for lang, want := range map[string]string{"": "Mme", "fr": "Mme", "en": "Mrs"} {
+		opts := map[string]interface{}{}
+		if lang != "" {
+			opts["language"] = lang
+		}
+		data, err := NewProformaAssembler(repo, nil, &fakeProformaComposer{}, &leaseReceiptMockLogger{}).AssembleData(context.Background(), ref, tenantID, opts)
+		require.NoError(t, err)
+		assert.Equal(t, want, data["prospect"].(map[string]interface{})["civility"], lang)
+		assert.Equal(t, want, data["tenant"].(map[string]interface{})["civility"], lang)
+		assert.Equal(t, "", data["prospect"].(map[string]interface{})["representative_civility"])
+	}
+
+	prospect.Salutation = nil
+	data, err := NewProformaAssembler(repo, nil, &fakeProformaComposer{}, &leaseReceiptMockLogger{}).AssembleData(context.Background(), ref, tenantID, map[string]interface{}{})
+	require.NoError(t, err)
+	assert.Equal(t, "", data["prospect"].(map[string]interface{})["civility"])
+}

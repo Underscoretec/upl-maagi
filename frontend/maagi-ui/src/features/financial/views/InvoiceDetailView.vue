@@ -152,6 +152,9 @@
         </dl>
       </div>
 
+      <!-- The official rent notice issued for this invoice's period -->
+      <RentNoticeCard :invoice-id="invoice.id" @open-pdf="showPdf" />
+
       <!-- Line items -->
       <div class="bg-white rounded-lg border overflow-hidden mb-6">
         <div class="px-6 py-4 border-b border-gray-200">
@@ -408,6 +411,7 @@ import { formatMoney, fromMinorUnits } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import PermissionGuard from '@/components/adaptive/PermissionGuard.vue'
 import InvoiceStatusBadge from '../components/InvoiceStatusBadge.vue'
+import RentNoticeCard from '../components/RentNoticeCard.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -522,6 +526,13 @@ async function openPreview() {
   } finally {
     previewLoading.value = false
   }
+}
+
+/** Shows a PDF (the issued rent notice) in the preview modal. */
+function showPdf(pdf: Blob) {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = URL.createObjectURL(pdf)
+  showPreview.value = true
 }
 
 function closePreview() {

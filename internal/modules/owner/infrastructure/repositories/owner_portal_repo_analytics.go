@@ -120,15 +120,6 @@ func (r *OwnerPortalRepository) GetOwnerAnalytics(ctx context.Context, tenantID,
 		return nil, err
 	}
 
-	// Collection-rate base: schedule-mode leases only — invoice-mode leases have no
-	// rent_payments rows and are counted from financial.invoices below (IF-7).
-	collectionBase := `FROM rental.rent_payments rp
-		JOIN rental.leases l ON l.id = rp.lease_id
-		LEFT JOIN property.units u ON u.id = l.unit_id
-		WHERE rp.tenant_id = $1 AND COALESCE(u.property_id, l.property_id) IN (
-			SELECT po.property_id FROM owner.property_owners po WHERE po.owner_id = $2 AND po.tenant_id = $3)
-			AND l.deleted_at IS NULL AND l.billing_mode IS DISTINCT FROM 'invoice'
-			AND rp.created_at >= $4`
 	currentMonthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 
 	if err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
@@ -140,20 +131,7 @@ func (r *OwnerPortalRepository) GetOwnerAnalytics(ctx context.Context, tenantID,
 				monthEnd := monthStart.AddDate(0, 1, -1)
 				monthLabel := monthStart.Format("2006-01")
 
-				var actualRevenue float64
-				_ = tx.QueryRow(ctx, `
-					SELECT COALESCE(SUM(COALESCE((l.monthly_rent->>'amount')::numeric, 0)), 0)
-					FROM rental.rent_payments rp
-					JOIN rental.leases l ON l.id = rp.lease_id
-					LEFT JOIN property.units u ON u.id = l.unit_id
-					WHERE rp.tenant_id = $1 AND rp.status = 'paid'
-					  AND COALESCE(u.property_id, l.property_id) IN (
-						SELECT po.property_id FROM owner.property_owners po WHERE po.owner_id = $2 AND po.tenant_id = $3)
-					  AND l.deleted_at IS NULL AND l.billing_mode IS DISTINCT FROM 'invoice'
-					  AND rp.created_at >= $4 AND rp.created_at < $5`,
-					te, ou, te, monthStart, monthStart.AddDate(0, 1, 0)).Scan(&actualRevenue)
-
-				actualRevenue += r.invoiceModeRevenueForMonth(ctx, tx, ownerID, tenantID, monthStart, monthStart.AddDate(0, 1, 0))
+				actualRevenue := r.invoiceModeRevenueForMonth(ctx, tx, ownerID, tenantID, monthStart, monthStart.AddDate(0, 1, 0))
 
 				if actualRevenue > 0 {
 					revenueTrend = append(revenueTrend, domain.MonthlyDataPoint{Month: monthLabel, Value: actualRevenue})
@@ -203,16 +181,8 @@ func (r *OwnerPortalRepository) GetOwnerAnalytics(ctx context.Context, tenantID,
 			}
 			analytics.OccupancyTrend = occupancyTrend
 
-			// Collection Rate (best-effort schedule-mode counts + invoice-mode fold-in).
-			var paidCount, pendingCount int64
-			_ = tx.QueryRow(ctx, "SELECT COUNT(*) "+collectionBase+" AND rp.status IN ('paid', 'overpaid')",
-				te, ou, te, currentMonthStart).Scan(&paidCount)
-			_ = tx.QueryRow(ctx, "SELECT COUNT(*) "+collectionBase+" AND rp.status IN ('pending', 'overdue')",
-				te, ou, te, currentMonthStart).Scan(&pendingCount)
-
-			invPaid, invPending := r.invoiceModeCollectionCounts(ctx, tx, ownerID, tenantID, currentMonthStart)
-			paidCount += invPaid
-			pendingCount += invPending
+			// Collection rate over the month's invoices.
+			paidCount, pendingCount := r.invoiceModeCollectionCounts(ctx, tx, ownerID, tenantID, currentMonthStart)
 			if totalBillable := paidCount + pendingCount; totalBillable > 0 {
 				analytics.CollectionRate = float64(paidCount) / float64(totalBillable) * 100
 			}
@@ -295,122 +265,33 @@ func (r *OwnerPortalRepository) GetAnnualStatement(ctx context.Context, tenantID
 	yearStart := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
 	yearEnd := time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC)
 
+	// Tenant rows (rent, deposit) per lease. The monthly recovery cells come
+	// from the statement aggregator (OwnerPortalService.GetAnnualStatement).
 	payRows = portalCollect[paymentRow](ctx, r, tenantID, `
 		SELECT COALESCE(ut.property_id, l.property_id)                                     AS property_id,
 		       COALESCE(NULLIF(r.company_name, ''), r.first_name || ' ' || r.last_name, 'Locataire') AS tenant_name,
 		       COALESCE((l.monthly_rent->>'amount')::numeric, 0)                           AS monthly_rent,
 		       COALESCE((l.security_deposit->>'amount')::numeric, 0)                       AS deposit_amount,
-		       EXTRACT(MONTH FROM COALESCE(rp.due_date, rp.period_start, rp.created_at))::INT AS payment_month,
-		       CASE WHEN rp.status IN ('paid', 'overpaid')
-		            THEN LEAST(
-		                   COALESCE(NULLIF((rp.amount_paid->>'amount')::numeric, 0), NULLIF(rp.rent_amount, 0), (l.monthly_rent->>'amount')::numeric, 0),
-		                   COALESCE((rp.amount_due->>'amount')::numeric, 0) +
-		                       COALESCE((rp.late_fee_amount->>'amount')::numeric, 0)
-		                 )
-		            ELSE 0 END                                                             AS paid_amount,
-		       COALESCE(rp.status, 'pending')                                              AS payment_status
+		       0                                                                           AS payment_month,
+		       0::numeric                                                                  AS paid_amount,
+		       'pending'                                                                   AS payment_status
 		FROM   rental.leases l
 		LEFT   JOIN property.units ut ON ut.id = l.unit_id
 		INNER  JOIN owner.property_owners po
 		       ON  po.property_id = COALESCE(ut.property_id, l.property_id)
 		       AND po.tenant_id   = l.tenant_id
 		LEFT   JOIN rental.renters r ON r.id = l.renter_id
-		LEFT   JOIN rental.rent_payments rp
-		       ON  rp.lease_id  = l.id
-		       AND COALESCE(rp.due_date, rp.period_start, rp.created_at) >= $1
-		       AND COALESCE(rp.due_date, rp.period_start, rp.created_at) <  $2
-		WHERE  po.owner_id  = $3
-		  AND  po.tenant_id = $4
-		  AND  l.tenant_id  = $5
+		WHERE  po.owner_id  = $1
+		  AND  po.tenant_id = $2
+		  AND  l.tenant_id  = $3
 		  AND  l.status     != 'cancelled'
-		ORDER  BY COALESCE(ut.property_id, l.property_id), tenant_name, payment_month
-	`, yearStart, yearEnd, ou, te, te)
+		ORDER  BY COALESCE(ut.property_id, l.property_id), tenant_name
+	`, ou, te, te)
 
-	// Prior-year arrears
-	type arrearsRow struct {
-		PropertyID sharedDomain.ID
-		TenantName string
-		Arrears    float64
-	}
-	var arrRows []arrearsRow
-	prevYearStart := time.Date(year-1, 1, 1, 0, 0, 0, 0, time.UTC)
-	prevYearEnd := yearStart
-
-	arrRows = portalCollect[arrearsRow](ctx, r, tenantID, `
-		SELECT COALESCE(ut.property_id, l.property_id) AS property_id,
-		       COALESCE(NULLIF(r.company_name, ''), r.first_name || ' ' || r.last_name, 'Locataire') AS tenant_name,
-		       COALESCE(SUM(
-		           CASE WHEN rp.status = 'overdue'
-		                THEN COALESCE(NULLIF((rp.amount_due->>'amount')::numeric, 0), NULLIF(rp.rent_amount, 0), (l.monthly_rent->>'amount')::numeric, 0)
-		                ELSE 0 END
-		       ), 0) AS arrears
-		FROM   rental.leases l
-		LEFT   JOIN property.units ut ON ut.id = l.unit_id
-		INNER  JOIN owner.property_owners po
-		       ON  po.property_id = COALESCE(ut.property_id, l.property_id)
-		       AND po.tenant_id   = l.tenant_id
-		LEFT   JOIN rental.renters r ON r.id = l.renter_id
-		LEFT   JOIN rental.rent_payments rp
-		       ON  rp.lease_id = l.id
-		       AND COALESCE(rp.due_date, rp.period_start, rp.created_at) >= $1
-		       AND COALESCE(rp.due_date, rp.period_start, rp.created_at) <  $2
-		WHERE  po.owner_id  = $3
-		  AND  po.tenant_id = $4
-		  AND  l.tenant_id  = $5
-		  AND  l.status     != 'cancelled'
-		  AND  l.start_date <  $6
-		GROUP  BY COALESCE(ut.property_id, l.property_id),
-		          COALESCE(NULLIF(r.company_name, ''), r.first_name || ' ' || r.last_name, 'Locataire')
-	`, prevYearStart, prevYearEnd, ou, te, te, yearStart)
-	arrearsMap := make(map[string]float64)
-	for _, ar := range arrRows {
-		if ar.Arrears > 0 {
-			k := ar.PropertyID.String() + "|" + ar.TenantName
-			arrearsMap[k] = ar.Arrears
-		}
-	}
-
-	// Arrears-recovery payments
-	type recoveryRow struct {
-		TenantName   string
-		PaymentMonth int
-		PaidAmount   float64
-	}
-	var recRows []recoveryRow
-	recRows = portalCollect[recoveryRow](ctx, r, tenantID, `
-		SELECT COALESCE(NULLIF(r.company_name, ''), r.first_name || ' ' || r.last_name, 'Locataire') AS tenant_name,
-		       EXTRACT(MONTH FROM COALESCE(rp.due_date, rp.period_start, rp.created_at))::INT AS payment_month,
-		       LEAST(
-		         COALESCE(NULLIF((rp.amount_paid->>'amount')::numeric, 0), NULLIF(rp.paid_amount, 0), 0),
-		         COALESCE((rp.amount_due->>'amount')::numeric, 0) +
-		             COALESCE((rp.late_fee_amount->>'amount')::numeric, 0)
-		       ) AS paid_amount
-		FROM   rental.rent_payments rp
-		INNER  JOIN rental.leases l ON l.id = rp.lease_id
-		LEFT   JOIN property.units ut ON ut.id = l.unit_id
-		INNER  JOIN owner.property_owners po
-		       ON  po.property_id = COALESCE(ut.property_id, l.property_id)
-		       AND po.tenant_id   = l.tenant_id
-		LEFT   JOIN rental.renters r ON r.id = l.renter_id
-		WHERE  po.owner_id      = $1
-		  AND  po.tenant_id     = $2
-		  AND  rp.status        IN ('paid', 'overpaid')
-		  AND  COALESCE(rp.due_date, rp.period_start, rp.created_at) >= $3
-		  AND  COALESCE(rp.due_date, rp.period_start, rp.created_at) <  $4
-		  AND  COALESCE(rp.due_date, rp.period_start, rp.created_at) <  l.start_date
-	`, ou, te, yearStart, yearEnd)
-
-	for _, rec := range recRows {
-		stmt.ArrearsRecovered = append(stmt.ArrearsRecovered, domain.ArrearsRecoveredRow{
-			TenantName:     rec.TenantName,
-			OriginPeriod:   fmt.Sprintf("%d", year-1),
-			RecoveredMonth: rec.PaymentMonth,
-			Amount:         rec.PaidAmount,
-		})
-	}
-	if stmt.ArrearsRecovered == nil {
-		stmt.ArrearsRecovered = []domain.ArrearsRecoveredRow{}
-	}
+	// Prior-year arrears and arrears recovered come from invoices via the
+	// statement aggregator; this legacy path no longer computes them.
+	arrearsMap := map[string]float64{}
+	stmt.ArrearsRecovered = []domain.ArrearsRecoveredRow{}
 
 	// Build PropertyStatement sections
 	type tenantKey struct {

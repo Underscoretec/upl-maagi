@@ -160,6 +160,7 @@ jobs:
             docker/backup/Dockerfile \
             docker/backup/backup.sh \
             docker/backup/entrypoint.sh \
+            docker/backup/healthcheck.sh \
             ${{ env.DB_VPS_USER }}@${{ env.DB_VPS_HOST }}:/opt/maagi-db/docker/backup/
 
       - name: Copy Vault Agent configs
@@ -216,7 +217,10 @@ jobs:
             docker compose pull --ignore-pull-failures
 
             echo '=== Starting Vault Agent ==='
-            docker compose up -d vault-agent
+            # --force-recreate: the agent reads agent.hcl and its templates only
+            # at start, and a changed bind-mounted file doesn't make compose
+            # recreate it. --no-deps: nothing else restarts (Postgres stays up).
+            docker compose up -d --force-recreate --no-deps vault-agent
 
             echo 'Waiting for Vault Agent to render secrets...'
             for i in \$(seq 1 24); do
@@ -255,7 +259,10 @@ jobs:
             done
 
             echo '=== Starting backup service ==='
-            docker compose up -d --build backup
+            # --no-deps: without it compose would bring postgres up to date as a
+            # dependency and recreate it on an image change, bypassing the
+            # --no-recreate guard above.
+            docker compose up -d --no-deps --build backup
           "
 
       - name: Pre-create RLS application role
@@ -687,6 +694,14 @@ jobs:
             WS_RULE="PathPrefix(\`/ws\`)"
           fi
 
+          # PDF renderer token: the PDF_RENDERER_TOKEN secret, else one derived
+          # from ENCRYPTION_KEY (stable across deploys, nothing new to provision).
+          # The API and maagi-pdf-renderer both read it from /opt/maagi/.env.
+          PDF_TOKEN="${{ secrets.PDF_RENDERER_TOKEN }}"
+          if [ -z "$PDF_TOKEN" ]; then
+            PDF_TOKEN=$(printf 'maagi-pdf-renderer' | openssl dgst -sha256 -hmac "${{ secrets.ENCRYPTION_KEY }}" | awk '{print $NF}')
+          fi
+
           cat > /tmp/maagi-app.env << ENVEOF
           # Vault (AppRole auth — secrets are loaded from Vault at startup)
           VAULT_ADDR=http://maagi-vault:8200
@@ -770,6 +785,12 @@ jobs:
           # check whenever the enforcer can't decide.
           AUTHZ_CASBIN_SHADOW_ENABLED=${{ vars.AUTHZ_CASBIN_SHADOW_ENABLED || 'true' }}
           AUTHZ_CASBIN_ENFORCE_ENABLED=${{ vars.AUTHZ_CASBIN_ENFORCE_ENABLED || 'true' }}
+
+          # PDF engine: chromedp (Chromium in the API, default) or weasyprint
+          # (maagi-pdf-renderer), from the PDF_RENDERER variable.
+          PDF_RENDERER=${{ vars.PDF_RENDERER || 'chromedp' }}
+          PDF_RENDERER_URL=http://maagi-pdf-renderer:8000
+          PDF_RENDERER_TOKEN=${PDF_TOKEN}
 
           # gRPC
           GRPC_SERVER_ENABLED=true
@@ -870,6 +891,12 @@ jobs:
             else
               echo "maagi-network already exists"
             fi
+
+            # The API and maagi-pdf-renderer only: internal, no route out.
+            if ! docker network inspect maagi-render > /dev/null 2>&1; then
+              echo "Creating maagi-render (internal)..."
+              docker network create --internal maagi-render
+            fi
           SSHEOF
 
       - name: Start infrastructure services
@@ -928,6 +955,29 @@ jobs:
 
             echo 'Infrastructure services:'
             docker compose -f docker-compose.production-infra.yml ps
+          "
+
+      - name: PDF renderer health check
+        run: |
+          # The infra compose step above tolerates errors; the renderer must
+          # not start silently broken.
+          ssh -o StrictHostKeyChecking=no ${{ env.APP_VPS_USER }}@${{ secrets.APP_VPS_HOST }} "
+            cd /opt/maagi
+            for i in \$(seq 1 24); do
+              state=\$(docker inspect -f '{{.State.Health.Status}}' maagi-pdf-renderer 2>/dev/null || echo missing)
+              if [ \"\$state\" = healthy ]; then echo '✓ maagi-pdf-renderer healthy'; break; fi
+              if [ \$i -eq 24 ]; then
+                echo \"❌ maagi-pdf-renderer not healthy (\$state)\"
+                docker compose --env-file .env -f docker-compose.production-infra.yml up -d maagi-pdf-renderer || true
+                docker logs --tail=50 maagi-pdf-renderer || true
+                exit 1
+              fi
+              sleep 5
+            done
+            if grep -q '^PDF_RENDERER=weasyprint' .env && ! grep -q '^PDF_RENDERER_TOKEN=.' .env; then
+              echo '❌ PDF_RENDERER=weasyprint but no PDF_RENDERER_TOKEN in .env'
+              exit 1
+            fi
           "
 
       - name: Setup TLS Certificates

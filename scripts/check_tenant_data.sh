@@ -114,11 +114,10 @@ fi
 # same code review. The names live in lower case for awk comparison.
 SUSPECTS=(
     "financial.disbursement"
-    "financial.payment_destination"
+    "financial.party_accounts"
     "financial.payment_batches"
     "financial.payment_batch_rows"
     "financial.historical_commission_rates"
-    "rental.rent_payment_events"
     "reporting.tenant_usage_analytics"
     "tenant.registrations"
 )

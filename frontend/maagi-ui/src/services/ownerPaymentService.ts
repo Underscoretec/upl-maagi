@@ -14,9 +14,6 @@ import type {
   TransferOrder,
   PaymentCenterKPIResponse,
   FinancialDashboardKPIResponse,
-  PaymentBatchDetail,
-  RetryFailedResponse,
-  MarkBatchCompletedResponse,
   GenerateStatementRequest,
   StatementGenerationResponse,
 } from '@/types/ownerFinancial'
@@ -177,57 +174,6 @@ export class OwnerPaymentService {
     const response = await apiClient.get<ApiResponse<FinancialDashboardKPIResponse>>(
       '/financial/dashboard-kpi',
       { params: wire }
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Process a payment batch
-   * Note: This is a placeholder that will be implemented when the API is available
-   */
-  async processPaymentBatch(_batchId: string): Promise<any> {
-    // TODO: Implement when API endpoint is available
-    throw new Error('Payment batch processing API not yet implemented')
-  }
-
-  // ========== Batch Payout UX (P6) ==========
-
-  /**
-   * Get the current status and per-row detail for a running or completed batch.
-   * GET /api/v1/payment-batches/{id}
-   */
-  async getPaymentBatchDetail(batchId: string): Promise<PaymentBatchDetail> {
-    const response = await apiClient.get<ApiResponse<PaymentBatchDetail>>(
-      `/payment-batches/${batchId}`
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Retry only the failed rows of a batch.
-   * POST /api/v1/payment-batches/{id}/retry-failed
-   * Idempotent: calling twice on the same batch produces no duplicates.
-   */
-  async retryFailedBatchRows(batchId: string): Promise<RetryFailedResponse> {
-    const response = await apiClient.post<ApiResponse<RetryFailedResponse>>(
-      `/payment-batches/${batchId}/retry-failed`
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * P7: Mark a batch as completed, recording payment metadata and triggering
-   * auto-statement generation for all succeeded owner rows.
-   * POST /api/v1/payment-batches/{id}/complete
-   * Idempotent: re-calling for an already-completed batch returns stored counts.
-   */
-  async markBatchCompleted(
-    batchId: string,
-    opts?: { payment_method?: string; external_reference?: string }
-  ): Promise<MarkBatchCompletedResponse> {
-    const response = await apiClient.post<ApiResponse<MarkBatchCompletedResponse>>(
-      `/payment-batches/${batchId}/complete`,
-      opts ?? {}
     )
     return handleApiResponse(response)
   }

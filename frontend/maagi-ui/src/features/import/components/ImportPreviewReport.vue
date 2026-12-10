@@ -145,8 +145,8 @@
           :key="index"
           class="px-4 py-2"
         >
-          <span class="text-xs font-medium text-yellow-700 mr-2">Row {{ warning.row }}</span>
-          <span class="text-sm text-yellow-800">{{ warning.message }}</span>
+          <span class="text-xs font-medium text-yellow-700 mr-2">{{ $t('import.wizard.preview.row', { row: warning.row }) }}</span>
+          <span class="text-sm text-yellow-800" :data-testid="`preview-warning-${warning.type}`">{{ warningText(warning) }}</span>
         </li>
       </ul>
     </section>
@@ -157,7 +157,7 @@
 import { computed } from 'vue'
 import { ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 import { useI18n } from 'vue-i18n'
-import type { ImportPreviewReport } from '@/types/import'
+import type { ImportPreviewReport, ImportPreviewWarning } from '@/types/import'
 
 const props = defineProps<{
   preview: ImportPreviewReport
@@ -179,6 +179,20 @@ const hasRejectionReasons = computed(() =>
 const hasWarnings = computed(() =>
   props.preview.warnings && props.preview.warnings.length > 0
 )
+
+// Warning types with a translated sentence; others show the backend's text.
+const TRANSLATED_WARNINGS = new Set([
+  'warning_property_title_missing',
+  'warning_owner_salutation_unknown',
+  'warning_owner_salutation_ignored',
+  'warning_owner_manager_salutation_unknown',
+  'warning_owner_manager_salutation_ignored',
+  'warning_renter_salutation_unknown',
+])
+
+function warningText(w: ImportPreviewWarning): string {
+  return TRANSLATED_WARNINGS.has(w.type) ? t(`import.wizard.preview.warningTypes.${w.type}`, w.params ?? {}) : w.message
+}
 
 /**
  * Map backend entity type keys (e.g. "owner", "property") to translated labels.

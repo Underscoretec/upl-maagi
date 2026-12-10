@@ -2266,7 +2266,7 @@ func (q *Queries) ListInvoicesByTenant(ctx context.Context, arg ListInvoicesByTe
 }
 
 const listLatestRecurringInvoicesForTenant = `-- name: ListLatestRecurringInvoicesForTenant :many
-SELECT DISTINCT ON (lease_id) lease_id, id
+SELECT DISTINCT ON (lease_id) lease_id, id, invoice_number
 FROM financial.invoices
 WHERE tenant_id = $1
   AND billing_role = 'recurring'
@@ -2275,8 +2275,9 @@ ORDER BY lease_id, period_start DESC
 `
 
 type ListLatestRecurringInvoicesForTenantRow struct {
-	LeaseID pgtype.UUID `json:"lease_id"`
-	ID      pgtype.UUID `json:"id"`
+	LeaseID       pgtype.UUID `json:"lease_id"`
+	ID            pgtype.UUID `json:"id"`
+	InvoiceNumber string      `json:"invoice_number"`
 }
 
 // Backs LatestRecurringInvoicesForTenant: DISTINCT ON (lease_id) collapses to
@@ -2290,7 +2291,7 @@ func (q *Queries) ListLatestRecurringInvoicesForTenant(ctx context.Context, tena
 	items := []ListLatestRecurringInvoicesForTenantRow{}
 	for rows.Next() {
 		var i ListLatestRecurringInvoicesForTenantRow
-		if err := rows.Scan(&i.LeaseID, &i.ID); err != nil {
+		if err := rows.Scan(&i.LeaseID, &i.ID, &i.InvoiceNumber); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

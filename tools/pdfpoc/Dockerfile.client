@@ -1,0 +1,8 @@
+# PoC client: renders fixtures through pdf-renderer, rasterises with pdftoppm,
+# diffs pages and runs the benchmarks and hardening checks. Joins the
+# renderer's internal network (pdfpoc-internal).
+FROM docker.io/library/python:3.13.17-slim-trixie
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir httpx==0.28.1 pillow==13.0.0
+WORKDIR /work

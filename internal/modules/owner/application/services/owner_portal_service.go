@@ -296,11 +296,17 @@ type StatementPreviewPropertyDTO struct {
 	PropertyID string                      `json:"property_id"`
 	Name       string                      `json:"name"`
 	Tenants    []StatementPreviewTenantDTO `json:"tenants"`
+	// Totals for the property: rent collected, commission, expenses for it, net.
+	RentCollected StatementPreviewMoneyDTO `json:"rent_collected"`
+	Commission    StatementPreviewMoneyDTO `json:"commission"`
+	Expenses      StatementPreviewMoneyDTO `json:"expenses"`
+	Net           StatementPreviewMoneyDTO `json:"net"`
 }
 
 // StatementPreviewExpenseDTO is one expense line in the preview.
 type StatementPreviewExpenseDTO struct {
 	ID           string                   `json:"id"`
+	PropertyID   string                   `json:"property_id,omitempty"` // empty: an owner-level expense
 	VendorName   string                   `json:"vendor_name"`
 	Description  string                   `json:"description"`
 	Category     string                   `json:"category"`
@@ -371,6 +377,13 @@ func projectSnapshotToPreview(snap *aggregator.OwnerStatementSnapshot, period ag
 
 	net := snap.Totals.TotalRecovered - snap.Totals.TotalCommission - snap.Totals.TotalExpenses
 
+	expensesByProperty := map[string]int64{}
+	for _, e := range snap.Expenses {
+		if e.PropertyID != nil {
+			expensesByProperty[e.PropertyID.String()] += e.Amount
+		}
+	}
+
 	props := make([]StatementPreviewPropertyDTO, 0, len(snap.Properties))
 	for _, p := range snap.Properties {
 		tenants := make([]StatementPreviewTenantDTO, 0, len(p.Tenants))
@@ -383,17 +396,27 @@ func projectSnapshotToPreview(snap *aggregator.OwnerStatementSnapshot, period ag
 				Arrears:         money(t.Arrears),
 			})
 		}
+		propExpenses := expensesByProperty[p.PropertyID.String()]
 		props = append(props, StatementPreviewPropertyDTO{
-			PropertyID: p.PropertyID.String(),
-			Name:       p.Name,
-			Tenants:    tenants,
+			PropertyID:    p.PropertyID.String(),
+			Name:          p.Name,
+			Tenants:       tenants,
+			RentCollected: money(p.TotalRecovered),
+			Commission:    money(p.TotalCommission),
+			Expenses:      money(propExpenses),
+			Net:           money(p.TotalRecovered - p.TotalCommission - propExpenses),
 		})
 	}
 
 	expenses := make([]StatementPreviewExpenseDTO, 0, len(snap.Expenses))
 	for _, e := range snap.Expenses {
+		propertyID := ""
+		if e.PropertyID != nil {
+			propertyID = e.PropertyID.String()
+		}
 		expenses = append(expenses, StatementPreviewExpenseDTO{
 			ID:           e.ID.String(),
+			PropertyID:   propertyID,
 			VendorName:   e.VendorName,
 			Description:  e.Description,
 			Category:     e.Category,

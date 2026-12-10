@@ -230,15 +230,6 @@ else
 fi
 
 ((TOTAL_TESTS++))
-RENTAL_PAYMENTS_RESPONSE=$(curl -s -w "%{http_code}" -H "Authorization: Bearer $TOKEN" "${API_BASE}/rent-payments")
-RENTAL_PAYMENTS_CODE="${RENTAL_PAYMENTS_RESPONSE: -3}"
-if [ "$RENTAL_PAYMENTS_CODE" = "200" ] || [ "$RENTAL_PAYMENTS_CODE" = "401" ]; then
-    success "Rental - List Payments endpoint exists (Status: $RENTAL_PAYMENTS_CODE)"
-else
-    fail "Rental - List Payments (Expected: 200/401, Got: $RENTAL_PAYMENTS_CODE)"
-fi
-
-((TOTAL_TESTS++))
 RENTAL_PROFILES_RESPONSE=$(curl -s -w "%{http_code}" -H "Authorization: Bearer $TOKEN" "${API_BASE}/rental/tenant-profiles")
 RENTAL_PROFILES_CODE="${RENTAL_PROFILES_RESPONSE: -3}"
 if [ "$RENTAL_PROFILES_CODE" = "200" ] || [ "$RENTAL_PROFILES_CODE" = "401" ]; then

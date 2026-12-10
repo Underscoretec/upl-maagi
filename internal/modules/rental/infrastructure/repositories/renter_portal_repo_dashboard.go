@@ -35,23 +35,6 @@ func (r *RenterPortalRepository) GetRenterDashboard(ctx context.Context, renterI
 		EndDate         time.Time `db:"end_date"`
 		BillingMode     string    `db:"billing_mode"`
 	}
-	type nextPayRow struct {
-		PaymentID string    `db:"payment_id"`
-		LeaseID   string    `db:"lease_id"`
-		DueDate   time.Time `db:"due_date"`
-		Amount    float64   `db:"amount"`
-		Currency  string    `db:"currency"`
-		Status    string    `db:"status"`
-	}
-	type recentPayRow struct {
-		PaymentID   string     `db:"payment_id"`
-		LeaseID     string     `db:"lease_id"`
-		Amount      float64    `db:"amount"`
-		Currency    string     `db:"currency"`
-		PaymentDate *time.Time `db:"payment_date"`
-		DueDate     time.Time  `db:"due_date"`
-		Status      string     `db:"status"`
-	}
 	type renterUserRow struct {
 		UserID            string `db:"user_id"`
 		PreferredLanguage string `db:"preferred_language"`
@@ -59,9 +42,6 @@ func (r *RenterPortalRepository) GetRenterDashboard(ctx context.Context, renterI
 
 	var (
 		leaseRows      []leaseRow
-		nextPay        nextPayRow
-		nextPayFound   bool
-		recentPayRows  []recentPayRow
 		maintCount     int64
 		unreadMsgCount int64
 		renterUser     renterUserRow
@@ -98,46 +78,6 @@ func (r *RenterPortalRepository) GetRenterDashboard(ctx context.Context, renterI
 		  AND l.deleted_at IS NULL
 		ORDER BY l.created_at DESC
 	`
-	nextPaySQL := `
-		SELECT
-			rp.id::text                                                                               AS payment_id,
-			rp.lease_id::text                                                                         AS lease_id,
-			COALESCE(rp.due_date, rp.period_start, rp.created_at)                                    AS due_date,
-			COALESCE(NULLIF((rp.amount_due->>'amount')::numeric, 0),
-			         NULLIF(rp.rent_amount, 0),
-			         (l.monthly_rent->>'amount')::numeric,
-			         0)                                                                               AS amount,
-			COALESCE(rp.amount_due->>'currency', l.monthly_rent->>'currency', 'XOF')                 AS currency,
-			rp.status::text                                                                           AS status
-		FROM rental.rent_payments rp
-		JOIN rental.leases l ON l.id = rp.lease_id
-		WHERE l.renter_id = ?
-		  AND l.tenant_id = ?
-		  AND rp.status IN ('pending', 'overdue')
-		  AND l.deleted_at IS NULL
-		ORDER BY COALESCE(rp.due_date, rp.period_start) ASC
-		LIMIT 1
-	`
-	recentPaySQL := `
-		SELECT
-			rp.id::text                                                                               AS payment_id,
-			rp.lease_id::text                                                                         AS lease_id,
-			COALESCE(NULLIF((rp.amount_due->>'amount')::numeric, 0),
-			         NULLIF(rp.rent_amount, 0),
-			         (l.monthly_rent->>'amount')::numeric,
-			         0)                                                                               AS amount,
-			COALESCE(rp.amount_due->>'currency', l.monthly_rent->>'currency', 'XOF')                 AS currency,
-			rp.payment_date                                                                           AS payment_date,
-			COALESCE(rp.due_date, rp.period_start, rp.created_at)                                    AS due_date,
-			rp.status::text                                                                           AS status
-		FROM rental.rent_payments rp
-		JOIN rental.leases l ON l.id = rp.lease_id
-		WHERE l.renter_id = ?
-		  AND l.tenant_id = ?
-		  AND l.deleted_at IS NULL
-		ORDER BY COALESCE(rp.due_date, rp.period_start) DESC
-		LIMIT 5
-	`
 	maintCountSQL := `
 		SELECT COUNT(*)
 		FROM maintenance.maintenance_requests mr
@@ -166,18 +106,10 @@ func (r *RenterPortalRepository) GetRenterDashboard(ctx context.Context, renterI
 		LIMIT 1
 	`
 
-	var accountSummary *RenterAccountSummary
 	err := runInTenantTx(ctx, r.pool, tenantID.String(), func(ctx context.Context, tx pgx.Tx) error {
 		var e error
 		if leaseRows, e = portalCollect[leaseRow](ctx, tx, leasesSQL, renterID, tenantID); e != nil {
 			return fmt.Errorf("failed to get dashboard leases: %w", e)
-		}
-		if np, ok, npErr := portalOne[nextPayRow](ctx, tx, nextPaySQL, renterID, tenantID); npErr == nil && ok {
-			nextPay = np
-			nextPayFound = np.PaymentID != ""
-		}
-		if recentPayRows, e = portalCollect[recentPayRow](ctx, tx, recentPaySQL, renterID, tenantID); e != nil {
-			return fmt.Errorf("failed to get recent payments: %w", e)
 		}
 		// Best-effort counts (errors intentionally ignored, matching the GORM path).
 		maintCount, _ = portalScalar[int64](ctx, tx, maintCountSQL, tenantID, renterID, tenantID)
@@ -187,7 +119,6 @@ func (r *RenterPortalRepository) GetRenterDashboard(ctx context.Context, renterI
 				unreadMsgCount, _ = portalScalar[int64](ctx, tx, unreadMsgSQL, renterUser.UserID, tenantID)
 			}
 		}
-		accountSummary, _ = r.getAccountSummaryTx(ctx, tx, renterID, tenantID)
 		return nil
 	})
 	if err != nil {
@@ -220,98 +151,20 @@ func (r *RenterPortalRepository) GetRenterDashboard(ctx context.Context, renterI
 		})
 	}
 
+	// Payment cards and money figures come from the renter's invoices; the
+	// portal service fills them in (see RenterPortalService.GetRenterDashboard).
 	var nextPayment *NextPaymentInfo
-	if nextPayFound {
-		nextPayment = &NextPaymentInfo{
-			PaymentID: nextPay.PaymentID,
-			LeaseID:   nextPay.LeaseID,
-			DueDate:   nextPay.DueDate.Format("2006-01-02"),
-			Amount:    nextPay.Amount,
-			Currency:  nextPay.Currency,
-			Status:    nextPay.Status,
-		}
+	recentPayments := []RecentPaymentInfo{}
+	currency := "XOF"
+	if len(leaseRows) > 0 && leaseRows[0].Currency != "" {
+		currency = leaseRows[0].Currency
 	}
-
-	recentPayments := make([]RecentPaymentInfo, 0, len(recentPayRows))
-	for _, row := range recentPayRows {
-		info := RecentPaymentInfo{
-			PaymentID: row.PaymentID,
-			LeaseID:   row.LeaseID,
-			Amount:    row.Amount,
-			Currency:  row.Currency,
-			DueDate:   row.DueDate.Format("2006-01-02"),
-			Status:    row.Status,
-		}
-		if row.PaymentDate != nil {
-			d := row.PaymentDate.Format("2006-01-02")
-			info.PaymentDate = &d
-		}
-		recentPayments = append(recentPayments, info)
-	}
+	accountSummary := &RenterAccountSummary{Currency: currency}
 
 	// Compute urgency banner — use the renter's preferred language, fall back to "en".
 	bannerLang := i18n.ResolveLanguage("", renterUser.PreferredLanguage, "")
 
-	var urgencyBanner *UrgencyBannerInfo
-	if nextPayment != nil {
-		today := time.Now().UTC().Truncate(24 * time.Hour)
-		dueDate, parseErr := time.Parse("2006-01-02", nextPayment.DueDate)
-		if parseErr == nil {
-			daysLeft := int(dueDate.UTC().Truncate(24*time.Hour).Sub(today).Hours() / 24)
-			if nextPayment.Status == "overdue" {
-				daysSince := -daysLeft
-				if daysSince < 0 {
-					daysSince = 0
-				}
-				urgencyBanner = &UrgencyBannerInfo{
-					Type:     "overdue",
-					Message:  i18n.TPlural(bannerLang, "UrgencyBannerOverdue", daysSince, map[string]interface{}{"Amount": fmt.Sprintf("%.0f", nextPayment.Amount), "Currency": nextPayment.Currency}),
-					Amount:   nextPayment.Amount,
-					Currency: nextPayment.Currency,
-					DueDate:  nextPayment.DueDate,
-					DaysLeft: daysLeft,
-					LeaseID:  nextPayment.LeaseID,
-				}
-			} else if daysLeft <= 7 {
-				urgencyBanner = &UrgencyBannerInfo{
-					Type:     "due_soon",
-					Message:  i18n.TPlural(bannerLang, "UrgencyBannerDueSoon", daysLeft, map[string]interface{}{"Amount": fmt.Sprintf("%.0f", nextPayment.Amount), "Currency": nextPayment.Currency}),
-					Amount:   nextPayment.Amount,
-					Currency: nextPayment.Currency,
-					DueDate:  nextPayment.DueDate,
-					DaysLeft: daysLeft,
-					LeaseID:  nextPayment.LeaseID,
-				}
-			}
-		}
-	}
-	if urgencyBanner == nil {
-		today := time.Now().UTC().Truncate(24 * time.Hour)
-		for _, row := range leaseRows {
-			daysLeft := int(row.EndDate.UTC().Truncate(24*time.Hour).Sub(today).Hours() / 24)
-			if daysLeft >= 0 && daysLeft <= 30 {
-				urgencyBanner = &UrgencyBannerInfo{
-					Type:     "lease_expiring",
-					Message:  i18n.TPlural(bannerLang, "UrgencyBannerLeaseExpiring", daysLeft, nil),
-					DaysLeft: daysLeft,
-					LeaseID:  row.LeaseID,
-				}
-				break
-			}
-		}
-	}
-
-	if urgencyBanner != nil && accountSummary != nil && accountSummary.ArrearsCount > 0 {
-		urgencyBanner.TotalOutstanding = accountSummary.TotalOutstanding
-		urgencyBanner.ArrearsMonths = accountSummary.ArrearsCount
-		if accountSummary.ArrearsCount > 1 {
-			urgencyBanner.Message = i18n.TPlural(bannerLang, "UrgencyBannerArrearsTotal", accountSummary.ArrearsCount, map[string]interface{}{
-				"Amount":   fmt.Sprintf("%.0f", accountSummary.TotalOutstanding),
-				"Currency": accountSummary.Currency,
-				"Months":   accountSummary.ArrearsCount,
-			})
-		}
-	}
+	urgencyBanner := BuildUrgencyBanner(nextPayment, leases, accountSummary, bannerLang)
 
 	return &RenterDashboardData{
 		Leases:             leases,
@@ -321,7 +174,69 @@ func (r *RenterPortalRepository) GetRenterDashboard(ctx context.Context, renterI
 		UnreadMessageCount: unreadMsgCount,
 		UrgencyBanner:      urgencyBanner,
 		AccountSummary:     accountSummary,
+		BannerLanguage:     bannerLang,
 	}, nil
+}
+
+// BuildUrgencyBanner picks the dashboard banner: an overdue or due-within-7-days
+// next payment first, else a lease ending within 30 days. Arrears over more
+// than one month replace the message with the arrears total.
+func BuildUrgencyBanner(next *NextPaymentInfo, leases []RenterLeaseInfo, summary *RenterAccountSummary, lang string) *UrgencyBannerInfo {
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	var banner *UrgencyBannerInfo
+	if next != nil {
+		if dueDate, err := time.Parse("2006-01-02", next.DueDate); err == nil {
+			daysLeft := int(dueDate.UTC().Truncate(24*time.Hour).Sub(today).Hours() / 24)
+			amount := map[string]interface{}{"Amount": fmt.Sprintf("%.0f", next.Amount), "Currency": next.Currency}
+			switch {
+			case next.Status == "overdue":
+				daysSince := -daysLeft
+				if daysSince < 0 {
+					daysSince = 0
+				}
+				banner = &UrgencyBannerInfo{Type: "overdue", Message: i18n.TPlural(lang, "UrgencyBannerOverdue", daysSince, amount)}
+			case daysLeft <= 7:
+				banner = &UrgencyBannerInfo{Type: "due_soon", Message: i18n.TPlural(lang, "UrgencyBannerDueSoon", daysLeft, amount)}
+			}
+			if banner != nil {
+				banner.Amount = next.Amount
+				banner.Currency = next.Currency
+				banner.DueDate = next.DueDate
+				banner.DaysLeft = daysLeft
+				banner.LeaseID = next.LeaseID
+			}
+		}
+	}
+	if banner == nil {
+		for _, l := range leases {
+			end, err := time.Parse("2006-01-02", l.EndDate)
+			if err != nil {
+				continue
+			}
+			daysLeft := int(end.UTC().Truncate(24*time.Hour).Sub(today).Hours() / 24)
+			if daysLeft >= 0 && daysLeft <= 30 {
+				banner = &UrgencyBannerInfo{
+					Type:     "lease_expiring",
+					Message:  i18n.TPlural(lang, "UrgencyBannerLeaseExpiring", daysLeft, nil),
+					DaysLeft: daysLeft,
+					LeaseID:  l.LeaseID,
+				}
+				break
+			}
+		}
+	}
+	if banner != nil && summary != nil && summary.ArrearsCount > 0 {
+		banner.TotalOutstanding = summary.TotalOutstanding
+		banner.ArrearsMonths = summary.ArrearsCount
+		if summary.ArrearsCount > 1 {
+			banner.Message = i18n.TPlural(lang, "UrgencyBannerArrearsTotal", summary.ArrearsCount, map[string]interface{}{
+				"Amount":   fmt.Sprintf("%.0f", summary.TotalOutstanding),
+				"Currency": summary.Currency,
+				"Months":   summary.ArrearsCount,
+			})
+		}
+	}
+	return banner
 }
 
 // GetRenterLeases returns paginated leases for the renter.
@@ -448,147 +363,3 @@ func (r *RenterPortalRepository) GetRenterLeases(ctx context.Context, renterID, 
 	}, nil
 }
 
-// GetRenterPayments returns paginated payment history for the renter.
-func (r *RenterPortalRepository) GetRenterPayments(ctx context.Context, renterID, tenantID domain.ID, filters PaymentFilters) (*PaginatedRenterPayments, error) {
-	page, limit, offset := renterPortalPaginate(filters.Page, filters.Limit)
-
-	whereClause := "l.renter_id = ? AND l.tenant_id = ? AND l.deleted_at IS NULL"
-	args := []interface{}{renterID, tenantID}
-	if filters.Year > 0 {
-		whereClause += " AND EXTRACT(YEAR FROM COALESCE(rp.due_date, rp.period_start)) = ?"
-		args = append(args, filters.Year)
-	}
-	if filters.LeaseID != nil && !filters.LeaseID.IsEmpty() {
-		whereClause += " AND rp.lease_id = ?"
-		args = append(args, *filters.LeaseID)
-	}
-	if filters.Status != "" {
-		whereClause += " AND rp.status = ?"
-		args = append(args, filters.Status)
-	}
-
-	type payRow struct {
-		PaymentID      string     `db:"payment_id"`
-		LeaseID        string     `db:"lease_id"`
-		PropertyName   string     `db:"property_name"`
-		PeriodStart    time.Time  `db:"period_start"`
-		PeriodEnd      time.Time  `db:"period_end"`
-		DueDate        time.Time  `db:"due_date"`
-		Amount         float64    `db:"amount"`
-		Currency       string     `db:"currency"`
-		PaidAmount     float64    `db:"paid_amount"`
-		Balance        float64    `db:"balance"`
-		Status         string     `db:"status"`
-		PaymentDate    *time.Time `db:"payment_date"`
-		PaymentMethod  *string    `db:"payment_method"`
-		Reference      *string    `db:"reference"`
-		LateFeeAmount  float64    `db:"late_fee_amount"`
-		LateFeeApplied bool       `db:"late_fee_applied"`
-		TotalWithFees  float64    `db:"total_with_fees"`
-		PaymentType    string     `db:"payment_type"`
-	}
-
-	var total int64
-	var rows []payRow
-	err := runInTenantTx(ctx, r.pool, tenantID.String(), func(ctx context.Context, tx pgx.Tx) error {
-		var e error
-		countSQL := fmt.Sprintf(`
-			SELECT COUNT(*)
-			FROM rental.rent_payments rp
-			JOIN rental.leases l ON l.id = rp.lease_id
-			WHERE %s
-		`, whereClause)
-		if total, e = portalScalar[int64](ctx, tx, countSQL, args...); e != nil {
-			return fmt.Errorf("failed to count payments: %w", e)
-		}
-		querySQL := fmt.Sprintf(`
-			SELECT
-				rp.id::text                                                                              AS payment_id,
-				rp.lease_id::text                                                                        AS lease_id,
-				COALESCE(p.title, p.property_code, 'Property')                                           AS property_name,
-				rp.period_start,
-				rp.period_end,
-				COALESCE(rp.due_date, rp.period_start, rp.created_at)                                   AS due_date,
-				COALESCE(NULLIF((rp.amount_due->>'amount')::numeric, 0),
-				         NULLIF(rp.rent_amount, 0),
-				         (l.monthly_rent->>'amount')::numeric,
-				         0)                                                                              AS amount,
-				COALESCE(rp.amount_due->>'currency', l.monthly_rent->>'currency', 'XOF')                AS currency,
-				COALESCE(rp.paid_amount, 0)                                                             AS paid_amount,
-				COALESCE(rp.total_amount, 0) - COALESCE(rp.paid_amount, 0)                              AS balance,
-				rp.status::text                                                                         AS status,
-				rp.payment_date,
-				COALESCE(rp.payment_method, fp.payment_method)                                          AS payment_method,
-				rp.reference_number                                                                     AS reference,
-				COALESCE((rp.late_fee_amount->>'amount')::numeric, 0)                                   AS late_fee_amount,
-				COALESCE(rp.late_fee_applied, false)                                                    AS late_fee_applied,
-				COALESCE(NULLIF((rp.amount_due->>'amount')::numeric, 0),
-				         NULLIF(rp.rent_amount, 0),
-				         (l.monthly_rent->>'amount')::numeric,
-				         0) + COALESCE((rp.late_fee_amount->>'amount')::numeric, 0)                     AS total_with_fees,
-				COALESCE(rp.payment_type, '')                                                           AS payment_type
-			FROM rental.rent_payments rp
-			JOIN rental.leases l ON l.id = rp.lease_id
-			JOIN property.properties p ON p.id = l.property_id
-			-- rp.payment_method is null for rows settled via the cross-module
-			-- payment.completed event bridge (HandlePaymentCompleted marks the row
-			-- paid but historically didn't carry the method through). Fall back to
-			-- the settling financial.payments row via rp.payment_id (FK, indexed) —
-			-- same tenant tx/GUC as rp/l, so FORCE RLS on financial.payments (also
-			-- keyed on app.current_tenant()) is satisfied without a SECURITY DEFINER
-			-- function; fp.tenant_id is repeated in the ON clause as a defence-in-depth
-			-- belt-and-braces check, not a substitute for RLS.
-			LEFT JOIN financial.payments fp ON fp.id = rp.payment_id AND fp.tenant_id = l.tenant_id
-			WHERE %s
-			ORDER BY COALESCE(rp.due_date, rp.period_start) DESC
-			LIMIT ? OFFSET ?
-		`, whereClause)
-		pageArgs := append(append([]interface{}{}, args...), limit, offset)
-		if rows, e = portalCollect[payRow](ctx, tx, querySQL, pageArgs...); e != nil {
-			return fmt.Errorf("failed to get payments: %w", e)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	payments := make([]RenterPaymentDetail, 0, len(rows))
-	for _, row := range rows {
-		detail := RenterPaymentDetail{
-			PaymentID:      row.PaymentID,
-			LeaseID:        row.LeaseID,
-			PropertyName:   row.PropertyName,
-			PeriodStart:    row.PeriodStart.Format("2006-01-02"),
-			PeriodEnd:      row.PeriodEnd.Format("2006-01-02"),
-			DueDate:        row.DueDate.Format("2006-01-02"),
-			Amount:         row.Amount,
-			Currency:       row.Currency,
-			PaidAmount:     row.PaidAmount,
-			Balance:        row.Balance,
-			Status:         row.Status,
-			PaymentMethod:  row.PaymentMethod,
-			Reference:      row.Reference,
-			LateFeeAmount:  row.LateFeeAmount,
-			LateFeeApplied: row.LateFeeApplied,
-			TotalWithFees:  row.TotalWithFees,
-			PaymentType:    row.PaymentType,
-		}
-		if row.PaymentDate != nil {
-			d := row.PaymentDate.Format("2006-01-02")
-			detail.PaymentDate = &d
-		}
-		payments = append(payments, detail)
-	}
-
-	totalPages := renterPortalTotalPages(total, limit)
-	return &PaginatedRenterPayments{
-		Payments:    payments,
-		Page:        page,
-		Limit:       limit,
-		Total:       total,
-		TotalPages:  totalPages,
-		HasNext:     page < totalPages,
-		HasPrevious: page > 1,
-	}, nil
-}

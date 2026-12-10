@@ -10,6 +10,7 @@ import (
 	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // renter_pgx_queries.go — completes the GORM-exit for RenterProfileRepositoryImpl.
@@ -82,8 +83,8 @@ func (r *RenterProfileRepositoryImpl) manyRenters(ctx context.Context, tenant, w
 	return out, err
 }
 
-// Create inserts a renter after enforcing tenant-scoped email/phone uniqueness,
-// matching the GORM path's pre-insert duplicate checks.
+// Create inserts a renter after enforcing tenant-scoped email uniqueness. A
+// phone number may be shared (family members, a company's staff).
 func (r *RenterProfileRepositoryImpl) Create(ctx context.Context, profile *rentalDomain.RenterProfile) error {
 	return database.InTenantTx(ctx, r.pilotPool, profile.TenantID.String(), database.UserRoleFromContext(ctx),
 		func(ctx context.Context, tx pgx.Tx) error {
@@ -95,14 +96,6 @@ func (r *RenterProfileRepositoryImpl) Create(ctx context.Context, profile *renta
 			}
 			if n > 0 {
 				return fmt.Errorf("duplicate email: a renter profile with email '%s' already exists", profile.Email)
-			}
-			if err := tx.QueryRow(ctx,
-				"SELECT COUNT(*) FROM rental.renters WHERE phone = $1 AND tenant_id = $2 AND id != $3",
-				profile.Phone, profile.TenantID.String(), profile.ID.String()).Scan(&n); err != nil {
-				return err
-			}
-			if n > 0 {
-				return fmt.Errorf("duplicate phone: a renter profile with phone '%s' already exists", profile.Phone)
 			}
 			return r.CreateOnTx(ctx, tx, profile)
 		})
@@ -262,21 +255,25 @@ func (r *RenterProfileRepositoryImpl) Search(ctx context.Context, criteria renta
 		args = append(args, val)
 		clauses = append(clauses, fmt.Sprintf(cond, len(args)))
 	}
+	addContains := func(col, val string) {
+		args = append(args, val)
+		clauses = append(clauses, searchsql.Contains(col, fmt.Sprintf("$%d", len(args))))
+	}
 
 	if criteria.VerificationStatus != nil {
 		add("verification_status = $%d", string(*criteria.VerificationStatus))
 	}
 	if criteria.Email != nil {
-		add("LOWER(email) LIKE LOWER($%d)", "%"+*criteria.Email+"%")
+		addContains("email", *criteria.Email)
 	}
 	if criteria.Phone != nil {
 		add("phone LIKE $%d", "%"+*criteria.Phone+"%")
 	}
 	if criteria.FirstName != nil {
-		add("LOWER(first_name) LIKE LOWER($%d)", "%"+*criteria.FirstName+"%")
+		addContains("first_name", *criteria.FirstName)
 	}
 	if criteria.LastName != nil {
-		add("LOWER(last_name) LIKE LOWER($%d)", "%"+*criteria.LastName+"%")
+		addContains("last_name", *criteria.LastName)
 	}
 	if criteria.MinIncome != nil {
 		add("monthly_income >= $%d", *criteria.MinIncome)
@@ -303,10 +300,8 @@ func (r *RenterProfileRepositoryImpl) Search(ctx context.Context, criteria renta
 		add("verified_at <= $%d", *criteria.VerifiedBefore)
 	}
 	if criteria.SearchText != nil && *criteria.SearchText != "" {
-		term := "%" + strings.ToLower(*criteria.SearchText) + "%"
-		args = append(args, term)
-		i := len(args)
-		clauses = append(clauses, fmt.Sprintf("(LOWER(first_name) LIKE $%d OR LOWER(last_name) LIKE $%d OR LOWER(email) LIKE $%d)", i, i, i))
+		args = append(args, *criteria.SearchText)
+		clauses = append(clauses, searchsql.AnyContains([]string{"first_name", "last_name", "COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')", "email", "renter_code"}, fmt.Sprintf("$%d", len(args))))
 	}
 
 	orderBy := "created_at DESC"

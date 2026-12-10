@@ -839,6 +839,85 @@ func TestSwitchTenant_SystemAdmin_Unchanged(t *testing.T) {
 	mockCTARepo.AssertExpectations(t)
 }
 
+// TestSwitchTenant_RefusesSuspendedOrInactiveTarget: a member cannot switch into an
+// organization that is suspended or deactivated; a platform admin still can.
+func TestSwitchTenant_RefusesSuspendedOrInactiveTarget(t *testing.T) {
+	cases := []struct {
+		status string
+		want   error
+	}{
+		{"suspended", ErrTenantSuspended},
+		{"inactive", ErrTenantInactive},
+	}
+	for _, tc := range cases {
+		t.Run(tc.status, func(t *testing.T) {
+			ctx := context.Background()
+			tenantAID := domain.NewID()
+			tenantBID := domain.NewID()
+			userA := newTestUserInTenantPlain("member@example.com", "Mem", "Ber", tenantAID)
+
+			reader := &fakeTenantSwitchReader{
+				memberships: map[string][]authInterfaces.TenantSwitchMembership{
+					"member@example.com": {{UserID: userA.GetID(), TenantID: tenantBID, Status: "active"}},
+				},
+				tenants: map[string]*authInterfaces.TenantSwitchTenantInfo{
+					tenantBID.String(): {ID: tenantBID, Name: "Agency B", AgencyType: "independent", Status: tc.status},
+				},
+			}
+			mockUserDomainRepo := new(MockUserDomainRepository)
+			mockLogger := new(MockLogger)
+			mockUserDomainRepo.On("FindByID", ctx, userA.GetID()).Return(userA, nil)
+			mockLogger.On("Info", mock.AnythingOfType("string"), mock.Anything).Maybe()
+			mockLogger.On("Warn", mock.AnythingOfType("string"), mock.Anything).Maybe()
+
+			svc := NewTenantSwitchingService(mockUserDomainRepo, new(MockFullTenantRepository),
+				new(MockCrossTenantAccessRepository), "test-secret", 15*time.Minute, mockLogger,
+				WithTenantSwitchReader(reader))
+
+			resp, err := svc.SwitchTenant(ctx, userA.GetID(), SwitchTenantRequest{TargetTenantID: tenantBID.String()})
+
+			assert.ErrorIs(t, err, tc.want)
+			assert.Nil(t, resp)
+		})
+	}
+}
+
+func TestSwitchTenant_SystemAdminMayEnterSuspendedTenant(t *testing.T) {
+	ctx := context.Background()
+	systemTenantID := domain.MustParseID(SystemTenantID)
+	targetTenantID := domain.NewID()
+	sysAdmin := newTestUserInTenantPlain("sysadmin@maagi.com", "Sys", "Admin", systemTenantID)
+
+	targetTenant := newTestTenant(targetTenantID, "Customer Agency")
+	targetTenant.Status = tenantDomain.TenantStatusSuspended
+	access := &userDomain.CrossTenantAccess{
+		BaseEntity:     domain.NewBaseEntity(domain.NewID(), systemTenantID, domain.NewID()),
+		UserID:         sysAdmin.GetID(),
+		TargetTenantID: targetTenantID,
+		AccessType:     userDomain.CrossTenantAccessFullAdmin,
+		IsActive:       true,
+		GrantedBy:      sysAdmin.GetID(),
+	}
+	mockUserDomainRepo := new(MockUserDomainRepository)
+	mockTenantRepo := new(MockFullTenantRepository)
+	mockCTARepo := new(MockCrossTenantAccessRepository)
+	mockLogger := new(MockLogger)
+	mockUserDomainRepo.On("FindByID", ctx, sysAdmin.GetID()).Return(sysAdmin, nil)
+	mockCTARepo.On("FindByUserAndTarget", ctx, sysAdmin.GetID(), targetTenantID).Return(access, nil)
+	mockCTARepo.On("FindActiveByUser", ctx, sysAdmin.GetID()).Return([]*userDomain.CrossTenantAccess{access}, nil)
+	mockTenantRepo.On("FindByID", ctx, targetTenantID).Return(targetTenant, nil)
+	mockLogger.On("Info", mock.AnythingOfType("string"), mock.Anything).Maybe()
+	mockLogger.On("Warn", mock.AnythingOfType("string"), mock.Anything).Maybe()
+
+	svc := NewTenantSwitchingService(mockUserDomainRepo, mockTenantRepo, mockCTARepo,
+		"test-secret", 15*time.Minute, mockLogger)
+
+	resp, err := svc.SwitchTenant(ctx, sysAdmin.GetID(), SwitchTenantRequest{TargetTenantID: targetTenantID.String()})
+
+	assert.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
 // newTestUserInTenantPlain creates a basic active user for use in standalone
 // (non-suite) tests.
 func newTestUserInTenantPlain(email, first, last string, tenantID domain.ID) *userDomain.User {

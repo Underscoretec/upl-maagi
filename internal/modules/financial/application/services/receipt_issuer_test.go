@@ -2,11 +2,13 @@ package services
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"maagi/internal/modules/financial/domain"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -189,5 +191,104 @@ func TestReceiptIssuer_OnlinePayment_SavesThePDF(t *testing.T) {
 			require.Equal(t, payment.ID, renderer.source, "no invoice: render from the payment")
 			require.Equal(t, renderer.docID, docs.saved, "the document id is saved on the receipt")
 		}
+	}
+}
+
+type receiptFakeQueue struct {
+	reqs []documentrender.Request
+	err  error
+}
+
+func (f *receiptFakeQueue) Enqueue(_ context.Context, reqs ...documentrender.Request) error {
+	f.reqs = append(f.reqs, reqs...)
+	return f.err
+}
+
+type receiptFakeDeliverer struct{ sent int }
+
+func (f *receiptFakeDeliverer) DeliverReceipt(context.Context, sharedDomain.ID, *domain.Payment, *domain.Receipt) error {
+	f.sent++
+	return nil
+}
+
+func onlineReceiptFixture(t *testing.T, channel string) (*domain.Payment, *domain.Receipt, sharedDomain.ID) {
+	t.Helper()
+	tenantID := sharedDomain.NewID()
+	leaseID := sharedDomain.NewID()
+	payment := testCompletedPayment(tenantID)
+	payment.ContractID = &leaseID
+	payment.Metadata = sharedDomain.JSONRaw(`{"channel":"` + channel + `","renter_id":"` + sharedDomain.NewID().String() + `"}`)
+	receipt := &domain.Receipt{ReceiptNumber: "REC-R-1-2026-0001", PaymentID: payment.ID, LeaseID: &leaseID}
+	return payment, receipt, tenantID
+}
+
+// With a render queue, an online payment's receipt PDF is queued, not rendered
+// in the event handler.
+func TestReceiptIssuer_WithRenderQueue_QueuesThePDF(t *testing.T) {
+	payment, existing, tenantID := onlineReceiptFixture(t, "renter_portal")
+	renderer := &receiptFakeRenderer{docID: sharedDomain.NewID()}
+	queue := &receiptFakeQueue{}
+	iss := newTestReceiptIssuer(payment, nil, &receiptFakeWriter{existing: existing}, true).
+		WithDocuments(renderer, &receiptFakeDocWriter{}).WithRenderQueue(queue)
+
+	require.NoError(t, iss.IssueForPayment(context.Background(), payment.ID, tenantID))
+	require.Equal(t, 0, renderer.calls, "the PDF is rendered by the job, not here")
+	require.Equal(t, []documentrender.Request{{
+		Kind: documentrender.KindPaymentReceipt, TenantID: tenantID, EntityID: payment.ID,
+		Label: "REC-R-1-2026-0001",
+	}}, queue.reqs, "an already-issued receipt is not marked to be sent")
+}
+
+// When the render cannot be queued, the PDF is rendered now, as before.
+func TestReceiptIssuer_QueueFailure_RendersNow(t *testing.T) {
+	payment, existing, tenantID := onlineReceiptFixture(t, "renter_portal")
+	renderer := &receiptFakeRenderer{docID: sharedDomain.NewID()}
+	iss := newTestReceiptIssuer(payment, nil, &receiptFakeWriter{existing: existing}, true).
+		WithDocuments(renderer, &receiptFakeDocWriter{}).WithRenderQueue(&receiptFakeQueue{err: errors.New("jobs not running")})
+
+	require.NoError(t, iss.IssueForPayment(context.Background(), payment.ID, tenantID))
+	require.Equal(t, 1, renderer.calls)
+}
+
+// The render job renders the PDF, then sends the receipt only when the job is
+// marked to deliver.
+func TestReceiptIssuer_RenderReceipt_RendersThenSends(t *testing.T) {
+	for _, tc := range []struct {
+		variant  string
+		wantSent int
+	}{{receiptDeliverVariant, 1}, {"", 0}} {
+		payment, existing, tenantID := onlineReceiptFixture(t, "payment_link")
+		renderer := &receiptFakeRenderer{docID: sharedDomain.NewID()}
+		docs := &receiptFakeDocWriter{}
+		deliverer := &receiptFakeDeliverer{}
+		iss := newTestReceiptIssuer(payment, nil, &receiptFakeWriter{existing: existing}, true).WithDocuments(renderer, docs)
+		iss.SetReceiptDelivery(deliverer)
+
+		err := iss.RenderReceipt(context.Background(), documentrender.Request{
+			Kind: documentrender.KindPaymentReceipt, TenantID: tenantID, EntityID: payment.ID, Variant: tc.variant,
+		})
+		require.NoError(t, err)
+		require.Equal(t, 1, renderer.calls)
+		require.Equal(t, renderer.docID, docs.saved)
+		require.Equal(t, tc.wantSent, deliverer.sent, "variant %q", tc.variant)
+	}
+}
+
+// A payment the agency recorded asking for the receipt gets its PDF queued at
+// issuance, like an online payment; without the choice it waits for the first
+// download.
+func TestReceiptIssuer_AgencyRecordedPayment_QueuesThePDFWhenAsked(t *testing.T) {
+	for _, tc := range []struct {
+		metadata string
+		queued   int
+	}{{`{"generate_receipt":true}`, 1}, {`{}`, 0}} {
+		payment, existing, tenantID := onlineReceiptFixture(t, "payment_link")
+		payment.Metadata = sharedDomain.JSONRaw(tc.metadata)
+		queue := &receiptFakeQueue{}
+		iss := newTestReceiptIssuer(payment, nil, &receiptFakeWriter{existing: existing}, true).
+			WithDocuments(&receiptFakeRenderer{docID: sharedDomain.NewID()}, &receiptFakeDocWriter{}).WithRenderQueue(queue)
+
+		require.NoError(t, iss.IssueForPayment(context.Background(), payment.ID, tenantID))
+		require.Len(t, queue.reqs, tc.queued, tc.metadata)
 	}
 }

@@ -46,18 +46,29 @@ const (
 	// the aggregate bucket is the trust total; the per-client detail lives in
 	// financial.renter_credit_entries. See renter-credit-lifecycle.md.
 	AgencyBucketRenterCredit AgencyBucket = "renter_credit"
+
+	// AgencyBucketOwnerAdvances tracks trust cash lent to owners as advances and
+	// not yet recovered (asset). A trust-funded advance moves cash into it; each
+	// recovery moves it back out against the owner's balance. Advances paid from
+	// the agency's own funds never touch it.
+	AgencyBucketOwnerAdvances AgencyBucket = "owner_advances"
+
+	// AgencyBucketUnderReview tracks trust cash paid out on lines that can't be
+	// placed yet (asset, a suspense receivable). A held line moves cash into it;
+	// its decision reverses the hold and posts the real record.
+	AgencyBucketUnderReview AgencyBucket = "under_review"
 )
 
 // Validate returns an error when the bucket is not one of the recognised values.
 func (b AgencyBucket) Validate() error {
 	switch b {
 	case AgencyBucketCash, AgencyBucketCommission, AgencyBucketDepositLiability,
-		AgencyBucketOther, AgencyBucketRenterCredit:
+		AgencyBucketOther, AgencyBucketRenterCredit, AgencyBucketOwnerAdvances, AgencyBucketUnderReview:
 		return nil
 	default:
 		return sharedDomain.NewDomainError(
 			"invalid_agency_bucket",
-			fmt.Sprintf("unknown agency bucket %q; valid values: cash, commission, deposit_liability, other, renter_credit", string(b)),
+			fmt.Sprintf("unknown agency bucket %q; valid values: cash, commission, deposit_liability, other, renter_credit, owner_advances, under_review", string(b)),
 		)
 	}
 }
@@ -88,12 +99,14 @@ type AgencyBalances struct {
 	DepositLiability sharedDomain.Money `json:"deposit_liability"`
 	Other            sharedDomain.Money `json:"other"`
 	RenterCredit     sharedDomain.Money `json:"renter_credit"`
+	OwnerAdvances    sharedDomain.Money `json:"owner_advances"`
+	UnderReview      sharedDomain.Money `json:"under_review"`
 }
 
 // NewAgencyBalances returns a zeroed AgencyBalances in the given currency.
 func NewAgencyBalances(currency string) AgencyBalances {
 	z := sharedDomain.NewMoneyFromMinorUnits(0, currency)
-	return AgencyBalances{Cash: z, Commission: z, DepositLiability: z, Other: z, RenterCredit: z}
+	return AgencyBalances{Cash: z, Commission: z, DepositLiability: z, Other: z, RenterCredit: z, OwnerAdvances: z, UnderReview: z}
 }
 
 // Get returns the balance held in the given bucket.
@@ -109,6 +122,10 @@ func (b AgencyBalances) Get(bucket AgencyBucket) sharedDomain.Money {
 		return b.Other
 	case AgencyBucketRenterCredit:
 		return b.RenterCredit
+	case AgencyBucketOwnerAdvances:
+		return b.OwnerAdvances
+	case AgencyBucketUnderReview:
+		return b.UnderReview
 	default:
 		return sharedDomain.Money{}
 	}
@@ -128,13 +145,17 @@ func (b *AgencyBalances) Apply(bucket AgencyBucket, deltaMinor int64) {
 		b.Other = sharedDomain.NewMoneyFromMinorUnits(b.Other.Amount+deltaMinor, b.Other.Currency)
 	case AgencyBucketRenterCredit:
 		b.RenterCredit = sharedDomain.NewMoneyFromMinorUnits(b.RenterCredit.Amount+deltaMinor, b.RenterCredit.Currency)
+	case AgencyBucketOwnerAdvances:
+		b.OwnerAdvances = sharedDomain.NewMoneyFromMinorUnits(b.OwnerAdvances.Amount+deltaMinor, b.OwnerAdvances.Currency)
+	case AgencyBucketUnderReview:
+		b.UnderReview = sharedDomain.NewMoneyFromMinorUnits(b.UnderReview.Amount+deltaMinor, b.UnderReview.Currency)
 	}
 }
 
 // TrustImbalance returns the signed minor-units gap in the trust balance-sheet
 // identity for this agency account:
 //
-//	cash − (ownerPayables + deposit_liability + other + renter_credit + commission)
+//	cash + owner_advances + under_review − (ownerPayables + deposit_liability + other + renter_credit + commission)
 //
 // A zero result means the trust identity holds: the cash the agency physically
 // holds equals everything it owes to others (owner payables + held deposits +
@@ -145,5 +166,7 @@ func (b *AgencyBalances) Apply(bucket AgencyBucket, deltaMinor int64) {
 func (b AgencyBalances) TrustImbalance(ownerPayablesMinor int64) int64 {
 	claims := ownerPayablesMinor + b.DepositLiability.Amount + b.Other.Amount +
 		b.RenterCredit.Amount + b.Commission.Amount
-	return b.Cash.Amount - claims
+	// Cash lent to owners from trust is still trust money, held as a receivable.
+	// Paid lines still under review are trust money held in suspense.
+	return b.Cash.Amount + b.OwnerAdvances.Amount + b.UnderReview.Amount - claims
 }

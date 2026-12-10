@@ -19,7 +19,7 @@ export interface ResolvedCommission {
 }
 
 /** The engagement wire shape carries more commission fields than the shared FE type declares. */
-type EngagementWire = Engagement & {
+type EngagementWire = Omit<Engagement, 'commission_type' | 'commission_rate' | 'commission_amount'> & {
   commission_type?: string | null
   commission_rate?: number | null
   /** Minor units, either a bare number or a { amount, currency } money object. */

@@ -84,16 +84,12 @@
           <!-- Phone -->
           <div>
             <label for="phone" class="label">{{ $t('auth.phone') }}</label>
-            <input
+            <PhoneInput
               id="phone"
-              v-model="form.phone"
-              name="phone"
-              type="tel"
-              autocomplete="tel"
-              class="input"
-              :class="{ 'input-error': errors.phone }"
-              :placeholder="$t('auth.phone')"
+              :model-value="form.phone ?? ''"
+              defaults-scope="platform"
               :disabled="isLoading"
+              @update:model-value="form.phone = $event"
             />
             <div v-if="errors.phone" class="mt-1 text-sm text-red-600">
               {{ errors.phone }}
@@ -225,6 +221,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { UserPlusIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/solid'
@@ -279,11 +276,6 @@ const validateForm = () => {
     errors.value.email = t('validation.required', { field: t('auth.email') })
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) {
     errors.value.email = t('validation.email')
-  }
-  
-  // Phone validation (optional but validate format if provided)
-  if (form.value.phone && !/^\+?[\d\s\-\(\)]+$/.test(form.value.phone)) {
-    errors.value.phone = t('validation.phone')
   }
   
   // User type validation

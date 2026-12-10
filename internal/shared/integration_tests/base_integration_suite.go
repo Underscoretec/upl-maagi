@@ -79,6 +79,17 @@ func getSharedTestbed() (*Testbed, error) {
 	return sharedTestbed, sharedTestbedErr
 }
 
+// CloseSharedTestbed releases the testbed SetupTestDatabase shares across a
+// package, terminating its container when the package owns one (a direct
+// `go test` run; under `make test-integration` the make target owns it). Call it
+// from the package's TestMain after m.Run(): with Ryuk disabled, nothing else
+// removes the container. A no-op when no test used the shared testbed.
+func CloseSharedTestbed() {
+	if sharedTestbed != nil {
+		sharedTestbed.Close()
+	}
+}
+
 // SetupTestDatabase returns a fresh, already-migrated clone of the shared template.
 // The ctx arg is retained for API compatibility; clone creation uses its own ctx.
 func SetupTestDatabase(_ context.Context) (*TestDBContainer, error) {
@@ -254,7 +265,7 @@ func SeedRenter(t *testing.T, db *sql.DB, renterID, tenantID domain.ID) {
 }
 
 // SeedLease inserts a minimal rental.leases row so FKs referencing a lease id
-// (rent_payments, lease_party_events, lease_amendments, lease_transfers, etc.)
+// (lease_party_events, lease_amendments, lease_transfers, etc.)
 // resolve. Idempotent. renter_id/unit_id/engagement_id are left NULL (all nullable).
 // Standalone (takes *sql.DB) for suites that don't embed BaseIntegrationTestSuite.
 func SeedLease(t *testing.T, db *sql.DB, leaseID, tenantID domain.ID) {
@@ -270,22 +281,6 @@ func SeedLease(t *testing.T, db *sql.DB, leaseID, tenantID domain.ID) {
 		lid, tenantID.String(), "SEED-"+lid[:8])
 	if err != nil {
 		t.Fatalf("SeedLease(%s): %v", lid, err)
-	}
-}
-
-// SeedRentPayment inserts a minimal rental.rent_payments row so FKs referencing a
-// rent_payment id (rent_payment_events.rent_payment_id) resolve. The caller must
-// SeedLease(leaseID) first (rent_payments.lease_id FK). Idempotent. Standalone.
-func SeedRentPayment(t *testing.T, db *sql.DB, paymentID, leaseID, tenantID domain.ID) {
-	t.Helper()
-	pid := paymentID.String()
-	_, err := db.Exec(`
-		INSERT INTO rental.rent_payments (id, lease_id, tenant_id, due_date, created_by, updated_by)
-		VALUES ($1, $2, $3, CURRENT_DATE, $3, $3)
-		ON CONFLICT (id) DO NOTHING`,
-		pid, leaseID.String(), tenantID.String())
-	if err != nil {
-		t.Fatalf("SeedRentPayment(%s): %v", pid, err)
 	}
 }
 

@@ -294,6 +294,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -340,10 +341,10 @@ const filteredPermissions = computed(() => {
   
   const query = permissionSearch.value.toLowerCase()
   return permissions.value.filter(permission =>
-    primaryLabel(permission).toLowerCase().includes(query) ||
-    scopeLabel(permission).toLowerCase().includes(query) ||
-    categoryLabel(groupKey(permission)).toLowerCase().includes(query) ||
-    (permission.slug || '').toLowerCase().includes(query)
+    matchesSearch(primaryLabel(permission), query) ||
+    matchesSearch(scopeLabel(permission), query) ||
+    matchesSearch(categoryLabel(groupKey(permission)), query) ||
+    matchesSearch(permission.slug, query)
   )
 })
 

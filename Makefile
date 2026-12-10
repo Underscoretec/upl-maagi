@@ -1,4 +1,4 @@
-.PHONY: help test test-unit test-integration test-integration-docker test-integration-ci test-integration-podman test-runtime-detection test-cleanup test-api test-api-coverage build clean lint format swagger swagger-fmt swagger-setup dev-quick dev-opt run-local build-fast deps dev-hot ocr-build ocr-up ocr-logs ocr-test ocr-mock-build ocr-mock-up api-docs api-lint api-bundle api-preview api-test-setup api-test api-smoke api-drift sqlc-gen sqlc-schema
+.PHONY: help test test-unit test-integration test-integration-docker test-integration-ci test-integration-podman test-runtime-detection test-cleanup test-api test-api-coverage build clean lint format swagger swagger-fmt swagger-setup dev-quick dev-opt run-local build-fast deps dev-hot ocr-build ocr-up ocr-logs ocr-test ocr-mock-build ocr-mock-up api-docs api-lint api-bundle api-preview api-test-setup api-test api-smoke api-drift api-route-drift sqlc-gen sqlc-schema
 
 # Default target
 help: ## Show this help message
@@ -68,6 +68,7 @@ INTEGRATION_TEST_PACKAGES := \
 	./internal/shared/integration_tests/ocr \
 	./internal/shared/infrastructure/messaging/outbox \
 	./internal/shared/infrastructure/ocr \
+	./internal/modules/documents/infrastructure/rendering \
 	./internal/shared/numbering \
 	./internal/workflows/lease \
 	./internal/infrastructure/database/migrations \
@@ -112,6 +113,15 @@ pre-push: ## Compile-check ALL test files (unit + integration lanes) WITHOUT run
 	done
 	@echo "✓ pre-push checks passed — safe to push"
 
+.PHONY: pre-push-frontend
+pre-push-frontend: ## Run the maagi-ui unit tests as CI does; warns when local Node differs from .nvmrc
+	@WANT=$$(cat .nvmrc); HAVE=$$(node -p 'process.versions.node.split(".")[0]'); \
+	 if [ "$$WANT" != "$$HAVE" ]; then \
+	   echo "pre-push: local Node $$HAVE differs from CI's Node $$WANT (.nvmrc) — results may differ from CI"; \
+	 fi
+	@cd frontend/maagi-ui && npx vitest run --reporter=dot || { echo "frontend unit tests FAILED — fix before pushing (or git push --no-verify in an emergency)"; exit 1; }
+	@echo "✓ frontend unit tests passed"
+
 install-hooks: ## Install repo git hooks (pre-push → `make pre-push`); run once per clone (also done by `make deps`)
 	@git config core.hooksPath scripts/hooks
 	@chmod +x scripts/hooks/* 2>/dev/null || true
@@ -124,7 +134,7 @@ test-integration: ## Run integration tests (auto-detects Docker or Podman)
 	@# scripts/podman-docker-socket.sh and docs/testing-with-podman.md.
 	@set -e; \
 	envf="$$(mktemp -t maagi-it-shared.XXXXXX)"; \
-	trap 'c=$$(command -v podman || command -v docker); if [ -n "$$c" ]; then ids=$$($$c ps -aq --filter "label=org.testcontainers=true"); [ -n "$$ids" ] && $$c rm -f $$ids >/dev/null 2>&1; fi; rm -f "$$envf"; true' EXIT; \
+	trap 'c=$$(command -v podman || command -v docker); id=$$(sed -n "s/^MAAGI_IT_SHARED_CONTAINER_ID=//p" "$$envf" 2>/dev/null); if [ -n "$$c" ] && [ -n "$$id" ]; then $$c rm -f "$$id" >/dev/null 2>&1; fi; rm -f "$$envf"; true' EXIT; \
 	if [ -n "$$DOCKER_HOST" ]; then \
 		dh="$$DOCKER_HOST"; \
 	elif [ -S /var/run/docker.sock ]; then \
@@ -146,7 +156,7 @@ test-integration-docker: ## Run integration tests with Docker (CI-compatible)
 	@echo "Running integration tests with Docker (CI-compatible)..."
 	@set -e; \
 	envf="$$(mktemp -t maagi-it-shared.XXXXXX)"; \
-	trap 'ids=$$(docker ps -aq --filter "label=org.testcontainers=true" 2>/dev/null); [ -n "$$ids" ] && docker rm -f $$ids >/dev/null 2>&1; rm -f "$$envf"; true' EXIT; \
+	trap 'id=$$(sed -n "s/^MAAGI_IT_SHARED_CONTAINER_ID=//p" "$$envf" 2>/dev/null); [ -n "$$id" ] && docker rm -f "$$id" >/dev/null 2>&1; rm -f "$$envf"; true' EXIT; \
 	export DOCKER_HOST=unix:///var/run/docker.sock TESTCONTAINERS_RYUK_DISABLED=true; \
 	echo "test-integration-docker: building shared migrated template (Move 1)…"; \
 	go run ./cmd/ittemplate -out "$$envf"; \
@@ -427,6 +437,14 @@ api-smoke: api-test-setup ## Run the READ-ONLY subset — safe against any targe
 api-drift: ## Report OpenAPI operations that have no covering Bruno request (report-only)
 	@npx @redocly/cli bundle docs/api/openapi.yaml -o docs/api/dist/openapi-bundled.json >/dev/null
 	@node scripts/bruno-drift-check.js docs/api/dist/openapi-bundled.json $(BRUNO_DIR)
+
+API_LOG ?= /tmp/app.log
+api-route-drift: ## Report spec operations vs the routes the running dev API registered at its last start (report-only)
+	@test -f $(API_LOG) || { echo "api-route-drift: $(API_LOG) not found — start the dev API (air) first, or pass API_LOG=<log>"; exit 1; }
+	@L=$$(grep -n "GIN-debug\] GET    /api/v1/reporting/health" $(API_LOG) | tail -1 | cut -d: -f1); \
+	 test -n "$$L" || { echo "api-route-drift: no gin route table in $(API_LOG) (GIN_MODE must be debug)"; exit 1; }; \
+	 tail -n +$$L $(API_LOG) | grep -E "^\[GIN-debug\] (GET|POST|PUT|PATCH|DELETE) " | awk '{print $$2, $$3}' | sort -u > /tmp/maagi-routes.txt; \
+	 node scripts/api/spec-route-drift.cjs . /tmp/maagi-routes.txt -v
 
 run-with-swagger: swagger ## Run API server with Swagger UI enabled
 	@echo "Starting API with Swagger UI..."

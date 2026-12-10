@@ -133,111 +133,6 @@ type LeaseListFilters struct {
 	NeedsAttention *bool `json:"needs_attention,omitempty"`
 }
 
-// RentPaymentRepository defines the interface for rent payment data operations
-type RentPaymentRepository interface {
-	// Basic CRUD operations
-	Create(ctx context.Context, payment *RentPayment) error
-	GetByID(ctx context.Context, id domain.ID) (*RentPayment, error)
-	Update(ctx context.Context, payment *RentPayment) error
-	Delete(ctx context.Context, id domain.ID) error
-
-	// Tenant-aware queries
-	GetByIDWithTenant(ctx context.Context, id, tenantID domain.ID) (*RentPayment, error)
-
-	// Find payments by lease
-	FindByLease(ctx context.Context, leaseID, tenantID domain.ID) ([]*RentPayment, error)
-	FindByLeaseAndStatus(ctx context.Context, leaseID domain.ID, status PaymentStatus, tenantID domain.ID) ([]*RentPayment, error)
-	// FindByLeaseAndDueDate returns an existing payment for the same lease + due date combination, used for duplicate detection.
-	// Returns nil, nil when no duplicate is found.
-	FindByLeaseAndDueDate(ctx context.Context, leaseID domain.ID, dueDate time.Time, tenantID domain.ID) (*RentPayment, error)
-	// FindOpeningBalanceByLease returns the opening_balance payment for a lease if one exists, used to prevent duplicate opening balances.
-	// Returns nil, nil when none is found.
-	FindOpeningBalanceByLease(ctx context.Context, leaseID domain.ID, tenantID domain.ID) (*RentPayment, error)
-
-	// FindFirstPaymentByLease returns the lease's first-payment row (the
-	// onboarding deposit + prepaid + fees composite, payment_kind='first_payment')
-	// if one exists. Returns nil, nil for legacy leases pre-Design A — callers
-	// MUST treat nil as "gate is open" so existing leases stay activatable.
-	// Design A activation gate (was LeaseFirstPaymentStatusProvider port).
-	FindFirstPaymentByLease(ctx context.Context, leaseID, tenantID domain.ID) (*RentPayment, error)
-
-	// FindRecurringByIndex returns the recurring rent payment row at the given
-	// lease-relative period_index, filtered to rows whose paid currency matches
-	// `currency` and whose status is in `statuses`. Used by RecurringPaymentMatcher
-	// to find the "natural" target period for an incoming receipt. Returns nil,
-	// nil if no row matches (caller decides bootstrap vs reject).
-	//
-	// `statuses` is the closed set of acceptable statuses; pass nil/empty to
-	// allow any status. Common callsites pass {pending, partial} to find the
-	// next bindable row, or {paid} to detect a duplicate-period conflict.
-	FindRecurringByIndex(ctx context.Context, leaseID domain.ID, periodIndex int,
-		currency string, statuses []PaymentStatus, tenantID domain.ID) (*RentPayment, error)
-
-	// FindOldestUnpaidRecurring returns the lowest-period_index recurring row
-	// that is still unpaid or partial, filtered to the given currency. Used by
-	// the matcher's drift fallback (§9.4): when an incoming receipt's derived
-	// period_index doesn't match an existing row, fall back to the oldest
-	// unpaid same-currency row so renters' catch-up payments naturally apply
-	// to the oldest debt first. Returns nil, nil if no such row exists.
-	FindOldestUnpaidRecurring(ctx context.Context, leaseID domain.ID,
-		currency string, tenantID domain.ID) (*RentPayment, error)
-
-	// FindApplicationByReceiptID returns every application location that
-	// carries the given receipt_id across the lease's rent_payments rows.
-	// Empty result = "receipt not yet applied" — the matcher's idempotency
-	// check. A 1-element result is a clean non-split application; a 2-element
-	// result is a split overpayment (apply-to-next created two applications
-	// on two different period rows with the same receipt_id).
-	//
-	// The query uses the GIN index on applications (jsonb_path_ops) for the
-	// `@>` containment lookup — sub-millisecond even with thousands of
-	// applications per lease.
-	FindApplicationByReceiptID(ctx context.Context, leaseID domain.ID,
-		receiptID string, tenantID domain.ID) ([]ApplicationLocation, error)
-
-	// Payment status queries
-	FindOverduePayments(ctx context.Context, tenantID domain.ID) ([]*RentPayment, error)
-	FindPendingPayments(ctx context.Context, tenantID domain.ID) ([]*RentPayment, error)
-	FindPaymentsDueInRange(ctx context.Context, startDate, endDate time.Time, tenantID domain.ID) ([]*RentPayment, error)
-
-	// Financial analysis
-	GetTotalCollected(ctx context.Context, tenantID domain.ID, startDate, endDate time.Time) (domain.Money, error)
-	GetTotalOutstanding(ctx context.Context, tenantID domain.ID, startDate, endDate time.Time) (domain.Money, error)
-	GetCollectionRate(ctx context.Context, tenantID domain.ID, startDate, endDate time.Time) (float64, error)
-
-	// Batch operations
-	CreateMultiple(ctx context.Context, payments []*RentPayment) error
-	UpdateMultiple(ctx context.Context, payments []*RentPayment) error
-
-	// Search and pagination
-	List(ctx context.Context, tenantID domain.ID, offset, limit int) ([]*RentPayment, error)
-	Count(ctx context.Context, tenantID domain.ID) (int64, error)
-	Search(ctx context.Context, criteria PaymentSearchCriteria) ([]*RentPayment, error)
-	SearchCount(ctx context.Context, criteria PaymentSearchCriteria) (int64, error)
-
-	// Payment summary for a specific lease over a date range (agency balance card).
-	// leaseID and tenantID scope the query; from/to are inclusive due-date boundaries.
-	GetLeasePaymentSummary(ctx context.Context, leaseID, tenantID domain.ID, from, to time.Time) (*LeasePaymentSummary, error)
-
-	// UpdatePendingAmounts recalculates amount_due for pending and overdue payments
-	// that have not yet received any payment (amount_paid = 0). Called after lease
-	// rental conditions or base rent are modified. Best-effort: callers should log
-	// but not fail on error.
-	UpdatePendingAmounts(ctx context.Context, leaseID, tenantID domain.ID, newAmount domain.Money) error
-
-	// FindByImportJobID returns every payment created by a specific import job,
-	// with no pagination cap. Used by the ledger-posting drain so it doesn't
-	// silently lose payments past the previous List(..., 10000) limit when
-	// importing large legacy CSVs.
-	FindByImportJobID(ctx context.Context, importJobID string, tenantID domain.ID) ([]*RentPayment, error)
-
-	// FindByLedgerStatus returns every payment for the tenant with the given
-	// ledger_status (e.g. "pending"). Used by the tenant-wide ledger drain in
-	// PostPendingForTenant — same rationale as FindByImportJobID: no in-memory
-	// pagination cap.
-	FindByLedgerStatus(ctx context.Context, ledgerStatus string, tenantID domain.ID) ([]*RentPayment, error)
-}
-
 // ProspectRepository defines the interface for prospect data operations
 type ProspectRepository interface {
 	// Basic CRUD operations
@@ -428,36 +323,6 @@ type LeaseSearchCriteria struct {
 	SortOrder string `json:"sort_order"` // "asc", "desc"
 }
 
-// PaymentSearchCriteria defines search parameters for rent payments
-type PaymentSearchCriteria struct {
-	TenantID      domain.ID      `json:"tenant_id"`
-	LeaseID       *domain.ID     `json:"lease_id,omitempty"`
-	Status        *PaymentStatus `json:"status,omitempty"`
-	DueDateFrom   *time.Time     `json:"due_date_from,omitempty"`
-	DueDateTo     *time.Time     `json:"due_date_to,omitempty"`
-	PaidDateFrom  *time.Time     `json:"paid_date_from,omitempty"`
-	PaidDateTo    *time.Time     `json:"paid_date_to,omitempty"`
-	MinAmount     *int64         `json:"min_amount,omitempty"`
-	MaxAmount     *int64         `json:"max_amount,omitempty"`
-	Currency      string         `json:"currency,omitempty"`
-	PaymentMethod *string        `json:"payment_method,omitempty"`
-
-	// Special filters
-	OverdueOnly    bool  `json:"overdue_only"`
-	LateFeeApplied *bool `json:"late_fee_applied,omitempty"`
-	// ClearanceStatus filters by clearance state (pending, cleared, reversed).
-	// When nil (the default) no clearance filter is applied — backwards-compatible.
-	ClearanceStatus *ClearanceStatus `json:"clearance_status,omitempty"`
-
-	// Pagination
-	Offset int `json:"offset"`
-	Limit  int `json:"limit"`
-
-	// Sorting
-	SortBy    string `json:"sort_by"`    // "due_date", "paid_date", "amount_due"
-	SortOrder string `json:"sort_order"` // "asc", "desc"
-}
-
 // ProspectSearchCriteria defines search parameters for prospects
 type ProspectSearchCriteria struct {
 	TenantID  domain.ID       `json:"tenant_id"`
@@ -534,7 +399,6 @@ type RenterSearchCriteria struct {
 // Aggregate repository interface for rental module
 type RentalRepository interface {
 	Leases() LeaseRepository
-	RentPayments() RentPaymentRepository
 	RenterProfiles() RenterProfileRepository
 	Statistics() StatisticsRepository
 
@@ -579,12 +443,10 @@ type TenantStatistics struct {
 // StatisticsRepository provides aggregate statistics
 type StatisticsRepository interface {
 	GetLeaseStatistics(ctx context.Context, tenantID domain.ID, dateRange *DateRange) (*LeaseStatistics, error)
-	GetPaymentStatistics(ctx context.Context, tenantID domain.ID, dateRange *DateRange) (*PaymentStatistics, error)
 	GetTenantStatistics(ctx context.Context, tenantID domain.ID) (*TenantStatistics, error)
 
 	// Trend analysis
 	GetLeasesTrend(ctx context.Context, tenantID domain.ID, dateRange DateRange, groupBy string) ([]TrendDataPoint, error)
-	GetPaymentsTrend(ctx context.Context, tenantID domain.ID, dateRange DateRange, groupBy string) ([]TrendDataPoint, error)
 }
 
 // Helper types for statistics

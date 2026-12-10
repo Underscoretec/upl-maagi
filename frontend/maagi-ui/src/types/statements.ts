@@ -22,6 +22,8 @@ export interface Statement {
   party_type: StatementPartyType
   party_id: string
   party_name: string
+  /** The party's title code (mr, mrs, ...) when a person; absent when none. */
+  salutation?: string | null
   /**
    * The party's human-facing code (e.g. renter_code). Owners may not have
    * one yet — omit from the UI rather than falling back to the party_type
@@ -59,6 +61,10 @@ export interface StatementsListFilters {
 
 export interface RenterAccountStatementRenter {
   name: string
+  /** Name with its salutation in the statement language ("Mme Affoué Kouamé"). Optional on older responses. */
+  display_name?: string
+  /** Structured salutation code (mr, mrs, miss, dr, me, pr), null when none. */
+  salutation?: string | null
   code: string
   phone: string
   email: string

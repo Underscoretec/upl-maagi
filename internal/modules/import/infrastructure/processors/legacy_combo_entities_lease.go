@@ -3,6 +3,7 @@ package processors
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	rentalServices "maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/emailutil"
 	"maagi/internal/shared/infrastructure/database"
 )
 
@@ -127,15 +129,38 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 	renterPhone := strings.TrimSpace(record["renter_phone"])
 	renterEmail := strings.TrimSpace(record["renter_email"])
 
-	// Determine cache key - prefer phone, fall back to email
+	// Determine cache key - prefer phone, fall back to email. The name is part
+	// of the key: renters may share a phone or email, and a row reuses a renter
+	// only when the names also match.
+	rowNames := rowRenterNameKeys(record)
 	cacheKey := renterPhone
 	if cacheKey == "" {
 		cacheKey = "email:" + renterEmail
 	}
+	hasContactKey := cacheKey != "" && cacheKey != "email:"
+	if len(rowNames) > 0 {
+		cacheKey += "|" + rowNames[0]
+	}
+
+	// The source's own renter id is the strongest match: rows sharing it are
+	// the same renter even when their phone differs (a renter with two leases).
+	legacyKey := ""
+	if lid := strings.TrimSpace(record["legacy_renter_id"]); lid != "" {
+		legacyKey = "legacy:" + lid
+	}
 
 	// Check cache first
 	p.cacheMutex.RLock()
-	if cacheKey != "" && cacheKey != "email:" {
+	if legacyKey != "" {
+		if id, ok := p.renterCache[legacyKey]; ok {
+			p.cacheMutex.RUnlock()
+			if options.DryRun && result != nil {
+				markWouldUseExisting(result, "renter", id)
+			}
+			return id, nil
+		}
+	}
+	if hasContactKey {
 		if id, ok := p.renterCache[cacheKey]; ok {
 			p.cacheMutex.RUnlock()
 			if options.DryRun && result != nil {
@@ -146,14 +171,21 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 	}
 	p.cacheMutex.RUnlock()
 
+	// renter_salutation: the renter's title, or the contact person's for a company.
+	// A bad value warns (once per renter, on its first row) and is stored empty.
+	salutation := importRenterSalutation(record, result)
+
 	// Dry-run short-circuit: mint a synthetic renter ID without DB lookup or creation.
 	if options.DryRun {
 		syntheticID := domain.NewID()
-		if cacheKey != "" && cacheKey != "email:" {
-			p.cacheMutex.Lock()
+		p.cacheMutex.Lock()
+		if hasContactKey {
 			p.renterCache[cacheKey] = syntheticID
-			p.cacheMutex.Unlock()
 		}
+		if legacyKey != "" {
+			p.renterCache[legacyKey] = syntheticID
+		}
+		p.cacheMutex.Unlock()
 		if result != nil {
 			markWouldCreate(result, "renter", syntheticID, map[string]interface{}{
 				"phone":      renterPhone,
@@ -169,30 +201,46 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 		return domain.ID{}, fmt.Errorf("renter service not configured")
 	}
 
-	// Try to find existing renter by phone or email
-	var searchResult *rentalServices.RenterProfilesResponse
-	var err error
-
+	// Try to find an existing renter by phone, then email, with the same name.
+	var existingRenter *rentalDomain.RenterProfile
+	emailTaken := false
 	if renterPhone != "" {
 		criteria := rentalDomain.RenterSearchCriteria{
 			TenantID: tenantID,
 			Phone:    &renterPhone,
 		}
-		searchResult, err = p.renterService.SearchRenterProfiles(ctx, criteria)
+		if res, err := p.renterService.SearchRenterProfiles(ctx, criteria); err == nil && res != nil {
+			for _, rp := range res.RenterProfiles {
+				if sameProfileName(rowNames, rp) {
+					existingRenter = rp
+					break
+				}
+			}
+		}
 	}
-
-	// If no result by phone, try by email
-	if (searchResult == nil || len(searchResult.RenterProfiles) == 0) && renterEmail != "" {
+	if existingRenter == nil && renterEmail != "" {
 		criteria := rentalDomain.RenterSearchCriteria{
 			TenantID: tenantID,
 			Email:    &renterEmail,
 		}
-		searchResult, err = p.renterService.SearchRenterProfiles(ctx, criteria)
+		if res, err := p.renterService.SearchRenterProfiles(ctx, criteria); err == nil && res != nil {
+			for _, rp := range res.RenterProfiles {
+				if sameProfileName(rowNames, rp) {
+					existingRenter = rp
+					break
+				}
+				if strings.EqualFold(rp.Email, renterEmail) {
+					emailTaken = true
+				}
+			}
+		}
 	}
 
-	if err == nil && searchResult != nil && len(searchResult.RenterProfiles) > 0 {
-		existingRenter := searchResult.RenterProfiles[0]
+	if existingRenter != nil {
 		renterID := existingRenter.ID
+
+		// A reused renter takes the file's salutation; other fields stay as stored.
+		applyRenterSalutationToExisting(ctx, p.renterService, renterID, tenantID, userID, salutation)
 
 		// Auto-verify existing unverified renters for legacy imports
 		if !existingRenter.IsVerified() {
@@ -205,9 +253,12 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 			}
 		}
 
-		if cacheKey != "" && cacheKey != "email:" {
+		if hasContactKey {
 			p.cacheMutex.Lock()
 			p.renterCache[cacheKey] = renterID
+			if legacyKey != "" {
+				p.renterCache[legacyKey] = renterID
+			}
 			p.cacheMutex.Unlock()
 		}
 		return renterID, nil
@@ -221,6 +272,11 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 
 	// Generate email if not provided
 	email := renterEmail
+	if emailTaken && !emailutil.IsDeliverable(email) {
+		// Another renter with a different name already holds this placeholder
+		// (the source derives it from a shared phone): give this renter its own.
+		email = ""
+	}
 	if email == "" && renterPhone != "" {
 		// Generate placeholder email from phone
 		normalized := strings.Map(func(r rune) rune {
@@ -230,6 +286,9 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 			return -1
 		}, renterPhone)
 		email = fmt.Sprintf("%s@imported.local", normalized)
+		if emailTaken || (renterEmail == "" && p.placeholderTaken(ctx, tenantID, email)) {
+			email = fmt.Sprintf("%s.%s@imported.local", normalized, placeholderSuffix(record))
+		}
 	} else if email == "" {
 		// No phone or email - generate from name or timestamp
 		firstName := strings.TrimSpace(record["renter_first_name"])
@@ -258,6 +317,7 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 		Email:          email,
 		Phone:          normalizeLeasePhone(phone),
 		SecondaryPhone: strings.TrimSpace(record["renter_secondary_phone"]),
+		Salutation:     salutation,
 	}
 
 	// Parse date of birth
@@ -279,6 +339,9 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 
 	response, err := p.renterService.CreateRenterProfile(ctx, createReq, tenantID, userID)
 	if err != nil {
+		if errors.Is(err, rentalServices.ErrDuplicateEmail) {
+			return domain.ID{}, fmt.Errorf("failed to create renter: email %s already belongs to a renter with a different name", email)
+		}
 		return domain.ID{}, fmt.Errorf("failed to create renter: %w", err)
 	}
 
@@ -299,9 +362,12 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 	}
 
 	// Cache the mapping using the original cache key
-	if cacheKey != "" && cacheKey != "email:" {
+	if hasContactKey {
 		p.cacheMutex.Lock()
 		p.renterCache[cacheKey] = response.RenterProfile.ID
+		if legacyKey != "" {
+			p.renterCache[legacyKey] = response.RenterProfile.ID
+		}
 		p.cacheMutex.Unlock()
 	}
 
@@ -503,7 +569,7 @@ func (p *LegacyComboImportProcessor) ensureEngagementExists(
 // warning name, and any fatal error that aborts the row.
 //
 // When options.DryRun is true, no lease is created. Instead, a synthetic lease ID
-// is minted and PreviewPaymentSchedule is called to describe what WOULD be created.
+// is minted to describe what WOULD be created.
 // The result is recorded on result.WouldCreate["lease"] (result may be nil).
 func (p *LegacyComboImportProcessor) createLease(
 	ctx context.Context,
@@ -653,6 +719,7 @@ func (p *LegacyComboImportProcessor) createLease(
 		RenterID:                  &renterID,
 		MonthlyRent:               domain.Money{Amount: monthlyRent, Currency: currency},
 		SecurityDeposit:           domain.Money{Amount: securityDeposit, Currency: currency},
+		DepositCustody:            importedDepositCustody(record),
 		StartDate:                 startDate,
 		EndDate:                   endDate,
 		Status:                    leaseStatus,
@@ -703,59 +770,19 @@ func (p *LegacyComboImportProcessor) createLease(
 	if options.DryRun {
 		syntheticLeaseID := domain.NewID()
 
-		// Construct a minimal Lease value so PreviewPaymentSchedule can iterate the
-		// same loop as generatePaymentSchedule. LeaseTerms and RentalConditions are
-		// value types on the Lease struct (not pointers).
-		previewLease := &rentalDomain.Lease{
-			MonthlyRent: domain.Money{Amount: monthlyRent, Currency: currency},
-			StartDate:   startDate,
-			EndDate:     endDate,
-			LeaseTerms: rentalDomain.LeaseTerms{
-				PaymentDay: paymentDay,
-			},
-		}
-		// Apply any parsed recurring fees so TotalMonthlyCharges reflects them.
-		if createReq.RentalConditions != nil {
-			previewLease.RentalConditions = *createReq.RentalConditions
-		}
-
-		preview := p.leaseService.PreviewPaymentSchedule(previewLease, options.GenerateScheduleFromDate, options.SkipPaymentSchedule)
-
 		if result != nil {
-			// Serialize PaymentSchedulePreview to a plain map so the
-			// orchestrator's preview-report aggregator (which does
-			// psRaw.(map[string]interface{})) can read it. Storing the Go
-			// struct directly silently fails the type assertion in the
-			// aggregator and the payment-schedule section never reaches the
-			// preview report.
-			paymentScheduleMap := map[string]interface{}{
-				"count":      preview.Count,
-				"suppressed": preview.Suppressed,
-				"total_amount_due": map[string]interface{}{
-					"amount":   preview.TotalAmountDue.Amount,
-					"currency": preview.TotalAmountDue.Currency,
-				},
-			}
-			if !preview.EarliestDueDate.IsZero() {
-				paymentScheduleMap["earliest_due_date"] = preview.EarliestDueDate.UTC().Format(time.RFC3339)
-			}
-			if !preview.LatestDueDate.IsZero() {
-				paymentScheduleMap["latest_due_date"] = preview.LatestDueDate.UTC().Format(time.RFC3339)
-			}
-
 			markWouldCreate(result, "lease", syntheticLeaseID, map[string]interface{}{
-				"lease_id":         syntheticLeaseID.String(),
-				"monthly_rent":     monthlyRent,
-				"currency":         currency,
-				"start_date":       startDate.Format("2006-01-02"),
-				"end_date":         endDate.Format("2006-01-02"),
-				"status":           leaseStatus,
-				"payment_schedule": paymentScheduleMap,
+				"lease_id":     syntheticLeaseID.String(),
+				"monthly_rent": monthlyRent,
+				"currency":     currency,
+				"start_date":   startDate.Format("2006-01-02"),
+				"end_date":     endDate.Format("2006-01-02"),
+				"status":       leaseStatus,
 			})
 		}
 
-		fmt.Printf("[LegacyComboImport] DryRun: would create lease (synthetic=%s), payment_preview.count=%d\n",
-			syntheticLeaseID.String(), preview.Count)
+		fmt.Printf("[LegacyComboImport] DryRun: would create lease (synthetic=%s)\n",
+			syntheticLeaseID.String())
 		return syntheticLeaseID, warnings, nil
 	}
 
@@ -796,12 +823,35 @@ func (p *LegacyComboImportProcessor) createLease(
 		return domain.ID{}, warnings, fmt.Errorf("failed to create lease: %w", err)
 	}
 
-	// Surface payment schedule generation failures as a non-fatal warning.
-	if status := response.PaymentScheduleStatus; status != "" && status != "ok" && status != "skipped" {
-		warnings["warning_payment_schedule"] = status
-	}
-
 	fmt.Printf("[LegacyComboImport] Lease created successfully: %s\n", response.Lease.ID.String())
 
 	return response.Lease.ID, warnings, nil
+}
+
+// sameProfileName applies sameRenterName to an existing renter profile.
+func sameProfileName(rowKeys []string, rp *rentalDomain.RenterProfile) bool {
+	deref := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
+	return sameRenterName(rowKeys, deref(rp.FirstName), deref(rp.LastName), deref(rp.CompanyName))
+}
+
+// placeholderTaken reports whether a generated placeholder email already
+// belongs to a renter (two renters without an email can share a phone).
+func (p *LegacyComboImportProcessor) placeholderTaken(ctx context.Context, tenantID domain.ID, email string) bool {
+	res, err := p.renterService.SearchRenterProfiles(ctx, rentalDomain.RenterSearchCriteria{TenantID: tenantID, Email: &email})
+	return err == nil && res != nil && len(res.RenterProfiles) > 0
+}
+
+// importedDepositCustody reads the optional deposit_custody column. Blank or
+// unknown leaves it to the agency's default holder (the lease service applies it).
+func importedDepositCustody(record map[string]string) rentalDomain.DepositCustody {
+	c := rentalDomain.DepositCustody(strings.ToLower(strings.TrimSpace(record["deposit_custody"])))
+	if c.IsValid() {
+		return c
+	}
+	return ""
 }

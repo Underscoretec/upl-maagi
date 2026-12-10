@@ -258,7 +258,7 @@
                   </svg>
                 </div>
                 <div>
-                  <p class="text-sm font-medium text-gray-900">{{ entry.description }}</p>
+                  <p class="text-sm font-medium text-gray-900" :title="entry.description">{{ ledgerEntryLabel(entry) }}</p>
                   <div class="flex items-center gap-2 mt-0.5">
                     <span class="text-xs text-gray-500">
                       {{ $t(`accounts.entryType.${entry.entryType}`, entry.entryType || '') }}
@@ -492,6 +492,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useLedgerEntryLabel } from '@/features/financial/composables/useLedgerEntryLabel'
 import { formatCalendarDate, formatDateTime as _formatDateTime } from '@/utils/date'
 import { useAccountStore } from '@/stores/accountStore'
 import { accountApi } from '@/services/accountApi'
@@ -502,6 +503,7 @@ import type { RenterAccount, OwnerAccount, Money, LedgerEntry, LedgerEntryType, 
 import { formatMoney } from '@/utils/currency'
 
 const { t, locale } = useI18n()
+const { ledgerEntryLabel } = useLedgerEntryLabel()
 const route = useRoute()
 const router = useRouter()
 const store = useAccountStore()

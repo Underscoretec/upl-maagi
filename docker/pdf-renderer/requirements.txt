@@ -1,0 +1,9 @@
+weasyprint==70.0
+pydyf==0.13.0
+pillow==13.0.0
+typst==0.15.2
+pypdf==7.0.1
+fastapi==0.162.5
+uvicorn==0.54.0
+python-multipart==0.0.33
+prometheus-client==0.26.0

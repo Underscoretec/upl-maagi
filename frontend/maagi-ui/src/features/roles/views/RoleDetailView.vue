@@ -352,6 +352,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -424,10 +425,10 @@ const filteredPermissions = computed(() => {
     const query = permissionSearch.value.toLowerCase()
     permissions = permissions.filter(permission =>
       // Match the localized labels the user actually sees, plus the raw slug
-      primaryLabel(permission).toLowerCase().includes(query) ||
-      scopeLabel(permission).toLowerCase().includes(query) ||
-      categoryLabel(groupKey(permission)).toLowerCase().includes(query) ||
-      (permission.slug || '').toLowerCase().includes(query)
+      matchesSearch(primaryLabel(permission), query) ||
+      matchesSearch(scopeLabel(permission), query) ||
+      matchesSearch(categoryLabel(groupKey(permission)), query) ||
+      matchesSearch(permission.slug, query)
     )
   }
 

@@ -3,6 +3,7 @@ package query
 import (
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -98,8 +99,25 @@ func TestParse_Like(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if lq.Filters[0].Value != "%smith%" {
-		t.Fatalf("expected wrapped like value, got %v", lq.Filters[0].Value)
+	if lq.Filters[0].Value != "smith" {
+		t.Fatalf("expected the search text as typed, got %v", lq.Filters[0].Value)
+	}
+}
+
+func TestBuildWhere_LikeAndSearchUseSearchForms(t *testing.T) {
+	lq, err := Parse(ctxWithQuery("name=like:50%25_x&q=Kouam%C3%A9"), testConfig())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	where, args, _ := lq.BuildWhere(1)
+	if !strings.Contains(where, "app.search_key(renter_name) LIKE '%' || app.search_pattern($1) || '%'") {
+		t.Fatalf("like filter not rendered as a search-form contains: %s", where)
+	}
+	if !strings.Contains(where, "app.search_pattern($2)") {
+		t.Fatalf("free-text search not rendered as a search-form contains: %s", where)
+	}
+	if args[0] != "50%_x" || args[1] != "Kouamé" {
+		t.Fatalf("expected the texts as typed (the database escapes them), got %v", args)
 	}
 }
 

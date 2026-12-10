@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO invited renter — read the invitation link from the email
+  type: http
+  seq: 3
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{sc_irp_mailhog}}/api/v2/search?kind=to&query={{sc_irp_email}}&limit=1
+  body: none
+  auth: none
+}
+
+script:post-response {
+  // Quoted-printable bodies wrap lines with "=" and write "=" as "=3D".
+  const raw = res.body?.items?.[0]?.Content?.Body ?? "";
+  const body = raw.replace(/=\r?\n/g, "").replace(/=3D/gi, "=");
+  const m = body.match(/invitations\/accept\?token=([A-Za-z0-9_\-]+)/);
+  if (!m) throw new Error("irp: no invitation link in the email to " + bru.getVar("sc_irp_email") + " (is MailHog up?)");
+  bru.setVar("sc_irp_token", m[1]);
+}
+
+assert {
+  res.status: eq 200
+}

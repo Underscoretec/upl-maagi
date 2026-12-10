@@ -93,14 +93,16 @@ func TestReceiptWriteSQLCIntegration(t *testing.T) {
 
 	setup := []string{
 		fmt.Sprintf(`CREATE ROLE %s NOLOGIN NOSUPERUSER`, execRole),
-		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, tenant TO %s`, execRole),
+		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, tenant, rental, property, owner TO %s`, execRole),
 		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.receipts TO %s`, execRole),
 		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON tenant.numbering_schemes TO %s`, execRole),
 		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON tenant.numbering_sequence_counters TO %s`, execRole),
+		// The numberer reads the agency, lease, property and owner codes for its tokens.
+		fmt.Sprintf(`GRANT SELECT ON tenant.organizations, rental.leases, property.properties, owner.owners TO %s`, execRole),
 		fmt.Sprintf(`GRANT EXECUTE ON FUNCTION app.current_tenant() TO %s`, execRole),
 		fmt.Sprintf(`GRANT EXECUTE ON FUNCTION app.current_user_role() TO %s`, execRole),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN NOSUPERUSER NOINHERIT PASSWORD '%s'`, loginRole, loginPwd),
-		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, tenant TO %s`, loginRole),
+		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, tenant, rental, property, owner TO %s`, loginRole),
 		fmt.Sprintf(`GRANT %s TO %s`, execRole, loginRole),
 	}
 	for _, stmt := range setup {

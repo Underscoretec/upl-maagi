@@ -129,6 +129,40 @@
     "linkedArtefact": "Linked artefact",
     "notes": "Notes",
     "actions": "Actions",
+    "payments": {
+      "title": "Payments",
+      "paid": "Paid",
+      "remaining": "Still to pay",
+      "empty": "No payment recorded yet",
+      "loading": "Loading payments…",
+      "loadFailed": "Payments could not be loaded.",
+      "add": "Add a payment",
+      "save": "Save payment",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "amount": "Amount",
+      "channel": "Paid by",
+      "channelPlaceholder": "Select a payment method",
+      "channelDetail": "Channel detail",
+      "channelDetailPlaceholder": "e.g. Orange Money, Wave",
+      "recipientType": "Paid to",
+      "recipientName": "Recipient name",
+      "paidAt": "Payment date",
+      "reference": "Reference",
+      "recipient": "Recipient",
+      "added": "Payment recorded",
+      "validation": {
+        "amountRequired": "Enter an amount greater than zero.",
+        "channelRequired": "Select how the payment was made."
+      },
+      "recipientTypes": {
+        "owner": "Owner",
+        "third_party": "Third party (designated by the owner)",
+        "vendor": "Vendor",
+        "renter": "Renter",
+        "other": "Other"
+      }
+    },
     "events": {
       "created": "Created",
       "signatureRequested": "Signature requested",
@@ -278,6 +312,16 @@
     "BODY_MIXES_TRANSITION_AND_EDIT": "Cannot combine a transition action with field edits",
     "DISBURSEMENT_NOT_FOUND": "Disbursement not found",
     "INSUFFICIENT_CLEARED_FUNDS": "Insufficient cleared funds for this payout",
+    "DISBURSEMENT_NOT_PAYABLE": "Payments can only be added once the payout is signed and while it is not fully paid.",
+    "DISBURSEMENT_HAS_PAYMENTS": "This payout already has payments, so it can no longer be cancelled or marked as failed.",
+    "PAYMENT_EXCEEDS_REMAINING": "This payment is more than the amount still to pay.",
+    "INVALID_PAYMENT_AMOUNT": "Enter an amount greater than zero.",
+    "PAYMENT_CURRENCY_MISMATCH": "The payment currency does not match the payout currency.",
+    "PAYMENT_CHANNEL_REQUIRED": "Select how the payment was made.",
+    "INVALID_RECIPIENT_TYPE": "The selected recipient type is not valid.",
+    "INVALID_CHANNEL": "The selected payment method is not available for your agency.",
+    "CHANNEL_VALIDATION_UNAVAILABLE": "Payment methods could not be checked right now. Please try again.",
+    "INVALID_PAID_AT": "The payment date is not valid.",
     "disbursement_cleared_funds_currency_mismatch": "Cleared funds currency does not match the payout currency",
     "unknown": "An error occurred. Please try again."
   }

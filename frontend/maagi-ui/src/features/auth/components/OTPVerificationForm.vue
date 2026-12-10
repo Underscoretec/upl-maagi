@@ -13,13 +13,39 @@
       <p class="mt-2 text-sm text-gray-600">
         {{ codeSent ? t('auth.otp.enterCode') : t('auth.otp.sendingCode') }}
       </p>
-      <p class="text-sm font-medium text-gray-900 mt-1">
-        {{ maskedPhone }}
+      <p class="text-sm font-medium text-gray-900 mt-1" data-testid="otp-phone">
+        {{ displayPhone }}
+        <button type="button" class="ml-2 font-normal text-primary-600 hover:text-primary-700 underline" data-testid="otp-change-number" @click="$emit('back')">
+          {{ t('auth.otp.changeNumber') }}
+        </button>
       </p>
     </div>
 
+    <!-- Account choice: a correct code, and several accounts share the phone -->
+    <div v-if="accounts.length > 0" class="space-y-3" data-testid="otp-account-choice">
+      <div class="text-center">
+        <h4 class="text-base font-medium text-gray-900">{{ t('auth.otp.chooseAccount.title') }}</h4>
+        <p class="mt-1 text-sm text-gray-600">{{ t('auth.otp.chooseAccount.description') }}</p>
+      </div>
+      <button
+        v-for="account in accounts"
+        :key="account.user_id"
+        type="button"
+        :data-testid="`otp-account-${account.user_id}`"
+        class="w-full text-left px-4 py-3 rounded-lg border-2 border-gray-200 bg-white transition-colors hover:border-primary-400 hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
+        :disabled="isVerifying"
+        @click="chooseAccount(account.user_id)"
+      >
+        <p class="font-medium text-gray-900">{{ accountName(account) }}</p>
+        <p class="text-sm text-gray-500">
+          {{ account.tenant_name || t('auth.otp.chooseAccount.unnamedAgency') }}<template v-if="accountRole(account)"> · {{ accountRole(account) }}</template>
+        </p>
+      </button>
+      <p v-if="errorMessage" class="text-sm font-medium text-red-800">{{ errorMessage }}</p>
+    </div>
+
     <!-- OTP Input -->
-    <div v-if="codeSent" class="space-y-4">
+    <div v-else-if="codeSent" class="space-y-4">
       <div class="flex justify-center space-x-2">
         <input
           v-for="(_, index) in 6"
@@ -116,8 +142,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { otpService, type OTPVerificationResult } from '@/services/otp.service'
+import { otpService, type OTPVerificationResult, type PhoneAccountOption } from '@/services/otp.service'
 import { authDiscoveryService } from '@/services/authDiscovery.service'
+import { formatInternational } from '@/utils/phone'
 
 interface Props {
   phoneNumber: string
@@ -131,7 +158,7 @@ const emit = defineEmits<{
   (e: 'error', message: string): void
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 // State
 const codeSent = ref(false)
@@ -143,6 +170,10 @@ const errorMessage = ref('')
 const attemptsRemaining = ref<number | null>(null)
 const expiryRemaining = ref(0)
 const resendCooldown = ref(0)
+// Accounts sharing the phone, offered after a correct code; the code is kept to
+// send again with the chosen account.
+const accounts = ref<PhoneAccountOption[]>([])
+const verifiedCode = ref('')
 
 // Timers
 let expiryTimer: ReturnType<typeof setInterval> | null = null
@@ -152,11 +183,8 @@ let cooldownTimer: ReturnType<typeof setInterval> | null = null
 const isCodeComplete = computed(() => otpDigits.value.every(d => d !== ''))
 const canResend = computed(() => resendCooldown.value === 0 && codeSent.value)
 
-const maskedPhone = computed(() => {
-  const phone = props.phoneNumber
-  if (phone.length <= 4) return '****'
-  return '***' + phone.slice(-4)
-})
+// The number the code goes to, as the person can check it (+225 07 07 08 0021).
+const displayPhone = computed(() => formatInternational(props.phoneNumber))
 
 // Format time as MM:SS
 function formatTime(seconds: number): string {
@@ -217,6 +245,65 @@ function clearError() {
   errorMessage.value = ''
 }
 
+function accountName(account: PhoneAccountOption): string {
+  return [account.first_name, account.last_name].filter(Boolean).join(' ')
+}
+
+function accountRole(account: PhoneAccountOption): string {
+  const key = `auth.tenantSelect.roles.${account.user_role_slug}`
+  if (account.user_role_slug && te(key)) return t(key)
+  return account.user_role || ''
+}
+
+// A correct code that opens no account says why, in the reader's language.
+function refusedMessage(result: OTPVerificationResult): string {
+  const key = `auth.otp.errors.${result.errorCode}`
+  return te(key) ? t(key) : result.message || t('auth.otp.errors.phone_sign_in_unavailable')
+}
+
+// Apply a verification result: signed in, choose an account, or an error.
+function applyResult(result: OTPVerificationResult, code: string): void {
+  if (result.success) {
+    accounts.value = []
+    emit('verified', result)
+    return
+  }
+  if (result.accounts && result.accounts.length > 0) {
+    accounts.value = result.accounts
+    verifiedCode.value = code
+    return
+  }
+  if (result.errorCode) {
+    accounts.value = []
+    errorMessage.value = refusedMessage(result)
+    return
+  }
+  errorMessage.value = result.message || 'Verification failed'
+  attemptsRemaining.value = result.attemptsRemaining ?? null
+
+  // Clear inputs on failure
+  otpDigits.value = ['', '', '', '', '', '']
+  if (inputRefs.value[0]) {
+    inputRefs.value[0].focus()
+  }
+}
+
+// Open the account the person chose, with the code they already entered.
+async function chooseAccount(userId: string) {
+  if (isVerifying.value) return
+  isVerifying.value = true
+  clearError()
+  try {
+    applyResult(await otpService.verifyOTP(verifiedCode.value, userId), verifiedCode.value)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    errorMessage.value = message
+    emit('error', message)
+  } finally {
+    isVerifying.value = false
+  }
+}
+
 // Start timers
 function startTimers() {
   // Expiry timer
@@ -248,6 +335,7 @@ function stopTimers() {
 async function sendInitialCode() {
   try {
     // Format phone number
+    // The sign-in screen passes the number in international form.
     const formattedPhone = authDiscoveryService.formatPhoneNumber(props.phoneNumber)
 
     await otpService.sendOTP(formattedPhone, 'login')
@@ -307,20 +395,7 @@ async function verifyCode() {
 
   try {
     const code = otpDigits.value.join('')
-    const result = await otpService.verifyOTP(code)
-
-    if (result.success) {
-      emit('verified', result)
-    } else {
-      errorMessage.value = result.message || 'Verification failed'
-      attemptsRemaining.value = result.attemptsRemaining ?? null
-
-      // Clear inputs on failure
-      otpDigits.value = ['', '', '', '', '', '']
-      if (inputRefs.value[0]) {
-        inputRefs.value[0].focus()
-      }
-    }
+    applyResult(await otpService.verifyOTP(code), code)
   } catch (error: any) {
     errorMessage.value = error.message
     emit('error', error.message)

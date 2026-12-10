@@ -317,7 +317,12 @@
       "paymentDue": "Payment Due",
       "paymentOverdue": "Payment Overdue",
       "paymentPartial": "Partial Payment"
-    }
+    },
+    "overpayCredit": "The amount received is {amount} more than the remaining balance: the excess is kept as the renter's credit.",
+    "paymentNeedsRenter": "This lease has no renter yet: assign one before recording a payment.",
+    "receivedIn": "Received in",
+    "receivedInUnknown": "Not specified",
+    "receivedInHint": "The agency account the payment arrived in, to tick it off against the bank or Mobile Money statement."
   },
   "errors": {
     "fetchFailed": "Failed to load leases",
@@ -1126,5 +1131,20 @@
     "rentFromBudget": "From the prospect's budget (the unit has no listing rent).",
     "chargeThisFee": "Charge {fee} on this lease",
     "optionalFeeOff": "Not charged by default. Turn on to add it to this proforma (needs approval)."
+  },
+  "depositCustodySettings": {
+    "title": "Who holds the security deposit",
+    "subtitle": "The default for new leases, including imported ones. Each lease can still say otherwise.",
+    "help": {
+      "held_by_owner": "The agency passes the deposit on to the owner with the next payment. At move-out, the deposit is deducted from what the renter owes and any refund comes from the owner's funds.",
+      "held_by_agency": "The agency keeps the deposit in trust and refunds it from trust at move-out."
+    },
+    "fromCountry": "This is the default for your country. Save to make it your agency's choice.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "loadError": "Couldn't load this setting.",
+    "saveError": "Couldn't save this setting. Try again.",
+    "changeSummary": "Change who holds the security deposit of new leases"
   }
 }

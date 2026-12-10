@@ -62,6 +62,7 @@
               sandbox="allow-same-origin"
             />
           </div>
+          <p v-if="errorMessage" class="border-t border-gray-200 px-4 py-2 text-sm text-red-700" role="alert">{{ errorMessage }}</p>
           <div class="flex justify-between border-t border-gray-200 px-4 py-3">
             <button
               type="button"
@@ -69,6 +70,14 @@
               class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
               {{ t('common.back', 'Back') }}
+            </button>
+            <button
+              type="button"
+              data-testid="preview-print"
+              @click="printPreview"
+              class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              {{ t('documents.preview.printOrSave') }}
             </button>
             <button
               type="button"
@@ -152,6 +161,9 @@
             </div>
 
             <!-- Error -->
+            <div v-if="infoMessage" class="rounded-md bg-primary-50 p-3" role="status">
+              <p class="text-sm text-primary-800">{{ infoMessage }}</p>
+            </div>
             <div v-if="errorMessage" class="rounded-md bg-red-50 p-3">
               <p class="text-sm text-red-700">{{ errorMessage }}</p>
             </div>
@@ -182,7 +194,7 @@
                   class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                 >
                   <ArrowPathIcon v-if="submitting" class="animate-spin -ml-1 mr-2 h-4 w-4" />
-                  {{ submitting ? t('documents.templates.generate.submitting') : t('documents.templates.generate.submit') }}
+                  {{ preparing ? t('documents.rendering.preparing') : submitting ? t('documents.templates.generate.submitting') : t('documents.templates.generate.submit') }}
                 </button>
               </div>
             </div>
@@ -194,6 +206,8 @@
 </template>
 
 <script setup lang="ts">
+import { printHtml } from '@/utils/printHtml'
+import { DocumentStillPreparingError, documentErrorMessage } from '@/services/documentRender'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -223,6 +237,8 @@ const { t } = useI18n()
 
 // State
 const submitting = ref(false)
+const preparing = ref(false)
+const infoMessage = ref<string | null>(null)
 const previewing = ref(false)
 const errorMessage = ref<string | null>(null)
 const docTitle = ref('')
@@ -231,6 +247,16 @@ const entityRef = ref('')
 const customDataStr = ref('')
 const generationResult = ref<GenerateDocumentResponse | null>(null)
 const previewHtml = ref<string | null>(null)
+
+// The preview prints from the browser (or saves as PDF there): no server render.
+async function printPreview() {
+  if (!previewHtml.value) return
+  try {
+    await printHtml(previewHtml.value)
+  } catch {
+    errorMessage.value = t('documents.preview.printFailed')
+  }
+}
 const pdfViewUrl = ref<string | null>(null)
 
 // JSON validation
@@ -279,6 +305,7 @@ async function handleGenerate() {
 
   submitting.value = true
   errorMessage.value = null
+  infoMessage.value = null
 
   try {
     let data: Record<string, any> | undefined
@@ -300,7 +327,7 @@ async function handleGenerate() {
       language: docLanguage.value,
       entity_ref: entityRef.value.trim() || undefined,
       data,
-    })
+    }, { onPreparing: () => { preparing.value = true } })
 
     generationResult.value = response
     emit('generated', response)
@@ -310,9 +337,11 @@ async function handleGenerate() {
     // iframe follows automatically. This streams the PDF inside the modal.
     pdfViewUrl.value = response.download_url
   } catch (err) {
-    errorMessage.value = err instanceof Error ? err.message : t('documents.templates.generate.error')
+    if (err instanceof DocumentStillPreparingError) infoMessage.value = t('documents.rendering.stillPreparing')
+    else errorMessage.value = documentErrorMessage(err, t, 'documents.templates.generate.error')
   } finally {
     submitting.value = false
+    preparing.value = false
   }
 }
 
@@ -328,6 +357,7 @@ function handleClose() {
   entityRef.value = ''
   customDataStr.value = ''
   errorMessage.value = null
+  infoMessage.value = null
   generationResult.value = null
   previewHtml.value = null
   pdfViewUrl.value = null

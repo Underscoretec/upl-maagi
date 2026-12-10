@@ -486,10 +486,17 @@ export interface PreviewProperty {
   property_id: string
   name: string
   tenants: PreviewTenant[]
+  /** Per-property totals (staff and portal previews from 2026-11). */
+  rent_collected?: MoneyAmount
+  commission?: MoneyAmount
+  expenses?: MoneyAmount
+  net?: MoneyAmount
 }
 
 export interface PreviewExpense {
   id: string
+  /** The property the expense was for; absent for an owner-level expense. */
+  property_id?: string
   vendor_name: string
   description: string
   category: string

@@ -4,6 +4,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	sharedDomain "maagi/internal/shared/domain"
@@ -49,6 +50,10 @@ type Payment struct {
 	PropertyID *sharedDomain.ID `json:"property_id,omitempty"`
 	ContractID *sharedDomain.ID `json:"contract_id,omitempty"`
 	InvoiceID  *sharedDomain.ID `json:"invoice_id,omitempty"`
+	// CollectionAccountID is the agency collection account (party account,
+	// holder agency, purpose collection) the payment was received in; nil when
+	// not recorded (cash, cheque, imports).
+	CollectionAccountID *sharedDomain.ID `json:"collection_account_id,omitempty"`
 
 	// Payment metadata
 	PaymentType PaymentType          `json:"payment_type"`
@@ -317,6 +322,112 @@ func (p *Payment) MarkNeedsReconciliation(reason string) {
 		p.Metadata = sharedDomain.JSONRaw(b)
 	}
 	p.IncrementVersion()
+}
+
+// MetadataKeyGenerateReceipt records, on a payment the agency recorded, that
+// its receipt PDF should be rendered as soon as the receipt is issued (the
+// "generate the receipt" choice), rather than on first download.
+const MetadataKeyGenerateReceipt = "generate_receipt"
+
+// SetGenerateReceipt records the agency's choice to render the receipt PDF at
+// issuance. Non-destructive to existing metadata.
+func (p *Payment) SetGenerateReceipt(on bool) {
+	m := make(map[string]interface{})
+	if len(p.Metadata) > 0 {
+		_ = json.Unmarshal(p.Metadata, &m)
+	}
+	m[MetadataKeyGenerateReceipt] = on
+	if b, err := json.Marshal(m); err == nil {
+		p.Metadata = sharedDomain.JSONRaw(b)
+	}
+}
+
+// WantsReceiptDocument reports whether the receipt PDF should be rendered at
+// issuance (see SetGenerateReceipt).
+func (p *Payment) WantsReceiptDocument() bool {
+	if len(p.Metadata) == 0 {
+		return false
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(p.Metadata, &m); err != nil {
+		return false
+	}
+	on, _ := m[MetadataKeyGenerateReceipt].(bool)
+	return on
+}
+
+// MetadataKeySource marks where a payment came from; MetadataSourceImport is a
+// payment loaded by a data import rather than entered by a person.
+const (
+	MetadataKeySource    = "source"
+	MetadataSourceImport = "import"
+)
+
+// SetRecordedBy records the user who entered the payment. NewPayment stamps the
+// payer as creator; a payment entered by agency staff is recorded by them.
+func (p *Payment) SetRecordedBy(by sharedDomain.ID) {
+	if by.IsEmpty() {
+		return
+	}
+	p.CreatedBy = by
+	p.UpdatedBy = by
+}
+
+// MarkImported flags the payment as loaded by a data import.
+func (p *Payment) MarkImported() {
+	m := make(map[string]interface{})
+	if len(p.Metadata) > 0 {
+		_ = json.Unmarshal(p.Metadata, &m)
+	}
+	m[MetadataKeySource] = MetadataSourceImport
+	if b, err := json.Marshal(m); err == nil {
+		p.Metadata = sharedDomain.JSONRaw(b)
+	}
+}
+
+// IsImported reports whether the payment was loaded by a data import.
+func (p *Payment) IsImported() bool {
+	if len(p.Metadata) == 0 {
+		return false
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(p.Metadata, &m); err != nil {
+		return false
+	}
+	src, _ := m[MetadataKeySource].(string)
+	return src == MetadataSourceImport
+}
+
+// RecordedBy returns the user who entered the payment, or false when there is
+// none to show: an imported payment, or one recorded before the recorder was
+// kept (its creator is still the payer).
+func (p *Payment) RecordedBy() (sharedDomain.ID, bool) {
+	if p.IsImported() || p.CreatedBy.IsEmpty() || p.CreatedBy == p.PayerID {
+		return sharedDomain.ID{}, false
+	}
+	return p.CreatedBy, true
+}
+
+// PaidByRenter returns the renter profile id of a payment the renter started
+// themselves (renter portal or payment link), or false for any other payment.
+func (p *Payment) PaidByRenter() (sharedDomain.ID, bool) {
+	if len(p.Metadata) == 0 {
+		return sharedDomain.ID{}, false
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(p.Metadata, &m); err != nil {
+		return sharedDomain.ID{}, false
+	}
+	via, _ := m["initiated_via"].(string)
+	if !strings.HasPrefix(via, "renter_self_service") {
+		return sharedDomain.ID{}, false
+	}
+	raw, _ := m["renter_id"].(string)
+	id, err := sharedDomain.ParseID(raw)
+	if err != nil || id.IsEmpty() {
+		return sharedDomain.ID{}, false
+	}
+	return id, true
 }
 
 // SetProviderDetails sets provider-specific details

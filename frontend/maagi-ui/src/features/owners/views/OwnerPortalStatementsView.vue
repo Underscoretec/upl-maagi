@@ -473,6 +473,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { ownerPortalService } from '@/services/ownerPortalService'
 import { apiClient } from '@/services/apiClient'
+import { loadPreparedDocument } from '@/utils/preparedDocument'
 import { formatMoney } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { useToast } from '@/composables/useToast'
@@ -640,7 +641,7 @@ const pdfLoading = ref<string | null>(null)
 
 const fetchPdfBlob = async (stmtId: string, inline: boolean): Promise<Blob> => {
   const url = `/owners/me/statements/${stmtId}/pdf${inline ? '?inline=true' : ''}`
-  const resp = await apiClient.get(url, { responseType: 'blob' })
+  const resp = await loadPreparedDocument(() => apiClient.get(url, { responseType: 'blob' }))
   return resp.data
 }
 

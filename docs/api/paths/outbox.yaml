@@ -365,3 +365,142 @@
         description: Not Found
       '500':
         description: Internal server error
+/admin/outbox/events:
+  get:
+    tags:
+    - Outbox Administration
+    summary: Find outbox events
+    description: |
+      Finds outbox events of any status for an aggregate and/or event type,
+      newest first (at most 20). At least one filter is required.
+      Requires platform administrator access (system:admin permission).
+    operationId: findOutboxEvents
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: aggregate_id
+      in: query
+      schema:
+        type: string
+    - name: event_type
+      in: query
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Outbox events
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            tenant_id:
+                              type: string
+                            aggregate_type:
+                              type: string
+                            aggregate_id:
+                              type: string
+                            event_type:
+                              type: string
+                            status:
+                              type: string
+                            created_at:
+                              type: string
+                              format: date-time
+                            published_at:
+                              type: [string, 'null']
+                              format: date-time
+                            published_attempts:
+                              type: integer
+                            last_error:
+                              type: [string, 'null']
+      '400':
+        description: Neither aggregate_id nor event_type given (outbox_filter_required)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal server error
+/admin/outbox/events/{id}:
+  patch:
+    tags:
+    - Outbox Administration
+    summary: Replay a published outbox event
+    description: |
+      Publishes an already-published event again (for a consumer handler that
+      failed on it). The only action is `replay`; a reason is required. Events
+      published less than 2 minutes ago are refused. Dead-letter events are
+      requeued via PATCH /admin/outbox/dlq/{id} instead.
+      Requires platform administrator access (system:admin permission).
+    operationId: patchOutboxEvent
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Outbox event UUID.
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - action
+            - reason
+            properties:
+              action:
+                type: string
+                enum:
+                - replay
+              reason:
+                type: string
+    responses:
+      '200':
+        description: Event queued for replay
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      new_status:
+                        type: string
+                        example: pending
+                      replayed_by:
+                        type: string
+      '400':
+        description: invalid_event_id, outbox_action_unknown or outbox_action_field_missing
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: event_not_found
+      '409':
+        description: outbox_replay_too_soon
+      '500':
+        description: Internal server error

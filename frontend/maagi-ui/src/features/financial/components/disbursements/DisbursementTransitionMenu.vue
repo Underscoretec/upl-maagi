@@ -61,6 +61,7 @@
             role="menuitem"
             class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900"
             :data-testid="`action-mark-deposited-${disbursement.id}`"
+            :title="hasPayments ? t('disbursement.transitions.markDepositedRemaining') : ''"
             @click="openDialog('deposited')"
           >
             <svg class="mr-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -149,6 +150,9 @@
           <h3 class="text-base font-semibold text-gray-900 mb-4">
             {{ activeDialog === 'deposited' ? t('disbursement.transitions.depositDialogTitle') : t('disbursement.transitions.confirmDialogTitle') }}
           </h3>
+          <p v-if="activeDialog === 'deposited' && hasPayments" class="mb-4 text-sm text-gray-600" data-testid="deposit-remaining-hint">
+            {{ t('disbursement.transitions.markDepositedRemaining') }}
+          </p>
           <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1">
               {{ activeDialog === 'deposited' ? t('disbursement.transitions.depositReference') : t('disbursement.transitions.confirmationReference') }}
@@ -244,8 +248,11 @@ const props = withDefaults(defineProps<{
    * get clipped by the drawer's overflow.
    */
   placement?: 'left' | 'right'
+  /** True when partial payments were already recorded: mark-deposited then pays the remainder. */
+  hasPayments?: boolean
 }>(), {
   placement: 'right',
+  hasPayments: false,
 })
 
 const emit = defineEmits<{

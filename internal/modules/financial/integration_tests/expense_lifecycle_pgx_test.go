@@ -44,7 +44,7 @@ func buildExpenseService(t *testing.T) *financialSvc.ExpenseService {
 	t.Helper()
 
 	expenseRepo := financialRepos.NewExpenseRepository(sharedPilotPool)
-	vendorRepo := financialRepos.NewVendorRepository(sharedPilotPool)
+	vendorRepo := financialRepos.NewVendorRepository(sharedPilotPool, financialRepos.NewPartyAccountRepository(sharedPilotPool, nil))
 	vendorAccountRepo := financialRepos.NewVendorAccountRepository(sharedPilotPool)
 	outboxStore := outbox.NewOutboxStorePgx(sharedPilotPool)
 

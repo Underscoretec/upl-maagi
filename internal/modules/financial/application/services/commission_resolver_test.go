@@ -132,3 +132,47 @@ type staticReader []*domain.CommissionRule
 func (s staticReader) InEffectRules(context.Context, sharedDomain.ID, domain.CommissionScopeChain, domain.CommissionKind, time.Time) ([]*domain.CommissionRule, error) {
 	return s, nil
 }
+
+type fakeLeaseRent struct {
+	rent int64
+	ok   bool
+}
+
+func (f fakeLeaseRent) MonthlyRent(context.Context, sharedDomain.ID, sharedDomain.ID) (int64, bool, error) {
+	return f.rent, f.ok, nil
+}
+
+// TestCommissionResolver_Commission_UsesLeaseRent pins that fixed and tiered rules
+// are computed on the lease's monthly rent, not on the payment: half a month paid
+// earns half the fee, and the tier band comes from the rent.
+func TestCommissionResolver_Commission_UsesLeaseRent(t *testing.T) {
+	tenantID, leaseID := sharedDomain.NewID(), sharedDomain.NewID()
+	fixed := &domain.CommissionRule{CalcType: domain.CommissionCalcFixed, Amount: &sharedDomain.Money{Amount: 50_000, Currency: "XOF"}}
+	tiered := &domain.CommissionRule{CalcType: domain.CommissionCalcTiered, Tiers: []domain.CommissionTier{
+		{UpTo: 500_000, RateBP: 800}, {UpTo: 0, RateBP: 500},
+	}}
+	percent := &domain.CommissionRule{CalcType: domain.CommissionCalcPercentage, RateBP: 1000}
+
+	withRent := NewCommissionResolver(&fakeCommissionRuleReader{}).WithLeaseRent(fakeLeaseRent{rent: 600_000, ok: true})
+	ctx := context.Background()
+
+	if got := withRent.Commission(ctx, tenantID, fixed, &leaseID, 300_000); got != 25_000 {
+		t.Fatalf("fixed, half the rent paid: got %d, want 25000", got)
+	}
+	// 600 000 rent is in the 5% band; a 300 000 payment earns 5% of it.
+	if got := withRent.Commission(ctx, tenantID, tiered, &leaseID, 300_000); got != 15_000 {
+		t.Fatalf("tiered, band from the rent: got %d, want 15000", got)
+	}
+	if got := withRent.Commission(ctx, tenantID, percent, &leaseID, 300_000); got != 30_000 {
+		t.Fatalf("percentage ignores the rent: got %d, want 30000", got)
+	}
+
+	// Unknown rent: the payment stands in for one month (the previous behaviour).
+	noRent := NewCommissionResolver(&fakeCommissionRuleReader{}).WithLeaseRent(fakeLeaseRent{ok: false})
+	if got := noRent.Commission(ctx, tenantID, fixed, &leaseID, 300_000); got != 50_000 {
+		t.Fatalf("fixed, rent unknown: got %d, want 50000", got)
+	}
+	if got := noRent.Commission(ctx, tenantID, tiered, nil, 300_000); got != 24_000 {
+		t.Fatalf("tiered, no lease: got %d, want 24000", got)
+	}
+}

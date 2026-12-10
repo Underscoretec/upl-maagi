@@ -15,6 +15,7 @@ import (
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/database/pgconv"
+	"maagi/internal/shared/searchsql"
 )
 
 // owner_group_repository.go — owner-group repository (owner GORM-exit). Static
@@ -285,8 +286,8 @@ func (r *OwnerGroupRepository) List(ctx context.Context, tenantID domain.ID, fil
 		where += fmt.Sprintf(" AND %s $%d", cond, len(args))
 	}
 	if filters.Search != "" {
-		args = append(args, "%"+filters.Search+"%")
-		where += fmt.Sprintf(" AND (g.name ILIKE $%d OR g.description ILIKE $%d)", len(args), len(args))
+		args = append(args, filters.Search)
+		where += " AND " + searchsql.AnyContains([]string{"g.name", "g.description"}, fmt.Sprintf("$%d", len(args)))
 	}
 	if filters.GroupType != "" {
 		add("g.group_type =", string(filters.GroupType))

@@ -65,53 +65,107 @@ func (i *Invoice) CommissionableBase() (commissionable int64, allTotal int64) {
 	return commissionable, allTotal
 }
 
-// CommissionablePortion returns the commission-eligible share of an amount
-// (a settlement allocation, or a recovered sum): amount scaled by
-// (commissionable line total ÷ all-line total). ok=false when the invoice is
-// non-rental or carries no commissionable lines, so the caller skips the
-// owner/agency split (a pure deposit/fee invoice posts none). Generalises the
-// former rentCommissionablePortion so every commission consumer shares one
-// definition. Uses the same truncating float→int64 cast as the commission math.
-func (i *Invoice) CommissionablePortion(amount sharedDomain.Money) (sharedDomain.Money, bool) {
+// PaymentSplit is how one amount applied to an invoice divides across its lines.
+type PaymentSplit struct {
+	Commissionable int64 // rent, prepaid rent, key money: shared with the owner, carries commission
+	Deposit        int64 // security deposit
+	Other          int64 // fees, charges, taxes and, last, penalties: agency revenue
+}
+
+// SplitPayment divides `amount`, applied after `applied` has already been
+// applied to the invoice, across its lines in payment order: rent lines first
+// (commissionable), then the deposit, then fees and charges, then penalties
+// last. A payment that covers the whole invoice gets every line in full, so a
+// fully paid invoice splits the same whatever the order; a partial payment
+// covers the rent before the agency's charges. Line totals come from the items
+// (see CommissionableBase). Negative lines (discounts, credits) reduce the
+// fees bucket, and the rent bucket when they exceed it. Anything beyond the
+// line total (lines out of step with the total) is shared in proportion to the
+// lines, as before rent first.
+func (i *Invoice) SplitPayment(amount, applied sharedDomain.Money) PaymentSplit {
+	var rent, deposit, penalty, all int64
+	for _, item := range i.Items {
+		v := item.TotalPrice.Amount
+		all += v
+		switch {
+		case IsCommissionEligibleItem(item):
+			rent += v
+		case item.Kind == LineKindDeposit:
+			deposit += v
+		case item.Kind == LineKindPenalty:
+			penalty += v
+		}
+	}
+	other := all - rent - deposit - penalty
+	if other < 0 {
+		rent += other
+		other = 0
+	}
+	buckets := []*int64{&rent, &deposit, &other, &penalty}
+	for _, b := range buckets {
+		if *b < 0 {
+			*b = 0
+		}
+	}
+
+	var split PaymentSplit
+	shares := []*int64{&split.Commissionable, &split.Deposit, &split.Other, &split.Other}
+	sizes := []int64{rent, deposit, other, penalty}
+	skip, left := applied.Amount, amount.Amount
+	if skip < 0 {
+		skip = 0
+	}
+	for n, b := range buckets {
+		open := *b
+		if skip > 0 {
+			used := min(skip, open)
+			skip -= used
+			open -= used
+		}
+		take := min(left, open)
+		*shares[n] += take
+		left -= take
+	}
+	if total := rent + deposit + other + penalty; left > 0 && total > 0 {
+		given := int64(0)
+		for n, size := range sizes[:3] {
+			part := int64(float64(left) * float64(size) / float64(total))
+			*shares[n] += part
+			given += part
+		}
+		split.Other += left - given
+	} else if left > 0 {
+		split.Other += left
+	}
+	return split
+}
+
+// CommissionablePortion returns the commission-eligible share of `amount` (a
+// settlement allocation, or a recovered sum) applied after `applied`, rent
+// first (see SplitPayment). ok=false when the invoice is non-rental or the
+// amount covers no rent line, so the caller skips the owner/agency split (a
+// pure deposit/fee invoice posts none). Every commission consumer shares this
+// one definition.
+func (i *Invoice) CommissionablePortion(amount, applied sharedDomain.Money) (sharedDomain.Money, bool) {
 	if i == nil || i.Type != InvoiceTypeRental {
 		return sharedDomain.Money{}, false
 	}
-	commissionable, allTotal := i.CommissionableBase()
-	if commissionable <= 0 || allTotal <= 0 {
-		return sharedDomain.Money{}, false
-	}
-	if commissionable >= allTotal {
-		return amount, true // rent-only (or rounding) — the whole amount is commissionable
-	}
-	portion := int64(float64(amount.Amount) * float64(commissionable) / float64(allTotal))
+	portion := i.SplitPayment(amount, applied).Commissionable
 	if portion <= 0 {
 		return sharedDomain.Money{}, false
 	}
 	return sharedDomain.NewMoneyFromMinorUnits(portion, amount.Currency), true
 }
 
-// DepositPortion returns the agency-held-deposit share of an amount: amount
-// scaled by the explicit deposit-kind line total ÷ all-line total. ok=false
-// when the invoice has no deposit line. The deposit portion of a settlement is
-// credited to the deposit_liability trust account (B-collect-2 / Model B 2b).
-func (i *Invoice) DepositPortion(amount sharedDomain.Money) (sharedDomain.Money, bool) {
+// DepositPortion returns the deposit share of `amount` applied after `applied`
+// (see SplitPayment). ok=false when the amount covers no deposit line. The
+// deposit portion of a settlement is credited to the deposit_liability trust
+// account (B-collect-2 / Model B 2b).
+func (i *Invoice) DepositPortion(amount, applied sharedDomain.Money) (sharedDomain.Money, bool) {
 	if i == nil {
 		return sharedDomain.Money{}, false
 	}
-	var depositTotal, allTotal int64
-	for _, item := range i.Items {
-		allTotal += item.TotalPrice.Amount
-		if item.Kind == LineKindDeposit {
-			depositTotal += item.TotalPrice.Amount
-		}
-	}
-	if depositTotal <= 0 || allTotal <= 0 {
-		return sharedDomain.Money{}, false
-	}
-	if depositTotal >= allTotal {
-		return amount, true
-	}
-	portion := int64(float64(amount.Amount) * float64(depositTotal) / float64(allTotal))
+	portion := i.SplitPayment(amount, applied).Deposit
 	if portion <= 0 {
 		return sharedDomain.Money{}, false
 	}

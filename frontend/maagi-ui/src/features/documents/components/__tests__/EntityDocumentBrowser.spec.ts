@@ -3,7 +3,8 @@ import { nextTick } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 
-const { mockGetFilesByEntity, mockGetDownloadUrl, mockDeleteFile } = vi.hoisted(() => ({
+const { mockGetFilesByEntity, mockGetDownloadUrl, mockDeleteFile, mockSearchFiles } = vi.hoisted(() => ({
+  mockSearchFiles: vi.fn(),
   mockGetFilesByEntity: vi.fn(),
   mockGetDownloadUrl: vi.fn(),
   mockDeleteFile: vi.fn(),
@@ -12,6 +13,7 @@ const { mockGetFilesByEntity, mockGetDownloadUrl, mockDeleteFile } = vi.hoisted(
 vi.mock('@/services/entityFileApi', () => ({
   entityFileApi: {
     getFilesByEntity: mockGetFilesByEntity,
+    searchFiles: mockSearchFiles,
     getDownloadUrl: mockGetDownloadUrl,
     deleteFile: mockDeleteFile,
   },
@@ -135,8 +137,8 @@ describe('EntityDocumentBrowser', () => {
 
   it('should render file list from data', async () => {
     const files = [
-      createMockFile({ id: '1', file_name: 'contract.pdf', file_size: 2048 }),
-      createMockFile({ id: '2', file_name: 'photo.jpg', content_type: 'image/jpeg', file_size: 4096 }),
+      createMockFile({ id: '1', file_name: 'contract.pdf', original_name: 'contract.pdf', file_size: 2048 }),
+      createMockFile({ id: '2', file_name: 'photo.jpg', original_name: 'photo.jpg', content_type: 'image/jpeg', file_size: 4096 }),
     ]
     mockGetFilesByEntity.mockResolvedValue(files)
 
@@ -194,24 +196,83 @@ describe('EntityDocumentBrowser', () => {
     expect(deleteButtons.length).toBeGreaterThan(0)
   })
 
-  it('should filter by category', async () => {
+  it("searches an entity's files by name, ignoring accents", async () => {
     const files = [
-      createMockFile({ id: '1', file_category: 'contract_document' }),
-      createMockFile({ id: '2', file_category: 'property_image', file_name: 'photo.jpg' }),
+      createMockFile({ id: '1', file_name: 'etat-des-lieux.pdf', original_name: 'État des lieux.pdf' }),
+      createMockFile({ id: '2', file_name: 'photo.jpg', original_name: 'photo.jpg' }),
     ]
     mockGetFilesByEntity.mockResolvedValue(files)
 
     const wrapper = mountComponent()
     await flushPromises()
-
-    // Initially both visible
     expect(wrapper.text()).toContain('(2)')
 
-    // Select a category filter
-    const select = wrapper.find('select')
-    await select.setValue('contract_document')
+    await wrapper.setProps({ searchQuery: 'etat' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('(1)')
+    expect(wrapper.text()).toContain('État des lieux.pdf')
+    expect(wrapper.text()).not.toContain('photo.jpg')
+  })
+
+  it('asks the server for an entity section filtered by kind of document', async () => {
+    mockSearchFiles.mockResolvedValue({ files: [createMockFile()], total: 1 })
+    mountComponent({ documentTypes: ['rent_notices', 'invoices'] })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('(1)')
+    expect(mockGetFilesByEntity).not.toHaveBeenCalled()
+    expect(mockSearchFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ entityType: 'property', entityId: 'prop-1', types: ['rent_notices', 'invoices'] }),
+    )
+  })
+})
+
+describe('EntityDocumentBrowser without an entity (documents hub)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  function mountHub(props: Record<string, unknown> = {}) {
+    return mount(EntityDocumentBrowser, {
+      props: { title: 'All Documents', ...props },
+      global: { plugins: [i18n], stubs: { Teleport: true, FilePreviewModal: true } },
+    })
+  }
+
+  it('shows the server total, not the size of the page', async () => {
+    mockSearchFiles.mockResolvedValue({
+      files: [createMockFile({ id: 'a' }), createMockFile({ id: 'b' })],
+      total: 4099,
+    })
+    const wrapper = mountHub()
+    await flushPromises()
+
+    expect(mockSearchFiles).toHaveBeenCalledWith(expect.objectContaining({ limit: 20, offset: 0, sort: 'date', order: 'desc' }))
+    expect(wrapper.text()).toContain('(4099)')
+  })
+
+  it('sends the search to the server once the user stops typing', async () => {
+    vi.useFakeTimers()
+    try {
+      mockSearchFiles.mockResolvedValue({ files: [], total: 0 })
+      const wrapper = mountHub()
+      await flushPromises()
+      mockSearchFiles.mockClear()
+
+      await wrapper.setProps({ searchQuery: 'hel' })
+      await wrapper.setProps({ searchQuery: 'helene' })
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+
+      const calls = mockSearchFiles.mock.calls.map((c) => c[0].q)
+      expect(calls.at(-1)).toBe('helene')
+      expect(calls).not.toContain('hel')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('passes the type filter to the server', async () => {
+    mockSearchFiles.mockResolvedValue({ files: [], total: 0 })
+    mountHub({ documentTypes: ['rent_notices'] })
+    await flushPromises()
+    expect(mockSearchFiles).toHaveBeenCalledWith(expect.objectContaining({ types: ['rent_notices'] }))
   })
 })

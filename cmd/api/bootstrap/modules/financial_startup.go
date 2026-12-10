@@ -6,6 +6,7 @@ import (
 
 	"maagi/cmd/api/bootstrap"
 	financialServices "maagi/internal/modules/financial/application/services"
+	financialDomain "maagi/internal/modules/financial/domain"
 	gateways "maagi/internal/modules/financial/infrastructure/gateways"
 	stripeGateway "maagi/internal/modules/financial/infrastructure/gateways/stripe"
 	financialJobs "maagi/internal/modules/financial/infrastructure/jobs"
@@ -14,6 +15,7 @@ import (
 	reportingServices "maagi/internal/modules/reporting/application/services"
 	sharedConfig "maagi/internal/shared/config"
 	"maagi/internal/shared/customizations"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/encryption"
@@ -44,7 +46,7 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	// module's processors, which register during their own Startup — before any
 	// module's RegisterRoutes runs. (RegisterRoutes only wires them into routes.)
 	m.invoiceNumberer = financialServices.NewInvoiceNumberer()
-	// Renter statement (avis d'échéance) numbering — its own gap-free sequence
+	// Renter statement (rent notice) numbering — its own gap-free sequence
 	// (document_type = renter_statement), distinct from the invoice number.
 	m.statementNumberer = financialServices.NewStatementNumberer()
 	// Inject the sqlc pilot pgx pool (nil when the pilot flag is off) so the
@@ -126,7 +128,11 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 
 	// Expense / Vendor repositories
 	m.expenseRepo = repositories.NewExpenseRepository(app.PilotPgxPool)
-	m.vendorRepo = repositories.NewVendorRepository(app.PilotPgxPool)
+	m.partyAccountRepo = newPartyAccountRepository(app)
+	if m.invoicePaymentService != nil {
+		m.invoicePaymentService.WithCollectionAccounts(m.partyAccountRepo)
+	}
+	m.vendorRepo = repositories.NewVendorRepository(app.PilotPgxPool, m.partyAccountRepo)
 	m.vendorAccountRepo = repositories.NewVendorAccountRepository(app.PilotPgxPool)
 
 	// Phase 2b: LedgerAdjustment repository
@@ -142,10 +148,9 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	// Phase 1 (Cheque): bank catalog repository (global table — no RLS)
 	m.bankCatalogRepo = repositories.NewBankCatalogRepository(app.PilotPgxPool)
 
-	// P1 Wave 4: Disbursement + PaymentDestination repositories.
+	// P1 Wave 4: Disbursement + PartyAccount repositories.
 	// Phase B: disbursement is GORM-free — pgx pool only (no db param).
 	m.disbursementRepo = repositories.NewDisbursementRepository(app.PilotPgxPool)
-	m.paymentDestinationRepo = repositories.NewPaymentDestinationRepository(app.PilotPgxPool)
 
 	// === Payment Method Catalog ===
 	// Instantiate early (before services) so later phases can inject it as a
@@ -414,7 +419,8 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	// its legacy rate path.
 	if app.PilotPgxPool != nil {
 		m.commissionResolver = financialServices.NewCommissionResolver(
-			repositories.NewCommissionRuleRepository(app.PilotPgxPool))
+			repositories.NewCommissionRuleRepository(app.PilotPgxPool)).
+			WithLeaseRent(leaseMonthlyRentAdapter{pool: app.PilotPgxPool})
 	}
 
 	m.renterAccountService = financialServices.NewRenterAccountService(
@@ -443,13 +449,13 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 		m.renterAccountService.
 			WithRenterAccountPgxWriter(w).
 			WithTxManager(database.NewPgxTxManager(app.PilotPgxPool)).
-			WithLeaseBillingModeReader(repositories.NewLeaseBillingModeReader(app.PilotPgxPool)).
 			WithRenterLanguageReader(repositories.NewRenterLanguageReader(app.PilotPgxPool)).
 			// Phase 3 #3 — move-out deposit application: the owner-account reader
 			// drives the arrears owner/commission recognition; the settlement-policy
 			// resolver makes the recognition split + commission-on-arrears per-tenant
 			// configurable (L0 AGIRE default + L2 organizations.settings override).
 			WithOwnerAccountReader(m.ownerAccountRepo).
+			WithDepositCustodyReader(leaseDepositCustodyReader{pool: app.PilotPgxPool}).
 			WithSettlementPolicyResolver(settlementPolicyResolver).
 			// §14 — authored commission rules drive the arrears commission (% or
 			// fixed, incl. overrides); nil-safe, legacy rate otherwise.
@@ -610,6 +616,9 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 
 	// Wire ledger integration for automation (invoice sent → auto-charge, payment completed → triple-entry)
 	m.baseInvoiceService.SetLedgerIntegration(m.ledgerService, m.renterAccountRepo, m.ledgerRepo)
+	// A user's first PDF of an invoice renders as the invoice's render job,
+	// waited for a moment.
+	m.baseInvoiceService.SetRenderQueue(documentRenderQueueImpl(app), interactiveWait())
 	m.paymentService.SetLedgerIntegration(m.ledgerService, m.renterAccountRepo, m.ownerAccountRepo, m.ledgerRepo)
 	// §14 — authored commission rules drive the legacy schedule-mode rent-payment
 	// commission (% or fixed, incl. overrides); nil-safe, owner-account rate otherwise.
@@ -650,6 +659,10 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	if em, ok := app.ModuleRegistry.GetModule("Engagement").(*EngagementModule); ok && em != nil {
 		m.invoiceLedgerPoster.SetEngagementReader(rentalEngagementReaderAdapter{repo: em.GetEngagementRepository(), pool: app.PilotPgxPool})
 	}
+	// Who holds each lease's deposit: an owner-held deposit is credited to the owner.
+	if app.PilotPgxPool != nil {
+		m.invoiceLedgerPoster.SetDepositCustodyReader(leaseDepositCustodyReader{pool: app.PilotPgxPool})
+	}
 	// Commission-resolution seam (commission-resolution.md §14, authored-first
 	// shim): an authored financial.commission_rules row overrides the legacy
 	// engagement/owner-account rate and brings per-unit/per-lease overrides and
@@ -673,7 +686,7 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 		}
 	}
 
-	// Renter statement issuance: mint the official numbered avis d'échéance per
+	// Renter statement issuance: mint the official numbered rent notice per
 	// go-forward period invoice (proposal 22 §6). Same flag + per-lease
 	// invoice-mode gating as the ledger poster; idempotent per (lease, period);
 	// excludes the importer (AutoGeneratePDF=false). Dormant by default.
@@ -702,6 +715,14 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 		}
 	}
 
+	// A rent notice carries its renter statement's number, the statement
+	// issued just before the PDF renders (idempotent) so the render never
+	// runs ahead of it.
+	if m.renterStatementIssuer != nil && m.renterStatementRepo != nil {
+		m.baseInvoiceService.SetRentNoticeNumberer(
+			financialServices.NewStatementRentNoticeNumberer(m.renterStatementIssuer, m.renterStatementRepo))
+	}
+
 	// Payment receipt issuance: mint the official numbered receipt for EVERY
 	// completed payment — NOT flag-gated and NOT billing-mode gated (unlike the
 	// statement above). ClientID is resolved from the payment's invoice when one
@@ -720,21 +741,31 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 				m.receiptRepo,
 			)
 		}
-		// Online payments (portal, payment link) get their PDF rendered and
-		// saved at issuance; other payments on first download.
+		// Online payments (portal, payment link) get their PDF rendered by a
+		// render job after issuance (a new payment-link receipt is sent once
+		// rendered); other payments on first download.
 		if m.receiptPDFGenerator != nil && m.receiptRepo != nil {
-			m.receiptIssuer = m.receiptIssuer.WithDocuments(m.receiptPDFGenerator, m.receiptRepo)
+			m.receiptIssuer = m.receiptIssuer.WithDocuments(m.receiptPDFGenerator, m.receiptRepo).
+				WithRenderQueue(documentRenderQueue(app))
+			documentRenderTasks(app).Register(documentrender.KindPaymentReceipt, m.receiptIssuer.RenderReceipt)
+		}
+		// Payments the agency records against an invoice get their receipt too
+		// (they publish no payment.completed): issued once completed, its PDF
+		// rendered when the agency asks for it.
+		if m.invoicePaymentService != nil {
+			m.invoicePaymentService.WithReceipts(concreteInv, m.receiptIssuer)
 		}
 	}
 
-	// Eager avis d'échéance generation (Documents Hub gap after legacy import):
+	// Rent notice batch (Documents Hub gap after legacy import):
 	// same flag as the rest of invoice-first (IsInvoiceGenerationEnabled,
-	// default OFF). Renders via m.baseInvoiceService.EnsureInvoicePDF, which is
-	// already idempotent, so this batch is safe to re-run per import.
+	// default OFF). Queues one render job per lease (KindInvoiceNotice, rendered
+	// by m.baseInvoiceService.EnsureInvoicePDF, idempotent), so this batch is safe
+	// to re-run per import.
 	if concreteInv, ok := m.invoiceRepo.(*repositories.InvoiceRepository); ok {
-		m.avisEagerGenerationService = financialServices.NewAvisEagerGenerationService(
-			latestAvisInvoicesReaderAdapter{repo: concreteInv},
-			m.baseInvoiceService,
+		m.rentNoticeBatchService = financialServices.NewRentNoticeBatchService(
+			latestRentNoticeInvoicesReaderAdapter{repo: concreteInv},
+			documentRenderQueue(app),
 			func() bool { return sharedConfig.GetGlobalFlags().IsInvoiceGenerationEnabled() },
 			app.Logger,
 		)
@@ -791,6 +822,13 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 		app.OutboxStore,
 	)
 	m.ownerAdvanceService.WithTxManager(database.NewPgxTxManager(app.PilotPgxPool))
+	// Owner costs funded by an agency advance get their advance record when approved.
+	m.expenseService.SetCostAdvanceRecorder(m.ownerAdvanceService)
+	// Rent collected on invoice billing recovers open advances once the owner's
+	// share is credited.
+	if m.invoiceLedgerPoster != nil {
+		m.invoiceLedgerPoster.SetAdvanceRecoverer(m.ownerAdvanceService)
+	}
 	m.paymentService.SetAdvanceService(m.ownerAdvanceService)
 	app.Logger.Info("  - Owner advance service wired into payment service for recoupment")
 
@@ -956,4 +994,23 @@ func (g clearanceGateAdapter) IsSynchronousMethod(code string) bool {
 		return true
 	}
 	return g.catalog.IsSynchronousMethod(code)
+}
+
+// newPartyAccountRepository builds the party account repository (agency,
+// owner, vendor and renter accounts). Account numbers are stored encrypted with
+// the same key provider as the owner module's sensitive data, unless
+// SENSITIVE_DATA_ENCRYPTION_ENABLED=false. Every repository that reads these
+// accounts (financial, and maintenance's vendor sync) is built here so they
+// can all decrypt them.
+func newPartyAccountRepository(app *bootstrap.Application) financialDomain.PartyAccountRepository {
+	var enc *encryption.FieldEncryptor
+	if os.Getenv("SENSITIVE_DATA_ENCRYPTION_ENABLED") != "false" {
+		if keyProvider, keyErr := encryption.NewKeyProviderWithFallback(); keyErr != nil {
+			app.Logger.Warn("Party account encryption unavailable — account numbers will be stored in clear",
+				sharedDomain.Field{Key: "error", Value: keyErr.Error()})
+		} else {
+			enc = encryption.NewFieldEncryptor(keyProvider)
+		}
+	}
+	return repositories.NewPartyAccountRepository(app.PilotPgxPool, enc)
 }

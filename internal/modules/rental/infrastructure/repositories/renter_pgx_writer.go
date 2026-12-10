@@ -69,10 +69,10 @@ func (r *RenterProfileRepositoryImpl) CreateOnTx(ctx context.Context, tx pgx.Tx,
 			 years_employed, is_current_job, income_verified, monthly_income,
 			 monthly_income_currency, credit_score, bank_name, account_type,
 			 account_exists, renter_references, verification_status, renter_code,
-			 renter_code_version, status, created_by, updated_by, created_at, updated_at)
+			 renter_code_version, status, created_by, updated_by, created_at, updated_at, salutation)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
 			$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,
-			$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,$51,$52,$53,$54,$55,$56,$57,$58,$59)`
+			$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,$51,$52,$53,$54,$55,$56,$57,$58,$59,$60)`
 	if _, err := tx.Exec(ctx, q,
 		p.ID.String(), p.TenantID.String(), leaseIDPtr(p.ProspectID), leaseIDPtr(p.UserID),
 		renterOrDefault(p.InvitationStatus, "none"), p.InvitationToken, p.InvitationSentAt, p.InvitationExpiresAt,
@@ -88,7 +88,7 @@ func (r *RenterProfileRepositoryImpl) CreateOnTx(ctx context.Context, tx pgx.Tx,
 		renterMonthlyIncome(p.MonthlyIncomeAmount), p.MonthlyIncomeCurrency, p.CreditScore,
 		p.BankName, p.AccountType, p.AccountExists, references, renterOrDefault(string(p.VerificationStatus), "pending"),
 		p.RenterCode, p.RenterCodeVersion, renterOrDefault(string(p.Status), "active"),
-		p.CreatedBy.String(), updatedBy.String(), p.CreatedAt, p.UpdatedAt,
+		p.CreatedBy.String(), updatedBy.String(), p.CreatedAt, p.UpdatedAt, p.Salutation,
 	); err != nil {
 		return fmt.Errorf("create renter (pgx): %w", err)
 	}
@@ -131,7 +131,8 @@ func (r *RenterProfileRepositoryImpl) UpdateOnTx(ctx context.Context, tx pgx.Tx,
 			monthly_income = $44, monthly_income_currency = $45, credit_score = $46,
 			bank_name = $47, account_type = $48, account_exists = $49,
 			renter_references = $50, verification_status = $51, renter_code = $52,
-			renter_code_version = $53, status = $54, updated_by = $55, updated_at = $56
+			renter_code_version = $53, status = $54, updated_by = $55, updated_at = $56,
+			salutation = $58
 		WHERE id = $1 AND tenant_id = $57`
 	ct, err := tx.Exec(ctx, q,
 		p.ID.String(), leaseIDPtr(p.ProspectID), leaseIDPtr(p.UserID), renterOrDefault(p.InvitationStatus, "none"),
@@ -147,7 +148,7 @@ func (r *RenterProfileRepositoryImpl) UpdateOnTx(ctx context.Context, tx pgx.Tx,
 		p.IncomeVerified, renterMonthlyIncome(p.MonthlyIncomeAmount), p.MonthlyIncomeCurrency,
 		p.CreditScore, p.BankName, p.AccountType, p.AccountExists, references,
 		renterOrDefault(string(p.VerificationStatus), "pending"), p.RenterCode, p.RenterCodeVersion, renterOrDefault(string(p.Status), "active"),
-		updatedBy.String(), p.UpdatedAt, p.TenantID.String(),
+		updatedBy.String(), p.UpdatedAt, p.TenantID.String(), p.Salutation,
 	)
 	if err != nil {
 		return fmt.Errorf("update renter (pgx): %w", err)

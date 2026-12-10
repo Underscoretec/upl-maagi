@@ -265,7 +265,8 @@
     "uploadStamp": "Upload Stamp",
     "tabs": {
       "company": "Company Info",
-      "visual": "Visual Identity"
+      "visual": "Visual Identity",
+      "legal": "Legal details"
     },
     "fields": {
       "companyName": "Company Name",
@@ -283,7 +284,8 @@
       "primary": "Primary",
       "secondary": "Secondary",
       "accent": "Accent"
-    }
+    },
+    "saveFailed": "The profile could not be saved. Try again."
   },
   "rail": {
     "overview": "Overview",
@@ -334,11 +336,14 @@
   },
   "numbering": {
     "title": "Document numbering",
-    "subtitle": "Number formats for leases, invoices and renter statements.",
+    "subtitle": "Number formats for leases, invoices, rent notices, receipts, owner statements and engagements.",
     "lease": "Leases",
     "invoice": "Invoices",
     "statement": "Renter statements",
     "rentNotice": "Rent notice",
+    "receipt": "Receipts",
+    "ownerStatement": "Owner statements",
+    "engagement": "Engagements",
     "colDocument": "Document",
     "colPattern": "Pattern",
     "colPreview": "Preview",
@@ -347,7 +352,27 @@
     "gateTitle": "Action required before dependent imports",
     "gateBody": "Confirm numbering for leases and invoices before creating any numbered records.",
     "confirmLabel": "I reviewed and confirmed the numbering rules.",
-    "confirmCta": "Confirm & enable imports"
+    "confirmCta": "Confirm & enable imports",
+    "appliesTo": "Used in:",
+    "docTypes": {
+      "invoice": "Invoices",
+      "renter_statement": "Rent notices",
+      "receipt": "Receipts",
+      "lease": "Leases",
+      "owner_statement": "Owner statements",
+      "engagement": "Engagements"
+    },
+    "agencyCode": {
+      "label": "Agency code",
+      "help": "Replaces {'{'}TENANT_CODE{'}'} in your numbers. 2 to 10 letters, digits or hyphens.",
+      "save": "Save code",
+      "saved": "Agency code saved"
+    },
+    "errors": {
+      "tokenNotAvailable": "The token {token} can't be used for this document. Check the list of available tokens.",
+      "agencyCodeInvalid": "The agency code must be 2 to 10 characters: letters, digits or hyphens.",
+      "saveFailed": "The numbering could not be saved."
+    }
   },
   "docSubtabs": {
     "numbering": "Numbering",
@@ -636,5 +661,91 @@
     "hours": "{n} hours",
     "days": "{n} days",
     "saveError": "The settings could not be saved. Try again."
+  },
+  "legalDetails": {
+    "intro": "Your agency’s legal identity, printed on contracts and other documents. The fields follow your country’s rules.",
+    "adminOnly": "Only agency administrators can change the legal details.",
+    "saveFailed": "The legal details could not be saved. Try again."
+  },
+  "collectionAccounts": {
+    "title": "Collection accounts",
+    "subtitle": "The bank accounts and Mobile Money numbers renters pay into",
+    "add": "Add account",
+    "loading": "Loading accounts…",
+    "loadFailed": "The accounts could not be loaded. Refresh the page to try again.",
+    "adminOnly": "Only agency administrators can change where renters pay.",
+    "empty": "No collection account yet. Add the bank account or Mobile Money number renters pay into, so contracts, rent notices and receipts can show it.",
+    "kind": "Account type",
+    "kinds": {
+      "bank_transfer": "Bank account",
+      "mobile_money": "Mobile Money",
+      "cash_pickup": "Cash",
+      "check_to_payee": "Cheque",
+      "wire_swift": "International transfer",
+      "other": "Other"
+    },
+    "default": "Default",
+    "onDocuments": "Shown on documents",
+    "label": "Name",
+    "labelPlaceholder": {
+      "bank_transfer": "e.g. Main bank account",
+      "mobile_money": "e.g. Main Mobile Money number"
+    },
+    "bank": "Bank",
+    "provider": "Operator",
+    "phone": "Mobile Money number",
+    "makeDefault": {
+      "bank_transfer": "Default bank account",
+      "mobile_money": "Default Mobile Money number"
+    },
+    "showOnDocuments": "Show on contracts, rent notices and receipts",
+    "edit": "Edit",
+    "remove": "Remove",
+    "confirmRemove": "Remove account",
+    "cancel": "Cancel",
+    "save": "Save account",
+    "saving": "Saving…",
+    "duplicate": "This account is already registered.",
+    "saveFailed": "The account could not be saved. Check the details and try again.",
+    "about": {
+      "title": "How collection accounts are used",
+      "body": "These are the accounts renters pay into. MAAGI does not connect to them: they are printed so renters know where to pay, and your team records each payment as it does today.",
+      "b1": "Printed on rent notices, invoices and proformas with the RIB, IBAN and BIC or the Mobile Money number, and the reference renters should quote (the notice number)",
+      "b2": "Only accounts marked “shown on documents” are printed; the default one comes first",
+      "b3": "Online payments go through the payment gateways in Integrations, not these accounts",
+      "b4": "When recording a transfer or Mobile Money payment, choose the account it arrived in; “Payments received” then lists each account’s payments to tick off against its statement"
+    },
+    "payments": {
+      "show": "Payments received",
+      "hide": "Hide payments",
+      "month": "Month",
+      "totalReceived": "Received",
+      "pending": "{count} awaiting clearance",
+      "loading": "Loading payments…",
+      "loadFailed": "The payments could not be loaded. Try again.",
+      "empty": "No payment recorded in this account for this month. When recording a transfer or Mobile Money payment, choose the account it arrived in.",
+      "date": "Date",
+      "payer": "Payer",
+      "reference": "Reference",
+      "amount": "Amount",
+      "awaitingClearance": "Awaiting clearance"
+    },
+    "confirmRemoveQuestion": "Remove?",
+    "showNumbers": "Show the full numbers",
+    "hideNumbers": "Hide the numbers"
+  },
+  "paymentSubtabs": {
+    "collection": "Collection accounts",
+    "methods": "Payment methods"
+  },
+  "saved": "Changes saved.",
+  "documentPrint": {
+    "title": "Printed on documents",
+    "subtitle": "What your documents show about the agency. Applies to documents created from now on.",
+    "legalLine": "Legal details",
+    "legalLineHelp": "Legal form, capital, registration and tax numbers and licence, in the footer. Recorded under Edit profile → Legal details.",
+    "paymentDetails": "How to pay",
+    "paymentDetailsHelp": "Your collection accounts shown on documents, with the reference to quote, on rent notices, invoices and pro formas.",
+    "saveError": "The settings couldn't be saved. Try again."
   }
 }

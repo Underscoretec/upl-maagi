@@ -53,7 +53,7 @@ function mountView() {
         ExclamationTriangleIcon: IconStub,
         BanknotesIcon: IconStub,
         ClockIcon: IconStub,
-        EyeIcon: IconStub,
+        ChevronDownIcon: IconStub,
         MagnifyingGlassIcon: IconStub,
         XMarkIcon: IconStub,
       },
@@ -156,6 +156,32 @@ describe('CollectionsView', () => {
     const badge = wrapper.findAll('span').find((s) => s.text() === enCollections.clearanceState.flagged)
     expect(badge).toBeTruthy()
     expect(badge!.classes().join(' ')).toContain('bg-red-100')
+  })
+
+  it('shows renter and property in one column, and opens the secondary details on a row click', async () => {
+    mockList.mockResolvedValue(makePage())
+    const wrapper = mountView()
+    await flushPromises()
+
+    const headers = wrapper.findAll('th').map(th => th.text())
+    expect(headers).toContain('Renter')
+    expect(headers.join(' ')).not.toMatch(/Payer|Property \/ Unit|Channel|Reference/)
+
+    const row = wrapper.find('[data-testid="collection-row-pay-1"]')
+    expect(row.text()).toContain('Jane Renter')
+    expect(row.text()).toContain('Villa 12 / Unit A')
+    expect(row.text()).toContain('unallocated')
+    expect(wrapper.find('[data-testid="collection-details-pay-1"]').exists()).toBe(false)
+
+    await row.trigger('click')
+    const details = wrapper.find('[data-testid="collection-details-pay-1"]')
+    expect(details.exists()).toBe(true)
+    expect(details.text()).toContain('Wave')
+    expect(details.text()).toContain('REF-001')
+    expect(details.text()).toContain('Next step')
+
+    await row.trigger('click')
+    expect(wrapper.find('[data-testid="collection-details-pay-1"]').exists()).toBe(false)
   })
 
   it('paginates by page number, not offset', async () => {

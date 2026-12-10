@@ -310,7 +310,7 @@
   <table class="owner-info">
     <tr>
       <td>Proprietaire</td>
-      <td>{{data.owner.name}}</td>
+      <td>{{#if data.owner.civility}}{{data.owner.civility}} {{/if}}{{data.owner.name}}</td>
     </tr>
     <tr>
       <td>Code proprietaire</td>

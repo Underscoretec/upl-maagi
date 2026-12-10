@@ -1,5 +1,8 @@
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed } from 'vue'
 import { documentTemplatesApi } from '@/services/documentTemplatesApi'
+import { documentErrorMessage } from '@/services/documentRender'
+import { translate } from '@/i18n/enhancedI18n'
 import type {
   DocumentTemplate,
   SetupTemplatePayload,
@@ -40,9 +43,9 @@ export function useTemplateManagement() {
       const search = filters.value.search.toLowerCase()
       result = result.filter(
         (t) =>
-          t.name.toLowerCase().includes(search) ||
-          t.document_type.toLowerCase().includes(search) ||
-          (t.description && t.description.toLowerCase().includes(search))
+          matchesSearch(t.name, search) ||
+          matchesSearch(t.document_type, search) ||
+          (t.description && matchesSearch(t.description, search))
       )
     }
 
@@ -224,7 +227,7 @@ export function useTemplateManagement() {
       successMessage.value = 'Document generated successfully'
       return response
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Failed to generate document'
+      error.value = documentErrorMessage(err, translate, 'documents.templates.generate.error')
       return null
     } finally {
       isSubmitting.value = false

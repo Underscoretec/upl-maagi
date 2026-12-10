@@ -12,8 +12,9 @@ import (
 )
 
 // PgxResultCleanupStore is the production services.ExpiredResultStore. Result
-// cleanup is a system-level (cross-tenant) task, so both queries run through
-// database.RunInSystemTx (system role, no tenant GUC) over reporting.report_executions.
+// cleanup is a system-level (cross-agency) task: it finds expired results through
+// a SECURITY DEFINER function (no agency set), then clears each one under its
+// own agency, since reporting.report_executions is under RLS.
 type PgxResultCleanupStore struct {
 	pool *pgxpool.Pool
 }
@@ -24,19 +25,14 @@ func NewPgxResultCleanupStore(pool *pgxpool.Pool) *PgxResultCleanupStore {
 }
 
 // FindExpiredResults returns up to limit executions with an expired result blob,
-// oldest-expiry first.
+// oldest-expiry first, across agencies. report_executions is under RLS, and no
+// agency is set here, so it reads through the SECURITY DEFINER function
+// reporting.find_expired_report_results (id, tenant_id and output_path only).
 func (s *PgxResultCleanupStore) FindExpiredResults(ctx context.Context, limit int) ([]reportingServices.ExpiredResult, error) {
 	var out []reportingServices.ExpiredResult
 	err := database.RunInSystemTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
-		rows, qErr := tx.Query(ctx, `
-			SELECT id::text, tenant_id::text, output_path
-			FROM reporting.report_executions
-			WHERE result_expires_at IS NOT NULL
-			  AND result_expires_at < $1
-			  AND output_path IS NOT NULL
-			  AND output_path != ''
-			ORDER BY result_expires_at ASC
-			LIMIT $2`,
+		rows, qErr := tx.Query(ctx,
+			`SELECT id::text, tenant_id::text, output_path FROM reporting.find_expired_report_results($1, $2)`,
 			time.Now(), limit)
 		if qErr != nil {
 			return qErr
@@ -57,9 +53,10 @@ func (s *PgxResultCleanupStore) FindExpiredResults(ctx context.Context, limit in
 	return out, nil
 }
 
-// ClearResultPointers wipes output_path/output_url on the execution row.
-func (s *PgxResultCleanupStore) ClearResultPointers(ctx context.Context, executionID string) error {
-	return database.RunInSystemTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
+// ClearResultPointers wipes output_path/output_url on the execution row, under
+// the execution's own agency (RLS scopes the update to it).
+func (s *PgxResultCleanupStore) ClearResultPointers(ctx context.Context, tenantID, executionID string) error {
+	return database.InTenantTx(ctx, s.pool, tenantID, database.UserRoleFromContext(ctx), func(ctx context.Context, tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			UPDATE reporting.report_executions
 			SET output_path = '', output_url = '', updated_at = $1

@@ -503,7 +503,7 @@
       "expand": "Expand",
       "lateOne": "1 month late",
       "lateTwoPlus": "2 or more months late",
-      "tenants": "tenants",
+      "tenants": "renters",
       "owner": {
         "mandant": "Owner",
         "location": "Location",
@@ -511,7 +511,7 @@
         "occupancy": "Occupancy"
       },
       "table": {
-        "tenant": "Tenant",
+        "tenant": "Renter",
         "rent": "Rent",
         "deposit": "Deposit",
         "arrears": "Arrears",
@@ -538,7 +538,7 @@
         "netYield": "Net Yield",
         "netYieldDesc": "Net income as a share of expected rent",
         "bestMonth": "Best Month",
-        "delinquentTenants": "Late Tenants",
+        "delinquentTenants": "Late Renters",
         "occupancyRate": "Occupancy Rate"
       },
       "expenseCategories": {
@@ -556,7 +556,137 @@
     "documents": "Documents",
     "statements": "Statements",
     "communications": "Communications",
-    "bankAccounts": "Bank Accounts"
+    "bankAccounts": "Bank Accounts",
+    "advances": "Advances"
+  },
+  "advances": {
+    "title": "Advances",
+    "page": {
+      "title": "Owner advances",
+      "subtitle": "Money advanced to owners and what is still to be recovered from their rent.",
+      "totalOutstanding": "Total still to recover",
+      "allStatuses": "All statuses",
+      "buckets": {
+        "bucket_0_30": "0 to 30 days",
+        "bucket_31_60": "31 to 60 days",
+        "bucket_61_90": "61 to 90 days",
+        "bucket_90_plus": "Over 90 days"
+      },
+      "tabs": {
+        "advances": "Advances",
+        "review": "Under review",
+        "awaitingDecision": "Advances waiting for a decision",
+        "openLines": "Lines still to place"
+      },
+      "clearFilters": "Clear filters",
+      "emptyTitle": "No advances match",
+      "emptyHint": "Record an advance from the owner's page. Change the filters to see others."
+    },
+    "empty": {
+      "title": "No advances yet",
+      "description": "Advances to this owner will appear here."
+    },
+    "table": {
+      "date": "Date",
+      "owner": "Owner",
+      "viewOwner": "View owner",
+      "reason": "Reason",
+      "amount": "Amount",
+      "outstanding": "Still to recover",
+      "status": "Status",
+      "fundingSource": "Source of funds",
+      "recoveryStart": "Recovery",
+      "unknownOwner": "Owner without an account"
+    },
+    "status": {
+      "requested": "Requested",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "disbursed": "Paid out",
+      "partially_recouped": "Partly recovered",
+      "fully_recouped": "Fully recovered",
+      "written_off": "Written off"
+    },
+    "fundingSource": {
+      "agency_funds": "Agency funds",
+      "trust": "Trust funds"
+    },
+    "recovery": {
+      "nextSettlement": "Next settlement",
+      "from": "From {month}"
+    },
+    "recoupmentModes": {
+      "full": "All that is left after expenses",
+      "percentage": "Percentage",
+      "fixed_amount": "Fixed amount"
+    },
+    "actions": {
+      "approve": "Approve and pay out",
+      "reject": "Reject",
+      "writeOff": "Write off",
+      "review": "Review"
+    },
+    "reject": {
+      "title": "Reject this advance",
+      "reason": "Reason for rejecting",
+      "reasonRequired": "Please give a reason (at least 5 characters)."
+    },
+    "record": {
+      "title": "Record an advance",
+      "requestedAmount": "Amount requested by the owner",
+      "checking": "Checking the owner's funds...",
+      "fundsInReserve": "Funds in reserve",
+      "paidFromReserve": "Paid from reserve",
+      "toAdvance": "To advance",
+      "noAdvanceNeeded": "The funds in reserve cover the whole amount. No advance is needed: a normal payout is enough.",
+      "partialNote": "Only the part the reserve cannot cover is advanced. The rest is an ordinary payout.",
+      "advanceAmount": "Amount to advance",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why is this advance needed? (at least 20 characters)",
+      "fundingSource": "Source of funds",
+      "recoveryStart": "Start recovering",
+      "fromMonth": "From month",
+      "agreementNote": "Agreement with the owner",
+      "agreementNotePlaceholder": "What was agreed with the owner, even if it was verbal",
+      "recoupmentMode": "How to recover it from rent",
+      "rate": "Share of rent to recover (%)",
+      "fixedAmount": "Fixed amount to recover each time",
+      "submit": "Record advance"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "advance_approval_required": "This advance is above the amount the agency allows without special approval. Someone who is allowed to approve advances must approve it.",
+      "trust_funding_not_allowed": "This agency does not allow advances to be paid from trust funds. Choose agency funds instead.",
+      "invalid_funding_source": "The source of funds is not valid.",
+      "invalid_recovery_start": "Choose a valid month to start recovering, or use the next settlement.",
+      "reason_too_short": "The reason must be at least 20 characters.",
+      "invalid_principal": "Enter an amount to advance greater than zero.",
+      "invalid_amount": "Enter an amount greater than zero.",
+      "funds_check_unavailable": "The owner's funds could not be checked right now. Please try again.",
+      "advance_terms_locked": "The terms of this advance can no longer be changed.",
+      "invalid_rate": "Enter a percentage between 1 and 100.",
+      "invalid_fixed": "Enter a fixed amount greater than zero."
+    },
+    "kind": {
+      "advance": "Advance",
+      "loan": "Loan"
+    },
+    "writeOff": {
+      "reason": "Why is this advance written off?",
+      "hint": "What is still to recover will no longer be taken from the owner's rent."
+    },
+    "detail": {
+      "ariaLabel": "Advance details",
+      "terms": "Terms",
+      "recoveries": "Recovered from rent",
+      "noRecoveries": "Nothing has been recovered yet.",
+      "recovered": "Recovered",
+      "remainingAfter": "Still to recover after",
+      "fee": "Fee",
+      "paidOut": "Paid out on",
+      "fullyRecovered": "Fully recovered on",
+      "openOwner": "Open owner"
+    }
   },
   "bankAccounts": {
     "title": "Bank Accounts",

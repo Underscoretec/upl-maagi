@@ -304,11 +304,12 @@ func (h *CustomizationsHandler) effectiveForTenant(ctx context.Context, tenantID
 	}
 	// L1 country code — best-effort metadata; a read hiccup must not fail the dump.
 	country, _ := h.tenant.GetCountry(ctx, tenantID)
+	countryValues := h.countryScalarValues(ctx, tenantID)
 
 	defs := customizations.Registry()
 	knobs := make([]effectiveKnob, 0, len(defs))
 	for _, d := range defs {
-		value, level := resolveKnob(d, ld.PaymentProfile, packProfile, snap, entityOv)
+		value, level := resolveKnob(d, ld.PaymentProfile, packProfile, snap, entityOv, countryValues)
 		k := effectiveKnob{
 			Key:    d.Key,
 			Type:   string(d.Type),
@@ -506,6 +507,7 @@ func resolveKnob(
 	pp *tenantDomain.PaymentProfileSnapshot,
 	snap tenantDomain.ConfigLayerSnapshot,
 	entityOv customizations.EntityOverrides,
+	countryValues map[string]any,
 ) (any, string) {
 	// L3 wins for any key the entity overrides — the generic map is keyed by canonical config key, so
 	// this is uniform across the payment-profile family and the scalar knobs.
@@ -536,14 +538,36 @@ func resolveKnob(
 		return ppFeeCodes(d, tp, pp)
 
 	default:
-		// Every non-payment_profile knob: an explicit tenant override (L2) wins,
-		// otherwise the registry default (platform L0). payment_profile.* is the
-		// only family with a country-pack (L1) layer, handled above.
+		// Every other knob: an explicit tenant override (L2) wins, then a
+		// country-pack scalar (L1, countryScalarValues), then the registry
+		// default (platform L0).
 		if v, ok := snap.Override(d.Key); ok {
 			return v, levelTenant
 		}
+		if v, ok := countryValues[d.Key]; ok {
+			return v, levelCountry
+		}
 		return d.Default, levelPlatform
 	}
+}
+
+// depositCustodyPack is the optional country-pack reader for the default
+// deposit holder (PostgresCountryPackReader implements it).
+type depositCustodyPack interface {
+	GetDepositCustodyForTenant(ctx context.Context, tenantID domain.ID) (string, error)
+}
+
+// countryScalarValues returns the country-pack (L1) values of scalar knobs
+// outside the payment-profile family, keyed by knob key. Best-effort: a read
+// error leaves the knob to fall through to the platform default.
+func (h *CustomizationsHandler) countryScalarValues(ctx context.Context, tenantID domain.ID) map[string]any {
+	out := map[string]any{}
+	if p, ok := h.pack.(depositCustodyPack); ok {
+		if v, err := p.GetDepositCustodyForTenant(ctx, tenantID); err == nil && v != "" {
+			out["leasing.deposit_custody_default"] = v
+		}
+	}
+	return out
 }
 
 // ─── payment_profile field resolvers (tenant L2 → pack L1 → registry default L0) ──

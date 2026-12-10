@@ -1,0 +1,26 @@
+meta {
+  name: SCENARIO phone sign-in — the new session opens the account's profile
+  type: http
+  seq: 7
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/users/profile
+  body: none
+}
+
+headers {
+  Authorization: Bearer {{sc_ps_t1}}
+}
+
+script:post-response {
+  if (res.body?.data?.email !== bru.getVar("sc_ps_u1_email")) throw new Error("ps: the session is not the first user's");
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,7 +1,9 @@
 package domain
 
 import (
+	"errors"
 	"testing"
+	"time"
 
 	sharedDomain "maagi/internal/shared/domain"
 )
@@ -364,4 +366,71 @@ func mustCreateEngagement(t *testing.T, engType EngagementType) *Engagement {
 		t.Fatalf("mustCreateEngagement() failed: %v", err)
 	}
 	return eng
+}
+
+func TestEngagement_CloseOn(t *testing.T) {
+	day := func(s string) *time.Time {
+		d, err := time.Parse("2006-01-02", s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &d
+	}
+	today := *day("2026-11-27")
+	cases := []struct {
+		name    string
+		start   *time.Time
+		endHave *time.Time
+		endArg  *time.Time
+		want    string
+		code    string
+	}{
+		{"default is today", day("2026-01-01"), nil, nil, "2026-11-27", ""},
+		{"chosen past date", day("2026-01-01"), nil, day("2026-06-30"), "2026-06-30", ""},
+		{"today explicit", day("2026-01-01"), nil, day("2026-11-27"), "2026-11-27", ""},
+		{"same as start", day("2026-06-30"), nil, day("2026-06-30"), "2026-06-30", ""},
+		{"earlier end date kept", day("2026-01-01"), day("2026-03-31"), nil, "2026-03-31", ""},
+		{"future end date replaced by today", day("2026-01-01"), day("2027-01-31"), nil, "2026-11-27", ""},
+		{"explicit overrides earlier", day("2026-01-01"), day("2026-03-31"), day("2026-05-01"), "2026-05-01", ""},
+		{"not started yet ends at start", day("2026-12-15"), nil, nil, "2026-12-15", ""},
+		{"no start date", nil, nil, nil, "2026-11-27", ""},
+		{"before start", day("2026-06-01"), nil, day("2026-05-31"), "", "ENGAGEMENT_END_BEFORE_START"},
+		{"tomorrow allowed (time-zone slack)", day("2026-01-01"), nil, day("2026-11-28"), "2026-11-28", ""},
+		{"in the future", day("2026-01-01"), nil, day("2026-11-29"), "", "ENGAGEMENT_CLOSE_DATE_IN_FUTURE"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			eng := mustCreateEngagement(t, EngagementTypeRental)
+			userID := sharedDomain.NewID()
+			_ = eng.Activate(userID)
+			eng.StartDate, eng.EndDate = tc.start, tc.endHave
+			err := eng.CloseOn(userID, tc.endArg, today.Add(15*time.Hour))
+			if tc.code != "" {
+				var de *sharedDomain.DomainError
+				if !errors.As(err, &de) || de.Type != tc.code {
+					t.Fatalf("err = %v, want %s", err, tc.code)
+				}
+				if eng.Status == EngagementStatusClosed {
+					t.Fatal("engagement closed despite error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if eng.Status != EngagementStatusClosed || eng.EndDate == nil || eng.EndDate.Format("2006-01-02") != tc.want {
+				t.Fatalf("status %s end %v, want closed %s", eng.Status, eng.EndDate, tc.want)
+			}
+		})
+	}
+}
+
+func TestEngagement_CloseOn_NotCloseable(t *testing.T) {
+	eng := mustCreateEngagement(t, EngagementTypeRental)
+	userID := sharedDomain.NewID()
+	_ = eng.Activate(userID)
+	_ = eng.Close(userID)
+	if err := eng.CloseOn(userID, nil, time.Now()); err == nil {
+		t.Fatal("expected error closing a closed engagement")
+	}
 }

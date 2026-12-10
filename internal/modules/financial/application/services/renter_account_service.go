@@ -57,14 +57,6 @@ type ownerAccountReader interface {
 	GetByOwnerID(ctx context.Context, ownerID, tenantID sharedDomain.ID) (*domain.OwnerAccount, error)
 }
 
-// leaseBillingModeResolver is the narrow port over the pgx LeaseBillingModeReader
-// used to copy a lease's billing_mode onto a new renter account. It replaces the
-// former raw GORM read of rental.leases.billing_mode, keeping this service
-// driver-free. Satisfied by *repositories.LeaseBillingModeReader.
-type leaseBillingModeResolver interface {
-	BillingModeForLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) (string, error)
-}
-
 // renterLanguageResolver is the narrow port over the pgx RenterLanguageReader
 // used to pick an i18n language for settlement/refund descriptions. It replaces
 // the former raw GORM cross-schema reads, keeping this service driver-free.
@@ -109,11 +101,9 @@ type RenterAccountService struct {
 	tx        persistence.TxManager
 	pgxWriter renterAccountTxWriter
 
-	// Cross-schema readers (pgx). nil-safe: a nil billingModeReader resolves to
-	// BillingModeSchedule (the safe default); a nil langReader resolves to "" so
-	// i18n falls back — both matching the prior GORM reads' miss/error behaviour.
-	billingModeReader leaseBillingModeResolver
-	langReader        renterLanguageResolver
+	// Cross-schema reader (pgx). nil-safe: a nil langReader resolves to "" so
+	// i18n falls back, matching the prior GORM read's miss/error behaviour.
+	langReader renterLanguageResolver
 
 	// ownerReader resolves the owner account (commission rate + owner account id)
 	// for the deposit-application settlement. nil-safe (see ownerAccountReader).
@@ -124,6 +114,17 @@ type RenterAccountService struct {
 	// account rate. Strangler-safe: nil, or no rule for the chain, keeps the legacy
 	// rate path. See commission-resolution.md §14.
 	commissionResolver *CommissionResolver
+
+	// depositCustody says who holds the lease's deposit; an owner-held deposit
+	// is settled from the owner's balance. Optional — unset is agency-held.
+	depositCustody LeaseDepositCustodyReader
+}
+
+// WithDepositCustodyReader wires the lease deposit custody read used by the
+// move-out settlement. Returns the receiver for chaining. Optional — nil-safe.
+func (s *RenterAccountService) WithDepositCustodyReader(r LeaseDepositCustodyReader) *RenterAccountService {
+	s.depositCustody = r
+	return s
 }
 
 // WithOwnerAccountReader wires the owner-account read port used by the
@@ -184,13 +185,6 @@ func (s *RenterAccountService) WithTxManager(tx persistence.TxManager) *RenterAc
 	return s
 }
 
-// WithLeaseBillingModeReader wires the pgx lease-billing-mode reader. Returns the
-// receiver for chaining.
-func (s *RenterAccountService) WithLeaseBillingModeReader(r leaseBillingModeResolver) *RenterAccountService {
-	s.billingModeReader = r
-	return s
-}
-
 // WithRenterLanguageReader wires the pgx renter-language reader. Returns the
 // receiver for chaining.
 func (s *RenterAccountService) WithRenterLanguageReader(r renterLanguageResolver) *RenterAccountService {
@@ -244,15 +238,6 @@ type CreateRenterAccountRequest struct {
 	RenterName      string             `json:"renter_name,omitempty"`
 	RenterEmail     string             `json:"renter_email,omitempty"`
 	RenterPhone     string             `json:"renter_phone,omitempty"`
-
-	// BillingModeHint is an INTERNAL-ONLY override for the account's billing_mode,
-	// used by the legacy import where the lease is created in a GORM transaction
-	// the pgx billing-mode reader cannot see (so resolveLeaseBillingMode would
-	// wrongly fall back to schedule). Deliberately NOT JSON-bound (`json:"-"`) so
-	// HTTP clients cannot set it — the anti-spoof property of resolving from the
-	// lease row is preserved for every external caller. Honored only when the
-	// reader itself resolved to schedule (i.e. couldn't see an invoice lease).
-	BillingModeHint string `json:"-"`
 }
 
 // RenterAccountResponse is the service response for a renter account.
@@ -288,28 +273,8 @@ func (s *RenterAccountService) CreateRenterAccount(ctx context.Context, req Crea
 		account.EngagementID = req.EngagementID
 	}
 
-	// IF-9 — copy the lease's billing_mode onto the account so the ledger
-	// feeders can read it locally (no cross-module hop). Resolved here
-	// (rather than trusting caller input) so every creation path — the HTTP
-	// endpoint, the legacy import processor — gets a value that actually
-	// matches the lease row, not a value a client could spoof. Falls back to
-	// the safe default (BillingModeSchedule, already set by NewRenterAccount)
-	// on any lookup failure.
-	//
-	// NOTE: this cross-schema read of rental.leases.billing_mode stays OUTSIDE
-	// the write tx below (it reads a different schema via its own reader tx); the
-	// pgx unit-of-work only persists the renter account + its outbox events.
-	account.BillingMode = s.resolveLeaseBillingMode(ctx, req.LeaseID, tenantID)
-
-	// Import path: the lease was created in a GORM tx the pgx reader can't see, so
-	// the resolver fell back to schedule. Honor the internal caller's hint in that
-	// case only. BillingModeHint is not JSON-bound, so no external caller can reach
-	// this — anti-spoof holds for HTTP.
-	if req.BillingModeHint != "" && account.BillingMode == domain.BillingModeSchedule {
-		if hint := domain.BillingMode(req.BillingModeHint); hint.IsValid() {
-			account.BillingMode = hint
-		}
-	}
+	// Every renter account is invoice-mode: rent notices feed its ledger.
+	account.BillingMode = domain.BillingModeInvoice
 
 	// Driver-free: create + outbox run on the TxManager unit-of-work. Validation
 	// and aggregate construction above are unchanged; only the persistence tail
@@ -361,26 +326,7 @@ func (s *RenterAccountService) GetRenterAccountByLease(ctx context.Context, leas
 func (s *RenterAccountService) EnsureRenterAccount(ctx context.Context, req CreateRenterAccountRequest, tenantID, userID sharedDomain.ID) error {
 	existing, err := s.GetRenterAccountByLease(ctx, req.LeaseID, tenantID)
 	if err == nil && existing != nil && existing.Account != nil {
-		// IF-11: an inherited lease's legacy account is schedule-mode. When the
-		// lease is converted to invoice billing, flip the account too, else the
-		// invoice feeder (InvoiceLedgerPoster) no-ops on its IF-9 gate (which
-		// reads the account's denormalized billing_mode) and charges never post.
-		acct := existing.Account
-		if acct.BillingMode != domain.BillingModeInvoice {
-			acct.BillingMode = domain.BillingModeInvoice
-			// Driver-free: single-column billing_mode flip persists on the
-			// TxManager unit-of-work. The aggregate was already fetched above via
-			// GetRenterAccountByLease (there is no by-lease row-locked pgx read),
-			// so the fetch is kept and only the write moves onto pgx via UpdateCtx.
-			// Still no outbox event — this is a denormalized-column reconciliation,
-			// not a domain state change.
-			if uErr := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
-				return s.pgxWriter.UpdateCtx(txCtx, acct)
-			}); uErr != nil {
-				return fmt.Errorf("flip renter account for lease %s to invoice billing: %w", req.LeaseID, uErr)
-			}
-		}
-		return nil // exists (now invoice-mode) — idempotent
+		return nil // exists — idempotent
 	}
 	if err != nil && !sharedDomain.IsNotFoundError(err) {
 		return fmt.Errorf("look up renter account for lease %s: %w", req.LeaseID, err)
@@ -669,32 +615,6 @@ type SettlementDeductionItem struct {
 	Description string             `json:"description"`
 	Amount      sharedDomain.Money `json:"amount"`
 	Reference   string             `json:"reference,omitempty"`
-}
-
-// resolveLeaseBillingMode looks up rental.leases.billing_mode for a lease via the
-// pgx LeaseBillingModeReader (keeping this service driver-free). Returns
-// domain.BillingModeSchedule (the safe default) if the reader is unwired, the
-// lease can't be found, the column is empty/unrecognized, or the query fails —
-// this is a one-time copy at account-creation time, not a hot path, so a
-// conservative fallback here can never cause the two schedule-driven feeders to
-// wrongly go dormant.
-func (s *RenterAccountService) resolveLeaseBillingMode(ctx context.Context, leaseID, tenantID sharedDomain.ID) domain.BillingMode {
-	if s.billingModeReader == nil {
-		return domain.BillingModeSchedule
-	}
-	mode, err := s.billingModeReader.BillingModeForLease(ctx, leaseID, tenantID)
-	if err != nil {
-		if s.logger != nil {
-			s.logger.Warn("failed to resolve lease billing_mode, defaulting to schedule",
-				sharedDomain.Field{Key: "lease_id", Value: leaseID.String()},
-				sharedDomain.Field{Key: "error", Value: err.Error()})
-		}
-		return domain.BillingModeSchedule
-	}
-	if domain.BillingMode(mode) == domain.BillingModeInvoice {
-		return domain.BillingModeInvoice
-	}
-	return domain.BillingModeSchedule
 }
 
 // resolveRenterLang looks up the preferred_language of the user linked to a

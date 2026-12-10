@@ -26,7 +26,7 @@
       "idbien": {
         "target": "legacy_property_id"
       },
-      "idproprio": {
+      "idpro": {
         "target": "legacy_owner_id"
       },
       "nomrecepteur": {

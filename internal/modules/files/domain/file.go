@@ -63,7 +63,10 @@ type File struct {
 	Checksum   string  `json:"checksum"`
 
 	// Encryption metadata (for sensitive documents)
-	IsEncrypted          bool    `json:"is_encrypted"`
+	IsEncrypted bool `json:"is_encrypted"`
+	// InDocumentsHub: shown in the Documents Hub (generated document PDFs,
+	// ZIP-imported documents, disbursement attachments). Set by the producer.
+	InDocumentsHub       bool    `json:"in_documents_hub"`
 	EncryptionIV         *string `json:"encryption_iv,omitempty"`          // Base64-encoded initialization vector
 	EncryptionKeyVersion *int    `json:"encryption_key_version,omitempty"` // Key version used for encryption
 	EncryptionAlgorithm  *string `json:"encryption_algorithm,omitempty"`   // e.g., "AES-256-CTR"
@@ -128,7 +131,6 @@ const (
 type StorageProvider string
 
 const (
-	StorageProviderMinIO StorageProvider = "minio"
 	StorageProviderS3    StorageProvider = "s3"
 	StorageProviderLocal StorageProvider = "local"
 )
@@ -594,4 +596,23 @@ func (f *File) ResetToAutoClassification() {
 	f.ClassificationSetBy = nil
 	f.ClassificationSetAt = nil
 	f.IncrementVersion()
+}
+
+// EncryptionFormatSelfDescribing marks a file stored as a self-describing
+// encrypted blob (the import encryption: a 'MAAGIENC1' header carries the
+// key version and IV), as opposed to the IV/key columns of the file row.
+const EncryptionFormatSelfDescribing = "maagienc1"
+
+// MarkSelfDescribingEncryption records that the stored blob is encrypted in
+// the self-describing format; reading it needs the matching decryptor.
+func (f *File) MarkSelfDescribingEncryption() {
+	format := EncryptionFormatSelfDescribing
+	f.IsEncrypted = true
+	f.EncryptionAlgorithm = &format
+}
+
+// HasSelfDescribingEncryption reports whether the stored blob is encrypted in
+// the self-describing format.
+func (f *File) HasSelfDescribingEncryption() bool {
+	return f.IsEncrypted && f.EncryptionAlgorithm != nil && *f.EncryptionAlgorithm == EncryptionFormatSelfDescribing
 }

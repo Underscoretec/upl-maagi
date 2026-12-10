@@ -439,6 +439,8 @@
   "batchOperations": "Batch Operations",
   "financialReports": "Financial Reports",
   "paymentCenter": "Payment Center",
+  "ownerAdvances": "Owner Advances",
+  "underReview": "Under review",
   "transferManagement": "Transfer Management",
   "byOwner": "By Owner",
   "taxStatus": "Tax Status",
@@ -452,7 +454,8 @@
     "operations": "Operations",
     "settings": "Settings",
     "sales": "Sales",
-    "tax": "Tax"
+    "tax": "Tax",
+    "insights": "Insights"
   },
   "overview": "Overview",
   "myWork": "My Work",
@@ -517,5 +520,6 @@
   },
   "expenses": "Expenses",
   "vendors": "Vendors",
-  "comingSoon": "Soon"
+  "comingSoon": "Soon",
+  "insightsReports": "Reports"
 }

@@ -39,6 +39,8 @@ const (
 	oexpPropertyA1 = "3a120001-0000-0000-0000-000000000001" // tenant A, owned by O1
 
 	oexpDirect      = "3a130001-0000-0000-0000-000000000001" // owner-direct, approved, in period
+	oexpAdvance     = "3a130001-0000-0000-0000-0000000000a1" // owner A1's advance
+	oexpRecovery    = "3a130001-0000-0000-0000-0000000000a2" // its recovery on 2026-01-18 (in period)
 	oexpViaProperty = "3a130001-0000-0000-0000-000000000002" // property-linked, paid, in period
 	oexpDraft       = "3a130001-0000-0000-0000-000000000003" // owner-direct, draft (excluded by status)
 	oexpOutOfPeriod = "3a130001-0000-0000-0000-000000000004" // owner-direct, approved, outside period
@@ -102,12 +104,58 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 		    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		    created_by     UUID NOT NULL,
-		    updated_by     UUID NOT NULL
+		    updated_by     UUID NOT NULL,
+		    purpose        VARCHAR(30) NOT NULL DEFAULT 'owner_cost',
+		    funded_by      VARCHAR(20),
+		    channel        VARCHAR(50),
+		    channel_detail VARCHAR(100),
+		    recipient_name VARCHAR(255)
 		)`,
 		`ALTER TABLE financial.expenses ENABLE ROW LEVEL SECURITY`,
 		`ALTER TABLE financial.expenses FORCE ROW LEVEL SECURITY`,
 		`CREATE POLICY tenant_isolation ON financial.expenses
 		    FOR ALL USING (tenant_id = app.current_tenant())`,
+
+		// Minimal owner_advances + owner_advance_recoupments: the read also returns
+		// advance recoveries in the period (UNION ALL), taken from the owner's
+		// share like a cost.
+		`CREATE TABLE financial.owner_advances (
+		    id             UUID PRIMARY KEY,
+		    tenant_id      UUID NOT NULL,
+		    owner_id       UUID NOT NULL,
+		    property_id    UUID,
+		    reason         TEXT NOT NULL,
+		    funding_source VARCHAR(20) NOT NULL DEFAULT 'agency_funds'
+		)`,
+		`CREATE TABLE financial.owner_advance_recoupments (
+		    id          UUID PRIMARY KEY,
+		    tenant_id   UUID NOT NULL,
+		    advance_id  UUID NOT NULL,
+		    amount      JSONB NOT NULL,
+		    recouped_at TIMESTAMPTZ NOT NULL
+		)`,
+		// Minimal financial.transactions: the read also returns agency fees charged
+		// to the owner (category agency_fee). Left empty here.
+		`CREATE TABLE financial.transactions (
+		    id               UUID PRIMARY KEY,
+		    tenant_id        UUID NOT NULL,
+		    category         VARCHAR(50),
+		    client_id        UUID,
+		    property_id      UUID,
+		    description      TEXT,
+		    amount           JSONB,
+		    status           VARCHAR(20) NOT NULL DEFAULT 'pending',
+		    transaction_date DATE
+		)`,
+		`ALTER TABLE financial.transactions ENABLE ROW LEVEL SECURITY`,
+		`ALTER TABLE financial.transactions FORCE ROW LEVEL SECURITY`,
+		`CREATE POLICY tenant_isolation ON financial.transactions FOR ALL USING (tenant_id = app.current_tenant())`,
+		`ALTER TABLE financial.owner_advances ENABLE ROW LEVEL SECURITY`,
+		`ALTER TABLE financial.owner_advances FORCE ROW LEVEL SECURITY`,
+		`CREATE POLICY tenant_isolation ON financial.owner_advances FOR ALL USING (tenant_id = app.current_tenant())`,
+		`ALTER TABLE financial.owner_advance_recoupments ENABLE ROW LEVEL SECURITY`,
+		`ALTER TABLE financial.owner_advance_recoupments FORCE ROW LEVEL SECURITY`,
+		`CREATE POLICY tenant_isolation ON financial.owner_advance_recoupments FOR ALL USING (tenant_id = app.current_tenant())`,
 
 		// Minimal property.properties — only the columns the subquery reads —
 		// so the cross-schema join (financial.expenses ⋈ property.properties)
@@ -124,6 +172,10 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 
 		fmt.Sprintf(`INSERT INTO property.properties (id, tenant_id, owner_id) VALUES ('%s','%s','%s')`,
 			oexpPropertyA1, tenantA, oexpOwnerA1),
+		fmt.Sprintf(`INSERT INTO financial.owner_advances (id, tenant_id, owner_id, reason, funding_source) VALUES ('%s','%s','%s','Avance pour travaux de la villa','trust')`,
+			oexpAdvance, tenantA, oexpOwnerA1),
+		fmt.Sprintf(`INSERT INTO financial.owner_advance_recoupments (id, tenant_id, advance_id, amount, recouped_at) VALUES ('%s','%s','%s','{"amount": 30000, "currency": "XOF"}', TIMESTAMPTZ '2026-01-18 10:00:00+00')`,
+			oexpRecovery, tenantA, oexpAdvance),
 
 		// Tenant A, owner O1 direct expense — approved, in period (Jan 2026).
 		ins(oexpDirect, tenantA, "owner", "'"+oexpOwnerA1+"'", "NULL", "approved", "2026-01-15"),
@@ -140,7 +192,7 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 
 		fmt.Sprintf(`CREATE ROLE %s NOLOGIN NOSUPERUSER`, execRole),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, property TO %s`, execRole),
-		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.expenses, property.properties TO %s`, execRole),
+		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.expenses, property.properties, financial.owner_advances, financial.owner_advance_recoupments, financial.transactions TO %s`, execRole),
 		fmt.Sprintf(`GRANT EXECUTE ON FUNCTION app.current_tenant() TO %s`, execRole),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN NOSUPERUSER NOINHERIT PASSWORD '%s'`, loginRole, loginPwd),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, property TO %s`, loginRole),
@@ -153,7 +205,7 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 	}
 	defer func() {
 		for _, stmt := range []string{
-			fmt.Sprintf(`REVOKE ALL ON financial.expenses, property.properties FROM %s`, execRole),
+			fmt.Sprintf(`REVOKE ALL ON financial.expenses, property.properties, financial.transactions FROM %s`, execRole),
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA app, financial, property FROM %s`, execRole),
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA app, financial, property FROM %s`, loginRole),
 			fmt.Sprintf(`DROP ROLE IF EXISTS %s`, loginRole),
@@ -187,8 +239,13 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 	t.Run("sqlc ListByOwnerInPeriod returns direct + property-linked approved/paid rows in period", func(t *testing.T) {
 		rows, err := sqlcReader.ListByOwnerInPeriod(reqCtx, tA, ownerA1, period)
 		require.NoError(t, err)
-		require.Len(t, rows, 2, "direct (approved) + property-linked (paid); excludes draft/out-of-period/unrelated")
-		require.Equal(t, oexpDirect, rows[0].ID.String(), "ORDER BY incurred_date ASC → the 15th before the 20th")
+		require.Len(t, rows, 3, "direct (approved) + advance recovery + property-linked (paid); excludes draft/out-of-period/unrelated")
+		require.Equal(t, oexpDirect, rows[0].ID.String(), "ORDER BY date ASC → the 15th, the 18th, the 20th")
+		require.Equal(t, oexpRecovery, rows[1].ID.String(), "the advance recovery on the 18th sits between them")
+		require.Equal(t, "advance_recovery", rows[1].Purpose)
+		require.Equal(t, int64(30000), rows[1].TotalAmount)
+		require.Equal(t, "Advance recovered — Avance pour travaux de la villa", rows[1].Description)
+		rows = []ownerAggregator.FinancialExpenseRow{rows[0], rows[2]}
 		require.Equal(t, oexpViaProperty, rows[1].ID.String())
 		require.NotNil(t, rows[1].PropertyID, "property-linked row carries PropertyID")
 		require.Equal(t, oexpPropertyA1, rows[1].PropertyID.String())
@@ -197,6 +254,8 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 		require.Equal(t, "approved", rows[0].Status)
 		require.Equal(t, "paid", rows[1].Status)
 		require.Equal(t, "15/01/2026", rows[0].IncurredDate)
+		require.Equal(t, "owner_cost", rows[0].Purpose, "purpose defaults on rows written without one")
+		require.Equal(t, "", rows[0].Channel)
 	})
 
 	t.Run("sqlc ListByOwnerInPeriod returns nothing for an owner with no matching expenses", func(t *testing.T) {

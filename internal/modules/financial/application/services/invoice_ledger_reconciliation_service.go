@@ -32,6 +32,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	"maagi/internal/modules/financial/domain"
 	sharedDomain "maagi/internal/shared/domain"
@@ -484,8 +485,15 @@ func (s *InvoiceLedgerReconciliationService) reconcileOwnerAgency(
 		if err != nil {
 			return nil, nil, fmt.Errorf("lease %s: list allocations for invoice %s: %w", acct.LeaseID.String(), inv.ID.String(), err)
 		}
+		// Re-derive each allocation's split in the order the poster saw them:
+		// each one is applied after the ones created before it (rent first).
+		allocs = append([]domain.PaymentAllocation(nil), allocs...)
+		sort.SliceStable(allocs, func(x, y int) bool { return allocs[x].CreatedAt.Before(allocs[y].CreatedAt) })
+		var applied int64
 		for _, a := range allocs {
-			rentPortion, ok := inv.CommissionablePortion(a.Amount)
+			before := sharedDomain.NewMoneyFromMinorUnits(applied, a.Amount.Currency)
+			applied += a.Amount.Amount
+			rentPortion, ok := inv.CommissionablePortion(a.Amount, before)
 			if !ok {
 				continue // deposit/fee-only allocation — no owner/agency legs
 			}

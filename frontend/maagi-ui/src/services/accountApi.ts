@@ -8,6 +8,8 @@ import type {
   AgencyAccount,
   AgencyStats,
   AgencyPeriodSummary,
+  AgencyTrustBreakdown,
+  AgencyCashFlow,
   LedgerEntry,
   RenterAccountStatus,
   OwnerAccountStatus,
@@ -95,6 +97,46 @@ function mapOwnerAccount(raw: any): OwnerAccount {
 }
 
 // Map snake_case API response to camelCase AgencyAccount
+type RawMoney = { amount: number; currency: string } | undefined
+type RawCashFlowLine = { category?: string; amount?: RawMoney }
+type RawCashFlow = Record<'opening_cash' | 'money_in' | 'money_out' | 'closing_cash', RawMoney> & {
+  in_lines?: RawCashFlowLine[] | null
+  out_lines?: RawCashFlowLine[] | null
+}
+
+function mapTrustBreakdown(raw: Record<string, RawMoney>): AgencyTrustBreakdown {
+  const zero = () => ({ amount: 0, currency: getDefaultCurrency() })
+  return {
+    collected: raw.collected || zero(),
+    paidToOwners: raw.paid_to_owners || zero(),
+    otherPaidOut: raw.other_paid_out || zero(),
+    ownersInCredit: raw.owners_in_credit || zero(),
+    ownersOwing: raw.owners_owing || zero(),
+    agencyEarnings: raw.agency_earnings || zero(),
+    renterCredit: raw.renter_credit || zero(),
+    depositsHeld: raw.deposits_held || zero(),
+    otherHeld: raw.other_held || zero(),
+    ownerOpeningBalances: raw.owner_opening_balances || zero(),
+    lentToOwners: raw.lent_to_owners || zero(),
+    underReview: raw.under_review || zero(),
+    unexplained: raw.unexplained || zero()
+  }
+}
+
+function mapCashFlow(raw: RawCashFlow): AgencyCashFlow {
+  const zero = () => ({ amount: 0, currency: getDefaultCurrency() })
+  const lines = (l?: RawCashFlowLine[] | null) =>
+    (l ?? []).map((x) => ({ category: x.category ?? '', amount: x.amount || zero() }))
+  return {
+    openingCash: raw.opening_cash || zero(),
+    moneyIn: raw.money_in || zero(),
+    moneyOut: raw.money_out || zero(),
+    closingCash: raw.closing_cash || zero(),
+    inLines: lines(raw.in_lines),
+    outLines: lines(raw.out_lines)
+  }
+}
+
 function mapAgencyAccount(raw: any): AgencyAccount {
   return {
     id: raw.id,
@@ -747,7 +789,8 @@ class AccountApiService {
         netBalance: data.net_balance || data.netBalance || { amount: 0, currency: getDefaultCurrency() },
         mtdIncome: data.mtd_income || data.mtdIncome || { amount: 0, currency: getDefaultCurrency() },
         mtdExpenses: data.mtd_expenses || data.mtdExpenses || { amount: 0, currency: getDefaultCurrency() },
-        trustCash: data.trust_cash || data.trustCash || { amount: 0, currency: getDefaultCurrency() }
+        trustCash: data.trust_cash || data.trustCash || { amount: 0, currency: getDefaultCurrency() },
+        trustBreakdown: data.trust_breakdown ? mapTrustBreakdown(data.trust_breakdown) : undefined
       }
     } catch (error: any) {
       console.warn('Get agency stats failed:', error.message)
@@ -851,7 +894,8 @@ class AccountApiService {
         operatingOutflow: raw.operating_outflow || { amount: 0, currency: getDefaultCurrency() },
         netPosition: raw.net_position || { amount: 0, currency: getDefaultCurrency() },
         periodStart: raw.period_start || '',
-        periodEnd: raw.period_end || ''
+        periodEnd: raw.period_end || '',
+        cashFlow: raw.cash_flow ? mapCashFlow(raw.cash_flow) : undefined
       }
     } catch (error: any) {
       console.warn('Get agency period summary failed:', error.message)

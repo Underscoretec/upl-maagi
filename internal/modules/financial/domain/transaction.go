@@ -110,6 +110,11 @@ type Transaction struct {
 	// correct multi-leg shape that matches the legacy PostExpenseAccrual behaviour.
 	BearerType string `json:"bearer_type,omitempty"`
 	HasVendor  bool   `json:"has_vendor,omitempty"`
+	// BearerID and VendorID carry the expense's resolved bearer and vendor to the
+	// projector. Approval can fill the bearer from the property before the expense
+	// row is saved, so the projector must not rely on reading the row back.
+	BearerID *sharedDomain.ID `json:"bearer_id,omitempty"`
+	VendorID *sharedDomain.ID `json:"vendor_id,omitempty"`
 }
 
 // TransactionStatus represents the current status of a transaction

@@ -169,7 +169,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: ">=24"
+          node-version-file: ".nvmrc"
           cache: "npm"
           cache-dependency-path: frontend/maagi-ui/package-lock.json
 
@@ -218,7 +218,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: ">=24"
+          node-version-file: ".nvmrc"
           cache: "npm"
           cache-dependency-path: frontend/maagi-ui-final/package-lock.json
 
@@ -625,7 +625,19 @@ jobs:
           # same mechanism as INVOICE_GEN, so .env is never hand-edited.
           AUTHZ_SHADOW_VAL: ${{ vars.AUTHZ_CASBIN_SHADOW_ENABLED || 'true' }}
           AUTHZ_ENFORCE_VAL: ${{ vars.AUTHZ_CASBIN_ENFORCE_ENABLED || 'true' }}
+          # PDF engine: chromedp (default) or weasyprint (maagi-pdf-renderer),
+          # set by the PDF_RENDERER variable.
+          PDF_RENDERER_VAL: ${{ vars.PDF_RENDERER || 'chromedp' }}
+          PDF_RENDERER_TOKEN_SECRET: ${{ secrets.PDF_RENDERER_TOKEN }}
         run: |
+          # The renderer's bearer token: the PDF_RENDERER_TOKEN secret, else one
+          # derived from ENCRYPTION_KEY (stable across deploys, no new secret to
+          # provision). Both the API and the renderer read it from the same .env.
+          PDF_TOKEN="$PDF_RENDERER_TOKEN_SECRET"
+          if [ -z "$PDF_TOKEN" ]; then
+            PDF_TOKEN=$(printf 'maagi-pdf-renderer' | openssl dgst -sha256 -hmac "$ENC_KEY" | awk '{print $NF}')
+          fi
+
           # When DB_MIGRATION_PASSWORD secret isn't set, clear DB_MIGRATION_USER
           # too — leaving migration_role with no password would break the deploy
           # at Goose startup. Empty pair = clean fallback path.
@@ -657,6 +669,8 @@ jobs:
              sed -i 's|^INVOICE_GENERATION_ENABLED=.*|INVOICE_GENERATION_ENABLED=${INVOICE_GEN_VAL}|' .env && \
              sed -i 's|^AUTHZ_CASBIN_SHADOW_ENABLED=.*|AUTHZ_CASBIN_SHADOW_ENABLED=${AUTHZ_SHADOW_VAL}|' .env && \
              sed -i 's|^AUTHZ_CASBIN_ENFORCE_ENABLED=.*|AUTHZ_CASBIN_ENFORCE_ENABLED=${AUTHZ_ENFORCE_VAL}|' .env && \
+             sed -i 's|^PDF_RENDERER=.*|PDF_RENDERER=${PDF_RENDERER_VAL}|' .env && \
+             sed -i 's|__PDF_RENDERER_TOKEN__|${PDF_TOKEN}|g' .env && \
              echo '✓ Environment file created from template'" \
             DB_PASS="$DB_PASS" \
             DB_APP_PASS="$DB_APP_PASS" \
@@ -675,7 +689,9 @@ jobs:
             SUPPORT_EMAIL_VAL="$SUPPORT_EMAIL_VAL" \
             INVOICE_GEN_VAL="$INVOICE_GEN_VAL" \
             AUTHZ_SHADOW_VAL="$AUTHZ_SHADOW_VAL" \
-            AUTHZ_ENFORCE_VAL="$AUTHZ_ENFORCE_VAL"
+            AUTHZ_ENFORCE_VAL="$AUTHZ_ENFORCE_VAL" \
+            PDF_RENDERER_VAL="$PDF_RENDERER_VAL" \
+            PDF_TOKEN="$PDF_TOKEN"
 
       - name: Create additional directories and verify configs
         run: |
@@ -850,6 +866,35 @@ jobs:
               exit 1
             fi
 
+            # One-time move to the fixed network name (maagi-network, as in
+            # production). Compose used to create it as maagi_maagi-network, which
+            # holds the subnet, so the new one can't exist beside it: stop what is
+            # attached (volumes stay), remove it, and bring the same services back.
+            OLD_NET=maagi_maagi-network
+            if docker network inspect \$OLD_NET >/dev/null 2>&1; then
+              echo \"=== Moving from \$OLD_NET to maagi-network ===\"
+              ATTACHED=\$(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' \$OLD_NET)
+              SERVICES=''
+              for c in \$ATTACHED; do
+                svc=\$(docker inspect -f '{{index .Config.Labels \"com.docker.compose.service\"}}' \$c)
+                proj=\$(docker inspect -f '{{index .Config.Labels \"com.docker.compose.project\"}}' \$c)
+                if [ \"\$proj\" != 'maagi' ] || [ -z \"\$svc\" ]; then
+                  echo \"❌ \$c is on \$OLD_NET but not part of this stack; disconnect it and rerun\"
+                  exit 1
+                fi
+                SERVICES=\"\$SERVICES \$svc\"
+              done
+              if [ -n \"\$SERVICES\" ]; then
+                echo \"Restarting on the new network:\$SERVICES\"
+                flock /opt/maagi/.compose.lock sh -c \"docker stop -t 60 \$ATTACHED && docker rm \$ATTACHED\"
+              fi
+              docker network rm \$OLD_NET
+              # --no-deps: only what ran before (temporal stays off staging).
+              if [ -n \"\$SERVICES\" ]; then
+                flock /opt/maagi/.compose.lock docker compose up -d --no-deps \$SERVICES
+              fi
+            fi
+
             # Start infrastructure services. No --force-recreate: compose recreates a
             # container only when its configuration changed, so a deploy does not
             # restart the database every time.
@@ -965,6 +1010,19 @@ jobs:
               echo | openssl s_client -connect localhost:443 -servername \"\$TAILSCALE_HOSTNAME\" 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>/dev/null || echo 'Could not retrieve certificate details'
             fi
 
+            # Mailpit catches everything staging sends (the API's SMTP_HOST),
+            # shown at https://<tailnet host>/mail.
+            echo ''
+            echo 'Starting Mailpit...'
+            docker compose pull -q mailpit || true
+            flock /opt/maagi/.compose.lock docker compose up -d --no-deps mailpit
+            for i in \$(seq 1 12); do
+              state=\$(docker inspect -f '{{.State.Health.Status}}' maagi-mailpit 2>/dev/null || echo missing)
+              if [ \"\$state\" = healthy ]; then echo '✓ Mailpit healthy'; break; fi
+              if [ \$i -eq 12 ]; then echo \"⚠️ Mailpit not healthy (\$state): staging email fails until it is\"; docker logs --tail=20 maagi-mailpit || true; fi
+              sleep 5
+            done
+
             echo '✓ Infrastructure setup complete - component deployments will proceed independently'
           "
 
@@ -1067,6 +1125,36 @@ jobs:
             docker compose pull maagi-api
           "
 
+      - name: Start PDF renderer
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            set -e
+            cd /opt/maagi
+            # The pinned image is built by build-pdf-renderer-image.yml when
+            # docker/pdf-renderer changes; on that merge it may still be building.
+            for i in \$(seq 1 40); do
+              if docker compose pull maagi-pdf-renderer; then break; fi
+              if [ \$i -eq 40 ]; then echo '❌ PDF renderer image not available after 20 minutes'; exit 1; fi
+              echo \"PDF renderer image not published yet (\$i/40), waiting...\"
+              sleep 30
+            done
+            flock /opt/maagi/.compose.lock docker compose up -d --no-deps maagi-pdf-renderer
+            for i in \$(seq 1 24); do
+              state=\$(docker inspect -f '{{.State.Health.Status}}' maagi-pdf-renderer 2>/dev/null || echo missing)
+              if [ \"\$state\" = healthy ]; then echo '✓ PDF renderer healthy'; break; fi
+              if [ \$i -eq 24 ]; then
+                echo \"❌ PDF renderer not healthy (\$state)\"
+                docker logs --tail=50 maagi-pdf-renderer || true
+                exit 1
+              fi
+              sleep 5
+            done
+            if grep -q '^PDF_RENDERER=weasyprint' .env && [ -z \"\$(grep '^PDF_RENDERER_TOKEN=' .env | cut -d= -f2-)\" ]; then
+              echo '❌ PDF_RENDERER=weasyprint but no PDF_RENDERER_TOKEN in .env'
+              exit 1
+            fi
+          "
+
       - name: Deploy backend service
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
@@ -1125,12 +1213,12 @@ jobs:
                   continue
                 fi
 
-                # Test via Traefik (HTTPS first, then HTTP)
-                if curl -f -s -k https://localhost/api/health >/dev/null 2>&1; then
-                  echo \"✓ Backend API health check passed (via Traefik HTTPS)\"
-                  break
-                elif curl -f -s http://localhost/api/health >/dev/null 2>&1; then
-                  echo \"✓ Backend API health check passed (via Traefik HTTP)\"
+                # Through Traefik over HTTPS (plain HTTP only redirects). The
+                # API has no public route at /api/health, so its 404 proves
+                # Traefik reached it; Traefik itself answers 502/503/504.
+                CODE=\$(curl -s -k -o /dev/null -w \"%{http_code}\" https://localhost/api/health 2>/dev/null)
+                if [ \"\$CODE\" -ge 200 ] 2>/dev/null && [ \"\$CODE\" -lt 500 ]; then
+                  echo \"✓ Backend API reached via Traefik HTTPS (\$CODE)\"
                   break
                 fi
                 echo \"Waiting for backend... (container: \$CONTAINER_STATUS)\"

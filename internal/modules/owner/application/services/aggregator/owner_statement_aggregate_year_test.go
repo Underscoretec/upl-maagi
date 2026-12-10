@@ -42,31 +42,6 @@ func assertYearMatchesPerMonth(t *testing.T, agg OwnerStatementAggregator, tenan
 	}
 }
 
-// TestAggregateYear_EquivalentToPerMonth_ScheduleMode exercises the schedule-mode
-// path (arrears carry-forward, in-period partial/overdue, pending-clearance) and
-// asserts year == 12× per-month.
-func TestAggregateYear_EquivalentToPerMonth_ScheduleMode(t *testing.T) {
-	f := newAggFixture()
-
-	// Pre-period arrears (overdue, due before the year) + in-period activity across
-	// several months + a pending-clearance cheque (→ ScheduledRecovery).
-	pending := newAggPayment(t, f, time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), 400_000, 0, rentalDomain.PaymentStatusPending)
-	pending.ClearanceStatus = rentalDomain.ClearanceStatusPending
-	pending.PendingAmount = 400_000
-	pending.PendingPaymentMethod = "cheque"
-
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, time.Date(2025, 11, 1, 0, 0, 0, 0, time.UTC), 400_000, 0, rentalDomain.PaymentStatusOverdue), // prior-year arrears
-		newAggPayment(t, f, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-		newAggPayment(t, f, time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), 400_000, 200_000, rentalDomain.PaymentStatusPartial),
-		pending,
-		newAggPayment(t, f, time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 400_000, 500_000, rentalDomain.PaymentStatusOverpaid),
-	}
-
-	agg := f.buildAggregator(payments)
-	assertYearMatchesPerMonth(t, agg, f.tenantID, f.ownerID, 2026, AggregateOptions{})
-}
-
 // TestAggregateYear_EquivalentToPerMonth_InvoiceMode_PerPeriodFallback exercises
 // the invoice-mode path using a reader WITHOUT the batched capability, so
 // AggregateYear falls back to 12 per-month reads.
@@ -135,7 +110,6 @@ func TestAggregateYear_FetchesOwnerContextOnce(t *testing.T) {
 		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
 		leaseRepo,
 		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{f.leaseID.String(): {}}},
 		nil,
 		&mockAggLogger{},
 	)
@@ -185,7 +159,6 @@ func buildInvoiceAggregator(f aggFixture, reader OwnerStatementInvoiceReader) Ow
 		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
 		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
 		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{f.leaseID.String(): {}}},
 		nil,
 		&mockAggLogger{},
 	)

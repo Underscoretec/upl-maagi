@@ -124,3 +124,43 @@ func TestGetStatement_ISODates_WithFrom_UsesFrom(t *testing.T) {
 		t.Errorf("AsOfISO: expected %v, got %v", to, view.AsOfISO)
 	}
 }
+
+func TestBuildRenterBlock_DisplayNameWithSalutation(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	person := newStatementTestRenter(sharedDomain.NewID(), tenantID)
+	mrs := "mrs"
+	person.Salutation = &mrs
+
+	fr := buildRenterBlock(person, "fr")
+	if fr.DisplayName != "Mme Awa Diallo" || fr.Salutation == nil || *fr.Salutation != "mrs" {
+		t.Errorf("person fr: got %q / %v", fr.DisplayName, fr.Salutation)
+	}
+	if en := buildRenterBlock(person, "en"); en.DisplayName != "Mrs Awa Diallo" {
+		t.Errorf("person en: got %q", en.DisplayName)
+	}
+
+	person.Salutation = nil
+	if bare := buildRenterBlock(person, "fr"); bare.DisplayName != "Awa Diallo" || bare.Salutation != nil {
+		t.Errorf("no salutation: got %q / %v", bare.DisplayName, bare.Salutation)
+	}
+
+	company := newStatementTestRenter(sharedDomain.NewID(), tenantID)
+	name, contact, mr := "SCI Kncig", "Kouassi", "mr"
+	company.RenterType = rentalDomain.RenterTypeCompany
+	company.CompanyName, company.ContactPersonName, company.Salutation = &name, &contact, &mr
+	if got := buildRenterBlock(company, "fr").DisplayName; got != "SCI Kncig, représentée par M. Kouassi" {
+		t.Errorf("company fr: got %q", got)
+	}
+	if got := buildRenterBlock(company, "en").DisplayName; got != "SCI Kncig, represented by Mr Kouassi" {
+		t.Errorf("company en: got %q", got)
+	}
+}
+
+func TestStatementLanguage(t *testing.T) {
+	if got := statementLanguage(context.Background()); got != "fr" {
+		t.Errorf("default: got %q", got)
+	}
+	if got := statementLanguage(WithLocale(context.Background(), "en-US,en;q=0.9")); got != "en" {
+		t.Errorf("en: got %q", got)
+	}
+}

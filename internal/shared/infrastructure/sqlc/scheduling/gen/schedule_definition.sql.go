@@ -18,9 +18,9 @@ WHERE ($1::text IS NULL OR category = $1)
   AND ($3::boolean IS NULL OR is_system_schedule = $3)
   AND (
     $4::text IS NULL
-    OR name ILIKE '%' || $4 || '%'
-    OR description ILIKE '%' || $4 || '%'
-    OR schedule_type ILIKE '%' || $4 || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(description) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(schedule_type) LIKE '%' || app.search_pattern($4) || '%'
   )
 `
 
@@ -244,9 +244,9 @@ WHERE ($1::text IS NULL OR category = $1)
   AND ($3::boolean IS NULL OR is_system_schedule = $3)
   AND (
     $4::text IS NULL
-    OR name ILIKE '%' || $4 || '%'
-    OR description ILIKE '%' || $4 || '%'
-    OR schedule_type ILIKE '%' || $4 || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(description) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(schedule_type) LIKE '%' || app.search_pattern($4) || '%'
   )
 ORDER BY
   CASE WHEN $5::text IN ('name','schedule_type','category') AND $6::text = 'desc'

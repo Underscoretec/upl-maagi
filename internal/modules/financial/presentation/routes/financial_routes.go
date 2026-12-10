@@ -424,6 +424,9 @@ func SetupFinancialRoutes(
 	// MUST be registered BEFORE the parameterised group (/owners/:id/advances) so that
 	// gin does not match the literal word "advances" as the value of :id.
 	if ownerAdvanceHandler != nil {
+		// Approving above the agency threshold needs financial:advance_approve,
+		// decided per request because it depends on the advance's amount.
+		ownerAdvanceHandler.WithPermissionChecker(authMiddle.HasPermission)
 		// ── Agency aggregate routes (no :id) ──────────────────────────────
 		agencyAdvRoutes := api.Group("/owners/advances")
 		{
@@ -438,6 +441,8 @@ func SetupFinancialRoutes(
 		{
 			ownerAdvRoutes.GET("", authMiddle.RequirePermission("financial", "read"), ownerAdvanceHandler.ListAdvancesForOwner)
 			ownerAdvRoutes.POST("", authMiddle.RequirePermission("financial", "create"), ownerAdvanceHandler.CreateAdvanceForOwner)
+			// Static segment before /:advance_id so "funds-check" isn't read as an id.
+			ownerAdvRoutes.GET("/funds-check", authMiddle.RequirePermission("financial", "read"), ownerAdvanceHandler.CheckFundsForOwner)
 			ownerAdvRoutes.GET("/:advance_id", authMiddle.RequirePermission("financial", "read"), ownerAdvanceHandler.GetAdvanceForOwner)
 			// Canonical: approval-workflow transitions via {"action":...}.
 			ownerAdvRoutes.PATCH("/:advance_id", authMiddle.RequirePermission("financial", "update"), ownerAdvanceHandler.PatchAdvanceForOwner)
@@ -454,6 +459,7 @@ func SetupFinancialRoutes(
 		{
 			meAdvRoutes.GET("", ownerAdvanceHandler.ListMyAdvances)
 			meAdvRoutes.POST("", ownerAdvanceHandler.RequestMyAdvance)
+			meAdvRoutes.GET("/funds-check", ownerAdvanceHandler.CheckMyFunds)
 			meAdvRoutes.GET("/:advance_id", ownerAdvanceHandler.GetMyAdvance)
 			meAdvRoutes.GET("/:advance_id/recoupments", ownerAdvanceHandler.GetMyAdvanceRecoupments)
 		}
@@ -480,106 +486,6 @@ func SetupFinancialRoutes(
 			// Schedule lifecycle POSTs (pause/resume/cancel) removed — long past
 			// sunset (2026-10-01), zero live callers. Use PATCH /expenses/schedules/:id { action }.
 		}
-	}
-}
-
-// SetupDisbursementRoutes wires the Phase 1 disbursement endpoints.
-//
-//	POST   /api/v1/disbursements               — DisbursementHandler.Create
-//	GET    /api/v1/disbursements               — DisbursementHandler.List
-//	GET    /api/v1/disbursements/kpis          — DisbursementHandler.GetKPIs
-//	GET    /api/v1/disbursements/cleared-funds — DisbursementHandler.GetClearedFunds (F2b-B)
-//	GET    /api/v1/disbursements/:id           — DisbursementHandler.GetByID
-//	PATCH  /api/v1/disbursements/:id           — DisbursementHandler.Patch
-//
-// NOTE: /kpis and /cleared-funds must be registered BEFORE /:id to avoid Gin
-// routing ambiguity.
-// Called by FinancialModule.RegisterRoutes.
-func SetupDisbursementRoutes(
-	r *gin.Engine,
-	disbursementHandler *handlers.DisbursementHandler,
-	authService *authServices.AuthService,
-	authzService *authServices.AuthorizationService,
-) {
-	if disbursementHandler == nil {
-		return
-	}
-
-	authMiddle := authMiddleware.NewAuthMiddleware(authService, authzService)
-	api := r.Group("/api/v1")
-	api.Use(authMiddle.RequireAuth())
-	api.Use(sharedMiddleware.TenantContextMiddleware())
-	api.Use(sharedMiddleware.DataAccessMiddleware())
-
-	disbursementRoutes := api.Group("/disbursements")
-	{
-		// Static sub-paths BEFORE /:id (Gin static-before-dynamic rule).
-		disbursementRoutes.GET("/kpis", authMiddle.RequirePermission("financial", "read"), disbursementHandler.GetKPIs)
-
-		// F2b-B observability surface: derived per-owner cleared-funds
-		// balance. Gated by agency_financials:view — the owner-financial
-		// read slug used by the shared statements endpoints (see
-		// internal/shared/statements/http/routes.go) — rather than
-		// financial:read, since this surfaces an owner-specific balance.
-		disbursementRoutes.GET("/cleared-funds", authMiddle.RequirePermission("agency_financials", "view"), disbursementHandler.GetClearedFunds)
-
-		// Collection operations
-		// Financial access matrix: preparing a payout requires disbursements:prepare
-		// (aligns the API with the Payment Center nav gate); the approve/mark-paid
-		// transition on PATCH stays financial:update pending the approval-authority
-		// capability.
-		disbursementRoutes.POST("", authMiddle.RequirePermission("disbursements", "prepare"), disbursementHandler.Create)
-		disbursementRoutes.GET("", authMiddle.RequirePermission("financial", "read"), disbursementHandler.List)
-
-		// Single-resource operations
-		disbursementRoutes.GET("/:id", authMiddle.RequirePermission("financial", "read"), disbursementHandler.GetByID)
-		disbursementRoutes.PATCH("/:id", authMiddle.RequirePermission("financial", "update"), disbursementHandler.Patch)
-	}
-}
-
-// SetupPaymentDestinationRoutes wires the Phase 1 payment destination endpoints.
-//
-//	POST   /api/v1/payment-destinations              — PaymentDestinationHandler.Create
-//	GET    /api/v1/payment-destinations              — PaymentDestinationHandler.List
-//	GET    /api/v1/payment-destinations/:id          — PaymentDestinationHandler.GetByID
-//	PATCH  /api/v1/payment-destinations/:id          — PaymentDestinationHandler.Update
-//	POST   /api/v1/payment-destinations/:id/verify   — PaymentDestinationHandler.Verify
-//	DELETE /api/v1/payment-destinations/:id          — PaymentDestinationHandler.SoftDelete
-//
-// NOTE: /:id/verify sub-paths are registered automatically under /:id
-// by Gin's router; no static-before-dynamic issue here since /verify is
-// nested under the /:id param group.
-// Called by FinancialModule.RegisterRoutes.
-func SetupPaymentDestinationRoutes(
-	r *gin.Engine,
-	destinationHandler *handlers.PaymentDestinationHandler,
-	authService *authServices.AuthService,
-	authzService *authServices.AuthorizationService,
-) {
-	if destinationHandler == nil {
-		return
-	}
-
-	authMiddle := authMiddleware.NewAuthMiddleware(authService, authzService)
-	api := r.Group("/api/v1")
-	api.Use(authMiddle.RequireAuth())
-	api.Use(sharedMiddleware.TenantContextMiddleware())
-	api.Use(sharedMiddleware.DataAccessMiddleware())
-
-	destRoutes := api.Group("/payment-destinations")
-	{
-		// Collection operations
-		destRoutes.POST("", authMiddle.RequirePermission("financial", "create"), destinationHandler.Create)
-		destRoutes.GET("", authMiddle.RequirePermission("financial", "read"), destinationHandler.List)
-
-		// Single-resource operations
-		destRoutes.GET("/:id", authMiddle.RequirePermission("financial", "read"), destinationHandler.GetByID)
-		// Canonical: partial update + verify transition via {"action":...}.
-		destRoutes.PATCH("/:id", authMiddle.RequirePermission("financial", "update"), destinationHandler.Patch)
-		destRoutes.DELETE("/:id", authMiddle.RequirePermission("financial", "delete"), destinationHandler.SoftDelete)
-
-		// Deprecated action-verb POST (API item 6) — successor PATCH /payment-destinations/:id.
-		destRoutes.POST("/:id/verify", authMiddle.RequirePermission("financial", "update"), financialActionDeprecation("payment-destinations", "verify"), destinationHandler.Verify)
 	}
 }
 
@@ -832,37 +738,58 @@ func SetupRenterStatementRoutes(
 	api.Use(sharedMiddleware.TenantContextMiddleware())
 	api.Use(sharedMiddleware.DataAccessMiddleware())
 
-	// Renter self-scoped avis d'échéance — canonical portal namespace
-	// (GET /renters/me/statements), consistent with the other /renters/me endpoints.
-	// Persona-gated (DataAccessMiddleware + the /renters/me allowlist) + own-scoped
-	// inside the handler; NO financial:* permission.
+	// Rent notices (avis d'échéance): the numbered, per-period notice issued to a
+	// renter. Not the renter's account statement (relevé de compte), which is
+	// /renters/:id/account-statement. The notices were first served under
+	// /renter-statements; those paths stay live, deprecated, until clients move.
+
+	// Renter self-scoped notices — portal namespace. Persona-gated
+	// (DataAccessMiddleware + the /renters/me allowlist) + own-scoped inside the
+	// handler; NO financial:* permission.
 	renterMe := api.Group("/renters/me")
 	{
-		renterMe.GET("/statements", renterStatementHandler.ListMyRenterStatements)
-		renterMe.GET("/statements/:id/document", renterStatementHandler.GetMyRenterStatementDocument)
-		renterMe.GET("/statements/:id/document/content", renterStatementHandler.GetMyRenterStatementDocumentContent)
+		renterMe.GET("/rent-notices", renterStatementHandler.ListMyRenterStatements)
+		renterMe.GET("/rent-notices/:id/document", renterStatementHandler.GetMyRenterStatementDocument)
+		renterMe.GET("/rent-notices/:id/document/content", renterStatementHandler.GetMyRenterStatementDocumentContent)
+
+		myStatementsDeprecated := presentation.Deprecated(presentation.DeprecationInfo{
+			Successor: "/api/v1/renters/me/rent-notices",
+			Message:   "Use /api/v1/renters/me/rent-notices instead of /api/v1/renters/me/statements.",
+		})
+		renterMe.GET("/statements", myStatementsDeprecated, renterStatementHandler.ListMyRenterStatements)
+		renterMe.GET("/statements/:id/document", myStatementsDeprecated, renterStatementHandler.GetMyRenterStatementDocument)
+		renterMe.GET("/statements/:id/document/content", myStatementsDeprecated, renterStatementHandler.GetMyRenterStatementDocumentContent)
 	}
+
+	// Agency endpoints (financial:* permission required).
+	registerAgencyNotices := func(g *gin.RouterGroup, mw ...gin.HandlerFunc) {
+		with := func(h ...gin.HandlerFunc) []gin.HandlerFunc { return append(append([]gin.HandlerFunc{}, mw...), h...) }
+		g.GET("", with(authMiddle.RequirePermission("financial", "read"), renterStatementHandler.ListRenterStatements)...)
+		g.GET("/:id/document", with(authMiddle.RequirePermission("financial", "read"), renterStatementHandler.GetRenterStatementDocument)...)
+		g.GET("/:id/document/content", with(authMiddle.RequirePermission("financial", "read"), renterStatementHandler.GetRenterStatementDocumentContent)...)
+		// generate / regenerate / send (PATCH-with-action, no verb URLs).
+		g.PATCH("/:id", with(authMiddle.RequirePermission("financial", "update"), renterStatementHandler.PatchRenterStatement)...)
+	}
+	registerAgencyNotices(api.Group("/rent-notices"))
 
 	statementRoutes := api.Group("/renter-statements")
 	{
-		// DEPRECATED alias for the self-scoped endpoints — canonical is
-		// GET /renters/me/statements (above). Kept live with Deprecation/Link headers
-		// for any client not yet migrated. Registered before the /:id routes; gin gives
-		// the static "me" segment priority over the ":id" param.
+		// DEPRECATED: the renter's own notices moved to /renters/me/rent-notices.
+		// Registered before the /:id routes; gin gives the static "me" segment
+		// priority over the ":id" param.
 		statementMeDeprecated := presentation.Deprecated(presentation.DeprecationInfo{
-			Successor: "/api/v1/renters/me/statements",
-			Message:   "Use /api/v1/renters/me/statements instead of /api/v1/renter-statements/me.",
+			Successor: "/api/v1/renters/me/rent-notices",
+			Message:   "Use /api/v1/renters/me/rent-notices instead of /api/v1/renter-statements/me.",
 		})
 		statementRoutes.GET("/me", statementMeDeprecated, renterStatementHandler.ListMyRenterStatements)
 		statementRoutes.GET("/me/:id/document", statementMeDeprecated, renterStatementHandler.GetMyRenterStatementDocument)
 		statementRoutes.GET("/me/:id/document/content", statementMeDeprecated, renterStatementHandler.GetMyRenterStatementDocumentContent)
 
-		// Agency Statements UI endpoints (financial:* permission required).
-		statementRoutes.GET("", authMiddle.RequirePermission("financial", "read"), renterStatementHandler.ListRenterStatements)
-		statementRoutes.GET("/:id/document", authMiddle.RequirePermission("financial", "read"), renterStatementHandler.GetRenterStatementDocument)
-		statementRoutes.GET("/:id/document/content", authMiddle.RequirePermission("financial", "read"), renterStatementHandler.GetRenterStatementDocumentContent)
-		// generate / send actions (PATCH-with-action, no verb URLs).
-		statementRoutes.PATCH("/:id", authMiddle.RequirePermission("financial", "update"), renterStatementHandler.PatchRenterStatement)
+		// DEPRECATED: the agency endpoints moved to /rent-notices.
+		registerAgencyNotices(statementRoutes, presentation.Deprecated(presentation.DeprecationInfo{
+			Successor: "/api/v1/rent-notices",
+			Message:   "Use /api/v1/rent-notices instead of /api/v1/renter-statements.",
+		}))
 	}
 }
 

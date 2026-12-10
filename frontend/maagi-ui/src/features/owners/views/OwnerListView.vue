@@ -306,7 +306,7 @@
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-6 py-3 text-left">
+                <th class="w-px py-3 pl-6 pr-0 text-left">
                   <input
                     type="checkbox"
                     :checked="isAllSelected"
@@ -343,7 +343,7 @@
                 :class="{ 'bg-primary-50': selectedOwners.has(owner.id) }"
                 @click="navigateToOwner(owner.id)"
               >
-                <td class="px-6 py-4 whitespace-nowrap" @click.stop>
+                <td class="w-px py-4 pl-6 pr-0 whitespace-nowrap" @click.stop>
                   <input
                     type="checkbox"
                     :checked="selectedOwners.has(owner.id)"
@@ -362,8 +362,8 @@
                     </div>
                     <div class="ml-4 min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium text-gray-900 truncate max-w-[180px]" :title="getOwnerDisplayName(owner)">
-                          {{ getOwnerDisplayName(owner) }}
+                        <span class="text-sm font-medium text-gray-900 truncate max-w-[180px]" :title="getOwnerTitledName(owner)">
+                          {{ getOwnerTitledName(owner) }}
                         </span>
                         <button
                           v-if="owner.ownerCode"
@@ -392,7 +392,7 @@
                   <div>{{ owner.phone || 'N/A' }}</div>
                   <div v-if="owner.managerName" class="flex items-center mt-1 text-xs text-gray-500">
                     <UserIcon class="h-3 w-3 mr-1 flex-shrink-0" />
-                    <span>{{ owner.managerName }}</span>
+                    <span>{{ withSalutation(owner.managerSalutation, owner.managerName, t) }}</span>
                   </div>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -621,9 +621,11 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { withSalutation } from '@/utils/salutation'
 import { useToast } from '@/composables/useToast'
 import {
   UsersIcon,
@@ -708,13 +710,14 @@ const filteredOwners = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     result = result.filter(owner =>
-      owner.firstName?.toLowerCase().includes(query) ||
-      owner.lastName?.toLowerCase().includes(query) ||
-      owner.companyName?.toLowerCase().includes(query) ||
-      owner.email.toLowerCase().includes(query) ||
-      owner.phone?.toLowerCase().includes(query) ||
-      owner.managerName?.toLowerCase().includes(query) ||
-      owner.ownerCode?.toLowerCase().includes(query)
+      matchesSearch(owner.firstName, query) ||
+      matchesSearch(owner.lastName, query) ||
+      matchesSearch(`${owner.firstName ?? ''} ${owner.lastName ?? ''}`, query) ||
+      matchesSearch(owner.companyName, query) ||
+      matchesSearch(owner.email, query) ||
+      matchesSearch(owner.phone, query) ||
+      matchesSearch(owner.managerName, query) ||
+      matchesSearch(owner.ownerCode, query)
     )
   }
 
@@ -797,6 +800,13 @@ function getOwnerDisplayName(owner: any) {
     }
     return 'Name Not Available'
   }
+}
+
+// Row name with the owner's title in front. A represented owner keeps its
+// company name; its manager's title goes on the contact line instead.
+function getOwnerTitledName(owner: any) {
+  const name = getOwnerDisplayName(owner)
+  return nonIndividualTypes.includes(owner.ownerType) ? name : withSalutation(owner.salutation, name, t)
 }
 
 function getOwnerInitials(owner: any) {

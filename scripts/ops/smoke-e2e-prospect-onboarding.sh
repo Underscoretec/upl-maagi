@@ -19,8 +19,7 @@
 #                                    core + fees) and its total == sum of lines;
 #                                  - obligation-source branch: the first invoice
 #                                    surfaces on /leases/:id/payments (the FE
-#                                    Record-Payment prefill source) while the
-#                                    deprecated /payments/rent-payments is empty.
+#                                    Record-Payment prefill source).
 #     settle (invoice-settlement) -->  asserts: the first invoice flips to 'paid'.
 #     --record_payment--> --convert_to_renter-->  asserts: prospect -> renter.
 #
@@ -199,14 +198,10 @@ if [[ -n "$INV" ]]; then
     assert_db "SELECT ((total_amount_json->>'amount')::numeric = COALESCE((SELECT SUM((total_price->>'amount')::numeric) FROM financial.invoice_items WHERE invoice_id='$INV'),0)) FROM financial.invoices WHERE id='$INV';" "t" "invoice total equals the sum of its lines"
 
     # Obligation-source branch: the Record Payment modal sources the first invoice
-    # from /leases/:id/payments (reliable), NOT the deprecated /payments/rent-payments
-    # projection (empty in invoice-first mode — the prefill bug that was fixed).
+    # from /leases/:id/payments.
     OBL=$(curl_json GET "$API_BASE/api/v1/leases/$LID/payments")
     OBLN=$(jq -r --arg inv "$INV" '[(.data.payments // .data // [])[]? | select(.invoice_id==$inv)] | length' <<<"$(http_body "$OBL")" 2>/dev/null)
     [[ "$OBLN" == "1" ]] && pass "/leases/:id/payments surfaces the first-invoice obligation (FE prefill source)" || fail "obligation not found via /leases/:id/payments (got ${OBLN:-none})"
-    DEP=$(curl_json GET "$API_BASE/api/v1/payments/rent-payments?lease_id=$LID")
-    DEPN=$(jq -r '((.data.items // .data.payments // []) | length)' <<<"$(http_body "$DEP")" 2>/dev/null)
-    [[ "$DEPN" == "0" ]] && pass "deprecated /payments/rent-payments is empty in invoice-first mode" || note "⚠️  /payments/rent-payments returned ${DEPN:-?} rows (expected 0)"
 else
     note "⚠️  no billing_role=first invoice — invoice-first flag likely OFF; skipping invoice asserts"
 fi

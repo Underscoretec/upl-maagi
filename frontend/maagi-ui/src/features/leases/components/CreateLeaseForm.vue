@@ -268,6 +268,7 @@ import {
   type PaymentFrequency,
 } from '@/services/leaseDefaultsApi'
 import { propertyApi } from '@/services/propertyApi'
+import { configApi } from '@/services/configApi'
 import { prospectApi } from '@/services/prospectApi'
 import { commissionRuleApi } from '@/services/commissionRuleApi'
 import { fromMinorUnits, getDefaultCurrency } from '@/utils/currency'
@@ -492,7 +493,22 @@ async function loadPropertyOptions() {
 }
 
 // ── Agency defaults ─────────────────────────────────────────────────────────
+/** Who holds a new lease's deposit by default (agency setting, else the country's). */
+const agencyCustodyDefault = ref<'held_by_agency' | 'held_by_owner'>('held_by_agency')
+
+async function loadDepositCustodyDefault() {
+  try {
+    const eff = await configApi.getEffective()
+    const v = eff.knobs.find((k) => k.key === 'leasing.deposit_custody_default')?.value
+    if (v === 'held_by_owner' || v === 'held_by_agency') agencyCustodyDefault.value = v
+  } catch {
+    // Keep the agency-held default; the server applies the configured one anyway.
+  }
+}
+
 async function loadAgencyDefaults() {
+  await loadDepositCustodyDefault()
+  if (!custodyDirty.value && form.depositMonths > 0) form.depositCustody = agencyCustodyDefault.value
   try {
     const eff = await leaseDefaultsApi.getFinancialEffective()
     const fp = eff.firstPayment.effective
@@ -741,7 +757,7 @@ watch(
   () => form.depositMonths,
   (months) => {
     if (!custodyDirty.value) {
-      form.depositCustody = months > 0 ? 'held_by_agency' : 'no_deposit_required'
+      form.depositCustody = months > 0 ? agencyCustodyDefault.value : 'no_deposit_required'
     }
   },
 )

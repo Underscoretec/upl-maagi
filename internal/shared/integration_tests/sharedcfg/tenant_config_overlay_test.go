@@ -389,3 +389,30 @@ func TestTenantConfig_CompositePaymentMethodCatalog(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, "cash", got[1].Code, "reader reads the store override")
 }
+
+// TestTenantConfig_SavedKnobsResolveInTheSnapshot proves a knob the agency saved
+// reaches the override snapshot every resolver reads, including knobs with no
+// typed passthrough (these used to be stored but never resolve).
+func TestTenantConfig_SavedKnobsResolveInTheSnapshot(t *testing.T) {
+	store, pool, tenant := newTenantStore(t)
+	ctx := database.ContextWithTenant(context.Background(), tenant.String())
+	repo := tenantRepos.NewSqlcTenantRepositoryWithL2Store(pool, store)
+
+	require.NoError(t, repo.ApplyConfigKnobs(ctx, tenant, "agency choices", []tenantDomain.ConfigKnobWrite{
+		{Key: "approvals.lease_terms.mode", Value: json.RawMessage(`"off"`)},
+		{Key: "leasing.proforma_validity_days", Value: json.RawMessage(`30`)},
+		{Key: "leasing.deposit_custody_default", Value: json.RawMessage(`"held_by_owner"`)},
+	}))
+
+	snap, err := repo.GetConfigLayerSnapshot(ctx, tenant)
+	require.NoError(t, err)
+	v, ok := snap.Override("approvals.lease_terms.mode")
+	assert.True(t, ok)
+	assert.Equal(t, "off", v)
+	v, ok = snap.Override("leasing.proforma_validity_days")
+	assert.True(t, ok)
+	assert.EqualValues(t, 30, v)
+	v, ok = snap.Override("leasing.deposit_custody_default")
+	assert.True(t, ok)
+	assert.Equal(t, "held_by_owner", v)
+}

@@ -1,49 +1,78 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"maagi/internal/modules/financial/domain"
+	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 )
+
+// AgencyCountryReader resolves an agency's ISO 3166-1 alpha-2 country.
+type AgencyCountryReader interface {
+	GetCountry(ctx context.Context, tenantID sharedDomain.ID) (string, error)
+}
 
 // BankCatalogHandler handles HTTP requests for the global bank catalog.
 // The catalog has no tenant_id and no RLS; all authenticated users may query it.
 type BankCatalogHandler struct {
-	repo domain.BankCatalogRepository
+	repo      domain.BankCatalogRepository
+	countries AgencyCountryReader
 }
 
 // NewBankCatalogHandler creates a new BankCatalogHandler.
-func NewBankCatalogHandler(repo domain.BankCatalogRepository) *BankCatalogHandler {
-	return &BankCatalogHandler{repo: repo}
+func NewBankCatalogHandler(repo domain.BankCatalogRepository, countries AgencyCountryReader) *BankCatalogHandler {
+	return &BankCatalogHandler{repo: repo, countries: countries}
+}
+
+// agencyCountry is the caller's agency country: an agency is offered the banks
+// of its own country only, whatever the request asks for. "" when unknown.
+func (h *BankCatalogHandler) agencyCountry(ctx context.Context, tenantID sharedDomain.ID) string {
+	if h.countries == nil {
+		return ""
+	}
+	country, err := h.countries.GetCountry(ctx, tenantID)
+	if err != nil {
+		return ""
+	}
+	return strings.ToUpper(strings.TrimSpace(country))
+}
+
+// emptyBankList answers with no banks (the form then offers only "Other bank").
+func emptyBankList(c *gin.Context) {
+	presentation.SendPaginatedResponse(c, "Banks retrieved successfully", []*domain.BankCatalogEntry{}, 0, 1, 0)
 }
 
 // ListBanks returns all active banks for a given country.
 // @Summary      List banks by country
-// @Description  Returns all active banks in the global catalog for the specified country code.
+// @Description  Returns all active banks in the global catalog of the caller's agency country (empty when the agency has no country).
 //
 //	Tenant context is validated for authentication but does not scope the query
 //	because the bank catalog is a global reference table.
 //
 // @Tags         Banks
 // @Produce      json
-// @Param        country  query  string  false  "ISO 3166-1 alpha-2 country code (e.g. CI, SN, GH). Defaults to 'CI' when omitted."
 // @Success      200  {object}  presentation.SuccessResponse{data=[]domain.BankCatalogEntry}
 // @Failure      401  {object}  presentation.APIErrorResponse
 // @Failure      500  {object}  presentation.APIErrorResponse
 // @Security     BearerAuth
 // @Router       /api/v1/banks [get]
 func (h *BankCatalogHandler) ListBanks(c *gin.Context) {
-	// Validate tenant context (required for auth; not used to scope the query).
-	_, _, ok := contextIDs(c)
+	tenantID, _, ok := contextIDs(c)
 	if !ok {
 		return
 	}
 
-	country := strings.ToUpper(strings.TrimSpace(c.DefaultQuery("country", "CI")))
+	// The agency's own country, never one from the request.
+	country := h.agencyCountry(c.Request.Context(), tenantID)
+	if country == "" {
+		emptyBankList(c)
+		return
+	}
 
 	banks, err := h.repo.ListByCountry(c.Request.Context(), country)
 	if err != nil {
@@ -58,14 +87,13 @@ func (h *BankCatalogHandler) ListBanks(c *gin.Context) {
 // SearchBanks performs a case-insensitive partial-match search across short_name
 // and full_name in the bank catalog.
 // @Summary      Search banks
-// @Description  Searches active banks in the global catalog by name (case-insensitive partial match).
+// @Description  Searches active banks in the global catalog by name (case-insensitive partial match), within the caller's agency country.
 //
 //	Optionally filtered to a specific country.
 //
 // @Tags         Banks
 // @Produce      json
 // @Param        q        query  string  true   "Search term (partial match on short_name or full_name)"
-// @Param        country  query  string  false  "ISO 3166-1 alpha-2 country code filter (e.g. CI)"
 // @Success      200  {object}  presentation.SuccessResponse{data=[]domain.BankCatalogEntry}
 // @Failure      400  {object}  presentation.APIErrorResponse
 // @Failure      401  {object}  presentation.APIErrorResponse
@@ -73,8 +101,7 @@ func (h *BankCatalogHandler) ListBanks(c *gin.Context) {
 // @Security     BearerAuth
 // @Router       /api/v1/banks/search [get]
 func (h *BankCatalogHandler) SearchBanks(c *gin.Context) {
-	// Validate tenant context (required for auth; not used to scope the query).
-	_, _, ok := contextIDs(c)
+	tenantID, _, ok := contextIDs(c)
 	if !ok {
 		return
 	}
@@ -85,7 +112,11 @@ func (h *BankCatalogHandler) SearchBanks(c *gin.Context) {
 		return
 	}
 
-	country := strings.ToUpper(strings.TrimSpace(c.Query("country")))
+	country := h.agencyCountry(c.Request.Context(), tenantID)
+	if country == "" {
+		emptyBankList(c)
+		return
+	}
 
 	banks, err := h.repo.Search(c.Request.Context(), query, country)
 	if err != nil {

@@ -138,17 +138,14 @@
               {{ t('paymentCenter.vendorPayment.fields.mobileMoneyPhone') }}
               <span class="text-red-500 ml-0.5" aria-hidden="true">*</span>
             </label>
-            <input
+            <PhoneInput
               id="vendor-momo-phone"
               v-model="form.mobileMoneyPhone"
-              type="tel"
-              inputmode="tel"
-              autocomplete="tel"
+              class="mt-2"
+              required
               :placeholder="t('paymentCenter.vendorPayment.fields.mobileMoneyPhonePlaceholder')"
-              :aria-invalid="!!validationErrors.mobileMoneyPhone"
-              :aria-describedby="validationErrors.mobileMoneyPhone ? 'vendor-momo-phone-error' : undefined"
-              class="mt-2 block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset placeholder:text-gray-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-              :class="validationErrors.mobileMoneyPhone ? 'ring-red-300 focus:ring-red-500' : 'ring-gray-300 focus:ring-blue-600'"
+              :hint-id="validationErrors.mobileMoneyPhone ? 'vendor-momo-phone-error' : undefined"
+              @update:valid="mobileMoneyPhoneValid = $event"
             />
             <p v-if="validationErrors.mobileMoneyPhone" id="vendor-momo-phone-error" class="mt-1 text-sm text-red-600" role="alert">
               {{ validationErrors.mobileMoneyPhone }}
@@ -232,6 +229,7 @@ import { createApiClient, handleApiResponse } from '@/services/apiClient'
 import { usePaymentMethodsStore } from '@/stores/paymentMethods'
 import { useMobileMoneyGateways } from '@/features/renters/composables/useMobileMoneyGateways'
 import { isMobileMoneyMethodCode } from '@/utils/mobileMoneyMethod'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -281,6 +279,8 @@ const form = ref<FormState>({
   notes: ''
 })
 
+// Reported by PhoneInput (the form is novalidate, so the native check does not run).
+const mobileMoneyPhoneValid = ref(true)
 const validationErrors = ref<Partial<Record<keyof FormState, string>>>({})
 
 // Catalog options, with provider-specific mobile-money codes (orange_money,
@@ -343,7 +343,7 @@ function validate(): boolean {
     if (!phone) {
       validationErrors.value.mobileMoneyPhone = t('paymentCenter.vendorPayment.errors.mobile_money_phone_required')
       valid = false
-    } else if (!/^\+?[0-9][0-9\s-]{6,17}$/.test(phone)) {
+    } else if (!mobileMoneyPhoneValid.value) {
       validationErrors.value.mobileMoneyPhone = t('paymentCenter.vendorPayment.errors.mobile_money_phone_invalid')
       valid = false
     }

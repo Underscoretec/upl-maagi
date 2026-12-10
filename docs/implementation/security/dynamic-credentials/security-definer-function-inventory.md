@@ -1,5 +1,11 @@
 # MAAGI Database SECURITY DEFINER Function Inventory
 
+Rev 42 (2026-11-27): + `engagement.find_due_tax_fees` (yearly tax management fee across agencies, `20261127112424`).
+
+Rev 41 (2026-11-27): + `engagement.find_due_scheduled_engagements` (daily engagement handover across agencies, `20261127105922`).
+
+Rev 40 (2026-11-23): + `reporting.find_expired_report_results` (report result cleanup across agencies after `reporting.report_executions` came under RLS, `20261123180112`).
+
 Rev 39 (2026-11-15): + `financial.lookup_payment_link_by_hash` (public payment links, `20261115113810`).
 
 Last updated: 2026-11-05 (Rev 38 — refreshed for the config-schema-consolidation **schema renames** + the **migration-baseline cutover**. The current authoritative function set is regenerated from the live cut-over dev DB (`SELECT … FROM pg_proc WHERE prosecdef`). **Schema-rename map** applied to every function below: `user_management.*` **+** `auth.*` → **`identity.*`** (the two schemas were merged into one); `audit_management.*` → `audit.*`. (`financial`, `messaging`, `rental`, `tax`, `tenant`, `app` unchanged.) **Count moved 30 → 31:** +1 new `financial.list_tenants_with_open_promises()`; the former `tax.list_property_tax_accounts_by_ids(uuid[])` is now `tax.list_property_tax_account_owners(uuid[])` (renamed, same role). The **"Authoritative current function set"** table immediately below is the source of truth; the historical "Master table" + "Per-function detail" further down retain their rich per-function notes but use the PRE-rename schema names — read them with the rename map via the banner there. Companion refreshed too — see rls-table-inventory.md Rev 38.)
@@ -113,6 +119,9 @@ Source of truth, regenerated from `pg_proc WHERE prosecdef` on the cut-over dev 
 | 29 | `tenant.list_tenants_for_workflow_reconciler` | `()` | Broadest bypass (reconciler) |
 | 30 | `tenant.lookup_tenant_by_id` | `(p_tenant_id uuid)` | Multi-tenant switch |
 | 31 | `financial.lookup_payment_link_by_hash` | `(p_token_hash text)` | Pre-tenant public payment link **(NEW 2026-11-15)** |
+| 32 | `reporting.find_expired_report_results` | `(p_now timestamptz, p_limit int)` | System job: report result cleanup across agencies **(NEW 2026-11-23)** |
+| 33 | `engagement.find_due_scheduled_engagements` | `(p_as_of date, p_limit int)` | System job: daily engagement handover across agencies **(NEW 2026-11-27)** |
+| 34 | `engagement.find_due_tax_fees` | `(p_as_of date, p_limit int)` | System job: yearly tax management fee across agencies **(NEW 2026-11-27)** |
 | 31 | `tenant.lookup_tenant_name` | `(p_tenant_id uuid)` | Pre-auth login |
 
 ---
@@ -154,6 +163,9 @@ Source of truth, regenerated from `pg_proc WHERE prosecdef` on the cut-over dev 
 | 29 | `messaging.list_scheduled_announcements_due(timestamptz)` | `(p_now) → SETOF messaging.announcements` | `20261003214221` | Cross-tenant: scheduled announcements due to publish, for the River publish job (no tenant in scope). messaging.announcements is FORCE RLS. Write-back per-tenant via RunInTenantTx. | `announcement_repository.go` `GetScheduledForPublishing` (messaging) | ✅ `pg_catalog, messaging` |
 | 30 | `messaging.list_expired_published_announcements(timestamptz)` | `(p_now) → SETOF messaging.announcements` | `20261003214221` | Cross-tenant: published announcements past expiry, for the River expiration job. | `announcement_repository.go` `GetExpiredPublished` (messaging) | ✅ `pg_catalog, messaging` |
 | 31 | `financial.lookup_payment_link_by_hash(text)` | `(p_token_hash) → TABLE(tenant_id, link_id)` | `20261115113810` | Pre-tenant: resolve the owning tenant + link id from the SHA-256 of a payment-link token for an UNAUTHENTICATED public request (renter paying without signing in); caller then sets RLS context and re-reads the link. Returns only two ids. | `payment_link_repository.go` `FindByTokenHash` (financial) | ✅ `pg_catalog, financial` |
+| 32 | `reporting.find_expired_report_results(timestamptz, integer)` | `(p_now, p_limit) → TABLE(id, tenant_id, output_path)` | `20261123180112` | System job with no agency set: list report executions whose stored result has expired, oldest first, so the blob can be deleted; the caller then clears each row's pointers under that row's agency (RLS). Returns only the id, agency and file path. | `result_cleanup_store.go` `FindExpiredResults` (reporting) | ✅ `pg_catalog, reporting` |
+| 33 | `engagement.find_due_scheduled_engagements(date, integer)` | `(p_as_of, p_limit) → TABLE(id, tenant_id)` | `20261127105922` | System job with no agency set: list scheduled engagements whose start date is on or before p_as_of, earliest first, for the daily handover; the caller then activates each one under its agency (RLS). Returns only the id and agency. | `engagement_repository.go` `FindDueScheduled` (engagement) | ✅ `pg_catalog, engagement` |
+| 34 | `engagement.find_due_tax_fees(date, integer)` | `(p_as_of, p_limit) → TABLE(id, tenant_id)` | `20261127112424` | System job with no agency set: list active fixed-fee tax engagements whose fee for p_as_of's year is due (started on or before p_as_of, not ended before 1 January) and not yet charged (no agency_fee transaction for the engagement and year); the caller then charges each one under its agency (RLS). Returns only the id and agency. | `engagement_repository.go` `FindDueTaxFees` (engagement) | ✅ `pg_catalog, engagement, financial` |
 
 ---
 

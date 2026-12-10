@@ -71,8 +71,10 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 		owner = ownerDomain.NewOwner(tenantID, userID, "", "", req.Email, ownerType)
 		owner.CompanyName = req.CompanyName
 		owner.ManagerName = req.ManagerName
+		owner.ManagerSalutation = req.ManagerSalutation
 	} else {
 		owner = ownerDomain.NewOwner(tenantID, userID, req.FirstName, req.LastName, req.Email, ownerType)
+		owner.Salutation = req.Salutation
 	}
 
 	// Set optional fields
@@ -339,6 +341,12 @@ func (f *OwnerServiceFacade) UpdateOwner(ctx context.Context, ownerID domain.ID,
 	if req.ManagerName != nil {
 		owner.ManagerName = *req.ManagerName
 	}
+	if req.Salutation != nil {
+		owner.Salutation = *req.Salutation
+	}
+	if req.ManagerSalutation != nil {
+		owner.ManagerSalutation = *req.ManagerSalutation
+	}
 	// Handle contact info updates
 	if req.Email != nil || req.Phone != nil || req.SecondaryPhone != nil {
 		email := owner.Email
@@ -559,6 +567,8 @@ func (f *OwnerServiceFacade) domainOwnerToResponse(owner *ownerDomain.Owner) *Ow
 		LastName:           owner.LastName,
 		CompanyName:        owner.CompanyName,
 		ManagerName:        owner.ManagerName,
+		Salutation:         domain.SalutationPtr(owner.Salutation),
+		ManagerSalutation:  domain.SalutationPtr(owner.ManagerSalutation),
 		Email:              owner.Email,
 		Phone:              owner.Phone,
 		SecondaryPhone:     owner.SecondaryPhone,
@@ -696,6 +706,8 @@ func OwnerToResponse(owner *ownerDomain.Owner) *OwnerResponse {
 		LastName:           owner.LastName,
 		CompanyName:        owner.CompanyName,
 		ManagerName:        owner.ManagerName,
+		Salutation:         domain.SalutationPtr(owner.Salutation),
+		ManagerSalutation:  domain.SalutationPtr(owner.ManagerSalutation),
 		Email:              owner.Email,
 		Phone:              owner.Phone,
 		SecondaryPhone:     owner.SecondaryPhone,

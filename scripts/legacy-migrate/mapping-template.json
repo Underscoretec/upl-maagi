@@ -321,7 +321,8 @@
             "rent_label": "Loyer",
             "charge_label": "Charges",
             "penalty_label": "Penalite",
-            "emit_opening_balance": true,
+            "_emit_opening_balance_note": "Off: pre-window arrears come from the renter opening-balance file (--with-renter-balances). Turning it on as well counts them twice. Turn it on only for an agency that imports no opening-balance file.",
+            "emit_opening_balance": false,
             "opening_balance_role": "opening_balance",
             "opening_balance_label": "Solde anterieur reporte"
         }

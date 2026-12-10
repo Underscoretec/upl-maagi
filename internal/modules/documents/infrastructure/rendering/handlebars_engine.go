@@ -269,6 +269,10 @@ type RenderContext struct {
 	Branding *domain.BrandSettings  // Branding configuration
 	Language string                 // 'en' or 'fr'
 	Metadata map[string]interface{} // Additional metadata
+	// Agency is the `agency` object: legal details and collection accounts.
+	// When the business data already has an agency object (the lease
+	// contract), its keys win and these are added alongside.
+	Agency map[string]interface{}
 }
 
 // defragmentMustacheBlocks merges Handlebars blocks that are split by HTML/SVG tags
@@ -483,6 +487,31 @@ func normalizeFormatDateCalls(template string) string {
 	return formatDateOneArgRe.ReplaceAllString(template, `{{formatDate $1 "DD MMM YYYY"}}`)
 }
 
+// normalizeFormatCurrencyCalls passes the document's currency to formatCurrency
+// calls that give only the amount. The helper needs both, and the Handlebars
+// library has no optional arguments, so such a call failed the whole render
+// (the platform receipt, contract, proposal & invoice, work order and owner
+// statement templates, and any agency copy of them). The currency comes from
+// the document data's "currency", available at the root inside loops too.
+//
+// Matches:  {{formatCurrency data.amountPaid}}          → {{formatCurrency data.amountPaid @root.currency}}
+// Skips:    {{formatCurrency data.total data.currency}} → unchanged (already has a currency)
+var formatCurrencyOneArgRe = regexp.MustCompile(`\{\{formatCurrency\s+([^}"\s]+)\s*\}\}`)
+
+func normalizeFormatCurrencyCalls(template string) string {
+	return formatCurrencyOneArgRe.ReplaceAllString(template, `{{formatCurrency $1 @root.currency}}`)
+}
+
+// normalizeDefaultFilters rewrites the filter form {{value|default:"fallback"}},
+// which Handlebars cannot parse, into {{#if value}}{{value}}{{else}}fallback{{/if}}.
+// Some platform templates use it in their css_content (brand colours); without
+// the rewrite, applying that CSS fails the render.
+var defaultFilterRe = regexp.MustCompile(`\{\{\s*([\w.@/]+)\s*\|\s*default:\s*"([^"]*)"\s*\}\}`)
+
+func normalizeDefaultFilters(template string) string {
+	return defaultFilterRe.ReplaceAllString(template, `{{#if $1}}{{$1}}{{else}}$2{{/if}}`)
+}
+
 // Render renders a Handlebars template with the provided context
 func (e *HandlebarsEngine) Render(template string, context *RenderContext) (string, error) {
 	if template == "" {
@@ -499,6 +528,10 @@ func (e *HandlebarsEngine) Render(template string, context *RenderContext) (stri
 	template = escapeMustacheBlocksWithAngleBrackets(template)
 	// Add default format to formatDate calls missing the format argument (bug #92)
 	template = normalizeFormatDateCalls(template)
+	// Pass the document's currency to formatCurrency calls that give only the amount
+	template = normalizeFormatCurrencyCalls(template)
+	// Rewrite {{value|default:"x"}} (not Handlebars) into an #if/else
+	template = normalizeDefaultFilters(template)
 
 	// Build template data
 	data := e.buildTemplateData(context)
@@ -612,6 +645,33 @@ func (e *HandlebarsEngine) buildTemplateData(context *RenderContext) map[string]
 		}
 	}
 
+	if context.Agency != nil {
+		agency := make(map[string]interface{}, len(context.Agency))
+		for k, v := range context.Agency {
+			agency[k] = v
+		}
+		if own, ok := context.Data["agency"].(map[string]interface{}); ok {
+			for k, v := range own {
+				agency[k] = v
+			}
+			// data.agency.* must see the same object.
+			dataCopy := make(map[string]interface{}, len(context.Data))
+			for k, v := range context.Data {
+				dataCopy[k] = v
+			}
+			dataCopy["agency"] = agency
+			data["data"] = dataCopy
+		}
+		data["agency"] = agency
+	}
+
+	// Some templates (e.g. the termination notice) read branding as `brand.*`.
+	if b, ok := data["branding"]; ok {
+		if _, taken := data["brand"]; !taken {
+			data["brand"] = b
+		}
+	}
+
 	// Add language
 	data["language"] = context.Language
 
@@ -672,6 +732,14 @@ func (e *HandlebarsEngine) registerHelpers() {
 		}
 		return formatDateHelper(date, format)
 	})
+	// format_date: the snake_case name some templates use (e.g. the termination
+	// notice); without it those dates rendered empty.
+	raymond.RegisterHelper("format_date", func(date interface{}, format string) string {
+		if format == "" {
+			format = "DD MMM YYYY"
+		}
+		return formatDateHelper(date, format)
+	})
 
 	// Currency formatting helper
 	// Locale is derived from currency: XOF/CFA → French, otherwise from locale= hash param
@@ -701,18 +769,14 @@ func (e *HandlebarsEngine) registerHelpers() {
 		return translateHelper(key, locale)
 	})
 
-	// Comparison helpers (support inline and block usage)
-	booleanHelper := func(predicate func(a, b interface{}) bool) func(a, b interface{}, options *raymond.Options) interface{} {
-		return func(a, b interface{}, options *raymond.Options) interface{} {
-			result := predicate(a, b)
-			if options != nil {
-				if result {
-					return options.Fn()
-				}
-				return options.Inverse()
-			}
-			return result
-		}
+	// Comparison helpers return a boolean, for use as a subexpression:
+	// {{#if (eq language "fr")}}…{{/if}}. They used to render options.Fn(), which
+	// inside a subexpression is the enclosing #if block's content, never empty,
+	// so every such condition was true (English documents showed their French
+	// text, every status badge showed). No template uses them as blocks
+	// ({{#eq a b}}…{{/eq}}).
+	booleanHelper := func(predicate func(a, b interface{}) bool) func(a, b interface{}) bool {
+		return predicate
 	}
 
 	raymond.RegisterHelper("eq", booleanHelper(func(a, b interface{}) bool {
@@ -741,6 +805,12 @@ func (e *HandlebarsEngine) registerHelpers() {
 
 	// String helpers
 	raymond.RegisterHelper("uppercase", func(s string) string {
+		return strings.ToUpper(s)
+	})
+
+	// upperCase: the spelling some platform templates use (receipt, inspection,
+	// work order); without it their render fails.
+	raymond.RegisterHelper("upperCase", func(s string) string {
 		return strings.ToUpper(s)
 	})
 
@@ -848,6 +918,8 @@ func formatDateHelper(date interface{}, format string) string {
 	switch format {
 	case "DD/MM/YYYY":
 		return t.Format("02/01/2006")
+	case "DD/MM/YYYY HH:mm":
+		return t.Format("02/01/2006 15:04")
 	case "MM/DD/YYYY":
 		return t.Format("01/02/2006")
 	case "YYYY-MM-DD":
@@ -896,6 +968,8 @@ func formatCurrencyHelper(amount interface{}, currency string, locale string) st
 		return fmt.Sprintf("$%s", formatted)
 	case "GBP":
 		return fmt.Sprintf("£%s", formatted)
+	case "":
+		return formatted // no currency known: the number alone
 	default:
 		return fmt.Sprintf("%s %s", formatted, currency)
 	}

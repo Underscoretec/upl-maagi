@@ -1,15 +1,13 @@
 package services
 
 import (
-	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"maagi/internal/modules/documents/domain"
-	"maagi/internal/modules/documents/infrastructure/rendering"
-	fileServices "maagi/internal/modules/files/application/services"
 	notificationInterfaces "maagi/internal/modules/notifications/application/interfaces"
 	sharedDomain "maagi/internal/shared/domain"
 )
@@ -52,6 +50,7 @@ func (s *DocumentGenerationService) GenerateDocument(
 	// onto the lease's first-ever receipt — silently. Discovered when partial
 	// payments on a single lease all reported "receipt generated successfully"
 	// in the log but only one document row was ever persisted.
+	var replacing *domain.Document
 	if req.RelatedEntity != "" && req.DocumentType != domain.TypeReceipt && !req.NewVersion {
 		existing, lookupErr := s.documentRepo.FindLatestByRelatedEntity(ctx, req.TenantID, req.RelatedEntity, req.DocumentType)
 		if lookupErr != nil {
@@ -60,6 +59,10 @@ func (s *DocumentGenerationService) GenerateDocument(
 				sharedDomain.Field{Key: "document_type", Value: req.DocumentType},
 				sharedDomain.Field{Key: "error", Value: lookupErr.Error()},
 			)
+		} else if existing != nil && (req.ReplaceExisting || existing.PDFPath == "") {
+			// Rendered again in place; a document without its PDF (its first
+			// render failed, or is still under way) is rendered or joined.
+			replacing = existing
 		} else if existing != nil {
 			s.logger.Info("Document already exists for related_entity — returning existing instead of duplicating",
 				sharedDomain.Field{Key: "related_entity", Value: req.RelatedEntity},
@@ -142,26 +145,38 @@ func (s *DocumentGenerationService) GenerateDocument(
 		)
 	}
 
-	// 5. Prepare sequence for document number (will be applied to entity before persistence)
-	year := time.Now().Year()
-	entityCode := ""
-	period := ""
-	if entityContext != nil {
-		entityCode = entityContext.EntityCode
-		period = entityContext.BillingMonth
-	}
-	sequence, err := s.documentRepo.GetNextSequence(ctx, req.TenantID, req.DocumentType, year, entityCode, period)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate document number sequence: %w", err)
+	if replacing != nil {
+		if s.rendersInJob(ctx, req) {
+			return s.queueRerender(ctx, replacing, template, version, branding, req)
+		}
+		return s.rerenderDocument(ctx, replacing, template, version, branding, req)
 	}
 
-	// 6. Render HTML
-	htmlContent, err := s.renderHTML(ctx, version, req, branding)
-	if err != nil {
-		return nil, fmt.Errorf("failed to render HTML: %w", err)
+	// 5. The document number. An official number from the caller or the
+	// assembler (a rent notice's statement number, an invoice number) follows
+	// the agency's numbering scheme and is used verbatim. A rent notice never
+	// takes a documents-module number: without its official one it is refused.
+	officialNumber := req.DocumentNumber
+	if officialNumber == "" && entityContext != nil {
+		officialNumber = entityContext.DocumentNumber
+	}
+	if officialNumber == "" && req.DocumentType == domain.TypeRentNotice {
+		return nil, domain.ErrRentNoticeUnnumbered
+	}
+	sequence := 0
+	if officialNumber == "" {
+		entityCode, period := "", ""
+		if entityContext != nil {
+			entityCode = entityContext.EntityCode
+			period = entityContext.BillingMonth
+		}
+		sequence, err = s.documentRepo.GetNextSequence(ctx, req.TenantID, req.DocumentType, time.Now().Year(), entityCode, period)
+		if err != nil {
+			return nil, fmt.Errorf("failed to generate document number sequence: %w", err)
+		}
 	}
 
-	// 7. Create document entity
+	// 6. Create document entity
 	doc, err := domain.NewDocument(
 		req.TenantID,
 		req.DocumentType,
@@ -176,36 +191,45 @@ func (s *DocumentGenerationService) GenerateDocument(
 		return nil, fmt.Errorf("failed to create document entity: %w", err)
 	}
 
-	// 8. Assign entity context and the document number. When the assembler
-	// supplied an explicit number (e.g. the renter statement's official AVIS-
-	// number), use it verbatim so the Hub matches the statement record and the
-	// tenant's configured scheme; otherwise fall back to the entity-aware or
-	// default documents-module sequence.
+	// 7. Assign entity context and the document number: the official number
+	// when there is one (so the Hub matches the statement or invoice record),
+	// otherwise the entity-aware or default documents-module sequence.
 	if entityContext != nil {
 		doc.EntityContext = entityContext
-		switch {
-		case entityContext.DocumentNumber != "":
-			doc.DocumentNumber = entityContext.DocumentNumber
-		case entityContext.EntityCode != "":
-			doc.GenerateDocumentNumberWithContext("", entityContext.EntityCode, entityContext.BillingMonth, sequence)
-		default:
-			doc.GenerateDocumentNumber("", sequence)
-		}
-	} else {
+	}
+	switch {
+	case officialNumber != "":
+		doc.DocumentNumber = officialNumber
+	case entityContext != nil && entityContext.EntityCode != "":
+		doc.GenerateDocumentNumberWithContext("", entityContext.EntityCode, entityContext.BillingMonth, sequence)
+	default:
 		doc.GenerateDocumentNumber("", sequence)
 	}
 
-	// 9. Generate PDF using the assigned document number for the filename
-	pdfPath, pdfBytes, err := s.generatePDF(ctx, htmlContent, doc.DocumentNumber, req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate PDF: %w", err)
+	// 8. A user's render runs as a job; the request waits a moment for it
+	if s.rendersInJob(ctx, req) {
+		return s.queueFirstIssue(ctx, doc, template, version, branding, req)
 	}
+
+	// Render once (HTML, then that HTML to PDF), named after the document number
+	rendered, err := s.renderDocument(ctx, version, branding, req, doc.DocumentNumber)
+	if err != nil {
+		return nil, err
+	}
+	htmlContent, pdfPath, pdfBytes := rendered.html, rendered.pdfPath, rendered.pdf
 	fileSize := int64(len(pdfBytes))
 
 	// Set content after creation
 	doc.SetContent(htmlContent, pdfPath, fileSize)
 
-	// 10. Save document and event atomically via outbox
+	// 9. The first revision records what produced the PDF
+	var revision *domain.DocumentRevision
+	if s.revisionRepo != nil {
+		revision = newRevision(doc, 1, domain.RevisionFirstIssue, template, version, rendered, s.rendererName(), req.GeneratedBy)
+		doc.CurrentRevision = revision.Revision
+	}
+
+	// 10. Save document, revision and event atomically via outbox
 	event := domain.NewDocumentGeneratedEventFromParams(
 		doc.ID, req.TenantID, req.GeneratedBy,
 		doc.DocumentNumber, req.DocumentType, pdfPath,
@@ -218,6 +242,11 @@ func (s *DocumentGenerationService) GenerateDocument(
 			if err := s.documentRepo.Create(txCtx, doc); err != nil {
 				return fmt.Errorf("failed to save document: %w", err)
 			}
+			if revision != nil {
+				if err := s.saveRevisions(txCtx, revision); err != nil {
+					return fmt.Errorf("failed to save document revision: %w", err)
+				}
+			}
 			if err := s.outboxStore.SaveEventCtx(txCtx, &event); err != nil {
 				return fmt.Errorf("failed to save event to outbox: %w", err)
 			}
@@ -227,8 +256,18 @@ func (s *DocumentGenerationService) GenerateDocument(
 		}
 	} else {
 		// Fallback: save document without outbox (backward compatibility)
-		if err := s.documentRepo.Create(ctx, doc); err != nil {
-			return nil, fmt.Errorf("failed to save document: %w", err)
+		if err := s.withinTenantTx(ctx, req.TenantID, func(txCtx context.Context) error {
+			if err := s.documentRepo.Create(txCtx, doc); err != nil {
+				return fmt.Errorf("failed to save document: %w", err)
+			}
+			if revision != nil {
+				if err := s.saveRevisions(txCtx, revision); err != nil {
+					return fmt.Errorf("failed to save document revision: %w", err)
+				}
+			}
+			return nil
+		}); err != nil {
+			return nil, err
 		}
 		if s.eventBus != nil {
 			if err := s.eventBus.Publish(ctx, &event); err != nil {
@@ -239,95 +278,13 @@ func (s *DocumentGenerationService) GenerateDocument(
 		}
 	}
 
-	// 11. Register PDF in Files module (non-fatal, outside transaction — involves S3 I/O)
-	if s.fileService != nil {
-		category := MapDocumentTypeToFileCategory(req.DocumentType)
-		fileEntityType := "document"
-		fileEntityID := doc.ID
-
-		// Use RelatedEntity (where the doc belongs in the UI) for file entity mapping.
-		// Fall back to EntityRef when RelatedEntity is empty.
-		fileRef := req.RelatedEntity
-		if fileRef == "" && req.EntityRef != nil {
-			fileRef = *req.EntityRef
-		}
-		if fileRef != "" {
-			if entityRef, parseErr := ParseEntityRef(fileRef); parseErr == nil {
-				fileEntityID = entityRef.EntityID
-				switch entityRef.EntityType {
-				case "rental_invoice", "lease":
-					fileEntityType = "lease"
-				case "owner_statement", "owner":
-					fileEntityType = "owner"
-				default:
-					fileEntityType = entityRef.EntityType
-				}
-			}
-		}
-
-		// Build file metadata with entity context for document hub display
-		var fileMetadata sharedDomain.JSONMap
-		if doc.EntityContext != nil {
-			fileMetadata = sharedDomain.JSONMap{
-				"entity_context": map[string]interface{}{
-					"entity_type":   doc.EntityContext.EntityType,
-					"entity_id":     doc.EntityContext.EntityID,
-					"entity_code":   doc.EntityContext.EntityCode,
-					"property_name": doc.EntityContext.PropertyName,
-					"person_name":   doc.EntityContext.PersonName,
-					"person_type":   doc.EntityContext.PersonType,
-					"lease_number":  doc.EntityContext.LeaseNumber,
-					"billing_month": doc.EntityContext.BillingMonth,
-				},
-			}
-		}
-
-		// Idempotency check: skip upload if a file with the same document number is
-		// already registered for this entity (handles API retries and double-calls).
-		expectedFileName := fmt.Sprintf("%s.pdf", doc.DocumentNumber)
-		alreadyRegistered := false
-		existingFiles, lookupErr := s.fileService.GetFilesByEntity(ctx, fileEntityType, fileEntityID, req.TenantID)
-		if lookupErr == nil {
-			for _, ef := range existingFiles {
-				if ef.FileName == expectedFileName || ef.OriginalName == expectedFileName {
-					alreadyRegistered = true
-					s.logger.Info("PDF already registered in files module, skipping duplicate",
-						sharedDomain.Field{Key: "document_id", Value: doc.ID.String()},
-						sharedDomain.Field{Key: "file_name", Value: expectedFileName},
-					)
-					break
-				}
-			}
-		}
-
-		if !alreadyRegistered {
-			resp, regErr := s.fileService.UploadFile(ctx, fileServices.UploadFileRequest{
-				FileName:    expectedFileName,
-				Content:     bytes.NewReader(pdfBytes),
-				ContentType: "application/pdf",
-				FileSize:    fileSize,
-				Category:    category,
-				EntityType:  fileEntityType,
-				EntityID:    &fileEntityID,
-				UploadedBy:  req.GeneratedBy,
-				TenantID:    req.TenantID,
-				Metadata:    fileMetadata,
-			})
-			if regErr != nil {
-				s.logger.Warn("Failed to register PDF in files module (non-fatal)",
-					sharedDomain.Field{Key: "document_id", Value: doc.ID.String()},
-					sharedDomain.Field{Key: "error", Value: regErr.Error()},
-				)
-			} else {
-				s.logger.Info("PDF registered in files module",
-					sharedDomain.Field{Key: "document_id", Value: doc.ID.String()},
-					sharedDomain.Field{Key: "file_id", Value: resp.File.ID.String()},
-					sharedDomain.Field{Key: "entity_type", Value: fileEntityType},
-					sharedDomain.Field{Key: "entity_id", Value: fileEntityID.String()},
-				)
-			}
-		}
+	// 11. Register PDF in Files module (non-fatal, outside transaction — involves S3 I/O).
+	// Filed where the doc belongs in the UI, else under the entity its data came from.
+	fileRef := req.RelatedEntity
+	if fileRef == "" && req.EntityRef != nil {
+		fileRef = *req.EntityRef
 	}
+	s.registerPDFFile(ctx, doc, fileRef, req.GeneratedBy, pdfBytes, false)
 
 	s.logger.Info("Document generated successfully",
 		sharedDomain.Field{Key: "document_id", Value: doc.ID.String()},
@@ -342,149 +299,132 @@ func (s *DocumentGenerationService) GenerateDocument(
 	}, nil
 }
 
-// RegenerateDocument regenerates an existing document (e.g., after template update)
+// rerenderDocument renders an existing document again from the request's data
+// (GenerateDocumentRequest.ReplaceExisting): it keeps the document and its
+// number and records the render as a new revision, which becomes the current
+// one. Earlier revisions and their PDFs stay. The PDF registered in the files
+// module under the same name is replaced by the new one.
+func (s *DocumentGenerationService) rerenderDocument(
+	ctx context.Context,
+	doc *domain.Document,
+	template *domain.Template,
+	version *domain.TemplateVersion,
+	branding *domain.BrandSettings,
+	req GenerateDocumentRequest,
+) (*GenerateDocumentResponse, error) {
+	earlier, number, err := s.revisionsForRerender(ctx, doc)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read document revisions: %w", err)
+	}
+	rendered, err := s.renderDocument(ctx, version, branding, req, doc.DocumentNumber)
+	if err != nil {
+		return nil, err
+	}
+	htmlContent, pdfPath, pdfBytes := rendered.html, rendered.pdfPath, rendered.pdf
+	if err := doc.SetContent(htmlContent, pdfPath, int64(len(pdfBytes))); err != nil {
+		return nil, err
+	}
+	doc.TemplateID = template.ID
+	doc.TemplateVersion = version.VersionNumber
+	revs := earlier
+	if s.revisionRepo != nil {
+		rev := newRevision(doc, number, domain.RevisionRegenerate, template, version, rendered, s.rendererName(), req.GeneratedBy)
+		revs = append(revs, rev)
+		doc.CurrentRevision = rev.Revision
+	}
+	if err := s.withinTenantTx(ctx, doc.TenantID, func(txCtx context.Context) error {
+		if err := s.documentRepo.Update(txCtx, doc); err != nil {
+			return fmt.Errorf("failed to save document: %w", err)
+		}
+		if err := s.saveRevisions(txCtx, revs...); err != nil {
+			return fmt.Errorf("failed to save document revision: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	// The PDF registered under the same name is replaced by the new one.
+	s.registerPDFFile(ctx, doc, req.RelatedEntity, req.GeneratedBy, pdfBytes, true)
+
+	s.logger.Info("Document rendered again",
+		sharedDomain.Field{Key: "document_id", Value: doc.ID.String()},
+		sharedDomain.Field{Key: "document_number", Value: doc.DocumentNumber},
+		sharedDomain.Field{Key: "revision", Value: doc.CurrentRevision},
+		sharedDomain.Field{Key: "template_version", Value: version.VersionNumber})
+	return &GenerateDocumentResponse{Document: doc, PDFPath: pdfPath, HTMLPreview: htmlContent}, nil
+}
+
+// RegenerateDocument renders a document again with its current template and
+// branding, from the data its latest revision recorded, as a new revision.
+// With a job queue wired the render runs as a job the call waits a moment for
+// (see GenerateDocumentRequest.RenderInJob). A document issued before
+// revisions existed has no recorded data and returns
+// domain.ErrRegenerateNeedsInput.
 func (s *DocumentGenerationService) RegenerateDocument(
 	ctx context.Context,
 	documentID sharedDomain.ID,
 	tenantID sharedDomain.ID,
 ) (*GenerateDocumentResponse, error) {
-	// Get existing document
 	existingDoc, err := s.documentRepo.FindByID(ctx, documentID, tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("document not found: %w", err)
 	}
 
-	// Get template
+	var input renderInput
+	if s.revisionRepo != nil {
+		latest, err := s.revisionRepo.Latest(ctx, tenantID, documentID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read document revisions: %w", err)
+		}
+		if latest != nil && len(latest.RenderInput) > 0 {
+			if err := json.Unmarshal(latest.RenderInput, &input); err != nil {
+				return nil, fmt.Errorf("failed to read the recorded render input: %w", err)
+			}
+		}
+	}
+	if input.Data == nil {
+		return nil, domain.ErrRegenerateNeedsInput
+	}
+
 	template, err := s.templateRepo.FindByID(ctx, existingDoc.TemplateID, tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("template not found: %w", err)
 	}
-
-	// Get active version (prefer CurrentVersionID, fall back to latest published)
 	var version *domain.TemplateVersion
 	if template.CurrentVersionID != nil && !template.CurrentVersionID.IsEmpty() {
 		version, err = s.versionRepo.FindByID(ctx, *template.CurrentVersionID)
 	} else {
-		// Fallback for legacy data without CurrentVersionID
 		version, err = s.versionRepo.GetLatestPublished(ctx, template.ID)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("no published version found: %w", err)
 	}
 
-	// Get branding
 	branding, err := s.brandSettingsRepo.FindByTenantID(ctx, tenantID)
 	if err != nil {
 		branding = domain.NewBrandSettings(tenantID)
 	}
 
-	// Resolve logo to data URI for headless Chrome rendering
-	s.resolveLogoDataURI(ctx, branding)
-
-	// Reconstruct data from existing document (this is simplified - in reality, you'd store the original data)
-	data := map[string]interface{}{
-		"document_number": existingDoc.DocumentNumber,
-		"title":           existingDoc.Title,
-		"description":     existingDoc.Description,
+	language := input.Language
+	if language == "" {
+		language = existingDoc.Language
 	}
-
-	// Render HTML
-	renderCtx := rendering.RenderContext{
-		Data:     data,
-		Branding: branding,
-		Language: existingDoc.Language,
-		Metadata: map[string]interface{}{
-			"regenerated": true,
-			"original_id": existingDoc.ID.String(),
-		},
+	req := GenerateDocumentRequest{
+		TenantID:      tenantID,
+		DocumentType:  existingDoc.DocumentType,
+		Title:         existingDoc.Title,
+		Description:   existingDoc.Description,
+		Language:      language,
+		Data:          input.Data,
+		RelatedEntity: existingDoc.RelatedEntity,
+		GeneratedBy:   existingDoc.GeneratedBy,
+		RenderInJob:   true,
 	}
-
-	htmlContent, err := s.renderingService.RenderTemplateToHTML(ctx, version.HTMLTemplate, renderCtx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to render HTML: %w", err)
+	if s.rendersInJob(ctx, req) {
+		return s.queueRerender(ctx, existingDoc, template, version, branding, req)
 	}
-
-	// Cleanup old file records before regeneration (non-fatal)
-	if s.fileService != nil {
-		oldFiles, listErr := s.fileService.GetFilesByEntity(ctx, "document", existingDoc.ID, tenantID)
-		if listErr == nil {
-			for _, f := range oldFiles {
-				if delErr := s.fileService.DeleteFile(ctx, f.ID); delErr != nil {
-					continue // best-effort
-				}
-			}
-		} else {
-			s.logger.Warn("Failed to list old file records for cleanup (non-fatal)",
-				sharedDomain.Field{Key: "document_id", Value: existingDoc.ID.String()},
-				sharedDomain.Field{Key: "error", Value: listErr.Error()},
-			)
-		}
-	}
-
-	// Generate PDF — use branding page size/orientation if configured
-	pdfOptions := rendering.DefaultPDFOptions()
-	if branding != nil {
-		if branding.PageSize != "" {
-			pdfOptions.PageSize = branding.PageSize
-		}
-		if branding.PageOrientation != "" {
-			pdfOptions.Orientation = branding.PageOrientation
-		}
-	}
-	pdfBytes, err := s.renderingService.RenderTemplateToPDF(ctx, version.HTMLTemplate, renderCtx, pdfOptions)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate PDF: %w", err)
-	}
-
-	// Build PDF filename and upload to S3
-	filename := s.buildPDFPath(existingDoc.DocumentNumber, tenantID)
-	storagePath, err := s.savePDF(ctx, pdfBytes, filename, tenantID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to save PDF: %w", err)
-	}
-
-	fileSize := int64(len(pdfBytes))
-
-	// Update document
-	existingDoc.SetContent(htmlContent, storagePath, fileSize)
-
-	if err := s.documentRepo.Update(ctx, existingDoc); err != nil {
-		return nil, fmt.Errorf("failed to update document: %w", err)
-	}
-
-	// Register regenerated PDF in Files module (non-fatal)
-	if s.fileService != nil {
-		category := MapDocumentTypeToFileCategory(existingDoc.DocumentType)
-		docID := existingDoc.ID
-		resp, regErr := s.fileService.UploadFile(ctx, fileServices.UploadFileRequest{
-			FileName:    fmt.Sprintf("%s.pdf", existingDoc.DocumentNumber),
-			Content:     bytes.NewReader(pdfBytes),
-			ContentType: "application/pdf",
-			FileSize:    fileSize,
-			Category:    category,
-			EntityType:  "document",
-			EntityID:    &docID,
-			UploadedBy:  existingDoc.GeneratedBy,
-			TenantID:    tenantID,
-		})
-		if regErr != nil {
-			s.logger.Warn("Failed to register regenerated PDF in files module (non-fatal)",
-				sharedDomain.Field{Key: "document_id", Value: existingDoc.ID.String()},
-				sharedDomain.Field{Key: "error", Value: regErr.Error()},
-			)
-		} else {
-			s.logger.Info("Regenerated PDF registered in files module",
-				sharedDomain.Field{Key: "document_id", Value: existingDoc.ID.String()},
-				sharedDomain.Field{Key: "file_id", Value: resp.File.ID.String()},
-			)
-		}
-	}
-
-	return &GenerateDocumentResponse{
-		Document:    existingDoc,
-		PDFPath:     storagePath,
-		HTMLPreview: htmlContent,
-	}, nil
+	return s.rerenderDocument(ctx, existingDoc, template, version, branding, req)
 }
 
 // SendDocument marks a document as sent

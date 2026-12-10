@@ -50,8 +50,8 @@ func (d *FileDiscoverer) DiscoverFiles() ([]*FileInfo, error) {
 	switch d.config.SourceType {
 	case "local":
 		return d.discoverLocalFiles()
-	case "s3", "minio":
-		return nil, fmt.Errorf("S3/MinIO source discovery not yet implemented")
+	case "s3":
+		return nil, fmt.Errorf("S3 source discovery not yet implemented")
 	default:
 		return nil, fmt.Errorf("unsupported source type: %s", d.config.SourceType)
 	}

@@ -53,7 +53,8 @@ INSERT INTO financial.owner_advances (
     recoupment_mode, recoupment_rate, recoupment_fixed,
     disbursement_transaction_id,
     reason, notes, attachment_file_ids, metadata,
-    created_at, updated_at, created_by, updated_by
+    created_at, updated_at, created_by, updated_by,
+    kind, funding_source, recovery_start, agreement_note
 ) VALUES (
     $1, $2, $3, $4,
     $5, $6, $7, $8,
@@ -61,7 +62,8 @@ INSERT INTO financial.owner_advances (
     $15, $16, $17,
     $18,
     $19, $20, $21, $22,
-    $23, $24, $25, $26
+    $23, $24, $25, $26,
+    $27, $28, $29, $30
 )
 `
 
@@ -92,6 +94,10 @@ type CreateOwnerAdvanceParams struct {
 	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
 	CreatedBy                 pgtype.UUID        `json:"created_by"`
 	UpdatedBy                 pgtype.UUID        `json:"updated_by"`
+	Kind                      string             `json:"kind"`
+	FundingSource             string             `json:"funding_source"`
+	RecoveryStart             pgtype.Date        `json:"recovery_start"`
+	AgreementNote             string             `json:"agreement_note"`
 }
 
 // Bundle 5a-4 (additive): pgx write primitives for OwnerAdvanceRepository,
@@ -129,13 +135,17 @@ func (q *Queries) CreateOwnerAdvance(ctx context.Context, arg CreateOwnerAdvance
 		arg.UpdatedAt,
 		arg.CreatedBy,
 		arg.UpdatedBy,
+		arg.Kind,
+		arg.FundingSource,
+		arg.RecoveryStart,
+		arg.AgreementNote,
 	)
 	return err
 }
 
 const getOwnerAdvanceByID = `-- name: GetOwnerAdvanceByID :one
 
-SELECT id, tenant_id, owner_id, property_id, principal_amount, fee_amount, outstanding_amount, currency, status, requested_at, approved_at, approved_by, disbursed_at, fully_recouped_at, recoupment_mode, recoupment_rate, recoupment_fixed, disbursement_transaction_id, reason, notes, attachment_file_ids, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.owner_advances
+SELECT id, tenant_id, owner_id, property_id, principal_amount, fee_amount, outstanding_amount, currency, status, requested_at, approved_at, approved_by, disbursed_at, fully_recouped_at, recoupment_mode, recoupment_rate, recoupment_fixed, disbursement_transaction_id, reason, notes, attachment_file_ids, metadata, created_at, updated_at, created_by, updated_by, version, kind, funding_source, recovery_start, agreement_note FROM financial.owner_advances
 WHERE id = $1
 `
 
@@ -175,6 +185,10 @@ func (q *Queries) GetOwnerAdvanceByID(ctx context.Context, id pgtype.UUID) (Fina
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.Version,
+		&i.Kind,
+		&i.FundingSource,
+		&i.RecoveryStart,
+		&i.AgreementNote,
 	)
 	return i, err
 }
@@ -227,7 +241,7 @@ func (q *Queries) GetTopOwnerAdvancesByOutstanding(ctx context.Context, lim int3
 }
 
 const listOpenOwnerAdvancesByOwner = `-- name: ListOpenOwnerAdvancesByOwner :many
-SELECT id, tenant_id, owner_id, property_id, principal_amount, fee_amount, outstanding_amount, currency, status, requested_at, approved_at, approved_by, disbursed_at, fully_recouped_at, recoupment_mode, recoupment_rate, recoupment_fixed, disbursement_transaction_id, reason, notes, attachment_file_ids, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.owner_advances
+SELECT id, tenant_id, owner_id, property_id, principal_amount, fee_amount, outstanding_amount, currency, status, requested_at, approved_at, approved_by, disbursed_at, fully_recouped_at, recoupment_mode, recoupment_rate, recoupment_fixed, disbursement_transaction_id, reason, notes, attachment_file_ids, metadata, created_at, updated_at, created_by, updated_by, version, kind, funding_source, recovery_start, agreement_note FROM financial.owner_advances
 WHERE owner_id = $1 AND status IN ('disbursed', 'partially_recouped')
 ORDER BY requested_at ASC
 `
@@ -272,6 +286,10 @@ func (q *Queries) ListOpenOwnerAdvancesByOwner(ctx context.Context, ownerID pgty
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.Kind,
+			&i.FundingSource,
+			&i.RecoveryStart,
+			&i.AgreementNote,
 		); err != nil {
 			return nil, err
 		}
@@ -285,7 +303,7 @@ func (q *Queries) ListOpenOwnerAdvancesByOwner(ctx context.Context, ownerID pgty
 
 const listOwnerAdvancesFiltered = `-- name: ListOwnerAdvancesFiltered :many
 
-SELECT id, tenant_id, owner_id, property_id, principal_amount, fee_amount, outstanding_amount, currency, status, requested_at, approved_at, approved_by, disbursed_at, fully_recouped_at, recoupment_mode, recoupment_rate, recoupment_fixed, disbursement_transaction_id, reason, notes, attachment_file_ids, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.owner_advances
+SELECT id, tenant_id, owner_id, property_id, principal_amount, fee_amount, outstanding_amount, currency, status, requested_at, approved_at, approved_by, disbursed_at, fully_recouped_at, recoupment_mode, recoupment_rate, recoupment_fixed, disbursement_transaction_id, reason, notes, attachment_file_ids, metadata, created_at, updated_at, created_by, updated_by, version, kind, funding_source, recovery_start, agreement_note FROM financial.owner_advances
 WHERE ($1::text IS NULL OR status = $1)
   AND ($2::uuid IS NULL OR owner_id = $2)
   AND ($3::uuid IS NULL OR property_id = $3)
@@ -356,6 +374,10 @@ func (q *Queries) ListOwnerAdvancesFiltered(ctx context.Context, arg ListOwnerAd
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.Kind,
+			&i.FundingSource,
+			&i.RecoveryStart,
+			&i.AgreementNote,
 		); err != nil {
 			return nil, err
 		}
@@ -425,8 +447,12 @@ UPDATE financial.owner_advances SET
     attachment_file_ids = $19,
     metadata = $20,
     updated_at = $21,
-    updated_by = $22
-WHERE id = $23 AND tenant_id = $24
+    updated_by = $22,
+    kind = $23,
+    funding_source = $24,
+    recovery_start = $25,
+    agreement_note = $26
+WHERE id = $27 AND tenant_id = $28
 `
 
 type UpdateOwnerAdvanceParams struct {
@@ -452,6 +478,10 @@ type UpdateOwnerAdvanceParams struct {
 	Metadata                  domain.JSONMap     `json:"metadata"`
 	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy                 pgtype.UUID        `json:"updated_by"`
+	Kind                      string             `json:"kind"`
+	FundingSource             string             `json:"funding_source"`
+	RecoveryStart             pgtype.Date        `json:"recovery_start"`
+	AgreementNote             string             `json:"agreement_note"`
 	ID                        pgtype.UUID        `json:"id"`
 	TenantID                  pgtype.UUID        `json:"tenant_id"`
 }
@@ -485,6 +515,10 @@ func (q *Queries) UpdateOwnerAdvance(ctx context.Context, arg UpdateOwnerAdvance
 		arg.Metadata,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.Kind,
+		arg.FundingSource,
+		arg.RecoveryStart,
+		arg.AgreementNote,
 		arg.ID,
 		arg.TenantID,
 	)

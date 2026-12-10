@@ -16,15 +16,18 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	financialSvc "maagi/internal/modules/financial/application/services"
 	financialDomain "maagi/internal/modules/financial/domain"
+	financialEvents "maagi/internal/modules/financial/infrastructure/events"
 	financialRepos "maagi/internal/modules/financial/infrastructure/repositories"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/infrastructure/messaging/inbox"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
 )
 
@@ -217,4 +220,70 @@ func TestOwnerAccount_PgxFlip_ReopenAccount(t *testing.T) {
 	row, err := repo.GetByID(readCtx, acctID, tenantID)
 	require.NoError(t, err)
 	assert.Equal(t, financialDomain.OwnerAccountStatusActive, row.Status)
+}
+
+// An owner credit raises the owner's balance and posts a credit on the owner's
+// account; a debit lowers it and posts a debit. The latest entry's running
+// balance matches the stored balance.
+func TestOwnerAccount_CreditAndDebitPostTheRightDirection(t *testing.T) {
+	ctx := context.Background()
+	db := openTransactionTestDB(t)
+	tenantID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	ensureAgencyAccount(t, tenantID)
+	acct := seedOwnerAccountWithBalance(t, tenantID, ownerID, actorID, 100_000, "XOF")
+	t.Cleanup(func() {
+		dbExec(db, "DELETE FROM financial.ledger_entries WHERE tenant_id = ?", tenantID.String())
+		dbExec(db, "DELETE FROM financial.transactions WHERE tenant_id = ?", tenantID.String())
+		dbExec(db, "DELETE FROM financial.owner_accounts WHERE id = ?", acct.GetID().String())
+	})
+
+	svc, repo := buildOwnerAccountService(t, db)
+	ledgerRepo := financialRepos.NewLedgerRepository(sharedPilotPool)
+	projector := financialEvents.NewLedgerProjector(ledgerRepo, inbox.NewInboxStorePgx(sharedPilotPool), &noopLogger{})
+	projector.WithAccountRepositories(repo, financialRepos.NewRenterAccountRepository(sharedPilotPool), financialRepos.NewAgencyAccountRepository(sharedPilotPool))
+	projector.WithPgxTxWriters(
+		ledgerRepo.(*financialRepos.LedgerRepository),
+		repo.(*financialRepos.OwnerAccountRepository),
+		financialRepos.NewRenterAccountRepository(sharedPilotPool).(*financialRepos.RenterAccountRepository),
+		financialRepos.NewAgencyAccountRepository(sharedPilotPool).(*financialRepos.AgencyAccountRepository),
+		financialRepos.NewVendorAccountRepository(sharedPilotPool).(*financialRepos.VendorAccountRepository),
+	)
+	svc.WithAltBCreditDebitPipeline(buildTransactionService(t, db), projector)
+
+	xof := func(n int64) sharedDomain.Money { return sharedDomain.NewMoneyFromMinorUnits(n, "XOF") }
+	_, err := svc.PostCredit(ctx, financialSvc.PostCreditRequest{AccountID: acct.GetID(), Amount: xof(611_700), Category: "opening_balance", Description: "Opening balance", OccurredAt: time.Now().UTC(), SourceType: "owner_opening_balance"}, tenantID, actorID)
+	require.NoError(t, err)
+
+	type leg struct {
+		entryType string
+		balance   int64
+	}
+	ownerLegs := func() []leg {
+		rows, qerr := db.Query(`SELECT entry_type, (balance->>'amount')::bigint FROM financial.ledger_entries
+			WHERE tenant_id = $1 AND account_id = $2 ORDER BY posted_at, leg_index`, tenantID.String(), acct.GetID().String())
+		require.NoError(t, qerr)
+		defer rows.Close()
+		var out []leg
+		for rows.Next() {
+			var l leg
+			require.NoError(t, rows.Scan(&l.entryType, &l.balance))
+			out = append(out, l)
+		}
+		return out
+	}
+	legs := ownerLegs()
+	require.Len(t, legs, 1)
+	assert.Equal(t, "credit", legs[0].entryType)
+	assert.Equal(t, int64(711_700), legs[0].balance)
+
+	_, err = svc.PostDebit(ctx, financialSvc.PostDebitRequest{AccountID: acct.GetID(), Amount: xof(200_000), Category: "opening_balance", Description: "Opening balance", OccurredAt: time.Now().UTC()}, tenantID, actorID)
+	require.NoError(t, err)
+	legs = ownerLegs()
+	require.Len(t, legs, 2)
+	assert.Equal(t, "debit", legs[1].entryType)
+	assert.Equal(t, int64(511_700), legs[1].balance)
+
+	stored, err := repo.GetByID(database.ContextWithTenant(ctx, tenantID.String()), acct.GetID(), tenantID)
+	require.NoError(t, err)
+	assert.Equal(t, int64(511_700), stored.Balance.Amount, "stored balance matches the latest entry")
 }

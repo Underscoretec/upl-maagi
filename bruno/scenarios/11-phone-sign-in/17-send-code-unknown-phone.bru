@@ -1,0 +1,36 @@
+meta {
+  name: SCENARIO phone sign-in — send a code to a phone no account uses
+  type: http
+  seq: 17
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/send
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "phone_number": "{{sc_ps_p3}}",
+    "purpose": "login"
+  }
+}
+
+script:post-response {
+  const sid = res.body?.data?.session_id;
+  if (!sid) throw new Error("ps: no session_id");
+  bru.setVar("sc_ps_s3", sid);
+}
+
+assert {
+  res.status: eq 200
+}

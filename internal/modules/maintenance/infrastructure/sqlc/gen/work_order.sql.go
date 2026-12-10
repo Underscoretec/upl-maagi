@@ -2820,7 +2820,7 @@ WHERE tenant_id = $1
        OR ($29 = true AND warranty_period IS NOT NULL AND warranty_period > 0)
        OR ($29 = false AND (warranty_period IS NULL OR warranty_period = 0)))
   AND ($30::timestamptz IS NULL OR (warranty_expiry IS NOT NULL AND warranty_expiry <= $30 AND warranty_expiry > now()))
-  AND ($31::text IS NULL OR (title ILIKE $31 OR description ILIKE $31 OR work_order_number ILIKE $31))
+  AND ($31::text IS NULL OR (app.search_key(title) LIKE '%' || app.search_pattern($31) || '%' OR app.search_key(description) LIKE '%' || app.search_pattern($31) || '%' OR app.search_key(work_order_number) LIKE '%' || app.search_pattern($31) || '%'))
 ORDER BY
   CASE WHEN $32::text = 'created_at' AND $33::text <> 'desc' THEN created_at END ASC NULLS LAST,
   CASE WHEN $32::text = 'created_at' AND $33::text = 'desc' THEN created_at END DESC NULLS LAST,

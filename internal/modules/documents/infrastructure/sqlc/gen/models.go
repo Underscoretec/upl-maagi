@@ -120,6 +120,7 @@ type DocumentsDocument struct {
 	CreatedAt       pgtype.Timestamp `json:"created_at"`
 	UpdatedAt       pgtype.Timestamp `json:"updated_at"`
 	EntityContext   []byte           `json:"entity_context"`
+	CurrentRevision pgtype.Int4      `json:"current_revision"`
 }
 
 type DocumentsDocumentAutomationSetting struct {
@@ -136,19 +137,40 @@ type DocumentsDocumentAutomationSetting struct {
 	TemplatePreferences          json.RawMessage    `json:"template_preferences"`
 }
 
-type DocumentsDocumentSequence struct {
-	ID              pgtype.UUID      `json:"id"`
-	TenantID        pgtype.UUID      `json:"tenant_id"`
-	DocumentType    string           `json:"document_type"`
-	Prefix          pgtype.Text      `json:"prefix"`
-	LastSequenceOld pgtype.Int4      `json:"last_sequence_old"`
-	PaddingLength   pgtype.Int4      `json:"padding_length"`
-	CreatedAt       pgtype.Timestamp `json:"created_at"`
-	UpdatedAt       pgtype.Timestamp `json:"updated_at"`
-	Year            int32            `json:"year"`
-	LastSequence    int32            `json:"last_sequence"`
-	EntityCode      string           `json:"entity_code"`
-	Period          string           `json:"period"`
+type DocumentsDocumentRevision struct {
+	ID                pgtype.UUID        `json:"id"`
+	TenantID          pgtype.UUID        `json:"tenant_id"`
+	DocumentID        pgtype.UUID        `json:"document_id"`
+	Revision          int32              `json:"revision"`
+	Status            string             `json:"status"`
+	Reason            string             `json:"reason"`
+	TemplateID        pgtype.UUID        `json:"template_id"`
+	TemplateVersionID pgtype.UUID        `json:"template_version_id"`
+	TemplateVersion   int32              `json:"template_version"`
+	Engine            string             `json:"engine"`
+	Renderer          string             `json:"renderer"`
+	BrandingHash      string             `json:"branding_hash"`
+	RenderInput       []byte             `json:"render_input"`
+	PdfPath           string             `json:"pdf_path"`
+	PdfSha256         string             `json:"pdf_sha256"`
+	PdfSize           int64              `json:"pdf_size"`
+	FailureCode       string             `json:"failure_code"`
+	CreatedBy         pgtype.UUID        `json:"created_by"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
+
+type DocumentsRenderFailure struct {
+	ID        pgtype.UUID        `json:"id"`
+	TenantID  pgtype.UUID        `json:"tenant_id"`
+	Kind      string             `json:"kind"`
+	EntityID  pgtype.UUID        `json:"entity_id"`
+	Variant   string             `json:"variant"`
+	Label     string             `json:"label"`
+	ErrorCode string             `json:"error_code"`
+	Attempts  int32              `json:"attempts"`
+	FailedAt  pgtype.Timestamptz `json:"failed_at"`
+	RetriedAt pgtype.Timestamptz `json:"retried_at"`
 }
 
 type DocumentsTemplate struct {
@@ -198,6 +220,7 @@ type DocumentsTemplateVersion struct {
 	DeprecatedAt  pgtype.Timestamp `json:"deprecated_at"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
 	CreatedBy     pgtype.UUID      `json:"created_by"`
+	Engine        string           `json:"engine"`
 }
 
 type StorageFile struct {
@@ -248,4 +271,5 @@ type StorageFile struct {
 	ClassificationSetBy    pgtype.UUID           `json:"classification_set_by"`
 	ClassificationSetAt    pgtype.Timestamptz    `json:"classification_set_at"`
 	Metadata               []byte                `json:"metadata"`
+	InDocumentsHub         bool                  `json:"in_documents_hub"`
 }

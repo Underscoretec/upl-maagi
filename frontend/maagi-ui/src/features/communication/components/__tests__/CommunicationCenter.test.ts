@@ -1,432 +1,396 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mount, VueWrapper } from '@vue/test-utils'
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose mock fixtures */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { mount, flushPromises, VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import CommunicationCenter from '../CommunicationCenter.vue'
+import NewMessageModal from '../NewMessageModal.vue'
 import { useCustomerExperienceStore } from '@/stores/customerExperience'
-import type { CommunicationCenter as CommunicationCenterType, Conversation } from '@/types/customerExperience'
+import type { CommunicationCenter as CommunicationCenterType } from '@/types/customerExperience'
+
+const mocks = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+  listConversations: vi.fn(),
+  getConversation: vi.fn(),
+  getMessages: vi.fn(),
+  sendMessage: vi.fn(),
+  connect: vi.fn(),
+  disconnect: vi.fn(),
+  role: { value: { slug: 'property_owner', name: 'Owner', category: 'owner' } as any },
+  realtime: {
+    isConnected: ref(false),
+    onNewMessage: ref<((m: any) => void) | null>(null),
+    onConversationUpdate: ref<((u: any) => void) | null>(null)
+  }
+  }
+})
+
+// Use the real English communication strings so assertions read like the UI.
+vi.mock('vue-i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-i18n')>()
+  const { default: enCommunication } = await import('@/locales/enhanced/en/communication.json')
+  const i18n = actual.createI18n({
+    legacy: false,
+    locale: 'en',
+    messages: { en: { communication: enCommunication, navigation: { communicationCenter: 'Communication Center' } } }
+  })
+  return { ...actual, useI18n: () => ({ t: i18n.global.t }) }
+})
+
+vi.mock('@/services/messagingApi', () => ({
+  messagingApi: {
+    listConversations: mocks.listConversations,
+    getConversation: mocks.getConversation,
+    getMessages: mocks.getMessages,
+    sendMessage: mocks.sendMessage
+  }
+}))
+
+vi.mock('@/composables/useUserContext', async () => {
+  const { computed } = await import('vue')
+  return { useUserContext: () => ({ primaryRole: computed(() => mocks.role.value) }) }
+})
+
+const realtime = mocks.realtime
+
+vi.mock('../../composables/useMessagingRealtime', () => ({
+  useMessagingRealtime: () => ({
+    isConnected: realtime.isConnected,
+    connect: mocks.connect,
+    disconnect: mocks.disconnect,
+    sendTypingIndicator: vi.fn(),
+    markAsRead: vi.fn(),
+    getTypingUsers: vi.fn(),
+    onNewMessage: realtime.onNewMessage,
+    onConversationUpdate: realtime.onConversationUpdate
+  })
+}))
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOString()
+
+const apiConversations = () => [
+  {
+    id: 'conv_1',
+    subject: 'Heating Issue',
+    status: 'open',
+    message_count: 2,
+    participant_count: 3,
+    last_message_at: hoursAgo(1),
+    created_at: hoursAgo(5)
+  },
+  {
+    id: 'conv_2',
+    subject: 'Lease renewal',
+    status: 'pending',
+    message_count: 1,
+    last_message_at: hoursAgo(30),
+    created_at: hoursAgo(40)
+  }
+]
+
+const apiMessages = () => [
+  { id: 'msg_1', conversation_id: 'conv_1', sender_id: 'tenant_1', sender_name: 'Jean', content: 'My heating is broken', created_at: hoursAgo(2), readBy: [] },
+  { id: 'msg_2', conversation_id: 'conv_1', sender_id: 'mgr_1', sender_name: 'Site Manager', content: 'A technician comes tomorrow', created_at: hoursAgo(1), readBy: [] }
+]
+
+const communicationCenter = {
+  id: 'comm_1',
+  channels: [
+    { id: 'channel_support', name: 'Support' },
+    { id: 'channel_maintenance', name: 'Maintenance' }
+  ]
+} as unknown as CommunicationCenterType
 
 describe('CommunicationCenter', () => {
   let wrapper: VueWrapper
   let store: ReturnType<typeof useCustomerExperienceStore>
-  
-  const mockCommunicationCenter: CommunicationCenterType = {
-    id: 'comm_123',
-    tenantId: 'tenant_123',
-    channels: [
-      {
-        id: 'channel_support',
-        type: 'SUPPORT_TICKET',
-        name: 'Support',
-        description: 'Technical support',
-        participants: [],
-        isActive: true,
-        isPrivate: false,
-        allowFileSharing: true,
-        allowNotifications: true,
-        messageCount: 5,
-        lastMessageAt: '2025-01-01T12:00:00Z',
-        createdAt: '2025-01-01T00:00:00Z',
-        updatedAt: '2025-01-01T00:00:00Z',
-        createdBy: 'system'
-      },
-      {
-        id: 'channel_maintenance',
-        type: 'DIRECT_MESSAGE',
-        name: 'Maintenance',
-        description: 'Maintenance requests',
-        participants: [],
-        isActive: true,
-        isPrivate: true,
-        allowFileSharing: true,
-        allowNotifications: true,
-        messageCount: 2,
-        createdAt: '2025-01-01T00:00:00Z',
-        updatedAt: '2025-01-01T00:00:00Z',
-        createdBy: 'system'
-      }
-    ],
-    activeChannel: null,
-    conversations: [],
-    unreadCount: 3,
-    preferences: {
-      preferredChannel: 'EMAIL',
-      language: 'fr',
-      timezone: 'Europe/Paris',
-      businessHours: {
-        enabled: true,
-        start: '09:00',
-        end: '17:00',
-        days: [1, 2, 3, 4, 5]
-      },
-      autoReply: {
-        enabled: false,
-        message: 'Thank you for your message'
-      }
-    },
-    isOnline: true,
-    lastSeenAt: '2025-01-01T12:00:00Z',
-    createdAt: '2025-01-01T00:00:00Z',
-    updatedAt: '2025-01-01T00:00:00Z'
-  }
 
-  const mockConversation: Conversation = {
-    id: 'conv_123',
-    channelId: 'channel_support',
-    subject: 'Heating Issue',
-    messages: [
-      {
-        id: 'msg_1',
-        conversationId: 'conv_123',
-        senderId: 'tenant_123',
-        senderType: 'TENANT',
-        content: 'I have a heating problem in my apartment',
-        messageType: 'TEXT',
-        priority: 'NORMAL',
-        attachments: [],
-        status: 'DELIVERED',
-        deliveredAt: '2025-01-01T10:00:00Z',
-        createdAt: '2025-01-01T10:00:00Z',
-        updatedAt: '2025-01-01T10:00:00Z'
-      },
-      {
-        id: 'msg_2',
-        conversationId: 'conv_123',
-        senderId: 'manager_123',
-        senderType: 'MANAGER',
-        content: 'We will send a technician tomorrow morning',
-        messageType: 'TEXT',
-        priority: 'NORMAL',
-        attachments: [],
-        status: 'READ',
-        deliveredAt: '2025-01-01T10:30:00Z',
-        readAt: '2025-01-01T10:31:00Z',
-        createdAt: '2025-01-01T10:30:00Z',
-        updatedAt: '2025-01-01T10:30:00Z'
-      }
-    ],
-    messageCount: 2,
-    participants: [
-      {
-        id: 'p1',
-        userId: 'tenant_123',
-        userType: 'TENANT',
-        firstName: 'Jean',
-        lastName: 'Dupont',
-        email: 'jean.dupont@example.com',
-        role: 'MEMBER',
-        joinedAt: '2025-01-01T09:00:00Z',
-        lastSeenAt: '2025-01-01T11:00:00Z',
-        canSendMessages: true,
-        canUploadFiles: true,
-        canInviteOthers: false,
-        isOnline: true
-      }
-    ],
-    status: 'OPEN',
-    priority: 'NORMAL',
-    isThread: false,
-    lastMessageAt: '2025-01-01T10:30:00Z',
-    createdAt: '2025-01-01T09:00:00Z',
-    updatedAt: '2025-01-01T10:30:00Z'
-  }
-
-  beforeEach(() => {
+  const mountComponent = async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    
+    store = useCustomerExperienceStore()
+    store.communicationCenter = communicationCenter
+
     wrapper = mount(CommunicationCenter, {
       global: {
         plugins: [pinia],
-        stubs: {
-          NewMessageModal: true
-        }
+        stubs: { NewMessageModal: true, MessageTemplates: true, AnnouncementsManager: true }
       }
     })
-    
-    store = useCustomerExperienceStore()
-    
-    // Mock store methods
-    vi.spyOn(store, 'fetchCommunicationCenter').mockResolvedValue(undefined)
-    vi.spyOn(store, 'fetchConversation').mockResolvedValue(mockConversation)
-    vi.spyOn(store, 'sendMessage').mockResolvedValue({
-      id: 'msg_new',
-      conversationId: 'conv_123',
-      senderId: 'tenant_123',
-      senderType: 'TENANT',
-      content: 'New message',
-      messageType: 'TEXT',
-      priority: 'NORMAL',
-      attachments: [],
-      status: 'SENT',
-      createdAt: '2025-01-01T12:00:00Z',
-      updatedAt: '2025-01-01T12:00:00Z'
+    await flushPromises()
+  }
+
+  const openFirstConversation = async () => {
+    await wrapper.findAll('.cursor-pointer')[0].trigger('click')
+    await flushPromises()
+  }
+
+  const buttonByText = (text: string) =>
+    wrapper.findAll('button').find(b => b.text().includes(text))
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    sessionStorage.clear()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.role.value = { slug: 'property_owner', name: 'Owner', category: 'owner' }
+    realtime.isConnected.value = false
+    realtime.onNewMessage.value = null
+    realtime.onConversationUpdate.value = null
+    mocks.connect.mockResolvedValue(undefined)
+    mocks.listConversations.mockResolvedValue({ items: apiConversations() })
+    mocks.getConversation.mockImplementation(async (id: string) => ({
+      id, participants: [{ id: 'p1', user_id: 'tenant_1', user_name: 'Jean', role: 'member' }, { id: 'p2', user_id: 'mgr_1' }]
+    }))
+    mocks.getMessages.mockResolvedValue({ items: apiMessages() })
+    mocks.sendMessage.mockResolvedValue({
+      id: 'msg_new', content: 'Test message', sender_id: 'me', created_at: new Date().toISOString()
     })
-    
-    // Set mock data
-    store.communicationCenter = mockCommunicationCenter
-    store.conversations = [mockConversation]
   })
 
-  it('renders the communication center correctly', () => {
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.restoreAllMocks()
+  })
+
+  it('renders the title and the three tabs', async () => {
+    await mountComponent()
+
+    expect(wrapper.find('h1').text()).toBe('Communication Center')
+    const tabs = wrapper.findAll('nav button').map(b => b.text())
+    expect(tabs[0]).toContain('Messages')
+    expect(tabs).toHaveLength(3)
     expect(wrapper.find('h2').text()).toBe('Messages')
   })
 
-  it('displays channel filter buttons', async () => {
-    await wrapper.vm.$nextTick()
-    
-    // Should show channel filter buttons
-    expect(wrapper.text()).toContain('Support')
-    expect(wrapper.text()).toContain('Maintenance')
-  })
+  it('loads conversations from the messaging API on mount', async () => {
+    await mountComponent()
 
-  it('shows search input', () => {
-    const searchInput = wrapper.find('input[placeholder="Search conversations..."]')
-    expect(searchInput.exists()).toBe(true)
-  })
-
-  it('displays new message button', () => {
-    const newMessageButton = wrapper.find('button:contains("New")')
-    expect(newMessageButton.exists()).toBe(true)
-  })
-
-  it('shows conversation list when conversations exist', async () => {
-    await wrapper.vm.$nextTick()
-    
+    expect(mocks.listConversations).toHaveBeenCalledWith({ limit: 50, includeUnclaimedSupport: false })
     expect(wrapper.text()).toContain('Heating Issue')
-    expect(wrapper.text()).toContain('I have a heating problem')
+    expect(wrapper.text()).toContain('Lease renewal')
   })
 
-  it('displays empty state when no conversations', async () => {
-    store.conversations = []
-    
-    await wrapper.vm.$nextTick()
-    
+  it('asks for unclaimed support conversations when the user is staff', async () => {
+    mocks.role.value = { slug: 'property_manager', name: 'Property Manager', category: 'agency' }
+    await mountComponent()
+
+    expect(mocks.listConversations).toHaveBeenCalledWith({ limit: 50, includeUnclaimedSupport: true })
+  })
+
+  it('lists conversations newest first with status and message counts', async () => {
+    await mountComponent()
+
+    const subjects = wrapper.findAll('.cursor-pointer p.font-medium').map(p => p.text())
+    expect(subjects).toEqual(['Heating Issue', 'Lease renewal'])
+    expect(wrapper.text()).toContain('2 messages')
+    expect(wrapper.text()).toContain('1 message')
+    expect(wrapper.text()).toContain('Open')
+    expect(wrapper.text()).toContain('Pending')
+    expect(wrapper.text()).toContain('1h ago')
+    expect(wrapper.text()).toContain('1d ago')
+  })
+
+  it('shows the empty state when there are no conversations', async () => {
+    mocks.listConversations.mockResolvedValue({ items: [] })
+    await mountComponent()
+
     expect(wrapper.text()).toContain('No conversations')
     expect(wrapper.text()).toContain('Start a new conversation to get started')
   })
 
-  it('shows conversation details when conversation is selected', async () => {
-    // Simulate selecting a conversation
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
+  it('keeps the list empty when loading conversations fails', async () => {
+    mocks.listConversations.mockRejectedValue(new Error('boom'))
+    await mountComponent()
+
+    expect(wrapper.text()).toContain('No conversations')
+  })
+
+  it('shows the search input and filters conversations by subject', async () => {
+    await mountComponent()
+
+    const search = wrapper.find('input[placeholder="Search conversations..."]')
+    expect(search.exists()).toBe(true)
+
+    await search.setValue('lease')
+
+    expect(wrapper.text()).toContain('Lease renewal')
+    expect(wrapper.text()).not.toContain('Heating Issue')
+  })
+
+  it('shows channel filters from the communication center and toggles them', async () => {
+    await mountComponent()
+
+    expect(wrapper.text()).toContain('Support')
+    expect(wrapper.text()).toContain('Maintenance')
+
+    // all converted conversations belong to the support channel
+    await buttonByText('Maintenance')!.trigger('click')
+    expect(wrapper.text()).toContain('No conversations')
+
+    await buttonByText('Maintenance')!.trigger('click')
     expect(wrapper.text()).toContain('Heating Issue')
-    expect(wrapper.text()).toContain('2 messages')
+
+    await buttonByText('Support')!.trigger('click')
+    expect(wrapper.text()).toContain('Heating Issue')
   })
 
-  it('displays messages correctly in conversation view', async () => {
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    // Should show both messages
-    expect(wrapper.text()).toContain('I have a heating problem in my apartment')
-    expect(wrapper.text()).toContain('We will send a technician tomorrow morning')
+  it('prompts to select a conversation until one is opened', async () => {
+    await mountComponent()
+
+    expect(wrapper.text()).toContain('Select a conversation to view messages')
+    expect(wrapper.find('textarea').exists()).toBe(false)
   })
 
-  it('shows message compose area when conversation is selected', async () => {
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    const textarea = wrapper.find('textarea[placeholder="Type your message..."]')
-    expect(textarea.exists()).toBe(true)
-    
-    const sendButton = wrapper.find('button[type="submit"]')
-    expect(sendButton.exists()).toBe(true)
+  it('opens a conversation, loading details and messages', async () => {
+    await mountComponent()
+    await openFirstConversation()
+
+    expect(mocks.getConversation).toHaveBeenCalledWith('conv_1')
+    expect(mocks.getMessages).toHaveBeenCalledWith('conv_1')
+    expect(wrapper.findAll('h1')[1].text()).toBe('Heating Issue')
+    expect(wrapper.text()).toContain('My heating is broken')
+    expect(wrapper.text()).toContain('A technician comes tomorrow')
+    expect(wrapper.text()).toContain('2 participants')
+    // messages from "Manager"-named senders get the staff label
+    expect(wrapper.text()).toContain('Property Manager')
   })
 
-  it('calls fetchCommunicationCenter on mount', () => {
-    expect(store.fetchCommunicationCenter).toHaveBeenCalledWith('current-user-id')
+  it('shows the unread badge for non-tenant messages in the list', async () => {
+    await mountComponent()
+    await openFirstConversation()
+
+    const badge = wrapper.find('.bg-blue-600.text-white.rounded-full')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toBe('1')
   })
 
-  it('selects conversation when clicked', async () => {
-    await wrapper.vm.$nextTick()
-    
-    const conversationCard = wrapper.find('.cursor-pointer')
-    await conversationCard.trigger('click')
-    
-    expect(store.fetchConversation).toHaveBeenCalledWith(mockConversation.id)
+  it('shows the compose area with a disabled send button when empty', async () => {
+    await mountComponent()
+    await openFirstConversation()
+
+    expect(wrapper.find('textarea[placeholder="Type your message..."]').exists()).toBe(true)
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined()
   })
 
-  it('filters conversations by search query', async () => {
-    const searchInput = wrapper.find('input[placeholder="Search conversations..."]')
-    await searchInput.setValue('heating')
-    
-    await wrapper.vm.$nextTick()
-    
-    // Should filter conversations containing "heating"
-    const filteredConversations = wrapper.vm.filteredConversations
-    expect(filteredConversations.length).toBeGreaterThan(0)
-    expect(filteredConversations[0].subject.toLowerCase()).toContain('heating')
+  it('enables the send button once a message is typed', async () => {
+    await mountComponent()
+    await openFirstConversation()
+
+    await wrapper.find('textarea').setValue('Test message')
+
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
 
-  it('filters conversations by selected channel', async () => {
-    // Click on Support channel filter
-    const supportButton = wrapper.find('button:contains("Support")')
-    await supportButton.trigger('click')
-    
-    await wrapper.vm.$nextTick()
-    
-    expect(wrapper.vm.selectedChannelId).toBe('channel_support')
+  it('sends a message via the messaging API and clears the input', async () => {
+    await mountComponent()
+    await openFirstConversation()
+
+    await wrapper.find('textarea').setValue('Test message')
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(mocks.sendMessage).toHaveBeenCalledWith('conv_1', { content: 'Test message', contentType: 'text' })
+    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('')
+    expect(wrapper.text()).toContain('Test message')
   })
 
-  it('sends message when form is submitted', async () => {
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    // Fill message input
-    const textarea = wrapper.find('textarea')
-    await textarea.setValue('Test message')
-    
-    // Submit form
-    const form = wrapper.find('form')
-    await form.trigger('submit.prevent')
-    
-    expect(store.sendMessage).toHaveBeenCalledWith({
-      conversationId: mockConversation.id,
-      content: 'Test message',
-      messageType: 'TEXT',
-      priority: 'NORMAL'
+  it('does not send blank messages', async () => {
+    await mountComponent()
+    await openFirstConversation()
+
+    await wrapper.find('textarea').setValue('   ')
+    await wrapper.find('form').trigger('submit.prevent')
+
+    expect(mocks.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps the draft and recovers when sending fails', async () => {
+    mocks.sendMessage.mockRejectedValue(new Error('Failed to send message'))
+    await mountComponent()
+    await openFirstConversation()
+
+    await wrapper.find('textarea').setValue('Test message')
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('Test message')
+    expect(wrapper.find('textarea').attributes('disabled')).toBeUndefined()
+  })
+
+  it('marks an open conversation as resolved locally', async () => {
+    await mountComponent()
+    await openFirstConversation()
+
+    await buttonByText('Mark as Resolved')!.trigger('click')
+
+    expect(wrapper.findAll('h1')[1].text()).toBe('Heating Issue')
+    expect(wrapper.text()).toContain('Resolved')
+    expect(buttonByText('Mark as Resolved')).toBeUndefined()
+  })
+
+  it('opens the new message modal and handles a created conversation', async () => {
+    await mountComponent()
+    const modal = () => wrapper.findComponent(NewMessageModal)
+    expect(modal().props('show')).toBe(false)
+
+    await buttonByText('New Conversation')!.trigger('click')
+    expect(modal().props('show')).toBe(true)
+
+    mocks.getConversation.mockResolvedValueOnce({ id: 'conv_new', subject: 'Brand new', status: 'open', participants: [] })
+    modal().vm.$emit('created', 'conv_new')
+    await flushPromises()
+
+    expect(modal().props('show')).toBe(false)
+    expect(wrapper.text()).toContain('Brand new')
+  })
+
+  it('connects to realtime on mount, disconnects on unmount and shows the status', async () => {
+    await mountComponent()
+
+    expect(mocks.connect).toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Offline')
+
+    realtime.isConnected.value = true
+    await flushPromises()
+    expect(wrapper.text()).toContain('Live')
+
+    wrapper.unmount()
+    expect(mocks.disconnect).toHaveBeenCalled()
+  })
+
+  it('appends realtime messages to their conversation and counts unread ones', async () => {
+    await mountComponent()
+    expect(realtime.onNewMessage.value).toBeTypeOf('function')
+
+    realtime.onNewMessage.value!({
+      id: 'rt_1', conversation_id: 'conv_2', sender_id: 'x', sender_name: 'X',
+      content: 'Realtime hello', created_at: new Date().toISOString()
     })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Realtime hello')
+    expect(wrapper.find('nav button .bg-red-100').text()).toBe('1')
   })
 
-  it('prevents sending empty messages', async () => {
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    const sendButton = wrapper.find('button[type="submit"]')
-    expect(sendButton.attributes('disabled')).toBeDefined()
+  it('reloads conversations on significant realtime conversation updates', async () => {
+    await mountComponent()
+    mocks.listConversations.mockClear()
+
+    realtime.onConversationUpdate.value!({ conversation_id: 'conv_1', type: 'status_changed', data: {} })
+    await flushPromises()
+
+    expect(mocks.listConversations).toHaveBeenCalledTimes(1)
   })
 
-  it('enables send button when message is typed', async () => {
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    const textarea = wrapper.find('textarea')
-    await textarea.setValue('Test message')
-    
-    await wrapper.vm.$nextTick()
-    
-    const sendButton = wrapper.find('button[type="submit"]')
-    expect(sendButton.attributes('disabled')).toBeUndefined()
-  })
+  it('remembers the active tab in sessionStorage and renders the tab content', async () => {
+    await mountComponent()
 
-  it('marks conversation as resolved', async () => {
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    const resolveButton = wrapper.find('button:contains("Mark Resolved")')
-    await resolveButton.trigger('click')
-    
-    expect(mockConversation.status).toBe('RESOLVED')
-  })
+    await wrapper.findAll('nav button')[1].trigger('click')
 
-  it('shows unread message indicators', async () => {
-    // Add unread message to conversation
-    const conversationWithUnread = {
-      ...mockConversation,
-      messages: [
-        ...mockConversation.messages,
-        {
-          id: 'msg_unread',
-          conversationId: 'conv_123',
-          senderId: 'manager_123',
-          senderType: 'MANAGER',
-          content: 'Unread message',
-          messageType: 'TEXT',
-          priority: 'NORMAL',
-          attachments: [],
-          status: 'DELIVERED',
-          deliveredAt: '2025-01-01T11:00:00Z',
-          createdAt: '2025-01-01T11:00:00Z',
-          updatedAt: '2025-01-01T11:00:00Z'
-        }
-      ]
-    }
-    
-    store.conversations = [conversationWithUnread]
-    
-    await wrapper.vm.$nextTick()
-    
-    // Should show unread count
-    const unreadCount = wrapper.vm.getConversationUnreadCount(conversationWithUnread)
-    expect(unreadCount).toBeGreaterThan(0)
-  })
-
-  it('opens new message modal when new button is clicked', async () => {
-    const newButton = wrapper.find('button:contains("New")')
-    await newButton.trigger('click')
-    
-    expect(wrapper.vm.showNewMessageModal).toBe(true)
-  })
-
-  it('formats relative time correctly', () => {
-    const now = new Date()
-    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000).toISOString()
-    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()
-    
-    expect(wrapper.vm.formatRelativeTime(oneHourAgo)).toContain('h ago')
-    expect(wrapper.vm.formatRelativeTime(oneDayAgo)).toContain('d ago')
-  })
-
-  it('formats message time correctly', () => {
-    const timeString = '2025-01-01T10:30:00Z'
-    const formatted = wrapper.vm.formatTime(timeString)
-    expect(formatted).toMatch(/\d{1,2}:\d{2}/)
-  })
-
-  it('gets correct sender name based on sender type', () => {
-    expect(wrapper.vm.getSenderName('123', 'MANAGER')).toBe('Property Manager')
-    expect(wrapper.vm.getSenderName('123', 'OWNER')).toBe('Owner')
-    expect(wrapper.vm.getSenderName('123', 'SYSTEM')).toBe('System')
-  })
-
-  it('shows loading state correctly', async () => {
-    store.loading = true
-    
-    await wrapper.vm.$nextTick()
-    
-    expect(wrapper.find('.animate-spin').exists()).toBe(true)
-  })
-
-  it('handles message sending errors gracefully', async () => {
-    const errorMessage = 'Failed to send message'
-    vi.spyOn(store, 'sendMessage').mockRejectedValue(new Error(errorMessage))
-    
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    const textarea = wrapper.find('textarea')
-    await textarea.setValue('Test message')
-    
-    const form = wrapper.find('form')
-    await form.trigger('submit.prevent')
-    
-    // Should handle error without crashing
-    await wrapper.vm.$nextTick()
-    expect(wrapper.vm.sendingMessage).toBe(false)
-  })
-
-  it('clears message input after successful send', async () => {
-    store.currentConversation = mockConversation
-    
-    await wrapper.vm.$nextTick()
-    
-    const textarea = wrapper.find('textarea')
-    await textarea.setValue('Test message')
-    
-    const form = wrapper.find('form')
-    await form.trigger('submit.prevent')
-    
-    await wrapper.vm.$nextTick()
-    
-    expect(wrapper.vm.newMessage).toBe('')
+    expect(sessionStorage.getItem('communication-active-tab')).toBe('templates')
+    expect(wrapper.findComponent({ name: 'MessageTemplates' }).exists()).toBe(true)
+    expect(wrapper.find('input[placeholder="Search conversations..."]').exists()).toBe(false)
   })
 })

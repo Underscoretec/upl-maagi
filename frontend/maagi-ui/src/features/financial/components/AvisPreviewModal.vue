@@ -2,6 +2,7 @@
 import { ref, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { XMarkIcon, ArrowDownTrayIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
+import { loadPreparedDocument } from '@/utils/preparedDocument'
 
 /**
  * Inline avis d'échéance (renter statement) PDF preview modal.
@@ -10,13 +11,16 @@ import { XMarkIcon, ArrowDownTrayIcon, ExclamationTriangleIcon } from '@heroicon
  * document FilePreviewModal — so it previews in-app rather than opening a new
  * browser tab. The parent passes a `loader` that returns the PDF bytes (streamed
  * same-origin through the API), so this component stays agnostic of agency vs
- * renter-portal endpoints.
+ * renter-portal endpoints. A PDF rendered on first access may take a few
+ * seconds: the modal keeps asking until it is ready.
  */
 const props = defineProps<{
   visible: boolean
   title: string
   filename: string
   loader: (() => Promise<Blob>) | null
+  /** The message when the PDF cannot be loaded (defaults to the rent notice one). */
+  errorText?: string
 }>()
 
 const emit = defineEmits<{ close: [] }>()
@@ -26,6 +30,7 @@ const { t } = useI18n()
 const blobUrl = ref<string | null>(null)
 const isLoading = ref(false)
 const loadError = ref(false)
+const preparing = ref(false)
 
 function cleanup() {
   if (blobUrl.value) {
@@ -33,6 +38,7 @@ function cleanup() {
     blobUrl.value = null
   }
   loadError.value = false
+  preparing.value = false
 }
 
 async function load() {
@@ -40,12 +46,14 @@ async function load() {
   cleanup()
   isLoading.value = true
   try {
-    const blob = await props.loader()
+    const loader = props.loader
+    const blob = await loadPreparedDocument(loader, { onPreparing: () => (preparing.value = true) })
     blobUrl.value = URL.createObjectURL(blob)
   } catch {
     loadError.value = true
   } finally {
     isLoading.value = false
+    preparing.value = false
   }
 }
 
@@ -122,7 +130,7 @@ onUnmounted(() => {
           <div v-if="isLoading" class="flex h-full items-center justify-center text-center text-gray-500">
             <div>
               <div class="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-primary-600" />
-              {{ t('common.loading') }}
+              {{ preparing ? t('documents.rendering.preparing') : t('common.loading') }}
             </div>
           </div>
 
@@ -136,7 +144,7 @@ onUnmounted(() => {
           <div v-else-if="loadError" class="flex h-full items-center justify-center text-center text-gray-500">
             <div>
               <ExclamationTriangleIcon class="mx-auto mb-2 h-8 w-8 text-red-400" />
-              <p class="text-sm">{{ t('financial.renterStatements.toasts.previewFailed') }}</p>
+              <p class="text-sm">{{ errorText || t('financial.renterStatements.toasts.previewFailed') }}</p>
             </div>
           </div>
         </div>

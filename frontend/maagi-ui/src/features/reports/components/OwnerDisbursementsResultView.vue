@@ -224,6 +224,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -310,8 +311,8 @@ const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const arr = props.result.owners.filter((o) => {
     if (!q) return true
-    if (o.owner_name?.toLowerCase().includes(q)) return true
-    return !!o.owner_code?.toLowerCase().includes(q)
+    if (matchesSearch(o.owner_name, q)) return true
+    return !!matchesSearch(o.owner_code, q)
   })
   const dir = sortDir.value === 'asc' ? 1 : -1
   return arr.slice().sort((a, b) => {

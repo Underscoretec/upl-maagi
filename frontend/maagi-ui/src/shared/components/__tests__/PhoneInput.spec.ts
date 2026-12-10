@@ -13,6 +13,9 @@
  *  7. Late-arriving defaultDialCode adopted only when user hasn't
  *     touched the picker AND modelValue is still empty.
  *  8. External modelValue reset re-parses (parent-driven form reset).
+ *  9. The closed picker shows only the flag and dial code.
+ * 10. A number that does not fit the country is refused (custom validity,
+ *     message after blur, update:valid).
  */
 
 import { describe, it, expect } from 'vitest'
@@ -106,14 +109,14 @@ describe('PhoneInput — modelValue parsing', () => {
     const country = w.find('[data-testid="phone-input-country"]').element as HTMLSelectElement
     const number = w.find('[data-testid="phone-input-number"]').element as HTMLInputElement
     expect(country.value).toBe('FR')
-    expect(number.value).toBe('612345678')
+    expect(number.value).toBe('06 12 34 56 78')
   })
 
   it('strips formatting (spaces / dashes / parens) from the parsed input', async () => {
     const w = mountInput({ modelValue: '+225 07-12-34-56-78' })
     await flushPromises()
     const number = w.find('[data-testid="phone-input-number"]').element as HTMLInputElement
-    expect(number.value).toBe('0712345678')
+    expect(number.value).toBe('07 12 34 5678')
   })
 
   it('re-parses when modelValue changes externally (parent form reset)', async () => {
@@ -126,7 +129,7 @@ describe('PhoneInput — modelValue parsing', () => {
     const country = w.find('[data-testid="phone-input-country"]').element as HTMLSelectElement
     const number = w.find('[data-testid="phone-input-number"]').element as HTMLInputElement
     expect(country.value).toBe('FR')
-    expect(number.value).toBe('612345678')
+    expect(number.value).toBe('06 12 34 56 78')
   })
 })
 
@@ -189,5 +192,85 @@ describe('PhoneInput — emissions', () => {
 
     const emits = w.emitted('update:modelValue')!
     expect(emits[emits.length - 1][0]).toBe('+33612345678')
+  })
+})
+
+describe('PhoneInput — compact picker', () => {
+  it('shows only the flag and dial code when closed, keeping full names in the list', async () => {
+    const w = mountInput({ defaultDialCode: '+225', preferredCountries: [] })
+    await flushPromises()
+    expect(w.find('[data-testid="phone-input-country-display"]').text()).toBe('🇨🇮 +225')
+    expect(w.find('[data-testid="phone-input-country-CI"]').text()).toContain("Ivoire")
+  })
+
+  it("uses a sample number in the country's format as the placeholder", async () => {
+    const w = mountInput({ defaultDialCode: '+33', preferredCountries: [] })
+    await flushPromises()
+    expect(w.find('[data-testid="phone-input-number"]').attributes('placeholder')).toBe('06 12 34 56 78')
+  })
+})
+
+describe('PhoneInput — validation', () => {
+  async function typeNumber(value: string, dialCode = '+225') {
+    const w = mountInput({ defaultDialCode: dialCode, preferredCountries: [] })
+    await flushPromises()
+    const input = w.find('[data-testid="phone-input-number"]')
+    await input.setValue(value)
+    await flushPromises()
+    return { w, input, el: input.element as HTMLInputElement }
+  }
+
+  it('accepts a valid Côte d\'Ivoire mobile number and groups it on blur', async () => {
+    const { w, input, el } = await typeNumber('0712345678')
+    await input.trigger('blur')
+    expect(el.validationMessage).toBe('')
+    expect(el.value).toBe('07 12 34 5678')
+    expect(w.find('[data-testid="phone-input-error"]').exists()).toBe(false)
+    expect(w.emitted('update:valid')!.at(-1)![0]).toBe(true)
+  })
+
+  it('refuses a number that does not fit the chosen country, once the field is left', async () => {
+    const { w, input, el } = await typeNumber('0912345678')
+    expect(el.validationMessage).not.toBe('')
+    expect(w.find('[data-testid="phone-input-error"]').exists()).toBe(false)
+    await input.trigger('blur')
+    expect(w.find('[data-testid="phone-input-error"]').text()).toContain('not a valid')
+    expect(el.getAttribute('aria-invalid')).toBe('true')
+    expect(w.emitted('update:valid')!.at(-1)![0]).toBe(false)
+  })
+
+  it('says when the number is too short', async () => {
+    const { w, input } = await typeNumber('07123')
+    await input.trigger('blur')
+    expect(w.find('[data-testid="phone-input-error"]').text()).toBe('This number is too short')
+  })
+
+  it('shows the message when the form is submitted without leaving the field', async () => {
+    const { w, input } = await typeNumber('07123')
+    await input.trigger('invalid')
+    expect(w.find('[data-testid="phone-input-error"]').exists()).toBe(true)
+  })
+
+  it('asks for a country when a local number is typed under International', async () => {
+    const w = mountInput({ preferredCountries: [], defaultDialCode: '' })
+    await flushPromises()
+    const input = w.find('[data-testid="phone-input-number"]')
+    await input.setValue('0712345678')
+    await input.trigger('blur')
+    expect(w.find('[data-testid="phone-input-error"]').text()).toContain('Choose a country')
+  })
+
+  it('picks the country of a pasted international number', async () => {
+    const w = mountInput({ preferredCountries: [], defaultDialCode: '' })
+    await flushPromises()
+    await w.find('[data-testid="phone-input-number"]').setValue('+33 6 12 34 56 78')
+    const country = w.find('[data-testid="phone-input-country"]').element as HTMLSelectElement
+    expect(country.value).toBe('FR')
+    expect(w.emitted('update:modelValue')!.at(-1)![0]).toBe('+33612345678')
+  })
+
+  it('leaves an empty field valid (required is the form\'s call)', async () => {
+    const { el } = await typeNumber('')
+    expect(el.validationMessage).toBe('')
   })
 })

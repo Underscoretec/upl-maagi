@@ -13,12 +13,13 @@ import (
 
 func TestMain(m *testing.M) {
 	c := &testClient{
-		baseURL: defaultBaseURL,
+		baseURL: e2eEnv("E2E_API_BASE_URL", defaultBaseURL),
 		http:    &http.Client{Timeout: 15 * time.Second},
 	}
 
-	// Login once for all tests
-	body := fmt.Sprintf(`{"email":"%s","password":"%s"}`, defaultEmail, defaultPassword)
+	// Login once for all tests (E2E_EMAIL / E2E_PASSWORD override the demo user,
+	// e.g. E2E_EMAIL=admin@kcra.com on the dev database).
+	body := fmt.Sprintf(`{"email":"%s","password":"%s"}`, e2eEnv("E2E_EMAIL", defaultEmail), e2ePassword())
 	resp, err := c.http.Post(c.baseURL+"/auth/login", "application/json", strings.NewReader(body))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FATAL: login request failed: %v\n", err)
@@ -49,6 +50,16 @@ const (
 	defaultEmail    = "admin@maagi-demo.com"
 	defaultPassword = "password123"
 )
+
+// e2eEnv returns the environment variable, or def when it is unset.
+func e2eEnv(name, def string) string {
+	if v := os.Getenv(name); v != "" {
+		return v
+	}
+	return def
+}
+
+func e2ePassword() string { return e2eEnv("E2E_PASSWORD", defaultPassword) }
 
 // Shared client — login once via TestMain, reuse across all tests
 var sharedClient *testClient
@@ -436,10 +447,10 @@ func TestResponseWrapper_NotificationPreferences(t *testing.T) {
 func loginAs(t *testing.T, email string) *testClient {
 	t.Helper()
 	c := &testClient{
-		baseURL: defaultBaseURL,
+		baseURL: e2eEnv("E2E_API_BASE_URL", defaultBaseURL),
 		http:    &http.Client{Timeout: 15 * time.Second},
 	}
-	body := fmt.Sprintf(`{"email":"%s","password":"%s"}`, email, defaultPassword)
+	body := fmt.Sprintf(`{"email":"%s","password":"%s"}`, email, e2ePassword())
 	resp, err := c.http.Post(c.baseURL+"/auth/login", "application/json", strings.NewReader(body))
 	if err != nil {
 		t.Skipf("%s login request failed: %v", email, err)

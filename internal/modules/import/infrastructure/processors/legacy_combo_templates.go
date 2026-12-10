@@ -125,6 +125,22 @@ func (p *LegacyComboImportProcessor) getOwnerTemplateFields() []importDomain.Tem
 			Example:     "Jean Dupont",
 		},
 		{
+			Name:        "owner_salutation",
+			DisplayName: "Owner Title",
+			Required:    false,
+			DataType:    "string",
+			Description: "Title of the owner when a person: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). Ignored for a company or other represented owner. An unknown value is left empty with a warning.",
+			Example:     "M.",
+		},
+		{
+			Name:        "owner_manager_salutation",
+			DisplayName: "Owner Manager Title",
+			Required:    false,
+			DataType:    "string",
+			Description: "Title of the owner's manager or representative (owner_manager_name): M., Mme, Mlle, Dr, Me or Pr. Ignored when there is no manager name. An unknown value is left empty with a warning.",
+			Example:     "Mme",
+		},
+		{
 			Name:        "owner_secondary_phone",
 			DisplayName: "Owner Secondary Phone",
 			Required:    false,
@@ -602,6 +618,14 @@ func (p *LegacyComboImportProcessor) getRenterTemplateFields() []importDomain.Te
 			Example:     "Marie Seck",
 		},
 		{
+			Name:        "renter_salutation",
+			DisplayName: "Renter Title",
+			Required:    false,
+			DataType:    "string",
+			Description: "Title of the renter when a person, or of the contact person when the renter is a company: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). An unknown value is left empty with a warning.",
+			Example:     "Mme",
+		},
+		{
 			Name:        "renter_secondary_phone",
 			DisplayName: "Renter Secondary Phone",
 			Required:    false,
@@ -670,6 +694,14 @@ func (p *LegacyComboImportProcessor) getLeaseTemplateFields() []importDomain.Tem
 			DataType:    "number",
 			Description: "Security deposit in minor units",
 			Example:     "90000000",
+		},
+		{
+			Name:        "deposit_custody",
+			DisplayName: "Deposit Held By",
+			Required:    false,
+			DataType:    "string",
+			Description: "Who holds the security deposit: held_by_agency, held_by_owner, previously_satisfied or no_deposit_required. Blank uses the agency's default.",
+			Example:     "held_by_owner",
 		},
 		{
 			Name:        "lease_status",

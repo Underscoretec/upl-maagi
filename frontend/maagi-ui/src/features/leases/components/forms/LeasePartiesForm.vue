@@ -142,9 +142,15 @@
             </div>
 
             <div v-if="newRenter.renterType === 'individual'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="label">{{ t('leases.wizard.parties.firstName') }} <span class="text-red-500">*</span></label>
-                <input v-model="newRenter.firstName" type="text" class="input" />
+              <div class="flex gap-4">
+                <div class="w-32 shrink-0">
+                  <label for="new-renter-salutation" class="label">{{ t('salutation.label') }}</label>
+                  <SalutationSelect id="new-renter-salutation" v-model="newRenter.salutation" class="input" data-testid="new-renter-salutation" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <label class="label">{{ t('leases.wizard.parties.firstName') }} <span class="text-red-500">*</span></label>
+                  <input v-model="newRenter.firstName" type="text" class="input" />
+                </div>
               </div>
               <div>
                 <label class="label">{{ t('leases.wizard.parties.lastName') }} <span class="text-red-500">*</span></label>
@@ -161,9 +167,15 @@
                 <label class="label">{{ t('leases.wizard.parties.registrationNumber') }}</label>
                 <input v-model="newRenter.registrationNumber" type="text" class="input" />
               </div>
-              <div>
-                <label class="label">{{ t('leases.wizard.parties.contactPersonName') }}</label>
-                <input v-model="newRenter.contactPersonName" type="text" class="input" />
+              <div class="sm:col-span-2 flex gap-4">
+                <div class="w-32 shrink-0">
+                  <label for="new-renter-contact-salutation" class="label">{{ t('salutation.label') }}</label>
+                  <SalutationSelect id="new-renter-contact-salutation" v-model="newRenter.salutation" class="input" data-testid="new-renter-contact-salutation" />
+                </div>
+                <div class="flex-1">
+                  <label class="label">{{ t('leases.wizard.parties.contactPersonName') }}</label>
+                  <input v-model="newRenter.contactPersonName" type="text" class="input" />
+                </div>
               </div>
             </div>
 
@@ -173,8 +185,8 @@
                 <input v-model="newRenter.email" type="email" class="input" />
               </div>
               <div>
-                <label class="label">{{ t('leases.wizard.parties.phone') }} <span class="text-red-500">*</span></label>
-                <input v-model="newRenter.phone" type="tel" class="input" />
+                <label for="new-renter-phone" class="label">{{ t('leases.wizard.parties.phone') }} <span class="text-red-500">*</span></label>
+                <PhoneInput id="new-renter-phone" v-model="newRenter.phone" required @update:valid="newRenterPhoneValid = $event" />
               </div>
             </div>
 
@@ -303,6 +315,8 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
+import SalutationSelect from '@/components/common/SalutationSelect.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -366,6 +380,7 @@ const newRenter = ref<NewRenterInput>({
   companyName: '',
   registrationNumber: '',
   contactPersonName: '',
+  salutation: '',
   email: '',
   phone: '',
   idType: '',
@@ -509,6 +524,10 @@ function syncParty() {
   validate()
 }
 
+// PhoneInput reports whether the number fits the chosen country.
+const newRenterPhoneValid = ref(true)
+watch(newRenterPhoneValid, () => validate())
+
 function validate(): boolean {
   let isValid: boolean
   if (props.isEditMode || createAsDraft.value) {
@@ -520,7 +539,7 @@ function validate(): boolean {
     const identity = n.renterType === 'individual'
       ? !!(n.firstName && n.lastName)
       : !!n.companyName
-    isValid = !!(n.renterType && n.email && n.phone && identity)
+    isValid = !!(n.renterType && n.email && n.phone && newRenterPhoneValid.value && identity)
   } else {
     isValid = !!selectedProspectId.value
   }

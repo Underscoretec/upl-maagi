@@ -3,7 +3,6 @@ import { getDefaultCurrency } from '@/utils/currency'
 import type {
   Payment,
   RentPayment,
-  RentPaymentEvent,
   PaymentMethodDetails,
   PaymentBalance,
   UpcomingPayment,
@@ -45,37 +44,6 @@ export interface ApplyLateFeeInput {
   amount?: number
   currency?: string
   reason?: string
-}
-
-// Phase 5.3 — overpayment policy types.
-//
-// When the operator records an amount > the target row's remaining balance,
-// the modal MUST pick a policy: apply the overflow to the next scheduled
-// period (default), or hold it as credit on the lease.
-export type OverpaymentPolicy = 'apply-to-next' | 'hold-as-credit'
-
-export interface ProcessPaymentWithPolicyInput {
-  amount_paid: { amount: number; currency: string }
-  payment_method: string
-  transaction_id: string
-  notes?: string
-  cheque_bank?: string
-  cheque_number?: string
-  cheque_scan_id?: string
-  overpayment_policy: OverpaymentPolicy
-}
-
-// Wire shape returned by the backend's ProcessPaymentWithOverpayment when
-// overpayment_policy is set. Mirrors rentalServices.ProcessPaymentSplitResponse.
-// `policy` reflects the ACTUAL outcome, not the requested policy — when
-// apply-to-next is requested but no next period can be obtained, the backend
-// falls back to hold-as-credit and reports that here.
-export interface ProcessPaymentSplitResponse {
-  bound_payment: RentPayment
-  overflow_payment?: RentPayment
-  overflow_amount?: { amount: number; currency: string }
-  credit_balance_after?: { amount: number; currency: string }
-  policy: OverpaymentPolicy
 }
 
 // ---------------------------------------------------------------------------
@@ -169,54 +137,6 @@ class PaymentApiService {
     }
   }
 
-  /**
-   * Get upcoming payments for renter
-   */
-  async getUpcomingPayments(leaseId?: string): Promise<UpcomingPayment[]> {
-    try {
-      // Try rental payments endpoint for due payments in range
-      const response = await apiClient.get(`${this.baseUrl}/rent-payments/due-in-range`, {
-        params: {
-          start_date: new Date().toISOString().split('T')[0],
-          end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] // 30 days from now
-        }
-      })
-      
-      // Transform rental payment data to upcoming payment format
-      return (response.data || []).map((payment: any) => ({
-        id: payment.id,
-        lease_id: payment.lease_id || leaseId || 'lease-1',
-        amount: payment.amount_due || { amount: 1500, currency: getDefaultCurrency() },
-        due_date: payment.due_date,
-        payment_type: 'rent',
-        description: payment.payment_notes || 'Monthly Rent',
-        is_overdue: payment.status === 'overdue',
-        days_until_due: Math.ceil((new Date(payment.due_date).getTime() - Date.now()) / (24 * 60 * 60 * 1000)),
-        property_address: payment.property_address || '123 Demo Street',
-        unit_number: payment.unit_number || 'Apt 101',
-        can_pay_early: true,
-        late_fee_after: payment.due_date
-      }))
-    } catch (error) {
-      console.warn('Upcoming payments endpoint not available, using mock data')
-      return [
-        {
-          id: 'upcoming-1',
-          lease_id: leaseId || 'lease-1',
-          amount: { amount: 1500, currency: getDefaultCurrency() },
-          due_date: '2025-10-01',
-          payment_type: 'rent',
-          description: 'October 2025 Rent',
-          is_overdue: false,
-          days_until_due: 19,
-          property_address: '123 Demo Street',
-          unit_number: 'Apt 101',
-          can_pay_early: true,
-          late_fee_after: '2025-10-05'
-        }
-      ]
-    }
-  }
 
   /**
    * Get renter's payment history with filtering.
@@ -254,74 +174,18 @@ class PaymentApiService {
     }
   }
 
-  /**
-   * Get rent-specific payment history.
-   * Supports ?clearance_status=pending|cleared|reversed filter — Wave 4.
-   */
-  async getRentPaymentHistory(
-    leaseId?: string,
-    filters: PaymentHistoryFilters & { clearance_status?: ClearanceStatus } = {}
-  ): Promise<RentPaymentListResponse> {
-    const params: Record<string, unknown> = {
-      ...filters,
-      lease_id: leaseId,
-      page: filters.page || 1,
-      limit: filters.limit || 20,
-    }
-    // Include clearance_status filter if explicitly provided
-    if (!filters.clearance_status) {
-      delete params.clearance_status
-    }
-
-    try {
-      const response = await apiClient.get(`${this.baseUrl}/rent-payments`, { params })
-      const body = response.data
-      const d = body?.data ?? {}
-      // New format: d.items; legacy: d.payments or body.payments
-      const payments = Array.isArray(d.items) ? d.items
-        : (Array.isArray(d.payments) ? d.payments
-        : (Array.isArray(body?.payments) ? body.payments
-        : (Array.isArray(body) ? body : [])))
-      return {
-        payments,
-        pagination: {
-          page: d.page ?? 1,
-          limit: d.page_size ?? 20,
-          total: d.total ?? payments.length,
-          total_pages: d.total_pages ?? Math.ceil((d.total ?? payments.length) / 20)
-        }
-      }
-    } catch (error) {
-      console.warn('Rent payment history endpoint not available, using mock data')
-      return {
-        payments: [],
-        pagination: {
-          page: 1,
-          limit: 20,
-          total: 0,
-          total_pages: 0
-        }
-      }
-    }
-  }
 
   /**
    * Lease obligations (invoice-backed payment rows) for a lease, from the
-   * lease-scoped endpoint. Unlike getRentPaymentHistory (which reads the
-   * deprecated, now-empty rent_payments projection), this surfaces invoice-first
-   * obligations — each row carries invoice_id + amount_due = the invoice total —
-   * so a caller can settle the exact invoice. No mock fallback: on error returns
-   * [] so callers degrade to their own prefill rather than a fabricated amount.
+   * lease-scoped endpoint — each row carries invoice_id + amount_due = the invoice total —
+   * so a caller can settle the exact invoice. Errors are thrown: a failed load
+   * must not look like a lease with no payments.
    */
   async getLeaseObligations(leaseId: string): Promise<RentPayment[]> {
-    try {
-      const response = await apiClient.get(`${this.baseUrl}/leases/${leaseId}/payments`)
-      const data = response.data?.data ?? response.data
-      const rows = Array.isArray(data) ? data : (data?.payments ?? data?.items ?? [])
-      return Array.isArray(rows) ? (rows as RentPayment[]) : []
-    } catch {
-      return []
-    }
+    const response = await apiClient.get(`${this.baseUrl}/leases/${leaseId}/payments`)
+    const data = response.data?.data ?? response.data
+    const rows = Array.isArray(data) ? data : (data?.payments ?? data?.items ?? [])
+    return Array.isArray(rows) ? (rows as RentPayment[]) : []
   }
 
   /**
@@ -420,39 +284,6 @@ class PaymentApiService {
   }
 
   /**
-   * Create a new rent payment entry (pending)
-   * Calls POST /api/v1/rent-payments
-   */
-  async createRentPayment(data: {
-    lease_id: string;
-    amount_due: { amount: number; currency: string };
-    due_date: string;
-  }): Promise<RentPayment> {
-    const response = await apiClient.post('/rent-payments', data)
-    return response.data?.data?.payment ?? response.data?.payment ?? response.data
-  }
-
-  /**
-   * Process/record a rent payment (agency staff action).
-   * Migrated to PATCH dispatcher — Wave 4.
-   */
-  async processRentPayment(paymentId: string, data: {
-    amount_paid: { amount: number; currency: string };
-    payment_method: string;
-    transaction_id: string;
-    notes?: string;
-    cheque_bank?: string;
-    cheque_number?: string;
-    cheque_scan_id?: string;
-  }): Promise<RentPayment> {
-    const response = await apiClient.patch(`/rent-payments/${paymentId}`, {
-      action: 'process',
-      ...data,
-    })
-    return response.data?.data?.payment ?? response.data?.payment ?? response.data
-  }
-
-  /**
    * Agency-side settlement of a renter's open invoices (invoice-first mode) — e.g.
    * recording the initial obligation payment on an invoice-mode lease, where there
    * is no rent_payments row to process. Settles by client_id (= renter profile id).
@@ -465,6 +296,16 @@ class PaymentApiService {
     method: string;
     receipt_ref?: string;
     description?: string;
+    /** Render the receipt PDF as soon as the payment completes (default true). */
+    generate_receipt?: boolean;
+    /** The lease the payment is for, when it settles no specific invoice. */
+    lease_id?: string;
+    /** Cheque details, for a cheque payment. */
+    cheque_bank?: string;
+    cheque_number?: string;
+    cheque_scan_id?: string;
+    /** The agency collection account the payment was received in (transfer, Mobile Money). */
+    collection_account_id?: string;
   }): Promise<any> {
     const response = await apiClient.post('/payments/invoice-settlement', data)
     return response.data?.data ?? response.data
@@ -475,9 +316,11 @@ class PaymentApiService {
    * funds clear — the invoice-mode counterpart of clearPayment (schedule-mode).
    * paymentId is the financial payment id carried on the invoice row (payment_id).
    */
-  async clearInvoiceSettlement(paymentId: string): Promise<any> {
+  async clearInvoiceSettlement(paymentId: string, reference?: string, notes?: string): Promise<any> {
     const response = await apiClient.patch(`/payments/invoice-settlement/${paymentId}`, {
       action: 'clear',
+      ...(reference ? { reference } : {}),
+      ...(notes ? { notes } : {}),
     })
     return response.data?.data ?? response.data
   }
@@ -495,103 +338,9 @@ class PaymentApiService {
     return response.data?.data ?? response.data
   }
 
-  /**
-   * Process a rent payment with an explicit overpayment policy. Use this when
-   * the operator's amount > target row's remaining balance — the backend will
-   * apply the overflow per the policy (next period or lease credit) and
-   * return the split summary. See ProcessPaymentSplitResponse.
-   */
-  async processRentPaymentWithPolicy(
-    paymentId: string,
-    data: ProcessPaymentWithPolicyInput,
-  ): Promise<ProcessPaymentSplitResponse> {
-    const response = await apiClient.patch(`/rent-payments/${paymentId}`, {
-      action: 'process',
-      ...data,
-    })
-    return response.data?.data ?? response.data
-  }
-
   // ---------------------------------------------------------------------------
   // PATCH dispatcher methods — Wave 4
   // ---------------------------------------------------------------------------
-
-  /**
-   * Process a payment via PATCH dispatcher.
-   */
-  async processPayment(paymentId: string, data: ProcessPaymentInput): Promise<RentPayment> {
-    const response = await apiClient.patch(`/rent-payments/${paymentId}`, {
-      action: 'process',
-      ...data,
-    })
-    return response.data?.data?.payment ?? response.data?.payment ?? response.data
-  }
-
-  /**
-   * Refund a payment via PATCH dispatcher.
-   */
-  async refundPayment(paymentId: string, data: RefundPaymentInput): Promise<RentPayment> {
-    const response = await apiClient.patch(`/rent-payments/${paymentId}`, {
-      action: 'refund',
-      ...data,
-    })
-    return response.data?.data?.payment ?? response.data?.payment ?? response.data
-  }
-
-  /**
-   * Apply a late fee via PATCH dispatcher.
-   */
-  async applyLateFee(paymentId: string, data: ApplyLateFeeInput): Promise<RentPayment> {
-    const response = await apiClient.patch(`/rent-payments/${paymentId}`, {
-      action: 'apply_late_fee',
-      ...data,
-    })
-    return response.data?.data?.payment ?? response.data?.payment ?? response.data
-  }
-
-  /**
-   * Mark an async payment as cleared (bank confirmed funds).
-   */
-  async clearPayment(
-    paymentId: string,
-    clearanceReference: string,
-    notes?: string,
-    eventId?: string | null,
-  ): Promise<RentPayment> {
-    const response = await apiClient.patch(`/rent-payments/${paymentId}`, {
-      action: 'clear',
-      clearance_reference: clearanceReference,
-      ...(notes !== undefined ? { notes } : {}),
-      ...(eventId ? { event_id: eventId } : {}),
-    })
-    return response.data?.data?.payment ?? response.data?.payment ?? response.data
-  }
-
-  /**
-   * Reverse a payment (bounced cheque, post-clearance bounce, operator error).
-   */
-  async reversePayment(
-    paymentId: string,
-    reason: string,
-    notes?: string
-  ): Promise<RentPayment> {
-    const response = await apiClient.patch(`/rent-payments/${paymentId}`, {
-      action: 'reverse',
-      reason,
-      ...(notes !== undefined ? { notes } : {}),
-    })
-    return response.data?.data?.payment ?? response.data?.payment ?? response.data
-  }
-
-  /**
-   * Fetch the per-transition audit log for a payment. Drives the timeline
-   * drawer — server-composed, chronologically ordered, one entry per real
-   * state change (record, pending stage, clear, reverse, refund, late fee).
-   */
-  async getPaymentEvents(paymentId: string): Promise<RentPaymentEvent[]> {
-    const response = await apiClient.get(`/rent-payments/${paymentId}/events`)
-    return response.data?.data?.events ?? response.data?.events ?? []
-  }
 
   // ===== MOBILE MONEY — RENTER SELF-SERVICE (PR #971) =====
 

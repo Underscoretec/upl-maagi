@@ -11,11 +11,18 @@ import (
 )
 
 type Querier interface {
+	// Total behind SearchFilesByTenant (same filters).
+	CountFilesByTenantSearch(ctx context.Context, arg CountFilesByTenantSearchParams) (int64, error)
 	CreateBrandSettings(ctx context.Context, arg CreateBrandSettingsParams) error
 	// Mirrors DocumentRepository.Create (plain db.Create; the domain sets
 	// created_at/updated_at/generated_at at construction, so GORM's
 	// autoCreateTime/autoUpdateTime were no-ops — the values are written as-is).
 	CreateDocument(ctx context.Context, arg CreateDocumentParams) error
+	// Documents module — documents.document_revisions.
+	// One row per render of a document (see the document_revisions migration).
+	// Bound to an InTenantTx connection, so RLS scopes every row to the caller's
+	// tenant; the tenant_id predicates are a second layer, as in document.sql.
+	CreateDocumentRevision(ctx context.Context, arg CreateDocumentRevisionParams) error
 	// Mirrors FileRepository.Create (db.Create(file)). `version` is omitted
 	// (gorm:"-"); zero timestamps are stamped now() in the mapper to reproduce
 	// GORM's autoCreateTime.
@@ -29,6 +36,7 @@ type Querier interface {
 	DeleteBrandSettings(ctx context.Context, tenantID pgtype.UUID) (int64, error)
 	// Mirrors DocumentRepository.Delete (hard delete by id + tenant_id).
 	DeleteDocument(ctx context.Context, arg DeleteDocumentParams) (int64, error)
+	DeleteRenderFailure(ctx context.Context, arg DeleteRenderFailureParams) error
 	// Mirrors TemplateRepository.Delete (cannot delete system templates).
 	DeleteTemplate(ctx context.Context, arg DeleteTemplateParams) (int64, error)
 	DeleteTemplateVariable(ctx context.Context, id pgtype.UUID) (int64, error)
@@ -48,6 +56,7 @@ type Querier interface {
 	// Mirrors DocumentRepository.FindLatestByRelatedEntity: most-recent non-voided
 	// document for (tenant, related_entity, document_type), created_at DESC.
 	FindLatestDocumentByRelatedEntity(ctx context.Context, arg FindLatestDocumentByRelatedEntityParams) (DocumentsDocument, error)
+	FindRenderFailure(ctx context.Context, arg FindRenderFailureParams) (DocumentsRenderFailure, error)
 	// Documents module — documents.templates.
 	// The RLS policy (tenant_isolation) permits rows where
 	//   tenant_id = app.current_tenant() OR tenant_id = <system tenant> OR tenant_id IS NULL,
@@ -78,6 +87,9 @@ type Querier interface {
 	FindTemplateVersionByID(ctx context.Context, id pgtype.UUID) (DocumentsTemplateVersion, error)
 	FindTemplateVersionByTemplateAndVersion(ctx context.Context, arg FindTemplateVersionByTemplateAndVersionParams) (DocumentsTemplateVersion, error)
 	FindTemplateVersionsByTemplateID(ctx context.Context, templateID pgtype.UUID) ([]DocumentsTemplateVersion, error)
+	// Records how a revision's render ended: ready with its PDF, or failed with a
+	// code. Only a revision still rendering changes; once ready or failed it stays.
+	FinishDocumentRevision(ctx context.Context, arg FinishDocumentRevisionParams) (int64, error)
 	// Documents module — documents.documents.
 	// RLS on the RunInTenantTx/InTenantTx connection scopes every row to the
 	// caller's tenant; the explicit tenant_id predicates below mirror the GORM
@@ -89,12 +101,7 @@ type Querier interface {
 	GetDocumentByID(ctx context.Context, arg GetDocumentByIDParams) (DocumentsDocument, error)
 	// Mirrors DocumentRepository.FindByNumber.
 	GetDocumentByNumber(ctx context.Context, arg GetDocumentByNumberParams) (DocumentsDocument, error)
-	// Documents module — documents.document_sequences.
-	// Backs DocumentRepository.GetNextSequence: a SELECT ... FOR UPDATE followed by
-	// an INSERT (first use) or an increment UPDATE, all inside one InTenantTx — the
-	// exact shape of the GORM Transaction + clause.Locking{Strength:"UPDATE"} path.
-	// Row-locks the counter for (tenant, type, year, entity_code, period).
-	GetDocumentSequenceForUpdate(ctx context.Context, arg GetDocumentSequenceForUpdateParams) (DocumentsDocumentSequence, error)
+	GetDocumentRevision(ctx context.Context, arg GetDocumentRevisionParams) (DocumentsDocumentRevision, error)
 	// Mirrors FileRepository.GetExpiredFiles (RLS scopes to the ctx tenant, exactly
 	// as the GORM request path did).
 	GetExpiredFiles(ctx context.Context, arg GetExpiredFilesParams) ([]StorageFile, error)
@@ -119,6 +126,7 @@ type Querier interface {
 	GetFilesByEntity(ctx context.Context, arg GetFilesByEntityParams) ([]StorageFile, error)
 	// Mirrors FileRepository.GetByUploader.
 	GetFilesByUploader(ctx context.Context, arg GetFilesByUploaderParams) ([]StorageFile, error)
+	GetLatestDocumentRevision(ctx context.Context, arg GetLatestDocumentRevisionParams) (DocumentsDocumentRevision, error)
 	GetLatestPublishedTemplateVersion(ctx context.Context, templateID pgtype.UUID) (DocumentsTemplateVersion, error)
 	// Mirrors FileRepository.GetQuarantinedFiles (deleted files for the tenant).
 	GetQuarantinedFiles(ctx context.Context, arg GetQuarantinedFilesParams) ([]StorageFile, error)
@@ -135,12 +143,29 @@ type Querier interface {
 	// Mirrors FileRepository.HardDelete (Unscoped delete by id; RLS scopes tenant).
 	HardDeleteFile(ctx context.Context, id pgtype.UUID) (int64, error)
 	InsertAutomationSettings(ctx context.Context, arg InsertAutomationSettingsParams) error
-	// First use for the scope: seed last_sequence = 1 (prefix/padding_length/
-	// last_sequence_old fall to their column defaults, matching the GORM insert
-	// which only set these columns).
-	InsertDocumentSequence(ctx context.Context, arg InsertDocumentSequenceParams) error
-	// Mirrors FileRepository.ListByTenant.
-	ListFilesByTenant(ctx context.Context, arg ListFilesByTenantParams) ([]StorageFile, error)
+	// A document's revisions, newest first.
+	ListDocumentRevisions(ctx context.Context, arg ListDocumentRevisionsParams) ([]DocumentsDocumentRevision, error)
+	ListRenderFailures(ctx context.Context, arg ListRenderFailuresParams) ([]DocumentsRenderFailure, error)
+	MarkRenderFailureRetried(ctx context.Context, arg MarkRenderFailureRetriedParams) (int64, error)
+	// Documents module — documents.document_sequences.
+	// Backs DocumentRepository.GetNextSequence: one upsert that seeds or
+	// increments the counter.
+	// Takes the next number of the counter for (tenant, type, year, entity_code,
+	// period) in one statement: seeds it at 1 on first use, otherwise increments
+	// it. Concurrent first uses no longer race (SELECT ... FOR UPDATE has no row to
+	// lock then, and every insert but one failed on the unique index).
+	NextDocumentSequence(ctx context.Context, arg NextDocumentSequenceParams) (int32, error)
+	// One page of a tenant's active files: the Documents Hub's (files flagged
+	// in_documents_hub), or one entity's files when entity_type is set; searched
+	// by name
+	// and by the people and places they concern (accent-insensitive, see
+	// app.search_key), filtered by the type of the document a file is the PDF of,
+	// sorted server-side. A generated PDF is named after its document number
+	// (unique per tenant). type_mode '' keeps all files, 'in' keeps the PDFs of
+	// documents of doc_types, 'other' keeps every file that is not one. The
+	// document numbers are an uncorrelated subquery: hashed once per query (a
+	// correlated EXISTS behind the OR priced the generic plan into JIT, 0.5 s).
+	SearchFilesByTenant(ctx context.Context, arg SearchFilesByTenantParams) ([]StorageFile, error)
 	// SetAsDefault step 3: mark the requested template default (tenant-scoped).
 	SetTemplateAsDefault(ctx context.Context, arg SetTemplateAsDefaultParams) error
 	// Mirrors FileRepository.Delete (set file_status = deleted by id; RLS scopes tenant).
@@ -161,8 +186,6 @@ type Querier interface {
 	// WHERE id + tenant_id, matching the GORM path. updated_at is taken from the
 	// aggregate (the domain lifecycle methods stamp it).
 	UpdateDocument(ctx context.Context, arg UpdateDocumentParams) (int64, error)
-	// Increment path: persist the bumped last_sequence + updated_at by id.
-	UpdateDocumentSequenceValue(ctx context.Context, arg UpdateDocumentSequenceValueParams) error
 	// Mirrors FileRepository.Update (db.Save(file); WHERE id, RLS scopes tenant).
 	// Full-column SET minus the immutable id/created_at and the unwritten version.
 	// updated_at is stamped now() in the mapper (GORM autoUpdateTime).
@@ -177,6 +200,10 @@ type Querier interface {
 	// Mirrors TemplateVersionRepository.Update (WHERE id; full-column SET minus the
 	// immutable id/template_id/created_at).
 	UpdateTemplateVersion(ctx context.Context, arg UpdateTemplateVersionParams) (int64, error)
+	// Documents module — documents.render_failures.
+	// FORCE RLS + tenant_isolation policy scope every row to the caller's tenant.
+	// One row per document (kind + entity + variant) whose render job failed its last attempt.
+	UpsertRenderFailure(ctx context.Context, arg UpsertRenderFailureParams) error
 }
 
 var _ Querier = (*Queries)(nil)

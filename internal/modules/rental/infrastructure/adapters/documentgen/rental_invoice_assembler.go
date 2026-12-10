@@ -3,6 +3,7 @@ package documentgen
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"maagi/internal/modules/documents/application/services"
@@ -19,8 +20,11 @@ type RentalInvoiceAssembler struct {
 	renterRepo   rentalDomain.RenterProfileRepository
 	propertyRepo propertyDomain.PropertyRepository
 	ownerRepo    ownerDomain.OwnerRepository
-	paymentRepo  rentalDomain.RentPaymentRepository
 	logger       sharedDomain.Logger
+
+	// agency supplies the agency's collection accounts, from which the notice's
+	// "Mode de règlement" lists the ways to pay. Optional; nil → left empty.
+	agency services.AgencyDetailsProvider
 
 	// tenantCountry resolves the tenant's ISO 3166-1 alpha-2 country code so
 	// invoice dates render in the tenant's civil format. Optional, wired after
@@ -101,6 +105,44 @@ type TenantCountryReader interface {
 	GetCountry(ctx context.Context, tenantID sharedDomain.ID) (string, error)
 }
 
+// SetAgencyDetails wires the agency details provider ("Mode de règlement").
+func (a *RentalInvoiceAssembler) SetAgencyDetails(p services.AgencyDetailsProvider) {
+	a.agency = p
+}
+
+// paymentModes lists the ways to pay the agency's documents show (its
+// collection accounts), e.g. "Virement bancaire, Mobile Money"; "" when none
+// are shown or the agency's details can't be read.
+func (a *RentalInvoiceAssembler) paymentModes(ctx context.Context, tenantID sharedDomain.ID, language string) string {
+	if a.agency == nil {
+		return ""
+	}
+	d, err := a.agency.AgencyDocumentDetails(ctx, tenantID, language)
+	if err != nil || d == nil || d.HidePaymentDetails {
+		return ""
+	}
+	names := map[string][2]string{ // kind → {fr, en}
+		"bank_transfer": {"Virement bancaire", "Bank transfer"},
+		"wire_swift":    {"Virement international", "International transfer"},
+		"mobile_money":  {"Mobile Money", "Mobile Money"},
+	}
+	var modes []string
+	seen := map[string]bool{}
+	for _, acc := range d.CollectionAccounts {
+		n, ok := names[acc.Kind]
+		if !ok || seen[acc.Kind] {
+			continue
+		}
+		seen[acc.Kind] = true
+		if language == "en" {
+			modes = append(modes, n[1])
+		} else {
+			modes = append(modes, n[0])
+		}
+	}
+	return strings.Join(modes, ", ")
+}
+
 // SetTenantCountryReader wires the optional country reader after construction.
 func (a *RentalInvoiceAssembler) SetTenantCountryReader(r TenantCountryReader) {
 	a.tenantCountry = r
@@ -131,7 +173,6 @@ func NewRentalInvoiceAssembler(
 	renterRepo rentalDomain.RenterProfileRepository,
 	propertyRepo propertyDomain.PropertyRepository,
 	ownerRepo ownerDomain.OwnerRepository,
-	paymentRepo rentalDomain.RentPaymentRepository,
 	logger sharedDomain.Logger,
 ) *RentalInvoiceAssembler {
 	return &RentalInvoiceAssembler{
@@ -139,7 +180,6 @@ func NewRentalInvoiceAssembler(
 		renterRepo:   renterRepo,
 		propertyRepo: propertyRepo,
 		ownerRepo:    ownerRepo,
-		paymentRepo:  paymentRepo,
 		logger:       logger,
 	}
 }
@@ -174,6 +214,7 @@ func (a *RentalInvoiceAssembler) AssembleData(
 	if month, ok := options["billingMonth"].(string); ok && month != "" {
 		billingMonth = month
 	}
+	language, _ := options["language"].(string)
 
 	// Parse billing month
 	billingDate, err := time.Parse("2006-01", billingMonth)
@@ -209,6 +250,7 @@ func (a *RentalInvoiceAssembler) AssembleData(
 
 	// Fetch renter data (only if RenterID is set)
 	var renterName, renterPhone, renterCode string
+	var renterCiv, renterRepCiv string
 	if lease.RenterID != nil && !lease.RenterID.IsEmpty() {
 		renter, err := a.renterRepo.GetByIDWithTenant(ctx, *lease.RenterID, tenantID)
 		if err != nil {
@@ -218,6 +260,7 @@ func (a *RentalInvoiceAssembler) AssembleData(
 			)
 		} else if renter != nil {
 			renterName = a.formatRenterName(renter)
+			renterCiv, renterRepCiv = renterCivility(renter, documentLanguage(options))
 			renterPhone = renter.Phone
 			if renter.RenterCode != nil {
 				renterCode = *renter.RenterCode
@@ -225,31 +268,15 @@ func (a *RentalInvoiceAssembler) AssembleData(
 		}
 	}
 
-	// Arrears source (IF-7): an invoice-mode lease's arrears come from the
-	// invoice ledger, a schedule-mode lease's from open rent_payments.
-	// billing_mode is the per-lease gate — an invoice-mode lease only exists
-	// once invoice generation was enabled for it.
+	// Arrears come from the invoice ledger: the outstanding on invoices billed
+	// before this one.
 	var arrears arrearsLine
-	if lease.BillingMode == rentalDomain.BillingModeInvoice && a.invoiceArrears != nil {
+	if a.invoiceArrears != nil {
 		amt, first, last, cnt, aerr := a.invoiceArrears.ArrearsBefore(ctx, lease.ID, tenantID, billingDate)
 		if aerr != nil {
-			a.logger.Warn("Failed to read invoice arrears; falling back to rent_payments",
-				sharedDomain.Field{Key: "lease_id", Value: lease.ID.String()},
-				sharedDomain.Field{Key: "error", Value: aerr.Error()})
-			payments, perr := a.paymentRepo.FindByLease(ctx, lease.ID, tenantID)
-			if perr != nil {
-				return nil, fmt.Errorf("failed to fetch payments: %w", perr)
-			}
-			arrears = a.computeScheduleArrears(payments, billingDate)
-		} else {
-			arrears = arrearsLine{amount: amt, firstPeriod: first, lastPeriod: last, present: cnt > 0}
+			return nil, fmt.Errorf("failed to read invoice arrears: %w", aerr)
 		}
-	} else {
-		payments, perr := a.paymentRepo.FindByLease(ctx, lease.ID, tenantID)
-		if perr != nil {
-			return nil, fmt.Errorf("failed to fetch payments: %w", perr)
-		}
-		arrears = a.computeScheduleArrears(payments, billingDate)
+		arrears = arrearsLine{amount: amt, firstPeriod: first, lastPeriod: last, present: cnt > 0}
 	}
 
 	// Current-period amounts. Default to the lease's nominal rent + recurring
@@ -367,9 +394,11 @@ func (a *RentalInvoiceAssembler) AssembleData(
 		// Template uses {{data.tenant.name}}, {{data.tenant.code}}, {{data.tenant.phone}}
 		// Note: "tenant" here refers to the renter/locataire (template naming), not the organization tenant.
 		"tenant": map[string]interface{}{
-			"name":  renterName,
-			"code":  renterCode,
-			"phone": renterPhone,
+			"name":                    renterName,
+			"code":                    renterCode,
+			"phone":                   renterPhone,
+			"civility":                renterCiv,
+			"representative_civility": renterRepCiv,
 		},
 
 		// Template uses {{data.property.contractCode}}, {{data.property.duration}},
@@ -380,7 +409,7 @@ func (a *RentalInvoiceAssembler) AssembleData(
 			"duration":     leaseDuration,
 			"location":     propertyLocation,
 			"ownerCode":    ownerCode,
-			"paymentMode":  "", // Not available from lease data
+			"paymentMode":  a.paymentModes(ctx, tenantID, language),
 			"type":         propertyType,
 			"address":      propertyLocation,
 			"city":         property.City,
@@ -417,7 +446,7 @@ func (a *RentalInvoiceAssembler) AssembleData(
 		// "somme arrêtée" line reports what the renter still owes, not the gross
 		// charge — so a fully-settled period reads "zéro Francs CFA".
 		"netTotalInWords": numberToWordsFR(netTotalDue) + " Francs CFA",
-		"penaltyRate":    "", // Penalty rate not yet configured per lease
+		"penaltyRate":     "", // Penalty rate not yet configured per lease
 
 		// Additional context for display
 		"monthlyRent":        lease.MonthlyRent.Amount,
@@ -457,32 +486,6 @@ func (a *RentalInvoiceAssembler) AssembleData(
 	return data, nil
 }
 
-// buildLineItems creates the invoice line items including arrears and current month
-// computeScheduleArrears derives the arrears figure from open rent_payments
-// (pending/overdue rows due before the billing month) — the schedule-mode
-// source.
-func (a *RentalInvoiceAssembler) computeScheduleArrears(payments []*rentalDomain.RentPayment, billingDate time.Time) arrearsLine {
-	var out arrearsLine
-	for _, payment := range payments {
-		if (payment.Status != rentalDomain.PaymentStatusPending && payment.Status != rentalDomain.PaymentStatusOverdue) ||
-			!payment.DueDate.Before(billingDate) {
-			continue
-		}
-		out.amount += payment.AmountDue.Amount
-		if !out.present {
-			out.firstPeriod, out.lastPeriod, out.present = payment.DueDate, payment.DueDate, true
-			continue
-		}
-		if payment.DueDate.Before(out.firstPeriod) {
-			out.firstPeriod = payment.DueDate
-		}
-		if payment.DueDate.After(out.lastPeriod) {
-			out.lastPeriod = payment.DueDate
-		}
-	}
-	return out
-}
-
 // buildLineItems assembles the invoice's line items from a pre-computed arrears
 // figure (sourced per billing mode by the caller) plus the current billing
 // month's rent + recurring charges.
@@ -498,10 +501,10 @@ func (a *RentalInvoiceAssembler) buildLineItems(
 
 	// Arrears line (carried-forward unpaid periods), when present.
 	if arrears.present && arrears.amount > 0 {
-		arrearsLabel := fmt.Sprintf("Impayes %s - %s",
-			a.formatMonthYear(arrears.firstPeriod),
-			a.formatMonthYear(arrears.lastPeriod),
-		)
+		arrearsLabel := "Impayés " + a.formatPeriod(arrears.firstPeriod)
+		if !sameMonth(arrears.firstPeriod, arrears.lastPeriod) {
+			arrearsLabel += " – " + a.formatPeriod(arrears.lastPeriod)
+		}
 		items = append(items, map[string]interface{}{
 			"label":     arrearsLabel,
 			"rent":      arrears.amount,
@@ -614,41 +617,26 @@ func (a *RentalInvoiceAssembler) calculateDueDate(billingDate time.Time) time.Ti
 func (a *RentalInvoiceAssembler) formatPeriod(date time.Time) string {
 	monthNames := map[time.Month]string{
 		time.January:   "Janvier",
-		time.February:  "Fevrier",
+		time.February:  "Février",
 		time.March:     "Mars",
 		time.April:     "Avril",
 		time.May:       "Mai",
 		time.June:      "Juin",
 		time.July:      "Juillet",
-		time.August:    "Aout",
+		time.August:    "Août",
 		time.September: "Septembre",
 		time.October:   "Octobre",
 		time.November:  "Novembre",
-		time.December:  "Decembre",
+		time.December:  "Décembre",
 	}
 
 	monthName := monthNames[date.Month()]
 	return fmt.Sprintf("%s %d", monthName, date.Year())
 }
 
-// formatMonthYear formats a date as "Jul-2025"
-func (a *RentalInvoiceAssembler) formatMonthYear(date time.Time) string {
-	monthAbbr := map[time.Month]string{
-		time.January:   "Jan",
-		time.February:  "Fev",
-		time.March:     "Mar",
-		time.April:     "Avr",
-		time.May:       "Mai",
-		time.June:      "Juin",
-		time.July:      "Juil",
-		time.August:    "Aout",
-		time.September: "Sept",
-		time.October:   "Oct",
-		time.November:  "Nov",
-		time.December:  "Dec",
-	}
-
-	return fmt.Sprintf("%s-%d", monthAbbr[date.Month()], date.Year())
+// sameMonth reports whether two dates fall in the same calendar month.
+func sameMonth(a, b time.Time) bool {
+	return a.Year() == b.Year() && a.Month() == b.Month()
 }
 
 // formatPropertyType formats the property type for display

@@ -299,6 +299,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDefaultCurrency } from '@/utils/currency'
@@ -391,10 +392,10 @@ const filteredNotices = computed(() => {
   if (filters.value.search) {
     const searchTerm = filters.value.search.toLowerCase()
     filtered = filtered.filter(notice => 
-      notice.noticeNumber.toLowerCase().includes(searchTerm) ||
-      notice.propertyName.toLowerCase().includes(searchTerm) ||
-      notice.propertyAddress.toLowerCase().includes(searchTerm) ||
-      notice.taxCenterName.toLowerCase().includes(searchTerm)
+      matchesSearch(notice.noticeNumber, searchTerm) ||
+      matchesSearch(notice.propertyName, searchTerm) ||
+      matchesSearch(notice.propertyAddress, searchTerm) ||
+      matchesSearch(notice.taxCenterName, searchTerm)
     )
   }
 

@@ -26,7 +26,7 @@ func (f *fakeFirstInvoiceOnSign) OnLeaseSigned(_ context.Context, leaseID, _, _ 
 
 func TestSignLease_TriggersFirstInvoiceOnSign(t *testing.T) {
 	leaseRepo := new(MockLeaseRepository)
-	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil, nil)
+	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil)
 	fake := &fakeFirstInvoiceOnSign{}
 	svc.WithFirstInvoiceOnSign(fake)
 
@@ -51,7 +51,7 @@ func TestSignLease_TriggersFirstInvoiceOnSign(t *testing.T) {
 
 func TestLinkRenter_TriggersFirstInvoiceOnSign_WhenJustSigned(t *testing.T) {
 	leaseRepo := new(MockLeaseRepository)
-	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil, nil)
+	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil)
 	fake := &fakeFirstInvoiceOnSign{}
 	svc.WithFirstInvoiceOnSign(fake)
 
@@ -78,7 +78,7 @@ func TestLinkRenter_TriggersFirstInvoiceOnSign_WhenJustSigned(t *testing.T) {
 
 func TestLinkRenter_DoesNotTriggerFirstInvoiceOnSign_WhenAlreadySigned(t *testing.T) {
 	leaseRepo := new(MockLeaseRepository)
-	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil, nil)
+	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil)
 	fake := &fakeFirstInvoiceOnSign{}
 	svc.WithFirstInvoiceOnSign(fake)
 

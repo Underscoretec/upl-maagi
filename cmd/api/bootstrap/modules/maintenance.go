@@ -147,7 +147,7 @@ func (m *MaintenanceModule) Startup(ctx context.Context, app *bootstrap.Applicat
 	// financial.vendors so the identity layer is unified (proposal §4.4). The backfill
 	// migration 20260411000009 pre-populated vendor rows for every pre-existing contractor.
 	// Phase B: vendor is GORM-free — pgx pool only (no db param).
-	vendorRepo := financialRepositories.NewVendorRepository(app.PilotPgxPool)
+	vendorRepo := financialRepositories.NewVendorRepository(app.PilotPgxPool, newPartyAccountRepository(app))
 	m.contractorService = services.NewContractorService(
 		m.contractorRepo,
 		m.workOrderRepo,

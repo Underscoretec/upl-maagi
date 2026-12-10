@@ -176,23 +176,28 @@
 /payment-destinations:
   post:
     summary: Create payment destination
-    description: "Polymorphic by destination_kind (bank_account / mobile_money / cash_pickup / check_to_payee / wire_swift / other). One payee can have N destinations of mixed kinds; one primary per payee enforced at the service layer."
+    description: |
+      Register a payment channel for a payee. One payee can have N destinations of mixed kinds; at most one is primary
+      (creating or updating with `is_primary: true` atomically demotes the previous primary).
+
+      `details` is kind-specific and validated server-side; required keys per `destination_kind`:
+
+      | destination_kind | required keys | optional keys |
+      |---|---|---|
+      | `bank_transfer` | `bank_name`, `account_number`, `account_name` | `iban`, `swift_code`, `routing_number` |
+      | `mobile_money` | `provider`, `phone` (E.164, e.g. +2250700000000), `account_name` | |
+      | `cash_pickup` | `pickup_location`, `contact_name` | `contact_phone` (E.164) |
+      | `check_to_payee` | `payable_to`, `mailing_address` | |
+      | `wire_swift` | `swift_code`, `bank_name`, `account_number`, `account_name` | `intermediary_bank` |
+      | `other` | `description` | |
+
+      A missing required key returns 400 `MISSING_<KEY>` (e.g. `MISSING_BANK_NAME`, `MISSING_PHONE`).
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            type: object
-            required: [payee_type, payee_id, destination_kind, display_label, details]
-            properties:
-              payee_type: {type: string, enum: [owner, vendor, renter, tax_authority, other]}
-              payee_id: {type: string, format: uuid}
-              destination_kind: {type: string, enum: [bank_account, mobile_money, cash_pickup, check_to_payee, wire_swift, other]}
-              display_label: {type: string}
-              is_primary: {type: boolean, default: false}
-              details:
-                type: object
-                description: "Kind-specific JSON. bank_account: {bank_name, account_holder, account_number, swift, iban, bank_branch_code}. mobile_money: {provider, phone_number, registered_name}. cash_pickup: {location, contact_name}. check_to_payee: {payee_name_on_check}. wire_swift: {intermediary_bank, charges_party}. other: {free_form}."
+            $ref: ../components/schemas/financial.yaml#/CreatePaymentDestinationRequest
     responses:
       '201':
         description: Created
@@ -200,12 +205,17 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
-      '400': {description: "INVALID_DESTINATION_KIND / MISSING_KIND_REQUIRED_FIELD"}
+      '400': {description: "Invalid payload, or MISSING_<KEY> (kind-specific required details key, e.g. MISSING_BANK_NAME / MISSING_ACCOUNT_NUMBER / MISSING_ACCOUNT_NAME / MISSING_PROVIDER / MISSING_PHONE / MISSING_PICKUP_LOCATION / MISSING_CONTACT_NAME / MISSING_PAYABLE_TO / MISSING_MAILING_ADDRESS / MISSING_SWIFT_CODE / MISSING_DESCRIPTION) / INVALID_DESTINATION_KIND / INVALID_PAYEE_TYPE / INVALID_PAYEE_ID"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '409': {description: "PAYMENT_DESTINATION_DUPLICATE"}
+      '500': {description: "PAYMENT_DESTINATION_UNEXPECTED_ERROR"}
     tags:
     - Payment Destinations
 
   get:
     summary: List destinations for a payee
+    description: "Returns active destinations of the payee as `data: {items, total}`; items are PaymentDestination objects."
     parameters:
     - {name: payee_type, in: query, required: true, schema: {type: string, enum: [owner, vendor, renter, tax_authority, other]}}
     - {name: payee_id, in: query, required: true, schema: {type: string, format: uuid}}
@@ -216,12 +226,17 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "MISSING_QUERY_PARAMS / INVALID_PAYEE_TYPE / INVALID_PAYEE_ID"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '500': {description: "PAYMENT_DESTINATION_UNEXPECTED_ERROR"}
     tags:
     - Payment Destinations
 
 /payment-destinations/{id}:
   get:
     summary: Get destination
+    description: "`data` is a PaymentDestination."
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
     responses:
@@ -231,12 +246,20 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
-      '404': {description: "DESTINATION_NOT_FOUND"}
+      '400': {description: "INVALID_ID"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "PAYMENT_DESTINATION_NOT_FOUND"}
+      '500': {description: "PAYMENT_DESTINATION_UNEXPECTED_ERROR"}
     tags:
     - Payment Destinations
 
   patch:
-    summary: Update destination
+    summary: Update or verify destination
+    description: |
+      Without `action`: partial update of `display_label`, `is_primary` and/or `details` (the `details` object replaces the
+      stored one and is re-validated against the destination's existing kind; the kind itself cannot change).
+      With `action: verify`: marks the destination verified (idempotent) and requires `method` (e.g. micro_deposit, manual_review).
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
     requestBody:
@@ -246,9 +269,14 @@
           schema:
             type: object
             properties:
+              action: {type: string, enum: [verify], description: "Omit for a plain update."}
+              method: {type: string, description: "Required when action=verify."}
               display_label: {type: string}
               is_primary: {type: boolean}
-              details: {type: object}
+              details:
+                type: object
+                additionalProperties: true
+                description: "Full kind-specific details object; same keys as on create."
     responses:
       '200':
         description: Success
@@ -256,6 +284,12 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid payload / invalid action / INVALID_ID / MISSING_<KEY> (see create)"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "PAYMENT_DESTINATION_NOT_FOUND"}
+      '409': {description: "PAYMENT_DESTINATION_DUPLICATE"}
+      '500': {description: "PAYMENT_DESTINATION_UNEXPECTED_ERROR"}
     tags:
     - Payment Destinations
 
@@ -266,13 +300,46 @@
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
     responses:
       '204': {description: No Content}
-      '404': {description: "DESTINATION_NOT_FOUND"}
+      '400': {description: "INVALID_ID"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "PAYMENT_DESTINATION_NOT_FOUND"}
+      '500': {description: "PAYMENT_DESTINATION_UNEXPECTED_ERROR"}
     tags:
     - Payment Destinations
 
+/payment-destinations/{id}/payments:
+  get:
+    summary: Payments a collection account received
+    description: |
+      The payments recorded as received in this agency collection account
+      (`collection_account_id` on `POST /payments/invoice-settlement`) between
+      `from` and `to`, newest first, with the settled invoice's number and payer
+      name, to tick them off against the bank or Mobile Money statement.
+      `total_received` sums completed payments per currency; `pending_count`
+      counts those awaiting clearance. Cancelled and failed payments are left out.
+      404 when the account is not the caller's.
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    - {name: from, in: query, required: false, schema: {type: string, format: date}, description: 'Inclusive; default the first day of the current month'}
+    - {name: to, in: query, required: false, schema: {type: string, format: date}, description: 'Inclusive; default the last day of the current month'}
+    responses:
+      '200':
+        description: 'The payments: `{account_id, from, to, items[], count, total_received[], pending_count}`'
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid id or date (codes `INVALID_ID`, `INVALID_DATE`)
+      '404':
+        description: Account not found
+    tags:
+    - Payment Destinations
 /payment-destinations/{id}/verify:
   post:
-    summary: Mark destination as verified
+    summary: Mark destination as verified (deprecated)
+    deprecated: true
     description: "RESTful: verification is a stateful event, not a field edit. Body carries `method` (e.g. micro_deposit, manual_review)."
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
@@ -295,3 +362,66 @@
       '404': {description: "DESTINATION_NOT_FOUND"}
     tags:
     - Payment Destinations
+
+/disbursements/{id}/payments:
+  get:
+    summary: List payments of a payout
+    description: "A payout can be settled by several payments. `data`: `{payments: DisbursementPayment[], paid, remaining}` where paid/remaining are money objects (`amount` minor units, `amount_major`, `currency`)."
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "INVALID_ID"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "DISBURSEMENT_NOT_FOUND"}
+    tags:
+    - Disbursements
+
+  post:
+    summary: Record a payment against a payout
+    description: |
+      Records one payment of a signed payout. The payout is marked deposited once its payments add up to its amount.
+      Requires `financial:update`. Response `data`: `{payment, disbursement}`.
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [amount, channel]
+            properties:
+              amount:
+                type: object
+                required: [amount, currency]
+                properties:
+                  amount: {type: number, description: "Major units (e.g. 150000 for XOF 150,000); converted by the currency exponent."}
+                  currency: {type: string, minLength: 3, maxLength: 3, example: XOF}
+              channel: {type: string, description: "How the money was paid (e.g. bank_transfer, mobile_money, cash, check)."}
+              channel_detail: {type: string}
+              recipient_type: {type: string, enum: [owner, third_party, vendor, renter, other], description: "Defaults to the payee."}
+              recipient_name: {type: string}
+              paid_at: {type: string, description: "RFC3339 or YYYY-MM-DD; defaults to now."}
+              reference: {type: string}
+              document_id: {type: [string, "null"], format: uuid}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "VALIDATION_ERROR / INVALID_ID / INVALID_PAID_AT / INVALID_DOCUMENT_ID / INVALID_AMOUNT / INVALID_CURRENCY"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "DISBURSEMENT_NOT_FOUND"}
+      '409': {description: "DISBURSEMENT_NOT_PAYABLE / PAYMENT_EXCEEDS_REMAINING / INSUFFICIENT_CLEARED_FUNDS"}
+    tags:
+    - Disbursements

@@ -49,6 +49,9 @@ DELETE FROM identity.sessions WHERE id = $1;
 -- name: DeleteSessionsByUser :exec
 DELETE FROM identity.sessions WHERE user_id = $1;
 
+-- name: DeleteSessionsByTenant :execrows
+DELETE FROM identity.sessions WHERE tenant_id = $1;
+
 -- name: DeleteExpiredSessions :exec
 DELETE FROM identity.sessions WHERE expires_at < $1;
 

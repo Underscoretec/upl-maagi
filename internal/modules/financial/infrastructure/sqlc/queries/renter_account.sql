@@ -182,16 +182,16 @@ WHERE ra.tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('property_id')::uuid IS NULL OR ra.property_id = sqlc.narg('property_id'))
   AND (
     sqlc.narg('property_code')::text IS NULL
-    OR pp.property_code ILIKE '%' || sqlc.narg('property_code') || '%'
+    OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')) || '%'
   )
   AND (
     sqlc.narg('renter_code')::text IS NULL
-    OR rr.renter_code ILIKE '%' || sqlc.narg('renter_code') || '%'
+    OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern(sqlc.narg('renter_code')) || '%'
   )
   AND (
     sqlc.narg('q')::text IS NULL
-    OR ra.renter_name ILIKE '%' || sqlc.narg('q') || '%'
-    OR ra.renter_email ILIKE '%' || sqlc.narg('q') || '%'
+    OR app.search_key(ra.renter_name) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
+    OR app.search_key(ra.renter_email) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
   )
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR ra.updated_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR ra.updated_at <= sqlc.narg('date_to'))
@@ -218,16 +218,16 @@ WHERE ra.tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('property_id')::uuid IS NULL OR ra.property_id = sqlc.narg('property_id'))
   AND (
     sqlc.narg('property_code')::text IS NULL
-    OR pp.property_code ILIKE '%' || sqlc.narg('property_code') || '%'
+    OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')) || '%'
   )
   AND (
     sqlc.narg('renter_code')::text IS NULL
-    OR rr.renter_code ILIKE '%' || sqlc.narg('renter_code') || '%'
+    OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern(sqlc.narg('renter_code')) || '%'
   )
   AND (
     sqlc.narg('q')::text IS NULL
-    OR ra.renter_name ILIKE '%' || sqlc.narg('q') || '%'
-    OR ra.renter_email ILIKE '%' || sqlc.narg('q') || '%'
+    OR app.search_key(ra.renter_name) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
+    OR app.search_key(ra.renter_email) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
   )
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR ra.updated_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR ra.updated_at <= sqlc.narg('date_to'))

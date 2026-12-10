@@ -20,6 +20,13 @@ func NewID() ID {
 	return ID{value: uuid.New()}
 }
 
+// IDFromName returns a stable ID derived from a name (UUID v5 in the URL
+// namespace): the same name always gives the same ID. Used to key records that
+// come from an external source, such as an imported legacy line.
+func IDFromName(name string) ID {
+	return ID{value: uuid.NewSHA1(uuid.NameSpaceURL, []byte(name))}
+}
+
 func ParseID(s string) (ID, error) {
 	id, err := uuid.Parse(s)
 	if err != nil {

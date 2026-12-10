@@ -186,7 +186,9 @@ describe('useScheduleForm', () => {
       expect(getCronDescription('0 9 * * *')).toContain('Daily')
       expect(getCronDescription('0 9 1 * *')).toContain('Monthly')
       expect(getCronDescription('0 9 * * 1')).toContain('Weekly')
-      expect(getCronDescription('*/30 * * * *')).toBe('Custom schedule')
+      // Known preset returns its own description
+      expect(getCronDescription('*/30 * * * *')).toBe('Twice per hour')
+      expect(getCronDescription('*/7 * * * *')).toBe('Custom schedule')
     })
   })
 

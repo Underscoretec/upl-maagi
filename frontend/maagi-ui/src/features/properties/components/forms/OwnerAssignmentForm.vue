@@ -276,13 +276,11 @@
                         {{ $t('properties.wizard.owner.phone') }}
                         <span class="text-red-500">*</span>
                       </label>
-                      <input
+                      <PhoneInput
                         id="quick-phone"
                         v-model="quickCreateForm.phone"
-                        type="tel"
-                        class="input"
-                        placeholder="+221 XX XXX XX XX"
                         required
+                        @update:valid="quickPhoneValid = $event"
                       />
                     </div>
 
@@ -336,6 +334,8 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -403,10 +403,10 @@ const filteredOwners = computed(() => {
 
   const query = searchQuery.value.toLowerCase()
   return ownerStore.activeOwners.filter(owner =>
-    owner.firstName.toLowerCase().includes(query) ||
-    owner.lastName.toLowerCase().includes(query) ||
-    owner.email.toLowerCase().includes(query) ||
-    (owner.companyName && owner.companyName.toLowerCase().includes(query))
+    matchesSearch(owner.firstName, query) ||
+    matchesSearch(owner.lastName, query) ||
+    matchesSearch(owner.email, query) ||
+    (owner.companyName && matchesSearch(owner.companyName, query))
   )
 })
 
@@ -414,9 +414,12 @@ const selectedOwner = computed(() => {
   return ownerStore.owners.find(o => o.id === localData.value.ownerId) || null
 })
 
+// PhoneInput reports whether the number fits the chosen country.
+const quickPhoneValid = ref(true)
+
 const isQuickCreateFormValid = computed(() => {
   const form = quickCreateForm.value
-  if (!form.ownerType || !form.email || !form.phone) return false
+  if (!form.ownerType || !form.email || !form.phone || !quickPhoneValid.value) return false
 
   if (form.ownerType === 'individual') {
     return form.firstName.trim() !== '' && form.lastName.trim() !== ''

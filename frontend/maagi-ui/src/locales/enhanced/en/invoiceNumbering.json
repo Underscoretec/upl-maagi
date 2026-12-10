@@ -42,7 +42,13 @@
       "DD": "2-digit day (e.g. 06).",
       "SEQ": "Auto-incrementing sequence number padded to the width set above.",
       "SEQN": "SEQ:N — sequence padded to N digits regardless of the padding setting.",
-      "RAND": "8-character random hexadecimal suffix."
+      "RAND": "8-character random hexadecimal suffix.",
+      "TENANT_CODE": "Your agency code (e.g. Y5CW4). Set it above.",
+      "OWNER_CODE": "The property owner's code (e.g. P-36RGB).",
+      "LEASE_CODE": "The number of the lease the document relates to.",
+      "PROP_CODE": "The property's code (e.g. Y5CW4-2PR5N-J).",
+      "PROP": "The property's code (same as PROP_CODE).",
+      "UNIT": "The unit number (e.g. A12)."
     }
   },
   "preview": {

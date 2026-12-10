@@ -13,7 +13,7 @@ import (
 type Querier interface {
 	CountRegistrationsByEmail(ctx context.Context, arg CountRegistrationsByEmailParams) (int64, error)
 	CountRegistrationsByIPAddress(ctx context.Context, arg CountRegistrationsByIPAddressParams) (int64, error)
-	CountSearchTenants(ctx context.Context, name string) (int64, error)
+	CountSearchTenants(ctx context.Context, query string) (int64, error)
 	CountStuckOnboarding(ctx context.Context, arg CountStuckOnboardingParams) (int64, error)
 	CountTenants(ctx context.Context) (int64, error)
 	CountTenantsByDomainActive(ctx context.Context, domain pgtype.Text) (int64, error)

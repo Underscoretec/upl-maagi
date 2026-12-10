@@ -293,6 +293,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useRoleAwareI18n } from '@/composables/useRoleAwareI18n'
 import { useUserContext } from '@/composables/useUserContext'
@@ -376,8 +377,8 @@ const filteredProperties = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(property =>
-      property.address.toLowerCase().includes(query) ||
-      tr(`properties.types.${property.type}`).toLowerCase().includes(query)
+      matchesSearch(property.address, query) ||
+      matchesSearch(tr(`properties.types.${property.type}`), query)
     )
   }
 

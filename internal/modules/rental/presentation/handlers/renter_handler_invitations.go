@@ -367,8 +367,15 @@ func (h *RenterProfileHandler) PublicAcceptRenterInvitationToken(ctx context.Con
 		// duplicate — and avoid the idx_users_email_tenant_unique violation when the
 		// account already exists (e.g. the renter accepted elsewhere, or the
 		// invitation was resent). Otherwise create the account with the renter role.
+		// Either way the account takes the renter's phone when it has none, so the
+		// renter can sign in by phone.
 		if existing, findErr := h.userRepo.FindByEmailGlobal(txCtx, email); findErr == nil && existing != nil {
 			user = existing
+			if user.AdoptPhoneIfEmpty(details.Phone) {
+				if uErr := h.userRepo.Update(txCtx, user); uErr != nil {
+					return fmt.Errorf("failed to save the phone on the account: %w", uErr)
+				}
+			}
 		} else {
 			var uErr error
 			user, uErr = userDomain.NewUserWithRole(email, password, firstName, lastName, *role, details.TenantID)
@@ -378,6 +385,7 @@ func (h *RenterProfileHandler) PublicAcceptRenterInvitationToken(ctx context.Con
 			if locale != "" {
 				user.PreferredLanguage = locale
 			}
+			user.AdoptPhoneIfEmpty(details.Phone)
 			if cErr := h.userRepo.Create(txCtx, user); cErr != nil {
 				return fmt.Errorf("failed to save user account: %w", cErr)
 			}

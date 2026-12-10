@@ -148,7 +148,6 @@ SELECT 'Renter credit entrs : ' || COUNT(*) FROM financial.renter_credit_entries
 SELECT 'Renter statements   : ' || COUNT(*) FROM financial.renter_statements WHERE tenant_id = '$TENANT_ID';
 SELECT 'Payments            : ' || COUNT(*) FROM financial.payments WHERE tenant_id = '$TENANT_ID';
 SELECT 'Budgets             : ' || COUNT(*) FROM financial.budgets WHERE tenant_id = '$TENANT_ID';
-SELECT 'Bank accounts       : ' || COUNT(*) FROM financial.bank_accounts WHERE tenant_id = '$TENANT_ID';
 SELECT 'Recurring inv sched : ' || COUNT(*) FROM financial.recurring_invoice_schedules WHERE tenant_id = '$TENANT_ID';
 SELECT 'Recurring exp sched : ' || COUNT(*) FROM financial.recurring_expense_schedules WHERE tenant_id = '$TENANT_ID';
 SELECT 'Invoice templates   : ' || COUNT(*) FROM financial.invoice_html_templates WHERE tenant_id = '$TENANT_ID';
@@ -159,9 +158,10 @@ SELECT 'Vendor accounts     : ' || COUNT(*) FROM financial.vendor_accounts WHERE
 SELECT 'Ledger adjustments  : ' || COUNT(*) FROM financial.ledger_adjustments WHERE tenant_id = '$TENANT_ID';
 SELECT 'Owner advances      : ' || COUNT(*) FROM financial.owner_advances WHERE tenant_id = '$TENANT_ID';
 SELECT 'Advance recoupments : ' || COUNT(*) FROM financial.owner_advance_recoupments WHERE tenant_id = '$TENANT_ID';
+SELECT 'Review items        : ' || COUNT(*) FROM financial.review_items WHERE tenant_id = '$TENANT_ID';
 SELECT 'Hist. commission rt : ' || COUNT(*) FROM financial.historical_commission_rates WHERE tenant_id = '$TENANT_ID';
 SELECT 'Disbursements       : ' || COUNT(*) FROM financial.disbursement WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment destinations: ' || COUNT(*) FROM financial.payment_destination WHERE tenant_id = '$TENANT_ID';
+SELECT 'Party accounts      : ' || COUNT(*) FROM financial.party_accounts WHERE tenant_id = '$TENANT_ID';
 SELECT 'Payment batches     : ' || COUNT(*) FROM financial.payment_batches WHERE tenant_id = '$TENANT_ID';
 SELECT 'Payment batch rows  : ' || COUNT(*) FROM financial.payment_batch_rows WHERE tenant_id = '$TENANT_ID';
 SELECT 'Commission rules    : ' || COUNT(*) FROM financial.commission_rules WHERE tenant_id = '$TENANT_ID' AND scope <> 'tenant';
@@ -189,7 +189,6 @@ SELECT 'L3 entity configs   : ' || COUNT(*) FROM config.entity_configs WHERE ten
 SELECT 'Lease amendments    : ' || COUNT(*) FROM rental.lease_amendments WHERE tenant_id = '$TENANT_ID';
 SELECT 'Lease transfers     : ' || COUNT(*) FROM rental.lease_transfers WHERE tenant_id = '$TENANT_ID';
 SELECT 'Lease party events  : ' || COUNT(*) FROM rental.lease_party_events WHERE tenant_id = '$TENANT_ID';
-SELECT 'Rent payment events : ' || COUNT(*) FROM rental.rent_payment_events WHERE tenant_id = '$TENANT_ID';
 SELECT 'Move events         : ' || COUNT(*) FROM rental.move_events WHERE tenant_id = '$TENANT_ID';
 SELECT 'Condition reports   : ' || COUNT(*) FROM rental.condition_reports WHERE tenant_id = '$TENANT_ID';
 SELECT 'Lease settlements   : ' || COUNT(*) FROM rental.lease_settlements WHERE tenant_id = '$TENANT_ID';
@@ -296,6 +295,8 @@ DELETE FROM financial.ledger_adjustments WHERE tenant_id = '$TENANT_ID';
 -- Owner advance recoupments reference owner_advances; delete children first.
 DELETE FROM financial.owner_advance_recoupments WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.owner_advances WHERE tenant_id = '$TENANT_ID';
+-- Lines held under review point at their hold/release postings (no FK); clear them with the ledger.
+DELETE FROM financial.review_items WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.expenses WHERE tenant_id = '$TENANT_ID';
 -- Vendor accounts reference vendors; delete children first.
 DELETE FROM financial.vendor_accounts WHERE tenant_id = '$TENANT_ID';
@@ -320,18 +321,17 @@ DELETE FROM financial.invoice_items WHERE invoice_id IN (
 DELETE FROM financial.payments WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.invoices WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.expense_categories WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.bank_accounts WHERE tenant_id = '$TENANT_ID';
 -- Historical commission rates — tenant-scoped audit table.
 DELETE FROM financial.historical_commission_rates WHERE tenant_id = '$TENANT_ID';
--- Disbursements / payment batches / payment destinations.
+-- Disbursements / payment batches / party accounts (payout and collection accounts).
 -- FKs: payment_batch_rows.batch_id → payment_batches.id (CASCADE),
---      disbursement.destination_id → payment_destination.id (SET NULL).
+--      disbursement.destination_id → party_accounts.id (SET NULL).
 -- Delete in leaf-first order anyway, both for clarity and so the verification
 -- block at the end shows explicit 0s on every table.
 DELETE FROM financial.payment_batch_rows WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.payment_batches WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.disbursement WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.payment_destination WHERE tenant_id = '$TENANT_ID';
+DELETE FROM financial.party_accounts WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.invoice_html_templates WHERE tenant_id = '$TENANT_ID';
 -- Commission rules reference engagements, properties, units and leases by id
 -- (scope_id, no FK), so deleting those entities leaves the rules behind: each
@@ -366,14 +366,6 @@ DELETE FROM maintenance.contractors WHERE tenant_id = '$TENANT_ID';
 -- ============================================================
 -- 5. RENTAL MODULE
 -- ============================================================
--- rent_payment_events.rent_payment_id → rent_payments.id is ON DELETE CASCADE,
--- so the cascade alone would handle this — but we delete explicitly so the
--- verification block at the end can prove the rows are gone and operators
--- can see them in the count summary above.
-DELETE FROM rental.rent_payment_events WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.rent_payments WHERE lease_id IN (
-    SELECT id FROM rental.leases WHERE tenant_id = '$TENANT_ID'
-);
 DELETE FROM rental.lease_renewals WHERE original_lease_id IN (
     SELECT id FROM rental.leases WHERE tenant_id = '$TENANT_ID'
 );
@@ -397,7 +389,7 @@ DELETE FROM rental.lease_parties WHERE lease_id IN (
 DELETE FROM rental.leases WHERE tenant_id = '$TENANT_ID';
 
 -- L3 entity-config overrides (config consolidation C2/C3). Live in the shared
--- `config` schema keyed by (tenant_id, entity_type, entity_id) — today only
+-- config schema keyed by (tenant_id, entity_type, entity_id) — today only
 -- entity_type='lease' (per-lease PaymentProfile overrides). The store is
 -- entity-generic, so it has NO FK to rental.leases: deleting the leases above
 -- does NOT cascade here, and without this a re-import would orphan the old rows
@@ -536,9 +528,6 @@ DELETE FROM owner.owner_expenses WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
 DELETE FROM owner.owner_statements WHERE owner_id IN (
-    SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
-);
-DELETE FROM owner.owner_financial_accounts WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
 DELETE FROM owner.legal_documents WHERE owner_id IN (
@@ -703,7 +692,7 @@ SELECT 'Ledger adjustments  : ' || COUNT(*) FROM financial.ledger_adjustments WH
 SELECT 'Recurring exp sched : ' || COUNT(*) FROM financial.recurring_expense_schedules WHERE tenant_id = '$TENANT_ID';
 SELECT 'Hist. commission rt : ' || COUNT(*) FROM financial.historical_commission_rates WHERE tenant_id = '$TENANT_ID';
 SELECT 'Disbursements       : ' || COUNT(*) FROM financial.disbursement WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment destinations: ' || COUNT(*) FROM financial.payment_destination WHERE tenant_id = '$TENANT_ID';
+SELECT 'Party accounts      : ' || COUNT(*) FROM financial.party_accounts WHERE tenant_id = '$TENANT_ID';
 SELECT 'Payment batches     : ' || COUNT(*) FROM financial.payment_batches WHERE tenant_id = '$TENANT_ID';
 SELECT 'Payment batch rows  : ' || COUNT(*) FROM financial.payment_batch_rows WHERE tenant_id = '$TENANT_ID';
 SELECT 'Commission rules    : ' || COUNT(*) FROM financial.commission_rules WHERE tenant_id = '$TENANT_ID' AND scope <> 'tenant';
@@ -723,7 +712,6 @@ SELECT 'L3 entity configs   : ' || COUNT(*) FROM config.entity_configs WHERE ten
 SELECT 'Lease amendments    : ' || COUNT(*) FROM rental.lease_amendments WHERE tenant_id = '$TENANT_ID';
 SELECT 'Lease transfers     : ' || COUNT(*) FROM rental.lease_transfers WHERE tenant_id = '$TENANT_ID';
 SELECT 'Lease party events  : ' || COUNT(*) FROM rental.lease_party_events WHERE tenant_id = '$TENANT_ID';
-SELECT 'Rent payment events : ' || COUNT(*) FROM rental.rent_payment_events WHERE tenant_id = '$TENANT_ID';
 SELECT 'Renters             : ' || COUNT(*) FROM rental.renters WHERE tenant_id = '$TENANT_ID';
 \echo '— Property / Owner / Engagement / Sales / Tax —'
 SELECT 'Properties          : ' || COUNT(*) FROM property.properties WHERE tenant_id = '$TENANT_ID';

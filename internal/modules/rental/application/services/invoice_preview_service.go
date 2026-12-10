@@ -160,60 +160,19 @@ func (s *LeaseService) GetLeaseMonthlyInvoicePreview(
 	var arrearsAmount int64
 	var firstOverdue, lastOverdue time.Time
 	hasArrears := false
+	// Penalties are invoiced lines, already counted in the invoice-ledger
+	// arrears, so the preview has no separate penalty amount.
 	var penaltiesAmount int64
-	var payments []*rentalDomain.RentPayment
 
-	if lease.BillingMode == rentalDomain.BillingModeInvoice && s.invoiceArrears != nil {
-		// IF-11 G8 — invoice-mode arrears come from the invoice ledger (Σ
-		// outstanding on billed invoices before the month; invoiced penalties are
-		// already part of that outstanding, so no separate penalty line).
+	// Arrears come from the invoice ledger: the outstanding on billed invoices
+	// before the month.
+	if s.invoiceArrears != nil {
 		amt, first, last, cnt, aerr := s.invoiceArrears.ArrearsBefore(ctx, lease.ID, tenantID, monthStart)
 		if aerr == nil && amt > 0 && cnt > 0 {
 			arrearsAmount = amt
 			firstOverdue = first
 			lastOverdue = last
 			hasArrears = true
-		}
-	} else {
-		// Schedule-mode: build arrears + penalties from rent_payments.
-		var payErr error
-		payments, payErr = s.paymentRepo.FindByLease(ctx, lease.ID, tenantID)
-		if payErr != nil {
-			payments = nil // non-critical — proceed without arrears
-		}
-		for _, p := range payments {
-			if p == nil {
-				continue
-			}
-			if p.Status == rentalDomain.PaymentStatusOverdue ||
-				(p.Status == rentalDomain.PaymentStatusPending && p.DueDate.Before(monthStart)) {
-				unpaid := p.AmountDue.Amount - p.AmountPaid.Amount
-				if unpaid > 0 {
-					arrearsAmount += unpaid
-					if !hasArrears || p.DueDate.Before(firstOverdue) {
-						firstOverdue = p.DueDate
-					}
-					if !hasArrears || p.DueDate.After(lastOverdue) {
-						lastOverdue = p.DueDate
-					}
-					hasArrears = true
-				}
-			}
-		}
-	}
-
-	// Build penalties line from late fees on payments in or before the billing
-	// month (schedule-mode only; invoice-mode penalties are invoiced lines and
-	// already counted in the invoice-ledger arrears above).
-	for _, p := range payments {
-		if p == nil {
-			continue
-		}
-		if p.LateFeeApplied && p.LateFeeAmount.Amount > 0 {
-			billingMonthEnd := monthStart.AddDate(0, 1, 0)
-			if !p.DueDate.After(billingMonthEnd) {
-				penaltiesAmount += p.LateFeeAmount.Amount
-			}
 		}
 	}
 

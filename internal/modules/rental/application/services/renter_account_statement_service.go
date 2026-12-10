@@ -2,6 +2,7 @@ package services
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"context"
@@ -34,10 +35,15 @@ type PropertyHeader struct {
 
 // RenterAccountStatementRenter is the §4 data-contract renter block.
 type RenterAccountStatementRenter struct {
-	Name  string `json:"name"`
-	Code  string `json:"code"`
-	Phone string `json:"phone"`
-	Email string `json:"email"`
+	Name string `json:"name"`
+	// DisplayName is the name with its salutation in the statement's language
+	// ("Mme Affoué Kouamé"; a company: "SCI Kncig, représentée par M. Kouassi").
+	// Salutation is the structured code (mr, mrs, ...), null when none.
+	DisplayName string  `json:"display_name"`
+	Salutation  *string `json:"salutation"`
+	Code        string  `json:"code"`
+	Phone       string  `json:"phone"`
+	Email       string  `json:"email"`
 }
 
 // RenterAccountStatementLease is the §4 data-contract lease/property block.
@@ -171,7 +177,7 @@ func (s *RenterAccountStatementService) GetStatement(
 	}
 
 	view := &RenterAccountStatementView{
-		Renter:          buildRenterBlock(renter),
+		Renter:          buildRenterBlock(renter, statementLanguage(ctx)),
 		Lease:           buildLeaseBlock(lease, property),
 		OpeningBalance:  ledger.OpeningBalance,
 		TotalCharged:    ledger.TotalCharged,
@@ -245,18 +251,43 @@ func (s *RenterAccountStatementService) resolveLease(
 }
 
 // buildRenterBlock projects the renter header.
-func buildRenterBlock(renter *rentalDomain.Renter) RenterAccountStatementRenter {
+func buildRenterBlock(renter *rentalDomain.Renter, lang string) RenterAccountStatementRenter {
 	name := renter.GetFullName()
+	representative := ""
+	if renter.ContactPersonName != nil {
+		representative = *renter.ContactPersonName
+	}
+	salutation := ""
+	if renter.Salutation != nil {
+		salutation = *renter.Salutation
+	}
 	code := ""
 	if renter.RenterCode != nil {
 		code = *renter.RenterCode
 	}
 	return RenterAccountStatementRenter{
-		Name:  name,
-		Code:  code,
-		Phone: renter.Phone,
-		Email: renter.Email,
+		Name:        name,
+		DisplayName: domain.PartyDisplayName(name, salutation, representative, lang, renter.RenterType.IsCompanyType()),
+		Salutation:  domain.SalutationPtr(salutation),
+		Code:        code,
+		Phone:       renter.Phone,
+		Email:       renter.Email,
 	}
+}
+
+// statementLanguage is the language the statement is rendered in: the request
+// locale (WithLocale, from Accept-Language) when set, else French, the agencies'
+// document language (the statement's period and labels are French by default).
+func statementLanguage(ctx context.Context) string {
+	if ctx != nil {
+		if v, ok := ctx.Value(localeContextKey{}).(string); ok && len(v) >= 2 {
+			if strings.EqualFold(v[:2], "en") {
+				return "en"
+			}
+			return "fr"
+		}
+	}
+	return "fr"
 }
 
 // buildLeaseBlock projects the lease/property header. property may be nil

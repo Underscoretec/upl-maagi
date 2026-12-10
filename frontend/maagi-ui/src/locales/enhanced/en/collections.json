@@ -19,7 +19,7 @@
     "importHistory": "Import history"
   },
   "search": {
-    "placeholder": "Search by payer or reference…",
+    "placeholder": "Search by renter or reference…",
     "clear": "Clear search"
   },
   "filters": {
@@ -38,8 +38,7 @@
   "loadFailed": "Failed to load collections",
   "table": {
     "date": "Date",
-    "payer": "Tenant / Payer",
-    "propertyUnit": "Property / Unit",
+    "renter": "Renter",
     "channel": "Channel",
     "reference": "Reference",
     "amount": "Amount",

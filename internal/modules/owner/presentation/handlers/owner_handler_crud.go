@@ -253,6 +253,10 @@ func (h *OwnerHandler) CreateOwner(c *gin.Context) {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
 		return
 	}
+	if !req.SalutationsValid() {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, domain.ErrCodeInvalidSalutation, "Invalid salutation", nil)
+		return
+	}
 
 	// Get user context
 	userID, exists := c.Get("user_id")
@@ -347,6 +351,10 @@ func (h *OwnerHandler) UpdateOwner(c *gin.Context) {
 	// PatchOwner dispatcher, which has already consumed+cached the body.
 	if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
+		return
+	}
+	if !req.SalutationsValid() {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, domain.ErrCodeInvalidSalutation, "Invalid salutation", nil)
 		return
 	}
 

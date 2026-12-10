@@ -156,36 +156,6 @@ type PropertySnapshot struct {
 	TotalUnpaid      int64
 }
 
-// ExpenseLine is a single expense item for the period attributed to the owner.
-// Populated by the aggregator from financial.expenses (F3); consumed by every
-// reader path (statement service, portal service, assembler).
-type ExpenseLine struct {
-	// ID is the financial.expenses primary key — needed by the portal service
-	// to deduplicate across the 12-month annual loop.
-	ID          sharedDomain.ID
-	Date        string // "DD/MM/YYYY"
-	Description string
-	Category    string
-	VendorName  string
-	// Amount is in minor currency units (XOF exponent=0, so same as major units).
-	Amount int64
-}
-
-// FinancialExpenseRow is the minimal projection the aggregator reads from
-// financial.expenses. Defined here so the aggregator package does not depend
-// on the financial module's full Expense aggregate.
-type FinancialExpenseRow struct {
-	ID           sharedDomain.ID
-	PropertyID   *sharedDomain.ID
-	VendorName   string
-	Category     string
-	Description  string
-	IncurredDate string // "DD/MM/YYYY" — pre-formatted for template output
-	// TotalAmount is in minor currency units stored in JSONB amount->>'amount'.
-	TotalAmount int64
-	Status      string
-}
-
 // ExpenseReader is the read-only port the aggregator uses to query
 // financial.expenses. Implemented by the financial infrastructure layer so the
 // aggregator package does not import the financial module.
@@ -296,11 +266,10 @@ type OwnerStatementAggregator interface {
 // ownerStatementAggregatorImpl is the concrete implementation backed by the
 // same repository interfaces the assembler already uses.
 type ownerStatementAggregatorImpl struct {
-	ownerRepo       ownerDomain.OwnerRepository
-	propertyRepo    propertyDomain.PropertyRepository
-	leaseRepo       rentalDomain.LeaseRepository
-	renterRepo      rentalDomain.RenterProfileRepository
-	rentPaymentRepo rentalDomain.RentPaymentRepository
+	ownerRepo    ownerDomain.OwnerRepository
+	propertyRepo propertyDomain.PropertyRepository
+	leaseRepo    rentalDomain.LeaseRepository
+	renterRepo   rentalDomain.RenterProfileRepository
 	// expenseReader is optional for backward compatibility: when nil (unit-test
 	// environments without the full dependency graph), Expenses[] is empty.
 	// Production always wires this via NewOwnerStatementAggregator.
@@ -362,18 +331,16 @@ func NewOwnerStatementAggregator(
 	propertyRepo propertyDomain.PropertyRepository,
 	leaseRepo rentalDomain.LeaseRepository,
 	renterRepo rentalDomain.RenterProfileRepository,
-	rentPaymentRepo rentalDomain.RentPaymentRepository,
 	expenseReader ExpenseReader,
 	logger sharedDomain.Logger,
 ) OwnerStatementAggregator {
 	return &ownerStatementAggregatorImpl{
-		ownerRepo:       ownerRepo,
-		propertyRepo:    propertyRepo,
-		leaseRepo:       leaseRepo,
-		renterRepo:      renterRepo,
-		rentPaymentRepo: rentPaymentRepo,
-		expenseReader:   expenseReader,
-		logger:          logger,
+		ownerRepo:     ownerRepo,
+		propertyRepo:  propertyRepo,
+		leaseRepo:     leaseRepo,
+		renterRepo:    renterRepo,
+		expenseReader: expenseReader,
+		logger:        logger,
 	}
 }
 
@@ -388,8 +355,6 @@ func NewOwnerStatementAggregator(
 type leaseData struct {
 	lease      *rentalDomain.Lease
 	renterName string
-	attrs      LeaseScheduleAttributes
-	payments   []*rentalDomain.RentPayment
 }
 
 // propertyLeases bundles a rental property with its pre-fetched active/expired
@@ -469,9 +434,14 @@ func (a *ownerStatementAggregatorImpl) Aggregate(
 		return nil, err
 	}
 
-	// One invoice-ledger read per lease for this single period.
-	resolve := a.singlePeriodInvoiceResolver(ctx, tenantID, period)
+	// One invoice-ledger read per lease for this single period. A failed read
+	// fails the statement: answering from rental.rent_payments (empty for
+	// invoice-mode leases) would show the owner no rent.
+	resolve, readErr := a.singlePeriodInvoiceResolver(ctx, tenantID, period)
 	snap := a.assembleForPeriod(ctx, tenantID, ownerID, header, props, period, opts, resolve)
+	if *readErr != nil {
+		return nil, *readErr
+	}
 
 	a.logger.Info("Owner statement aggregation complete",
 		sharedDomain.Field{Key: "owner_id", Value: ownerID.String()},
@@ -505,7 +475,10 @@ func (a *ownerStatementAggregatorImpl) AggregateYear(
 	// Pre-resolve invoice-ledger figures for every invoice-mode lease across all
 	// 12 months (one batched read per lease when supported, else a per-month
 	// fallback — identical figures either way).
-	figs := a.yearInvoiceFigures(ctx, tenantID, year, props)
+	figs, err := a.yearInvoiceFigures(ctx, tenantID, year, props)
+	if err != nil {
+		return nil, err
+	}
 
 	snaps := make([]*OwnerStatementSnapshot, 12)
 	for m := time.Month(1); m <= time.Month(12); m++ {
@@ -578,24 +551,6 @@ func (a *ownerStatementAggregatorImpl) loadOwnerLeases(
 				continue
 			}
 			ld := leaseData{lease: lease, renterName: a.renterName(ctx, tenantID, lease)}
-			if payments, perr := a.rentPaymentRepo.FindByLease(ctx, lease.ID, tenantID); perr != nil {
-				a.logger.Warn("Failed to fetch payments for lease",
-					sharedDomain.Field{Key: "lease_id", Value: lease.ID.String()},
-					sharedDomain.Field{Key: "error", Value: perr.Error()},
-				)
-			} else {
-				ld.payments = payments
-			}
-			if a.leaseScheduleAttrProvider != nil {
-				if attrs, attrErr := a.leaseScheduleAttrProvider.GetLeaseScheduleAttributes(ctx, lease.ID, tenantID); attrErr != nil {
-					a.logger.Warn("failed to fetch lease schedule attributes; falling back to monthly-equivalent attribution",
-						sharedDomain.Field{Key: "lease_id", Value: lease.ID.String()},
-						sharedDomain.Field{Key: "error", Value: attrErr.Error()},
-					)
-				} else {
-					ld.attrs = attrs
-				}
-			}
 			lds = append(lds, ld)
 		}
 		// Resolve this property's commission: the approved rental-engagement
@@ -631,22 +586,23 @@ func (a *ownerStatementAggregatorImpl) renterName(ctx context.Context, tenantID 
 }
 
 // singlePeriodInvoiceResolver returns a resolver that reads invoice-ledger figures
-// for one lease and one period, falling back (ok=false) on a nil reader or error.
-func (a *ownerStatementAggregatorImpl) singlePeriodInvoiceResolver(ctx context.Context, tenantID sharedDomain.ID, period Period) invoiceFiguresResolver {
+// for one lease and one period (ok=false only with no reader wired), and where
+// the first read error is kept for the caller to return.
+func (a *ownerStatementAggregatorImpl) singlePeriodInvoiceResolver(ctx context.Context, tenantID sharedDomain.ID, period Period) (invoiceFiguresResolver, *error) {
+	var readErr error
 	return func(leaseID sharedDomain.ID) (MonthlyLeaseFigures, bool) {
 		if a.invoiceReader == nil {
 			return MonthlyLeaseFigures{}, false
 		}
 		figs, err := a.invoiceReader.OwnerStatementFiguresForLease(ctx, leaseID, tenantID, period.Start, period.End)
 		if err != nil {
-			a.logger.Warn("owner statement: invoice figures failed, falling back to rent_payments",
-				sharedDomain.Field{Key: "lease_id", Value: leaseID.String()},
-				sharedDomain.Field{Key: "error", Value: err.Error()},
-			)
+			if readErr == nil {
+				readErr = fmt.Errorf("owner statement: invoice figures for lease %s: %w", leaseID, err)
+			}
 			return MonthlyLeaseFigures{}, false
 		}
 		return figs, true
-	}
+	}, &readErr
 }
 
 // yearFigures holds a lease's 12 months of invoice figures plus per-month ok flags.
@@ -657,19 +613,15 @@ type yearFigures struct {
 
 // yearInvoiceFigures pre-resolves, for every invoice-mode lease, its 12 months of
 // invoice-ledger figures — one batched read per lease when the reader supports it,
-// else 12 single-period reads (each failed read leaves that month ok=false → the
-// rent_payments fallback, matching per-month Aggregate behaviour).
-func (a *ownerStatementAggregatorImpl) yearInvoiceFigures(ctx context.Context, tenantID sharedDomain.ID, year int, props []propertyLeases) map[sharedDomain.ID]yearFigures {
+// else 12 single-period reads. A failed read fails the year, as in Aggregate.
+func (a *ownerStatementAggregatorImpl) yearInvoiceFigures(ctx context.Context, tenantID sharedDomain.ID, year int, props []propertyLeases) (map[sharedDomain.ID]yearFigures, error) {
 	out := map[sharedDomain.ID]yearFigures{}
 	if a.invoiceReader == nil {
-		return out
+		return out, nil
 	}
 	batched, hasBatch := a.invoiceReader.(BatchedOwnerStatementInvoiceReader)
 	for _, pl := range props {
 		for _, ld := range pl.leases {
-			if ld.lease.BillingMode != rentalDomain.BillingModeInvoice {
-				continue
-			}
 			leaseID := ld.lease.ID
 			var yf yearFigures
 			if hasBatch {
@@ -691,11 +643,7 @@ func (a *ownerStatementAggregatorImpl) yearInvoiceFigures(ctx context.Context, t
 				p := monthPeriod(year, m)
 				mf, err := a.invoiceReader.OwnerStatementFiguresForLease(ctx, leaseID, tenantID, p.Start, p.End)
 				if err != nil {
-					a.logger.Warn("owner statement: invoice figures failed, falling back to rent_payments",
-						sharedDomain.Field{Key: "lease_id", Value: leaseID.String()},
-						sharedDomain.Field{Key: "error", Value: err.Error()},
-					)
-					continue
+					return nil, fmt.Errorf("owner statement: invoice figures for lease %s, %s: %w", leaseID, m, err)
 				}
 				yf.months[m-1] = mf
 				yf.ok[m-1] = true
@@ -703,7 +651,7 @@ func (a *ownerStatementAggregatorImpl) yearInvoiceFigures(ctx context.Context, t
 			out[leaseID] = yf
 		}
 	}
-	return out
+	return out, nil
 }
 
 // assembleForPeriod builds one period's snapshot from the pre-loaded owner context:
@@ -782,12 +730,18 @@ func (a *ownerStatementAggregatorImpl) expensesForPeriod(ctx context.Context, te
 			expenseLines = make([]ExpenseLine, 0, len(rows))
 			for _, row := range rows {
 				expenseLines = append(expenseLines, ExpenseLine{
-					ID:          row.ID,
-					Date:        row.IncurredDate,
-					Description: row.Description,
-					Category:    row.Category,
-					VendorName:  row.VendorName,
-					Amount:      row.TotalAmount,
+					ID:            row.ID,
+					PropertyID:    row.PropertyID,
+					Date:          row.IncurredDate,
+					Description:   row.Description,
+					Category:      row.Category,
+					VendorName:    row.VendorName,
+					Amount:        row.TotalAmount,
+					Purpose:       row.Purpose,
+					FundedBy:      row.FundedBy,
+					Channel:       row.Channel,
+					ChannelDetail: row.ChannelDetail,
+					RecipientName: row.RecipientName,
 				})
 				grandTotalExpenses += row.TotalAmount
 			}
@@ -829,257 +783,35 @@ func (a *ownerStatementAggregatorImpl) computeProperty(
 
 		renterName := ld.renterName
 
-		// IF-7 — an invoice-mode lease's figures come from the invoice ledger,
-		// not rent_payments. Invoices carry explicit periods, so this path skips
-		// the cadence/attribution machinery below. billing_mode is the gate (an
-		// invoice-mode lease only exists once generation was enabled). Falls back
-		// to the rent_payments path on a reader error.
-		if lease.BillingMode == rentalDomain.BillingModeInvoice {
-			if figs, ok := resolveInvoice(lease.ID); ok {
-				// §8 — the statement sums the commission POSTED to the ledger for the
-				// period (honouring whatever the posting path resolved: % or fixed,
-				// incl. per-unit/per-lease overrides), so the payout equals what was
-				// booked. Only when no commission leg was posted (legacy / pre-
-				// conversion lease) does it fall back to re-computing from the owner/
-				// engagement commission on the commission-eligible recovered share (2c).
-				commission := figs.PostedCommission
-				if !figs.HasPostedCommission {
-					commission = commissionFor(commissionType, commissionRate, figs.CommissionableRecovered)
-				}
-				monthlyRent := lease.MonthlyRent.Amount
-				siteMonthlyRent += monthlyRent
-				siteArrears += figs.Arrears
-				siteRentDue += figs.RentDue
-				siteRecovered += figs.Recovered
-				siteCommission += commission
-				siteUnpaid += figs.Unpaid
-				tenants = append(tenants, TenantSnapshot{
-					Number:           tenantNumber,
-					Name:             renterName,
-					MonthlyRent:      monthlyRent,
-					Arrears:          figs.Arrears,
-					RentDue:          figs.RentDue,
-					AmountRecovered:  figs.Recovered,
-					AgencyCommission: commission,
-					UnpaidAmount:     figs.Unpaid,
-				})
-				tenantNumber++
-				continue
-			}
+		// The lease's figures come from its invoices for the period. A reader
+		// error has already been recorded by the resolver and fails the statement.
+		figs, _ := resolveInvoice(lease.ID)
+		// §8 — the statement sums the commission POSTED to the ledger for the
+		// period (honouring whatever the posting path resolved: % or fixed,
+		// incl. per-unit/per-lease overrides), so the payout equals what was
+		// booked. Only when no commission leg was posted (legacy / pre-
+		// conversion lease) does it fall back to re-computing from the owner/
+		// engagement commission on the commission-eligible recovered share (2c).
+		commission := figs.PostedCommission
+		if !figs.HasPostedCommission {
+			commission = commissionFor(commissionType, commissionRate, figs.CommissionableRecovered)
 		}
-
-		payments := ld.payments
-
-		// Arrears: pre-period rows with a positive remaining balance.
-		// IsFullyPaid covers both Paid and Overpaid (zero or negative remaining).
-		var arrears int64
-		for _, p := range payments {
-			if p.DueDate.Before(period.Start) && !p.IsFullyPaid() {
-				arrears += p.GetRemainingBalance().Amount
-			}
-		}
-
-		// In-period aggregation.
-		//
-		// Recovery rules (Q1 + Q2 from decisions.md):
-		//   ClearanceStatusPending + PendingAmount > 0 → NOT recovered; goes to ScheduledRecovery
-		//   ClearanceStatusCleared, Status Paid/Overpaid/Partial → AmountPaid recovered
-		//   Status Overdue / Pending / other → 0 recovered
-		//
-		// Q1 (Overpaid): recovered = AmountPaid.Amount (full cash received, no clamping).
-		// Q2 (Pending-clearance): count when cleared, not when recorded (clearance mode).
-		//
-		// Attribution date selection:
-		//   clearance (default): DueDate governs in-period membership; ClearanceStatus gates recovery.
-		//   deposit: PaidDate governs in-period membership when non-nil, DueDate otherwise.
-		//     Rationale: PaidDate is the day the agency logged the receipt — the bank-statement
-		//     date agencies want to reconcile against. DueDate is used as a proxy only when
-		//     PaidDate is absent (e.g. manually-inserted opening-balance rows). ScheduledRecovery
-		//     still populates regardless of mode for pending-clearance payments.
-		//
-		// Wave 1E.1.10.2 — per-cadence period attribution.
-		// For non-monthly cadences, a single payment covers multiple consumed
-		// months. We attribute the full payment to the FIRST covered month
-		// (v1 — proportional split across covered months is a TODO). The
-		// in-period check becomes "does the first covered month fall in the
-		// statement period?" — which for monthly cadence collapses to the
-		// pre-1E behaviour (anchor's calendar month IS the first covered
-		// month). FirstCoveredMonth rolls the anchor back for arrears+non-
-		// monthly so a quarterly+arrears payment with due_date 2026-09-30
-		// is attributed to the Jul-2026 statement, not the Sep one.
-		mode := opts.AttributionMode
-		if mode == "" {
-			mode = AttributionModeClearance
-		}
-
-		// Schedule attributes are pre-fetched once in loadOwnerLeases (period-
-		// independent). A zero-value LeaseScheduleAttributes falls through to
-		// monthly-equivalent behaviour everywhere.
-		leaseAttrs := ld.attrs
-
-		var rentDue int64
-		var amountRecovered int64
-		var monthLabels []string
-
-		for _, p := range payments {
-			// Determine the date that governs in-period membership for this payment.
-			var attributionDate time.Time
-			switch mode {
-			case AttributionModeDeposit:
-				// deposit mode: use PaidDate (actual recording date) if set; fall back to DueDate.
-				if p.PaidDate != nil {
-					attributionDate = *p.PaidDate
-				} else {
-					attributionDate = p.DueDate
-				}
-			default:
-				// clearance mode (default): DueDate governs period membership.
-				attributionDate = p.DueDate
-			}
-
-			// Wave 1E.1.10.2: transform the anchor into the first month of the
-			// consumed window. For monthly cadence (and the provider-unwired
-			// fallback) this is a no-op — FirstCoveredMonth returns the
-			// anchor's calendar month untransformed. For non-monthly arrears
-			// it rolls the anchor back by (months_per_period - 1) so a
-			// quarterly+arrears payment with due_date Sep 30 attributes to
-			// the Jul statement rather than Sep.
-			firstCovered := FirstCoveredMonth(attributionDate, leaseAttrs.Basis, leaseAttrs.Frequency)
-			if firstCovered.Before(period.Start) || firstCovered.After(period.End) {
-				continue
-			}
-
-			// rentDue uses DueDate for the contractual-obligation anchor, BUT
-			// for non-monthly cadences we apply the same FirstCoveredMonth
-			// transform: the obligation is "owed for" the consumed-month
-			// view, not the due_date month. For monthly this collapses to
-			// the previous behaviour (DueDate-in-period check). For non-
-			// monthly arrears it ensures rentDue increments in the same
-			// statement period as amountRecovered, instead of getting
-			// stranded in the due_date's month with no corresponding
-			// recovery row.
-			rentDueAnchor := FirstCoveredMonth(p.DueDate, leaseAttrs.Basis, leaseAttrs.Frequency)
-			if !rentDueAnchor.Before(period.Start) && !rentDueAnchor.After(period.End) {
-				rentDue += p.AmountDue.Amount
-			}
-
-			// Q2: pending-clearance payments surface as memo lines, not as recovered cash.
-			// This applies regardless of attribution mode — a pending cheque is not yet
-			// settled cash in either accounting convention.
-			if p.ClearanceStatus == rentalDomain.ClearanceStatusPending && p.PendingAmount > 0 {
-				ref := p.PendingTransactionID
-				pendingLines = append(pendingLines, ScheduledRecoveryLine{
-					TenantName:    renterName,
-					Amount:        p.PendingAmount,
-					Currency:      p.AmountDue.Currency,
-					PaymentMethod: p.PendingPaymentMethod,
-					Reference:     ref,
-					RecordedAt:    p.DueDate,
-				})
-				continue
-			}
-
-			// Standard recovery rules (Q1 preserved from assembler)
-			switch p.Status {
-			case rentalDomain.PaymentStatusPaid,
-				rentalDomain.PaymentStatusOverpaid,
-				rentalDomain.PaymentStatusPartial:
-				amountRecovered += p.AmountPaid.Amount
-				if p.AmountPaid.Amount > 0 {
-					// Wave 1E.1.10.2: use the consumed-month anchor for the
-					// label too so a quarterly+arrears row shows "Juil-2026"
-					// (the first covered month) on the Jul statement, not
-					// "Sep-2026" (the due_date's month). For monthly leases
-					// FirstCoveredMonth returns the due_date's month so the
-					// label is unchanged.
-					labelAnchor := FirstCoveredMonth(p.DueDate, leaseAttrs.Basis, leaseAttrs.Frequency)
-					label := FormatFrenchMonthYear(labelAnchor)
-					if p.Status == rentalDomain.PaymentStatusPartial {
-						label = "Acpte " + label
-					}
-					monthLabels = append(monthLabels, label)
-				}
-			}
-		}
-		// ─── Wave 1E.1.10.3 — synthetic recovered-rent rows for prepaid months ───
-		//
-		// In the Ivorian convention (and any tenant with prepaid_rent_months>0),
-		// the first N months of rent are collected at lease-creation time as
-		// part of the first-payment artefact — NOT as rows in rental.rent_payments.
-		// Without synthesis here, owner statements for months covered by the
-		// prepaid window would show 0 recovered rent, which is wrong: the cash
-		// arrived; the owner is owed (and earned) it for the consumed month.
-		//
-		// We emit one synthetic recovered row per covered prepaid month inside
-		// the period. The synthetic row contributes to amountRecovered, rentDue,
-		// and the MonthsRecovered label (with an explicit "Prépayé" prefix so
-		// the UI can flag it as sourced from the first-payment artefact).
-		//
-		// Skipped silently when no provider is wired (legacy/test paths) so
-		// pre-1E callers keep their existing behaviour. Reuses leaseAttrs
-		// fetched above the payment loop to avoid a second provider hit.
-		if leaseAttrs.PrepaidRentMonths > 0 {
-			rentForPrepaid := leaseAttrs.MonthlyRent.Amount
-			if rentForPrepaid == 0 {
-				// MonthlyRent might be unset by the adapter; fall back to the lease's own value.
-				rentForPrepaid = lease.MonthlyRent.Amount
-			}
-			prepaidStart := lease.StartDate
-			for i := 0; i < leaseAttrs.PrepaidRentMonths; i++ {
-				// addMonthsToYearMonth is in the rental domain (Wave 1D); we replicate
-				// the integer-arithmetic month roll here to avoid the cross-module import.
-				y, m, _ := prepaidStart.Date()
-				targetMonths := int(m) - 1 + i
-				targetYear := y + targetMonths/12
-				targetMonth := time.Month(targetMonths%12 + 1)
-				prepaidMonthStart := time.Date(targetYear, targetMonth, 1, 0, 0, 0, 0, prepaidStart.Location())
-
-				// In-period check: the prepaid month must overlap the statement period.
-				if prepaidMonthStart.Before(period.Start) || prepaidMonthStart.After(period.End) {
-					continue
-				}
-
-				rentDue += rentForPrepaid
-				amountRecovered += rentForPrepaid
-				monthLabels = append(monthLabels, "Prépayé "+FormatFrenchMonthYear(prepaidMonthStart))
-			}
-		}
-
-		monthsRecovered := strings.Join(monthLabels, " - ")
-
-		// Commission on recovered cash (not on rentDue)
-		commission := commissionFor(commissionType, commissionRate, amountRecovered)
-
-		// Unpaid: sum per-payment remaining balances, clamped at 0 so overpaid
-		// rows (negative remaining) don't subtract from the total.
-		var unpaid int64
-		for _, p := range payments {
-			if p.DueDate.Before(period.Start) || p.DueDate.After(period.End) {
-				continue
-			}
-			if remaining := p.GetRemainingBalance().Amount; remaining > 0 {
-				unpaid += remaining
-			}
-		}
-
 		monthlyRent := lease.MonthlyRent.Amount
 		siteMonthlyRent += monthlyRent
-		siteArrears += arrears
-		siteRentDue += rentDue
-		siteRecovered += amountRecovered
+		siteArrears += figs.Arrears
+		siteRentDue += figs.RentDue
+		siteRecovered += figs.Recovered
 		siteCommission += commission
-		siteUnpaid += unpaid
-
+		siteUnpaid += figs.Unpaid
 		tenants = append(tenants, TenantSnapshot{
 			Number:           tenantNumber,
 			Name:             renterName,
 			MonthlyRent:      monthlyRent,
-			Arrears:          arrears,
-			RentDue:          rentDue,
-			AmountRecovered:  amountRecovered,
-			MonthsRecovered:  monthsRecovered,
+			Arrears:          figs.Arrears,
+			RentDue:          figs.RentDue,
+			AmountRecovered:  figs.Recovered,
 			AgencyCommission: commission,
-			UnpaidAmount:     unpaid,
+			UnpaidAmount:     figs.Unpaid,
 		})
 		tenantNumber++
 	}

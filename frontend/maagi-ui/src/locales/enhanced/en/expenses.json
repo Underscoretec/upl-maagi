@@ -146,6 +146,43 @@
     "delete": "Delete",
     "ariaLabel": "Expense actions"
   },
+  "purpose": {
+    "owner_cost": "Owner cost",
+    "paid_on_owner_behalf": "Paid on the owner's behalf",
+    "renter_refund": "Refund to a renter",
+    "reserve_held": "Reserve held",
+    "rent_received_by_owner": "Rent received by the owner",
+    "agency_cost": "Agency cost",
+    "renter_charge": "Charged to the renter"
+  },
+  "fundedBy": {
+    "owner_funds": "Owner's funds",
+    "agency_advance": "Agency advance",
+    "agency_loan": "Agency loan"
+  },
+  "recipientType": {
+    "owner": "Owner",
+    "third_party": "Third party (on the owner's instruction)",
+    "vendor": "Vendor",
+    "renter": "Renter"
+  },
+  "payment": {
+    "title": "How it was paid",
+    "purpose": "What is this for",
+    "fundedBy": "Paid with",
+    "channel": "Paid through",
+    "channelNone": "Not specified",
+    "channelDetail": "Channel detail",
+    "channelDetailPlaceholder": "e.g. Orange Money, Wave",
+    "paymentReference": "Payment reference",
+    "recipientType": "Paid to",
+    "recipientNone": "Not specified",
+    "recipientName": "Recipient name",
+    "advanceBadge": "Agency advance",
+    "loanBadge": "Agency loan",
+    "recipient": "Recipient",
+    "channelLabel": "Channel"
+  },
   "dialogs": {
     "rejectTitle": "Reject Expense",
     "rejectReason": "Reason for rejection (required)",
@@ -198,7 +235,15 @@
     "bearer_id_required_for_owner_bearer_expense": "An owner must be selected before this owner-bearer expense can be approved.",
     "vendor_not_found": "The selected vendor could not be found.",
     "contractor_must_use_contractor_endpoint": "Contractors must be managed through the Maintenance → Contractors screen, not here.",
-    "network_error": "Unable to reach the server. Check your connection and try again."
+    "network_error": "Unable to reach the server. Check your connection and try again.",
+    "invalid_purpose": "The selected purpose is not valid.",
+    "purpose_bearer_mismatch": "This purpose does not match who bears the expense.",
+    "invalid_funded_by": "The selected source of funds is not valid.",
+    "funded_by_not_owner_share": "The source of funds only applies to expenses charged to the owner.",
+    "invalid_recipient_type": "The selected recipient type is not valid.",
+    "recipient_type_required": "Choose who was paid when you enter a recipient name.",
+    "invalid_channel": "The selected payment channel is not available for your agency.",
+    "channel_validation_unavailable": "Payment channels could not be checked right now. Please try again."
   },
   "bulk": {
     "selected": "{count} expense(s) selected",

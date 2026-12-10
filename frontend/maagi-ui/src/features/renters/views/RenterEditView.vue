@@ -61,15 +61,21 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Individual Fields -->
             <template v-if="formData.renter_type === 'individual'">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">First Name *</label>
-                <input
-                  v-model="formData.first_name"
-                  type="text"
-                  required
-                  class="input"
-                  placeholder="Enter first name"
-                />
+              <div class="flex gap-4">
+                <div class="w-32 shrink-0">
+                  <label for="renter-salutation" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('salutation.label') }}</label>
+                  <SalutationSelect id="renter-salutation" v-model="formData.salutation" class="input" data-testid="renter-salutation" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">First Name *</label>
+                  <input
+                    v-model="formData.first_name"
+                    type="text"
+                    required
+                    class="input"
+                    placeholder="Enter first name"
+                  />
+                </div>
               </div>
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Last Name *</label>
@@ -112,14 +118,20 @@
                   placeholder="Company registration / NINEA number"
                 />
               </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Contact Person Name</label>
-                <input
-                  v-model="formData.contact_person_name"
-                  type="text"
-                  class="input"
-                  placeholder="Name of primary contact"
-                />
+              <div class="md:col-span-2 flex gap-4">
+                <div class="w-32 shrink-0">
+                  <label for="renter-contact-salutation" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('salutation.label') }}</label>
+                  <SalutationSelect id="renter-contact-salutation" v-model="formData.salutation" class="input" data-testid="renter-contact-salutation" />
+                </div>
+                <div class="flex-1">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Contact Person Name</label>
+                  <input
+                    v-model="formData.contact_person_name"
+                    type="text"
+                    class="input"
+                    placeholder="Name of primary contact"
+                  />
+                </div>
               </div>
             </template>
           </div>
@@ -132,23 +144,12 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
-              <input
-                v-model="formData.phone"
-                type="tel"
-                required
-                class="input"
-                placeholder="+221 77 123 4567"
-              />
+              <PhoneInput v-model="formData.phone" required />
               <p class="mt-1 text-xs text-gray-500">Primary contact number (Senegalese or international format)</p>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Secondary Phone</label>
-              <input
-                v-model="formData.secondary_phone"
-                type="tel"
-                class="input"
-                placeholder="+221 33 800 1234"
-              />
+              <PhoneInput v-model="formData.secondary_phone" />
             </div>
             <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
@@ -243,12 +244,7 @@
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Contact Phone</label>
-              <input
-                v-model="formData.emergency_contact_phone"
-                type="tel"
-                class="input"
-                placeholder="+221 77 123 4567"
-              />
+              <PhoneInput v-model="formData.emergency_contact_phone" />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Relationship</label>
@@ -300,6 +296,9 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
+import SalutationSelect from '@/components/common/SalutationSelect.vue'
+import { salutationForUpdate, salutationFromApi } from '@/utils/salutation'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -325,6 +324,7 @@ const formData = ref({
   company_name: '',
   registration_number: '',
   contact_person_name: '',
+  salutation: '',
   phone: '',
   secondary_phone: '',
   email: '',
@@ -392,6 +392,7 @@ async function loadRenter() {
       company_name: renter.company_name || '',
       registration_number: renter.registration_number || '',
       contact_person_name: renter.contact_person_name || '',
+      salutation: salutationFromApi(renter.salutation),
       phone: renter.phone || '',
       secondary_phone: renter.secondary_phone || '',
       email: renter.email || '',
@@ -445,6 +446,7 @@ async function handleSubmit() {
     if (formData.value.renter_type === 'individual') {
       submitData.first_name = formData.value.first_name
       submitData.last_name = formData.value.last_name
+      submitData.salutation = salutationForUpdate(formData.value.salutation)
       if (formData.value.date_of_birth) submitData.date_of_birth = formData.value.date_of_birth + 'T00:00:00Z'
       if (formData.value.id_type) submitData.id_type = formData.value.id_type
       if (formData.value.id_number) submitData.id_number = formData.value.id_number
@@ -458,6 +460,7 @@ async function handleSubmit() {
       submitData.company_name = formData.value.company_name
       if (formData.value.registration_number) submitData.registration_number = formData.value.registration_number
       if (formData.value.contact_person_name) submitData.contact_person_name = formData.value.contact_person_name
+      submitData.salutation = salutationForUpdate(formData.value.salutation)
     }
 
     // Optional fields for all types

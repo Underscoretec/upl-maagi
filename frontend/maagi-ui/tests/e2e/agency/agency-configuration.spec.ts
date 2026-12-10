@@ -269,6 +269,9 @@ test.describe('Agency Configuration — tabbed shell', () => {
   test('Payments + Payouts tabs render the polished policy panels', async ({ page }) => {
     if (!(await openConfiguration(page))) return
     await page.locator('[data-testid="cfg-tab-payments"]').click()
+    // Collection accounts open first; payment methods are the second sub-tab.
+    await expect(page.locator('[data-testid="collection-accounts-panel"]')).toBeVisible()
+    await page.locator('[data-testid="cfg-pay-subtab-methods"]').click()
     // Payment methods table: one row per method, with a derived connection status.
     await expect(page.locator('[data-testid="pmc-row-cash"]')).toBeVisible()
     await expect(page.locator('[data-testid="pmc-conn-orange_money"]')).toContainText(/connected/i)

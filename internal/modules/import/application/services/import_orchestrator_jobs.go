@@ -68,6 +68,10 @@ func (o *ImportOrchestrator) CreateImportJob(ctx context.Context, req CreateJobR
 		jobType = importDomain.ImportJobType("renter_opening_balances")
 	case importDomain.EntityTypeOwnerOpeningBalances:
 		jobType = importDomain.ImportJobType("owner_opening_balances")
+	case importDomain.EntityTypeReviewItems:
+		jobType = importDomain.ImportJobType("review_items")
+	case importDomain.EntityTypeOwnerAdvances:
+		jobType = importDomain.ImportJobType("owner_advances")
 	default:
 		return nil, domain.NewValidationError("entity_type", "invalid entity type")
 	}
@@ -591,60 +595,6 @@ func (o *ImportOrchestrator) ProcessImportJob(ctx context.Context, jobID, tenant
 	if err := processor.PostProcess(ctx, job, results); err != nil {
 		o.logger.Error("PostProcess hook failed",
 			domain.Field{Key: "error", Value: err.Error()})
-	}
-
-	// Auto-post pending ledger entries when:
-	//   1. The job type produces ledger-trackable payment records
-	//   2. This is NOT a dry-run or validate-only pass
-	//   3. A LedgerPostingService has been wired in
-	//
-	// PostToLedger is idempotent: rows already at ledger_status="posted" or
-	// "skipped" are silently counted in result.Skipped, so a subsequent manual
-	// call via POST /jobs/:id/post-ledger will be a no-op. Partial posting
-	// failures are non-fatal — the import job itself is still marked completed;
-	// the failure details are surfaced via job.Options["ledger_posting_result"].
-	if _, eligible := ledgerEligibleJobTypes[job.Type]; eligible &&
-		!options.DryRun && !options.ValidateOnly &&
-		o.ledgerPostingService != nil {
-
-		postReq := PostToLedgerRequest{PostAll: true}
-		postResult, postErr := o.ledgerPostingService.PostToLedger(
-			ctx,
-			job.ID.String(),
-			postReq,
-			job.TenantID,
-			job.CreatedBy,
-		)
-		if postErr != nil {
-			o.logger.Warn("Auto ledger posting failed (import still marked completed)",
-				domain.Field{Key: "job_id", Value: job.ID.String()},
-				domain.Field{Key: "error", Value: postErr.Error()})
-			if job.Options == nil {
-				job.Options = domain.JSONMap{}
-			}
-			job.Options["ledger_posting_result"] = map[string]interface{}{
-				"auto_triggered": true,
-				"error":          postErr.Error(),
-			}
-		} else {
-			o.logger.Info("Auto ledger posting completed",
-				domain.Field{Key: "job_id", Value: job.ID.String()},
-				domain.Field{Key: "posted", Value: postResult.Posted},
-				domain.Field{Key: "failed", Value: postResult.Failed},
-				domain.Field{Key: "skipped", Value: postResult.Skipped})
-			if job.Options == nil {
-				job.Options = domain.JSONMap{}
-			}
-			job.Options["ledger_posting_result"] = map[string]interface{}{
-				"auto_triggered":      true,
-				"total_requested":     postResult.TotalRequested,
-				"posted":              postResult.Posted,
-				"failed":              postResult.Failed,
-				"skipped":             postResult.Skipped,
-				"errors":              postResult.Errors,
-				"reconciliation_warn": postResult.ReconciliationWarn,
-			}
-		}
 	}
 
 	// Mark job as completed

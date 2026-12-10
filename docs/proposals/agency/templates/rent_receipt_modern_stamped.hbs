@@ -21,7 +21,9 @@
       padding: 0;
       display: flex;
       flex-direction: column;
-      min-height: 100%;
+      /* the page height (A5 landscape, no margin), so margin-top:auto pins
+         the signatures and footer to the bottom in every PDF engine */
+      min-height: 148mm;
     }
 
     /* ── Top accent bar ── */
@@ -113,7 +115,7 @@
       text-transform: uppercase;
       letter-spacing: 1px;
       color: #94a3b8;
-      margin-bottom: 10px;
+      margin-bottom: 4px;
     }
     .info-row {
       display: flex;
@@ -123,11 +125,16 @@
     }
     .info-label {
       color: #64748b;
+      flex: 0 0 auto;
     }
     .info-value {
       font-weight: 600;
       color: #1e293b;
       text-align: right;
+      /* takes the rest of the row: every PDF engine then sizes the card alike */
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-left: 8px;
     }
 
     /* ── Payment Table ── */
@@ -190,7 +197,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 0;
+      padding: 3px 0;
     }
     .summary-row + .summary-row {
       border-top: 1px solid #e2e8f0;
@@ -213,6 +220,15 @@
       padding: 3px 14px;
       border-radius: 3px;
     }
+    .summary-highlight-credit {
+      display: inline-block;
+      background: #059669;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 14px;
+      border-radius: 3px;
+    }
     .summary-highlight-danger {
       display: inline-block;
       background: #dc2626;
@@ -227,11 +243,13 @@
     .stamp-container {
       position: relative;
       margin-top: auto;
+      padding: 0 20px 4px 20px;
     }
     .stamp {
       position: absolute;
-      right: 20px;
-      top: -10px;
+      right: 40px;
+      /* above the signature line, clear of the footer */
+      top: -56px;
       opacity: 0.85;
     }
     .stamp img {
@@ -269,16 +287,12 @@
 
     /* ── Side Watermark ── */
     .side-watermark {
+      /* One rotated line centred on the page's right edge; works in every
+         PDF engine (writing-mode is not supported by all of them). */
       position: fixed;
-      right: 4px;
-      top: 0;
-      bottom: 0;
-      width: 16px;
-      writing-mode: vertical-lr;
-      transform: rotate(180deg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      right: 12px;
+      top: 50%;
+      transform: translate(50%, -50%) rotate(-90deg);
       font-size: 7px;
       color: #94a3b8;
       white-space: nowrap;
@@ -294,9 +308,9 @@
       text-align: center;
     }
 
-    /* ── Footer — always at page bottom ── */
+    /* ── Footer — at the page bottom, after the signatures ── */
     .footer {
-      margin-top: auto;
+      margin-top: 0;
       padding: 4px 20px;
       border-top: 1px solid {{#if branding.primary_color}}{{branding.primary_color}}{{else}}#2563eb{{/if}};
       font-size: 7px;
@@ -351,7 +365,7 @@
         <div class="info-card-title">Locataire</div>
         <div class="info-row">
           <span class="info-label">Nom</span>
-          <span class="info-value">{{data.tenantName}}</span>
+          <span class="info-value">{{#if data.customer.civility}}{{data.customer.civility}} {{/if}}{{data.tenantName}}</span>
         </div>
         <div class="info-row">
           <span class="info-label">Situation</span>
@@ -433,6 +447,12 @@
         <span class="summary-highlight">{{formatCurrency data.remainingBalance data.currency}}</span>
         {{/if}}
       </div>
+      {{#if data.hasOverpayment}}
+      <div class="summary-row">
+        <span class="summary-label">Avoir report&eacute; (trop-per&ccedil;u)</span>
+        <span class="summary-highlight-credit">{{data.overpaymentAmountDisplay}}</span>
+      </div>
+      {{/if}}
     </div>
 
     {{#if data.isChequePayment}}
@@ -441,35 +461,37 @@
     </div>
     {{/if}}
 
-    <!-- Signatures with Stamp -->
-    <div class="stamp-container">
-      {{#if branding.stamp_url}}
-      <div class="stamp">
-        <img src="{{branding.stamp_url}}" alt="{{branding.company_name}} — Cachet">
-      </div>
-      {{/if}}
-
-      <div class="signatures">
-        <div class="sig-block">
-          <div class="sig-line"></div>
-          <div class="sig-label">Agent</div>
-          <div class="sig-name">{{data.agentName}}</div>
-        </div>
-        <div class="sig-block">
-          <div class="sig-line"></div>
-          <div class="sig-label">Service Recouvrement</div>
-        </div>
-        <div class="sig-block">
-          <div class="sig-line"></div>
-          <div class="sig-label">Locataire</div>
-        </div>
-      </div>
-    </div>
 
   </div>
 
-  <!-- Footer — margin-top:auto pushes it to page bottom via body flex layout -->
+  <!-- Signatures and stamp — a body-level block: margin-top:auto pins it and the footer to the page bottom -->
+  <div class="stamp-container">
+    {{#if branding.stamp_url}}
+    <div class="stamp">
+      <img src="{{branding.stamp_url}}" alt="{{branding.company_name}} — Cachet">
+    </div>
+    {{/if}}
+
+    <div class="signatures">
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <div class="sig-label">Agent</div>
+        <div class="sig-name">{{data.agentName}}</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <div class="sig-label">Service Recouvrement</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <div class="sig-label">Locataire</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer — follows the signatures at the page bottom -->
   <div class="footer">
+    {{#if agency.legal.line}}{{agency.legal.line}}<br>{{/if}}
     {{#if branding.company_address}}{{branding.company_name}} &mdash; {{branding.company_address}}<br>{{/if}}
     {{#if branding.company_phone}}Std: {{branding.company_phone}}{{/if}}
     {{#if branding.tax_id}} &mdash; {{branding.tax_id}}{{/if}}

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"maagi/internal/modules/financial/application/services"
 	"maagi/internal/modules/financial/domain"
 	"maagi/internal/modules/financial/presentation/dto"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 )
@@ -150,8 +152,12 @@ func (h *PaymentHandler) GetMyPaymentReceipt(c *gin.Context) {
 	resp := dto.ToPaymentReceiptResponse(receipt)
 
 	if docID, err := h.ensureReceiptDocument(c.Request.Context(), tenantID, receipt); err == nil && h.receiptPDFGenerator != nil {
-		if url, urlErr := h.receiptPDFGenerator.GetDocumentPDFURL(c.Request.Context(), docID, tenantID, time.Hour); urlErr == nil {
+		url, urlErr := h.receiptPDFGenerator.GetDocumentPDFURL(c.Request.Context(), docID, tenantID, time.Hour)
+		switch {
+		case urlErr == nil:
 			resp.DownloadURL = url
+		case errors.Is(urlErr, documentrender.ErrRenderPending):
+			resp.PDFStatus = dto.PDFStatusRendering
 		}
 	}
 	// A document-generation failure (e.g. no lease context) is NOT fatal here —
@@ -192,7 +198,7 @@ func (h *PaymentHandler) DownloadMyPaymentReceipt(c *gin.Context) {
 	}
 	pdf, err := h.receiptPDFGenerator.GetDocumentPDF(c.Request.Context(), docID, tenantID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to load receipt document", err)
+		sendStatementPDFError(c, "Failed to load receipt document", err)
 		return
 	}
 

@@ -1,7 +1,20 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { ref } from 'vue'
 import TenantHealthDashboard from '../TenantHealthDashboard.vue'
+import {
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  ClockIcon,
+  XCircleIcon
+} from '@heroicons/vue/24/outline'
+
+const mockHealth = vi.hoisted(() => ({ current: null as any }))
+
+vi.mock('../../composables/useTenantHealthMonitoring', () => ({
+  useTenantHealthMonitoring: () => mockHealth.current
+}))
 
 describe('TenantHealthDashboard Integration Tests', () => {
   beforeEach(() => {
@@ -10,32 +23,29 @@ describe('TenantHealthDashboard Integration Tests', () => {
   })
 
   const createWrapper = (overrides = {}) => {
-    // Mock the health monitoring composable
+    // Overrides are given as { value } objects and turned into refs like the real composable returns
+    const overridden = (key: string, fallback: unknown) =>
+      ref((overrides as Record<string, { value: unknown }>)[key]?.value ?? fallback)
+
     const mockComposable = {
-      systemOverview: {
-        value: {
-          totalTenants: 10,
-          healthyTenants: 6,
-          warningTenants: 3,
-          criticalTenants: 1,
-          averageHealthScore: 75,
-          trendsLast24h: { healthScore: 2.5, alerts: 5, resolutions: 3 }
-        }
-      },
-      alerts: { value: [] },
-      unacknowledgedCount: { value: 0 },
-      lastUpdated: { value: new Date() },
+      systemOverview: overridden('systemOverview', {
+        totalTenants: 10,
+        healthyTenants: 6,
+        warningTenants: 3,
+        criticalTenants: 1,
+        averageHealthScore: 75,
+        trendsLast24h: { healthScore: 2.5, alerts: 5, resolutions: 3 }
+      }),
+      alerts: overridden('alerts', []),
+      unacknowledgedCount: overridden('unacknowledgedCount', 0),
+      lastUpdated: overridden('lastUpdated', new Date()),
       acknowledgeAlert: vi.fn(),
       resolveAlert: vi.fn(),
       acknowledgeAllAlerts: vi.fn(),
       dismissAlert: vi.fn(),
-      exportHealthReport: vi.fn(),
-      ...overrides
+      exportHealthReport: vi.fn()
     }
-
-    vi.doMock('../composables/useTenantHealthMonitoring', () => ({
-      useTenantHealthMonitoring: () => mockComposable
-    }))
+    mockHealth.current = mockComposable
 
     // Mock i18n
     const mockI18n = {
@@ -177,10 +187,10 @@ describe('TenantHealthDashboard Integration Tests', () => {
     const vm = wrapper.vm as any
 
     // Test getScoreIcon method (checks that it returns the right icon component)
-    expect(vm.getScoreIcon(85).name).toBe('CheckCircleIcon')         // >= 80
-    expect(vm.getScoreIcon(65).name).toBe('ExclamationTriangleIcon') // >= 60
-    expect(vm.getScoreIcon(45).name).toBe('ClockIcon')               // >= 40
-    expect(vm.getScoreIcon(25).name).toBe('XCircleIcon')             // < 40
+    expect(vm.getScoreIcon(85)).toBe(CheckCircleIcon)         // >= 80
+    expect(vm.getScoreIcon(65)).toBe(ExclamationTriangleIcon) // >= 60
+    expect(vm.getScoreIcon(45)).toBe(ClockIcon)               // >= 40
+    expect(vm.getScoreIcon(25)).toBe(XCircleIcon)             // < 40
   })
 
   it('should format time correctly', () => {

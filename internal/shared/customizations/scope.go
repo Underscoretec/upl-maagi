@@ -76,6 +76,7 @@ var knobScope = map[string]LayerScope{
 	"statements.owner.attribution_basis":    {Tenant: true},
 	"statements.renter.generation_schedule": {Tenant: true},
 	"statements.owner.generation_schedule":  {Tenant: true},
+	"statements.owner.review_rules":         {Tenant: true},
 
 	// billing.invoice — tax law is L1-authoritative; NOT tenant-overridable (resolved product call)
 	"billing.invoice.tax_line_mode": {Country: true},
@@ -97,6 +98,10 @@ var knobScope = map[string]LayerScope{
 	"approvals.lease_terms.mode": {Country: true, Tenant: true},
 	// proforma validity: a country default, overridable per agency (no per-lease override)
 	"leasing.proforma_validity_days": {Country: true, Tenant: true},
+	// the agency's go-live month: set per agency (an import sets it before loading data)
+	"billing.go_live_month": {Tenant: true},
+	// who holds a new lease's deposit: a country default, overridable per agency (each lease keeps its own value)
+	"leasing.deposit_custody_default": {Country: true, Tenant: true},
 	// presentation order of the first-invoice lines: a country default, overridable per agency
 	"billing.first_payment.line_order": {Country: true, Tenant: true},
 
@@ -115,10 +120,13 @@ var knobScope = map[string]LayerScope{
 	"payments.links.manual_validity_hours": {Tenant: true},
 
 	// localization.* — jurisdiction default + tenant override
-	"localization.default_currency":    {Country: true, Tenant: true},
-	"localization.default_timezone":    {Country: true, Tenant: true},
-	"localization.primary_language":    {Country: true, Tenant: true},
-	"localization.supported_languages": {Country: true, Tenant: true},
+	"localization.default_currency": {Country: true, Tenant: true},
+	// phone fields: a platform default with a country-pack override
+	"localization.default_dial_code":         {Country: true},
+	"localization.preferred_phone_countries": {Country: true},
+	"localization.default_timezone":          {Country: true, Tenant: true},
+	"localization.primary_language":          {Country: true, Tenant: true},
+	"localization.supported_languages":       {Country: true, Tenant: true},
 
 	// identity.* — tenant policy
 	"identity.allow_self_registration": {Tenant: true},
@@ -133,6 +141,9 @@ var knobScope = map[string]LayerScope{
 	// documents.renter.default_locale — jurisdictional forms contract (L0 default + L1
 	// pack); NOT tenant-overridable (register-only, no L2 writer — CFG.3 composite #1).
 	"documents.renter.default_locale": {Country: true},
+	// documents.print.* — what documents print about the agency: tenant policy
+	"documents.print.legal_line":      {Tenant: true},
+	"documents.print.payment_details": {Tenant: true},
 
 	// accounting.period_close.policy — tenant operational policy (L0 default + L2); CFG.3 composite #6.
 	"accounting.period_close.policy": {Tenant: true},

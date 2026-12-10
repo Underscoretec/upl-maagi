@@ -705,7 +705,11 @@
       "proforma_not_agreed": "La proforma n'a pas encore été acceptée. Enregistrez l'accord du prospect avant de créer le bail.",
       "approval_justification_required": "Une justification est requise pour demander l'approbation.",
       "proforma_extend_date_invalid": "La nouvelle date de validité doit être postérieure à la date actuelle.",
-      "draft_lease_locked": "Le bail brouillon est verrouillé par sa proforma. Révisez la proforma pour le modifier."
+      "draft_lease_locked": "Le bail brouillon est verrouillé par sa proforma. Révisez la proforma pour le modifier.",
+      "document_renderer_busy": "Le service PDF est occupé. Réessayez dans un instant.",
+      "document_preparing": "Le PDF est en cours de préparation. Réessayez dans un instant.",
+      "document_render_failed": "Le PDF n'a pas pu être préparé. Réessayez ; en cas de nouvel échec, vérifiez le modèle du document.",
+      "document_regenerate_unavailable": "Ce document a été émis avant l'enregistrement de ses données : il ne peut pas être régénéré ici. Régénérez-le depuis la page où il a été créé."
     },
     "invalidInput": "Saisie invalide",
     "required": "Ce champ est requis",
@@ -1353,6 +1357,13 @@
   "reports": {
     "title": "Rapports",
     "submit_button": "Soumettre un rapport",
+    "more": {
+      "title": "Autres rapports",
+      "owner_title": "Rapports propriétaires",
+      "owner_description": "Relevés et rapports financiers de vos propriétaires.",
+      "tax_title": "Rapports fiscaux",
+      "tax_description": "Rapports d'impôt foncier de vos propriétaires."
+    },
     "list": {
       "empty": "Aucun rapport pour l'instant.",
       "column": {

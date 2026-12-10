@@ -26,6 +26,7 @@ package aggregator
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -417,110 +418,6 @@ func (m *mockAggRenterProfileRepository) CountWithFilters(ctx context.Context, t
 
 // ---- payment repo ----
 
-type mockAggRentPaymentRepository struct {
-	payments map[string][]*rentalDomain.RentPayment
-	err      error
-}
-
-func (m *mockAggRentPaymentRepository) FindApplicationByReceiptID(_ context.Context, _ sharedDomain.ID, _ string, _ sharedDomain.ID) ([]rentalDomain.ApplicationLocation, error) {
-	return nil, nil
-}
-
-func (m *mockAggRentPaymentRepository) FindOldestUnpaidRecurring(_ context.Context, _ sharedDomain.ID, _ string, _ sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
-func (m *mockAggRentPaymentRepository) FindRecurringByIndex(_ context.Context, _ sharedDomain.ID, _ int, _ string, _ []rentalDomain.PaymentStatus, _ sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
-func (m *mockAggRentPaymentRepository) FindByLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	if m.err != nil {
-		return nil, m.err
-	}
-	if ps, ok := m.payments[leaseID.String()]; ok {
-		return ps, nil
-	}
-	return []*rentalDomain.RentPayment{}, nil
-}
-
-func (m *mockAggRentPaymentRepository) Create(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockAggRentPaymentRepository) GetByID(ctx context.Context, id sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) Update(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockAggRentPaymentRepository) Delete(ctx context.Context, id sharedDomain.ID) error {
-	return nil
-}
-func (m *mockAggRentPaymentRepository) GetByIDWithTenant(ctx context.Context, id, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) FindByLeaseAndStatus(ctx context.Context, leaseID sharedDomain.ID, status rentalDomain.PaymentStatus, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) FindOverduePayments(ctx context.Context, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) FindPendingPayments(ctx context.Context, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) FindPaymentsDueInRange(ctx context.Context, startDate, endDate time.Time, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) GetTotalCollected(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (sharedDomain.Money, error) {
-	return sharedDomain.Money{}, nil
-}
-func (m *mockAggRentPaymentRepository) GetTotalOutstanding(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (sharedDomain.Money, error) {
-	return sharedDomain.Money{}, nil
-}
-func (m *mockAggRentPaymentRepository) GetCollectionRate(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (float64, error) {
-	return 0, nil
-}
-func (m *mockAggRentPaymentRepository) CreateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockAggRentPaymentRepository) UpdateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockAggRentPaymentRepository) List(ctx context.Context, tenantID sharedDomain.ID, offset, limit int) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) Count(ctx context.Context, tenantID sharedDomain.ID) (int64, error) {
-	return 0, nil
-}
-func (m *mockAggRentPaymentRepository) Search(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) SearchCount(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) (int64, error) {
-	return 0, nil
-}
-func (m *mockAggRentPaymentRepository) FindByLeaseAndDueDate(ctx context.Context, leaseID sharedDomain.ID, dueDate time.Time, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) FindOpeningBalanceByLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
-func (m *mockAggRentPaymentRepository) FindFirstPaymentByLease(_ context.Context, _, _ sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) UpdatePendingAmounts(ctx context.Context, leaseID, tenantID sharedDomain.ID, newAmount sharedDomain.Money) error {
-	return nil
-}
-func (m *mockAggRentPaymentRepository) GetLeasePaymentSummary(ctx context.Context, leaseID, tenantID sharedDomain.ID, from, to time.Time) (*rentalDomain.LeasePaymentSummary, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) FindByImportJobID(ctx context.Context, importJobID string, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockAggRentPaymentRepository) FindByLedgerStatus(ctx context.Context, ledgerStatus string, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
 // ---- logger ----
 
 type mockAggLogger struct{}
@@ -558,7 +455,7 @@ func newAggFixture() aggFixture {
 	}
 }
 
-func (f aggFixture) buildAggregator(payments []*rentalDomain.RentPayment) OwnerStatementAggregator {
+func (f aggFixture) buildAggregator() OwnerStatementAggregator {
 	ownerCode := "P-AGG"
 	owner := &ownerDomain.Owner{
 		ID:                     f.ownerID,
@@ -597,41 +494,9 @@ func (f aggFixture) buildAggregator(payments []*rentalDomain.RentPayment) OwnerS
 		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
 		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
 		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{f.leaseID.String(): payments}},
 		nil, // expenseReader: nil → aggregator skips expense projection (unit tests for expenses use dedicated fixtures)
 		&mockAggLogger{},
 	)
-}
-
-func (f aggFixture) aggregate(t *testing.T, payments []*rentalDomain.RentPayment, periodStr string) *OwnerStatementSnapshot {
-	t.Helper()
-	return f.aggregateWithOpts(t, payments, periodStr, AggregateOptions{})
-}
-
-func (f aggFixture) aggregateWithOpts(t *testing.T, payments []*rentalDomain.RentPayment, periodStr string, opts AggregateOptions) *OwnerStatementSnapshot {
-	t.Helper()
-	agg := f.buildAggregator(payments)
-	period, err := ParsePeriod(periodStr)
-	require.NoError(t, err)
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, opts)
-	require.NoError(t, err)
-	require.NotNil(t, snap)
-	return snap
-}
-
-func newAggPayment(t *testing.T, f aggFixture, dueDate time.Time, amountDue, amountPaid int64, status rentalDomain.PaymentStatus) *rentalDomain.RentPayment {
-	t.Helper()
-	paidDate := dueDate.AddDate(0, 0, 1)
-	return &rentalDomain.RentPayment{
-		AggregateRoot:   sharedDomain.NewAggregateRoot(sharedDomain.NewID(), f.tenantID, sharedDomain.NewID()),
-		LeaseID:         f.leaseID,
-		AmountDue:       sharedDomain.Money{Amount: amountDue, Currency: "XOF"},
-		AmountPaid:      sharedDomain.Money{Amount: amountPaid, Currency: "XOF"},
-		DueDate:         dueDate,
-		PaidDate:        &paidDate,
-		Status:          status,
-		ClearanceStatus: rentalDomain.ClearanceStatusCleared, // cleared by default (existing rows)
-	}
 }
 
 // firstTenantSnap returns the single TenantSnapshot from the fixture's one property.
@@ -646,144 +511,9 @@ func firstTenantSnap(t *testing.T, snap *OwnerStatementSnapshot) TenantSnapshot 
 // Single-status regression matrix — mirrors owner_statement_aggregation_test.go
 // ---------------------------------------------------------------------------
 
-// REGRESSION: this was the exact scenario the user reported — July rent due
-// 400 000, renter paid 200 000 by cheque, Status set to Partial. PDF showed
-// MONTANT RECOUVRÉ=0 / Total=0. Must now report the cash that came in.
-func TestAggregation_PartialPayment_IsRecovered(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, 400_000, 200_000, rentalDomain.PaymentStatusPartial),
-	}
-
-	snap := f.aggregate(t, payments, "2026-07")
-	tenant := firstTenantSnap(t, snap)
-
-	assert.Equal(t, int64(200_000), tenant.AmountRecovered,
-		"partial payment must contribute its AmountPaid to AmountRecovered")
-	assert.Equal(t, "Acpte Juil-2026", tenant.MonthsRecovered,
-		"partial payment shows the billing month with the 'Acpte' prefix")
-	assert.Equal(t, int64(200_000), tenant.UnpaidAmount,
-		"unpaid for the row = remaining balance = 200 000")
-	assert.Equal(t, int64(200_000), snap.Totals.TotalRecovered,
-		"cross-property Total loyers encaissés must include the partial cash")
-}
-
-// REGRESSION: same root cause as Partial — Overpaid was also silently dropped.
-// April 400 000 due, paid 800 000 (cheque covering 2 months upfront).
-func TestAggregation_OverpaidPayment_IsRecovered(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, 400_000, 800_000, rentalDomain.PaymentStatusOverpaid),
-	}
-
-	snap := f.aggregate(t, payments, "2026-04")
-	tenant := firstTenantSnap(t, snap)
-
-	assert.Equal(t, int64(800_000), tenant.AmountRecovered,
-		"overpaid: full cash received counts toward AmountRecovered (Q1 decision)")
-	assert.Equal(t, "Avr-2026", tenant.MonthsRecovered,
-		"overpaid: month fully covered, label has no 'Acpte' prefix")
-	assert.Equal(t, int64(0), tenant.UnpaidAmount,
-		"overpaid: nothing unpaid; excess sits as renter credit")
-}
-
-func TestAggregation_FullyPaid_IsRecovered(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-	}
-
-	snap := f.aggregate(t, payments, "2026-06")
-	tenant := firstTenantSnap(t, snap)
-
-	assert.Equal(t, int64(400_000), tenant.AmountRecovered)
-	assert.Equal(t, "Juin-2026", tenant.MonthsRecovered)
-	assert.Equal(t, int64(0), tenant.UnpaidAmount)
-}
-
-func TestAggregation_Overdue_NothingRecovered(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, 400_000, 0, rentalDomain.PaymentStatusOverdue),
-	}
-
-	snap := f.aggregate(t, payments, "2026-05")
-	tenant := firstTenantSnap(t, snap)
-
-	assert.Equal(t, int64(0), tenant.AmountRecovered)
-	assert.Equal(t, "", tenant.MonthsRecovered,
-		"overdue with no cash → empty label")
-	assert.Equal(t, int64(400_000), tenant.UnpaidAmount)
-}
-
 // ---------------------------------------------------------------------------
 // Multi-payment scenarios (period-scope + site-level totals)
 // ---------------------------------------------------------------------------
-
-// The exact mix from the user's screenshot (subset that falls in July).
-// July alone has one Partial payment of 200 000 against a 400 000 due — and
-// the rest of the year is outside the rendered statement period.
-func TestAggregation_JulyOnly_PartialPayment_SiteTotalsMatchUser(t *testing.T) {
-	f := newAggFixture()
-	junePaid := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
-	julyPartial := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	augustPaid := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, junePaid, 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-		newAggPayment(t, f, julyPartial, 400_000, 200_000, rentalDomain.PaymentStatusPartial),
-		newAggPayment(t, f, augustPaid, 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-	}
-
-	snap := f.aggregate(t, payments, "2026-07")
-	tenant := firstTenantSnap(t, snap)
-
-	// Only July is in-period; June and August must be ignored entirely.
-	assert.Equal(t, int64(400_000), tenant.RentDue,
-		"RentDue should reflect ONLY in-period payments (July alone)")
-	assert.Equal(t, int64(200_000), tenant.AmountRecovered,
-		"recovered = July's partial 200 000; June/August are outside the period")
-	assert.Equal(t, int64(200_000), tenant.UnpaidAmount)
-
-	// Cross-property scalar (consumed by the PDF's "Total loyers encaissés" row).
-	assert.Equal(t, int64(200_000), snap.Totals.TotalRecovered,
-		"this is the value that the PDF reported as 0 before the fix")
-}
-
-// Mixed-status month — useful for catching either side of the boundary in one go.
-func TestAggregation_MixedStatusMonth(t *testing.T) {
-	f := newAggFixture()
-	dueAprPaid := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
-	dueAprPartial := time.Date(2026, 4, 15, 0, 0, 0, 0, time.UTC)
-	dueAprOverpaid := time.Date(2026, 4, 20, 0, 0, 0, 0, time.UTC)
-	dueAprOverdue := time.Date(2026, 4, 25, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, dueAprPaid, 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-		newAggPayment(t, f, dueAprPartial, 400_000, 150_000, rentalDomain.PaymentStatusPartial),
-		newAggPayment(t, f, dueAprOverpaid, 400_000, 600_000, rentalDomain.PaymentStatusOverpaid),
-		newAggPayment(t, f, dueAprOverdue, 400_000, 0, rentalDomain.PaymentStatusOverdue),
-	}
-
-	snap := f.aggregate(t, payments, "2026-04")
-	tenant := firstTenantSnap(t, snap)
-
-	// rentDue: 4 × 400 000
-	assert.Equal(t, int64(1_600_000), tenant.RentDue)
-	// recovered: 400 000 (paid) + 150 000 (partial) + 600 000 (overpaid) + 0 (overdue) = 1 150 000
-	assert.Equal(t, int64(1_150_000), tenant.AmountRecovered)
-	// monthsRecovered: ordered by payment order in the fixture.
-	// Paid+overpaid → bare month; partial → Acpte prefix; overdue (AmountPaid=0) → no label.
-	assert.Equal(t, "Avr-2026 - Acpte Avr-2026 - Avr-2026", tenant.MonthsRecovered)
-	// unpaid: paid=0, partial=250 000, overpaid=0 (clamped), overdue=400 000 → 650 000
-	assert.Equal(t, int64(650_000), tenant.UnpaidAmount,
-		"overpaid row must NOT subtract from total unpaid (remaining balance clamped to 0)")
-
-	// commission = recovered × 10% (DefaultCommissionValue in fixture)
-	assert.Equal(t, int64(115_000), tenant.AgencyCommission)
-}
 
 // ---------------------------------------------------------------------------
 // French month-label formatter — pins the canonical abbreviations used in
@@ -819,99 +549,9 @@ func TestFormatFrenchMonthYear(t *testing.T) {
 // Arrears (out-of-period overdue)
 // ---------------------------------------------------------------------------
 
-// Arrears use IsFullyPaid() — both Paid and Overpaid count as "no arrears".
-func TestAggregation_Arrears_OverpaidDoesNotCountAsArrears(t *testing.T) {
-	f := newAggFixture()
-	beforePeriodOverpaid := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC) // before period
-	beforePeriodOverdue := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)  // before period
-	inPeriod := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)             // in period
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, beforePeriodOverpaid, 400_000, 800_000, rentalDomain.PaymentStatusOverpaid),
-		newAggPayment(t, f, beforePeriodOverdue, 400_000, 0, rentalDomain.PaymentStatusOverdue),
-		newAggPayment(t, f, inPeriod, 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-	}
-
-	snap := f.aggregate(t, payments, "2026-06")
-	tenant := firstTenantSnap(t, snap)
-
-	// Arrears = remaining balance of pre-period unpaid rows.
-	// March (overpaid): IsFullyPaid → excluded
-	// February (overdue): remaining = 400 000 — included
-	assert.Equal(t, int64(400_000), tenant.Arrears,
-		"only February overdue contributes arrears; overpaid March must be excluded")
-}
-
 // ---------------------------------------------------------------------------
 // Q2 — Pending-clearance payments (new behaviour encoded by the aggregator)
 // ---------------------------------------------------------------------------
-
-// A pending-clearance payment must NOT count toward AmountRecovered. It must
-// appear in ScheduledRecovery instead.
-func TestAggregation_PendingClearance_GoesTo_ScheduledRecovery(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-
-	// Build a pending-clearance payment: ClearanceStatus = pending, PendingAmount > 0
-	pendingPayment := &rentalDomain.RentPayment{
-		AggregateRoot:        sharedDomain.NewAggregateRoot(sharedDomain.NewID(), f.tenantID, sharedDomain.NewID()),
-		LeaseID:              f.leaseID,
-		AmountDue:            sharedDomain.Money{Amount: 400_000, Currency: "XOF"},
-		AmountPaid:           sharedDomain.Money{Amount: 0, Currency: "XOF"}, // not yet applied
-		DueDate:              due,
-		Status:               rentalDomain.PaymentStatusPending,
-		ClearanceStatus:      rentalDomain.ClearanceStatusPending,
-		PendingAmount:        400_000,
-		PendingPaymentMethod: "cheque",
-		PendingTransactionID: "CHQ-001",
-	}
-
-	snap := f.aggregate(t, []*rentalDomain.RentPayment{pendingPayment}, "2026-07")
-	tenant := firstTenantSnap(t, snap)
-
-	// Not recovered: pending cheque must not contribute to the owner's income
-	assert.Equal(t, int64(0), tenant.AmountRecovered,
-		"pending-clearance cheque must NOT contribute to AmountRecovered (Q2)")
-	assert.Equal(t, "", tenant.MonthsRecovered,
-		"no month label for a pending-clearance payment")
-
-	// Appears in ScheduledRecovery
-	require.Len(t, snap.ScheduledRecovery, 1,
-		"pending-clearance payment must appear in ScheduledRecovery")
-	sr := snap.ScheduledRecovery[0]
-	assert.Equal(t, int64(400_000), sr.Amount)
-	assert.Equal(t, "cheque", sr.PaymentMethod)
-	assert.Equal(t, "CHQ-001", sr.Reference)
-	assert.Equal(t, "XOF", sr.Currency)
-}
-
-// A payment that has both been cleared AND is Partial should be recovered normally.
-// This tests that the Q2 gate (pending check) doesn't accidentally block cleared payments.
-func TestAggregation_ClearedPartial_IsRecovered_NotScheduled(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	paidDate := due.AddDate(0, 0, 5) // 5 days after due
-
-	clearedPartial := &rentalDomain.RentPayment{
-		AggregateRoot:   sharedDomain.NewAggregateRoot(sharedDomain.NewID(), f.tenantID, sharedDomain.NewID()),
-		LeaseID:         f.leaseID,
-		AmountDue:       sharedDomain.Money{Amount: 400_000, Currency: "XOF"},
-		AmountPaid:      sharedDomain.Money{Amount: 200_000, Currency: "XOF"},
-		DueDate:         due,
-		PaidDate:        &paidDate,
-		Status:          rentalDomain.PaymentStatusPartial,
-		ClearanceStatus: rentalDomain.ClearanceStatusCleared, // bank confirmed
-		PendingAmount:   0,                                   // zeroed on clearance
-	}
-
-	snap := f.aggregate(t, []*rentalDomain.RentPayment{clearedPartial}, "2026-07")
-	tenant := firstTenantSnap(t, snap)
-
-	assert.Equal(t, int64(200_000), tenant.AmountRecovered,
-		"cleared partial payment must be recovered normally")
-	assert.Equal(t, "Acpte Juil-2026", tenant.MonthsRecovered)
-	assert.Empty(t, snap.ScheduledRecovery,
-		"cleared payment must not appear in ScheduledRecovery")
-}
 
 // ---------------------------------------------------------------------------
 // Q2 (Phase A.5) — AttributionMode: clearance vs deposit
@@ -925,83 +565,6 @@ func TestAggregation_ClearedPartial_IsRecovered_NotScheduled(t *testing.T) {
 // deposit mode: PaidDate governs → July; payment IS inside the July period →
 //   recovered in July.
 // ---------------------------------------------------------------------------
-
-// TestAttributionMode_ClearanceMode_UsesDueDate verifies that the default
-// (clearance) mode gates in-period membership by DueDate. A payment whose
-// DueDate falls in August is excluded from the July snapshot even when its
-// PaidDate is July.
-func TestAttributionMode_ClearanceMode_UsesDueDate(t *testing.T) {
-	f := newAggFixture()
-
-	// DueDate = August (outside July period); PaidDate = July (inside July period).
-	augustDue := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
-	julyPaid := time.Date(2026, 7, 20, 0, 0, 0, 0, time.UTC)
-
-	payment := &rentalDomain.RentPayment{
-		AggregateRoot:   sharedDomain.NewAggregateRoot(sharedDomain.NewID(), f.tenantID, sharedDomain.NewID()),
-		LeaseID:         f.leaseID,
-		AmountDue:       sharedDomain.Money{Amount: 400_000, Currency: "XOF"},
-		AmountPaid:      sharedDomain.Money{Amount: 400_000, Currency: "XOF"},
-		DueDate:         augustDue,
-		PaidDate:        &julyPaid,
-		Status:          rentalDomain.PaymentStatusPaid,
-		ClearanceStatus: rentalDomain.ClearanceStatusCleared,
-	}
-
-	// clearance mode (zero value of AggregateOptions) — DueDate governs.
-	snap := f.aggregateWithOpts(t, []*rentalDomain.RentPayment{payment}, "2026-07",
-		AggregateOptions{AttributionMode: AttributionModeClearance})
-
-	// The property has a lease but no in-period payments under clearance mode.
-	// The property is included because the lease is active; tenant row is still
-	// emitted with zeros.
-	require.Len(t, snap.Properties, 1)
-	tenant := firstTenantSnap(t, snap)
-
-	assert.Equal(t, int64(0), tenant.AmountRecovered,
-		"clearance mode: DueDate=Aug falls outside July period → not recovered in July")
-	assert.Equal(t, int64(0), tenant.RentDue,
-		"clearance mode: DueDate=Aug → not counted in July rentDue either")
-	assert.Equal(t, int64(0), snap.Totals.TotalRecovered)
-}
-
-// TestAttributionMode_DepositMode_UsesPaidDate verifies that deposit mode gates
-// in-period membership by PaidDate. The same payment (DueDate=August,
-// PaidDate=July) IS recovered in the July period under deposit mode.
-func TestAttributionMode_DepositMode_UsesPaidDate(t *testing.T) {
-	f := newAggFixture()
-
-	// DueDate = August (outside July period); PaidDate = July (inside July period).
-	augustDue := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
-	julyPaid := time.Date(2026, 7, 20, 0, 0, 0, 0, time.UTC)
-
-	payment := &rentalDomain.RentPayment{
-		AggregateRoot:   sharedDomain.NewAggregateRoot(sharedDomain.NewID(), f.tenantID, sharedDomain.NewID()),
-		LeaseID:         f.leaseID,
-		AmountDue:       sharedDomain.Money{Amount: 400_000, Currency: "XOF"},
-		AmountPaid:      sharedDomain.Money{Amount: 400_000, Currency: "XOF"},
-		DueDate:         augustDue,
-		PaidDate:        &julyPaid,
-		Status:          rentalDomain.PaymentStatusPaid,
-		ClearanceStatus: rentalDomain.ClearanceStatusCleared,
-	}
-
-	// deposit mode — PaidDate governs in-period membership.
-	snap := f.aggregateWithOpts(t, []*rentalDomain.RentPayment{payment}, "2026-07",
-		AggregateOptions{AttributionMode: AttributionModeDeposit})
-
-	require.Len(t, snap.Properties, 1)
-	tenant := firstTenantSnap(t, snap)
-
-	assert.Equal(t, int64(400_000), tenant.AmountRecovered,
-		"deposit mode: PaidDate=July is in period → full payment recovered in July")
-	// rentDue uses DueDate (contractual): DueDate=Aug is outside July → 0.
-	assert.Equal(t, int64(0), tenant.RentDue,
-		"deposit mode: rentDue uses DueDate regardless — Aug due is not July's obligation")
-	assert.Equal(t, int64(400_000), snap.Totals.TotalRecovered)
-	assert.Empty(t, snap.ScheduledRecovery,
-		"cleared payment must not appear in ScheduledRecovery")
-}
 
 // ---------------------------------------------------------------------------
 // F3 — ExpenseReader integration (snap.Expenses[] populated by financial reader)
@@ -1037,7 +600,6 @@ func (r *fakeExpenseReader) ListByOwnerInPeriod(
 // buildAggregatorWithExpenseReader mirrors buildAggregator but wires a real
 // ExpenseReader so the expense-projection path is exercised.
 func (f aggFixture) buildAggregatorWithExpenseReader(
-	payments []*rentalDomain.RentPayment,
 	reader ExpenseReader,
 ) OwnerStatementAggregator {
 	ownerCode := "P-AGG"
@@ -1078,7 +640,6 @@ func (f aggFixture) buildAggregatorWithExpenseReader(
 		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
 		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
 		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{f.leaseID.String(): payments}},
 		reader,
 		&mockAggLogger{},
 	)
@@ -1119,7 +680,7 @@ func TestF3_Aggregator_ExpensesPopulated_HappyPath(t *testing.T) {
 		},
 	}
 
-	agg := f.buildAggregatorWithExpenseReader([]*rentalDomain.RentPayment{}, reader)
+	agg := f.buildAggregatorWithExpenseReader(reader)
 	period, err := ParsePeriod("2026-04")
 	require.NoError(t, err)
 	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
@@ -1155,7 +716,7 @@ func TestF3_Aggregator_ExpensesEmpty(t *testing.T) {
 		rows:        []FinancialExpenseRow{},
 	}
 
-	agg := f.buildAggregatorWithExpenseReader([]*rentalDomain.RentPayment{}, reader)
+	agg := f.buildAggregatorWithExpenseReader(reader)
 	period, err := ParsePeriod("2026-04")
 	require.NoError(t, err)
 	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
@@ -1179,7 +740,7 @@ func TestF3_Aggregator_ReaderError_NonFatal(t *testing.T) {
 		err:         sharedDomain.NewDomainError("db_error", "simulated read failure"),
 	}
 
-	agg := f.buildAggregatorWithExpenseReader([]*rentalDomain.RentPayment{}, reader)
+	agg := f.buildAggregatorWithExpenseReader(reader)
 	period, err := ParsePeriod("2026-04")
 	require.NoError(t, err)
 	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
@@ -1209,113 +770,6 @@ func (s *stubLeaseScheduleAttrs) GetLeaseScheduleAttributes(_ context.Context, _
 	return s.attrs, s.err
 }
 
-// buildAggregatorWithScheduleAttrs is a fixture variant that builds the
-// aggregator using a lease with a known StartDate and wires the schedule
-// attributes provider. Used for the prepaid-rent synthesis tests below.
-func (f aggFixture) buildAggregatorWithScheduleAttrs(
-	leaseStart time.Time,
-	payments []*rentalDomain.RentPayment,
-	attrs LeaseScheduleAttributes,
-) OwnerStatementAggregator {
-	ownerCode := "P-AGG"
-	owner := &ownerDomain.Owner{
-		ID: f.ownerID, TenantID: f.tenantID,
-		FirstName: "Test", LastName: "Owner",
-		Email: "owner@example.com", Phone: "+225 0102030405",
-		OwnerCode: &ownerCode, DefaultCommissionValue: 10.0,
-	}
-	property := &propertyDomain.Property{
-		AggregateRoot: sharedDomain.NewAggregateRoot(f.propertyID, f.tenantID, sharedDomain.NewID()),
-		Title:         "Villa Test", City: "Abidjan", Neighborhood: "Cocody",
-		PropertyStatus: propertyDomain.PropertyStatusAvailable,
-	}
-	lease := &rentalDomain.Lease{
-		AggregateRoot: sharedDomain.NewAggregateRoot(f.leaseID, f.tenantID, sharedDomain.NewID()),
-		PropertyID:    f.propertyID,
-		RenterID:      &f.renterID,
-		MonthlyRent:   sharedDomain.Money{Amount: f.monthlyRent, Currency: "XOF"},
-		StartDate:     leaseStart,
-		Status:        rentalDomain.LeaseStatusActive,
-	}
-	first, last := "Jane", "Tester"
-	renter := &rentalDomain.Renter{
-		AggregateRoot: sharedDomain.NewAggregateRoot(f.renterID, f.tenantID, sharedDomain.NewID()),
-		FirstName:     &first, LastName: &last,
-	}
-	agg := NewOwnerStatementAggregator(
-		&mockAggOwnerRepository{owners: map[string]*ownerDomain.Owner{f.ownerID.String(): owner}},
-		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
-		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
-		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{f.leaseID.String(): payments}},
-		nil,
-		&mockAggLogger{},
-	)
-	agg.(*ownerStatementAggregatorImpl).WithLeaseScheduleAttributesProvider(
-		&stubLeaseScheduleAttrs{attrs: attrs},
-	)
-	return agg
-}
-
-// TestSyntheticPrepaidRent_CoveredMonth_EmitsRecoveredRow verifies that for a
-// lease starting 2026-06-01 with prepaid_rent_months=2, the June statement
-// shows 1 synthetic recovered row labelled "Prépayé Juin-2026" plus the
-// monthly_rent amount contributed to amountRecovered + rentDue.
-func TestSyntheticPrepaidRent_CoveredMonth_EmitsRecoveredRow(t *testing.T) {
-	f := newAggFixture()
-	leaseStart := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
-	attrs := LeaseScheduleAttributes{
-		PrepaidRentMonths: 2,
-		MonthlyRent:       sharedDomain.Money{Amount: f.monthlyRent, Currency: "XOF"},
-	}
-	agg := f.buildAggregatorWithScheduleAttrs(leaseStart, nil, attrs)
-	period, err := ParsePeriod("2026-06")
-	require.NoError(t, err)
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
-	require.NoError(t, err)
-	tenant := firstTenantSnap(t, snap)
-	assert.Equal(t, f.monthlyRent, tenant.AmountRecovered, "June covered by prepaid window — full monthly rent must be recovered")
-	assert.Equal(t, f.monthlyRent, tenant.RentDue, "Prepaid rent still counts toward rentDue (the contractual obligation)")
-	assert.Equal(t, "Prépayé Juin-2026", tenant.MonthsRecovered, "label must mark the row as prepaid")
-}
-
-// TestSyntheticPrepaidRent_NonCoveredMonth_NoSyntheticRow verifies the
-// synthesis is bounded: August is outside the 2-month prepaid window starting
-// June, so no synthetic row is emitted.
-func TestSyntheticPrepaidRent_NonCoveredMonth_NoSyntheticRow(t *testing.T) {
-	f := newAggFixture()
-	leaseStart := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
-	attrs := LeaseScheduleAttributes{
-		PrepaidRentMonths: 2, // covers June + July only
-		MonthlyRent:       sharedDomain.Money{Amount: f.monthlyRent, Currency: "XOF"},
-	}
-	agg := f.buildAggregatorWithScheduleAttrs(leaseStart, nil, attrs)
-	period, err := ParsePeriod("2026-08")
-	require.NoError(t, err)
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
-	require.NoError(t, err)
-	tenant := firstTenantSnap(t, snap)
-	assert.Equal(t, int64(0), tenant.AmountRecovered, "August outside prepaid window — no synthetic row")
-	assert.Equal(t, "", tenant.MonthsRecovered, "no recovery → empty label")
-}
-
-// TestSyntheticPrepaidRent_NoProvider_NoSyntheticRow verifies the legacy
-// behaviour is preserved when the provider is not wired (unit-test default).
-// Without the provider, the June statement for a freshly-started lease has
-// no synthetic rent — only what's in rental.rent_payments.
-func TestSyntheticPrepaidRent_NoProvider_NoSyntheticRow(t *testing.T) {
-	f := newAggFixture()
-	// Standard buildAggregator (line 526) does NOT wire the schedule attrs provider.
-	agg := f.buildAggregator(nil)
-	period, err := ParsePeriod("2026-06")
-	require.NoError(t, err)
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
-	require.NoError(t, err)
-	tenant := firstTenantSnap(t, snap)
-	assert.Equal(t, int64(0), tenant.AmountRecovered, "no provider wired → no synthesis → no recovery")
-	assert.Equal(t, "", tenant.MonthsRecovered)
-}
-
 // ---------------------------------------------------------------------------
 // Wave 1E.1.10.2 — Per-cadence period attribution
 // ---------------------------------------------------------------------------
@@ -1325,169 +779,13 @@ func TestSyntheticPrepaidRent_NoProvider_NoSyntheticRow(t *testing.T) {
 // Monthly cadence is exercised throughout the rest of this file and must
 // stay byte-identical — guarded by the "no regression" case at the bottom.
 
-// TestPerCadence_QuarterlyArrears_AttributesToFirstCoveredMonth verifies
-// that a quarterly arrears payment with due_date 2026-09-30 (covering
-// Jul/Aug/Sep) shows up in the Jul-2026 statement — NOT the Sep one.
-func TestPerCadence_QuarterlyArrears_AttributesToFirstCoveredMonth(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC)
-	// Amount is the quarterly total (3 × monthly rent).
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, f.monthlyRent*3, f.monthlyRent*3, rentalDomain.PaymentStatusPaid),
-	}
-	attrs := LeaseScheduleAttributes{
-		Basis:     BillingBasisArrears,
-		Frequency: "quarterly",
-		// PrepaidRentMonths intentionally 0 so we don't conflate with the synthesis path.
-	}
-	agg := f.buildAggregatorWithScheduleAttrs(
-		time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), // leaseStart (unused for this case)
-		payments, attrs)
-
-	// Jul statement: the FIRST covered month — should include the payment.
-	periodJul, _ := ParsePeriod("2026-07")
-	snapJul, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, periodJul, AggregateOptions{})
-	require.NoError(t, err)
-	tenJul := firstTenantSnap(t, snapJul)
-	assert.Equal(t, f.monthlyRent*3, tenJul.AmountRecovered,
-		"Jul-2026 must include the quarterly payment (first covered month)")
-	assert.Equal(t, f.monthlyRent*3, tenJul.RentDue,
-		"rentDue must move with amountRecovered to the first covered month")
-	assert.Equal(t, "Juil-2026", tenJul.MonthsRecovered,
-		"label must show the first covered month, not the due_date month")
-
-	// Sep statement: the due_date's month — should NOT include the payment
-	// (it was already attributed to Jul; we don't double-count).
-	periodSep, _ := ParsePeriod("2026-09")
-	snapSep, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, periodSep, AggregateOptions{})
-	require.NoError(t, err)
-	tenSep := firstTenantSnap(t, snapSep)
-	assert.Equal(t, int64(0), tenSep.AmountRecovered,
-		"Sep-2026 must NOT include the quarterly payment (attributed to Jul, the first covered month)")
-	assert.Equal(t, int64(0), tenSep.RentDue,
-		"Sep-2026 must NOT show rentDue for the payment attributed to Jul")
-}
-
-// TestPerCadence_QuarterlyAdvance_AttributesToDueMonth verifies that an
-// advance quarterly payment (due_date 2026-07-01, covers Jul/Aug/Sep)
-// stays in the Jul-2026 statement — same as before this wave for advance.
-func TestPerCadence_QuarterlyAdvance_AttributesToDueMonth(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, f.monthlyRent*3, f.monthlyRent*3, rentalDomain.PaymentStatusPaid),
-	}
-	attrs := LeaseScheduleAttributes{
-		Basis:     BillingBasisAdvance,
-		Frequency: "quarterly",
-	}
-	agg := f.buildAggregatorWithScheduleAttrs(
-		time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), payments, attrs)
-
-	periodJul, _ := ParsePeriod("2026-07")
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, periodJul, AggregateOptions{})
-	require.NoError(t, err)
-	tenant := firstTenantSnap(t, snap)
-	assert.Equal(t, f.monthlyRent*3, tenant.AmountRecovered)
-	assert.Equal(t, f.monthlyRent*3, tenant.RentDue)
-	assert.Equal(t, "Juil-2026", tenant.MonthsRecovered)
-}
-
-// TestPerCadence_BimonthlyArrears_AttributesToFirstMonth — Aug-31 due,
-// covers Jul-Aug, attributed to Jul.
-func TestPerCadence_BimonthlyArrears_AttributesToFirstMonth(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 8, 31, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, f.monthlyRent*2, f.monthlyRent*2, rentalDomain.PaymentStatusPaid),
-	}
-	attrs := LeaseScheduleAttributes{
-		Basis:     BillingBasisArrears,
-		Frequency: "bimonthly",
-	}
-	agg := f.buildAggregatorWithScheduleAttrs(
-		time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), payments, attrs)
-
-	periodJul, _ := ParsePeriod("2026-07")
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, periodJul, AggregateOptions{})
-	require.NoError(t, err)
-	tenant := firstTenantSnap(t, snap)
-	assert.Equal(t, f.monthlyRent*2, tenant.AmountRecovered,
-		"Jul must include the bimonthly arrears payment (first covered month)")
-	assert.Equal(t, "Juil-2026", tenant.MonthsRecovered)
-
-	// Aug statement (due_date month) — should NOT include it.
-	periodAug, _ := ParsePeriod("2026-08")
-	snapAug, _ := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, periodAug, AggregateOptions{})
-	tenAug := firstTenantSnap(t, snapAug)
-	assert.Equal(t, int64(0), tenAug.AmountRecovered,
-		"Aug must NOT include the bimonthly payment (attributed to Jul)")
-}
-
-// TestPerCadence_AnnuallyArrears_YearBoundary verifies the
-// year-rollback path for arrears+annually: a payment due Dec 31 covers
-// Jan through Dec of that year; attributed to Jan.
-func TestPerCadence_AnnuallyArrears_YearBoundary(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, f.monthlyRent*12, f.monthlyRent*12, rentalDomain.PaymentStatusPaid),
-	}
-	attrs := LeaseScheduleAttributes{
-		Basis:     BillingBasisArrears,
-		Frequency: "annually",
-	}
-	agg := f.buildAggregatorWithScheduleAttrs(
-		time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), payments, attrs)
-
-	periodJan, _ := ParsePeriod("2026-01")
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, periodJan, AggregateOptions{})
-	require.NoError(t, err)
-	tenant := firstTenantSnap(t, snap)
-	assert.Equal(t, f.monthlyRent*12, tenant.AmountRecovered,
-		"Jan must include the annual payment (first covered month)")
-	assert.Equal(t, "Janv-2026", tenant.MonthsRecovered)
-
-	// Dec statement (due_date month) — should NOT include it.
-	periodDec, _ := ParsePeriod("2026-12")
-	snapDec, _ := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, periodDec, AggregateOptions{})
-	tenDec := firstTenantSnap(t, snapDec)
-	assert.Equal(t, int64(0), tenDec.AmountRecovered,
-		"Dec must NOT include the annual payment (attributed to Jan, the first covered month)")
-}
-
-// TestPerCadence_NoRegressionForMonthly verifies that monthly cadence
-// behaviour is byte-identical to the pre-Wave-1E.1.10.2 path. Same
-// input, same output, regardless of basis.
-func TestPerCadence_NoRegressionForMonthly(t *testing.T) {
-	f := newAggFixture()
-	due := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
-	payments := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, due, 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-	}
-	// Wire the provider with monthly cadence; behaviour MUST be identical
-	// to the unwired case (TestAggregation_FullyPaid_IsRecovered above).
-	attrs := LeaseScheduleAttributes{
-		Basis:     BillingBasisAdvance,
-		Frequency: "monthly",
-	}
-	agg := f.buildAggregatorWithScheduleAttrs(due, payments, attrs)
-	period, _ := ParsePeriod("2026-06")
-	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
-	require.NoError(t, err)
-	tenant := firstTenantSnap(t, snap)
-	assert.Equal(t, int64(400_000), tenant.AmountRecovered)
-	assert.Equal(t, "Juin-2026", tenant.MonthsRecovered)
-	assert.Equal(t, int64(0), tenant.UnpaidAmount)
-}
-
 // TestF3_Aggregator_NilReader_NoExpenses verifies the existing nil-reader call
 // site (line 566 in buildAggregator) continues to work: no panic, no expense
 // projection.
 func TestF3_Aggregator_NilReader_NoExpenses(t *testing.T) {
 	f := newAggFixture()
 	// buildAggregator passes nil for expenseReader — the standard unit-test path.
-	agg := f.buildAggregator([]*rentalDomain.RentPayment{})
+	agg := f.buildAggregator()
 	period, err := ParsePeriod("2026-04")
 	require.NoError(t, err)
 	snap, err := agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
@@ -1509,10 +807,14 @@ type fakeOwnerStatementInvoiceReader struct {
 	postedCommission                    int64 // §8 posted agency commission
 	hasPostedCommission                 bool  // false ⇒ statement falls back to commissionFor
 	called                              bool
+	err                                 error // when set, every read fails
 }
 
 func (r *fakeOwnerStatementInvoiceReader) OwnerStatementFiguresForLease(_ context.Context, _, _ sharedDomain.ID, _, _ time.Time) (MonthlyLeaseFigures, error) {
 	r.called = true
+	if r.err != nil {
+		return MonthlyLeaseFigures{}, r.err
+	}
 	cr := r.commissionableRecovered
 	if cr == 0 {
 		cr = r.recovered
@@ -1524,8 +826,7 @@ func (r *fakeOwnerStatementInvoiceReader) OwnerStatementFiguresForLease(_ contex
 	}, nil
 }
 
-// An invoice-mode lease's owner-statement figures come from the invoice ledger,
-// not rent_payments — even when rent_payments carries a stale balance.
+// A lease's owner-statement figures come from the invoice ledger.
 func TestAggregation_InvoiceModeLease_SourcesFromInvoiceLedger(t *testing.T) {
 	f := newAggFixture()
 	ownerCode := "P-AGG"
@@ -1555,17 +856,12 @@ func TestAggregation_InvoiceModeLease_SourcesFromInvoiceLedger(t *testing.T) {
 		FirstName:     &rf,
 		LastName:      &rl,
 	}
-	// Stale rent_payments that MUST be ignored for an invoice-mode lease.
-	stale := []*rentalDomain.RentPayment{
-		newAggPayment(t, f, time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC), 999_999, 0, rentalDomain.PaymentStatusOverdue),
-	}
 
 	agg := NewOwnerStatementAggregator(
 		&mockAggOwnerRepository{owners: map[string]*ownerDomain.Owner{f.ownerID.String(): owner}},
 		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
 		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
 		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{f.leaseID.String(): stale}},
 		nil,
 		&mockAggLogger{},
 	)
@@ -1581,9 +877,60 @@ func TestAggregation_InvoiceModeLease_SourcesFromInvoiceLedger(t *testing.T) {
 	assert.True(t, reader.called, "invoice-mode lease must read from the invoice ledger")
 	assert.Equal(t, int64(300_000), tenant.Arrears)
 	assert.Equal(t, int64(200_000), tenant.RentDue)
-	assert.Equal(t, int64(150_000), tenant.AmountRecovered, "recovered from the ledger, not the stale 999_999 rent_payments")
+	assert.Equal(t, int64(150_000), tenant.AmountRecovered, "recovered from the ledger")
 	assert.Equal(t, int64(50_000), tenant.UnpaidAmount)
 	assert.Equal(t, int64(15_000), tenant.AgencyCommission, "10%% of 150_000 recovered")
+}
+
+// A failed invoice read fails the statement (monthly and yearly) rather than
+// showing the owner no rent.
+func TestAggregation_InvoiceReadError_FailsTheStatement(t *testing.T) {
+	f := newAggFixture()
+	ownerCode := "P-AGG"
+	owner := &ownerDomain.Owner{
+		ID: f.ownerID, TenantID: f.tenantID, FirstName: "Test", LastName: "Owner",
+		Email: "owner@example.com", Phone: "+225 0102030405", OwnerCode: &ownerCode,
+		DefaultCommissionValue: 10.0,
+	}
+	property := &propertyDomain.Property{
+		AggregateRoot:  sharedDomain.NewAggregateRoot(f.propertyID, f.tenantID, sharedDomain.NewID()),
+		Title:          "Villa Test",
+		City:           "Abidjan",
+		Neighborhood:   "Cocody",
+		PropertyStatus: propertyDomain.PropertyStatusAvailable,
+	}
+	lease := &rentalDomain.Lease{
+		AggregateRoot: sharedDomain.NewAggregateRoot(f.leaseID, f.tenantID, sharedDomain.NewID()),
+		PropertyID:    f.propertyID,
+		RenterID:      &f.renterID,
+		MonthlyRent:   sharedDomain.Money{Amount: 200_000, Currency: "XOF"},
+		Status:        rentalDomain.LeaseStatusActive,
+		BillingMode:   rentalDomain.BillingModeInvoice,
+	}
+	rf, rl := "Jane", "Tester"
+	renter := &rentalDomain.Renter{
+		AggregateRoot: sharedDomain.NewAggregateRoot(f.renterID, f.tenantID, sharedDomain.NewID()),
+		FirstName:     &rf,
+		LastName:      &rl,
+	}
+
+	agg := NewOwnerStatementAggregator(
+		&mockAggOwnerRepository{owners: map[string]*ownerDomain.Owner{f.ownerID.String(): owner}},
+		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
+		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
+		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
+		nil,
+		&mockAggLogger{},
+	)
+	reader := &fakeOwnerStatementInvoiceReader{err: errors.New("ledger unavailable")}
+	agg.(OwnerStatementInvoiceReaderSetter).WithInvoiceReader(reader)
+
+	period, err := ParsePeriod("2026-08")
+	require.NoError(t, err)
+	_, err = agg.Aggregate(context.Background(), f.tenantID, f.ownerID, period, AggregateOptions{})
+	require.Error(t, err)
+	_, err = agg.(AnnualOwnerStatementAggregator).AggregateYear(context.Background(), f.tenantID, f.ownerID, 2026, AggregateOptions{})
+	require.Error(t, err)
 }
 
 // §8 — when a commission leg WAS posted to the ledger, the owner statement sums
@@ -1622,7 +969,6 @@ func TestAggregation_InvoiceMode_SumsPostedCommission(t *testing.T) {
 		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
 		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
 		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{}},
 		nil,
 		&mockAggLogger{},
 	)
@@ -1675,7 +1021,6 @@ func TestAggregation_InvoiceMode_CommissionScopedToCommissionableRecovered(t *te
 		&mockAggPropertyRepository{properties: map[string][]*propertyDomain.Property{f.ownerID.String(): {property}}},
 		&mockAggLeaseRepository{leases: map[string][]*rentalDomain.Lease{f.propertyID.String(): {lease}}},
 		&mockAggRenterProfileRepository{renters: map[string]*rentalDomain.Renter{f.renterID.String(): renter}},
-		&mockAggRentPaymentRepository{payments: map[string][]*rentalDomain.RentPayment{}},
 		nil,
 		&mockAggLogger{},
 	)

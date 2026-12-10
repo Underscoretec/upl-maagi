@@ -86,6 +86,10 @@ func parseAmount(s string) (int64, error) {
 }
 
 // parseDate parses a date string in various formats
+// minPlausibleYear is the earliest year an imported money movement may carry;
+// anything earlier is a typo in the source file.
+const minPlausibleYear = 1900
+
 func parseDate(s string) (time.Time, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {

@@ -3,8 +3,9 @@
 //
 // Drives repositories.NewVendorRepository(pilotPool) through its reads
 // (GetByID, GetByKind, List) and writes (Create, Update — bottom of file).
-// Asserts the sqlc path maps the row correctly (including the address JSONMap
-// and the bank_details *VendorBankDetails pointer), orders GetByKind by
+// Asserts the sqlc path maps the row correctly (including the address JSONMap,
+// and the bank details read from the vendor's primary bank account in
+// financial.party_accounts), orders GetByKind by
 // display_name, and honours RLS (cross-tenant → the vendor_not_found domain
 // error / filtered out of List). GORM-vs-pgx parity coverage was removed with
 // the GORM implementation; there is nothing left to compare against.
@@ -52,21 +53,17 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 	execRole := "sqlc_vendor_app_" + suffix
 
 	// ins builds a vendor row. bank & address are raw jsonb literals ('' ⇒ SQL NULL).
-	ins := func(id, tenant, kind, displayName, bank, address string) string {
-		bankVal := "NULL"
-		if bank != "" {
-			bankVal = fmt.Sprintf("'%s'::jsonb", bank)
-		}
+	ins := func(id, tenant, kind, displayName, address string) string {
 		addrVal := "NULL"
 		if address != "" {
 			addrVal = fmt.Sprintf("'%s'::jsonb", address)
 		}
 		return fmt.Sprintf(`INSERT INTO financial.vendors
-		    (id, tenant_id, vendor_kind, display_name, status, bank_details, address,
+		    (id, tenant_id, vendor_kind, display_name, status, address,
 		     metadata, created_at, updated_at, created_by, updated_by, version)
-		    VALUES ('%s','%s','%s','%s','active',%s,%s,'{}'::jsonb,
+		    VALUES ('%s','%s','%s','%s','active',%s,'{}'::jsonb,
 		            NOW(), NOW(), '%s','%s', 1)`,
-			id, tenant, kind, displayName, bankVal, addrVal, actor, actor)
+			id, tenant, kind, displayName, addrVal, actor, actor)
 	}
 
 	setup := []string{
@@ -87,7 +84,6 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 		    email VARCHAR(255),
 		    phone VARCHAR(50),
 		    address JSONB,
-		    bank_details JSONB,
 		    payment_terms VARCHAR(255),
 		    status VARCHAR(20) NOT NULL DEFAULT 'active',
 		    notes TEXT,
@@ -102,17 +98,42 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 		`ALTER TABLE financial.vendors FORCE ROW LEVEL SECURITY`,
 		`CREATE POLICY tenant_isolation ON financial.vendors
 		    FOR ALL USING (tenant_id = app.current_tenant())`,
+		`CREATE TABLE financial.party_accounts (
+		    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+		    tenant_id UUID NOT NULL,
+		    created_at TIMESTAMPTZ NOT NULL, updated_at TIMESTAMPTZ NOT NULL,
+		    created_by UUID NOT NULL, updated_by UUID NOT NULL,
+		    holder_type TEXT NOT NULL, holder_id UUID NOT NULL, holder_name TEXT NOT NULL,
+		    kind TEXT NOT NULL, details JSONB NOT NULL,
+		    is_primary BOOLEAN NOT NULL, label TEXT NOT NULL, currency TEXT NOT NULL,
+		    active BOOLEAN NOT NULL, verified BOOLEAN NOT NULL,
+		    verified_at TIMESTAMPTZ, verified_by UUID, verification_method TEXT,
+		    deleted_by UUID, deleted_at TIMESTAMPTZ,
+		    purposes TEXT[] NOT NULL DEFAULT ARRAY['payout'],
+		    bank_id UUID, sensitive_details BYTEA, encryption_key_version INTEGER,
+		    show_on_documents BOOLEAN NOT NULL DEFAULT false,
+		    sort_order INTEGER NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT ''
+		)`,
+		`ALTER TABLE financial.party_accounts ENABLE ROW LEVEL SECURITY`,
+		`ALTER TABLE financial.party_accounts FORCE ROW LEVEL SECURITY`,
+		`CREATE POLICY tenant_isolation ON financial.party_accounts
+		    FOR ALL USING (tenant_id = app.current_tenant())`,
 
 		// Tenant A: two contractors (Acme sorts before Caterpillar) + one utility.
-		// Caterpillar carries bank_details + address; the utility carries neither
-		// (NULL jsonb → nil pointer / empty map on read).
-		ins(vendACaterpillar, tenantA, "contractor", "Caterpillar",
-			`{"bank_name":"First Bank","account_number":"123","iban":"XX99"}`,
-			`{"city":"Dakar","country":"SN"}`),
-		ins(vendAAcme, tenantA, "contractor", "Acme", "", ""),
-		ins(vendAUtility, tenantA, "utility", "Senelec", "", ""),
+		// Caterpillar has a bank account + address; the utility has neither
+		// (no account → nil pointer, NULL address → empty map on read).
+		ins(vendACaterpillar, tenantA, "contractor", "Caterpillar", `{"city":"Dakar","country":"SN"}`),
+		fmt.Sprintf(`INSERT INTO financial.party_accounts
+		    (tenant_id, created_at, updated_at, created_by, updated_by, holder_type, holder_id,
+		     holder_name, kind, details, is_primary, label, currency, active, verified)
+		    VALUES ('%s', NOW(), NOW(), '%s', '%s', 'vendor', '%s', 'Caterpillar', 'bank_transfer',
+		            '{"bank_name":"First Bank","account_number":"123","iban":"XX99","account_name":"Caterpillar"}'::jsonb,
+		            true, 'First Bank – Caterpillar', 'XOF', true, false)`,
+			tenantA, actor, actor, vendACaterpillar),
+		ins(vendAAcme, tenantA, "contractor", "Acme", ""),
+		ins(vendAUtility, tenantA, "utility", "Senelec", ""),
 		// Tenant B: one contractor for the cross-tenant negative assertion.
-		ins(vendBContractor, tenantB, "contractor", "OtherCo", "", ""),
+		ins(vendBContractor, tenantB, "contractor", "OtherCo", ""),
 		// Tenant A: a suspended contractor with an email, for List's status/search filters.
 		fmt.Sprintf(`INSERT INTO financial.vendors
 		    (id, tenant_id, vendor_kind, display_name, email, status, metadata,
@@ -123,7 +144,7 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 
 		fmt.Sprintf(`CREATE ROLE %s NOLOGIN NOSUPERUSER`, execRole),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial TO %s`, execRole),
-		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.vendors TO %s`, execRole),
+		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.vendors, financial.party_accounts TO %s`, execRole),
 		fmt.Sprintf(`GRANT EXECUTE ON FUNCTION app.current_tenant() TO %s`, execRole),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN NOSUPERUSER NOINHERIT PASSWORD '%s'`, loginRole, loginPwd),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial TO %s`, loginRole),
@@ -136,7 +157,7 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 	}
 	defer func() {
 		for _, stmt := range []string{
-			fmt.Sprintf(`REVOKE ALL ON financial.vendors FROM %s`, execRole),
+			fmt.Sprintf(`REVOKE ALL ON financial.vendors, financial.party_accounts FROM %s`, execRole),
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA app, financial FROM %s`, execRole),
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA app, financial FROM %s`, loginRole),
 			fmt.Sprintf(`DROP ROLE IF EXISTS %s`, loginRole),
@@ -161,7 +182,7 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 	idB := sharedDomain.MustParseID(vendBContractor)
 
 	reqCtx := database.ContextWithUserRole(ctx, "agency_admin")
-	sqlcRepo := financialRepos.NewVendorRepository(pool)
+	sqlcRepo := financialRepos.NewVendorRepository(pool, financialRepos.NewPartyAccountRepository(pool, nil))
 
 	t.Run("sqlc GetByID returns the caller's fully-mapped vendor", func(t *testing.T) {
 		v, err := sqlcRepo.GetByID(reqCtx, idCaterpillar, tA)
@@ -173,8 +194,8 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 		require.Equal(t, "Caterpillar", v.DisplayName)
 		require.Equal(t, financialDomain.VendorStatusActive, v.Status)
 		require.Equal(t, actor, v.CreatedBy.String(), "audit created_by must be mapped")
-		// bank_details jsonb → *VendorBankDetails
-		require.NotNil(t, v.BankDetails, "bank_details jsonb must decode to the struct pointer")
+		// The vendor's primary bank account → *VendorBankDetails
+		require.NotNil(t, v.BankDetails, "the primary bank account must map to the bank details")
 		require.Equal(t, "First Bank", v.BankDetails.BankName)
 		require.Equal(t, "123", v.BankDetails.AccountNumber)
 		require.Equal(t, "XX99", v.BankDetails.IBAN)
@@ -183,11 +204,11 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 		require.Equal(t, "SN", v.Address["country"])
 	})
 
-	t.Run("sqlc GetByID maps NULL bank_details to nil and NULL address to empty map", func(t *testing.T) {
+	t.Run("sqlc GetByID maps no bank account to nil and NULL address to empty map", func(t *testing.T) {
 		v, err := sqlcRepo.GetByID(reqCtx, idUtility, tA)
 		require.NoError(t, err)
 		require.NotNil(t, v)
-		require.Nil(t, v.BankDetails, "NULL bank_details ⇒ nil pointer, matching GORM")
+		require.Nil(t, v.BankDetails, "no bank account ⇒ nil pointer")
 		require.NotNil(t, v.Address, "NULL address ⇒ empty JSONMap, matching GORM's Scan(nil)")
 		require.Empty(t, v.Address)
 	})
@@ -304,6 +325,36 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 		// RLS: another tenant must not see the just-written row.
 		_, err = sqlcRepo.GetByID(reqCtx, v.ID, sharedDomain.NewID())
 		require.Error(t, err, "a different tenant must not read the written row (RLS)")
+	})
+
+	t.Run("bank details are the vendor's primary payout account in party_accounts", func(t *testing.T) {
+		newTenant := sharedDomain.NewID()
+		createdBy := sharedDomain.NewID()
+
+		v, err := financialDomain.NewVendor(newTenant, createdBy, financialDomain.VendorKindContractor, "Plombier Koné")
+		require.NoError(t, err)
+		v.BankDetails = &financialDomain.VendorBankDetails{BankName: "SGBCI", AccountNumber: "000111", IBAN: "CI93CI0080111"}
+		require.NoError(t, sqlcRepo.Create(reqCtx, v))
+
+		got, err := sqlcRepo.GetByID(reqCtx, v.ID, newTenant)
+		require.NoError(t, err)
+		require.NotNil(t, got.BankDetails)
+		require.Equal(t, "SGBCI", got.BankDetails.BankName)
+		require.Equal(t, "000111", got.BankDetails.AccountNumber)
+		require.Equal(t, "Plombier Koné", got.BankDetails.AccountHolder, "holder defaults to the vendor's name")
+
+		// Changing the bank details updates the same account.
+		got.BankDetails.AccountNumber = "000222"
+		require.NoError(t, sqlcRepo.Update(reqCtx, got))
+		again, err := sqlcRepo.GetByID(reqCtx, v.ID, newTenant)
+		require.NoError(t, err)
+		require.Equal(t, "000222", again.BankDetails.AccountNumber)
+
+		var n int
+		require.NoError(t, adminDB.QueryRowContext(ctx,
+			`SELECT count(*) FROM financial.party_accounts WHERE holder_type = 'vendor' AND holder_id = $1 AND is_primary AND active`,
+			v.ID.String()).Scan(&n))
+		require.Equal(t, 1, n, "one primary payout account per vendor")
 	})
 
 	t.Run("sqlc Update persists identity changes and a status transition, readable back", func(t *testing.T) {

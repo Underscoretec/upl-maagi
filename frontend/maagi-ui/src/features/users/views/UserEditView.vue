@@ -77,12 +77,7 @@
             <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">
               {{ $t('auth.phone') }}
             </label>
-            <input
-              id="phone"
-              v-model="form.phone"
-              type="tel"
-              class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
-            />
+            <PhoneInput v-model="form.phone" id="phone" />
           </div>
 
           <div>
@@ -420,6 +415,7 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

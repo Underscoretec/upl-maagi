@@ -267,7 +267,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
        OR (sqlc.narg('with_warranty') = true AND warranty_period IS NOT NULL AND warranty_period > 0)
        OR (sqlc.narg('with_warranty') = false AND (warranty_period IS NULL OR warranty_period = 0)))
   AND (sqlc.narg('warranty_cutoff')::timestamptz IS NULL OR (warranty_expiry IS NOT NULL AND warranty_expiry <= sqlc.narg('warranty_cutoff') AND warranty_expiry > now()))
-  AND (sqlc.narg('search')::text IS NULL OR (title ILIKE sqlc.narg('search') OR description ILIKE sqlc.narg('search') OR work_order_number ILIKE sqlc.narg('search')))
+  AND (sqlc.narg('search')::text IS NULL OR (app.search_key(title) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(work_order_number) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'))
 ORDER BY
   CASE WHEN sqlc.narg('sort_by')::text = 'created_at' AND sqlc.narg('sort_dir')::text <> 'desc' THEN created_at END ASC NULLS LAST,
   CASE WHEN sqlc.narg('sort_by')::text = 'created_at' AND sqlc.narg('sort_dir')::text = 'desc' THEN created_at END DESC NULLS LAST,

@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -59,6 +60,74 @@ type InvoicePaymentService struct {
 	// pre-clearance always-settle behaviour.
 	clearance ClearanceGate
 	clearer   PaymentClearer
+	// Receipts (optional, WithReceipts): invoices resolves the invoice's lease
+	// and property onto the payment (the receipt PDF is rendered from the
+	// lease); receipts issues the numbered receipt once the payment completes.
+	invoices InvoiceLookupForPaymentApplication
+	receipts PaymentReceiptIssuer
+	// collectionAccounts checks the account a payment was received in
+	// (WithCollectionAccounts).
+	collectionAccounts CollectionAccountLookup
+}
+
+// CollectionAccountLookup finds an agency account by id, scoped to the agency.
+// Satisfied by domain.PartyAccountRepository.
+type CollectionAccountLookup interface {
+	FindByID(ctx context.Context, id, tenantID sharedDomain.ID) (*domain.PartyAccount, error)
+}
+
+// WithCollectionAccounts lets recorded payments name the agency collection
+// account they were received in. Returns the receiver.
+func (s *InvoicePaymentService) WithCollectionAccounts(accounts CollectionAccountLookup) *InvoicePaymentService {
+	s.collectionAccounts = accounts
+	return s
+}
+
+// checkCollectionAccount refuses an account that is not one of the agency's
+// active collection accounts.
+func (s *InvoicePaymentService) checkCollectionAccount(ctx context.Context, tenantID, accountID sharedDomain.ID) error {
+	if s.collectionAccounts == nil {
+		return fmt.Errorf("collection accounts are not available")
+	}
+	a, err := s.collectionAccounts.FindByID(ctx, accountID, tenantID)
+	if err != nil {
+		var domErr *sharedDomain.DomainError
+		if !errors.As(err, &domErr) {
+			return fmt.Errorf("read collection account: %w", err)
+		}
+		a = nil
+	}
+	if a == nil || !a.Active || a.HolderType != domain.HolderTypeAgency || a.HolderID != tenantID ||
+		!a.HasPurpose(domain.AccountPurposeCollection) {
+		return sharedDomain.NewDomainError("invalid_collection_account",
+			"collection_account_id is not one of the agency's active collection accounts")
+	}
+	return nil
+}
+
+// PaymentReceiptIssuer issues the numbered receipt of a completed payment, and
+// renders its PDF when the payment asks for it. Satisfied by *ReceiptIssuer.
+type PaymentReceiptIssuer interface {
+	IssueForPayment(ctx context.Context, paymentID, tenantID sharedDomain.ID) error
+}
+
+// WithReceipts makes recorded settlements carry their invoice's lease and
+// property, and issue their receipt once completed (at recording, or when a
+// staged cheque clears). Historical payments from the migration importer
+// (AlreadyCleared) never issue one here. Returns the receiver.
+func (s *InvoicePaymentService) WithReceipts(invoices InvoiceLookupForPaymentApplication, receipts PaymentReceiptIssuer) *InvoicePaymentService {
+	s.invoices = invoices
+	s.receipts = receipts
+	return s
+}
+
+// issueReceipt issues the payment's receipt. Best-effort: the payment is
+// recorded either way, the issuer logs its own failures, and a receipt not
+// issued now is issued on first download.
+func (s *InvoicePaymentService) issueReceipt(ctx context.Context, paymentID, tenantID sharedDomain.ID) {
+	if s.receipts != nil {
+		_ = s.receipts.IssueForPayment(ctx, paymentID, tenantID)
+	}
 }
 
 // NewInvoicePaymentService wires the service.
@@ -103,6 +172,23 @@ type RecordInvoicePaymentInput struct {
 	// would be semantically wrong and leave invoices unpaid until manually cleared.
 	// Live HTTP callers leave this false → normal clearance staging applies.
 	AlreadyCleared bool
+	// Imported marks a payment loaded by a data import: it is shown without a
+	// "recorded by" (By is whoever ran the import, not who took the payment).
+	Imported bool
+	// GenerateReceipt renders the receipt PDF as soon as the receipt is issued
+	// (the agency's "generate the receipt" choice), not on first download.
+	GenerateReceipt bool
+	// LeaseID is the lease the payment was received for, when it settles no
+	// specific invoice (an advance, a payment toward the balance). With an
+	// InvoiceID the invoice's own lease is used.
+	LeaseID *sharedDomain.ID
+	// Cheque details of a cheque payment (bank, number, scanned image file id).
+	ChequeBank   string
+	ChequeNumber string
+	ChequeScanID *string
+	// CollectionAccountID: the agency collection account the payment was
+	// received in (transfer, Mobile Money). Optional.
+	CollectionAccountID *sharedDomain.ID
 }
 
 // RecordInvoicePaymentResult reports the recorded payment + how it was applied.
@@ -137,6 +223,23 @@ func (s *InvoicePaymentService) RecordInvoicePayment(ctx context.Context, in Rec
 	// payments are already cleared, so they must not stage into the live queue.
 	stage := s.shouldStageForClearance(in.Method) && !in.AlreadyCleared
 
+	if in.CollectionAccountID != nil && !in.CollectionAccountID.IsEmpty() {
+		if err := s.checkCollectionAccount(ctx, in.TenantID, *in.CollectionAccountID); err != nil {
+			return result, err
+		}
+	} else {
+		in.CollectionAccountID = nil
+	}
+
+	// The invoice's lease and property go on the payment: the receipt is
+	// rendered from the lease. Read before the transaction (its own scope).
+	leaseID, propertyID := in.LeaseID, (*sharedDomain.ID)(nil)
+	if in.InvoiceID != nil && !in.InvoiceID.IsEmpty() && s.invoices != nil {
+		if inv, ferr := s.invoices.FindByID(ctx, in.TenantID, *in.InvoiceID); ferr == nil && inv != nil {
+			leaseID, propertyID = inv.LeaseID, inv.PropertyID
+		}
+	}
+
 	err := s.tx.RunInTransaction(ctx, func(txCtx context.Context) error {
 		// Payment-row idempotency (IF-11 Phase A): when the payment carries a
 		// receipt reference, reuse an existing invoice-settlement payment for it
@@ -160,7 +263,22 @@ func (s *InvoicePaymentService) RecordInvoicePayment(ctx context.Context, in Rec
 				domain.PaymentMethod(in.Method), "manual", domain.PaymentTypeRent,
 			)
 			payment.SetExternalReference(in.ReceiptRef) // the idempotency key on the payment row
+			payment.SetRecordedBy(in.By)
+			if in.Imported {
+				payment.MarkImported()
+			}
 			payment.InvoiceID = in.InvoiceID            // link to the obligation (needed to surface + clear a staged cheque)
+			payment.CollectionAccountID = in.CollectionAccountID
+			payment.ContractID = leaseID
+			payment.PropertyID = propertyID
+			if in.GenerateReceipt {
+				payment.SetGenerateReceipt(true)
+			}
+			if in.ChequeBank != "" || in.ChequeNumber != "" {
+				if err := payment.SetChequeDetails(in.ChequeBank, in.ChequeNumber, in.ChequeScanID); err != nil {
+					return fmt.Errorf("record cheque details: %w", err)
+				}
+			}
 			// Staged async payments stay in the default `pending` status; only the
 			// synchronous path marks them completed here.
 			if !stage {
@@ -210,6 +328,9 @@ func (s *InvoicePaymentService) RecordInvoicePayment(ctx context.Context, in Rec
 		}
 		return RecordInvoicePaymentResult{}, err
 	}
+	if !result.PendingClearance && !in.AlreadyCleared {
+		s.issueReceipt(ctx, result.PaymentID, in.TenantID)
+	}
 	return result, nil
 }
 
@@ -219,7 +340,8 @@ func (s *InvoicePaymentService) RecordInvoicePayment(ctx context.Context, in Rec
 // the invoice-mode counterpart of PaymentService.Clear (schedule-mode), giving
 // cheque/bank payments the same universal clearance workflow in both modes.
 // Idempotent: clearing an already-completed payment is a no-op.
-func (s *InvoicePaymentService) ClearInvoiceSettlement(ctx context.Context, paymentID, tenantID, clearedBy sharedDomain.ID) (RecordInvoicePaymentResult, error) {
+// details (bank reference, notes) is kept on the payment's status history.
+func (s *InvoicePaymentService) ClearInvoiceSettlement(ctx context.Context, paymentID, tenantID, clearedBy sharedDomain.ID, details string) (RecordInvoicePaymentResult, error) {
 	if s.clearer == nil {
 		return RecordInvoicePaymentResult{}, fmt.Errorf("invoice-settlement clearance is not enabled")
 	}
@@ -243,7 +365,7 @@ func (s *InvoicePaymentService) ClearInvoiceSettlement(ctx context.Context, paym
 				"payment is not pending clearance")
 		}
 
-		if err := payment.UpdateStatus(domain.PaymentStatusCompleted, &clearedBy, "Cheque/bank payment cleared", ""); err != nil {
+		if err := payment.UpdateStatus(domain.PaymentStatusCompleted, &clearedBy, "Cheque/bank payment cleared", details); err != nil {
 			return fmt.Errorf("mark payment cleared: %w", err)
 		}
 		if err := s.clearer.Update(txCtx, payment); err != nil {
@@ -264,6 +386,8 @@ func (s *InvoicePaymentService) ClearInvoiceSettlement(ctx context.Context, paym
 	if err != nil {
 		return RecordInvoicePaymentResult{}, err
 	}
+	// The cheque cleared: its receipt is issued now (idempotent if it was already).
+	s.issueReceipt(ctx, result.PaymentID, tenantID)
 	return result, nil
 }
 
@@ -352,6 +476,10 @@ func (s *InvoicePaymentService) RecordUnlinkedPayment(ctx context.Context, in Re
 			domain.PaymentMethod(in.Method), "manual", domain.PaymentTypeRent,
 		)
 		payment.SetExternalReference(in.ReceiptRef)
+		payment.SetRecordedBy(in.By)
+		if in.Imported {
+			payment.MarkImported()
+		}
 		payment.MarkNeedsReconciliation(reason)
 		if err := payment.UpdateStatus(domain.PaymentStatusCompleted, &in.By, "Recorded unattributed payment", reason); err != nil {
 			return fmt.Errorf("mark payment completed: %w", err)

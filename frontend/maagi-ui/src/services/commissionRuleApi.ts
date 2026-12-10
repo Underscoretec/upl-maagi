@@ -20,6 +20,9 @@ export interface CommissionRule {
   calcType: CommissionCalcType
   ratePercent?: number // present for percentage rules
   amount?: Money // present for fixed rules
+  /** Present for tiered rules (calcType is then 'tiered' on the wire); `upTo` is in minor units, null = last open band. */
+  tiers?: { upTo: number | null; ratePercent: number }[]
+  tierMode?: string
   basis: string
   trigger: string
   effectiveFrom?: string
@@ -80,6 +83,8 @@ interface CommissionRuleWire {
   calc_type: CommissionCalcType
   rate_percent?: number
   amount?: MoneyWire
+  tiers?: { up_to: number | null; rate_percent: number }[]
+  tier_mode?: string
   basis: string
   trigger: string
   effective_from?: string
@@ -113,6 +118,8 @@ function fromWire(w: CommissionRuleWire): CommissionRule {
     calcType: w.calc_type,
     ratePercent: w.rate_percent,
     amount: w.amount ? { amount: w.amount.amount, currency: w.amount.currency } : undefined,
+    tiers: w.tiers?.map(t => ({ upTo: t.up_to ?? null, ratePercent: t.rate_percent })),
+    tierMode: w.tier_mode || undefined,
     basis: w.basis,
     trigger: w.trigger,
     effectiveFrom: w.effective_from,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -393,19 +394,25 @@ func (bus *NATSEventBus) getEventSubject(event domain.DomainEvent) string {
 	return bus.normalizeEventType(event.GetEventType())
 }
 
-// normalizeEventType converts event type to NATS subject format
+// normalizeEventType converts event type to NATS subject format.
 func (bus *NATSEventBus) normalizeEventType(eventType string) string {
-	// Convert CamelCase to dot notation for NATS subjects
-	// e.g., "PropertyRegistered" -> "property.registered"
-	// For now, use lowercase with dots
-	result := ""
+	return EventSubject(eventType)
+}
+
+// EventSubject is the NATS subject an event type publishes on: a dot before each
+// capital after the first character, then lowercase, so "PropertyRegistered" is
+// "property.registered" and dotted types ("invoice.created") are unchanged.
+// Subjects are case-sensitive and the stream subjects are lowercase, so without
+// the lowercasing a CamelCase type matched no stream.
+func EventSubject(eventType string) string {
+	var b strings.Builder
 	for i, char := range eventType {
 		if i > 0 && char >= 'A' && char <= 'Z' {
-			result += "."
+			b.WriteByte('.')
 		}
-		result += string(char)
+		b.WriteRune(char)
 	}
-	return result
+	return strings.ToLower(b.String())
 }
 
 // getStreamForEventType determines which stream to use for an event type

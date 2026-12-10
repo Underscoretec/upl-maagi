@@ -657,7 +657,7 @@ func (r *UserActivityRepository) SearchActivities(ctx context.Context, query str
 		Lim:      int32(limit),
 	}
 	if query != "" {
-		params.Search = pgText("%" + query + "%")
+		params.Search = pgText(query)
 	}
 	if v, ok := filters["user_id"]; ok {
 		if id, ok2 := v.(domain.ID); ok2 {

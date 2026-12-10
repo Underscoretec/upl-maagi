@@ -138,6 +138,13 @@ func expenseRowToDomain(row financialdb.FinancialExpense) *domain.Expense {
 		Receipts:             decodeExpenseReceipts(row.Receipts),
 		RecurringScheduleID:  pgUUIDToIDPtr(row.RecurringScheduleID),
 		Metadata:             row.Metadata,
+		Purpose:              domain.LinePurpose(row.Purpose),
+		FundedBy:             domain.FundedBy(row.FundedBy.String),
+		Channel:              row.Channel.String,
+		ChannelDetail:        row.ChannelDetail.String,
+		PaymentReference:     row.PaymentReference.String,
+		RecipientType:        domain.RecipientType(row.RecipientType.String),
+		RecipientName:        row.RecipientName.String,
 	}
 
 	// Date columns (incurred_date/due_date/paid_date are DATE; approved_at/

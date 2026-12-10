@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { formatCalendarDate, formatDateTime as _formatDateTime } from '@/utils/date'
 import {
@@ -304,8 +305,8 @@ const filteredRoles = computed(() => {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(
       role =>
-        role.name.toLowerCase().includes(query) ||
-        role.tenantName.toLowerCase().includes(query)
+        matchesSearch(role.name, query) ||
+        matchesSearch(role.tenantName, query)
     )
   }
 

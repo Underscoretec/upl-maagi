@@ -117,27 +117,6 @@ func TestDocumentService_BuildLeaseTemplateData(t *testing.T) {
 	}
 }
 
-// TestDocumentService_GenerateLeaseAgreement_WithDocumentsModule tests routing to Documents Module
-func TestDocumentService_GenerateLeaseAgreement_WithDocumentsModule(t *testing.T) {
-	t.Run("Routes to Documents Module when available", func(t *testing.T) {
-		t.Skip("Skipping - requires full mock setup. See integration tests.")
-	})
-}
-
-// TestDocumentService_GenerateLeaseAgreement_FallbackToLegacy tests legacy fallback
-func TestDocumentService_GenerateLeaseAgreement_FallbackToLegacy(t *testing.T) {
-	t.Run("Falls back to legacy generator when Documents Module unavailable", func(t *testing.T) {
-		t.Skip("Skipping - requires full mock setup with nil Documents Module.")
-	})
-}
-
-// TestDocumentService_GenerateLeaseAgreement_DocumentsModuleError tests error handling
-func TestDocumentService_GenerateLeaseAgreement_DocumentsModuleError(t *testing.T) {
-	t.Run("Falls back to legacy when Documents Module returns error", func(t *testing.T) {
-		t.Skip("Skipping - requires full mock setup with error injection.")
-	})
-}
-
 // TestDocumentService_LeaseTermsMapping tests correct field mapping
 func TestDocumentService_LeaseTermsMapping(t *testing.T) {
 	t.Run("Lease terms mapped correctly", func(t *testing.T) {

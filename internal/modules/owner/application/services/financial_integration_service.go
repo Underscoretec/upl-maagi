@@ -10,6 +10,7 @@ import (
 	"maagi/internal/shared/application/persistence"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
+	"maagi/internal/shared/numbering"
 )
 
 // FinancialIntegrationService coordinates owner financial operations with other modules
@@ -753,7 +754,7 @@ func (s *FinancialIntegrationService) ReconcileOwnerBalance(
 
 	for _, statement := range paginatedStatements.Statements {
 		switch statement.Status {
-		case ownerDomain.StatementStatusIssued, ownerDomain.StatementStatusSent:
+		case ownerDomain.StatementStatusIssued, ownerDomain.OwnerStatementStatusFinalized, ownerDomain.StatementStatusSent:
 			expectedPendingIncome += statement.AmountDue.Amount
 		case ownerDomain.StatementStatusPaid:
 			actualPaidAmount += statement.AmountDue.Amount
@@ -1003,7 +1004,7 @@ func (s *FinancialIntegrationService) createStatementForPeriod(
 	if s.numberer != nil {
 		ownerCode := s.numberer.ResolveOwnerCode(ctx, tenantID, owner.ID)
 		if err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(ctx context.Context) error {
-			number, err := s.numberer.Next(ctx, tenantID, ownerCode)
+			number, err := s.numberer.Next(ctx, tenantID, ownerCode, numbering.DocumentRef{OwnerID: owner.ID})
 			if err != nil {
 				return fmt.Errorf("failed to reserve owner statement number: %w", err)
 			}

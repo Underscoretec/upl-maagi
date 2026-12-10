@@ -1,4 +1,4 @@
-# Bundled Prometheus override for grafana/otel-lgtm:0.28.
+# Bundled Prometheus override for grafana/otel-lgtm:0.28 (bundled file unchanged through 0.41.2).
 #
 # Mounted into the observability container at /otel-lgtm/prometheus.yaml,
 # replacing the LGTM-bundled file. Preserves the upstream global / otlp / storage

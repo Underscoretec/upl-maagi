@@ -56,11 +56,11 @@
     La Société <strong>{{data.tenant.name}}</strong>, {{data.tenant.legalForm}} au capital social de
     {{data.tenant.capital}}, dont le siège social est situé à {{data.tenant.registeredOffice}}, immatriculée au
     Registre du Commerce d'Abidjan sous le numéro {{data.tenant.rccm}}, E-mail : {{data.tenant.email}},
-    représentée par {{data.tenant.representative}},
+    représentée par {{#if data.tenant.representative_civility}}{{data.tenant.representative_civility}} {{/if}}{{data.tenant.representative}},
   </p>
   {{else}}
   <p>
-    <strong>{{data.tenant.civility}} {{data.tenant.name}}</strong>, demeurant à {{data.tenant.registeredOffice}},
+    <strong>{{#if data.tenant.civility}}{{data.tenant.civility}} {{/if}}{{data.tenant.name}}</strong>, demeurant à {{data.tenant.registeredOffice}},
     {{data.tenant.idType}} n° {{data.tenant.idNumber}}, Tél : {{data.tenant.phone}}, Email : {{data.tenant.email}},
   </p>
   {{/if}}

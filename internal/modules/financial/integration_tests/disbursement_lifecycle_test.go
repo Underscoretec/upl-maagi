@@ -64,7 +64,7 @@ func buildDisbursementService(t *testing.T) *financialSvc.DisbursementService {
 	// matching the GORM path's superuser-bypasses-RLS posture these tests were
 	// written against.
 	disbursementRepo := financialRepos.NewDisbursementRepository(sharedPilotPool)
-	destinationRepo := financialRepos.NewPaymentDestinationRepository(sharedPilotPool)
+	destinationRepo := financialRepos.NewPartyAccountRepository(sharedPilotPool, nil)
 	ledgerRepo := financialRepos.NewLedgerRepository(sharedPilotPool)
 	inboxStore := inbox.NewInboxStorePgx(sharedPilotPool)
 	outboxStore := outbox.NewOutboxStorePgx(sharedPilotPool)
@@ -97,31 +97,33 @@ func buildDisbursementService(t *testing.T) *financialSvc.DisbursementService {
 		&integrationStubPayeeResolver{},
 	)
 	svc.WithDisbursementPgxWriter(disbursementRepo.(*financialRepos.DisbursementRepository)).
-		WithTxManager(database.NewPgxTxManager(sharedPilotPool))
+		WithTxManager(database.NewPgxTxManager(sharedPilotPool)).
+		WithPaymentRepository(financialRepos.NewDisbursementPaymentRepository(sharedPilotPool)).
+		WithChannelValidator(func(_ context.Context, _ sharedDomain.ID, code string) bool { return code != "carrier_pigeon" })
 	return svc
 }
 
-func buildPaymentDestinationService(t *testing.T) *financialSvc.PaymentDestinationService {
+func buildPartyAccountService(t *testing.T) *financialSvc.PartyAccountService {
 	t.Helper()
-	destinationRepo := financialRepos.NewPaymentDestinationRepository(sharedPilotPool)
-	return financialSvc.NewPaymentDestinationService(destinationRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
+	destinationRepo := financialRepos.NewPartyAccountRepository(sharedPilotPool, nil)
+	return financialSvc.NewPartyAccountService(destinationRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
 }
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
-// seedBankAccountDestination creates a bank_account PaymentDestination for an
+// seedBankAccountDestination creates a bank_account PartyAccount for an
 // owner and returns it. The caller is responsible for cleanup.
 func seedBankAccountDestination(
 	t *testing.T,
 	tenantID, ownerID, actorID sharedDomain.ID,
-) *financialDomain.PaymentDestination {
+) *financialDomain.PartyAccount {
 	t.Helper()
-	svc := buildPaymentDestinationService(t)
+	svc := buildPartyAccountService(t)
 
-	req := financialSvc.CreatePaymentDestinationRequest{
-		PayeeType:       "owner",
-		PayeeID:         ownerID,
-		PayeeName:       "Integration Test Owner",
+	req := financialSvc.CreatePartyAccountRequest{
+		HolderType:      "owner",
+		HolderID:        ownerID,
+		HolderName:      "Integration Test Owner",
 		DestinationKind: "bank_transfer",
 		IsPrimary:       true,
 		Currency:        "XOF",
@@ -137,18 +139,18 @@ func seedBankAccountDestination(
 	return dest
 }
 
-// seedMobileMoneyDestination creates a mobile_money PaymentDestination.
+// seedMobileMoneyDestination creates a mobile_money PartyAccount.
 func seedMobileMoneyDestination(
 	t *testing.T,
 	tenantID, ownerID, actorID sharedDomain.ID,
-) *financialDomain.PaymentDestination {
+) *financialDomain.PartyAccount {
 	t.Helper()
-	svc := buildPaymentDestinationService(t)
+	svc := buildPartyAccountService(t)
 
-	req := financialSvc.CreatePaymentDestinationRequest{
-		PayeeType:       "owner",
-		PayeeID:         ownerID,
-		PayeeName:       "Mobile Money Test Owner",
+	req := financialSvc.CreatePartyAccountRequest{
+		HolderType:      "owner",
+		HolderID:        ownerID,
+		HolderName:      "Mobile Money Test Owner",
 		DestinationKind: "mobile_money",
 		IsPrimary:       false,
 		Currency:        "XOF",
@@ -436,7 +438,7 @@ func TestDisbursementLifecycle_MixedBodyRejection_UpdateDraftOnNonDraft(t *testi
 		"error type must be disbursement_not_editable")
 }
 
-// ─── PaymentDestination polymorphism ─────────────────────────────────────────
+// ─── PartyAccount polymorphism ─────────────────────────────────────────
 
 // TestDisbursementLifecycle_MobileMoneyDestination verifies that a disbursement
 // can be created and deposited using a mobile_money destination. The polymorphic

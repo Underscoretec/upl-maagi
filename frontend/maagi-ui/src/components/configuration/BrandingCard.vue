@@ -107,6 +107,7 @@
                 <button
                   v-for="tab in tabs"
                   :key="tab.id"
+                  :data-testid="`branding-tab-${tab.id}`"
                   @click="activeTab = tab.id"
                   :class="[
                     'py-3 px-4 text-sm font-medium border-b-2 transition-colors',
@@ -140,8 +141,8 @@
                     <input v-model="form.company_email" type="email" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm" />
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('configuration.branding.fields.phone') }}</label>
-                    <input v-model="form.company_phone" type="tel" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm" />
+                    <label for="branding-company-phone" class="block text-sm font-medium text-gray-700 mb-1">{{ t('configuration.branding.fields.phone') }}</label>
+                    <PhoneInput id="branding-company-phone" v-model="form.company_phone" @update:valid="phoneValid = $event" />
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -158,6 +159,21 @@
                   <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('configuration.branding.fields.address') }}</label>
                   <textarea v-model="form.company_address" rows="2" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"></textarea>
                 </div>
+              </div>
+
+              <!-- Legal details tab: the country's business_registration form -->
+              <div v-if="activeTab === 'legal'" class="space-y-4" data-testid="branding-legal-tab">
+                <p class="text-sm text-gray-600">{{ t('configuration.legalDetails.intro') }}</p>
+                <p v-if="!canEditLegal" class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  {{ t('configuration.legalDetails.adminOnly') }}
+                </p>
+                <CountryFormFields
+                  v-model="legalValues"
+                  :schema="legalSchema"
+                  :errors="legalErrors"
+                  :disabled="!canEditLegal"
+                  id-prefix="legal"
+                />
               </div>
 
               <!-- Visual Identity Tab -->
@@ -236,6 +252,8 @@
               </div>
             </div>
 
+            <p v-if="saveError" class="px-6 pt-3 text-sm text-red-600" role="alert">{{ saveError }}</p>
+
             <!-- Modal footer -->
             <div class="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50">
               <button
@@ -253,8 +271,9 @@
                   {{ t('configuration.branding.cancel') }}
                 </button>
                 <button
+                  data-testid="branding-save"
                   @click="handleSave"
-                  :disabled="isSaving"
+                  :disabled="isSaving || !phoneValid"
                   class="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
                   {{ isSaving ? t('configuration.branding.saving') : t('configuration.branding.save') }}
@@ -268,10 +287,19 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, onMounted, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { brandSettingsApi, type BrandSettings, type UpdateBrandSettingsPayload } from '@/services/brandSettingsApi'
 import { tenantApi } from '@/services/tenantApi'
+import { customizationsApi, type UISchema } from '@/services/customizationsApi'
+import CountryFormFields from '@/shared/components/CountryFormFields.vue'
+import {
+  countryFormPayload, serverFieldErrors, validateCountryForm,
+  type CountryFormErrors, type CountryFormValues,
+} from '@/utils/countryForm'
+import { useAuthStore } from '@/stores/auth'
+import { hasAgencyAdminRole } from '@/utils/agencyAdmin'
 
 const { t } = useI18n()
 
@@ -323,8 +351,23 @@ const displaySettings = computed(() => settings.value || defaultSettings)
 
 const tabs = computed(() => [
   { id: 'company', label: t('configuration.branding.tabs.company') },
+  ...(legalSchema.value && !legalSchema.value.empty
+    ? [{ id: 'legal', label: t('configuration.branding.tabs.legal') }]
+    : []),
   { id: 'visual', label: t('configuration.branding.tabs.visual') }
 ])
+
+// Legal details (company_info.legal), defined by the country's form.
+const authStore = useAuthStore()
+const canEditLegal = computed(() => hasAgencyAdminRole(authStore.user?.roles))
+const legalSchema = ref<UISchema | null>(null)
+const storedLegal = ref<CountryFormValues>({})
+const legalValues = ref<CountryFormValues>({})
+const legalErrors = ref<CountryFormErrors>({})
+const saveError = ref('')
+const legalChanged = computed(() =>
+  JSON.stringify(countryFormPayload(legalSchema.value, legalValues.value)) !==
+  JSON.stringify(countryFormPayload(legalSchema.value, storedLegal.value)))
 
 const colorFields = computed(() => [
   { key: 'primary_color', label: t('configuration.branding.colors.primary'), default: '#1A73E8' },
@@ -355,6 +398,12 @@ const loadSettings = async () => {
     }
     if (tenant.status === 'fulfilled') {
       tenantName.value = tenant.value.company_info?.legal_name || tenant.value.name || ''
+      storedLegal.value = { ...(tenant.value.company_info?.legal ?? {}) }
+    }
+    try {
+      legalSchema.value = await customizationsApi.getUISchema('business_registration')
+    } catch {
+      legalSchema.value = null // no form for this country: no Legal details tab
     }
   } catch (error) {
     console.error('Failed to load brand settings:', error)
@@ -376,6 +425,9 @@ const populateForm = () => {
   form.primary_color = src?.primary_color || defaultSettings.primary_color
   form.secondary_color = src?.secondary_color || defaultSettings.secondary_color
   form.accent_color = src?.accent_color || defaultSettings.accent_color
+  legalValues.value = { ...storedLegal.value }
+  legalErrors.value = {}
+  saveError.value = ''
   // Reset file upload fields — only set when user uploads a new file
   delete form.logo_base64
   delete form.stamp_base64
@@ -423,7 +475,35 @@ const handleStampUpload = async (event: Event) => {
 }
 
 // Save — only send fields that the user actually changed
+const phoneValid = ref(true)
+
 const handleSave = async () => {
+  if (!phoneValid.value) return
+  saveError.value = ''
+
+  // Legal details first: a rejected value keeps the editor open on that tab.
+  if (canEditLegal.value && legalChanged.value) {
+    legalErrors.value = validateCountryForm(legalSchema.value, legalValues.value)
+    if (Object.keys(legalErrors.value).length > 0) {
+      activeTab.value = 'legal'
+      return
+    }
+    isSaving.value = true
+    try {
+      const updated = await tenantApi.updateLegalDetails(countryFormPayload(legalSchema.value, legalValues.value))
+      storedLegal.value = { ...(updated.company_info?.legal ?? {}) }
+    } catch (error: any) {
+      if (error?.code === 'legal_details_invalid') {
+        legalErrors.value = serverFieldErrors(error.details)
+        activeTab.value = 'legal'
+      } else {
+        saveError.value = t('configuration.legalDetails.saveFailed')
+      }
+      isSaving.value = false
+      return
+    }
+  }
+
   isSaving.value = true
   try {
     const payload: UpdateBrandSettingsPayload = {}
@@ -454,6 +534,7 @@ const handleSave = async () => {
     showEditor.value = false
   } catch (error) {
     console.error('Failed to save brand settings:', error)
+    saveError.value = t('configuration.branding.saveFailed')
   } finally {
     isSaving.value = false
   }

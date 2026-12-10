@@ -87,6 +87,23 @@ describe('LeasePartiesForm — unified party modes', () => {
     expect(validEmits[validEmits.length - 1][0]).toBe(true)
   })
 
+  it('new-renter mode stays invalid while the phone is not a valid number', async () => {
+    const wrapper = mount(LeasePartiesForm, { ...mountOptions, props: { modelValue: {} } })
+    await flushPromises()
+    await wrapper.find('[data-testid="party-mode-new"]').trigger('click')
+    await wrapper.find('[data-testid="renter-type-company"]').trigger('click')
+    await flushPromises()
+
+    const inputs = wrapper.find('[data-testid="new-renter-form"]').findAll('input')
+    await inputs[0].setValue('Acme SARL')
+    await inputs[3].setValue('ada@acme.example')
+    await wrapper.find('[data-testid="new-renter-phone"], #new-renter-phone').setValue('+22507')
+    await flushPromises()
+
+    const validEmits = wrapper.emitted('valid') as any[]
+    expect(validEmits[validEmits.length - 1][0]).toBe(false)
+  })
+
   it('new-renter mode renders a type icon on each type card and carries identity fields into the payload', async () => {
     const wrapper = mount(LeasePartiesForm, { ...mountOptions, props: { modelValue: {} } })
     await flushPromises()

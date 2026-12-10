@@ -3,6 +3,8 @@ import type { Money } from './api'
 export interface Lease {
   id: string
   leaseNumber?: string
+  /** How the lease is billed: 'invoice' (rent notices) or 'schedule' (legacy rent payments). */
+  billingMode?: 'invoice' | 'schedule'
   propertyId: string
   propertyName?: string
   propertyAddress?: string
@@ -256,6 +258,7 @@ export interface NewRenterInput {
   companyName?: string
   registrationNumber?: string
   contactPersonName?: string
+  salutation?: string // title code of the renter, or of the contact person for a company
   email: string // required by backend
   phone: string // required by backend
   secondaryPhone?: string

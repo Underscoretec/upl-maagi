@@ -59,10 +59,6 @@ type EngagementServiceForImport interface {
 // Using an interface instead of a concrete type makes it possible to inject a test double in unit tests.
 type leaseCreatorService interface {
 	CreateLease(ctx context.Context, req rentalServices.CreateLeaseRequest, tenantID, createdBy domain.ID) (*rentalServices.LeaseResponse, error)
-	// PreviewPaymentSchedule is the pure/read-only twin of generatePaymentSchedule.
-	// Called in dry-run mode to describe what payment records WOULD be created,
-	// without persisting anything.
-	PreviewPaymentSchedule(lease *rentalDomain.Lease, fromDate *time.Time, suppressed bool) rentalServices.PaymentSchedulePreview
 	// GetLeasesByUnit returns every lease on a unit, including terminated/expired
 	// ones. The importer uses it for the (renter, unit, period) dup check, which
 	// must see terminal-status leases that the operational CreateLease guard skips.

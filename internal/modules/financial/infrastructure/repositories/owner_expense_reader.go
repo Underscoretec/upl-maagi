@@ -38,6 +38,12 @@ type ownerExpenseProjection struct {
 	IncurredDate string // formatted DD/MM/YYYY by SQL
 	TotalAmount  int64
 	Status       string
+
+	Purpose       string
+	FundedBy      string
+	Channel       string
+	ChannelDetail string
+	RecipientName string
 }
 
 // ListByOwnerInPeriod returns approved or paid expenses attributed to ownerID
@@ -75,14 +81,19 @@ func ownerExpenseProjectionsToRows(rows []ownerExpenseProjection) []aggregator.F
 			}
 		}
 		result = append(result, aggregator.FinancialExpenseRow{
-			ID:           id,
-			PropertyID:   propID,
-			VendorName:   row.VendorName,
-			Category:     row.Category,
-			Description:  row.Description,
-			IncurredDate: row.IncurredDate,
-			TotalAmount:  row.TotalAmount,
-			Status:       row.Status,
+			ID:            id,
+			PropertyID:    propID,
+			VendorName:    row.VendorName,
+			Category:      row.Category,
+			Description:   row.Description,
+			IncurredDate:  row.IncurredDate,
+			TotalAmount:   row.TotalAmount,
+			Status:        row.Status,
+			Purpose:       row.Purpose,
+			FundedBy:      row.FundedBy,
+			Channel:       row.Channel,
+			ChannelDetail: row.ChannelDetail,
+			RecipientName: row.RecipientName,
 		})
 	}
 	return result

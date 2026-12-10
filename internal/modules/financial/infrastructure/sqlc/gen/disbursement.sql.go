@@ -25,10 +25,10 @@ WHERE tenant_id = $1
   AND ($8::bigint IS NULL OR (amount->>'amount')::bigint >= $8)
   AND ($9::bigint IS NULL OR (amount->>'amount')::bigint <= $9)
   AND ($10::text IS NULL OR (
-        notes ILIKE '%' || $10::text || '%'
-        OR reference ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'name' ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'code' ILIKE '%' || $10::text || '%'
+        app.search_key(notes) LIKE '%' || app.search_pattern($10::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($10::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern($10::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern($10::text) || '%'
       ))
 `
 
@@ -323,10 +323,10 @@ WHERE tenant_id = $1
   AND ($8::bigint IS NULL OR (amount->>'amount')::bigint >= $8)
   AND ($9::bigint IS NULL OR (amount->>'amount')::bigint <= $9)
   AND ($10::text IS NULL OR (
-        notes ILIKE '%' || $10::text || '%'
-        OR reference ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'name' ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'code' ILIKE '%' || $10::text || '%'
+        app.search_key(notes) LIKE '%' || app.search_pattern($10::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($10::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern($10::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern($10::text) || '%'
       ))
 ORDER BY created_at DESC
 LIMIT $12 OFFSET $11

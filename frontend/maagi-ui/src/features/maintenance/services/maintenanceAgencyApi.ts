@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/searchKey'
 // Agency-side maintenance API service
 // Provides comprehensive maintenance management capabilities for property managers and agency staff
 
@@ -1170,9 +1171,9 @@ class MaintenanceAgencyApiService {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase()
       filtered = filtered.filter(r =>
-        r.title.toLowerCase().includes(searchLower) ||
-        r.description.toLowerCase().includes(searchLower) ||
-        r.propertyName?.toLowerCase().includes(searchLower)
+        matchesSearch(r.title, searchLower) ||
+        matchesSearch(r.description, searchLower) ||
+        matchesSearch(r.propertyName, searchLower)
       )
     }
 

@@ -44,7 +44,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: ">=24"
+          node-version-file: ".nvmrc"
 
       # redocly lint exits non-zero on ERROR-severity problems only; warnings
       # (the MAAGI style advisories + spec-wide niceties) are report-only. The

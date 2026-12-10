@@ -448,6 +448,9 @@ func (h *OwnerPortalHandler) GetMyStatementPDF(c *gin.Context) {
 	}
 
 	presignedURL, err := h.statementService.GetStatementPDFURL(c.Request.Context(), statementID, tenantID)
+	if presentation.SendDocumentRenderUnavailable(c, err) {
+		return
+	}
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to get statement PDF", err)
 		return

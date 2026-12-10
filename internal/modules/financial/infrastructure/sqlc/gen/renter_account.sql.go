@@ -89,16 +89,16 @@ WHERE ra.tenant_id = $1
   AND ($3::uuid IS NULL OR ra.property_id = $3)
   AND (
     $4::text IS NULL
-    OR pp.property_code ILIKE '%' || $4 || '%'
+    OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern($4) || '%'
   )
   AND (
     $5::text IS NULL
-    OR rr.renter_code ILIKE '%' || $5 || '%'
+    OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern($5) || '%'
   )
   AND (
     $6::text IS NULL
-    OR ra.renter_name ILIKE '%' || $6 || '%'
-    OR ra.renter_email ILIKE '%' || $6 || '%'
+    OR app.search_key(ra.renter_name) LIKE '%' || app.search_pattern($6) || '%'
+    OR app.search_key(ra.renter_email) LIKE '%' || app.search_pattern($6) || '%'
   )
   AND ($7::timestamptz IS NULL OR ra.updated_at >= $7)
   AND ($8::timestamptz IS NULL OR ra.updated_at <= $8)
@@ -723,16 +723,16 @@ WHERE ra.tenant_id = $1
   AND ($3::uuid IS NULL OR ra.property_id = $3)
   AND (
     $4::text IS NULL
-    OR pp.property_code ILIKE '%' || $4 || '%'
+    OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern($4) || '%'
   )
   AND (
     $5::text IS NULL
-    OR rr.renter_code ILIKE '%' || $5 || '%'
+    OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern($5) || '%'
   )
   AND (
     $6::text IS NULL
-    OR ra.renter_name ILIKE '%' || $6 || '%'
-    OR ra.renter_email ILIKE '%' || $6 || '%'
+    OR app.search_key(ra.renter_name) LIKE '%' || app.search_pattern($6) || '%'
+    OR app.search_key(ra.renter_email) LIKE '%' || app.search_pattern($6) || '%'
   )
   AND ($7::timestamptz IS NULL OR ra.updated_at >= $7)
   AND ($8::timestamptz IS NULL OR ra.updated_at <= $8)

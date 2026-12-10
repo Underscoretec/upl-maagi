@@ -36,7 +36,7 @@ describe('useMagicLink', () => {
       expect(isRequesting.value).toBe(false)
       expect(successMessage.value).toContain('test@example.com')
       expect(error.value).toBeNull()
-      expect(magicLinkService.requestMagicLink).toHaveBeenCalledWith('test@example.com', 'default')
+      expect(magicLinkService.requestMagicLink).toHaveBeenCalledWith('test@example.com', undefined)
     })
 
     it('should handle request errors gracefully', async () => {

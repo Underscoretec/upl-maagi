@@ -18,7 +18,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { ref, computed } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import ProspectDetailView from '../ProspectDetailView.vue'
@@ -69,7 +69,8 @@ vi.mock('@/composables/useWorkflow', () => ({
 
 // Route params need the prospect id
 const mockRouterPush = vi.fn()
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
   useRoute: vi.fn(() => ({
     params: { id: 'prospect-test-001' }
   })),
@@ -78,13 +79,20 @@ vi.mock('vue-router', () => ({
   }))
 }))
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: vi.fn(() => ({
+    locale: ref('en'),
     t: vi.fn((key: string, fallback?: string) => fallback ?? key)
   }))
 }))
 
 // Currency utils — return a predictable string so template assertions are easy
+// Property lookup runs on mount for interested properties
+vi.mock('@/services/propertyApi', () => ({
+  propertyApi: { getProperty: vi.fn().mockResolvedValue({}) }
+}))
+
 vi.mock('@/utils/currency', () => ({
   formatMoney: vi.fn((amount: number) => `${amount} XOF`),
   getDefaultCurrency: vi.fn(() => 'XOF')
@@ -146,7 +154,12 @@ const mountView = (pinia = createPinia()) =>
         VettingStatusModal: true,
         RejectProspectModal: true,
         StartVettingModal: true,
-        ConvertToRenterModal: true
+        ConvertToRenterModal: true,
+        PropertySelectorModal: true,
+        RecordPaymentModal: true,
+        CreateLeaseForm: true,
+        EntityDocumentBrowser: true,
+        CreateEventModal: true
       }
     }
   })
@@ -164,6 +177,8 @@ describe('ProspectDetailView', () => {
 
     // Reset to safe defaults before each test
     vi.clearAllMocks()
+    // The view loads documents/lease details with fetch on mount
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
     mockAvailableActions.value = []
     mockCanPerformAction = vi.fn((_action: string) => false)
     mockLoadTransitions.mockResolvedValue(undefined)
@@ -195,6 +210,7 @@ describe('ProspectDetailView', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.unstubAllGlobals()
   })
 
   // -------------------------------------------------------------------------
@@ -215,9 +231,8 @@ describe('ProspectDetailView', () => {
 
       const wrapper = mountView(pinia)
 
-      expect(wrapper.find('.loading').exists()).toBe(true)
-      expect(wrapper.find('.prospect-details').exists()).toBe(false)
-      expect(wrapper.find('.error').exists()).toBe(false)
+      expect(wrapper.text()).toContain('common.loading')
+      expect(wrapper.find('h1').exists()).toBe(false)
     })
 
     it('does not render prospect details while loading', () => {
@@ -234,8 +249,8 @@ describe('ProspectDetailView', () => {
       const wrapper = mountView(pinia)
 
       // v-if="loading" is evaluated first — details panel must be hidden
-      expect(wrapper.find('.loading').exists()).toBe(true)
-      expect(wrapper.find('.prospect-details').exists()).toBe(false)
+      expect(wrapper.text()).toContain('common.loading')
+      expect(wrapper.find('h1').exists()).toBe(false)
     })
   })
 
@@ -259,10 +274,9 @@ describe('ProspectDetailView', () => {
 
       const wrapper = mountView(pinia)
 
-      expect(wrapper.find('.error').exists()).toBe(true)
-      expect(wrapper.find('.error').text()).toBe(errorMessage)
-      expect(wrapper.find('.loading').exists()).toBe(false)
-      expect(wrapper.find('.prospect-details').exists()).toBe(false)
+      expect(wrapper.find('.text-red-700').text()).toBe(errorMessage)
+      expect(wrapper.text()).not.toContain('common.loading')
+      expect(wrapper.find('h1').exists()).toBe(false)
     })
   })
 
@@ -324,8 +338,12 @@ describe('ProspectDetailView', () => {
 
       const wrapper = mountView(pinia)
 
-      const timelineItems = wrapper.findAll('.timeline-item')
-      expect(timelineItems).toHaveLength(2)
+      // One color-coded dot per status-history entry
+      const timelineDots = wrapper.findAll('.w-3.h-3.rounded-full')
+      expect(timelineDots).toHaveLength(2)
+      // Status labels fall back to the raw status when no translation exists
+      const historyText = wrapper.text().slice(wrapper.text().indexOf('prospects.statusHistory'))
+      expect(historyText.indexOf('applicant')).toBeLessThan(historyText.indexOf('prospect', 30))
       expect(wrapper.text()).toContain('Applied online')
     })
 
@@ -370,9 +388,9 @@ describe('ProspectDetailView', () => {
       const wrapper = mountView(pinia)
 
       // The application info heading must not be present
-      const headings = wrapper.findAll('h2')
-      const headingTexts = headings.map(h => h.text())
-      expect(headingTexts.some(t => t.toLowerCase().includes('application'))).toBe(false)
+      const headingTexts = wrapper.findAll('h2').map(h => h.text())
+      expect(headingTexts).not.toContain('prospects.applicationInfo')
+      expect(headingTexts).toContain('prospects.basicInfo')
     })
   })
 
@@ -499,11 +517,21 @@ describe('ProspectDetailView', () => {
 
       const wrapper = mountView(pinia)
 
-      // Only the back button (px-4 class) should be present.
-      // 'common.back' is the translation key returned by the mock t() function.
-      const allButtons = wrapper.findAll('button')
-      const nonBackButtons = allButtons.filter(b => !b.text().includes('common.back'))
-      expect(nonBackButtons).toHaveLength(0)
+      // The back button has no text; no workflow action button may be rendered.
+      const actionLabels = [
+        'prospects.approve',
+        'prospects.submitApplication',
+        'Start Vetting',
+        'Convert to Renter',
+        'prospects.reject',
+        'prospects.viewVettingStatus',
+        'Create Lease',
+        'Record Payment',
+      ]
+      const rendered = wrapper
+        .findAll('button')
+        .filter(b => actionLabels.some(label => b.text().includes(label)))
+      expect(rendered).toHaveLength(0)
     })
 
     it('shows the view vetting button when prospect status is "in_vetting" regardless of workflow', () => {
@@ -610,14 +638,14 @@ describe('ProspectDetailView', () => {
 
       const wrapper = mountView(pinia)
 
-      // Each new-stage button uses the btn-primary class
-      const allButtons = wrapper.findAll('button.btn-primary')
-      // Filter to only those rendered via the v-for loop in the template —
-      // text includes the translated advance_to_* key pattern
-      const advanceButtons = allButtons.filter(b =>
-        b.text().includes('prospects.action.advance_to_')
-      )
-      expect(advanceButtons).toHaveLength(2)
+      // Labels fall back to Title Case of the action when no translation exists
+      const advanceButtons = wrapper
+        .findAll('button')
+        .filter(b => b.text().includes('Advance To '))
+      expect(advanceButtons.map(b => b.text())).toEqual([
+        'Advance To Shortlisted',
+        'Advance To Interview'
+      ])
     })
 
     it('does not render any dynamic buttons when availableActions only contains known modal actions', () => {
@@ -651,7 +679,7 @@ describe('ProspectDetailView', () => {
 
       const advanceButtons = wrapper
         .findAll('button')
-        .filter(b => b.text().includes('prospects.action.advance_to_'))
+        .filter(b => b.text().includes('Advance To '))
       expect(advanceButtons).toHaveLength(0)
     })
 
@@ -683,7 +711,7 @@ describe('ProspectDetailView', () => {
 
       const advanceButtons = wrapper
         .findAll('button')
-        .filter(b => b.text().includes('prospects.action.advance_to_'))
+        .filter(b => b.text().includes('Advance To '))
       expect(advanceButtons).toHaveLength(0)
     })
   })
@@ -694,22 +722,22 @@ describe('ProspectDetailView', () => {
 
   describe('onMounted lifecycle', () => {
     it('calls fetchProspect with the route param id on mount', async () => {
-      const wrapper = mountView(pinia)
-      await wrapper.vm.$nextTick()
+      mountView(pinia)
+      await flushPromises()
 
       expect(mockFetchProspect).toHaveBeenCalledWith('prospect-test-001')
     })
 
     it('calls loadTransitions with the route param id on mount', async () => {
-      const wrapper = mountView(pinia)
-      await wrapper.vm.$nextTick()
+      mountView(pinia)
+      await flushPromises()
 
       expect(mockLoadTransitions).toHaveBeenCalledWith('prospect-test-001')
     })
 
     it('calls both fetchProspect and loadTransitions exactly once on initial mount', async () => {
-      const wrapper = mountView(pinia)
-      await wrapper.vm.$nextTick()
+      mountView(pinia)
+      await flushPromises()
 
       expect(mockFetchProspect).toHaveBeenCalledTimes(1)
       expect(mockLoadTransitions).toHaveBeenCalledTimes(1)
@@ -747,11 +775,11 @@ describe('ProspectDetailView', () => {
       } as any)
 
       const wrapper = mountView(pinia)
-      await wrapper.vm.$nextTick()
+      await flushPromises()
 
       const advanceButton = wrapper
         .findAll('button')
-        .find(b => b.text().includes('prospects.action.advance_to_shortlisted'))
+        .find(b => b.text().includes('Advance To Shortlisted'))
 
       expect(advanceButton).toBeDefined()
       await advanceButton!.trigger('click')
@@ -789,16 +817,15 @@ describe('ProspectDetailView', () => {
       } as any)
 
       const wrapper = mountView(pinia)
-      await wrapper.vm.$nextTick()
+      await flushPromises()
 
       const advanceButton = wrapper
         .findAll('button')
-        .find(b => b.text().includes('prospects.action.advance_to_shortlisted'))
+        .find(b => b.text().includes('Advance To Shortlisted'))
 
       await advanceButton!.trigger('click')
       // Wait for the async handleAdvance handler to resolve
-      await wrapper.vm.$nextTick()
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await flushPromises()
 
       // fetchProspect is called once on mount and once after the transition
       expect(mockFetchProspect).toHaveBeenCalledTimes(2)
@@ -830,11 +857,11 @@ describe('ProspectDetailView', () => {
       } as any)
 
       const wrapper = mountView(pinia)
-      await wrapper.vm.$nextTick()
+      await flushPromises()
 
       const advanceButton = wrapper
         .findAll('button')
-        .find(b => b.text().includes('prospects.action.advance_to_shortlisted'))
+        .find(b => b.text().includes('Advance To Shortlisted'))
 
       // The view swallows the error — this must not throw at the test level
       await expect(advanceButton!.trigger('click')).resolves.not.toThrow()
@@ -859,7 +886,7 @@ describe('ProspectDetailView', () => {
 
       const wrapper = mountView(pinia)
 
-      const backButton = wrapper.find('button.px-4')
+      const backButton = wrapper.find('button[title="common.back"]')
       await backButton.trigger('click')
 
       expect(mockRouterPush).toHaveBeenCalledWith({ name: 'prospects' })

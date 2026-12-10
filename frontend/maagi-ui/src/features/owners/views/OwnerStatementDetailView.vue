@@ -411,6 +411,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { ownerFinancialService } from '@/services/ownerFinancialService'
 import { apiClient } from '@/services/apiClient'
+import { loadPreparedDocument } from '@/utils/preparedDocument'
 import type { MonthlyStatement } from '@/types/ownerFinancial'
 import type { Money } from '@/types/payments'
 import { subscribe, connect, type UnsubscribeFunction } from '@/services/websocket.service'
@@ -513,10 +514,8 @@ const loadStatement = async () => {
 const downloadStatement = async () => {
   if (!statement.value) return
   try {
-    const response = await apiClient.get(
-      `/owners/${ownerId.value}/statements/${statement.value.id}/pdf`,
-      { responseType: 'blob' },
-    )
+    const url = `/owners/${ownerId.value}/statements/${statement.value.id}/pdf`
+    const response = await loadPreparedDocument(() => apiClient.get(url, { responseType: 'blob' }))
     const blobUrl = URL.createObjectURL(response.data)
     const a = document.createElement('a')
     a.href = blobUrl

@@ -175,6 +175,18 @@
           <span class="nav-label">{{ t('navigation.paymentCenter') }}</span>
         </router-link>
 
+        <!-- Owner advances and lines under review (one page, a tab each) — gated on
+             financial:read, matching GET /api/v1/owners/advances and /financial/review-items. -->
+        <router-link
+          v-if="canViewOwnerAdvances"
+          :to="{ name: 'owner-advances' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('owner-advances') }"
+        >
+          <div class="nav-icon"><ArrowsRightLeftIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.ownerAdvances') }}</span>
+        </router-link>
+
         <!-- F2a Collections workspace — gated on collections:view, matching
              the GET /api/v1/collections endpoint's own permission. -->
         <router-link
@@ -246,6 +258,21 @@
         >
           <div class="nav-icon"><BookOpenIcon class="h-5 w-5 text-gray-400" /></div>
           <span class="nav-label">{{ $t('navigation.generalLedger') }}</span>
+        </router-link>
+      </CollapsibleSection>
+
+      <!-- ── INSIGHTS ── (top-level, gated by insights:view; hidden until
+           permissions resolve — never fail open. Portfolio/Financial performance
+           join here when their screens ship.) -->
+      <CollapsibleSection v-if="canViewInsights" :title="t('navigation.groups.insights')" :default-open="false">
+        <template #icon><ChartBarIcon class="mr-3 h-5 w-5 text-gray-500" /></template>
+        <router-link
+          :to="{ name: 'insights-reports' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('insights-reports') || isActiveRoute('insights-reports-submit') || isActiveRoute('insights-reports-detail') }"
+        >
+          <div class="nav-icon"><DocumentChartBarIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.insightsReports') }}</span>
         </router-link>
       </CollapsibleSection>
 
@@ -342,14 +369,6 @@
           <div class="nav-icon"><Cog6ToothIcon class="h-5 w-5 text-gray-400" /></div>
           <span class="nav-label">{{ t('navigation.agencyOperations') }}</span>
         </router-link>
-        <router-link
-          :to="{ name: 'analytics-reports' }"
-          class="nav-item nav-subitem group"
-          :class="{ 'nav-item-active': isActiveRoute('analytics-reports') || isActiveRoute('analytics-reports-submit') || isActiveRoute('analytics-reports-detail') }"
-        >
-          <div class="nav-icon"><ChartBarIcon class="h-5 w-5 text-gray-400" /></div>
-          <span class="nav-label">{{ t('navigation.financialReports') }}</span>
-        </router-link>
         <!-- "Performance Analytics" (legacy /reports view) is hidden until
              the dashboards are wired to live data — most metrics are still
              canned. Re-enable by un-commenting this block. -->
@@ -444,9 +463,21 @@ const { hasPermission, getAllPermissions } = useRolePermissions()
 const { billingDocLabelKey } = useBillingDocumentCulture()
 const canViewFinancial = computed(() => hasPermission('financial', 'view'))
 const canPrepareDisbursements = computed(() => hasPermission('disbursements', 'prepare'))
+// Owner advances register — matches the financial:read gate on the advances endpoints.
+// Fail OPEN on an empty permission catalog, like the other per-item finance gates.
+const canViewOwnerAdvances = computed(() => {
+  const resolved = Object.keys(getAllPermissions()).length > 0
+  return !resolved || hasPermission('financial', 'read')
+})
 // Statements workspace — matches the GET /api/v1/statements endpoint's own
 // permission exactly (agency_financials:view), narrower than the Finance
 // group's financial:view gate above.
+// Insights — fail CLOSED (unlike the per-item gates below): hidden until the permission
+// catalog has resolved AND insights:view is granted.
+const canViewInsights = computed(() => {
+  const resolved = Object.keys(getAllPermissions()).length > 0
+  return resolved && hasPermission('insights', 'view')
+})
 const canViewAgencyStatements = computed(() => hasPermission('agency_financials', 'view'))
 // General Ledger (F1 remap, per-item gate) — Phase 1 seeded `financial_control:view`
 // on leadership/accountant/operational-manager roles, but NOT on property_manager

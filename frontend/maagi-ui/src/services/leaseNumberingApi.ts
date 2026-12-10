@@ -11,6 +11,7 @@ export interface LeaseNumberingScheme {
   replaced_at?: string
   confirmed: boolean
   samples?: string[]
+  available_tokens?: { token: string; context: boolean; applies_to: string[] }[]
 }
 
 export interface UpdateLeaseNumberingSchemeRequest {

@@ -11,7 +11,6 @@ import (
 	"maagi/internal/modules/financial/infrastructure/repositories"
 	financialHandlers "maagi/internal/modules/financial/presentation/handlers"
 	ownerServices "maagi/internal/modules/owner/application/services"
-	ownerDomain "maagi/internal/modules/owner/domain"
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	"maagi/internal/shared/customizations"
 	sharedDomain "maagi/internal/shared/domain"
@@ -129,9 +128,9 @@ type FinancialModule struct {
 	// Phase 1 (Cheque): global bank catalog repository (no tenant_id, no RLS)
 	bankCatalogRepo domain.BankCatalogRepository
 
-	// P1 Wave 4 — Disbursement + PaymentDestination repositories.
-	disbursementRepo       domain.DisbursementRepository
-	paymentDestinationRepo domain.PaymentDestinationRepository
+	// P1 Wave 4 — Disbursement + PartyAccount repositories.
+	disbursementRepo domain.DisbursementRepository
+	partyAccountRepo domain.PartyAccountRepository
 
 	// Services
 	expenseService                    *financialServices.ExpenseService
@@ -161,7 +160,7 @@ type FinancialModule struct {
 	// consumer (poster, deposit-settlement, credit-application) so the rate/amount
 	// resolves once from financial.commission_rules. See commission-resolution.md §14.
 	commissionResolver *financialServices.CommissionResolver
-	// Renter statement (avis d'échéance) issuance: mints the official numbered
+	// Renter statement (rent notice) issuance: mints the official numbered
 	// statement per period invoice; flag-gated, dormant by default.
 	statementNumberer     *financialServices.StatementNumberer
 	renterStatementRepo   domain.RenterStatementRepository
@@ -175,15 +174,16 @@ type FinancialModule struct {
 	// rentNoticeLinks sends a payment link with each new rent notice (route phase).
 	rentNoticeLinks     atomic.Pointer[financialServices.RentNoticePaymentLinks]
 	receiptPDFGenerator financialHandlers.ReceiptPDFResolver
-	// Eager avis d'échéance generation: after a legacy import completes,
-	// persists the avis PDF for the LATEST period invoice of every
+	// Rent notice batch: after a legacy import completes,
+	// persists the rent notice PDF for the LATEST period invoice of every
 	// invoice-mode lease in the tenant (historical periods stay lazy).
 	// Flag-gated, dormant by default.
-	avisEagerGenerationService *financialServices.AvisEagerGenerationService
+	rentNoticeBatchService *financialServices.RentNoticeBatchService
 	// Phase 5: recurring expense schedule service
 	recurringExpenseScheduleService *financialServices.RecurringExpenseScheduleService
 	// Phase 8 — Owner Advances: service
 	ownerAdvanceService *financialServices.OwnerAdvanceService
+	reviewService       *financialServices.ReviewService
 
 	// P3 — LedgerProjector instance; shared with OwnerAccountService for sync projection
 	// (P4.4 PostPayout). Must be created before RegisterEventHandlers is called.
@@ -202,7 +202,7 @@ type FinancialModule struct {
 	expenseHandler           *financialHandlers.ExpenseHandler
 	vendorHandler            *financialHandlers.VendorHandler
 	ledgerAdjustmentHandler  *financialHandlers.LedgerAdjustmentHandler
-	// Renter Statements (avis d'échéance) — agency Statements UI: list /
+	// Renter Statements (rent notice) — agency Statements UI: list /
 	// generate-PDF / download.
 	renterStatementHandler *financialHandlers.RenterStatementHandler
 	// Phase 5: recurring expense schedule handler
@@ -257,11 +257,11 @@ type FinancialModule struct {
 	paymentBatchService *financialServices.PaymentBatchService
 	paymentBatchHandler *financialHandlers.PaymentBatchHandler
 
-	// P1 Wave 4 — Disbursement + PaymentDestination services and handlers.
-	disbursementService       *financialServices.DisbursementService
-	paymentDestinationService *financialServices.PaymentDestinationService
-	disbursementHandler       *financialHandlers.DisbursementHandler
-	paymentDestinationHandler *financialHandlers.PaymentDestinationHandler
+	// P1 Wave 4 — Disbursement + PartyAccount services and handlers.
+	disbursementService *financialServices.DisbursementService
+	partyAccountService *financialServices.PartyAccountService
+	disbursementHandler *financialHandlers.DisbursementHandler
+	partyAccountHandler *financialHandlers.PartyAccountHandler
 }
 
 // NewFinancialModule creates a new financial module
@@ -378,11 +378,11 @@ func (m *FinancialModule) GetDisbursementService() *financialServices.Disburseme
 	return m.disbursementService
 }
 
-// GetPaymentDestinationService returns the payment destination service, used
+// GetPartyAccountService returns the payment destination service, used
 // by the owner module's bank-account flow to mirror new bank accounts into
 // financial.payment_destination.
-func (m *FinancialModule) GetPaymentDestinationService() *financialServices.PaymentDestinationService {
-	return m.paymentDestinationService
+func (m *FinancialModule) GetPartyAccountService() *financialServices.PartyAccountService {
+	return m.partyAccountService
 }
 
 // GetLedgerProjector returns the projector that derives ledger entries from
@@ -501,67 +501,20 @@ func (r *OwnerAwarePayeeResolver) Resolve(
 	return snap, nil
 }
 
-// ─── BankAccount → PaymentDestination syncer ─────────────────────────────────
-
-// BankAccountDestinationSyncer mirrors every owner bank account creation into
-// financial.payment_destination. This is the bridge that closes the gap
-// between the owner-create flow (which captures bank accounts in
-// owner.owner_financial_accounts) and the Payment Center (which reads from
-// financial.payment_destination). Without it, bank accounts captured at
-// owner-create time stay invisible to the Payment Destinations tab and to
-// the disbursement modal.
-type BankAccountDestinationSyncer struct {
-	svc *financialServices.PaymentDestinationService
+// HoldForReview holds a paid line in the review bucket. The review service is
+// built at route registration (it needs the ledger projector), so imports
+// registered at startup reach it through this method when they run.
+func (m *FinancialModule) HoldForReview(ctx context.Context, in financialServices.HoldInput, tenantID, actorID sharedDomain.ID) (*domain.ReviewItem, error) {
+	if m.reviewService == nil {
+		return nil, sharedDomain.NewDomainError("review_unavailable", "the review bucket is not ready")
+	}
+	return m.reviewService.Hold(ctx, in, tenantID, actorID)
 }
 
-// NewBankAccountDestinationSyncer constructs the syncer. Exported so main.go
-// can wire it once the financial module's PaymentDestinationService exists.
-func NewBankAccountDestinationSyncer(svc *financialServices.PaymentDestinationService) *BankAccountDestinationSyncer {
-	return &BankAccountDestinationSyncer{svc: svc}
-}
-
-// SyncBankAccountToDestination implements ownerServices.DestinationSyncer.
-// Creates a matching financial.payment_destination row with kind=bank_transfer
-// and the bank details copied into the destination's `details` JSONB.
-func (s *BankAccountDestinationSyncer) SyncBankAccountToDestination(
-	ctx context.Context,
-	account *ownerDomain.OwnerFinancialAccount,
-	ownerID, tenantID, userID sharedDomain.ID,
-	ownerName string,
-) error {
-	if s.svc == nil || account == nil {
-		return nil
+// ImportLoanPayback records a historical loan and its payback (owner advance import).
+func (m *FinancialModule) ImportLoanPayback(ctx context.Context, in financialServices.LoanPaybackInput, tenantID, actorID sharedDomain.ID) (*domain.OwnerAdvance, bool, error) {
+	if m.ownerAdvanceService == nil {
+		return nil, false, sharedDomain.NewDomainError("advances_unavailable", "owner advances are not ready")
 	}
-	label := account.BankName
-	if account.AccountName != "" {
-		label = account.BankName + " • " + account.AccountName
-	}
-	details := map[string]interface{}{
-		"bank_name":      account.BankName,
-		"account_number": account.AccountNumber,
-		"account_name":   account.AccountName,
-	}
-	if account.IBAN != "" {
-		details["iban"] = account.IBAN
-	}
-	if account.SwiftCode != "" {
-		details["swift_code"] = account.SwiftCode
-	}
-	if account.RoutingNumber != "" {
-		details["routing_number"] = account.RoutingNumber
-	}
-	req := financialServices.CreatePaymentDestinationRequest{
-		PayeeType:       string(financialDomain.PayeeTypeOwner),
-		PayeeID:         ownerID,
-		PayeeName:       ownerName,
-		DestinationKind: "bank_transfer",
-		DisplayLabel:    label,
-		IsPrimary:       account.IsPrimary,
-		Currency:        account.Currency,
-		Details:         details,
-	}
-	if _, err := s.svc.Create(ctx, req, tenantID, userID); err != nil {
-		return err
-	}
-	return nil
+	return m.ownerAdvanceService.ImportLoanPayback(ctx, in, tenantID, actorID)
 }

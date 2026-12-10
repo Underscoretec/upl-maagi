@@ -62,9 +62,9 @@ WHERE tenant_id = @tenant_id AND deleted_at IS NULL
   AND (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active'))
   AND (
     sqlc.narg('search')::text IS NULL
-    OR name ILIKE '%' || sqlc.narg('search') || '%'
-    OR slug ILIKE '%' || sqlc.narg('search') || '%'
-    OR COALESCE(description, '') ILIKE '%' || sqlc.narg('search') || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(slug) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(COALESCE(description, '')) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
   )
   AND (cardinality(@tags::text[]) = 0 OR jsonb_exists_any(tags, @tags))
 ORDER BY name ASC
@@ -77,8 +77,8 @@ WHERE tenant_id = @tenant_id AND deleted_at IS NULL
   AND (sqlc.narg('is_active')::boolean IS NULL OR is_active = sqlc.narg('is_active'))
   AND (
     sqlc.narg('search')::text IS NULL
-    OR name ILIKE '%' || sqlc.narg('search') || '%'
-    OR slug ILIKE '%' || sqlc.narg('search') || '%'
-    OR COALESCE(description, '') ILIKE '%' || sqlc.narg('search') || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(slug) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(COALESCE(description, '')) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
   )
   AND (cardinality(@tags::text[]) = 0 OR jsonb_exists_any(tags, @tags));

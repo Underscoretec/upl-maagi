@@ -2,10 +2,8 @@ package repositories
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -99,6 +97,8 @@ type RenterDashboardData struct {
 	UnreadMessageCount int64                 `json:"unread_message_count"`
 	UrgencyBanner      *UrgencyBannerInfo    `json:"urgency_banner,omitempty"`
 	AccountSummary     *RenterAccountSummary `json:"account_summary,omitempty"`
+	// BannerLanguage is the language the urgency banner is written in.
+	BannerLanguage string `json:"-"`
 }
 
 // UrgencyBannerInfo provides urgency context for the dashboard banner.
@@ -313,93 +313,6 @@ func renterPortalTotalPages(total int64, limit int) int {
 }
 
 // ─── GetRenterDashboard ───────────────────────────────────────────────────────
-
-// getAccountSummaryTx computes the renter's financial account overview (current
-// month figures, arrears, penalties) on an existing tx.
-func (r *RenterPortalRepository) getAccountSummaryTx(ctx context.Context, tx pgx.Tx, renterID, tenantID domain.ID) (*RenterAccountSummary, error) {
-	type summaryRow struct {
-		CurrentMonthDue   float64    `db:"current_month_due"`
-		CurrentMonthPaid  float64    `db:"current_month_paid"`
-		TotalArrears      float64    `db:"total_arrears"`
-		ArrearsCount      int        `db:"arrears_count"`
-		OldestArrearsDate *time.Time `db:"oldest_arrears_date"`
-		TotalPenalties    float64    `db:"total_penalties"`
-		PenaltiesCount    int        `db:"penalties_count"`
-		Currency          string     `db:"currency"`
-	}
-
-	summarySQL := `
-		SELECT
-			COALESCE(SUM(CASE
-				WHEN DATE_TRUNC('month', COALESCE(rp.due_date, rp.period_start)) = DATE_TRUNC('month', CURRENT_DATE)
-				THEN COALESCE((rp.amount_due->>'amount')::numeric, 0)
-				ELSE 0
-			END), 0)                                                               AS current_month_due,
-			COALESCE(SUM(CASE
-				WHEN DATE_TRUNC('month', COALESCE(rp.due_date, rp.period_start)) = DATE_TRUNC('month', CURRENT_DATE)
-				THEN COALESCE((rp.amount_paid->>'amount')::numeric, rp.paid_amount, 0)
-				ELSE 0
-			END), 0)                                                               AS current_month_paid,
-			COALESCE(SUM(CASE
-				WHEN rp.status = 'overdue'
-				  OR (rp.status = 'pending' AND COALESCE(rp.due_date, rp.period_start) < CURRENT_DATE)
-				THEN GREATEST(
-					COALESCE((rp.amount_due->>'amount')::numeric, 0) -
-					COALESCE((rp.amount_paid->>'amount')::numeric, rp.paid_amount, 0),
-					0
-				)
-				ELSE 0
-			END), 0)                                                               AS total_arrears,
-			COALESCE(COUNT(*) FILTER (
-				WHERE rp.status = 'overdue'
-				   OR (rp.status = 'pending' AND COALESCE(rp.due_date, rp.period_start) < CURRENT_DATE)
-			), 0)::int                                                             AS arrears_count,
-			MIN(CASE
-				WHEN rp.status = 'overdue'
-				  OR (rp.status = 'pending' AND COALESCE(rp.due_date, rp.period_start) < CURRENT_DATE)
-				THEN COALESCE(rp.due_date, rp.period_start)
-				ELSE NULL
-			END)                                                                   AS oldest_arrears_date,
-			COALESCE(SUM(CASE
-				WHEN rp.late_fee_applied = true
-				THEN COALESCE((rp.late_fee_amount->>'amount')::numeric, 0)
-				ELSE 0
-			END), 0)                                                               AS total_penalties,
-			COALESCE(COUNT(*) FILTER (WHERE rp.late_fee_applied = true), 0)::int  AS penalties_count,
-			COALESCE(MAX(rp.amount_due->>'currency'), MAX(l.monthly_rent->>'currency'), 'XOF') AS currency
-		FROM rental.rent_payments rp
-		JOIN rental.leases l ON l.id = rp.lease_id
-		WHERE l.renter_id = ?
-		  AND l.tenant_id = ?
-		  AND l.status = 'active'
-		  AND l.deleted_at IS NULL
-	`
-	row, _, err := portalOne[summaryRow](ctx, tx, summarySQL, renterID, tenantID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to compute account summary: %w", err)
-	}
-
-	currentMonthBalance := row.CurrentMonthDue - row.CurrentMonthPaid
-	if currentMonthBalance < 0 {
-		currentMonthBalance = 0
-	}
-	totalOutstanding := row.TotalArrears + currentMonthBalance + row.TotalPenalties
-
-	summary := &RenterAccountSummary{
-		CurrentMonthDue:  row.CurrentMonthDue,
-		CurrentMonthPaid: row.CurrentMonthPaid,
-		TotalArrears:     row.TotalArrears,
-		ArrearsCount:     row.ArrearsCount,
-		TotalPenalties:   row.TotalPenalties,
-		PenaltiesCount:   row.PenaltiesCount,
-		TotalOutstanding: totalOutstanding,
-		Currency:         row.Currency,
-	}
-	if row.OldestArrearsDate != nil {
-		summary.OldestArrearsDate = row.OldestArrearsDate.Format("2006-01-02")
-	}
-	return summary, nil
-}
 
 // ─── GetRenterLeases ──────────────────────────────────────────────────────────
 

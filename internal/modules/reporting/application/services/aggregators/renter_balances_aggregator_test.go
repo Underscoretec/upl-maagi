@@ -44,7 +44,7 @@ func TestRenterBalancesAggregator_Rollup_Totals(t *testing.T) {
 	// Main aggregation query returns 4 (lease, year) tuples — two leases,
 	// each with two years. The aggregator folds these into per-lease rows
 	// AND a top-level renter by_year (sums across leases).
-	mock.ExpectQuery(`FROM rental\.rent_payments`).
+	mock.ExpectQuery(`FROM financial\.invoices`).
 		WillReturnRows(sqlmock.NewRows([]string{"renter_id", "lease_id", "lease_number", "year", "due", "paid", "outstanding"}).
 			AddRow(renterID.String(), leaseID1.String(), "L-001", 2024, int64(60000), int64(50000), int64(10000)).
 			AddRow(renterID.String(), leaseID1.String(), "L-001", 2025, int64(30000), int64(20000), int64(10000)).
@@ -52,10 +52,6 @@ func TestRenterBalancesAggregator_Rollup_Totals(t *testing.T) {
 			AddRow(renterID.String(), leaseID2.String(), "L-002", 2025, int64(20000), int64(10000), int64(10000)),
 		)
 
-	// Hydration: renter info (id, code, display_name). Leases no longer
-	// require a separate query — they come from the main aggregation.
-	mock.ExpectQuery(`FROM financial\.invoices`).
-		WillReturnRows(sqlmock.NewRows([]string{"renter_id", "lease_id", "lease_number", "year", "due", "paid", "outstanding"}))
 
 	mock.ExpectQuery(`FROM rental\.renters`).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "renter_code", "display_name"}).
@@ -175,14 +171,10 @@ func TestRenterBalancesAggregator_Rollup_TenantIsolation(t *testing.T) {
 	// Expect the query to be called with tenantID as first arg.
 	// The exact SQL is matched by regex; the important invariant is that
 	// the first positional arg is the tenantID string.
-	mock.ExpectQuery(`FROM rental\.rent_payments`).
-		WithArgs(tenantID.String(), nil, nil, nil).
-		WillReturnRows(sqlmock.NewRows([]string{"renter_id", "lease_id", "lease_number", "year", "due", "paid", "outstanding"}))
-
-	// IF-7 — the invoice-mode source runs after the schedule query (empty here).
 	mock.ExpectQuery(`FROM financial\.invoices`).
 		WithArgs(tenantID.String(), nil, nil).
 		WillReturnRows(sqlmock.NewRows([]string{"renter_id", "lease_id", "lease_number", "year", "due", "paid", "outstanding"}))
+
 
 	// Hydration queries don't fire when no renters were aggregated, but the
 	// short-circuit check inside hydrateRenters returns early before the SQL
@@ -223,14 +215,11 @@ func TestRenterBalancesAggregator_Detail_Pagination(t *testing.T) {
 	leaseID := domain.NewID()
 	paymentID := domain.NewID()
 
-	// IF-7 — two count queries (schedule rent_payments + invoice ledger), summed.
-	mock.ExpectQuery(`COUNT\(\*\)[\s\S]*rental\.rent_payments`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(2)))
 	mock.ExpectQuery(`COUNT\(\*\)[\s\S]*financial\.invoices`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(1)))
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(3)))
 
-	// Data query — UNION ALL of both sources; return one row.
-	mock.ExpectQuery(`UNION ALL`).
+	// Data query over the invoices; return one row.
+	mock.ExpectQuery(`FROM financial\.invoices`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"payment_id", "lease_id", "lease_number", "renter_id",
 			"renter_code", "renter_name", "property_id", "unit_id",
@@ -312,15 +301,12 @@ func TestRenterBalancesAggregator_Rollup_MinOutstandingFilter(t *testing.T) {
 	leaseID2 := domain.NewID()
 
 	// Two renters, one lease each: renter1 outstanding=5000, renter2=50000.
-	mock.ExpectQuery(`FROM rental\.rent_payments`).
+	mock.ExpectQuery(`FROM financial\.invoices`).
 		WillReturnRows(sqlmock.NewRows([]string{"renter_id", "lease_id", "lease_number", "year", "due", "paid", "outstanding"}).
 			AddRow(renterID1.String(), leaseID1.String(), "L-100", 2025, int64(10000), int64(5000), int64(5000)).
 			AddRow(renterID2.String(), leaseID2.String(), "L-200", 2025, int64(60000), int64(10000), int64(50000)),
 		)
 
-	// Hydration: only renter2 survives the min_outstanding filter.
-	mock.ExpectQuery(`FROM financial\.invoices`).
-		WillReturnRows(sqlmock.NewRows([]string{"renter_id", "lease_id", "lease_number", "year", "due", "paid", "outstanding"}))
 
 	mock.ExpectQuery(`FROM rental\.renters`).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "renter_code", "display_name"}).
@@ -378,78 +364,3 @@ func TestRenterBalancesAggregator_WrongParamsType(t *testing.T) {
 	}
 }
 
-// IF-7 — detail mode merges invoice-mode rows (from the invoice ledger) with
-// schedule-mode rows (from rent_payments) in one paginated result.
-func TestRenterBalancesAggregator_Detail_MergesInvoiceRows(t *testing.T) {
-	db, mock := newSQLMock(t)
-	aggr := NewRenterBalancesAggregator(db)
-
-	tenantID := domain.NewID()
-	renterID := domain.NewID()
-	schedLease := domain.NewID()
-	invLease := domain.NewID()
-
-	// counts: 1 schedule + 1 invoice = 2.
-	mock.ExpectQuery(`COUNT\(\*\)[\s\S]*rental\.rent_payments`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(1)))
-	mock.ExpectQuery(`COUNT\(\*\)[\s\S]*financial\.invoices`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(1)))
-
-	cols := []string{
-		"payment_id", "lease_id", "lease_number", "renter_id",
-		"renter_code", "renter_name", "property_id", "unit_id",
-		"period_start", "period_end", "due_date",
-		"total_amount", "paid_amount", "balance", "late_fee",
-		"status", "source", "import_job_id", "currency",
-	}
-	mock.ExpectQuery(`UNION ALL`).
-		WillReturnRows(sqlmock.NewRows(cols).
-			AddRow(domain.NewID().String(), schedLease.String(), "L-SCHED", renterID.String(),
-				"R001", "Alice Dupont", nil, nil,
-				"2025-01-01", "2025-01-31", "2025-02-05",
-				int64(50000), int64(20000), int64(30000), int64(0),
-				"overdue", "manual", nil, "XOF").
-			AddRow(domain.NewID().String(), invLease.String(), "L-INV", renterID.String(),
-				"R001", "Alice Dupont", nil, nil,
-				"2026-08-01", "2026-08-31", "2026-08-05",
-				int64(200000), int64(0), int64(200000), int64(0),
-				"sent", "invoice", nil, "XOF"))
-
-	cmd := rollupCmds.SubmitAgencyRollupCommand{
-		TenantID:    tenantID,
-		ReportType:  reportingDomain.RollupTypeRenterBalances,
-		Granularity: reportingDomain.GranularityDetail,
-		Format:      "json",
-		Params:      &rollupCmds.RenterBalancesParams{Page: 1, PageSize: 50},
-	}
-
-	result, err := aggr.Aggregate(context.Background(), cmd)
-	if err != nil {
-		t.Fatalf("Aggregate returned error: %v", err)
-	}
-	detail := result.(*RenterBalanceDetailResult)
-	if detail.TotalRows != 2 {
-		t.Errorf("total_rows: got %d, want 2 (1 schedule + 1 invoice)", detail.TotalRows)
-	}
-	if len(detail.Rows) != 2 {
-		t.Fatalf("row count: got %d, want 2", len(detail.Rows))
-	}
-	var sawSchedule, sawInvoice bool
-	for _, r := range detail.Rows {
-		switch r.Source {
-		case "manual":
-			sawSchedule = true
-		case "invoice":
-			sawInvoice = true
-			if r.Balance != 200000 {
-				t.Errorf("invoice row balance: got %d, want 200000", r.Balance)
-			}
-		}
-	}
-	if !sawSchedule || !sawInvoice {
-		t.Errorf("expected both a schedule and an invoice row; sawSchedule=%v sawInvoice=%v", sawSchedule, sawInvoice)
-	}
-	if err := mock.ExpectationsWereMet(); err != nil {
-		t.Errorf("unmet mock expectations: %v", err)
-	}
-}

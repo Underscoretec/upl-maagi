@@ -76,7 +76,6 @@ var leaseActionToStageMap = map[string]string{
 
 type LeaseService struct {
 	leaseRepo              rentalDomain.LeaseRepository
-	paymentRepo            rentalDomain.RentPaymentRepository
 	renterRepo             rentalDomain.RenterProfileRepository
 	unitRepo               propertyDomain.UnitRepository                // For "Everything is a Unit" model
 	propertyRepo           propertyDomain.PropertyRepository            // For property status recalculation
@@ -91,6 +90,7 @@ type LeaseService struct {
 	numberGenerator        rentalDomain.LeaseNumberGenerator     // Optional: generates lease numbers per scheme
 	tenantRepo             tenantDomain.TenantRepository         // Optional: used to resolve tenant primary language
 	countryPackProfiles    CountryPackProfileReader              // Optional: L1 country-pack payment profile (nil = no L1 contribution)
+	depositCustodyDefault  DepositCustodyDefaultResolver         // Optional: who holds a new lease's deposit (nil = held by the agency)
 
 	// Wave 1D / Design A — payment-cadence resolver + first-payment row
 	// creation. firstPaymentService and the standalone status-provider are gone
@@ -354,7 +354,7 @@ func (s *LeaseService) syncLeaseOverridesToStore(ctx context.Context, lease *ren
 // Grandfathered leases bypass both checks. Wraps Lease.Activate.
 func (s *LeaseService) activateLeaseWithGate(ctx context.Context, lease *rentalDomain.Lease, activatedBy domain.ID) error {
 	// Grandfathered leases (legacy imports + pre-fix bulk bypass) skip the
-	// initial-obligation gate entirely, in both billing modes. Operators can't
+	// initial-obligation gate entirely. Operators can't
 	// reconstruct payment history for leases imported with "this is already
 	// active and renter is paying" — see F5 in FOLLOW-UPS.md. The date-window
 	// check inside Activate() still applies.
@@ -362,27 +362,12 @@ func (s *LeaseService) activateLeaseWithGate(ctx context.Context, lease *rentalD
 		return lease.Activate(activatedBy)
 	}
 
-	if lease.BillingMode == rentalDomain.BillingModeInvoice {
-		if s.firstInvoiceStatusReader != nil {
-			found, settled, err := s.firstInvoiceStatusReader.FirstInvoiceSettled(ctx, lease.ID, lease.TenantID)
-			if err != nil {
-				return fmt.Errorf("checking first-invoice status: %w", err)
-			}
-			if !found || !settled {
-				return rentalDomain.ErrLeaseFirstPaymentNotCollected
-			}
-		}
-		return lease.Activate(activatedBy)
-	}
-
-	if s.paymentRepo != nil {
-		fp, err := s.paymentRepo.FindFirstPaymentByLease(ctx, lease.ID, lease.TenantID)
+	if s.firstInvoiceStatusReader != nil {
+		found, settled, err := s.firstInvoiceStatusReader.FirstInvoiceSettled(ctx, lease.ID, lease.TenantID)
 		if err != nil {
-			return fmt.Errorf("checking first-payment status: %w", err)
+			return fmt.Errorf("checking first-invoice status: %w", err)
 		}
-		// nil = legacy lease (no first-payment row at all) → gate open.
-		// Non-nil = check status. Paid / Overpaid satisfy the gate.
-		if fp != nil && fp.Status != rentalDomain.PaymentStatusPaid && fp.Status != rentalDomain.PaymentStatusOverpaid {
+		if !found || !settled {
 			return rentalDomain.ErrLeaseFirstPaymentNotCollected
 		}
 	}
@@ -617,9 +602,7 @@ type RenewLeaseRequest struct {
 }
 
 type LeaseResponse struct {
-	Lease                 *rentalDomain.Lease `json:"lease"`
-	PaymentScheduleStatus string              `json:"payment_schedule_status,omitempty"`
-	FirstPaymentStatus    string              `json:"first_payment_status,omitempty"`
+	Lease *rentalDomain.Lease `json:"lease"`
 }
 
 type LeasesResponse struct {
@@ -699,7 +682,6 @@ type BulkUpdateStatusResponse struct {
 
 func NewLeaseService(
 	leaseRepo rentalDomain.LeaseRepository,
-	paymentRepo rentalDomain.RentPaymentRepository,
 	renterRepo rentalDomain.RenterProfileRepository,
 	documentService *documentsServices.DocumentGenerationService, // Documents Module
 	eventPublisher *events.EventPublisherService,
@@ -707,7 +689,6 @@ func NewLeaseService(
 ) *LeaseService {
 	return &LeaseService{
 		leaseRepo:       leaseRepo,
-		paymentRepo:     paymentRepo,
 		renterRepo:      renterRepo,
 		documentService: documentService,
 		eventPublisher:  eventPublisher,
@@ -764,7 +745,6 @@ func (s *LeaseService) WithLeaseNumbering(repo rentalDomain.LeaseNumberingReposi
 // This enables the "Everything is a Unit" model where leases are always linked to units
 func NewLeaseServiceFull(
 	leaseRepo rentalDomain.LeaseRepository,
-	paymentRepo rentalDomain.RentPaymentRepository,
 	renterRepo rentalDomain.RenterProfileRepository,
 	unitRepo propertyDomain.UnitRepository,
 	documentService *documentsServices.DocumentGenerationService,
@@ -773,7 +753,6 @@ func NewLeaseServiceFull(
 ) *LeaseService {
 	return &LeaseService{
 		leaseRepo:       leaseRepo,
-		paymentRepo:     paymentRepo,
 		renterRepo:      renterRepo,
 		unitRepo:        unitRepo,
 		documentService: documentService,
@@ -838,22 +817,6 @@ func buildLeaseActivatedEvent(lease *rentalDomain.Lease, activatedBy domain.ID) 
 // CancelLeaseRequest is the request to cancel a draft or pending lease
 type CancelLeaseRequest struct {
 	Reason string `json:"reason" binding:"required"`
-}
-
-// PaymentSchedulePreview describes what generatePaymentSchedule WOULD create for
-// a given lease without persisting anything. All fields use explicit json tags
-// (snake_case) per CLAUDE-API-GUIDELINES because this struct reaches API responses
-// via the dry-run preview report.
-//
-// See: PreviewPaymentSchedule — the pure companion to generatePaymentSchedule.
-type PaymentSchedulePreview struct {
-	Count           int          `json:"count"`
-	EarliestDueDate time.Time    `json:"earliest_due_date"`
-	LatestDueDate   time.Time    `json:"latest_due_date"`
-	TotalAmountDue  domain.Money `json:"total_amount_due"`
-	// Suppressed is true when the caller indicated that payment schedule
-	// generation would be skipped (SkipPaymentSchedule / SuppressPaymentGeneration).
-	Suppressed bool `json:"suppressed"`
 }
 
 // resolvePaymentProfile resolves the effective PaymentProfile for a lease.
@@ -961,132 +924,6 @@ func SnapshotToPaymentProfile(s tenantDomain.PaymentProfileSnapshot) rentalDomai
 	return p
 }
 
-// generatePaymentSchedule creates rent payment records for the lease duration.
-// fromDate, when non-nil, bounds the lower edge of generated due dates; periods before
-// fromDate are silently skipped. This is used by the legacy combo importer to avoid
-// producing historical pending payments for already-terminated leases. Renewals always
-// pass nil so they start from the renewal lease's own StartDate.
-//
-// Cross-reference: PreviewPaymentSchedule above is the pure/read-only twin of this
-// function and must be kept in sync whenever the loop logic changes.
-func (s *LeaseService) generatePaymentSchedule(ctx context.Context, lease *rentalDomain.Lease, tenantID, createdBy domain.ID, fromDate *time.Time, suppressEvents bool) error {
-	// IF-10 cutover — invoice-mode leases are billed by the invoice lifecycle
-	// (first-invoice-on-activation + rolling generator), not the schedule feeder.
-	// Skip schedule generation entirely so no redundant rent_payments rows are
-	// written. The deposit/prepaid first-payment row is a separate block in
-	// CreateLease and is unaffected. billing_mode is the gate: with the flag OFF
-	// every lease is schedule-mode and this never fires (no-op in prod).
-	if lease.BillingMode == rentalDomain.BillingModeInvoice {
-		log.Printf("INFO: skipping schedule generation for lease %s — invoice-mode (fed by the invoice lifecycle)", lease.ID)
-		return nil
-	}
-
-	profile := s.resolvePaymentProfile(ctx, lease)
-	es := rentalDomain.EffectiveSchedule{Profile: profile}
-	periodMonths := profile.Frequency.MonthsPerPeriod()
-	monthAmt := lease.CalculateTotalMonthlyCharges()
-	// Per-period amount = monthly charges × months per period.
-	// For non-monthly cadences this correctly scales the row amount.
-	periodAmt := domain.Money{
-		Amount:   monthAmt.Amount * int64(periodMonths),
-		Currency: monthAmt.Currency,
-	}
-
-	// Prepaid offset: the recurring schedule only starts after the explicitly
-	// configured prepaid months. When PrepaidRentMonths is nil or 0, or when the
-	// first-payment service is not wired (legacy path), no offset is applied.
-	prepaidMonths := 0
-	if s.leaseSettingsResolver != nil && profile.FirstPayment.PrepaidRentMonths != nil {
-		prepaidMonths = *profile.FirstPayment.PrepaidRentMonths
-	}
-
-	// Iterate over canonical period anchors so that DueDayOverflow=next_month
-	// pushing a due date into the following month does not misalign subsequent
-	// periods. See EffectiveSchedule.DueDateForPeriod and AdvanceCanonicalMonth.
-	anchorYear, anchorMonth := es.FirstCanonicalMonth(lease.StartDate, prepaidMonths)
-	currentDue := es.DueDateForPeriod(anchorYear, anchorMonth)
-
-	// Guard: never start before the lease's own start date.
-	if currentDue.Before(lease.StartDate) {
-		anchorYear, anchorMonth = es.AdvanceCanonicalMonth(anchorYear, anchorMonth)
-		currentDue = es.DueDateForPeriod(anchorYear, anchorMonth)
-	}
-
-	// Apply the fromDate lower-bound (import dedup path).
-	// Advance canonical anchors while currentDue is strictly before fromDate
-	// (stop as soon as currentDue >= fromDate so the fromDate period is included).
-	if fromDate != nil {
-		for currentDue.Before(*fromDate) {
-			anchorYear, anchorMonth = es.AdvanceCanonicalMonth(anchorYear, anchorMonth)
-			currentDue = es.DueDateForPeriod(anchorYear, anchorMonth)
-		}
-	}
-
-	for !currentDue.After(lease.EndDate) {
-		// Import dedup: skip if a payment already exists for this (lease_id, due_date).
-		existing, _ := s.paymentRepo.FindByLeaseAndDueDate(ctx, lease.ID, currentDue, tenantID)
-		if existing != nil {
-			anchorYear, anchorMonth = es.AdvanceCanonicalMonth(anchorYear, anchorMonth)
-			currentDue = es.DueDateForPeriod(anchorYear, anchorMonth)
-			continue
-		}
-
-		payment, err := rentalDomain.NewRentPayment(
-			lease.ID,
-			periodAmt,
-			currentDue,
-			tenantID,
-			createdBy,
-		)
-		if err != nil {
-			return fmt.Errorf("failed to create payment: %w", err)
-		}
-
-		// Phase 1 — stamp the lease-relative period_index so the FE Period
-		// column + the matcher's per-period lookup work for newly generated
-		// schedules. The migration's backfill only filled rows that existed
-		// at migration time; this loop owns every row created after.
-		idx := rentalDomain.DerivePeriodIndex(currentDue, lease.StartDate, profile.Frequency, profile.Basis)
-		payment.PeriodIndex = &idx
-
-		if err := s.paymentRepo.Create(ctx, payment); err != nil {
-			return fmt.Errorf("failed to save payment: %w", err)
-		}
-
-		// Publish rental.payment.scheduled via outbox so PaymentCycleWorkflow
-		// can spawn a per-payment workflow (architecture doc §6.1 + §8).
-		// Best-effort: if the outbox isn't wired we keep the row but log
-		// — the workflow won't fire for this lease's schedule until
-		// either a re-import or a manual nudge.
-		// Bulk-import backfill (suppressEvents) skips the per-payment event: a
-		// 68k-row schedule would otherwise write 68k outbox rows + broadcast 68k
-		// WebSocket messages, stalling the import for many minutes. The rows are
-		// still created; only the per-payment workflow trigger is suppressed.
-		if s.outboxStore != nil && !suppressEvents {
-			schedEvt := rentalDomain.PaymentScheduledEvent{
-				PaymentID: payment.ID,
-				LeaseID:   lease.ID,
-				TenantID:  tenantID,
-				AmountDue: periodAmt,
-				DueDate:   payment.DueDate,
-				CreatedAt: time.Now().UTC(),
-				CreatedBy: createdBy,
-			}
-			if err := s.outboxStore.SaveEventCtx(ctx, schedEvt); err != nil {
-				// Log + continue. Same fail-open policy as elsewhere in
-				// the schedule generator — a single missed event must
-				// not kill the whole lease activation.
-				log.Printf("WARNING: failed to write payment.scheduled outbox event for payment %s: %v", payment.ID, err)
-			}
-		}
-
-		anchorYear, anchorMonth = es.AdvanceCanonicalMonth(anchorYear, anchorMonth)
-		currentDue = es.DueDateForPeriod(anchorYear, anchorMonth)
-	}
-
-	return nil
-}
-
 // generateLeasePDF generates a PDF for the lease using the Documents Module
 func (s *LeaseService) generateLeasePDF(ctx context.Context, lease *rentalDomain.Lease) error {
 	if s.documentService == nil {
@@ -1100,15 +937,17 @@ func (s *LeaseService) generateLeasePDF(ctx context.Context, lease *rentalDomain
 
 	// Call Documents Module to generate PDF
 	_, err := s.documentService.GenerateDocument(ctx, documentsServices.GenerateDocumentRequest{
-		TenantID:      lease.TenantID,
-		DocumentType:  documentsDomain.TypeLease,
-		TemplateID:    nil, // Use default lease template
-		Title:         i18n.T(lang, "LeaseAgreementTitle", map[string]interface{}{"ID": lease.PropertyID.String()}),
-		Description:   i18n.T(lang, "LeaseAgreementDateRange", map[string]interface{}{"Start": lease.StartDate.Format("2006-01-02"), "End": lease.EndDate.Format("2006-01-02")}),
-		Language:      lang,
-		Data:          templateData,
-		RelatedEntity: fmt.Sprintf("lease:%s", lease.ID.String()),
-		GeneratedBy:   lease.CreatedBy,
+		// Nobody waits: the PDF renders as a background job.
+		RenderInBackground: true,
+		TenantID:           lease.TenantID,
+		DocumentType:       documentsDomain.TypeLease,
+		TemplateID:         nil, // Use default lease template
+		Title:              i18n.T(lang, "LeaseAgreementTitle", map[string]interface{}{"ID": lease.PropertyID.String()}),
+		Description:        i18n.T(lang, "LeaseAgreementDateRange", map[string]interface{}{"Start": lease.StartDate.Format("2006-01-02"), "End": lease.EndDate.Format("2006-01-02")}),
+		Language:           lang,
+		Data:               templateData,
+		RelatedEntity:      fmt.Sprintf("lease:%s", lease.ID.String()),
+		GeneratedBy:        lease.CreatedBy,
 	})
 
 	if err != nil {

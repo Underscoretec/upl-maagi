@@ -80,3 +80,14 @@ func TestPublish_DoesNotUpdatePublishedAtWhenAlreadyPublished(t *testing.T) {
 	assert.Equal(t, originalTime, *tv.PublishedAt,
 		"PublishedAt must equal the timestamp from the first Publish call")
 }
+
+func TestRenderableHTML_IncludesCSSContent(t *testing.T) {
+	withHead := &docDomain.TemplateVersion{HTMLTemplate: "<html><head><title>x</title></head><body>B</body></html>", CSSContent: "p{color:red}"}
+	assert.Equal(t, "<html><head><title>x</title><style>\np{color:red}\n</style>\n</head><body>B</body></html>", withHead.RenderableHTML())
+
+	bare := &docDomain.TemplateVersion{HTMLTemplate: "<div>B</div>", CSSContent: " p{} "}
+	assert.Equal(t, "<style>\np{}\n</style>\n<div>B</div>", bare.RenderableHTML())
+
+	noCSS := &docDomain.TemplateVersion{HTMLTemplate: "<div>B</div>"}
+	assert.Equal(t, "<div>B</div>", noCSS.RenderableHTML())
+}

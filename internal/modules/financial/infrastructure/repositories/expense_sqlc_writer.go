@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgtype"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -194,6 +195,14 @@ func expenseToCreateParams(e *domain.Expense) (financialdb.CreateExpenseParams, 
 		UpdatedAt: pgTimestamptzFromTime(e.UpdatedAt),
 		CreatedBy: idToPgUUID(e.CreatedBy),
 		UpdatedBy: idToPgUUID(e.UpdatedBy),
+
+		Purpose:          string(expensePurposeOrDefault(e)),
+		FundedBy:         pgTextOrNull(string(e.FundedBy)),
+		Channel:          pgTextOrNull(e.Channel),
+		ChannelDetail:    pgTextOrNull(e.ChannelDetail),
+		PaymentReference: pgTextOrNull(e.PaymentReference),
+		RecipientType:    pgTextOrNull(string(e.RecipientType)),
+		RecipientName:    pgTextOrNull(e.RecipientName),
 	}, nil
 }
 
@@ -245,6 +254,14 @@ func expenseToUpdateParams(e *domain.Expense) (financialdb.UpdateExpenseParams, 
 
 		UpdatedAt: pgTimestamptzFromTime(e.UpdatedAt),
 		UpdatedBy: idToPgUUID(e.UpdatedBy),
+
+		Purpose:          string(expensePurposeOrDefault(e)),
+		FundedBy:         pgTextOrNull(string(e.FundedBy)),
+		Channel:          pgTextOrNull(e.Channel),
+		ChannelDetail:    pgTextOrNull(e.ChannelDetail),
+		PaymentReference: pgTextOrNull(e.PaymentReference),
+		RecipientType:    pgTextOrNull(string(e.RecipientType)),
+		RecipientName:    pgTextOrNull(e.RecipientName),
 	}, nil
 }
 
@@ -253,6 +270,19 @@ func expenseToUpdateParams(e *domain.Expense) (financialdb.UpdateExpenseParams, 
 // of decodeExpenseReceipts in expense_sqlc_reader.go. NewExpense always
 // initialises Receipts to a non-nil empty slice, and the column is NOT NULL
 // DEFAULT '[]'::jsonb, so this never needs to emit SQL NULL.
+// pgTextOrNull writes "" as SQL NULL, so the optional statement-line columns
+// stay NULL (and pass their CHECK constraints) when unset.
+func pgTextOrNull(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+
+// expensePurposeOrDefault keeps the NOT NULL purpose column valid for an
+// expense built without NewExpense (older call sites and tests).
+func expensePurposeOrDefault(e *domain.Expense) domain.LinePurpose {
+	if e.Purpose != "" {
+		return e.Purpose
+	}
+	return domain.DefaultPurposeForBearer(e.BearerType)
+}
+
 func encodeExpenseReceipts(ids []sharedDomain.ID) (json.RawMessage, error) {
 	if ids == nil {
 		ids = []sharedDomain.ID{}

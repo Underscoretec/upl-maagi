@@ -86,45 +86,49 @@ func (m *mockDisbursementRepo) List(_ context.Context, _ domain.DisbursementFilt
 	return out, int64(len(out)), nil
 }
 
-// ─── Mock: PaymentDestinationRepository ──────────────────────────────────────
+// ─── Mock: PartyAccountRepository ──────────────────────────────────────
 
 type mockDestinationRepoForDisb struct {
-	destinations map[sharedDomain.ID]*domain.PaymentDestination
+	destinations map[sharedDomain.ID]*domain.PartyAccount
 	findErr      error
 }
 
 func newMockDestinationRepoForDisb() *mockDestinationRepoForDisb {
-	return &mockDestinationRepoForDisb{destinations: make(map[sharedDomain.ID]*domain.PaymentDestination)}
+	return &mockDestinationRepoForDisb{destinations: make(map[sharedDomain.ID]*domain.PartyAccount)}
 }
 
-func (m *mockDestinationRepoForDisb) Create(_ context.Context, d *domain.PaymentDestination) error {
+func (m *mockDestinationRepoForDisb) Create(_ context.Context, d *domain.PartyAccount) error {
 	m.destinations[d.ID] = d
 	return nil
 }
 
-func (m *mockDestinationRepoForDisb) FindByID(_ context.Context, id, tenantID sharedDomain.ID) (*domain.PaymentDestination, error) {
+func (m *mockDestinationRepoForDisb) FindByID(_ context.Context, id, tenantID sharedDomain.ID) (*domain.PartyAccount, error) {
 	if m.findErr != nil {
 		return nil, m.findErr
 	}
 	d, ok := m.destinations[id]
 	if !ok || d.TenantID != tenantID {
-		return nil, domain.ErrPaymentDestinationNotFound
+		return nil, domain.ErrPartyAccountNotFound
 	}
 	cp := *d
 	return &cp, nil
 }
 
-func (m *mockDestinationRepoForDisb) Update(_ context.Context, d *domain.PaymentDestination) error {
+func (m *mockDestinationRepoForDisb) Update(_ context.Context, d *domain.PartyAccount) error {
 	m.destinations[d.ID] = d
 	return nil
 }
 
-func (m *mockDestinationRepoForDisb) FindActiveByPayee(_ context.Context, _ domain.PayeeType, _, _ sharedDomain.ID) ([]*domain.PaymentDestination, error) {
+func (m *mockDestinationRepoForDisb) FindActiveByHolders(_ context.Context, _ domain.HolderType, _ []sharedDomain.ID, _ sharedDomain.ID) ([]*domain.PartyAccount, error) {
 	return nil, nil
 }
 
-func (m *mockDestinationRepoForDisb) FindPrimaryForPayee(_ context.Context, _ domain.PayeeType, _, _ sharedDomain.ID) (*domain.PaymentDestination, error) {
-	return nil, domain.ErrPaymentDestinationNoPrimary
+func (m *mockDestinationRepoForDisb) FindActiveByHolder(_ context.Context, _ domain.HolderType, _, _ sharedDomain.ID) ([]*domain.PartyAccount, error) {
+	return nil, nil
+}
+
+func (m *mockDestinationRepoForDisb) FindPrimaryForHolder(_ context.Context, _ domain.HolderType, _ sharedDomain.ID, _ domain.DestinationKind, _ sharedDomain.ID) (*domain.PartyAccount, error) {
+	return nil, domain.ErrPartyAccountNoPrimary
 }
 
 func (m *mockDestinationRepoForDisb) SoftDelete(_ context.Context, _, _ sharedDomain.ID, _ sharedDomain.ID) error {
@@ -292,7 +296,7 @@ func TestDisbursementCreate_DestinationPayeeMismatch(t *testing.T) {
 	otherPayeeID := sharedDomain.NewID()
 	dest, err := domain.NewBankAccountDestination(
 		tenantID, sharedDomain.NewID(),
-		domain.PayeeTypeOwner, otherPayeeID, "Other Payee",
+		domain.HolderTypeOwner, otherPayeeID, "Other Payee",
 		domain.BankAccountDetails{BankName: "Test Bank", AccountNumber: "12345", AccountName: "Other Payee"},
 		false, "XOF",
 	)
@@ -310,6 +314,55 @@ func TestDisbursementCreate_DestinationPayeeMismatch(t *testing.T) {
 	assert.Equal(t, "destination_payee_id_mismatch", de.Type)
 }
 
+func TestDisbursementCreate_CollectionOnlyAccountIsNotAPayoutDestination(t *testing.T) {
+	svc, _, destRepo, _, _, _ := newDisbursementSvcFixture(t)
+	tenantID := sharedDomain.NewID()
+	payeeID := sharedDomain.NewID()
+
+	dest, err := domain.NewBankAccountDestination(
+		tenantID, sharedDomain.NewID(),
+		domain.HolderTypeOwner, payeeID, "Payee",
+		domain.BankAccountDetails{BankName: "Bank", AccountNumber: "999", AccountName: "Payee"},
+		false, "XOF",
+	)
+	require.NoError(t, err)
+	dest.Purposes = []domain.AccountPurpose{domain.AccountPurposeCollection}
+	_ = destRepo.Create(context.Background(), dest)
+
+	req := validCreateReq()
+	req.PayeeID = payeeID
+	req.DestinationID = &dest.ID
+
+	_, err = svc.Create(context.Background(), req, tenantID, sharedDomain.NewID())
+	require.Error(t, err)
+	de, ok := err.(*sharedDomain.DomainError)
+	require.True(t, ok)
+	assert.Equal(t, "destination_not_for_payout", de.Type)
+}
+
+func TestDisbursementCreate_AgencyAccountIsNotAPayeeDestination(t *testing.T) {
+	svc, _, destRepo, _, _, _ := newDisbursementSvcFixture(t)
+	tenantID := sharedDomain.NewID()
+
+	dest, err := domain.NewBankAccountDestination(
+		tenantID, sharedDomain.NewID(),
+		domain.HolderTypeAgency, tenantID, "Agency",
+		domain.BankAccountDetails{BankName: "Bank", AccountNumber: "999", AccountName: "Agency"},
+		true, "XOF",
+	)
+	require.NoError(t, err)
+	_ = destRepo.Create(context.Background(), dest)
+
+	req := validCreateReq()
+	req.DestinationID = &dest.ID
+
+	_, err = svc.Create(context.Background(), req, tenantID, sharedDomain.NewID())
+	require.Error(t, err)
+	de, ok := err.(*sharedDomain.DomainError)
+	require.True(t, ok)
+	assert.Equal(t, "destination_payee_type_mismatch", de.Type)
+}
+
 func TestDisbursementCreate_DestinationCurrencyMismatch(t *testing.T) {
 	svc, _, destRepo, _, _, _ := newDisbursementSvcFixture(t)
 	tenantID := sharedDomain.NewID()
@@ -317,7 +370,7 @@ func TestDisbursementCreate_DestinationCurrencyMismatch(t *testing.T) {
 
 	dest, err := domain.NewBankAccountDestination(
 		tenantID, sharedDomain.NewID(),
-		domain.PayeeTypeOwner, payeeID, "Payee",
+		domain.HolderTypeOwner, payeeID, "Payee",
 		domain.BankAccountDetails{BankName: "Bank", AccountNumber: "999", AccountName: "Payee"},
 		false, "EUR", // destination is EUR
 	)

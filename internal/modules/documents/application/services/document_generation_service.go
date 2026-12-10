@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"maagi/internal/modules/documents/domain"
 	"maagi/internal/modules/documents/infrastructure/rendering"
@@ -26,6 +27,11 @@ type TenantLanguageResolver interface {
 // DocumentGenerationService handles document generation
 type DocumentGenerationService struct {
 	documentRepo      domain.DocumentRepository
+	revisionRepo      domain.DocumentRevisionRepository // Optional; records each render
+	renderQueue       RevisionRenderQueue               // Optional; renders revisions as jobs
+	interactiveWait   time.Duration                     // How long a user's request waits for its job
+	waiters           *revisionWaiters
+	renderNotifier    RenderNotifier // Optional; tells the requester when a job's render ends
 	templateRepo      domain.TemplateRepository
 	versionRepo       domain.TemplateVersionRepository
 	brandSettingsRepo domain.BrandSettingsRepository
@@ -36,6 +42,7 @@ type DocumentGenerationService struct {
 	fileService       *fileServices.FileService
 	assemblerRegistry *AssemblerRegistry     // Entity-driven data assembly
 	tenantLanguage    TenantLanguageResolver // Optional; resolves tenant primary language
+	agencyDetails     AgencyDetailsProvider  // The `agency` template object (wired in init_modules)
 	eventBus          sharedDomain.EventBus
 	outboxStore       *outbox.OutboxStore
 	tx                persistence.TxManager
@@ -121,7 +128,26 @@ type GenerateDocumentRequest struct {
 	RelatedEntity string
 	// NewVersion skips the related-entity dedupe: the caller produces a new version of a document that
 	// legitimately recurs for the same entity (an agreed proforma version). Internal — never bound from JSON.
-	NewVersion     bool `json:"-"`
+	NewVersion bool `json:"-"`
+	// ReplaceExisting re-renders the document already generated for RelatedEntity in place: same
+	// document and number, new HTML and PDF (e.g. a rent notice after a template or settings change).
+	// Generates a new document when there is none. Internal — never bound from JSON.
+	ReplaceExisting bool `json:"-"`
+	// RenderInJob records the render as a job and waits up to the interactive
+	// wait for it, for a user waiting on screen: the response then carries
+	// the revision, still rendering when the wait ran out. Without a job
+	// queue wired the render runs in the call. Internal — never bound from JSON.
+	RenderInJob bool `json:"-"`
+	// RenderInBackground records the render as a job and returns at once,
+	// for events and batches where nobody waits: the job runs with the bulk
+	// renders and the response's document is a draft until its PDF exists.
+	// Without a job queue wired the render runs in the call. Internal.
+	RenderInBackground bool `json:"-"`
+	// DocumentNumber is the document's official number, issued by the
+	// caller under the agency's numbering scheme (a rent notice's statement
+	// number, an invoice number). It wins over an assembler's number and the
+	// documents-module sequence. Internal — never bound from JSON.
+	DocumentNumber string `json:"-"`
 	GeneratedBy    sharedDomain.ID
 	CustomBranding *domain.BrandSettings // Optional - override tenant branding
 	Variant        string                `json:"variant,omitempty"` // Optional variant hint ("default", "stamped")
@@ -132,6 +158,13 @@ type GenerateDocumentResponse struct {
 	Document    *domain.Document
 	PDFPath     string
 	HTMLPreview string
+	// Revision is the render this call recorded or joined, when revisions are
+	// recorded.
+	Revision *domain.DocumentRevision
+	// Rendering: the PDF is still being prepared by its job. Document and
+	// PDFPath then describe the document as it was before this render (no PDF
+	// yet for a new document).
+	Rendering bool
 }
 
 // Helper methods

@@ -209,6 +209,7 @@ func NewLease(
 	leaseTerms *LeaseTerms,
 	numberGenerator LeaseNumberGenerator,
 	scheme *LeaseNumberingScheme,
+	numberContext ...LeaseNumberContext,
 ) (*Lease, error) {
 
 	// Validate required fields
@@ -246,7 +247,15 @@ func NewLease(
 	var leaseNumber string
 	if numberGenerator != nil && scheme != nil {
 		var genErr error
-		leaseNumber, genErr = numberGenerator.Generate(ctx, scheme, tenantOrgID, "", "")
+		var nc LeaseNumberContext
+		if len(numberContext) > 0 {
+			nc = numberContext[0]
+		}
+		if cg, ok := numberGenerator.(ContextualLeaseNumberGenerator); ok {
+			leaseNumber, genErr = cg.GenerateWithContext(ctx, scheme, tenantOrgID, nc)
+		} else {
+			leaseNumber, genErr = numberGenerator.Generate(ctx, scheme, tenantOrgID, nc.PropertyCode, nc.UnitCode)
+		}
 		if genErr != nil {
 			leaseNumber = GenerateDefaultLeaseNumber()
 		}
@@ -267,7 +276,7 @@ func NewLease(
 		LeaseTerms:                    *leaseTerms,
 		LeaseType:                     "residential", // Default lease type
 		Status:                        LeaseStatusDraft,
-		BillingMode:                   BillingModeSchedule,      // safe-by-default; caller may override (see LeaseService.CreateLease)
+		BillingMode:                   BillingModeInvoice,       // schedule mode (rent_payments) is being retired
 		FirstPaymentCompositionChoice: DefaultCompositionChoice, // standard track; operator may switch to legalisation
 		CreatedBy:                     createdBy,
 		UpdatedBy:                     createdBy,

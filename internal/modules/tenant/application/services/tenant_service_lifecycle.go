@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"maagi/internal/modules/tenant/application/interfaces"
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/numbering"
 )
 
 // CreateTenant creates a new tenant
@@ -53,6 +55,7 @@ func (s *TenantService) CreateTenant(ctx context.Context, req CreateTenantReques
 			return nil, err
 		}
 	}
+	tenant.ApplyLocalizationFallbacks()
 	if req.Settings != nil {
 		if err := tenant.UpdateSettings(*req.Settings); err != nil {
 			return nil, fmt.Errorf("failed to apply settings: %w", err)
@@ -241,7 +244,7 @@ func (s *TenantService) CreateTenantExpress(ctx context.Context, req ExpressTena
 	}
 
 	// Apply localization settings
-	localization := s.buildLocalizationConfig(req.Language, req.Timezone, req.Currency)
+	localization := s.buildLocalizationConfig(req.Country, req.Language, req.Timezone, req.Currency)
 	tenant.UpdateLocalization(localization)
 
 	// Start transaction for atomic tenant creation and event publishing
@@ -332,7 +335,16 @@ func (s *TenantService) UpdateTenant(ctx context.Context, id domain.ID, req Upda
 		tenant.Name = *req.Name
 	}
 	if req.CompanyInfo != nil {
+		// short_code has its own endpoint (PUT /tenants/current/agency-code); a
+		// full company_info replacement that omits it must not erase it.
+		// Same for the legal details (PUT /tenants/current/legal-details).
+		keepShortCode := tenant.CompanyInfo.ShortCode
+		keepLegal := tenant.CompanyInfo.Legal
 		tenant.CompanyInfo = *req.CompanyInfo
+		if tenant.CompanyInfo.ShortCode == "" {
+			tenant.CompanyInfo.ShortCode = keepShortCode
+		}
+		tenant.CompanyInfo.Legal = keepLegal
 	}
 	if req.BillingInfo != nil {
 		tenant.BillingInfo = *req.BillingInfo
@@ -617,4 +629,51 @@ func (s *TenantService) ResetTenantData(ctx context.Context, id domain.ID, reaso
 		domain.Field{Key: "reason", Value: reason})
 
 	return result, nil
+}
+
+// ErrInvalidAgencyShortCode is returned when a short code is malformed (the
+// handler maps it to the AGENCY_SHORT_CODE_INVALID error code).
+var ErrInvalidAgencyShortCode = errors.New("invalid agency short code")
+
+// SetAgencyShortCode sets (or, with an empty code, clears) the agency's short
+// code used by the {TENANT_CODE} numbering token. The code is normalized to
+// upper case and must be 2-10 characters of A-Z, 0-9 and "-".
+// SetLegalDetails stores the agency's legal details, already validated
+// against its country's business_registration form (LegalDetailsService).
+func (s *TenantService) SetLegalDetails(ctx context.Context, id domain.ID, legal map[string]any) (*TenantDTO, error) {
+	tenant, err := s.tenantRepo.FindByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find tenant: %w", err)
+	}
+	if tenant == nil {
+		return nil, domain.NewNotFoundError("tenant", "tenant not found")
+	}
+	tenant.CompanyInfo.Legal = legal
+	if err := s.tx.WithinTenantTx(ctx, tenant.ID.String(), func(txCtx context.Context) error {
+		return s.tenantRepo.Update(txCtx, tenant)
+	}); err != nil {
+		return nil, fmt.Errorf("failed to update legal details: %w", err)
+	}
+	return s.tenantToDTO(tenant), nil
+}
+
+func (s *TenantService) SetAgencyShortCode(ctx context.Context, id domain.ID, code string) (*TenantDTO, error) {
+	code = numbering.NormalizeAgencyShortCode(code)
+	if code != "" && !numbering.ValidateAgencyShortCode(code) {
+		return nil, ErrInvalidAgencyShortCode
+	}
+	tenant, err := s.tenantRepo.FindByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find tenant: %w", err)
+	}
+	if tenant == nil {
+		return nil, domain.NewNotFoundError("tenant", "tenant not found")
+	}
+	tenant.CompanyInfo.ShortCode = code
+	if err := s.tx.WithinTenantTx(ctx, tenant.ID.String(), func(txCtx context.Context) error {
+		return s.tenantRepo.Update(txCtx, tenant)
+	}); err != nil {
+		return nil, fmt.Errorf("failed to update agency short code: %w", err)
+	}
+	return s.tenantToDTO(tenant), nil
 }

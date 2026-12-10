@@ -4,7 +4,7 @@
 # ============================================================================
 # Stage 1: Build Stage
 # ============================================================================
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 # Set working directory
 WORKDIR /app
@@ -35,7 +35,7 @@ RUN test -f dist/index.html || (echo "ERROR: Build failed - dist/index.html not 
 # ============================================================================
 # Stage 2: Production Stage
 # ============================================================================
-FROM nginx:alpine
+FROM nginx:1.31-alpine
 
 # Install curl for health checks
 RUN apk add --no-cache curl

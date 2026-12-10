@@ -24,7 +24,7 @@ SELECT id, owner_id, property_id, document_type, document_title,
        tenant_id, COALESCE(version,1) AS version
 FROM owner.legal_documents
 WHERE tenant_id = $1 AND owner_id = $2
-  AND to_tsvector('english', document_title || ' ' || COALESCE(document_description,'')) @@ plainto_tsquery('english', $3)
+  AND to_tsvector('french'::regconfig, app.search_key((document_title)::text || ' ' || COALESCE(document_description, ''))) @@ plainto_tsquery('french'::regconfig, app.search_key(sqlc.arg('query')::text))
 ORDER BY uploaded_at DESC
 LIMIT 50;
 

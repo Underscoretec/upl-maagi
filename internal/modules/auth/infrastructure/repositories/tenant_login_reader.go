@@ -2,12 +2,14 @@ package repositories
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/infrastructure/database"
 )
 
 // TenantLoginReader performs the RLS-bypassing (SECURITY DEFINER) lookups the
@@ -74,4 +76,21 @@ func (r *TenantLoginReader) LookupActiveTenantName(ctx context.Context, tenantID
 		return "", true // function ran successfully but tenant is inactive/not found
 	}
 	return name.String, true
+}
+
+// TenantStatus reads a tenant's status before sign-in (no tenant context yet):
+// the read runs scoped to that tenant, as the request middleware's status read
+// does. An unknown tenant answers "".
+func (r *TenantLoginReader) TenantStatus(ctx context.Context, tenantID domain.ID) (string, error) {
+	var status pgtype.Text
+	err := database.RunInTenantTx(ctx, r.pool, tenantID.String(), "", func(ctx context.Context, tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "SELECT status FROM tenant.organizations WHERE id = $1", idToPgUUID(tenantID)).Scan(&status)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return status.String, nil
 }

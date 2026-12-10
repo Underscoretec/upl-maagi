@@ -1,0 +1,30 @@
+meta {
+  name: SCENARIO invited renter — invite to the renter portal
+  type: http
+  seq: 2
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/invitations
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "party_type": "renter",
+    "party_id": "{{sc_irp_renterId}}",
+    "locale": "fr"
+  }
+}
+
+assert {
+  res.status: lt 300
+}

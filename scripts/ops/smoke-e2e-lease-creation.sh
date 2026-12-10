@@ -8,14 +8,9 @@
 # one tenant, so the activation event reaches the Temporal Workflow Starter
 # Consumer end-to-end.
 #
-# Billing-mode aware (invoice-first, IF-11): the "first charge" step branches on
-# the lease's billing_mode.
-#   - schedule → a first-payment rent_payments row is written at creation; the
-#     script finds and processes it before activation (legacy flow).
-#   - invoice  → NO rent_payments row exists (G10); the deposit + first rent are
-#     an invoice line generated on ACTIVATION. The script asserts the row is
-#     absent pre-activation (G10), then that the activation invoice surfaces via
-#     GET /leases/:id/payments post-activation (G5a).
+# First charge: the deposit + first rent are the lease's first invoice,
+# materialized on sign. The script pays it through invoice settlement before
+# activation, then checks the invoice surfaces via GET /leases/:id/payments.
 #
 # Existing smoke-lease-*.sh scripts assume a pre-seeded property + unit + renter
 # in the demo tenant; this one creates fresh entities per run (timestamp-suffixed
@@ -30,9 +25,6 @@
 #   - One `rental.lease.activated` event → ActivationWorkflow with deterministic
 #     ID `lease-activation:<lease_id>` (currently pass-through: 3 activities log
 #     "no-op (parallel handler covers)").
-#   - N × `rental.payment.scheduled` events (one per scheduled payment row
-#     generated at lease creation) → PaymentCycleWorkflow runs (REAL: sends
-#     reminders + applies late fees when due dates arrive).
 #
 # Re-runnable: each invocation generates a fresh suffix so created owner/
 # property/unit/renter do not collide. Pass --keep to skip the cleanup hint.
@@ -365,90 +357,43 @@ STATUS=$(http_status "$RESP"); BODY=$(http_body "$RESP")
 [[ "$STATUS" =~ ^200$ ]] || fail "PATCH /leases/$LEASE_ID action=sign returned $STATUS: $BODY"
 pass "Lease signed"
 
-# ----- 8. First charge / deposit (billing-mode-aware) -----------------------
+# ----- 8. First charge / deposit ------------------------------------------
 
 step "8. First charge / deposit"
 
-# Determine the lease's billing mode. Invoice-mode leases have NO rent_payments:
-# the deposit + first rent are an invoice line generated on ACTIVATION (step 9),
-# so the schedule-mode "collect a first-payment row before activation" flow does
-# not apply. See docs/implementation/agency/financial/invoice/
-# rent-payments-consumer-gap-register.md (G10 = no stray rent_payments row;
-# G5a = the invoice surfaces via GET /leases/:id/payments).
-RESP=$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID")
-BILLING_MODE=$(jq -r '.data.lease.billing_mode // .data.billing_mode // "schedule"' <<<"$(http_body "$RESP")")
-note "Lease billing_mode = $BILLING_MODE"
+# Go-forward (lease-activation-flow §8.3): the first invoice is now materialized
+# on SIGN (not on activation). It must exist pre-activation and be PAID before
+# activation. The resolved obligation total is on GET lease (initial_obligation).
+LEASE_RESP=$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID")
+LBODY=$(http_body "$LEASE_RESP")
+OBLIG=$(jq -r '.data.lease.initial_obligation.total.amount // .data.initial_obligation.total.amount // empty' <<<"$LBODY")
+[[ -n "$OBLIG" && "$OBLIG" != "0" ]] \
+    || fail "no initial_obligation.total on GET lease (pre-activation first invoice missing). Body: $(jq -c '.data.lease.initial_obligation // .data.initial_obligation // "<none>"' <<<"$LBODY")"
+pass "initial obligation materialized pre-activation (total=$OBLIG $CURRENCY)"
 
-if [[ "$BILLING_MODE" == "invoice" ]]; then
-    # Go-forward (lease-activation-flow §8.3): the first invoice is now materialized
-    # on SIGN (not on activation). It must exist pre-activation and be PAID before
-    # activation. The resolved obligation total is on GET lease (initial_obligation).
-    LEASE_RESP=$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID")
-    LBODY=$(http_body "$LEASE_RESP")
-    OBLIG=$(jq -r '.data.lease.initial_obligation.total.amount // .data.initial_obligation.total.amount // empty' <<<"$LBODY")
-    [[ -n "$OBLIG" && "$OBLIG" != "0" ]] \
-        || fail "Invoice-mode: no initial_obligation.total on GET lease (pre-activation first invoice missing). Body: $(jq -c '.data.lease.initial_obligation // .data.initial_obligation // "<none>"' <<<"$LBODY")"
-    pass "Invoice-mode: initial obligation materialized pre-activation (total=$OBLIG $CURRENCY)"
+# Gate: activation must be BLOCKED (409) until the obligation is paid.
+RESP=$(curl_json PATCH "$API_BASE/api/v1/leases/$LEASE_ID" '{"action":"activate"}')
+STATUS=$(http_status "$RESP")
+[[ "$STATUS" == "409" ]] \
+    && pass "activation blocked (409) before initial obligation paid" \
+    || note "pre-payment activate returned $STATUS (expected 409 LEASE_FIRST_PAYMENT_NOT_COLLECTED)"
 
-    # Gate: activation must be BLOCKED (409) until the obligation is paid.
-    RESP=$(curl_json PATCH "$API_BASE/api/v1/leases/$LEASE_ID" '{"action":"activate"}')
-    STATUS=$(http_status "$RESP")
-    [[ "$STATUS" == "409" ]] \
-        && pass "Invoice-mode: activation blocked (409) before initial obligation paid" \
-        || note "Invoice-mode: pre-payment activate returned $STATUS (expected 409 LEASE_FIRST_PAYMENT_NOT_COLLECTED)"
-
-    # Pay the open invoice via the agency invoice-settlement endpoint (settles the
-    # renter's open invoices by client_id = renter profile id).
-    SETTLE_BODY=$(cat <<JSON
+# Pay the open invoice via the agency invoice-settlement endpoint (settles the
+# renter's open invoices by client_id = renter profile id).
+SETTLE_BODY=$(cat <<JSON
 {
-    "client_id": "${RENTER_ID}",
-    "amount": { "amount": ${OBLIG}, "currency": "${CURRENCY}" },
-    "method": "cash",
-    "receipt_ref": "E2E-SMOKE-${SUFFIX}",
-    "description": "E2E smoke — initial obligation"
+"client_id": "${RENTER_ID}",
+"amount": { "amount": ${OBLIG}, "currency": "${CURRENCY}" },
+"method": "cash",
+"receipt_ref": "E2E-SMOKE-${SUFFIX}",
+"description": "E2E smoke — initial obligation"
 }
 JSON
 )
-    RESP=$(curl_json POST "$API_BASE/api/v1/payments/invoice-settlement" "$SETTLE_BODY")
-    STATUS=$(http_status "$RESP"); BODY=$(http_body "$RESP")
-    [[ "$STATUS" =~ ^20[01]$ ]] || fail "POST /payments/invoice-settlement returned $STATUS: $BODY"
-    pass "Invoice-mode: initial obligation settled via invoice-settlement"
-else
-    # schedule-mode: the first-payment rent_payments row is written at creation.
-    RESP=$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID/payments")
-    STATUS=$(http_status "$RESP"); BODY=$(http_body "$RESP")
-    [[ "$STATUS" == "200" ]] || fail "GET /leases/$LEASE_ID/payments returned $STATUS: $BODY"
-
-    FP_ROW=$(jq -r '
-        .data.payments
-        // .data.payments.payments
-        // .data
-        | (if type == "array" then . else [] end)
-        | map(select(.payment_kind == "first_payment"))
-        | .[0]
-        | (.id // empty) + "|" + ((.amount_due.amount // .total_amount // 0) | tostring)' <<<"$BODY")
-
-    FP_ID=$(cut -d'|' -f1 <<<"$FP_ROW")
-    FP_TOTAL=$(cut -d'|' -f2 <<<"$FP_ROW")
-    [[ -n "$FP_ID" ]] || fail "No first-payment row in GET /leases/$LEASE_ID/payments response. Body excerpt: $(jq -c '.data | (.payments // .)[0:2]' <<<"$BODY")"
-    note "First-payment row: $FP_ID (amount_due=$FP_TOTAL $CURRENCY)"
-
-    PROC_BODY=$(cat <<JSON
-{
-    "action": "process",
-    "amount": ${FP_TOTAL},
-    "currency": "${CURRENCY}",
-    "payment_method": "cash",
-    "transaction_id": "E2E-SMOKE-${SUFFIX}"
-}
-JSON
-)
-
-    RESP=$(curl_json PATCH "$API_BASE/api/v1/rent-payments/$FP_ID" "$PROC_BODY")
-    STATUS=$(http_status "$RESP"); BODY=$(http_body "$RESP")
-    [[ "$STATUS" =~ ^200$ ]] || fail "PATCH /rent-payments/$FP_ID action=process returned $STATUS: $BODY"
-    pass "First payment processed"
-fi
+RESP=$(curl_json POST "$API_BASE/api/v1/payments/invoice-settlement" "$SETTLE_BODY")
+STATUS=$(http_status "$RESP"); BODY=$(http_body "$RESP")
+[[ "$STATUS" =~ ^20[01]$ ]] || fail "POST /payments/invoice-settlement returned $STATUS: $BODY"
+pass "initial obligation settled via invoice-settlement"
 
 # ----- 9. Activate lease — triggers the ActivationWorkflow ------------------
 
@@ -466,44 +411,27 @@ LEASE_STATUS=$(jq -r '.data.lease.status // .data.status // empty' <<<"$(http_bo
     && pass "Lease detail confirms status = active" \
     || fail "Unexpected lease status: $LEASE_STATUS"
 
-# Post-activation payment surface, billing-mode-aware.
-if [[ "$BILLING_MODE" == "invoice" ]]; then
-    # First-invoice generation on activation is EVENT-DRIVEN (outbox →
-    # invoice.created), so the invoice lands shortly AFTER the activate call
-    # returns — an immediate read races it. Poll GET /payments until the invoice
-    # surfaces (G5a maps it to a payment row) or we time out (~15s).
-    PAYMENT_COUNT=0
-    for _ in $(seq 1 15); do
-        PAY_BODY=$(http_body "$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID/payments")")
-        PAYMENT_COUNT=$(jq -r '(.data.payments // .data // []) | (if type == "array" then . else [] end) | length' <<<"$PAY_BODY")
-        [[ "$PAYMENT_COUNT" -ge 1 ]] && break
-        sleep 1
-    done
-    [[ "$PAYMENT_COUNT" -ge 1 ]] \
-        && pass "Invoice-mode: activation invoice surfaces via GET /payments (G5a): $PAYMENT_COUNT row(s)" \
-        || fail "Invoice-mode: no invoice row after activation (waited ~15s) — first-invoice generation or G5a routing failed. Body: $(jq -c '.data' <<<"$PAY_BODY")"
-    # PaymentCycleWorkflow is schedule-driven (rent_payments); invoice-mode has none.
-    RENT_CYCLE_COUNT=0
-else
+# Post-activation payment surface.
+# First-invoice generation on activation is EVENT-DRIVEN (outbox →
+# invoice.created), so the invoice lands shortly AFTER the activate call
+# returns — an immediate read races it. Poll GET /payments until the invoice
+# surfaces (G5a maps it to a payment row) or we time out (~15s).
+PAYMENT_COUNT=0
+for _ in $(seq 1 15); do
     PAY_BODY=$(http_body "$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID/payments")")
     PAYMENT_COUNT=$(jq -r '(.data.payments // .data // []) | (if type == "array" then . else [] end) | length' <<<"$PAY_BODY")
-    RENT_CYCLE_COUNT=$PAYMENT_COUNT
-fi
+    [[ "$PAYMENT_COUNT" -ge 1 ]] && break
+    sleep 1
+done
+[[ "$PAYMENT_COUNT" -ge 1 ]] \
+    && pass "activation invoice surfaces via GET /payments (G5a): $PAYMENT_COUNT row(s)" \
+    || fail "no invoice row after activation (waited ~15s) — first-invoice generation or G5a routing failed. Body: $(jq -c '.data' <<<"$PAY_BODY")"
 
 # ----- 10. What to look for in Temporal -------------------------------------
 
 step "10. Expected workflow runs"
 
 WORKFLOW_ID_ACTIVATION="lease-activation:${LEASE_ID}"
-# Subtract 1 from the rent-payment cycle count because the first-payment row's
-# cycle short-circuits as "paid" the moment we processed it above — the other
-# rows stay live in workflow.Await until their reminder timers fire. Invoice-mode
-# has no rent_payments, so RENT_CYCLE_COUNT is 0 (schedule feeder is off).
-PAYMENT_CYCLES_LIVE=$(( RENT_CYCLE_COUNT > 0 ? RENT_CYCLE_COUNT - 1 : 0 ))
-if [[ "$BILLING_MODE" == "invoice" ]]; then
-    note "Invoice-mode: no PaymentCycleWorkflow runs (rent_payments schedule feeder is off) — expect only the ActivationWorkflow."
-fi
-
 cat <<EOF
 
   ActivationWorkflow (1 run expected):
@@ -512,10 +440,6 @@ cat <<EOF
     Mode       : pass-through (3 side-effect activities are no-op closures
                   labelled "parallel handler covers" — see docs/implementation
                   /agency/workflows/temporal-io-pilot/PROGRESS.md)
-
-  PaymentCycleWorkflow (${RENT_CYCLE_COUNT} runs started, ~${PAYMENT_CYCLES_LIVE} live):
-    Task queue : rental-payment-cycle-task-queue
-    Mode       : REAL — wired to ReminderService + PaymentService.
 
   Where to look:
     [App Server]  docker logs --since 2m maagi-api-blue \\
@@ -538,14 +462,10 @@ else
 
     docker exec -i maagi-postgres psql -U maagi_user -d maagi_db <<SQL
     BEGIN;
-      -- invoice-mode (billing_mode='invoice') creates an activation invoice
-      -- (+ any allocation) instead of rent_payments; both blocks are safe no-ops
-      -- for the mode that didn't create the rows.
       DELETE FROM financial.payment_allocations
         WHERE invoice_id IN (SELECT id FROM financial.invoices
                              WHERE lease_id = '${LEASE_ID}' OR contract_id = '${LEASE_ID}');
       DELETE FROM financial.invoices     WHERE lease_id = '${LEASE_ID}' OR contract_id = '${LEASE_ID}';
-      DELETE FROM rental.rent_payments   WHERE lease_id = '${LEASE_ID}';
       DELETE FROM rental.leases          WHERE id = '${LEASE_ID}';
       DELETE FROM property.units         WHERE id = '${UNIT_ID}';
       DELETE FROM engagement.engagements WHERE id = '${ENGAGEMENT_ID}';
@@ -555,7 +475,7 @@ else
     COMMIT;
     SQL
 
-  Invoice-mode activation also creates a renter_account (IF-13) and ledger
+  Activation also creates a renter_account (IF-13) and ledger
   entries; for a full sweep prefer: bash scripts/clear_tenant_data.sh <tenant-id>
 EOF
 fi

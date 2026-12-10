@@ -211,14 +211,23 @@ func (p *LedgerProjector) resolveAccountIDs(ctx context.Context, t financialDoma
 		return p.resolveRentCollectionAccounts(ctx, t, entries)
 	case financialDomain.CategoryOwnerPeriodPayout,
 		financialDomain.CategoryOwnerAdvanceDisburse,
-		financialDomain.CategoryOwnerAdvanceRecoup:
+		financialDomain.CategoryOwnerAdvanceRecoup,
+		financialDomain.CategoryAgencyFee:
+		// An agency fee has the same shape: an owner leg (t.ClientID = owner) and
+		// an agency leg; its commission bucket is stamped in the derive.
 		// All three share the same leg shape: an owner leg (resolved from
 		// t.ClientID = owner id) + an agency cash leg routed to the canonical
 		// account and stamped with the cash bucket. (Phase 3: owner advances were
 		// previously unresolved → placeholder ids, no balance movement.)
 		return p.resolveOwnerPeriodPayoutAccounts(ctx, t, entries)
+	case financialDomain.CategoryReviewHold, financialDomain.CategoryReviewRelease:
+		// Agency-only legs: route them to the tenant's agency account (buckets
+		// are already stamped in the derive).
+		return p.resolveAgencyOnlyAccounts(ctx, t, entries)
 	case financialDomain.CategoryRenterCharge, financialDomain.CategoryRenterPayment:
 		return p.resolveRenterLegAccounts(t, entries)
+	case financialDomain.CategoryManualAdjustment:
+		return p.resolveManualAdjustmentAccounts(ctx, t, entries)
 	case financialDomain.CategoryVendorPayment:
 		return p.resolveVendorPaymentAccounts(ctx, t, entries)
 	case financialDomain.CategoryDepositApplication, financialDomain.CategoryCreditApplication:
@@ -243,6 +252,51 @@ func (p *LedgerProjector) resolveRenterLegAccounts(t financialDomain.Transaction
 	for _, entry := range entries {
 		if entry.AccountType == financialDomain.AccountTypeRenter {
 			entry.AccountID = t.ClientID
+		}
+	}
+	return false
+}
+
+// resolveManualAdjustmentAccounts stamps the real owner and agency account ids on
+// a manual adjustment's legs (owner credits/debits such as an imported opening
+// balance: t.ClientID is the owner id). Without it the legs kept the placeholder
+// id, so the owner's ledger history missed them and the stored balance no longer
+// matched the latest entry. Returns false: the posting service is the sole
+// balance authority for these legs (it already applied the delta). A leg whose
+// account can't be found keeps its placeholder, as before.
+func (p *LedgerProjector) resolveManualAdjustmentAccounts(ctx context.Context, t financialDomain.TransactionCreatedEvent, entries []*financialDomain.LedgerEntry) bool {
+	var ownerID, agencyID *domain.ID
+	var ownerBalance domain.Money
+	for _, e := range entries {
+		if e.AccountID != t.TransactionID {
+			continue // already a real account
+		}
+		switch e.AccountType {
+		case financialDomain.AccountTypeOwner:
+			if ownerID == nil && !t.ClientID.IsEmpty() {
+				if oa, err := p.ownerAccountRepo.GetByOwnerID(ctx, t.ClientID, t.TenantID); err == nil && oa != nil {
+					id := oa.GetID()
+					ownerID = &id
+					ownerBalance = oa.Balance
+				}
+			}
+			if ownerID != nil {
+				e.AccountID = *ownerID
+				// The service applies the delta after projecting: the entry's
+				// running balance is the balance it will leave the account at.
+				ownerBalance = domain.NewMoneyFromMinorUnits(ownerBalance.Amount+balanceDelta(e), e.Amount.Currency)
+				e.Balance = ownerBalance
+			}
+		case financialDomain.AccountTypeAgency:
+			if agencyID == nil {
+				if ag, err := p.agencyAccountRepo.GetByTenantID(ctx, t.TenantID); err == nil && ag != nil {
+					id := ag.GetID()
+					agencyID = &id
+				}
+			}
+			if agencyID != nil {
+				e.AccountID = *agencyID
+			}
 		}
 	}
 	return false
@@ -286,8 +340,11 @@ func (p *LedgerProjector) resolveOwnerPeriodPayoutAccounts(ctx context.Context, 
 		case financialDomain.AccountTypeAgency:
 			entry.AccountID = agencyAccountID
 			// M2: an owner payout is a trust cash-out — stamp the cash bucket.
-			// Behaviour-neutral — mirrors the kind=cash row this already resolves to.
-			stampAgencyBucket(entry, financialDomain.AgencyBucketCash)
+			// Advance legs are stamped in their derive (owner_advances /
+			// commission / cash per leg), so keep a bucket already set.
+			if entry.AgencyBucket == nil {
+				stampAgencyBucket(entry, financialDomain.AgencyBucketCash)
+			}
 		}
 	}
 	return true
@@ -328,7 +385,19 @@ func (p *LedgerProjector) resolveVendorPaymentAccounts(ctx context.Context, t fi
 		return false // vendor read repo not wired
 	}
 
-	bearerID, vendorID := p.readExpenseBearerIDs(ctx, t)
+	// Prefer the ids the expense writer stamped: on approval the bearer may be
+	// resolved from the property before the expense row is saved, so reading the
+	// row back would find no owner and silently skip the owner's balance.
+	bearerID, vendorID := t.BearerID, t.VendorID
+	if bearerID == nil || (needVendor && vendorID == nil) {
+		readBearer, readVendor := p.readExpenseBearerIDs(ctx, t)
+		if bearerID == nil {
+			bearerID = readBearer
+		}
+		if vendorID == nil {
+			vendorID = readVendor
+		}
+	}
 
 	var ownerAccID, renterAccID, vendorAccID, agencyAccID domain.ID
 	if needOwner {
@@ -906,6 +975,8 @@ func buildPayloadFromTransaction(tx *financialDomain.Transaction) financialDomai
 		// Set by postExpenseAccrualAltB before ProjectInline is called.
 		BearerType: tx.BearerType,
 		HasVendor:  tx.HasVendor,
+		BearerID:   tx.BearerID,
+		VendorID:   tx.VendorID,
 	}
 	// Parity with NewTransactionCreatedEvent: surface JSONB metadata as a
 	// map so derive methods (deriveRentCollection's charge leg) can read
@@ -975,4 +1046,24 @@ func RegisterLedgerProjector(
 		)
 	}
 	return nil
+}
+
+// resolveAgencyOnlyAccounts stamps the tenant's agency account on legs that
+// only move money between agency buckets (review holds and releases).
+func (p *LedgerProjector) resolveAgencyOnlyAccounts(ctx context.Context, t financialDomain.TransactionCreatedEvent, entries []*financialDomain.LedgerEntry) bool {
+	agency, err := p.agencyAccountRepo.GetByTenantID(ctx, t.TenantID)
+	if err != nil {
+		p.logger.Warn("LedgerProjector: failed to resolve agency account for an agency-only transaction",
+			domain.Field{Key: "tenant_id", Value: t.TenantID.String()},
+			domain.Field{Key: "category", Value: string(t.Category)},
+			domain.Field{Key: "error", Value: err.Error()})
+		return false
+	}
+	id := agency.GetID()
+	for _, e := range entries {
+		if e.AccountType == financialDomain.AccountTypeAgency {
+			e.AccountID = id
+		}
+	}
+	return true
 }

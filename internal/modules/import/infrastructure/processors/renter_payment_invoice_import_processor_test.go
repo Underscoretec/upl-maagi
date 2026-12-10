@@ -2,6 +2,7 @@ package processors
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,13 +18,20 @@ type fakeRecorder struct {
 	settled    []financialServices.RecordInvoicePaymentInput
 	unlinked   []financialServices.RecordInvoicePaymentInput
 	unlinkedRs []string
+	err        error // returned by both record calls (nothing is recorded then)
 }
 
 func (f *fakeRecorder) RecordInvoicePayment(_ context.Context, in financialServices.RecordInvoicePaymentInput) (financialServices.RecordInvoicePaymentResult, error) {
+	if f.err != nil {
+		return financialServices.RecordInvoicePaymentResult{}, f.err
+	}
 	f.settled = append(f.settled, in)
 	return financialServices.RecordInvoicePaymentResult{PaymentID: domain.NewID()}, nil
 }
 func (f *fakeRecorder) RecordUnlinkedPayment(_ context.Context, in financialServices.RecordInvoicePaymentInput, reason string) (domain.ID, error) {
+	if f.err != nil {
+		return domain.ID{}, f.err
+	}
 	f.unlinked = append(f.unlinked, in)
 	f.unlinkedRs = append(f.unlinkedRs, reason)
 	return domain.NewID(), nil
@@ -152,4 +160,39 @@ func TestRPInvoice_AlreadyPresent_NoChargeRepost(t *testing.T) {
 	require.True(t, res.Success)
 	assert.Equal(t, 0, cp.calls, "no charge re-post for an already-present invoice")
 	require.Len(t, rec.settled, 1, "payment still settles")
+}
+
+// A correcting legacy invoice for a lease and period that already has one: no second
+// invoice; the payment is kept, flagged for review.
+func TestRPInvoice_DuplicateLeasePeriodInvoice_RecordsUnlinked(t *testing.T) {
+	rec := &fakeRecorder{}
+	writer := &fakeInvoiceWriter{err: errors.New(`create invoice (pgx): ERROR: duplicate key value violates unique constraint "uq_invoice_lease_role_period" (SQLSTATE 23505)`)}
+	proc := newRPInvoiceProc(rec, writer)
+
+	res, err := proc.ProcessRecord(context.Background(), paymentRow(), domain.NewID(), domain.NewID(), importDomain.ProcessOptions{})
+	require.NoError(t, err)
+	require.True(t, res.Success, "the money is kept, not failed")
+	assert.Empty(t, rec.settled)
+	require.Len(t, rec.unlinked, 1)
+	assert.Contains(t, rec.unlinkedRs[0], "duplicates the invoice already imported for this lease and period")
+}
+
+// A receipt already recorded (listed twice in the legacy file, or a re-import) is an
+// idempotent skip, whether the payment settles an invoice or is recorded flagged.
+func TestRPInvoice_DuplicateReceipt_Skipped(t *testing.T) {
+	dup := errors.New(`persist payment: ERROR: duplicate key value violates unique constraint "uq_payments_manual_receipt" (SQLSTATE 23505)`)
+	cases := map[string]*fakeInvoiceWriter{
+		"settling an invoice": {result: createdResult("INV-1")},
+		"recorded flagged":    {result: financialServices.UpsertResult{}}, // collision skip → unlinked
+	}
+	for name, writer := range cases {
+		t.Run(name, func(t *testing.T) {
+			proc := newRPInvoiceProc(&fakeRecorder{err: dup}, writer)
+			res, err := proc.ProcessRecord(context.Background(), paymentRow(), domain.NewID(), domain.NewID(), importDomain.ProcessOptions{})
+			require.NoError(t, err)
+			require.True(t, res.Success)
+			assert.Equal(t, importDomain.ImportActionSkipped, res.Action)
+			assert.Equal(t, "payment receipt TX-1 already imported", res.Metadata["skip_reason"])
+		})
+	}
 }

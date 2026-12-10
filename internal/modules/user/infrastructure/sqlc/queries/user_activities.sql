@@ -195,9 +195,9 @@ WHERE user_id = $1 AND started_at >= $2 AND tenant_id = $3 AND ip_address IS NOT
 SELECT * FROM identity.user_activities
 WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('search')::text IS NULL
-       OR description ILIKE sqlc.narg('search')
-       OR action ILIKE sqlc.narg('search')
-       OR resource ILIKE sqlc.narg('search'))
+       OR app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+       OR app.search_key(action) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+       OR app.search_key(resource) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%')
   AND (sqlc.narg('user_id')::uuid IS NULL OR user_id = sqlc.narg('user_id'))
   AND (sqlc.narg('category')::text IS NULL OR category = sqlc.narg('category'))
   AND (sqlc.narg('severity')::text IS NULL OR severity = sqlc.narg('severity'))

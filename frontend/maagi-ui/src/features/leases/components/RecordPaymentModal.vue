@@ -81,73 +81,23 @@
             </div>
           </div>
 
-          <!-- Phase 5.3 — Overpayment policy radio (replaces Bug #463 checkbox).
-               Shows only when Amount > Remaining Balance on the selected
-               target. apply-to-next is disabled when no next scheduled
-               period exists; the modal silently falls back to hold-as-credit. -->
+          <!-- The excess of an overpayment becomes the renter's credit. -->
           <div
             v-if="isOverpayment"
-            class="rounded-md border border-amber-200 bg-amber-50 p-3 space-y-3"
+            class="rounded-md border border-amber-200 bg-amber-50 p-3"
             data-testid="rpm-overpay-panel"
           >
             <div class="flex items-start gap-2">
-              <svg class="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <svg class="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
               </svg>
               <div class="flex-1 text-sm text-amber-800">
                 <p class="font-medium">{{ t('leases.detail.overpaymentTitle') }}</p>
                 <p class="mt-0.5">
-                  {{ t('leases.detail.overpayWarning', { amount: formatCurrency(creditAmount, currency) }) }}
+                  {{ t('leases.detail.overpayCredit', { amount: formatCurrency(creditAmount, currency) }) }}
                 </p>
               </div>
             </div>
-            <fieldset class="pl-7 space-y-2">
-              <legend class="sr-only">{{ t('leases.detail.overpaymentTitle') }}</legend>
-              <label
-                class="flex items-start gap-2 text-sm cursor-pointer"
-                :class="hasNextPeriod ? 'text-amber-900' : 'text-gray-400 cursor-not-allowed'"
-                :title="hasNextPeriod ? '' : t('leases.detail.applyToNextDisabledHint')"
-              >
-                <input
-                  v-model="form.overpaymentPolicy"
-                  type="radio"
-                  value="apply-to-next"
-                  :disabled="!hasNextPeriod"
-                  data-testid="rpm-policy-apply-to-next"
-                  class="mt-0.5 h-4 w-4 border-amber-300 text-amber-600 focus:ring-amber-500 disabled:opacity-50"
-                />
-                <span>
-                  {{ t('leases.detail.applyToNext') }}
-                  <span v-if="!hasNextPeriod" class="block text-xs text-gray-500 italic">
-                    {{ t('leases.detail.applyToNextDisabledHint') }}
-                  </span>
-                </span>
-              </label>
-              <label class="flex items-start gap-2 text-sm text-amber-900 cursor-pointer">
-                <input
-                  v-model="form.overpaymentPolicy"
-                  type="radio"
-                  value="hold-as-credit"
-                  data-testid="rpm-policy-hold-as-credit"
-                  class="mt-0.5 h-4 w-4 border-amber-300 text-amber-600 focus:ring-amber-500"
-                />
-                <span>{{ t('leases.detail.holdAsCredit') }}</span>
-              </label>
-            </fieldset>
-          </div>
-
-          <!-- Due Date (only in ad-hoc mode, when no existing payment) -->
-          <div v-if="!payment">
-            <label for="record-due-date" class="block text-sm font-medium leading-6 text-gray-900">
-              {{ t('leases.dueDate') }} *
-            </label>
-            <input
-              id="record-due-date"
-              v-model="form.dueDate"
-              type="date"
-              required
-              class="mt-1 block w-full rounded-md border-0 py-1.5 pl-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-            />
           </div>
 
           <!-- Payment Method -->
@@ -169,6 +119,23 @@
                 {{ method.label }}
               </option>
             </select>
+          </div>
+
+          <!-- The agency account the transfer / Mobile Money payment arrived in
+               (Agency Configuration → Payments → Collection accounts). -->
+          <div v-if="receivingAccounts.length" data-testid="record-collection-account">
+            <label for="record-collection-account" class="block text-sm font-medium leading-6 text-gray-900">
+              {{ t('leases.detail.receivedIn') }}
+            </label>
+            <select
+              id="record-collection-account"
+              v-model="form.collectionAccountId"
+              class="mt-1 block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-indigo-600 sm:text-sm sm:leading-6"
+            >
+              <option value="">{{ t('leases.detail.receivedInUnknown') }}</option>
+              <option v-for="a in receivingAccounts" :key="a.id" :value="a.id">{{ accountLabel(a) }}</option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500">{{ t('leases.detail.receivedInHint') }}</p>
           </div>
 
           <!-- Transaction Reference (optional — auto-generated if left blank) -->
@@ -265,22 +232,20 @@ import { getDefaultCurrency } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { apiErrorMessage } from '@/utils/apiErrorMessage'
 import type { RentPayment } from '@/types/payments'
-import {
-  paymentApi,
-  type OverpaymentPolicy,
-  type ProcessPaymentSplitResponse,
-} from '@/features/renters/services/paymentApi'
+import { paymentApi } from '@/features/renters/services/paymentApi'
 import ChequePaymentFields from '@/features/payments/components/ChequePaymentFields.vue'
 import type { ChequeFields } from '@/features/payments/components/ChequePaymentFields.vue'
-import { useUserContext } from '@/composables/useUserContext'
 import { usePaymentMethodsStore } from '@/stores/paymentMethods'
+import { useCollectionAccounts } from '@/composables/useCollectionAccounts'
+import type { PaymentDestination } from '@/services/paymentDestinationApi'
 
 const { t, locale } = useI18n()
-const { userFullName } = useUserContext()
 const paymentMethodsStore = usePaymentMethodsStore()
 
+const collectionAccounts = useCollectionAccounts()
+
 onMounted(async () => {
-  await paymentMethodsStore.load()
+  await Promise.all([paymentMethodsStore.load(), collectionAccounts.load()])
 })
 
 const props = withDefaults(defineProps<{
@@ -288,26 +253,17 @@ const props = withDefaults(defineProps<{
   payment: RentPayment | null
   leaseId: string
   /**
-   * Phase 5.3 — when true, the modal shows the apply-to-next policy option
-   * enabled in the overpayment radio. The parent (LeaseDetailView) computes
-   * this by checking whether a next scheduled period exists in the lease's
-   * payments list. False/absent → only hold-as-credit is selectable.
-   */
-  hasNextPeriod?: boolean
-  /**
-   * Invoice-first mode: the renter-profile id (client_id). When the target row is
-   * invoice-backed (`payment.invoice_id`), submit settles the renter's open
-   * invoices via /payments/invoice-settlement instead of processing a
-   * rent_payments row (which doesn't exist in invoice mode).
+   * The renter-profile id (client_id). Every payment is recorded through
+   * /payments/invoice-settlement against this renter's invoices: the selected
+   * invoice when there is one, else their open invoices oldest first, the rest
+   * becoming their credit.
    */
   clientId?: string
-}>(), {
-  hasNextPeriod: false,
-})
+}>(), {})
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'recorded', split?: ProcessPaymentSplitResponse): void
+  (e: 'recorded'): void
 }>()
 
 const isSubmitting = ref(false)
@@ -315,23 +271,35 @@ const errorMessage = ref('')
 
 const form = ref<{
   amount: number
-  dueDate: string
   paymentMethod: string
   transactionId: string
   notes: string
   chequeFields: ChequeFields
-  overpaymentPolicy: OverpaymentPolicy
   generateReceipt: boolean
+  collectionAccountId: string
 }>({
   amount: 0,
-  dueDate: '',
   paymentMethod: '',
   transactionId: '',
   notes: '',
   chequeFields: { cheque_bank: '', cheque_number: '', cheque_scan_id: undefined },
-  overpaymentPolicy: 'apply-to-next',
   generateReceipt: true,
+  collectionAccountId: '',
 })
+
+// Accounts the chosen method can have paid into; the default one preselected.
+const receivingAccounts = computed(() => collectionAccounts.forMethod(form.value.paymentMethod))
+watch([() => form.value.paymentMethod, () => collectionAccounts.accounts.value], () => {
+  form.value.collectionAccountId = collectionAccounts.defaultFor(form.value.paymentMethod)?.id ?? ''
+})
+
+function accountLabel(a: PaymentDestination): string {
+  const d = a.details as Record<string, string | undefined>
+  const number = a.destinationKind === 'mobile_money'
+    ? d.phone
+    : [d.bank_name, d.account_number ? `…${String(d.account_number).slice(-4)}` : ''].filter(Boolean).join(' ')
+  return [a.displayLabel, number].filter(Boolean).join(' — ')
+}
 
 const currency = computed(() => props.payment?.amount_due?.currency || getDefaultCurrency())
 
@@ -343,10 +311,8 @@ const remainingBalance = computed(() => {
   return due - paid + lateFee
 })
 
-// Bug #463 — overpayment detection. Surfaces a confirmation panel and gates
-// submission on an explicit operator acknowledgment. Only meaningful when
-// processing an existing payment row (the "ad-hoc" mode has no due amount
-// to compare against).
+// Overpayment: the excess becomes the renter's credit (shown, not asked).
+// Only meaningful against a selected obligation.
 const isOverpayment = computed(() => {
   if (!props.payment) return false
   return form.value.amount > remainingBalance.value
@@ -365,16 +331,6 @@ function handleChequeUpdate(val: ChequeFields) {
 
 const isValid = computed(() => {
   if (!form.value.amount || form.value.amount <= 0) return false
-  // Phase 5.3 — overpayment requires the operator to pick a policy.
-  // The radio defaults to apply-to-next, so this is always satisfied as
-  // long as the panel is shown — but if apply-to-next is disabled and the
-  // operator has not switched to hold-as-credit, the radio is unset.
-  if (isOverpayment.value) {
-    if (!form.value.overpaymentPolicy) return false
-    if (form.value.overpaymentPolicy === 'apply-to-next' && !props.hasNextPeriod) return false
-  }
-  // Ad-hoc mode requires a due date
-  if (!props.payment && !form.value.dueDate) return false
   if (!form.value.paymentMethod) return false
   // Cheque payments require bank and number
   if (form.value.paymentMethod === 'check') {
@@ -388,27 +344,16 @@ watch(() => props.isOpen, (open) => {
   if (open) {
     form.value = {
       amount: props.payment ? remainingBalance.value : 0,
-      dueDate: new Date().toISOString().split('T')[0],
       paymentMethod: '',
       transactionId: '',
       notes: '',
       chequeFields: { cheque_bank: '', cheque_number: '', cheque_scan_id: undefined },
-      // Default to apply-to-next when a next period exists, hold-as-credit
-      // otherwise. The operator can override either way.
-      overpaymentPolicy: props.hasNextPeriod ? 'apply-to-next' : 'hold-as-credit',
       // Receipt generation defaults ON; operator flips off per-receipt.
       generateReceipt: true,
+      collectionAccountId: '',
     }
     errorMessage.value = ''
     isSubmitting.value = false
-  }
-})
-
-// When the operator types up into overpayment territory but apply-to-next
-// isn't available, pre-select hold-as-credit so the submit button can enable.
-watch([() => form.value.amount, () => isOverpayment.value], () => {
-  if (isOverpayment.value && !props.hasNextPeriod && form.value.overpaymentPolicy === 'apply-to-next') {
-    form.value.overpaymentPolicy = 'hold-as-credit'
   }
 })
 
@@ -437,83 +382,42 @@ async function handleSubmit() {
   isSubmitting.value = true
   errorMessage.value = ''
 
+  if (!props.clientId) {
+    errorMessage.value = t('leases.detail.paymentNeedsRenter')
+    isSubmitting.value = false
+    return
+  }
+
   try {
-    // Invoice-first: an invoice-backed obligation (no rent_payments row) settles
-    // via the agency invoice-settlement endpoint, keyed by the renter (client_id).
-    if (props.payment?.invoice_id && props.clientId) {
-      const txnRef = form.value.transactionId.trim() || undefined
-      await paymentApi.recordInvoiceSettlement({
-        client_id: props.clientId,
-        // Link to the specific invoice so an async (cheque/bank) payment stages
-        // against it for clearance, and a sync payment settles exactly it.
-        invoice_id: props.payment.invoice_id,
-        amount: { amount: form.value.amount, currency: currency.value },
-        method: form.value.paymentMethod,
-        receipt_ref: txnRef,
-        description: form.value.notes || undefined,
-      })
-      emit('recorded')
-      emit('close')
-      return
-    }
-
-    let paymentId: string
-
-    if (props.payment && props.payment.id) {
-      // Existing payment: process directly
-      paymentId = props.payment.id
-    } else {
-      // Ad-hoc: create a payment entry first, then process it
-      const created = await paymentApi.createRentPayment({
-        lease_id: props.leaseId,
-        amount_due: { amount: form.value.amount, currency: currency.value },
-        due_date: `${form.value.dueDate}T00:00:00Z`
-      })
-      paymentId = created.id
-    }
-
-    // Auto-generate reference if user left it blank (backend requires it)
-    const transactionId = form.value.transactionId.trim()
-      || `${form.value.paymentMethod.toUpperCase()}-${Date.now()}`
-
-    const chequePayload = form.value.paymentMethod === 'check'
+    // Every payment settles the renter's invoices: the selected one, or (an
+    // advance, a payment toward the balance) their open invoices oldest first,
+    // the rest becoming their credit.
+    const txnRef = form.value.transactionId.trim() || undefined
+    const cheque = form.value.paymentMethod === 'check'
       ? {
           cheque_bank: form.value.chequeFields.cheque_bank || undefined,
           cheque_number: form.value.chequeFields.cheque_number || undefined,
-          cheque_scan_id: form.value.chequeFields.cheque_scan_id || undefined
+          cheque_scan_id: form.value.chequeFields.cheque_scan_id || undefined,
         }
       : {}
-
-    if (isOverpayment.value && props.payment) {
-      // Phase 5.3 — split-payment endpoint returns the bound + overflow rows
-      // and the policy actually applied (apply-to-next may fall back to
-      // hold-as-credit server-side when no next row can be bootstrapped).
-      const split = await paymentApi.processRentPaymentWithPolicy(paymentId, {
-        amount_paid: { amount: form.value.amount, currency: currency.value },
-        payment_method: form.value.paymentMethod,
-        transaction_id: transactionId,
-        notes: form.value.notes || undefined,
-        overpayment_policy: form.value.overpaymentPolicy,
-        // Omit when true so the backend default applies; send false only
-        // when the operator explicitly disabled the toggle.
-        ...(!form.value.generateReceipt ? { auto_generate_receipt: false } : {}),
-        ...chequePayload,
-      } as any)
-      emit('recorded', split)
-    } else {
-      await paymentApi.processRentPayment(paymentId, {
-        amount_paid: { amount: form.value.amount, currency: currency.value },
-        payment_method: form.value.paymentMethod,
-        transaction_id: transactionId,
-        notes: form.value.notes || undefined,
-        agent_name: userFullName.value,
-        // Omit when true so the backend default applies; send false only
-        // when the operator explicitly disabled the toggle.
-        ...(!form.value.generateReceipt ? { auto_generate_receipt: false } : {}),
-        ...chequePayload,
-      } as any)
-      emit('recorded')
-    }
+    await paymentApi.recordInvoiceSettlement({
+      client_id: props.clientId,
+      // Link to the specific invoice so an async (cheque/bank) payment stages
+      // against it for clearance, and a sync payment settles exactly it.
+      invoice_id: props.payment?.invoice_id || undefined,
+      lease_id: props.leaseId || undefined,
+      amount: { amount: form.value.amount, currency: currency.value },
+      method: form.value.paymentMethod,
+      receipt_ref: txnRef,
+      description: form.value.notes || undefined,
+      generate_receipt: form.value.generateReceipt,
+      collection_account_id: receivingAccounts.value.some((a) => a.id === form.value.collectionAccountId)
+        ? form.value.collectionAccountId
+        : undefined,
+      ...cheque,
+    })
+    emit('recorded')
+    emit('close')
   } catch (err: any) {
     errorMessage.value = apiErrorMessage(err, t, 'leases.detail.paymentRecordFailed')
   } finally {

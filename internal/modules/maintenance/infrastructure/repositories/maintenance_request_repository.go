@@ -406,7 +406,7 @@ func mrSearchParams(criteria domain.MaintenanceRequestSearchCriteria) maintenanc
 	params.MinSatisfaction = pgInt4Ptr(criteria.MinSatisfactionRating)
 	params.MaxSatisfaction = pgInt4Ptr(criteria.MaxSatisfactionRating)
 	if criteria.SearchText != nil {
-		params.Search = pgText("%" + *criteria.SearchText + "%")
+		params.Search = pgText(*criteria.SearchText)
 	}
 	if criteria.ScopeRequestorIDs != nil || criteria.ScopeUnitIDs != nil {
 		// Non-nil (even empty) arrays activate the scope filter: an empty scope

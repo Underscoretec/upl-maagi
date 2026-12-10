@@ -137,11 +137,6 @@ func seedRenterAccountForInvoice(t *testing.T, repo *mockRenterAccountRepo, tena
 		"Test Renter", "renter@test.local", "+221001",
 	)
 	require.NoError(t, err)
-	// IF-9 — InvoiceLedgerPoster only posts for invoice-mode accounts;
-	// NewRenterAccount defaults to BillingModeSchedule (safe-by-default), but
-	// every test in this file exercises the invoice poster specifically, so
-	// the fixture must opt into "invoice".
-	acc.BillingMode = domain.BillingModeInvoice
 	require.NoError(t, repo.Create(context.Background(), acc))
 	return acc
 }
@@ -317,6 +312,58 @@ func TestPostOwnerAgencyLegs_MixedInvoice_PostsOnRentPortionOnly(t *testing.T) {
 	assert.Equal(t, int64(92_000), ownerEntry.Amount.Amount, "owner credit = 100k rent portion - 8k commission")
 	assert.Equal(t, int64(100_000), ownerEntry.Amount.Amount+agencyEntry.Amount.Amount,
 		"owner + agency reconstitute the rent portion only (deposit excluded)")
+}
+
+// A partial payment covers the rent before the agency's charges: rent 450k +
+// charges 45k, the renter pays 450k, and the owner/agency legs get the full
+// 450k rent (commission on it); the charges stay open.
+func TestPostOwnerAgencyLegs_PartialPayment_CoversRentFirst(t *testing.T) {
+	tenantID, leaseID, propertyID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	renterRepo, ownerRepo, agencyRepo, ledgerRepo := newMockRenterAccountRepo(), newMockOwnerAccountRepo(), newMockAgencyAccountRepo(), newMockLedgerRepo()
+	seedRenterAccountForInvoice(t, renterRepo, tenantID, leaseID, propertyID, ownerID, actorID)
+	seedOwnerAccountWithRate(t, ownerRepo, tenantID, ownerID, actorID, 10.0)
+
+	inv := domain.NewInvoice(sharedDomain.NewID(), tenantID, actorID, "Test Renter", "Loyer",
+		time.Now().UTC().Add(720*time.Hour), "XOF", domain.InvoiceTypeRental)
+	inv.LeaseID, inv.PropertyID = &leaseID, &propertyID
+	for _, line := range []struct {
+		kind   domain.LineKind
+		amount int64
+	}{{domain.LineKindRent, 450_000}, {domain.LineKindFee, 45_000}} {
+		inv.Items = append(inv.Items, domain.InvoiceItem{
+			BaseEntity: sharedDomain.NewBaseEntity(sharedDomain.NewID(), tenantID, actorID),
+			InvoiceID:  inv.ID, Quantity: 1, Kind: line.kind,
+			UnitPrice:  sharedDomain.NewMoneyFromMinorUnits(line.amount, "XOF"),
+			TotalPrice: sharedDomain.NewMoneyFromMinorUnits(line.amount, "XOF"),
+		})
+	}
+	// As after settlement: the invoice's paid amount includes the allocation.
+	inv.PaidAmount = sharedDomain.NewMoneyFromMinorUnits(450_000, "XOF")
+
+	poster := buildInvoiceLedgerPosterForUnitTest(t, renterRepo, ownerRepo, agencyRepo, ledgerRepo, func() bool { return true })
+	alloc := domain.NewPaymentAllocation(sharedDomain.NewID(), inv.ID, tenantID, actorID,
+		sharedDomain.NewMoneyFromMinorUnits(450_000, "XOF"), time.Now().UTC())
+	poster.postOwnerAgencyLegsForAllocation(context.Background(), tenantID, actorID, inv, alloc)
+
+	var owner, agency int64
+	for _, e := range ledgerRepo.entries {
+		switch e.AccountType {
+		case domain.AccountTypeOwner:
+			owner += e.Amount.Amount
+		case domain.AccountTypeAgency:
+			agency += e.Amount.Amount
+		}
+	}
+	assert.Equal(t, int64(45_000), agency, "commission = 10%% of the full 450k rent")
+	assert.Equal(t, int64(405_000), owner, "owner credit = 450k rent - 45k commission")
+
+	// The charges paid later carry no commission and reach no owner.
+	ledgerRepo.entries = nil
+	inv.PaidAmount = sharedDomain.NewMoneyFromMinorUnits(495_000, "XOF")
+	charges := domain.NewPaymentAllocation(sharedDomain.NewID(), inv.ID, tenantID, actorID,
+		sharedDomain.NewMoneyFromMinorUnits(45_000, "XOF"), time.Now().UTC())
+	poster.postOwnerAgencyLegsForAllocation(context.Background(), tenantID, actorID, inv, charges)
+	assert.Empty(t, ledgerRepo.entries, "a payment of the charges only has no rent portion")
 }
 
 // ---------------------------------------------------------------------------
@@ -511,4 +558,50 @@ func TestPostItemTypeRecognition_DepositAndFeeLegs(t *testing.T) {
 	require.NotNil(t, feeEntry.AgencyBucket, "fee leg must carry a bucket (M2)")
 	assert.Equal(t, domain.AgencyBucketCommission, *feeEntry.AgencyBucket, "fee tagged commission bucket")
 	assert.Equal(t, int64(50_000), feeEntry.Amount.Amount, "remainder = 200k − rent 100k − deposit 50k")
+}
+
+// ---------------------------------------------------------------------------
+// Advance recovery runs on the owner's share once it is credited
+// ---------------------------------------------------------------------------
+
+type recordingAdvanceRecoverer struct {
+	calls []struct {
+		owner    sharedDomain.ID
+		credited sharedDomain.Money
+		source   sharedDomain.ID
+	}
+}
+
+func (r *recordingAdvanceRecoverer) RecoverFromCollection(_ context.Context, ownerID sharedDomain.ID, credited sharedDomain.Money, sourceID sharedDomain.ID, _ time.Time, _, _ sharedDomain.ID) (sharedDomain.Money, error) {
+	r.calls = append(r.calls, struct {
+		owner    sharedDomain.ID
+		credited sharedDomain.Money
+		source   sharedDomain.ID
+	}{ownerID, credited, sourceID})
+	return sharedDomain.NewMoneyFromMinorUnits(0, credited.Currency), nil
+}
+
+func TestPostOwnerAgencyLegs_RecoversAdvancesFromTheOwnerShare(t *testing.T) {
+	tenantID, leaseID, propertyID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	renterRepo, ownerRepo, agencyRepo, ledgerRepo := newMockRenterAccountRepo(), newMockOwnerAccountRepo(), newMockAgencyAccountRepo(), newMockLedgerRepo()
+	seedRenterAccountForInvoice(t, renterRepo, tenantID, leaseID, propertyID, ownerID, actorID)
+	seedOwnerAccountWithRate(t, ownerRepo, tenantID, ownerID, actorID, 10.0)
+	inv := seedRentOnlyInvoice(t, tenantID, leaseID, propertyID, actorID)
+
+	poster := buildInvoiceLedgerPosterForUnitTest(t, renterRepo, ownerRepo, agencyRepo, ledgerRepo, func() bool { return true })
+	rec := &recordingAdvanceRecoverer{}
+	poster.SetAdvanceRecoverer(rec)
+
+	alloc := domain.NewPaymentAllocation(sharedDomain.NewID(), inv.ID, tenantID, actorID,
+		sharedDomain.NewMoneyFromMinorUnits(850_000, "XOF"), time.Now().UTC())
+	poster.postOwnerAgencyLegsForAllocation(context.Background(), tenantID, actorID, inv, alloc)
+
+	require.Len(t, rec.calls, 1, "recovery runs once the owner's share is credited")
+	assert.Equal(t, ownerID, rec.calls[0].owner)
+	assert.Equal(t, int64(765_000), rec.calls[0].credited.Amount, "on the share after commission")
+	assert.Equal(t, alloc.ID, rec.calls[0].source, "keyed on the allocation, so a redelivery recovers once")
+
+	// Already posted (redelivery): no split, no recovery call.
+	poster.postOwnerAgencyLegsForAllocation(context.Background(), tenantID, actorID, inv, alloc)
+	assert.Len(t, rec.calls, 1)
 }

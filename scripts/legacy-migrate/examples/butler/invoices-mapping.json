@@ -1,6 +1,7 @@
 {
   "_revision_history": [
-    "v1 (2026-10-30): mapping for Butler's Dry-Run 01-factures.csv → standalone invoices (--skip-rows 2, run BEFORE payments). Same shape as KCRA's mapping-template.json invoices block EXCEPT the per-period amount columns are monthly_rent / monthly_charge / penalty (KCRA: mntloyer / mntcharge / penalite). Server-side resolution: iddem→legacy_renter_id + idbat→legacy_unit_id triangulate the billed lease (idpro→legacy_owner_id for correlation). total_amount + line_items come from invoice_decomposition (current-period charge scaled by `periode`); prior_balance = mnt_total_du − current charge is emitted as a distinct 'Solde anterieur' line."
+    "v1 (2026-10-30): mapping for Butler's Dry-Run 01-factures.csv → standalone invoices (--skip-rows 2, run BEFORE payments). Same shape as KCRA's mapping-template.json invoices block EXCEPT the per-period amount columns are monthly_rent / monthly_charge / penalty (KCRA: mntloyer / mntcharge / penalite). Server-side resolution: iddem→legacy_renter_id + idbat→legacy_unit_id triangulate the billed lease (idpro→legacy_owner_id for correlation). total_amount + line_items come from invoice_decomposition (current-period charge scaled by `periode`); prior_balance = mnt_total_du − current charge is emitted as a distinct 'Solde anterieur' line.",
+    "v2 (2026-11-29): emit_opening_balance = false. The carried-forward amount on a lease's first appel (mnt_total_du beyond the period) is the A1 balance at 2025-12-31 plus the unpaid 2026 appels before it, which the reconciliation recreates: importing it with A1 counted both twice (ATTO 327: 680,000 = 420,000 A1 + January and February). The 2025 balance comes from A1 only."
   ],
   "customer": {
     "name": "Butler — Invoices (Dry-Run 01-factures)",
@@ -36,7 +37,7 @@
       "rent_label": "Loyer",
       "charge_label": "Charges",
       "penalty_label": "Penalite",
-      "emit_opening_balance": true,
+      "emit_opening_balance": false,
       "opening_balance_role": "opening_balance",
       "opening_balance_label": "Solde anterieur reporte"
     }

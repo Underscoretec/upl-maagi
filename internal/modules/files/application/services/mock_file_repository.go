@@ -132,21 +132,22 @@ func (r *MockFileRepository) HardDelete(ctx context.Context, id sharedDomain.ID)
 	return nil
 }
 
-// ListByTenant lists all files for a tenant with pagination
-func (r *MockFileRepository) ListByTenant(ctx context.Context, tenantID sharedDomain.ID, limit, offset int) ([]*domain.File, error) {
+// SearchByTenant pages a tenant's active files (filters and order are the
+// SQL's; the mock only pages).
+func (r *MockFileRepository) SearchByTenant(ctx context.Context, tenantID sharedDomain.ID, search domain.FileSearch) ([]*domain.File, int64, error) {
 	var result []*domain.File
-	count := 0
+	var count int64
 
 	for _, file := range r.files {
 		if file.TenantID == tenantID && file.FileStatus == domain.FileStatusActive {
-			if count >= offset && len(result) < limit {
+			if count >= int64(search.Offset) && len(result) < search.Limit {
 				result = append(result, file)
 			}
 			count++
 		}
 	}
 
-	return result, nil
+	return result, count, nil
 }
 
 // GetExpiredFiles retrieves files that have expired

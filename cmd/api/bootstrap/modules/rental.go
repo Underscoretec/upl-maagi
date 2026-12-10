@@ -223,7 +223,6 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	// Using NewLeaseServiceFull to enable unit status updates when leases are created/terminated
 	m.leaseService = rentalServices.NewLeaseServiceFull(
 		m.rentalRepo.Leases(),
-		m.rentalRepo.RentPayments(),
 		m.rentalRepo.RenterProfiles(),
 		unitRepo, // Unit repository for status updates
 		nil,      // documentService - TODO: Initialize Documents Module service
@@ -347,6 +346,16 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		app.Logger.Warn("tenant.countryPackReader unavailable — recurring-schedule payment profile will not consult the country pack (L1)")
 	}
 
+	// Who holds a new lease's deposit: the agency's override, else the country default (CI: the owner).
+	custody := depositCustodyDefaultAdapter{}
+	if tenantRepo != nil {
+		custody.snap = tenantRepo
+	}
+	if pr, ok := bootstrap.GetTyped[depositCustodyPackReader](app.ServiceRegistry, "tenant.countryPackReader"); ok {
+		custody.pack = pr
+	}
+	m.leaseService.WithDepositCustodyDefault(custody)
+
 	// C3.5-safe full-ladder resolver, shared by the schedule/payment/import/owner consumers that used to
 	// short-circuit the ladder (nil L1/L2, relying on lease.Settings being tenant-baked). Wired with the
 	// same L0/L1/L2 readers as leaseService. Registered so the Import + Owner modules reuse identical
@@ -379,40 +388,23 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		m.leaseService.SetOpeningBalanceSeeder(openingBalanceSeederAdapter{gen: obGen})
 	}
 
-	// Create payment service. Phase 3 — wire period-label rendering,
-	// lease settings resolver, and the schedule-generator bootstrapper so
-	// GET /rental/leases/:id/payments enriches each row with locale-aware
-	// period labels, late_after, and so overpayment apply-to-next can
-	// materialise missing recurring rows. Without these, the response
-	// stops at period_index without the FE-visible period block.
+	// Create payment service: period-label rendering and the lease settings
+	// resolver enrich GET /leases/:id/payments rows (period labels, late_after).
 	periodLabel := rentalServices.NewPeriodLabelService()
-	scheduleBootstrapper := rentalServices.WireBootstrapperEffResolver(
-		rentalServices.NewScheduleGeneratorBootstrapper(
-			m.rentalRepo.RentPayments(),
-			leaseSettingsResolver,
-		),
-		effProfileResolver,
-	)
-	m.paymentService = rentalServices.NewPaymentService(
-		m.rentalRepo.RentPayments(),
-		m.rentalRepo.Leases(),
-	).
+
+	m.paymentService = rentalServices.NewPaymentService(m.rentalRepo.Leases()).
 		WithPeriodLabel(periodLabel).
 		WithLeaseSettingsResolver(leaseSettingsResolver).
-		WithEffectiveProfileResolver(effProfileResolver).
-		WithBootstrapper(scheduleBootstrapper)
+		WithEffectiveProfileResolver(effProfileResolver)
 
-	// IF-11 G3 — the agency financial summary adds invoice-mode leases' rent
-	// totals (rent_payments covers only schedule-mode leases). Wired to the
-	// financial invoice repo's tenant-wide invoice-mode-only totals.
+	// A lease's payment rows are its invoices.
 	if rawInv := app.RepositoryRegistry.Get("financial.invoice"); rawInv != nil {
 		if concreteInv, ok := rawInv.(*financialRepos.InvoiceRepository); ok {
-			m.paymentService.WithInvoiceModeFinancials(invoiceModeFinancialsAdapter{repo: concreteInv})
-			// IF-11 G5 — the agency per-lease payment list sources invoice-mode
-			// leases' rows from invoices (they have no rent_payments).
 			leasePaymentsAdapter := invoiceLeasePaymentsAdapter{
 				repo:      concreteInv,
 				allocRepo: financialRepos.NewPaymentAllocationRepository(app.PilotPgxPool),
+				// Names the renter on rows for payments they made themselves.
+				renterContacts: financialRepos.NewLeaseRenterContactReader(app.PilotPgxPool),
 			}
 			// Universal clearance: surface staged (pending-clearance) cheque/bank
 			// payments on invoice-mode rows via the financial payment repo.
@@ -422,16 +414,12 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 				}
 			}
 			m.paymentService.WithInvoiceLeasePayments(leasePaymentsAdapter)
-			// IF-11 G5b — the agency tenant-wide payment lists source from
-			// invoices when the tenant has no schedule-mode leases (re-import).
-			m.paymentService.WithInvoiceTenantPayments(invoiceTenantPaymentsAdapter{repo: concreteInv})
 		}
 	}
 
 	// Wire outbox store for transactional event publishing (preferred)
 	if app.OutboxStore != nil {
-		m.paymentService.SetPaymentTxWriter(rentalRepos.NewPaymentTxWriter(app.PilotPgxPool, m.rentalRepo.RentPayments(), app.OutboxStore))
-		// Same wiring for leaseService so ActivateLease can publish
+		// ActivateLease publishes
 		// LeaseActivatedEvent atomically with the lease/unit state update.
 		// Required for the Temporal pilot's Workflow Starter Consumer to
 		// observe activation, and for the existing PortalInviteEventHandler
@@ -440,31 +428,10 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		m.leaseService.SetOutboxStore(app.OutboxStore, rentalRepos.NewLeaseActivationTxWriter(app.PilotPgxPool, m.rentalRepo.Leases(), app.OutboxStore))
 	}
 
-	// Wire event bus as fallback for payment event publishing
-	if app.EventSystem != nil {
-		m.paymentService.SetEventBus(app.EventSystem.GetEventBus())
-	}
-
 	// Wire user lookup for payment audit trail (resolves user IDs to display names)
 	if userRepo, ok := bootstrap.GetTypedRepo[sharedRepos.UserRepository](app.RepositoryRegistry, "user.user"); ok {
 		m.paymentService.SetUserLookup(rentalAdapters.NewUserLookupAdapter(userRepo))
 	}
-
-	// Wave 2 — wire the payment-method catalog + feature flags so ProcessPayment
-	// can route async methods (cheque, bank transfer, bank deposit) to the
-	// pending-clearance path when the async_payment_clearance_enabled flag is on.
-	// Without these wires, asyncClearanceActive() returns false and every payment
-	// goes straight to cleared — the pre-Wave-2 behaviour.
-	if catalog, err := financialServices.NewPaymentMethodCatalog(); err == nil {
-		m.paymentService.SetMethodCatalog(catalog)
-	} else {
-		fmt.Printf("WARN: payment method catalog load failed (%v) — async clearance will be disabled\n", err)
-	}
-	m.paymentService.SetFeatureFlags(sharedConfig.GetGlobalFlags())
-
-	// Per-transition event log (drives the timeline drawer). Missing wiring
-	// degrades to row-derived events; not fatal.
-	m.paymentService.SetEventLog(rentalRepos.NewRentPaymentEventRepository(app.PilotPgxPool))
 
 	// Create vetting workflow service (used by prospect workflow)
 	m.vettingWorkflowService = rentalServices.NewVettingWorkflowService(
@@ -503,12 +470,14 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 
 	// Create document service for lease document generation (with Documents Module integration)
 	m.documentService = rentalServices.NewDocumentService(
-		m.rentalRepo.Leases(),     // LeaseRepository
-		m.renterProfileRepo,       // RenterProfileRepository
-		m.fileStorageService,      // FileStorageService (from Files module)
-		documentGenerationService, // DocumentGenerationService (Documents Module)
-		app.Logger,                // Logger
+		m.rentalRepo.Leases(),
+		m.renterProfileRepo,
+		documentGenerationService,
+		app.Logger,
 	)
+	m.documentService.SetPaymentReceiptRenderer(rentalPaymentReceiptRenderer{
+		app: app, payments: financialRepos.NewPaymentRepository(app.PilotPgxPool),
+	})
 
 	// Register services
 	app.ServiceRegistry.MustRegister("rental.renterProfileService", m.renterProfileService)
@@ -524,7 +493,6 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	// Create reminder service for manual and scheduled reminder processing
 	m.reminderService = rentalServices.NewReminderService(
 		m.rentalRepo.Leases(),
-		m.rentalRepo.RentPayments(),
 		m.renterProfileRepo,
 		tenantRepo,
 		nil, // NotificationService — wired later if available
@@ -541,14 +509,6 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		}
 	}
 	app.ServiceRegistry.MustRegister("rental.reminderService", m.reminderService)
-
-	// The Temporal module's lease activation worker + Workflow Starter Consumer
-	// resolve the rent-payment repository via this key. Without this
-	// registration the Temporal bootstrap takes the defensive "registry
-	// missing" path and only the heartbeat worker starts — silently
-	// skipping the lease activation worker, payment cycle worker,
-	// statement worker, and statement Schedule reconciler.
-	app.ServiceRegistry.MustRegister("rental.paymentRepository", m.rentalRepo.RentPayments())
 
 	app.Logger.Info("Rental services registered successfully (9 services)")
 
@@ -750,7 +710,6 @@ func (m *RentalModule) RegisterRoutes(app *bootstrap.Application, authMiddleware
 	// Create settlement handler for terminated lease settlement calculations
 	settlementService := rentalServices.NewSettlementService(
 		m.rentalRepo.Leases(),
-		m.rentalRepo.RentPayments(),
 		nil, // eventPublisher - can be added later
 	)
 	// IF-11 (G1) — invoice-mode leases' move-out deductions come from invoices,
@@ -885,7 +844,6 @@ func (m *RentalModule) RegisterRoutes(app *bootstrap.Application, authMiddleware
 		if concreteInv, ok := rawInv.(*financialRepos.InvoiceRepository); ok {
 			resolver := rentalServices.NewLeaseArrearsResolver(
 				rentalRepos.NewLeaseRepositoryWithStoreHydration(app.PilotPgxPool),
-				rentalRepos.NewRentPaymentRepository(app.PilotPgxPool),
 			).WithInvoiceReader(invoiceOutstandingReaderAdapter{repo: concreteInv})
 			renterPortalHandler.SetArrearsResolver(resolver)
 			renterPortalHandler.SetFeatureFlags(sharedConfig.GetGlobalFlags())

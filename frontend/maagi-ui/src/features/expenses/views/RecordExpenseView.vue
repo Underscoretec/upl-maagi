@@ -423,6 +423,16 @@
             </div>
           </div>
 
+          <!-- How it was paid (statement-line attributes) -->
+          <ExpensePaymentFields
+            v-model="statementLine"
+            :bearer-type="form.bearer_type"
+            :vendor-id="form.vendor_id"
+            :vendor-name="selectedVendorName"
+          />
+
+          <div v-if="submitError" class="text-sm text-red-600" role="alert">{{ submitError }}</div>
+
           <div class="flex justify-between">
             <button type="button" class="btn-secondary text-sm" @click="prevStep">
               {{ t('common.back') }}
@@ -500,6 +510,12 @@ import { useExpensesStore } from '../stores/expensesStore'
 import ExpenseCategoryPicker from '../components/ExpenseCategoryPicker.vue'
 import ExpenseBearerPicker from '../components/ExpenseBearerPicker.vue'
 import VendorAutocomplete from '../components/VendorAutocomplete.vue'
+import ExpensePaymentFields from '../components/ExpensePaymentFields.vue'
+import {
+  buildStatementLinePayload,
+  emptyStatementLineForm,
+  statementLineErrorMessage,
+} from '../utils/statementLine'
 import ReceiptDropzone from '../components/ReceiptDropzone.vue'
 import ReceiptThumbnailGrid from '../components/ReceiptThumbnailGrid.vue'
 import OCRUploader from '@/shared/components/ocr/OCRUploader.vue'
@@ -549,6 +565,7 @@ const form = ref<FormState>({
 })
 
 const selectedVendorName = ref('')
+const statementLine = ref(emptyStatementLineForm())
 const pendingReceipts = ref<string[]>([])
 const submitError = ref('')
 
@@ -902,6 +919,7 @@ async function submitForm(asDraftOnly: boolean) {
         currency: form.value.currency,
       },
       incurred_date: form.value.incurred_date,
+      ...buildStatementLinePayload(statementLine.value, bearerType),
     })
 
     // Attach any uploaded receipts
@@ -911,7 +929,11 @@ async function submitForm(asDraftOnly: boolean) {
 
     router.push({ name: 'expenses-detail', params: { id: expense.id } })
   } catch (err: unknown) {
-    submitError.value = err instanceof Error ? err.message : t('expenses.record.submitError')
+    submitError.value =
+      statementLineErrorMessage(err, t) ??
+      (err instanceof Error ? err.message : t('expenses.record.submitError'))
+    // Statement-line errors live in step 2; bring the user back to the section.
+    if (statementLineErrorMessage(err, t)) currentStep.value = 2
   }
 }
 </script>

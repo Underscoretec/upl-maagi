@@ -1,37 +1,26 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { mount, VueWrapper } from '@vue/test-utils'
-import { createRouter, createWebHistory } from 'vue-router'
+import { describe, it, expect, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
 import SystemAdminNavigation from '../SystemAdminNavigation.vue'
 
-// Mock i18n
-vi.mock('vue-i18n', () => ({
-  useI18n: vi.fn(() => ({
-    t: vi.fn((key: string) => key)
-  }))
+const mockRoute = vi.hoisted(() => ({ name: 'system-overview' }))
+
+// Translation keys are returned as-is so assertions are locale independent
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
+  useI18n: () => ({ t: (key: string) => key })
 }))
 
-// Mock Heroicons
-vi.mock('@heroicons/vue/24/outline', () => ({
-  ChartBarIcon: { name: 'ChartBarIcon' },
-  UsersIcon: { name: 'UsersIcon' },
-  ShieldCheckIcon: { name: 'ShieldCheckIcon' },
-  BuildingOfficeIcon: { name: 'BuildingOfficeIcon' },
-  BuildingOffice2Icon: { name: 'BuildingOffice2Icon' },
-  Cog6ToothIcon: { name: 'Cog6ToothIcon' },
-  DocumentChartBarIcon: { name: 'DocumentChartBarIcon' },
-  ClipboardDocumentListIcon: { name: 'ClipboardDocumentListIcon' },
-  HeartIcon: { name: 'HeartIcon' },
-  CpuChipIcon: { name: 'CpuChipIcon' },
-  PlusCircleIcon: { name: 'PlusCircleIcon' },
-  RectangleStackIcon: { name: 'RectangleStackIcon' },
-  DocumentDuplicateIcon: { name: 'DocumentDuplicateIcon' }
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRoute: () => mockRoute,
+  useRouter: () => ({ push: vi.fn() })
 }))
 
-// Mock child components
 vi.mock('../../CollapsibleSection.vue', () => ({
   default: {
     name: 'CollapsibleSection',
-    template: '<div><slot name="icon"></slot><slot></slot></div>',
+    template:
+      '<section data-testid="section" :data-expanded="String(isExpanded)"><h3>{{ title }}</h3><slot name="icon" /><slot /></section>',
     props: ['title', 'isExpanded'],
     emits: ['toggle']
   }
@@ -40,244 +29,124 @@ vi.mock('../../CollapsibleSection.vue', () => ({
 vi.mock('../../NavItem.vue', () => ({
   default: {
     name: 'NavItem',
-    template: '<div>{{ label }}</div>',
+    template: '<a data-testid="nav-item" :data-route="routeName">{{ label }}</a>',
     props: ['to', 'routeName', 'label', 'icon']
   }
 }))
 
+vi.mock('@/features/admin/components/OperationsCenterWidget.vue', () => ({
+  default: { name: 'OperationsCenterWidget', template: '<div data-testid="operations-widget" />' }
+}))
+
+vi.mock('@/features/admin/components/QuickActionsSection.vue', () => ({
+  default: { name: 'QuickActionsSection', template: '<div data-testid="quick-actions" />' }
+}))
+
+const mountNav = () => mount(SystemAdminNavigation)
+
+const sectionTitles = [
+  'admin.navigation.sections.tenantManagement',
+  'admin.navigation.sections.userAdministration',
+  'admin.navigation.sections.securityCompliance',
+  'admin.navigation.sections.systemAdministration'
+]
+
 describe('SystemAdminNavigation', () => {
-  let wrapper: VueWrapper
-  let router: any
+  it('renders the operations center widget and quick actions above the sections', () => {
+    const wrapper = mountNav()
 
-  beforeEach(() => {
-    // Create router with necessary routes
-    router = createRouter({
-      history: createWebHistory(),
-      routes: [
-        { path: '/system/overview', name: 'system-overview', component: { template: '<div></div>' } },
-        { path: '/tenants/operations-center', name: 'tenant-operations-center', component: { template: '<div></div>' } },
-        { path: '/tenants/templates', name: 'tenant-templates', component: { template: '<div></div>' } },
-        { path: '/tenants/health-monitoring', name: 'tenant-health-monitoring', component: { template: '<div></div>' } },
-        { path: '/system/users', name: 'system-users', component: { template: '<div></div>' } },
-        { path: '/system/roles', name: 'system-roles', component: { template: '<div></div>' } },
-        { path: '/system/tenant-statistics', name: 'tenant-statistics', component: { template: '<div></div>' } },
-        { path: '/system/access-audit', name: 'access-audit', component: { template: '<div></div>' } },
-        { path: '/system/platform-usage', name: 'platform-usage', component: { template: '<div></div>' } },
-        { path: '/system/tenant-health', name: 'tenant-health', component: { template: '<div></div>' } },
-        { path: '/system/performance', name: 'system-performance', component: { template: '<div></div>' } },
-        { path: '/system/security-center', name: 'security-center', component: { template: '<div></div>' } },
-        { path: '/system/config', name: 'platform-config', component: { template: '<div></div>' } },
-        { path: '/system/reports', name: 'system-reports', component: { template: '<div></div>' } }
-      ]
-    })
-
-    // Set initial route
-    router.push('/system/overview')
-
-    wrapper = mount(SystemAdminNavigation, {
-      global: {
-        plugins: [router],
-        stubs: {
-          'router-link': true,
-          'CollapsibleSection': true,
-          'NavItem': true
-        }
-      }
-    })
+    expect(wrapper.find('[data-testid="operations-widget"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="quick-actions"]').exists()).toBe(true)
   })
 
-  afterEach(() => {
-    vi.clearAllMocks()
+  it('renders the four administration sections in order', () => {
+    const wrapper = mountNav()
+    const titles = wrapper.findAllComponents({ name: 'CollapsibleSection' }).map(s => s.props('title'))
+
+    expect(titles).toEqual(sectionTitles)
   })
 
-  it('should render navigation correctly', () => {
-    expect(wrapper.find('.space-y-1').exists()).toBe(true)
+  it('expands tenant management and user administration by default', () => {
+    const wrapper = mountNav()
+    const expanded = wrapper
+      .findAllComponents({ name: 'CollapsibleSection' })
+      .map(s => s.props('isExpanded'))
+
+    expect(expanded).toEqual([true, true, false, false])
   })
 
-  it('should display system overview link', () => {
-    const systemOverviewLink = wrapper.find('[data-testid="system-overview-link"]')
-    if (systemOverviewLink.exists()) {
-      expect(systemOverviewLink.attributes('to')).toBe('/system/overview')
-    }
-  })
+  it('toggles a section when it emits toggle', async () => {
+    const wrapper = mountNav()
+    const sections = wrapper.findAllComponents({ name: 'CollapsibleSection' })
 
-  it('should display tenant operations section', () => {
-    expect(wrapper.text()).toContain('tenant.operationsCenter.title')
-  })
-
-  it('should show tenant operations center link', () => {
-    expect(wrapper.text()).toContain('tenant.operationsCenter.title')
-  })
-
-  it('should display express tenant creation quick action', () => {
-    const expressButton = wrapper.find('[data-testid="express-creation-button"]')
-    expect(expressButton.exists()).toBe(true)
-    expect(expressButton.text()).toContain('tenant.expressCreation.title')
-    expect(expressButton.text()).toContain('navigation.badges.new')
-  })
-
-  it('should emit express tenant creation event when quick action clicked', async () => {
-    const expressButton = wrapper.find('[data-testid="express-creation-button"]')
-    await expressButton.trigger('click')
-
-    expect(wrapper.emitted('express-tenant-creation')).toBeTruthy()
-  })
-
-  it('should display tenant templates link', () => {
-    expect(wrapper.text()).toContain('tenant.templates.title')
-  })
-
-  it('should display tenant health monitoring link', () => {
-    expect(wrapper.text()).toContain('tenant.health.monitoring')
-  })
-
-  it('should display users & roles section', () => {
-    expect(wrapper.text()).toContain('navigation.users')
-    expect(wrapper.text()).toContain('navigation.roles')
-  })
-
-  it('should show user management links', () => {
-    expect(wrapper.text()).toContain('navigation.userManagementByTenant')
-    expect(wrapper.text()).toContain('navigation.rolePermissionMatrix')
-    expect(wrapper.text()).toContain('navigation.tenantUserStatistics')
-    expect(wrapper.text()).toContain('navigation.accessAudit')
-  })
-
-  it('should display tenant analytics section', () => {
-    expect(wrapper.text()).toContain('navigation.tenantAnalytics')
-  })
-
-  it('should show analytics links', () => {
-    expect(wrapper.text()).toContain('navigation.platformUsage')
-    expect(wrapper.text()).toContain('navigation.tenantHealthMetrics')
-    expect(wrapper.text()).toContain('navigation.systemPerformance')
-  })
-
-  it('should display security center link', () => {
-    expect(wrapper.text()).toContain('navigation.securityCenter')
-  })
-
-  it('should display platform configuration link', () => {
-    expect(wrapper.text()).toContain('navigation.platformConfiguration')
-  })
-
-  it('should display system reports link', () => {
-    expect(wrapper.text()).toContain('navigation.reports')
-  })
-
-  it('should have default expanded sections', () => {
-    expect(wrapper.vm.expandedSections.tenantOps).toBe(true)
-    expect(wrapper.vm.expandedSections.users).toBe(true)
-    expect(wrapper.vm.expandedSections.analytics).toBe(false)
-  })
-
-  it('should toggle section expansion', () => {
-    const initialState = wrapper.vm.expandedSections.analytics
-
-    wrapper.vm.toggleSection('analytics')
-
-    expect(wrapper.vm.expandedSections.analytics).toBe(!initialState)
-  })
-
-  it('should handle multiple section toggles', () => {
-    wrapper.vm.toggleSection('tenantOps')
-    wrapper.vm.toggleSection('users')
-    wrapper.vm.toggleSection('analytics')
-
-    expect(wrapper.vm.expandedSections.tenantOps).toBe(false)
-    expect(wrapper.vm.expandedSections.users).toBe(false)
-    expect(wrapper.vm.expandedSections.analytics).toBe(true)
-  })
-
-  it('should highlight active route', async () => {
-    await router.push('/system/overview')
+    sections[2].vm.$emit('toggle')
     await wrapper.vm.$nextTick()
+    expect(sections[2].props('isExpanded')).toBe(true)
 
-    expect(wrapper.vm.currentRouteName).toBe('system-overview')
-  })
-
-  it('should update current route when navigation changes', async () => {
-    await router.push('/system/users')
+    sections[0].vm.$emit('toggle')
     await wrapper.vm.$nextTick()
+    expect(sections[0].props('isExpanded')).toBe(false)
+    // other sections are untouched
+    expect(sections[1].props('isExpanded')).toBe(true)
+    expect(sections[3].props('isExpanded')).toBe(false)
 
-    expect(wrapper.vm.currentRouteName).toBe('system-users')
+    sections[2].vm.$emit('toggle')
+    await wrapper.vm.$nextTick()
+    expect(sections[2].props('isExpanded')).toBe(false)
   })
 
-  it('should handle express tenant creation properly', () => {
-    const handleSpy = vi.spyOn(wrapper.vm, 'handleExpressTenantCreation')
+  it.each([
+    ['tenants-list', 'admin.navigation.tenantManagement.overview'],
+    ['tenant-operations-center', 'admin.navigation.tenantManagement.quickSetup'],
+    ['tenant-health-monitoring', 'admin.navigation.tenantManagement.healthMonitoring'],
+    ['tenant-analytics', 'admin.navigation.tenantManagement.usageAnalytics'],
+    ['system-users', 'admin.navigation.userAdministration.userManagement'],
+    ['system-roles', 'admin.navigation.userAdministration.rolePermissions'],
+    ['tenant-statistics', 'admin.navigation.userAdministration.userAnalytics'],
+    ['access-audit', 'admin.navigation.userAdministration.accessAudit'],
+    ['security-center', 'admin.navigation.securityCompliance.securityDashboard'],
+    ['access-audit', 'admin.navigation.securityCompliance.auditTrail'],
+    ['platform-config', 'admin.navigation.systemAdministration.platformSettings'],
+    ['system-overview', 'admin.navigation.systemAdministration.systemOverview'],
+    ['system-performance', 'admin.navigation.systemAdministration.performanceMonitoring'],
+    ['system-reports', 'admin.navigation.systemAdministration.systemReports'],
+    ['workflow-definitions', 'admin.navigation.systemAdministration.workflowDefinitions'],
+    ['schedules', 'admin.navigation.systemAdministration.schedules']
+  ])('links route %s with label %s', (routeName, label) => {
+    const wrapper = mountNav()
+    const item = wrapper
+      .findAllComponents({ name: 'NavItem' })
+      .find(i => i.props('label') === label)
 
-    wrapper.vm.handleExpressTenantCreation()
-
-    expect(handleSpy).toHaveBeenCalled()
-    expect(wrapper.emitted('express-tenant-creation')).toBeTruthy()
+    expect(item).toBeDefined()
+    expect(item!.props('routeName')).toBe(routeName)
+    expect(item!.props('to')).toEqual({ name: routeName })
   })
 
-  it('should have correct section structure', () => {
-    const sections = wrapper.findAll('[data-testid^="section-"]')
-    expect(sections.length).toBeGreaterThan(0)
+  it('places each nav item inside its section', () => {
+    const wrapper = mountNav()
+    const counts = wrapper
+      .findAllComponents({ name: 'CollapsibleSection' })
+      .map(s => s.findAllComponents({ name: 'NavItem' }).length)
+
+    expect(counts).toEqual([4, 4, 2, 6])
   })
 
-  it('should use proper icon components', () => {
-    // Check that icon components are properly imported and used
-    expect(wrapper.vm.$options.components).toHaveProperty('ChartBarIcon')
-    expect(wrapper.vm.$options.components).toHaveProperty('BuildingOffice2Icon')
-    expect(wrapper.vm.$options.components).toHaveProperty('PlusCircleIcon')
-  })
+  it('gives every nav item a label, route name and target', () => {
+    const wrapper = mountNav()
+    const items = wrapper.findAllComponents({ name: 'NavItem' })
 
-  it('should have accessibility attributes', () => {
-    const navigation = wrapper.find('.space-y-1')
-    expect(navigation.exists()).toBe(true)
-
-    // Check for proper button structure for express creation
-    const expressButton = wrapper.find('button')
-    if (expressButton.exists()) {
-      expect(expressButton.classes()).toContain('group')
-      expect(expressButton.classes()).toContain('flex')
-    }
-  })
-
-  it('should display NEW badge on express creation', () => {
-    const newBadge = wrapper.find('.bg-primary-100')
-    if (newBadge.exists()) {
-      expect(newBadge.text()).toContain('navigation.badges.new')
-    }
-  })
-
-  it('should handle keyboard navigation', async () => {
-    const expressButton = wrapper.find('[data-testid="express-creation-button"]')
-
-    if (expressButton.exists()) {
-      await expressButton.trigger('keydown.enter')
-      expect(wrapper.emitted('express-tenant-creation')).toBeTruthy()
-    }
-  })
-
-  it('should maintain proper hover states', () => {
-    const buttons = wrapper.findAll('button')
-    buttons.forEach(button => {
-      expect(button.classes()).toContain('hover:bg-gray-50')
+    expect(items.length).toBe(16)
+    items.forEach(item => {
+      expect(item.props('label')).toBeTruthy()
+      expect(item.props('routeName')).toBeTruthy()
+      expect(item.props('to')).toHaveProperty('name')
     })
   })
 
-  it('should handle section props correctly', () => {
-    // Verify that CollapsibleSection components receive correct props
-    const collapsibleSections = wrapper.findAllComponents({ name: 'CollapsibleSection' })
-    expect(collapsibleSections.length).toBeGreaterThan(0)
+  it('exposes the current route name', () => {
+    const wrapper = mountNav()
 
-    collapsibleSections.forEach(section => {
-      expect(section.props()).toHaveProperty('title')
-      expect(section.props()).toHaveProperty('isExpanded')
-    })
-  })
-
-  it('should handle NavItem props correctly', () => {
-    // Verify that NavItem components receive correct props
-    const navItems = wrapper.findAllComponents({ name: 'NavItem' })
-    expect(navItems.length).toBeGreaterThan(0)
-
-    navItems.forEach(item => {
-      expect(item.props()).toHaveProperty('to')
-      expect(item.props()).toHaveProperty('label')
-    })
+    expect((wrapper.vm as any).currentRouteName).toBe('system-overview')
   })
 })

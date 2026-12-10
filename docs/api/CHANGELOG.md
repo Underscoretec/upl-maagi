@@ -1,5 +1,122 @@
 # MAAGI API Changelog
 
+## 1.42.0 — 2026-12-06 — Title (civilité) on renters and owners
+
+### Added
+
+- **Renters** — `salutation` on `GET/POST /renters`, `GET/PUT/PATCH /renters/{id}`: the renter's title, or the contact person's when the renter is a company. `null` when none.
+- **Owners** — `salutation` (the owner, when a person) and `manager_salutation` (the manager or representative, `manager_name`) on `GET/POST /owners`, `GET/PUT/PATCH /owners/{id}`. `null` when none.
+- Codes: `mr`, `mrs`, `miss`, `dr`, `me`, `pr`; documents print them per language (French M., Mme, Mlle, Dr, Me, Pr; English Mr, Mrs, Miss, Dr, Prof.). On updates, omitting the field leaves it unchanged; an empty string clears it.
+- **Imports** — owner and renter files take `owner_salutation`, `owner_manager_salutation` and `renter_salutation` (M, M., Monsieur, Mme, Mlle, Dr, Me, Pr ... accepted, accents and case ignored). A bad value never rejects a row: it is stored empty and shown as a row warning in the preview. A re-import sets the title on existing owners and renters. `POST /imports/owners` lists row `warnings` next to `errors`.
+- Documents: `civility` is filled from the renter's title in the lease contract, rent notice and receipts; `representative_civility` (company renter's contact person, owner's manager) is added to them and to the owner statement.
+- **`GET /renters/{id}/account-statement`, `GET /renters/me/account-statement`** — the `renter` block adds `display_name` (the name with its title in the statement language: "Mme Affoué Kouamé"; a company renter "SCI Kncig, représentée par M. Kouassi" / "SCI Kncig, represented by Mr Kouassi") and `salutation` (the code, `null` when none). The language follows `Accept-Language` (`en` or `fr`, default `fr`). The statement PDF prints `display_name`.
+- **Prospects** — `salutation` on `GET/POST /prospects`, `GET/PUT/PATCH /prospects/{id}`: the prospect's title (same codes), `null` when none; omitting it on an update leaves it unchanged, an empty string clears it; an unknown code gives `400` with `code: invalid_salutation`. It is copied to the renter when the prospect converts (unless the renter already has one) and fills `civility` in the proforma (`prospect.civility` and `tenant.civility`, in the document language, plus an empty `representative_civility`).
+- **Prospect import** — the prospects file takes `prospect_salutation` (same accepted values; an unknown value is stored empty with a row warning, never a rejected row).
+- **`GET /owners/statements`** — each owner row adds `salutation` (the title code of an owner who is a person; omitted for a represented owner, whose name is the company's, and when none).
+- **`GET /statements`** — renter rows add `salutation` (the title code of a renter who is a person; omitted when none and for a company renter). The lists show it before the name.
+
+### Errors
+
+- **`400`** with `code: invalid_salutation` when a request carries an unknown title code.
+
+## 1.41.0 — 2026-12-06 — Owner statements settle on generation; owner code in the month's statements
+
+### Changed
+
+- **`POST /owners/{id}/statements`** — the new statement goes through review by exception: `finalized` (ready to send) when no review rule trips, else `pending_review` with its reasons. It was left in the legacy status `issued`, which the review step refused, so no generated statement was ever settled. `500 statement_not_settled` when the statement was saved as a draft but the review rules could not be applied (reviewed by hand). The month run (`POST /owners/statements`) and scheduled runs settle the same way.
+- Statements still `issued` and never sent are settled the same way once at startup. Nothing is sent.
+- **`GET /owners/statements`** — each owner row carries `owner_code` (empty when the owner has none), shown under the owner's name and searchable.
+
+## 1.40.0 — 2026-12-05 — Documents render as jobs; Documents Hub on the server
+
+PDFs are rendered by background jobs. A request that waits for a PDF gets it when it is ready within `PDF_INTERACTIVE_WAIT` (default 3 s), and a 202 otherwise; the user is notified when it is ready.
+
+### Added
+
+- **`GET /documents/{id}/revisions`** — each render of a document, newest first: `rendering`, `ready` (PDF size and SHA-256) or `failed` (`failure_code`).
+- **`GET /documents/render_failures`**, **`PATCH /documents/render_failures/{id}`** `{"action": "retry"}` (agency admins) — documents whose render failed its last attempt, and queuing them again.
+- **`GET /files`** — `q`, `type` and `exclude_type` (repeatable: `rent_notices`, `invoices`, `receipts`, `statements`, `other`), `entity_type` + `entity_id`, `sort` (`date`, `name`, `size`), `order`. `400 invalid_file_type` for an unknown type.
+- **`PATCH /invoices/{id}`** — `generate` documented (issues the invoice's rent notice PDF).
+- `ErrorResponse` documents `code` and `details`, which error responses already carried.
+
+### Changed
+
+- **`GET /files`** returns `{files, total, limit, offset}` (was a bare list), at most 200 per page. Without `entity_type` it lists documents only (the Documents Hub): generated document PDFs, documents imported from a ZIP and owner disbursement attachments. Import source files, photos, signatures and cheque scans are left out; an entity's files are all listed with `entity_type`. Files imported encrypted download decrypted through `/files/{id}/inline`.
+- **`POST /documents/generate`** — `201` with `status: ready` and `revision`, or `202` with `status: rendering`. `422 rent_notice_unnumbered` for a `rent_notice` without an entity that numbers it: rent notices take the agency's number and are issued from their invoice.
+- **`PATCH /rent-notices/{id}`** (`generate`, `regenerate`) and **`PATCH /invoices/{id}`** (`generate`) — `202` while the PDF is being prepared (`pdf_status: rendering` on notices). A regenerated notice keeps serving its earlier PDF until the new one is ready.
+- **`503`** with `document_preparing` (and `Retry-After: 3`) or `document_renderer_busy` on routes that serve a PDF: document regenerate, rent notice PDF, renter receipts, owner statement PDFs (agency and owner portal), tax owner statement and yearly summary.
+
+## 1.39.0 — 2026-11-30 — Rent notices: own path, regenerate, document settings
+
+Rent notices (avis d'échéance) were served under `/renter-statements`, a name that suggests the renter's account statement (`/renters/{id}/account-statement`). They now have their own path; the old paths keep working, deprecated.
+
+### Added
+
+- **`/rent-notices`**, **`/rent-notices/{id}`**, **`/rent-notices/{id}/document[/content]`** — the agency's rent notices (same requests and responses as `/renter-statements`).
+- **`/renters/me/rent-notices`**, **`/renters/me/rent-notices/{id}/document[/content]`** — the renter's own notices (same as `/renters/me/statements`).
+- **`GET /rent-notices?invoice_id=`** — the notice issued for an invoice's lease period (zero or one row).
+- **`PATCH /rent-notices/{id}`** `{"action": "regenerate"}` — renders the notice's PDF again with the current templates and document settings. The notice keeps its number.
+- **`engine`** on template versions (`GET /templates/{id}/versions`, `GET /templates/{id}/versions/{versionId}`): `html` (every version today) or `typst`.
+- **Document settings** `documents.print.legal_line` and `documents.print.payment_details` (agency, default `true`; `PATCH /settings/config`) — whether documents print the agency's legal details line and how to pay (collection accounts and payment reference). Off, templates receive an empty `agency.legal.line` / `agency.collection`.
+
+### Changed
+
+- Rent notices: "Mode de règlement" (`data.property.paymentMode`) lists the ways to pay the agency's documents show (e.g. "Virement bancaire, Mobile Money"); it was always empty. The arrears line reads "Impayés Juin 2026" (one month) or "Impayés Mars 2026 – Juin 2026", with accented month names.
+
+### Deprecated
+
+- **`/renter-statements/*`** → `/rent-notices/*`; **`/renters/me/statements/*`** and **`/renter-statements/me/*`** → `/renters/me/rent-notices/*`. Responses carry `Deprecation` and `Link: rel="successor-version"` headers.
+
+## 1.38.0 — 2026-11-30 — Agency legal details and collection accounts
+
+### Added
+
+- **`PUT /tenants/current/legal-details`** (agency admins) — the agency's legal details, validated against its country's `business_registration` form; stored in `company_info.legal`.
+- **`GET /payment-destinations/{id}/payments`** — what a collection account received over a period, with totals, to reconcile with its statement.
+- **`POST /payments/invoice-settlement`** — optional `collection_account_id`: the agency collection account the payment was received in (`invalid_collection_account` when it is not one of the agency's active collection accounts).
+- **`GET /settings/ui-schemas[/:name]`** — fields carry `applies_when` (`{"<field>": "<value>"}`: shown, and required, only while that field has that value).
+
+### Changed
+
+- **`/payment-destinations`** — `payee_type=agency` (with `payee_id` = the caller's agency) lists and creates the agency's own collection accounts; creating, changing, verifying or deleting them requires an agency administrator (`AGENCY_ADMIN_REQUIRED`). Requests and responses carry `purposes`, `bank_id`, `show_on_documents`, `sort_order` and `notes`. An unknown `payee_type` answers `INVALID_PAYEE_TYPE` (was lowercase on create).
+
+## 1.37.0 — 2026-11-30 — One account store; owner bank accounts isolated per agency
+
+The accounts of the agency, owners, vendors and renters are stored in one table, `financial.party_accounts` (formerly `financial.payment_destination`). No route is added or removed; response shapes are unchanged.
+
+### Fixed
+
+- **`/owners/{id}/bank-accounts`** (`GET`, `POST`), **`/owners/{id}/bank-accounts/full`** (`GET`) and **`/owners/{id}/bank-accounts/{account_id}`** (`PATCH`, `DELETE`) — answer `404` when the owner is not in the caller's agency, or the account does not belong to that owner. Before, these routes did not check the owner's agency, and the account routes ignored the owner in the URL.
+
+### Changed
+
+- **Owner bank accounts and payout destinations are the same records**: an account created on an owner (`POST /owners/{id}/bank-accounts`) is listed by `GET /payment-destinations?payee_type=owner&payee_id=…` and can be paid into, with no copy.
+- **Vendor `bank_details`** (`/vendors`) — stored as the vendor's primary payout account; the field is read and written as before.
+- **Account numbers, IBANs, SWIFT codes, routing numbers and RIB keys** are stored encrypted for every holder (they were only for owners). Responses are unchanged.
+- **`POST /payment-destinations`** — `payee_type` must be a payee (`owner`, `vendor`, `renter`, `tax_authority`, `other`); bank account `details` accept `bank_code`, `branch_code` and `rib_key`.
+- **Disbursements** — a destination must be a payout account of the payee; a collection account is refused with `destination_not_for_payout`.
+
+## 1.36.0 — 2026-11-29 — Rent payments retired (invoices only)
+
+Schedule billing (`rental.rent_payments`) is retired: rent is billed by invoices and payments are recorded against them. **Contains breaking changes** (first-party/not externally exposed — hard cut).
+
+### Added
+
+- **`POST /payments/invoice-settlement`** — documents `invoice_id`, `lease_id` (an advance with no invoice), `generate_receipt` (default true), and the cheque fields `cheque_bank`, `cheque_number`, `cheque_scan_id`.
+- **`PATCH /payments/invoice-settlement/{paymentId}`** — documents the actions: `{action: "clear", reference?, notes?}` and `{action: "reverse", reason?}`.
+
+### Changed
+
+- **`GET /leases/{id}/payments`** and **`GET /leases/{id}/payment-summary`** — always built from the lease's invoices; a read failure is an error, never an empty list.
+- **`GET /leases/{id}/payments`** — also lists the lease's advances (payments recorded without an invoice) as `source: "advance"` rows, so a prepayment on a lease with no invoice yet is visible and a staged cheque advance can be cleared from its row. The `source` enum is now `invoice | advance`.
+- **`POST /imports/jobs`** with `entity_type=renter_payments` — imported by the invoice-native processor (same CSV as `renter_payments_invoice`); `GET /imports/templates/renter_payments` returns that template.
+- **`POST /leases`** response — `first_payment_status` and `payment_schedule_status` are no longer returned (lease creation writes no payment rows).
+
+### Removed / Breaking
+
+- **`/rent-payments`** and every route under it (list, search, overdue, pending, due-in-range, financial-summary, process-overdue, `{id}`, `{id}/events`, `{id}/process`, `{id}/late-fee`, `{id}/refund`). Record payments with `POST /payments/invoice-settlement`.
+- **`PATCH /imports/jobs/{id}`** (post-ledger / skip-ledger), **`GET /imports/jobs/{id}/ledger-status`** and **`POST /imports/post-pending-payments`** — they only acted on `rent_payments` rows.
+
 ## 1.35.0 — 2026-11-10 — Units portfolio drill-down + tasks agency queue + collection-rate correction
 
 Home/Overview dashboard work. **Contains breaking changes to the unit routes** (first-party/not externally exposed — hard cut).

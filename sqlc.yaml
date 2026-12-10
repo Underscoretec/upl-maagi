@@ -94,18 +94,9 @@ sql:
           - column: "financial.agency_accounts.metadata"
             go_type: "encoding/json.RawMessage"
 
-          # --- Phase 1 reads: payment_destination ---
-          # details is carried by the domain as datatypes.JSON ([]byte).
-          - column: "financial.payment_destination.details"
-            go_type: "encoding/json.RawMessage"
-
-          # --- Phase 1 reads: vendors ---
-          # bank_details is carried by the domain as *VendorBankDetails
-          # (serializer:json; NULL ⇒ nil pointer) → keep it as raw bytes so the
-          # mapper unmarshals it into the struct. address and metadata fall
-          # through to the default jsonb→JSONMap override (the domain carries
-          # both as JSONMap).
-          - column: "financial.vendors.bank_details"
+          # --- party_accounts ---
+          # details is carried by the domain as raw JSON ([]byte).
+          - column: "financial.party_accounts.details"
             go_type: "encoding/json.RawMessage"
 
           # --- Phase 1 reads: owner_advance_recoupments (Money-shaped jsonb) ---
@@ -128,6 +119,12 @@ sql:
           # --- Phase 1 reads: disbursement ---
           # amount is a Money-shaped jsonb column → domain.Money.
           - column: "financial.disbursement.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # disbursement_payments.amount — same Money-shaped jsonb as the payout.
+          - column: "financial.disbursement_payments.amount"
+            go_type: "maagi/internal/shared/domain.Money"
+          # review_items.amount — the held line's Money-shaped jsonb.
+          - column: "financial.review_items.amount"
             go_type: "maagi/internal/shared/domain.Money"
           # payee_snapshot / destination_snapshot / metadata are carried by the
           # domain as datatypes.JSON ([]byte) → keep them as raw bytes so the mapper

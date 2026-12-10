@@ -40,9 +40,9 @@ type rentCommissionResult struct {
 //
 // Precedence, matching the poster exactly:
 //  1. an authored commission_rules rule over the lease/property/engagement chain
-//     (percentage or fixed, incl. per-unit/per-lease overrides) — prorate-capped
-//     via CommissionRule.Compute, with rentPortion as both the commissionable
-//     recovered amount and the period base;
+//     (percentage, fixed or tiered, incl. per-unit/per-lease overrides) —
+//     CommissionResolver.Commission on rentPortion, fixed and tiered prorated
+//     against the lease's monthly rent;
 //  2. else the active rental engagement's rate (#1171, per-property);
 //  3. else the owner-account rate.
 //
@@ -113,7 +113,7 @@ func resolveRentCommission(
 				sharedDomain.Field{Key: "property_id", Value: invoice.PropertyID.String()},
 				sharedDomain.Field{Key: "error", Value: rerr.Error()})
 		case rule != nil:
-			amt := rule.Compute(rentPortion.Amount, rentPortion.Amount)
+			amt := resolver.Commission(ctx, tenantID, rule, invoice.LeaseID, rentPortion.Amount)
 			eff := 0.0
 			if rentPortion.Amount > 0 {
 				eff = float64(amt) / float64(rentPortion.Amount) * 100

@@ -70,15 +70,17 @@ type countriesResponse struct {
 // Mirrors the resolver's packDefaults (kept local so this handler doesn't import
 // the resolvers package); fields it doesn't surface are simply ignored by json.
 type l1Defaults struct {
-	FeeCatalog             []tenantDomain.CatalogFee            `json:"fee_catalog,omitempty"`
-	PaymentProfile         *tenantDomain.PaymentProfileSnapshot `json:"payment_profile,omitempty"`
-	Currency               string                               `json:"currency,omitempty"`
-	InvoiceTaxLine         string                               `json:"invoice_tax_line,omitempty"`
-	DefaultDialCode        string                               `json:"default_dial_code,omitempty"`
-	PaymentMethods         json.RawMessage                      `json:"payment_methods,omitempty"`
-	RenterDocumentCulture  json.RawMessage                      `json:"renter_document_culture,omitempty"`
-	ChargeSchedule         json.RawMessage                      `json:"charge_schedule,omitempty"`
-	MoveInspectionTemplate json.RawMessage                      `json:"move_inspection_template,omitempty"`
+	FeeCatalog              []tenantDomain.CatalogFee            `json:"fee_catalog,omitempty"`
+	PaymentProfile          *tenantDomain.PaymentProfileSnapshot `json:"payment_profile,omitempty"`
+	Currency                string                               `json:"currency,omitempty"`
+	InvoiceTaxLine          string                               `json:"invoice_tax_line,omitempty"`
+	DepositCustody          string                               `json:"deposit_custody,omitempty"`
+	DefaultDialCode         string                               `json:"default_dial_code,omitempty"`
+	PreferredPhoneCountries []string                             `json:"preferred_phone_countries,omitempty"`
+	PaymentMethods          json.RawMessage                      `json:"payment_methods,omitempty"`
+	RenterDocumentCulture   json.RawMessage                      `json:"renter_document_culture,omitempty"`
+	ChargeSchedule          json.RawMessage                      `json:"charge_schedule,omitempty"`
+	MoveInspectionTemplate  json.RawMessage                      `json:"move_inspection_template,omitempty"`
 }
 
 // GetConfigPlatform returns the L0 platform layer: every registry knob at its
@@ -341,6 +343,12 @@ func l1Knobs(d l1Defaults) []effectiveKnob {
 	}
 	if d.DefaultDialCode != "" {
 		add("localization.default_dial_code", "string", d.DefaultDialCode)
+	}
+	if len(d.PreferredPhoneCountries) > 0 {
+		add("localization.preferred_phone_countries", "json", d.PreferredPhoneCountries)
+	}
+	if d.DepositCustody != "" {
+		add("leasing.deposit_custody_default", "enum", d.DepositCustody)
 	}
 	if p := d.PaymentProfile; p != nil {
 		if p.Basis != "" {

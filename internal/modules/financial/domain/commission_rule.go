@@ -59,6 +59,17 @@ const (
 	CommissionCalcTiered     CommissionCalcType = "tiered"
 )
 
+// CommissionTierMode is how a tiered rule turns the rent into a commission.
+//   - flat_by_band (default): the rent's band rate applies to the whole rent.
+//   - progressive: each slice of the rent is charged at its own band's rate
+//     (500 000 at 8% + the next 250 000 at 5%), like tax brackets.
+type CommissionTierMode string
+
+const (
+	CommissionTierFlatByBand  CommissionTierMode = "flat_by_band"
+	CommissionTierProgressive CommissionTierMode = "progressive"
+)
+
 // CommissionBasis names what a percentage applies to / how a fixed amount is framed.
 type CommissionBasis string
 
@@ -85,6 +96,8 @@ type CommissionRule struct {
 	// Tiers holds the bands when CommissionCalcTiered — ascending by UpTo with one
 	// open-ended top band (UpTo == 0). Persisted as tiers_json.
 	Tiers []CommissionTier
+	// TierMode applies to tiered rules; empty means flat_by_band.
+	TierMode CommissionTierMode
 
 	Basis   CommissionBasis
 	Trigger string // per_period | on_renewal
@@ -183,8 +196,9 @@ func (r CommissionRule) Validate() error {
 			return sharedDomain.NewValidationError("COMMISSION_RULE_RATE_TOO_HIGH", "commission rate cannot exceed 100%")
 		}
 	case CommissionCalcFixed:
-		if r.Amount == nil || r.Amount.Amount <= 0 {
-			return sharedDomain.NewValidationError("COMMISSION_RULE_AMOUNT_REQUIRED", "a fixed rule requires a positive amount")
+		// Zero is valid: a service the agency provides without a fee.
+		if r.Amount == nil || r.Amount.Amount < 0 {
+			return sharedDomain.NewValidationError("COMMISSION_RULE_AMOUNT_REQUIRED", "a fixed rule requires an amount of zero or more")
 		}
 	case CommissionCalcTiered:
 		if len(r.Tiers) == 0 {
@@ -193,7 +207,7 @@ func (r CommissionRule) Validate() error {
 		var prevUpTo int64
 		openCount := 0
 		for i, t := range r.Tiers {
-			if t.RateBP <= 0 || t.RateBP > 100_00 {
+			if t.RateBP < 0 || t.RateBP > 100_00 {
 				return sharedDomain.NewValidationError("COMMISSION_RULE_TIER_RATE_INVALID", "each tiered band requires a rate between 0 and 100%")
 			}
 			if t.UpTo <= 0 { // open-ended top band
@@ -210,6 +224,11 @@ func (r CommissionRule) Validate() error {
 		}
 		if openCount != 1 {
 			return sharedDomain.NewValidationError("COMMISSION_RULE_TIER_OPEN_REQUIRED", "a tiered rule needs exactly one open-ended top band")
+		}
+		switch r.TierMode {
+		case "", CommissionTierFlatByBand, CommissionTierProgressive:
+		default:
+			return sharedDomain.NewValidationError("COMMISSION_RULE_TIER_MODE_INVALID", "tier mode must be flat_by_band or progressive")
 		}
 	default:
 		return sharedDomain.NewValidationError("COMMISSION_RULE_INVALID_CALC_TYPE", "invalid commission calculation type")
@@ -234,52 +253,72 @@ func (r CommissionRule) InEffect(asOf time.Time) bool {
 }
 
 // Compute returns the commission (minor units) this rule yields for the given
-// commission-eligible recovered amount and the period's rent due.
+// commission-eligible recovered amount and the lease's monthly rent (rentDue).
 //
 //   - percentage: commissionableRecovered × rate.
-//   - fixed (per period): prorate-and-capped — the flat amount recognised in
-//     proportion to the recovered share of the period's rent, never exceeding the
-//     fixed amount (the §7 "prorate-capped" decision):
-//     min(fixed, round(fixed × recovered / rentDue)).
-//   - tiered (flat-by-band): the band is selected by rentDue (the period rent);
-//     the matching band's rate applies to the whole recovered amount —
-//     commissionableRecovered × bandRate. rentDue ≤ 0 yields 0.
+//   - fixed (per period): the period fee in proportion to the rent recovered —
+//     fixed × recovered / rentDue — so a month paid in two halves earns one fee,
+//     and two months paid at once earn two.
+//   - tiered: the rent (rentDue) picks the band(s); the month's commission is then
+//     recognised in proportion to the rent recovered, like fixed.
+//     flat_by_band: rentDue × the band's rate. progressive: each slice of rentDue
+//     at its own band's rate.
 //
-// commissionableRecovered and rentDue are minor units; rentDue ≤ 0 yields 0 for
-// fixed and tiered.
+// rentDue must be the lease's monthly rent, not the payment: CommissionResolver.
+// Commission looks it up. rentDue ≤ 0 yields 0 for fixed and tiered.
 func (r CommissionRule) Compute(commissionableRecovered, rentDue int64) int64 {
 	if commissionableRecovered <= 0 {
 		return 0
 	}
 	switch r.CalcType {
 	case CommissionCalcFixed:
-		if r.Amount == nil || rentDue <= 0 {
+		if r.Amount == nil || r.Amount.Amount <= 0 || rentDue <= 0 {
 			return 0
 		}
-		fixed := r.Amount.Amount
-		if fixed <= 0 {
-			return 0
-		}
-		prorated := int64(float64(fixed) * float64(commissionableRecovered) / float64(rentDue))
-		if prorated > fixed {
-			return fixed
-		}
-		if prorated < 0 {
-			return 0
-		}
-		return prorated
+		return proportional(r.Amount.Amount, commissionableRecovered, rentDue)
 	case CommissionCalcTiered:
 		if rentDue <= 0 {
 			return 0
 		}
-		rateBP := tierRateForAmount(r.Tiers, rentDue)
-		if rateBP <= 0 {
-			return 0
+		var monthly int64
+		if r.TierMode == CommissionTierProgressive {
+			monthly = progressiveCommission(r.Tiers, rentDue)
+		} else {
+			monthly = int64(float64(rentDue) * float64(tierRateForAmount(r.Tiers, rentDue)) / 10000)
 		}
-		return int64(float64(commissionableRecovered) * float64(rateBP) / 10000)
+		return proportional(monthly, commissionableRecovered, rentDue)
 	default: // percentage
 		return int64(float64(commissionableRecovered) * float64(r.RateBP) / 10000)
 	}
+}
+
+// proportional returns monthly × recovered / rentDue, rounded down.
+func proportional(monthly, recovered, rentDue int64) int64 {
+	if monthly <= 0 {
+		return 0
+	}
+	return int64(float64(monthly) * float64(recovered) / float64(rentDue))
+}
+
+// progressiveCommission charges each slice of amount at its band's rate. Bands
+// are ascending with the open-ended band (UpTo ≤ 0) last (Validate).
+func progressiveCommission(tiers []CommissionTier, amount int64) int64 {
+	var total float64
+	var lower int64
+	for _, t := range tiers {
+		upper := t.UpTo
+		if upper <= 0 || upper > amount {
+			upper = amount
+		}
+		if upper > lower {
+			total += float64(upper-lower) * float64(t.RateBP) / 10000
+		}
+		if t.UpTo <= 0 || t.UpTo >= amount {
+			break
+		}
+		lower = t.UpTo
+	}
+	return int64(total)
 }
 
 // CommissionScopeChain is the set of entity ids a lease belongs to, used to

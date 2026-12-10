@@ -18,8 +18,8 @@ ORDER BY short_name;
 -- empty the result spans all countries; otherwise it is filtered to that country.
 SELECT * FROM financial.bank_catalog
 WHERE active = true
-  AND (short_name ILIKE '%' || sqlc.arg(query)::text || '%'
-       OR full_name ILIKE '%' || sqlc.arg(query)::text || '%')
+  AND (app.search_key(short_name) LIKE '%' || app.search_pattern(sqlc.arg(query)::text) || '%'
+       OR app.search_key(full_name) LIKE '%' || app.search_pattern(sqlc.arg(query)::text) || '%')
   AND (sqlc.arg(country)::text = '' OR country = sqlc.arg(country)::text)
 ORDER BY short_name;
 

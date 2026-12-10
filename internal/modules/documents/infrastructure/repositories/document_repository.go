@@ -16,6 +16,7 @@ import (
 	documentsdb "maagi/internal/modules/documents/infrastructure/sqlc/gen"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // document_repository.go — sqlc/pgx implementation of domain.DocumentRepository.
@@ -255,9 +256,8 @@ func buildDocumentFilter(filter domain.DocumentFilter) (string, []any) {
 		add("related_entity = $%d", *filter.RelatedEntity)
 	}
 	if filter.SearchQuery != nil && *filter.SearchQuery != "" {
-		pattern := "%" + *filter.SearchQuery + "%"
-		args = append(args, pattern)
-		where += fmt.Sprintf(" AND (document_number ILIKE $%d OR title ILIKE $%d)", len(args), len(args))
+		args = append(args, *filter.SearchQuery)
+		where += " AND " + searchsql.AnyContains([]string{"document_number", "title"}, fmt.Sprintf("$%d", len(args)))
 	}
 	return where, args
 }
@@ -292,47 +292,21 @@ func (r *documentRepository) GetNextSequence(
 ) (int, error) {
 	role := database.UserRoleFromContext(ctx)
 	var sequence int
+	// One statement seeds or increments the counter, so concurrent first uses
+	// of a scope don't race on the insert.
 	err := database.InTenantTx(ctx, r.pool, tenantID.String(), role,
 		func(ctx context.Context, tx pgx.Tx) error {
-			q := documentssqlc.NewQuerier(tx)
-			seq, err := q.GetDocumentSequenceForUpdate(ctx, documentsdb.GetDocumentSequenceForUpdateParams{
+			next, err := documentssqlc.NewQuerier(tx).NextDocumentSequence(ctx, documentsdb.NextDocumentSequenceParams{
+				ID:           idToPgUUID(sharedDomain.NewID()),
 				TenantID:     idToPgUUID(tenantID),
 				DocumentType: string(documentType),
 				Year:         int32(year),
 				EntityCode:   entityCode,
 				Period:       period,
+				Now:          pgTimestamp(time.Now().UTC()),
 			})
-			if errors.Is(err, pgx.ErrNoRows) {
-				now := time.Now().UTC()
-				if err := q.InsertDocumentSequence(ctx, documentsdb.InsertDocumentSequenceParams{
-					ID:           idToPgUUID(sharedDomain.NewID()),
-					TenantID:     idToPgUUID(tenantID),
-					DocumentType: string(documentType),
-					Year:         int32(year),
-					EntityCode:   entityCode,
-					Period:       period,
-					LastSequence: 1,
-					CreatedAt:    pgTimestamp(now),
-					UpdatedAt:    pgTimestamp(now),
-				}); err != nil {
-					return err
-				}
-				sequence = 1
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			next := int(seq.LastSequence) + 1
-			if err := q.UpdateDocumentSequenceValue(ctx, documentsdb.UpdateDocumentSequenceValueParams{
-				ID:           seq.ID,
-				LastSequence: int32(next),
-				UpdatedAt:    pgTimestamp(time.Now().UTC()),
-			}); err != nil {
-				return err
-			}
-			sequence = next
-			return nil
+			sequence = int(next)
+			return err
 		})
 	if err != nil {
 		return 0, fmt.Errorf("failed to get next sequence: %w", err)
@@ -365,6 +339,7 @@ func documentToCreateParams(d *domain.Document) documentsdb.CreateDocumentParams
 		CreatedAt:       pgTimestamp(d.CreatedAt),
 		UpdatedAt:       pgTimestamp(d.UpdatedAt),
 		EntityContext:   entityContextToBytes(d.EntityContext),
+		CurrentRevision: pgRevision(d.CurrentRevision),
 	}
 }
 
@@ -390,6 +365,7 @@ func documentToUpdateParams(d *domain.Document) documentsdb.UpdateDocumentParams
 		GeneratedBy:     idToPgUUID(d.GeneratedBy),
 		UpdatedAt:       pgTimestamp(d.UpdatedAt),
 		EntityContext:   entityContextToBytes(d.EntityContext),
+		CurrentRevision: pgRevision(d.CurrentRevision),
 	}
 }
 
@@ -416,6 +392,7 @@ func documentRowToDomain(row documentsdb.DocumentsDocument) *domain.Document {
 		GeneratedBy:     pgUUIDToID(row.GeneratedBy),
 		CreatedAt:       tsToTime(row.CreatedAt),
 		UpdatedAt:       tsToTime(row.UpdatedAt),
+		CurrentRevision: int(row.CurrentRevision.Int32),
 	}
 }
 

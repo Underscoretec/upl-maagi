@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/numbering"
 )
 
 // SequenceResetMode controls when the lease sequence counter resets.
@@ -47,6 +48,8 @@ func (s *LeaseNumberingScheme) IsActive() bool {
 }
 
 // seqTokenRegex matches {SEQ} or {SEQ:N}.
+var leftoverTokenRegex = regexp.MustCompile(`\{[A-Z0-9_]+\}`)
+
 var seqTokenRegex = regexp.MustCompile(`\{SEQ(?::(\d+))?\}`)
 
 // Validate checks that the scheme configuration is valid.
@@ -74,7 +77,8 @@ func (s *LeaseNumberingScheme) Validate() error {
 		return fmt.Errorf("template must contain at least one uniqueness token ({SEQ}, {SEQ:N}, or {RAND})")
 	}
 
-	return nil
+	// Every token must be one lease numbering fills (single catalog: shared numbering).
+	return numbering.ValidateTemplateTokens(numbering.DocumentTypeLease, s.Template)
 }
 
 // ScopeKey returns the sequence counter scope key based on the reset mode
@@ -143,6 +147,29 @@ type LeaseNumberGenerator interface {
 	Generate(ctx context.Context, scheme *LeaseNumberingScheme, tenantID domain.ID, propertyCode, unitCode string) (string, error)
 }
 
+// LeaseNumberContext carries the context-token values a lease number can use:
+// {PROP}/{PROP_CODE} (property code), {UNIT} (unit number), {TENANT_CODE}
+// (agency code) and {OWNER_CODE}. Any field may be empty.
+type LeaseNumberContext struct {
+	PropertyCode string
+	UnitCode     string
+	TenantCode   string
+	OwnerCode    string
+}
+
+// LeaseNumberContextResolver is an optional capability of a numbering repository:
+// it resolves the agency/property/owner codes for a lease about to be created
+// (a zero propertyID yields only the agency code).
+type LeaseNumberContextResolver interface {
+	ResolveLeaseNumberContext(ctx context.Context, tenantID, propertyID domain.ID) (LeaseNumberContext, error)
+}
+
+// ContextualLeaseNumberGenerator is an optional capability of a LeaseNumberGenerator:
+// generate with the full token context rather than only property/unit codes.
+type ContextualLeaseNumberGenerator interface {
+	GenerateWithContext(ctx context.Context, scheme *LeaseNumberingScheme, tenantID domain.ID, nc LeaseNumberContext) (string, error)
+}
+
 // --- Template-based Generator Implementation ---
 
 // TemplateLeaseNumberGenerator resolves a template scheme into a lease number.
@@ -163,6 +190,17 @@ func (g *TemplateLeaseNumberGenerator) Generate(
 	tenantID domain.ID,
 	propertyCode, unitCode string,
 ) (string, error) {
+	return g.GenerateWithContext(ctx, scheme, tenantID, LeaseNumberContext{PropertyCode: propertyCode, UnitCode: unitCode})
+}
+
+// GenerateWithContext resolves the template tokens, including the property,
+// unit, agency and owner context tokens, into a lease number string.
+func (g *TemplateLeaseNumberGenerator) GenerateWithContext(
+	ctx context.Context,
+	scheme *LeaseNumberingScheme,
+	tenantID domain.ID,
+	nc LeaseNumberContext,
+) (string, error) {
 	if scheme == nil {
 		scheme = DefaultLeaseNumberingScheme()
 	}
@@ -176,8 +214,15 @@ func (g *TemplateLeaseNumberGenerator) Generate(
 	result = strings.ReplaceAll(result, "{YY}", now.Format("06"))
 	result = strings.ReplaceAll(result, "{MM}", now.Format("01"))
 	result = strings.ReplaceAll(result, "{DD}", now.Format("02"))
-	result = strings.ReplaceAll(result, "{PROP}", propertyCode)
-	result = strings.ReplaceAll(result, "{UNIT}", unitCode)
+	tenantCode := nc.TenantCode
+	if tenantCode == "" {
+		tenantCode = numbering.DefaultAgencyCode(tenantID)
+	}
+	result = strings.ReplaceAll(result, "{PROP_CODE}", nc.PropertyCode)
+	result = strings.ReplaceAll(result, "{PROP}", nc.PropertyCode)
+	result = strings.ReplaceAll(result, "{UNIT}", nc.UnitCode)
+	result = strings.ReplaceAll(result, "{TENANT_CODE}", tenantCode)
+	result = strings.ReplaceAll(result, "{OWNER_CODE}", nc.OwnerCode)
 
 	// {RAND} — 8-character random hex, no DB dependency.
 	if strings.Contains(result, "{RAND}") {
@@ -208,6 +253,9 @@ func (g *TemplateLeaseNumberGenerator) Generate(
 			return fmt.Sprintf("%0*d", padding, seqVal)
 		})
 	}
+
+	// A token left unresolved must never leak into the number as literal text.
+	result = leftoverTokenRegex.ReplaceAllString(result, "")
 
 	return result, nil
 }

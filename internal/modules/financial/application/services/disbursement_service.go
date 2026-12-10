@@ -107,7 +107,7 @@ type PayeeResolver interface {
 // projects ledger entries via LedgerProjector in the same database transaction.
 type DisbursementService struct {
 	disbursementRepo   domain.DisbursementRepository
-	destinationRepo    domain.PaymentDestinationRepository
+	destinationRepo    domain.PartyAccountRepository
 	transactionService disbursementTransactionCreator // nil-safe
 	ledgerProjector    disbursementLedgerProjector    // nil-safe
 	logger             sharedDomain.Logger
@@ -145,6 +145,25 @@ type DisbursementService struct {
 	tenantGateFlagReader       TenantGateFlagReader
 	pendingDisbursementsReader pendingOwnerDisbursementsReader
 	ownerGateLocker            ownerGateLocker
+
+	// paymentRepo records the payments that settle a payout (one or several);
+	// channelValidator checks a payment's channel against the tenant's payment
+	// methods. Both required to record payments; without them payments are
+	// refused rather than stored unchecked.
+	paymentRepo      domain.DisbursementPaymentRepository
+	channelValidator ExpenseChannelValidator
+}
+
+// WithPaymentRepository wires the disbursement payment store.
+func (s *DisbursementService) WithPaymentRepository(r domain.DisbursementPaymentRepository) *DisbursementService {
+	s.paymentRepo = r
+	return s
+}
+
+// WithChannelValidator wires the payment-method check for payment channels.
+func (s *DisbursementService) WithChannelValidator(v ExpenseChannelValidator) *DisbursementService {
+	s.channelValidator = v
+	return s
 }
 
 // WithFeatureFlags wires the global feature-flag snapshot used by the
@@ -236,7 +255,7 @@ func (s *DisbursementService) SetLedgerProjector(p disbursementLedgerProjector) 
 // resolvers are wired in Wave 4 bootstrap.
 func NewDisbursementService(
 	disbursementRepo domain.DisbursementRepository,
-	destinationRepo domain.PaymentDestinationRepository,
+	destinationRepo domain.PartyAccountRepository,
 	transactionService disbursementTransactionCreator,
 	ledgerProjector disbursementLedgerProjector,
 	logger sharedDomain.Logger,
@@ -375,15 +394,19 @@ func (s *DisbursementService) Create(
 	if req.DestinationID != nil {
 		dest, findErr := s.destinationRepo.FindByID(ctx, *req.DestinationID, tenantID)
 		if findErr != nil {
-			return nil, findErr // already typed (ErrPaymentDestinationNotFound or wrapped)
+			return nil, findErr // already typed (ErrPartyAccountNotFound or wrapped)
 		}
 
 		// Belt-and-braces: payee_type + payee_id must match.
-		if dest.PayeeType != payeeType {
+		if dest.HolderType != domain.HolderTypeOf(payeeType) {
 			return nil, sharedDomain.NewDomainError("destination_payee_type_mismatch",
 				"destination payee_type does not match the disbursement payee_type")
 		}
-		if dest.PayeeID != req.PayeeID {
+		if !dest.HasPurpose(domain.AccountPurposePayout) {
+			return nil, sharedDomain.NewDomainError("destination_not_for_payout",
+				"this account receives payments; it cannot be paid into")
+		}
+		if dest.HolderID != req.PayeeID {
 			return nil, sharedDomain.NewDomainError("destination_payee_id_mismatch",
 				"destination payee_id does not match the disbursement payee_id")
 		}
@@ -764,81 +787,45 @@ func (s *DisbursementService) Transition(
 				return sharedDomain.NewDomainError("missing_deposit_reference",
 					"deposit_document_id or deposit_reference is required for mark_deposited")
 			}
+			if s.paymentRepo == nil {
+				return sharedDomain.NewDomainError("disbursement_payments_unavailable",
+					"disbursement payments cannot be recorded right now")
+			}
+			existing, listErr := s.paymentRepo.ListByDisbursement(txCtx, d.ID, tenantID)
+			if listErr != nil {
+				return listErr
+			}
+			if len(existing) > 0 {
+				// Some payments already went out: deposit the rest as one more
+				// payment, by the disbursement's method.
+				remaining := d.Amount.Amount - domain.SumPayments(existing)
+				_, payErr := s.recordPaymentInTx(ctx, txCtx, d, domain.PaymentInput{
+					Amount:     sharedDomain.Money{Amount: remaining, Currency: d.Amount.Currency},
+					Channel:    string(d.Method),
+					PaidAt:     time.Now().UTC(),
+					Reference:  payload.DepositReference,
+					DocumentID: payload.DepositDocumentID,
+				}, domain.SumPayments(existing), tenantID, userID)
+				if payErr != nil {
+					return payErr
+				}
+				break
+			}
+
+			// Paid in one go: the ledger posting is exactly as before (one
+			// transaction keyed on the disbursement), plus one payment row.
 			transitionErr = d.MarkDeposited(time.Now().UTC(), payload.DepositDocumentID, payload.DepositReference, userID)
 			if transitionErr != nil {
 				return transitionErr
 			}
-
-			// Emit one financial.transactions row + project ledger entries.
-			// Idempotency key guarantees at-most-one per disbursement.
 			idempotencyKey := fmt.Sprintf("disbursement:%s:%s", tenantID.String(), d.ID.String())
-
-			// Build per-leg localised descriptions so the ledger projector
-			// renders the owner leg and the agency-cash leg distinctly,
-			// instead of two identical English strings with a raw UUID. The
-			// payee name comes from payee_snapshot (resolved at create time)
-			// — fall back to the payee_id when the snapshot has no name.
-			lang := "fr"
-			if s.tenantLangResolver != nil {
-				if l := s.tenantLangResolver.GetPrimaryLanguage(ctx, tenantID); l != "" {
-					lang = l
-				}
+			txID, postErr := s.postDisbursementLedger(ctx, txCtx, d, d.Amount, idempotencyKey, nil, tenantID, userID)
+			if postErr != nil {
+				return postErr
 			}
-			payeeName := d.PayeeID.String()
-			if d.PayeeSnapshot != nil {
-				var snap map[string]interface{}
-				if jsonErr := json.Unmarshal(d.PayeeSnapshot, &snap); jsonErr == nil {
-					if n, ok := snap["name"].(string); ok && n != "" {
-						payeeName = n
-					}
-				}
-			}
-			descOwner := i18n.T(lang, "LedgerDisbursementOwner", map[string]interface{}{"Name": payeeName})
-			descAgency := i18n.T(lang, "LedgerDisbursementAgency", map[string]interface{}{"Name": payeeName})
-
-			txReq := CreateTransactionRequest{
-				TransactionType: "disbursement_deposit",
-				Category:        d.LedgerCategoryForPayee(),
-				Description:     descOwner,
-				Amount:          d.Amount,
-				ClientID:        d.PayeeID,
-				ClientName:      payeeName,
-				AgentID:         userID,
-				AgentName:       userID.String(),
-				PropertyID:      tenantID, // property_id is required; use tenantID as placeholder
-				PropertyTitle:   "disbursement",
-				SourceType:      "disbursement",
-				SourceID:        &d.ID,
-				IdempotencyKey:  idempotencyKey,
-				// Per-leg descriptions consumed by ledger_projector.deriveOwnerPayout
-				// via metaStringOrFallback. Without these the projector falls back
-				// to txReq.Description for BOTH legs and the detail modal shows
-				// two identical lines.
-				Metadata: map[string]interface{}{
-					"desc_owner_payment":  descOwner,
-					"desc_agency_payment": descAgency,
-				},
-			}
-
-			createdTx, txErr := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, userID)
-			if txErr != nil {
-				return fmt.Errorf("failed to create disbursement transaction: %w", txErr)
-			}
-
-			// Record the ledger transaction link on the aggregate.
-			d.LedgerTransactionID = &createdTx.ID
-
-			// Belt-and-braces: ledgerProjector is wired in main.go AFTER
-			// RegisterEventHandlers runs. If something in bootstrap fails to
-			// wire it we'd otherwise panic here. Log and continue — the
-			// transaction row is already created; the projector is the layer
-			// that derives the paired ledger entries.
-			if s.ledgerProjector == nil {
-				s.logger.Warn("DisbursementService.Transition: ledgerProjector not wired — skipping inline projection",
-					sharedDomain.Field{Key: "disbursement_id", Value: d.ID},
-					sharedDomain.Field{Key: "transaction_id", Value: createdTx.ID})
-			} else if projErr := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); projErr != nil {
-				return fmt.Errorf("failed to project disbursement ledger entries: %w", projErr)
+			d.LedgerTransactionID = txID
+			if payErr := s.paymentRepo.Create(txCtx, d.FullPayment(userID)); payErr != nil {
+				return payErr
 			}
 
 		case ActionConfirm:
@@ -863,9 +850,21 @@ func (s *DisbursementService) Transition(
 				return sharedDomain.NewDomainError("invalid_disbursement_transition",
 					"cannot cancel a disbursement that has already been deposited; use the fail action instead")
 			}
+			if hasPayments, pErr := s.hasPayments(txCtx, d.ID, tenantID); pErr != nil {
+				return pErr
+			} else if hasPayments {
+				return sharedDomain.NewDomainError("disbursement_has_payments",
+					"cannot cancel a disbursement that has payments recorded")
+			}
 			transitionErr = d.Cancel(payload.Reason, userID)
 
 		case ActionFail:
+			if hasPayments, pErr := s.hasPayments(txCtx, d.ID, tenantID); pErr != nil {
+				return pErr
+			} else if hasPayments {
+				return sharedDomain.NewDomainError("disbursement_has_payments",
+					"cannot fail a disbursement that has payments recorded")
+			}
 			transitionErr = d.Fail(payload.Reason, userID)
 
 		default:
@@ -940,11 +939,15 @@ func (s *DisbursementService) UpdateDraft(
 		if findErr != nil {
 			return nil, findErr
 		}
-		if dest.PayeeType != d.PayeeType {
+		if dest.HolderType != domain.HolderTypeOf(d.PayeeType) {
 			return nil, sharedDomain.NewDomainError("destination_payee_type_mismatch",
 				"destination payee_type does not match the disbursement payee_type")
 		}
-		if dest.PayeeID != d.PayeeID {
+		if !dest.HasPurpose(domain.AccountPurposePayout) {
+			return nil, sharedDomain.NewDomainError("destination_not_for_payout",
+				"this account receives payments; it cannot be paid into")
+		}
+		if dest.HolderID != d.PayeeID {
 			return nil, sharedDomain.NewDomainError("destination_payee_id_mismatch",
 				"destination payee_id does not match the disbursement payee_id")
 		}
@@ -978,4 +981,192 @@ func (s *DisbursementService) UpdateDraft(
 	}
 
 	return d, nil
+}
+
+// ─── Payments ─────────────────────────────────────────────────────────────────
+
+// RecordPayment records one payment against a signed disbursement and posts
+// its ledger transaction, atomically. A payout can be paid in several
+// payments; the disbursement is marked deposited when they add up to its
+// amount.
+func (s *DisbursementService) RecordPayment(
+	ctx context.Context,
+	id sharedDomain.ID,
+	in domain.PaymentInput,
+	tenantID, userID sharedDomain.ID,
+) (*domain.Disbursement, *domain.DisbursementPayment, error) {
+	if s.paymentRepo == nil {
+		return nil, nil, sharedDomain.NewDomainError("disbursement_payments_unavailable",
+			"disbursement payments cannot be recorded right now")
+	}
+	if s.channelValidator == nil {
+		return nil, nil, sharedDomain.NewDomainError("channel_validation_unavailable",
+			"payment channels cannot be checked right now")
+	}
+	if !s.channelValidator(ctx, tenantID, in.Channel) {
+		return nil, nil, sharedDomain.NewDomainError("invalid_channel",
+			"payment channel is not one of the agency's payment methods")
+	}
+
+	var (
+		result  *domain.Disbursement
+		payment *domain.DisbursementPayment
+	)
+	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		d, err := s.disbursementPgx.GetByIDForUpdate(txCtx, id, tenantID)
+		if err != nil {
+			return err
+		}
+		existing, err := s.paymentRepo.ListByDisbursement(txCtx, d.ID, tenantID)
+		if err != nil {
+			return err
+		}
+		p, err := s.recordPaymentInTx(ctx, txCtx, d, in, domain.SumPayments(existing), tenantID, userID)
+		if err != nil {
+			return err
+		}
+		if err := s.disbursementPgx.Update(txCtx, d); err != nil {
+			return fmt.Errorf("failed to persist disbursement payment state: %w", err)
+		}
+		result, payment = d, p
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return result, payment, nil
+}
+
+// ListPayments returns a disbursement's payments, oldest first.
+func (s *DisbursementService) ListPayments(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error) {
+	if s.paymentRepo == nil {
+		return nil, sharedDomain.NewDomainError("disbursement_payments_unavailable",
+			"disbursement payments cannot be read right now")
+	}
+	return s.paymentRepo.ListByDisbursement(ctx, id, tenantID)
+}
+
+// recordPaymentInTx validates the payment against what is still owed, posts its
+// ledger transaction (keyed on the payment, so a retry posts once) and stores
+// it. The caller persists the disbursement.
+func (s *DisbursementService) recordPaymentInTx(
+	ctx, txCtx context.Context,
+	d *domain.Disbursement,
+	in domain.PaymentInput,
+	paidSoFar int64,
+	tenantID, userID sharedDomain.ID,
+) (*domain.DisbursementPayment, error) {
+	p, err := d.NewPayment(in, paidSoFar, userID)
+	if err != nil {
+		return nil, err
+	}
+	key := fmt.Sprintf("disbursement:%s:%s:payment:%s", tenantID.String(), d.ID.String(), p.ID.String())
+	meta := map[string]interface{}{
+		"disbursement_payment_id": p.ID.String(),
+		"payment_channel":         p.Channel,
+		"recipient_type":          string(p.RecipientType),
+	}
+	if p.ChannelDetail != "" {
+		meta["payment_channel_detail"] = p.ChannelDetail
+	}
+	if p.RecipientName != "" {
+		meta["recipient_name"] = p.RecipientName
+	}
+	txID, err := s.postDisbursementLedger(ctx, txCtx, d, p.Amount, key, meta, tenantID, userID)
+	if err != nil {
+		return nil, err
+	}
+	p.TransactionID = txID
+	if d.LedgerTransactionID == nil {
+		d.LedgerTransactionID = txID
+	}
+	if err := s.paymentRepo.Create(txCtx, p); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+func (s *DisbursementService) hasPayments(ctx context.Context, id, tenantID sharedDomain.ID) (bool, error) {
+	if s.paymentRepo == nil {
+		return false, nil
+	}
+	ps, err := s.paymentRepo.ListByDisbursement(ctx, id, tenantID)
+	if err != nil {
+		return false, err
+	}
+	return len(ps) > 0, nil
+}
+
+// postDisbursementLedger creates one financial.transactions row for amount
+// and projects its ledger entries inline, on the caller's unit-of-work. The
+// owner leg and the agency-cash leg get their own localised descriptions.
+func (s *DisbursementService) postDisbursementLedger(
+	ctx, txCtx context.Context,
+	d *domain.Disbursement,
+	amount sharedDomain.Money,
+	idempotencyKey string,
+	extraMeta map[string]interface{},
+	tenantID, userID sharedDomain.ID,
+) (*sharedDomain.ID, error) {
+	if s.transactionService == nil {
+		return nil, sharedDomain.NewDomainError("ledger_unavailable", "the ledger cannot be posted right now")
+	}
+	lang := "fr"
+	if s.tenantLangResolver != nil {
+		if l := s.tenantLangResolver.GetPrimaryLanguage(ctx, tenantID); l != "" {
+			lang = l
+		}
+	}
+	payeeName := d.PayeeID.String()
+	if d.PayeeSnapshot != nil {
+		var snap map[string]interface{}
+		if jsonErr := json.Unmarshal(d.PayeeSnapshot, &snap); jsonErr == nil {
+			if n, ok := snap["name"].(string); ok && n != "" {
+				payeeName = n
+			}
+		}
+	}
+	descOwner := i18n.T(lang, "LedgerDisbursementOwner", map[string]interface{}{"Name": payeeName})
+	descAgency := i18n.T(lang, "LedgerDisbursementAgency", map[string]interface{}{"Name": payeeName})
+
+	// Per-leg descriptions consumed by ledger_projector.deriveOwnerPayout via
+	// metaStringOrFallback; without them both legs show the same line.
+	meta := map[string]interface{}{
+		"desc_owner_payment":  descOwner,
+		"desc_agency_payment": descAgency,
+	}
+	for k, v := range extraMeta {
+		meta[k] = v
+	}
+	txReq := CreateTransactionRequest{
+		TransactionType: "disbursement_deposit",
+		Category:        d.LedgerCategoryForPayee(),
+		Description:     descOwner,
+		Amount:          amount,
+		ClientID:        d.PayeeID,
+		ClientName:      payeeName,
+		AgentID:         userID,
+		AgentName:       userID.String(),
+		PropertyID:      tenantID, // property_id is required; use tenantID as placeholder
+		PropertyTitle:   "disbursement",
+		SourceType:      "disbursement",
+		SourceID:        &d.ID,
+		IdempotencyKey:  idempotencyKey,
+		Metadata:        meta,
+	}
+	createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create disbursement transaction: %w", err)
+	}
+	// ledgerProjector is wired in main.go after RegisterEventHandlers; if it is
+	// missing, the transaction row stands and the projector derives the legs.
+	if s.ledgerProjector == nil {
+		s.logger.Warn("DisbursementService: ledgerProjector not wired — skipping inline projection",
+			sharedDomain.Field{Key: "disbursement_id", Value: d.ID},
+			sharedDomain.Field{Key: "transaction_id", Value: createdTx.ID})
+	} else if projErr := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); projErr != nil {
+		return nil, fmt.Errorf("failed to project disbursement ledger entries: %w", projErr)
+	}
+	id := createdTx.ID
+	return &id, nil
 }

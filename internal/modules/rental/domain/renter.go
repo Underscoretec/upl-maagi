@@ -57,6 +57,9 @@ type Renter struct {
 	CompanyName        *string    `json:"company_name,omitempty"`
 	RegistrationNumber *string    `json:"registration_number,omitempty"`
 	ContactPersonName  *string    `json:"contact_person_name,omitempty"`
+	// Salutation is the title code (mr, mrs, miss, dr, me, pr) of the renter when a
+	// person, or of the contact person when a company. nil = none.
+	Salutation *string `json:"salutation"`
 
 	// Personal Information (required for individual, optional for company)
 	FirstName      *string    `json:"first_name,omitempty"`

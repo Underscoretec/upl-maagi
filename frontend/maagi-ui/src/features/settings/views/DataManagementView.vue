@@ -270,6 +270,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -344,7 +345,7 @@ const filteredCatalog = computed<CatalogGroup[]>(() => {
   if (!q) return catalog
   return catalog
     .map(g => ({ ...g, items: g.items.filter(i =>
-      cardTitle(i.type).toLowerCase().includes(q) || cardDescription(i.type).toLowerCase().includes(q)
+      matchesSearch(cardTitle(i.type), q) || matchesSearch(cardDescription(i.type), q)
     ) }))
     .filter(g => g.items.length > 0)
 })

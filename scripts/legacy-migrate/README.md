@@ -359,11 +359,158 @@ When `opening_balance.source` is `calculated`, the script:
 
 When `opening_balance.source` is `manual`, provide balances in `opening_balance.balances` as a dict of legacy ID to amount.
 
+## Checking the Files Before an Import
+
+`preflight_check.py` reads each export file through its own mapping (the same reader and
+date formats as `transform.py`) and reports what the import would reject or get wrong. It
+looks at what a column is mapped to (`amount_paid`, `paid_date`, `legacy_owner_id`, ...),
+not at the legacy column names, so it works for any agency's export. `reimport.sh` runs it
+first on every file the run imports and stops on errors, before anything is changed
+(`--skip-preflight` to bypass); the findings go to `examples/<tenant>/preflight-out/findings.csv`,
+which can be sent to the agency to correct the export.
+
+```bash
+python3 scripts/legacy-migrate/preflight_check.py --hierarchy combo.csv \
+  --file invoices invoices.csv invoices-mapping.json \
+  --file renter_payments payments.csv payments-mapping.json \
+  --file owner_disbursements payouts.csv disbursements-mapping.json \
+  --report findings.csv            # --warn-only: exit 0 even with errors
+```
+
+| Severity | Finding |
+|---|---|
+| ERROR | A mapped column missing from the file (one of alternative columns is enough) |
+| ERROR | An empty amount, date, reference or renter / owner id where the import needs one |
+| ERROR | A date that does not parse, has an impossible year, or (paid, payout, expense dates) is after today |
+| ERROR | A non-numeric amount |
+| ERROR | One transaction reference on rows that differ in a mapped column (the import keeps one, the others are lost) |
+| ERROR | An owner, renter, unit or property id not in the hierarchy file |
+| WARN | Rows repeated with the same values in every mapped column (the import keeps one copy) |
+| WARN | A month inside the file's period with far fewer rows than a typical month; rows dated outside that period |
+| WARN | Negative amounts (not for opening balances, where a negative balance is a credit) |
+| WARN | Hierarchy: owners with the same name under different ids; active leases with a 0% or blank commission rate |
+
+## Payments Are Imported Against Invoices
+
+`reimport.sh` always runs invoice-native: the combo creates invoice-mode leases with no
+payment schedule, the invoices file is imported, and payments settle those invoices
+(`entity_type=renter_payments_invoice`, recorded on `financial.payments`). The older
+`renter_payments` import type, which wrote to `rental.rent_payments`, is retired and the table is
+dropped. `--invoice-first` is still accepted and changes nothing. (The transform's
+`--type renter_payments` names the file format, not the import type.)
+
+## Validating an Import Before Go-Live
+
+`reimport.sh` holds the agency's billing by default, so a re-import can be checked against
+its files with nothing else in the database:
+
+```bash
+RECONCILE_TO=2026-09 bash scripts/legacy-migrate/reimport.sh ...                       # validation
+RECONCILE_TO=2026-09 BILLING_STARTS=2027-01 bash scripts/legacy-migrate/reimport.sh ... # final, before go-live
+```
+
+- **Without `BILLING_STARTS`:** the reconciliation fills the gaps up to `RECONCILE_TO` and
+  applies prepaid credit to those invoices only. Nothing is created after `RECONCILE_TO`: no
+  go-live invoice, and the daily invoice run skips the agency. Credit left over stays with the
+  renter.
+- **With `BILLING_STARTS`:** MAAGI bills from that month (any later month). The months between
+  `RECONCILE_TO` and `BILLING_STARTS` are never billed; the go-live period is issued when it
+  comes due.
+
+The choice is saved before any data loads as the agency setting `billing.go_live_month` (the
+month, or `hold`), so the daily run never bills during the import. It is set only by the
+import and is not shown in the agency's Settings.
+
+**Payments that cover part of an invoice** pay the rent lines first, then the deposit, then
+fees and charges, then penalties: a renter who pays 450,000 against 450,000 rent + 45,000
+charges has paid the rent in full (the owner gets 405,000 at 10% commission) and still owes
+the charges.
+
+## Checking an Import Against Its Files
+
+After `reimport.sh`, `reconcile-import.sh` compares what reached the database with the
+transformed files it imported (`examples/<tenant>/*-out/*.csv`), and prints a money in /
+money out summary of the tenant's ledger:
+
+```bash
+TENANT=kcra bash scripts/legacy-migrate/reconcile-import.sh            # report
+TENANT=kcra bash scripts/legacy-migrate/reconcile-import.sh --strict   # exit 1 on any gap
+TENANT=kcra bash scripts/legacy-migrate/reconcile-import.sh --json-out report.json
+TENANT=butler TENANT_ID=<uuid> bash scripts/legacy-migrate/reconcile-import.sh --diff-csv butler-raw.csv
+# Against a remote server (staging, production): the queries run there over SSH
+DB_SSH=user@staging-host TENANT=butler TENANT_ID=<uuid> bash scripts/legacy-migrate/reconcile-import.sh --strict
+```
+
+With `DB_SSH`, each query runs on the remote host (`ssh` + `docker exec` into `DB_CONTAINER`,
+default `maagi-postgres`), read-only, with the SQL sent on standard input; the raw files, the
+report and the differences CSV stay on this machine. It needs key-based SSH. Set
+`CONTAINER_CLI="sudo docker"` when the remote user needs sudo for Docker.
+
+It reads the database through the Postgres container (`DB_CONTAINER`, default
+`maagi-postgres-dev`; `CONTAINER_CLI` podman or docker) in a read-only transaction, so it
+never changes data. The tenant is the one organization whose name contains `TENANT`, or
+`TENANT_ID`. Import jobs are listed from the tenant's latest `legacy_combo` job
+(`JOBS_SINCE` to change it).
+
+| Section | Compares |
+|---|---|
+| Import jobs | Each job's counts, and its errors grouped by reason |
+| Invoices | Each invoice by legacy id: present, same total |
+| Renter opening balances | Owed balances with the `SOLDE-*` invoices; credits with the credit held up to the as-of date |
+| Renter payments / First payments | Amount paid per invoice in the file with the payments on that invoice |
+| Owner disbursements | Each paid-out row by reference with its disbursement; ledger payouts with no disbursement; implausible dates |
+| Owner opening balances | Rows without an owner identity (a header not found), totals with the owner opening entries |
+| Expenses | File total with the expenses in the database |
+| Money in and out | Agency cash in, owner payouts, cash held, commission and fees, deposits, cash per month |
+| Raw files: amounts billed | Per appel: rent × `periode`, charges × `periode` and the total of the raw invoices file (or the payments file, for an appel the invoices file misses) with the invoice's rent lines, fee lines and total |
+| Raw files: amounts paid | Per appel: `montant_total_loyer_paye` summed over the payments with what was applied to the invoice plus the overpayment held as renter credit |
+| Raw files: rent and charges paid | Per appel: `montantr` with the rent share the ledger posted on the allocations (owner leg + agency commission); `chargelocr` + `mntpenalite` with the agency fee revenue. An overpayment held as credit is not split, so an overpaid appel shows here too |
+| Raw files: commission | Per appel: the hierarchy's `rental_commission_rate` (by renter + unit) × the rent share posted, with the commission posted |
+| Raw files: opening balances | Per renter: positive `montant_reste` with the opening-balance invoices (`SOLDE-*` and `*-OB`), negative with the opening credit; per owner: the A2 `solde` (as the mapping signs it) with the owner opening entries |
+| Raw files: appels missing / charges with no fee line | Appels of the raw files with no invoice; invoices whose raw row has charges but no fee line |
+| Raw files: invoices not in the files | Invoices (other than opening balances) whose legacy id is in no file, or that MAAGI created: gap-filled ones up to `RECONCILE_TO` (default: the invoices file's last month) are listed, later ones are gaps; each is flagged when its period starts after the invoices file's last month |
+
+Lines starting with `GAP` are differences to look at. A section is skipped when its file
+doesn't exist; a note says when no import job used that file name.
+
+The raw-file sections read the agency's own exports in `examples/<tenant>/` (the one file
+matching `01-*`, `02-[Pp]aiements*`, `A1-*` or `02-Balance_Locataires*`, `A2-*`, `00-*`; set
+`INVOICES_INPUT`, `PAYMENTS_INPUT`, `RENTER_OPENBAL_INPUT`, `OWNER_OPENBAL_INPUT`, `COMBO_INPUT`
+when the name differs or several match) and take their column names from the mappings
+(`*_CONFIG`, as for `reimport.sh`), falling back to the other agency's names (Butler
+`monthly_rent` / `monthly_charge`, KCRA `mntloyer` / `mntcharge`). Differences are grouped by
+renter, and every one is written to `examples/<tenant>/reconcile-out/raw-differences.csv`
+(`--diff-csv` to change): check, legacy renter id, renter name, appel, period, item, file
+amount, database amount, difference, note. `--strict` exits 1 on any of them.
+The whole report, with every difference grouped by renter, is also written as Markdown to
+`examples/<tenant>/reconcile-out/report.md` (`--md-out` to change).
+
 ## Running Tests
 
 ```bash
 cd scripts/legacy-migrate
 python -m unittest test_transform -v
+python -m unittest test_reconcile_import -v
+python -m unittest test_preflight_check -v
 ```
 
 Tests cover: column mapping, entity resolution, value mapping, date conversion, opening balance calculation, amount scaling, multi-lease renter mapping, unmapped entity warnings, full end-to-end transform, BOM handling, and CSV roundtrip.
+
+## Statement lines (expense file) — `split_statement_lines.py`
+
+`reimport.sh --with-expenses --statement-lines` splits the owner statement-line
+file with the rules in `configs/reference/statement_line_rules/` (platform +
+country) and the tenant's `statement-line-rules.json` (agency wording). Each
+line becomes an expense, an owner payout, a historical loan payback, or a line
+under review; agency charges are skipped. Run it on its own to see the split
+before importing:
+
+```
+python3 split_statement_lines.py --input examples/kcra/03-Depenses-Proprietaires_Jan01_Aout31-v2.csv \
+  --output-dir /tmp/lines --skip-rows 2 --period-start 2026-01-01 \
+  --statements examples/kcra/04-Reversements_Proprietaires_Jan01-Aout31.csv \
+  --agency-rules examples/kcra/statement-line-rules.json
+```
+
+It prints the count and amount per output and the review reasons. Names on
+lines never become vendors.

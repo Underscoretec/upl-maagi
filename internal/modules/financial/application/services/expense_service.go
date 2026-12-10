@@ -39,13 +39,13 @@ type ExpenseStatistics struct {
 	CountByStatus map[domain.ExpenseStatus]int64 `json:"count_by_status"`
 
 	// Phase 11 — new fields (additive, non-breaking)
-	TotalAmountByCategory map[domain.ExpenseCategory]sharedDomain.Money    `json:"total_amount_by_category"`
-	TotalAmountByStatus   map[domain.ExpenseStatus]sharedDomain.Money      `json:"total_amount_by_status"`
-	TotalAmountByBearer   map[domain.ExpenseBearerType]sharedDomain.Money  `json:"total_amount_by_bearer"`
-	MonthlyTrend          []domain.ExpenseMonthlyPoint                     `json:"monthly_trend"`
-	TopVendorsByAmount    []domain.VendorAmountEntry                       `json:"top_vendors_by_amount"`
-	PendingApprovalCount  int64                                            `json:"pending_approval_count"`
-	PendingApprovalAmount sharedDomain.Money                               `json:"pending_approval_amount"`
+	TotalAmountByCategory map[domain.ExpenseCategory]sharedDomain.Money   `json:"total_amount_by_category"`
+	TotalAmountByStatus   map[domain.ExpenseStatus]sharedDomain.Money     `json:"total_amount_by_status"`
+	TotalAmountByBearer   map[domain.ExpenseBearerType]sharedDomain.Money `json:"total_amount_by_bearer"`
+	MonthlyTrend          []domain.ExpenseMonthlyPoint                    `json:"monthly_trend"`
+	TopVendorsByAmount    []domain.VendorAmountEntry                      `json:"top_vendors_by_amount"`
+	PendingApprovalCount  int64                                           `json:"pending_approval_count"`
+	PendingApprovalAmount sharedDomain.Money                              `json:"pending_approval_amount"`
 }
 
 // CreateExpenseRequest carries all data needed to create a new expense.
@@ -70,6 +70,9 @@ type CreateExpenseRequest struct {
 	// Create method falls back to ExpenseSourceManual to preserve backward compatibility.
 	SourceType domain.ExpenseSourceType
 	SourceID   *sharedDomain.ID
+	// Line carries the statement-line attributes. Zero values take defaults from
+	// the bearer; a vendor without a recipient makes the vendor the recipient.
+	Line domain.LineAttributes
 }
 
 // UpdateExpenseRequest carries the fields that may be updated on a draft expense.
@@ -82,6 +85,8 @@ type UpdateExpenseRequest struct {
 	DueDate     *time.Time
 	Subcategory *string
 	Metadata    sharedDomain.JSONMap
+	// Line, when set, replaces the statement-line attributes.
+	Line *domain.LineAttributes
 }
 
 // RejectExpenseRequest carries the mandatory rejection reason.
@@ -89,10 +94,18 @@ type RejectExpenseRequest struct {
 	Reason string
 }
 
-// MarkExpensePaidRequest carries the date on which payment was made.
+// MarkExpensePaidRequest carries the date on which payment was made and,
+// optionally, how it was paid. Empty channel fields keep what the expense has.
 type MarkExpensePaidRequest struct {
-	PaidAt time.Time
+	PaidAt           time.Time
+	Channel          string
+	ChannelDetail    string
+	PaymentReference string
 }
+
+// ExpenseChannelValidator reports whether code is a payment method the tenant
+// has turned on. Wired from the payment-method catalog at bootstrap.
+type ExpenseChannelValidator func(ctx context.Context, tenantID sharedDomain.ID, code string) bool
 
 // VoidExpenseRequest carries the mandatory void reason.
 type VoidExpenseRequest struct {
@@ -114,7 +127,7 @@ type ExpenseService struct {
 	expenseRepo       domain.ExpenseRepository
 	vendorRepo        domain.VendorRepository
 	vendorAccountRepo domain.VendorAccountRepository // nil-safe; used in Phase 2
-	ledgerService     LedgerServiceForExpenses        // Phase 2: ledger posting on state transitions
+	ledgerService     LedgerServiceForExpenses       // Phase 2: ledger posting on state transitions
 	eventBus          sharedDomain.EventBus
 	logger            sharedDomain.Logger
 	// propertyOwner resolves a property's owner_id (pgx, driver-free) for
@@ -122,7 +135,37 @@ type ExpenseService struct {
 	// s.db.Raw("SELECT owner_id FROM ...") lookup. Reuses the propertyOwnerResolver
 	// port defined in payment_service.go; satisfied by *repositories.PropertyOwnerReader.
 	propertyOwner propertyOwnerResolver
-	outboxStore outbox.Writer
+	outboxStore   outbox.Writer
+	// channelValidator checks expense channels against the tenant's payment
+	// methods. Unset, any expense carrying a channel is refused rather than
+	// stored unchecked.
+	channelValidator ExpenseChannelValidator
+	// costAdvances records the advance behind an owner cost funded by the
+	// agency (funded_by = agency_advance) when the expense is approved.
+	costAdvances costAdvanceRecorder
+}
+
+type costAdvanceRecorder interface {
+	RecordCostAdvance(ctx context.Context, in CostAdvanceInput, tenantID, actorID sharedDomain.ID) (*domain.OwnerAdvance, error)
+}
+
+// SetCostAdvanceRecorder wires the advance register for agency-funded owner costs.
+func (s *ExpenseService) SetCostAdvanceRecorder(r costAdvanceRecorder) { s.costAdvances = r }
+
+// SetChannelValidator wires the payment-method check for expense channels.
+func (s *ExpenseService) SetChannelValidator(v ExpenseChannelValidator) { s.channelValidator = v }
+
+func (s *ExpenseService) checkChannel(ctx context.Context, tenantID sharedDomain.ID, code string) error {
+	if code == "" {
+		return nil
+	}
+	if s.channelValidator == nil {
+		return sharedDomain.NewDomainError("channel_validation_unavailable", "payment channels cannot be checked right now")
+	}
+	if !s.channelValidator(ctx, tenantID, code) {
+		return sharedDomain.NewDomainError("invalid_channel", "payment channel is not one of the agency's payment methods")
+	}
+	return nil
 }
 
 // NewExpenseService constructs an ExpenseService with all required dependencies.
@@ -230,6 +273,17 @@ func (s *ExpenseService) Create(ctx context.Context, req CreateExpenseRequest, t
 		expense.Metadata = req.Metadata
 	}
 
+	line := req.Line
+	if line.RecipientType == "" && line.RecipientName == "" && req.VendorID != nil {
+		line.RecipientType, line.RecipientName = domain.RecipientVendor, vendorName
+	}
+	if err := expense.SetLineAttributes(line); err != nil {
+		return nil, err
+	}
+	if err := s.checkChannel(ctx, tenantID, expense.Channel); err != nil {
+		return nil, err
+	}
+
 	// Persist the expense and its domain events atomically (ONE pgx
 	// transaction inside ExpenseRepository.Create — Phase B, Bundle 3: Create
 	// has no ledger dependency, so the old GORM RunInTransaction +
@@ -278,6 +332,14 @@ func (s *ExpenseService) Update(ctx context.Context, id sharedDomain.ID, req Upd
 	}
 	if req.Metadata != nil {
 		expense.Metadata = req.Metadata
+	}
+	if req.Line != nil {
+		if err := expense.SetLineAttributes(*req.Line); err != nil {
+			return nil, err
+		}
+		if err := s.checkChannel(ctx, tenantID, expense.Channel); err != nil {
+			return nil, err
+		}
 	}
 
 	// Recompute total if amount or tax changed.
@@ -409,7 +471,32 @@ func (s *ExpenseService) Approve(ctx context.Context, id, tenantID, actorID shar
 		return nil, fmt.Errorf("failed to persist approved expense: %w", err)
 	}
 
+	s.recordCostAdvance(ctx, expense, tenantID, actorID)
 	return expense, nil
+}
+
+// recordCostAdvance records the advance behind an approved owner cost the
+// agency funded, so the amount is recovered like any other advance. The
+// expense is already approved and posted, so a failure here is logged as an
+// error for follow-up rather than undoing the approval.
+func (s *ExpenseService) recordCostAdvance(ctx context.Context, e *domain.Expense, tenantID, actorID sharedDomain.ID) {
+	if e.FundedBy != domain.FundedByAgencyAdvance || e.BearerID == nil || e.AccrualTransactionID == nil {
+		return
+	}
+	if s.costAdvances == nil {
+		s.logger.Error("Agency-funded owner cost approved but the advance register is not wired",
+			sharedDomain.Field{Key: "expense_id", Value: e.ID})
+		return
+	}
+	_, err := s.costAdvances.RecordCostAdvance(ctx, CostAdvanceInput{
+		OwnerID: *e.BearerID, PropertyID: e.PropertyID, Amount: e.TotalAmount,
+		ExpenseID: e.ID, Description: e.Description, CostTransactionID: *e.AccrualTransactionID,
+	}, tenantID, actorID)
+	if err != nil {
+		s.logger.Error("Failed to record the advance for an agency-funded owner cost",
+			sharedDomain.Field{Key: "expense_id", Value: e.ID},
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+	}
 }
 
 // Reject transitions the expense from pending_approval to rejected.
@@ -472,6 +559,25 @@ func (s *ExpenseService) MarkPaid(ctx context.Context, id sharedDomain.ID, req M
 			"expense_missing_accrual",
 			"Cannot mark paid without a prior accrual transaction — approve the expense first",
 		)
+	}
+
+	if req.Channel != "" || req.ChannelDetail != "" || req.PaymentReference != "" {
+		line := expense.LineAttributes()
+		if req.Channel != "" {
+			line.Channel = req.Channel
+		}
+		if req.ChannelDetail != "" {
+			line.ChannelDetail = req.ChannelDetail
+		}
+		if req.PaymentReference != "" {
+			line.PaymentReference = req.PaymentReference
+		}
+		if err := expense.SetLineAttributes(line); err != nil {
+			return nil, err
+		}
+		if err := s.checkChannel(ctx, tenantID, expense.Channel); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := expense.MarkPaid(req.PaidAt); err != nil {

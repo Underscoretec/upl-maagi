@@ -45,6 +45,9 @@ type GenerateOwnerStatementRequest struct {
 	Year        int
 	Language    string // 'en' or 'fr'
 	GeneratedBy sharedDomain.ID
+	// Background: nobody waits for the PDF (an event); it renders as a
+	// background job. Otherwise a user waits a moment for it.
+	Background bool
 }
 
 // GenerateOwnerStatementResponse contains the generated statement document
@@ -53,6 +56,9 @@ type GenerateOwnerStatementResponse struct {
 	DocumentNumber string          `json:"document_number"`
 	PDFPath        string          `json:"pdf_path"`
 	PDFDownloadURL string          `json:"pdf_download_url,omitempty"`
+	// Status is "ready", or "rendering" while the PDF is being prepared
+	// (pdf_download_url is then empty).
+	Status string `json:"status"`
 }
 
 // GenerateYearlySummaryRequest contains parameters for generating yearly tax summary
@@ -69,6 +75,9 @@ type GenerateYearlySummaryResponse struct {
 	DocumentNumber string          `json:"document_number"`
 	PDFPath        string          `json:"pdf_path"`
 	PDFDownloadURL string          `json:"pdf_download_url,omitempty"`
+	// Status is "ready", or "rendering" while the PDF is being prepared
+	// (pdf_download_url is then empty).
+	Status string `json:"status"`
 }
 
 // OwnerStatementData contains all data needed to render an owner tax statement
@@ -188,6 +197,9 @@ func (s *TaxStatementService) GenerateOwnerStatement(
 		Data:          data,
 		RelatedEntity: fmt.Sprintf("owner:%s", req.OwnerID.String()),
 		GeneratedBy:   req.GeneratedBy,
+		// Rendered as a job: a user waits a moment for it, an event doesn't.
+		RenderInJob:        !req.Background,
+		RenderInBackground: req.Background,
 	}
 
 	genResp, err := s.documentGenSvc.GenerateDocument(ctx, genReq)
@@ -218,6 +230,7 @@ func (s *TaxStatementService) GenerateOwnerStatement(
 		DocumentNumber: genResp.Document.DocumentNumber,
 		PDFPath:        genResp.PDFPath,
 		PDFDownloadURL: pdfDownloadURL,
+		Status:         renderStatus(genResp),
 	}, nil
 }
 
@@ -252,6 +265,8 @@ func (s *TaxStatementService) GenerateYearlySummary(
 		Data:          summaryData,
 		RelatedEntity: fmt.Sprintf("tax_year:%d", req.Year),
 		GeneratedBy:   req.GeneratedBy,
+		// Rendered as a job the user waits a moment for.
+		RenderInJob: true,
 	}
 
 	genResp, err := s.documentGenSvc.GenerateDocument(ctx, genReq)
@@ -282,6 +297,7 @@ func (s *TaxStatementService) GenerateYearlySummary(
 		DocumentNumber: genResp.Document.DocumentNumber,
 		PDFPath:        genResp.PDFPath,
 		PDFDownloadURL: pdfDownloadURL,
+		Status:         renderStatus(genResp),
 	}, nil
 }
 
@@ -761,4 +777,13 @@ func (s *TaxStatementService) convertStatementToMap(data *OwnerStatementData) ma
 		"due_message": data.DueMessage,
 		"thank_you":   data.ThankYou,
 	}
+}
+
+// renderStatus is "rendering" while the document's PDF is being prepared by
+// its job, "ready" otherwise.
+func renderStatus(resp *docServices.GenerateDocumentResponse) string {
+	if resp.Rendering {
+		return "rendering"
+	}
+	return "ready"
 }

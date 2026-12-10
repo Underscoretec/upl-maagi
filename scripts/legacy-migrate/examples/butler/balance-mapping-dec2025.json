@@ -1,6 +1,7 @@
 {
   "_revision_history": [
-    "v1 (2026-10-30): mapping for Butler's Dry-Run A1-soldes-locataires.csv → renter_opening_balances (--skip-rows 2). One row per (renter,unit); montant_reste = net balance (positive = renter owes → opening-balance arrears invoice; negative = agency owes renter → on-ledger renter credit; 0 = skipped). Same shape as KCRA's balance-mapping-dec2025.json EXCEPT the renter legacy id column is `id_locataire` (KCRA: `iddem`). Server-side resolution: id_locataire+id_bien triangulate the lease. as_of_date forced to the migration cutoff (just before the import window) so montant_reste is a clean pre-window balance."
+    "v1 (2026-10-30): mapping for Butler's Dry-Run A1-soldes-locataires.csv → renter_opening_balances (--skip-rows 2). One row per (renter,unit); montant_reste = net balance (positive = renter owes → opening-balance arrears invoice; negative = agency owes renter → on-ledger renter credit; 0 = skipped). Same shape as KCRA's balance-mapping-dec2025.json EXCEPT the renter legacy id column is `id_locataire` (KCRA: `iddem`). Server-side resolution: id_locataire+id_bien triangulate the lease. as_of_date forced to the migration cutoff (just before the import window) so montant_reste is a clean pre-window balance.",
+    "v2 (2026-11-28): the new A1 export uses iddem / idbat / idpro (one row per appel). Renter resolved by iddem (legacy_renter_id), lease triangulated with idbat. Two former renters with no lease in the hierarchy were dropped from the file on request: KORERA Aly (163, AE0232.21/0055, 24,000,000) and BIO René (329, AE0346.21/0051, 40,000)."
   ],
   "customer": {
     "name": "Butler — Renter Opening Balances (Dry-Run A1)",
@@ -11,9 +12,9 @@
 
   "renter_opening_balances": {
     "columns": {
-      "id_locataire": { "target": "legacy_renter_id" },
-      "id_bien":      { "target": "legacy_unit_id" },
-      "id_proprio":   { "target": "legacy_owner_id" },
+      "iddem":        { "target": "legacy_renter_id" },
+      "idbat":        { "target": "legacy_unit_id" },
+      "idpro":        { "target": "legacy_owner_id" },
 
       "montant_reste": { "target": "balance" },
 

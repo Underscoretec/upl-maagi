@@ -15,6 +15,9 @@
         <span class="font-medium text-gray-600">{{ t('moveEvents.settlement.deposit') }}</span>
         <span class="font-semibold text-teal-700">{{ money(settlement.security_deposit) }}</span>
       </div>
+      <p v-if="ownerHeld" class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" data-testid="settlement-owner-held">
+        {{ t('moveEvents.settlement.ownerHeld') }}
+      </p>
 
       <!-- Dépenses: editable lines -->
       <div class="overflow-hidden rounded-md border border-gray-200">
@@ -73,7 +76,7 @@
             <button type="button" class="btn-primary px-3 py-1.5 text-sm" :disabled="busy || !settlement.persisted" @click="finalize">{{ t('moveEvents.settlement.finalize') }}</button>
             <span v-if="!settlement.persisted" class="text-[11px] text-gray-400">{{ t('moveEvents.settlement.saveBeforeFinalize') }}</span>
           </template>
-          <button type="button" class="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" :disabled="busy || !settlement.persisted" @click="generateStatement"><DocumentArrowDownIcon class="h-4 w-4" />{{ t('moveEvents.settlement.generateDoc') }}</button>
+          <button type="button" class="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" :disabled="busy || !settlement.persisted" @click="generateStatement"><DocumentArrowDownIcon class="h-4 w-4" />{{ preparing ? t('documents.rendering.preparing') : t('moveEvents.settlement.generateDoc') }}</button>
         </div>
       </PermissionGuard>
       <p class="text-[11px] text-gray-400">{{ t('moveEvents.settlement.note') }}</p>
@@ -88,6 +91,7 @@ import { TrashIcon, DocumentArrowDownIcon, WrenchScrewdriverIcon } from '@heroic
 import PermissionGuard from '@/components/adaptive/PermissionGuard.vue'
 import { moveEventService } from '@/services/moveEventService'
 import { documentTemplatesApi } from '@/services/documentTemplatesApi'
+import { documentErrorMessage, openGeneratedPdf } from '@/services/documentRender'
 import { formatMoney, fromMinorUnits, toMinorUnits } from '@/utils/currency'
 import type { LeaseSettlement, Money, SettlementSection, ChargeScheduleItem } from '@/types/moveEvent'
 
@@ -98,6 +102,7 @@ const sections: SettlementSection[] = ['unpaid_rent', 'charges', 'utility_bills'
 
 const loading = ref(true)
 const busy = ref(false)
+const preparing = ref(false)
 const error = ref('')
 const settlement = ref<LeaseSettlement | null>(null)
 const schedule = ref<ChargeScheduleItem[]>([])
@@ -109,6 +114,7 @@ const expensesMajor = computed(() => editLines.value.reduce((sum, l) => sum + (N
 const soldeMajor = computed(() => depositMajor.value - expensesMajor.value)
 const direction = computed(() => (soldeMajor.value > 0 ? 'refund_to_renter' : soldeMajor.value < 0 ? 'owed_by_renter' : 'zero'))
 const locked = computed(() => settlement.value?.status === 'finalized')
+const ownerHeld = computed(() => settlement.value?.deposit_custody === 'held_by_owner')
 
 function money(m: Money): string { return formatMoney(fromMinorUnits(m.amount, m.currency), m.currency) }
 function moneyMajor(v: number): string { return formatMoney(v, currency.value) }
@@ -167,7 +173,8 @@ async function save(): Promise<void> {
 
 async function finalize(): Promise<void> {
   if (busy.value) return
-  if (!window.confirm(t('moveEvents.settlement.finalizeConfirm'))) return
+  const confirmKey = ownerHeld.value ? 'moveEvents.settlement.finalizeConfirmOwnerHeld' : 'moveEvents.settlement.finalizeConfirm'
+  if (!window.confirm(t(confirmKey))) return
   busy.value = true
   error.value = ''
   try {
@@ -198,19 +205,21 @@ async function generateStatement(): Promise<void> {
   if (busy.value || !settlement.value?.persisted) return
   busy.value = true
   error.value = ''
+  let waited = false
   try {
     // Language follows the tenant locale (resolved server-side) — not passed here.
     const resp = await documentTemplatesApi.generateDocument({
       document_type: 'move_out_settlement',
       title: t('moveEvents.settlement.title'),
       entity_ref: `move_settlement:${props.moveEventId}`,
-    })
-    if (resp?.download_url) window.open(resp.download_url, '_blank', 'noopener')
+    }, { onPreparing: () => { waited = true; preparing.value = true } })
+    if (resp?.download_url) openGeneratedPdf(resp.download_url, { afterWait: waited, name: resp.document_number })
     else error.value = t('moveEvents.settlement.saveFailed')
   } catch (err: unknown) {
-    error.value = errMsg(err, t('moveEvents.settlement.saveFailed'))
+    error.value = documentErrorMessage(err, t, 'moveEvents.settlement.saveFailed')
   } finally {
     busy.value = false
+    preparing.value = false
   }
 }
 

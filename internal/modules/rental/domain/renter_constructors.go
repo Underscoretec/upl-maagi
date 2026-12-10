@@ -215,6 +215,7 @@ func NewRenterFromProspect(
 		UserID:                userIDPtr,
 		InvitationStatus:      invitationStatus,
 		RenterType:            RenterTypeIndividual,
+		Salutation:            prospect.Salutation,
 		FirstName:             &firstName,
 		LastName:              &lastName,
 		FullName:              fmt.Sprintf("%s %s", prospect.FirstName, prospect.LastName),

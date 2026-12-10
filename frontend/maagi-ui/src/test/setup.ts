@@ -71,8 +71,8 @@ const i18n = createI18n({
           ownerPaymentsDesc: 'Schedule and manage owner payment batches',
           financialStatements: 'Financial Statements',
           financialStatementsDesc: 'Generate and manage financial statements',
-          commissionCalculator: 'Commission Calculator',
-          commissionCalculatorDesc: 'Calculate and track property management commissions',
+          commissionRules: 'Commission Rules',
+          commissionRulesDesc: "Set the agency's default commission rate",
           transferOrders: 'Transfer Orders',
           transferOrdersDesc: 'Manage bank transfer orders and reconciliation'
         },

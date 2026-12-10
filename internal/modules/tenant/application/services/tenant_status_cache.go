@@ -60,9 +60,18 @@ func (c *TenantStatusCache) GetStatus(ctx context.Context, tenantID string) (str
 		return item.status, nil
 	}
 
-	// Cache miss — query the database
+	// Cache miss — query the database. When the read fails, the last status read
+	// (even expired) still answers, so a brief database error does not lock an
+	// agency out; with no status ever read the error goes back to the caller.
 	status, err := c.reader.GetStatusByID(ctx, tenantID)
 	if err != nil {
+		if ok {
+			if c.logger != nil {
+				c.logger.Warn("Tenant status read failed; using the last status read",
+					domain.Field{Key: "tenant_id", Value: tenantID}, domain.Field{Key: "error", Value: err.Error()})
+			}
+			return item.status, nil
+		}
 		return "", err
 	}
 

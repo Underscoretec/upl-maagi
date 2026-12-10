@@ -9,8 +9,6 @@
 #                  renew (F6/F7, covered by unit tests). Here we assert the
 #                  dispatcher rejects an unknown action (400) and that the legacy
 #                  action-verb POSTs now carry RFC 8594 deprecation headers.
-#   Rent-payments— PatchPayment already dispatches clear/reverse/process/
-#                  apply_late_fee/refund. Same contract checks (400 + headers).
 #   Renters      — NEW PatchRenterProfile dispatcher: full positive path —
 #                  create a renter, PATCH {action:verify} -> verified, and a
 #                  second renter PATCH {action:reject} -> rejected. Plus a 400 on
@@ -106,15 +104,8 @@ step "1. Leases: dispatcher rejects unknown action; verb POSTs deprecated"
 assert_status_code PATCH "$API_BASE/api/v1/leases/$FAKE" '{"action":"__bogus__"}' "PATCH /leases/:id {action:__bogus__}" 400
 for v in sign activate terminate cancel renew; do assert_deprecated POST "/api/v1/leases/$FAKE/$v"; done
 
-# ----- rent-payments: dispatcher + deprecation --------------------------------
-step "2. Rent-payments: dispatcher rejects unknown action; verb POSTs deprecated"
-assert_status_code PATCH "$API_BASE/api/v1/rent-payments/$FAKE" '{"action":"__bogus__"}' "PATCH /rent-payments/:id {action:__bogus__}" 400
-assert_deprecated POST "/api/v1/rent-payments/$FAKE/process"
-assert_deprecated POST "/api/v1/rent-payments/$FAKE/late-fee"
-assert_deprecated POST "/api/v1/rent-payments/$FAKE/refund"
-
 # ----- renters: NEW dispatcher, full positive path ----------------------------
-step "3. Renters: PATCH {action:verify|reject} drives verification"
+step "2. Renters: PATCH {action:verify|reject} drives verification"
 mk_renter() { # tag phone-digit -> echoes id
     local r; r=$(curl_json POST "$API_BASE/api/v1/renters" "{\"renter_type\":\"individual\",\"first_name\":\"E2E\",\"last_name\":\"$1-$S\",\"email\":\"e2e-$1-$S@smoke.maagi.test\",\"phone\":\"+225${2}${S:6:6}\"}")
     [[ "$(http_status "$r")" =~ ^20[01]$ ]] || fail "POST /renters ($1): $(http_body "$r")"
@@ -139,7 +130,7 @@ assert_deprecated POST "/api/v1/renters/$RENTER_A/verify"
 assert_deprecated POST "/api/v1/renters/$RENTER_A/reject"
 
 # ----- prospects: NEW dispatcher, routing + negative transition ---------------
-step "4. Prospects: dispatcher routes to service; illegal transition rejected"
+step "3. Prospects: dispatcher routes to service; illegal transition rejected"
 RESP=$(curl_json POST "$API_BASE/api/v1/prospects" "{\"first_name\":\"E2E\",\"last_name\":\"Prospect-$S\",\"email\":\"e2e-prospect-$S@smoke.maagi.test\",\"phone_number\":\"+225${S:4:10}\",\"source\":\"website\"}")
 [[ "$(http_status "$RESP")" =~ ^20[01]$ ]] || fail "POST /prospects: $(http_body "$RESP")"
 PROSPECT_ID=$(jq -r '.data.id // .data.prospect.id // empty' <<<"$(http_body "$RESP")"); [[ -n "$PROSPECT_ID" ]] || fail "no prospect id"
@@ -152,7 +143,7 @@ for v in submit-application start-vetting approve reject convert-to-renter; do a
 note "Full submit_application->start_vetting->approve happy path (heavy nested application payloads) is a follow-up."
 
 # ----- cleanup ---------------------------------------------------------------
-step "5. Cleanup"
+step "4. Cleanup"
 cleanup_sql() {
     cat <<SQL
 BEGIN;

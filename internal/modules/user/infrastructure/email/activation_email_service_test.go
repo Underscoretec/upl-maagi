@@ -67,6 +67,9 @@ func TestNewActivationEmailService(t *testing.T) {
 }
 
 func TestActivationEmailService_SendActivationEmail(t *testing.T) {
+	// The template falls back to the default support address; a SUPPORT_EMAIL
+	// exported in the shell must not change what this test expects.
+	t.Setenv("SUPPORT_EMAIL", "")
 	ctx := context.Background()
 	baseURL := "https://app.maagi.com"
 

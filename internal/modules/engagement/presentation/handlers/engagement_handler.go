@@ -1,15 +1,20 @@
 package handlers
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 
-	engagementDomain "maagi/internal/modules/engagement/domain"
 	"maagi/internal/modules/engagement/application/services"
+	engagementDomain "maagi/internal/modules/engagement/domain"
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/presentation"
 )
 
@@ -23,23 +28,54 @@ func NewEngagementHandler(service *services.EngagementService) *EngagementHandle
 	return &EngagementHandler{service: service}
 }
 
+// sendError answers a service error with a code the screen translates. Database
+// and driver text never leaves the API: unexpected errors are logged and
+// answered with ENGAGEMENT_UNEXPECTED_ERROR.
+func (h *EngagementHandler) sendError(c *gin.Context, err error) {
+	var de *domain.DomainError
+	var ve *domain.ValidationError
+	var nf *domain.NotFoundError
+	switch {
+	case errors.As(err, &de):
+		status := http.StatusBadRequest
+		if de.Type == "ENGAGEMENT_ALREADY_ACTIVE" || de.Type == "ENGAGEMENT_ALREADY_SCHEDULED" {
+			status = http.StatusConflict
+		}
+		presentation.SendErrorResponseWithCode(c, status, de.Type, de.Message, nil)
+	case errors.As(err, &ve):
+		// Commission rule validation (code in Field) from the rule sync.
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, ve.Field, ve.Message, nil)
+	case errors.As(err, &nf):
+		presentation.SendErrorResponseWithCode(c, http.StatusNotFound, "ENGAGEMENT_NOT_FOUND", "Engagement not found", nil)
+	case database.IsUniqueViolation(err, "idx_engagements_unique_scheduled"):
+		presentation.SendErrorResponseWithCode(c, http.StatusConflict, "ENGAGEMENT_ALREADY_SCHEDULED",
+			"another engagement of this service is already scheduled for this property", nil)
+	case database.IsUniqueViolation(err, "idx_engagements_unique_active"):
+		presentation.SendErrorResponseWithCode(c, http.StatusConflict, "ENGAGEMENT_ALREADY_ACTIVE",
+			"an active engagement of this service already exists for this property", nil)
+	default:
+		slog.ErrorContext(c.Request.Context(), "engagement request failed", "error", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusInternalServerError, "ENGAGEMENT_UNEXPECTED_ERROR", "An unexpected error occurred", nil)
+	}
+}
+
 // CreateEngagement handles POST /api/v1/engagements
 func (h *EngagementHandler) CreateEngagement(c *gin.Context) {
 	var req services.CreateEngagementRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_REQUEST_PAYLOAD", "Invalid request payload", nil)
 		return
 	}
 
 	tenantID, userID, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	resp, err := h.service.CreateEngagement(c.Request.Context(), tenantID, userID, req)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, err.Error(), nil)
+		h.sendError(c, err)
 		return
 	}
 
@@ -50,19 +86,19 @@ func (h *EngagementHandler) CreateEngagement(c *gin.Context) {
 func (h *EngagementHandler) GetEngagement(c *gin.Context) {
 	tenantID, _, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	engagementID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid engagement ID", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ENGAGEMENT_ID", "Invalid engagement ID", nil)
 		return
 	}
 
 	resp, err := h.service.GetEngagement(c.Request.Context(), tenantID, engagementID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusNotFound, "Engagement not found", err)
+		h.sendError(c, err)
 		return
 	}
 
@@ -73,24 +109,74 @@ func (h *EngagementHandler) GetEngagement(c *gin.Context) {
 func (h *EngagementHandler) GetStatistics(c *gin.Context) {
 	tenantID, _, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	resp, err := h.service.GetStatistics(c.Request.Context(), tenantID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to get engagement statistics", err)
+		h.sendError(c, err)
 		return
 	}
 
 	presentation.SendSuccessResponse(c, http.StatusOK, "Engagement statistics retrieved successfully", resp)
 }
 
+// ListPropertiesWithEngagements handles GET /api/v1/engagements/properties: one page of
+// properties with an engagement matching q (property, owner or reference), type
+// and status, each with all its engagements.
+func (h *EngagementHandler) ListPropertiesWithEngagements(c *gin.Context) {
+	tenantID, _, err := extractContext(c)
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
+		return
+	}
+	var pp presentation.PaginationParams
+	_ = c.ShouldBindQuery(&pp)
+	pp.Defaults()
+
+	filters := &engagementDomain.EngagementListFilters{
+		Search:              c.Query("q"),
+		ExpiringSoon:        c.Query("expiring") == "true",
+		WithoutActiveRental: c.Query("without_active_rental") == "true",
+	}
+	if pid := c.Query("property_id"); pid != "" {
+		id, err := domain.ParseID(pid)
+		if err != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_PROPERTY_ID", "Invalid property ID", nil)
+			return
+		}
+		filters.PropertyID = &id
+	}
+	if t := c.Query("type"); t != "" {
+		et, err := engagementDomain.ParseEngagementType(t)
+		if err != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "ENGAGEMENT_TYPE_INVALID", "Invalid engagement type", nil)
+			return
+		}
+		filters.EngagementType = &et
+	}
+	if s := c.Query("status"); s != "" {
+		es, err := engagementDomain.ParseEngagementStatus(s)
+		if err != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "ENGAGEMENT_STATUS_INVALID", "Invalid engagement status", nil)
+			return
+		}
+		filters.Status = &es
+	}
+	resp, err := h.service.ListPropertiesWithEngagements(c.Request.Context(), tenantID, filters, pp.Page, pp.PageSize)
+	if err != nil {
+		h.sendError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Engagements by property retrieved successfully", resp)
+}
+
 // ListEngagements handles GET /api/v1/engagements
 func (h *EngagementHandler) ListEngagements(c *gin.Context) {
 	tenantID, _, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
@@ -103,7 +189,7 @@ func (h *EngagementHandler) ListEngagements(c *gin.Context) {
 	if t := c.Query("type"); t != "" {
 		et, err := engagementDomain.ParseEngagementType(t)
 		if err != nil {
-			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid engagement type", err)
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "ENGAGEMENT_TYPE_INVALID", "Invalid engagement type", nil)
 			return
 		}
 		filters.EngagementType = &et
@@ -111,7 +197,7 @@ func (h *EngagementHandler) ListEngagements(c *gin.Context) {
 	if s := c.Query("status"); s != "" {
 		es, err := engagementDomain.ParseEngagementStatus(s)
 		if err != nil {
-			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid engagement status", err)
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "ENGAGEMENT_STATUS_INVALID", "Invalid engagement status", nil)
 			return
 		}
 		filters.Status = &es
@@ -119,7 +205,7 @@ func (h *EngagementHandler) ListEngagements(c *gin.Context) {
 	if pid := c.Query("property_id"); pid != "" {
 		id, err := domain.ParseID(pid)
 		if err != nil {
-			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid property ID", err)
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_PROPERTY_ID", "Invalid property ID", nil)
 			return
 		}
 		filters.PropertyID = &id
@@ -127,15 +213,18 @@ func (h *EngagementHandler) ListEngagements(c *gin.Context) {
 	if oid := c.Query("owner_id"); oid != "" {
 		id, err := domain.ParseID(oid)
 		if err != nil {
-			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid owner ID", err)
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_OWNER_ID", "Invalid owner ID", nil)
 			return
 		}
 		filters.OwnerID = &id
 	}
 
+	filters.Search = c.Query("q")
+	filters.ExpiringSoon = c.Query("expiring") == "true"
+
 	resp, err := h.service.ListEngagements(c.Request.Context(), tenantID, filters, pp.Offset(), pp.PageSize)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list engagements", err)
+		h.sendError(c, err)
 		return
 	}
 
@@ -165,7 +254,7 @@ func (h *EngagementHandler) PatchEngagement(c *gin.Context) {
 	}
 	// ShouldBindBodyWith caches the body so the delegated handler can re-read it.
 	if err := c.ShouldBindBodyWith(&peek, binding.JSON); err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_REQUEST_PAYLOAD", "Invalid request payload", nil)
 		return
 	}
 	switch peek.Action {
@@ -177,22 +266,24 @@ func (h *EngagementHandler) PatchEngagement(c *gin.Context) {
 		h.PauseEngagement(c)
 	case "close":
 		h.CloseEngagement(c)
+	case "unschedule":
+		h.UnscheduleEngagement(c)
 	default:
-		presentation.SendErrorResponse(c, http.StatusBadRequest,
-			"Invalid action; expected activate, pause, or close", nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "ENGAGEMENT_ACTION_INVALID",
+			"Invalid action; expected activate, unschedule, pause, or close", nil)
 	}
 }
 
 func (h *EngagementHandler) UpdateEngagement(c *gin.Context) {
 	tenantID, userID, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	engagementID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid engagement ID", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ENGAGEMENT_ID", "Invalid engagement ID", nil)
 		return
 	}
 
@@ -200,13 +291,21 @@ func (h *EngagementHandler) UpdateEngagement(c *gin.Context) {
 	// ShouldBindBodyWith (not ShouldBindJSON) so this works when reached via the
 	// PatchEngagement dispatcher, which has already consumed+cached the body.
 	if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_REQUEST_PAYLOAD", "Invalid request payload", nil)
 		return
+	}
+	// "end_date": null clears the end date (the engagement becomes open-ended);
+	// an absent end_date leaves it unchanged.
+	var raw map[string]json.RawMessage
+	if err := c.ShouldBindBodyWith(&raw, binding.JSON); err == nil {
+		if v, ok := raw["end_date"]; ok && string(v) == "null" {
+			req.ClearEndDate = true
+		}
 	}
 
 	resp, err := h.service.UpdateEngagement(c.Request.Context(), tenantID, engagementID, userID, req)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, err.Error(), nil)
+		h.sendError(c, err)
 		return
 	}
 
@@ -217,42 +316,79 @@ func (h *EngagementHandler) UpdateEngagement(c *gin.Context) {
 func (h *EngagementHandler) ActivateEngagement(c *gin.Context) {
 	tenantID, userID, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	engagementID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid engagement ID", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ENGAGEMENT_ID", "Invalid engagement ID", nil)
 		return
 	}
 
-	resp, err := h.service.ActivateEngagement(c.Request.Context(), tenantID, engagementID, userID)
+	// replace_active: end the engagement of the service now active on the
+	// property and move its current leases over (a handover). A start date still
+	// to come schedules the engagement instead; the handover then runs on that date.
+	var body struct {
+		ReplaceActive bool `json:"replace_active"`
+	}
+	_ = c.ShouldBindBodyWith(&body, binding.JSON) // optional body
+
+	activate := h.service.ActivateEngagement
+	if body.ReplaceActive {
+		activate = h.service.ActivateEngagementReplacingActive
+	}
+	resp, err := activate(c.Request.Context(), tenantID, engagementID, userID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, err.Error(), nil)
+		h.sendError(c, err)
 		return
 	}
 
-	presentation.SendSuccessResponse(c, http.StatusOK, "Engagement activated successfully", resp)
+	message := "Engagement activated successfully"
+	if resp.Status == "scheduled" {
+		message = "Engagement scheduled to start on its start date"
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, message, resp)
+}
+
+// UnscheduleEngagement handles PATCH /engagements/:id {action: "unschedule"}:
+// a scheduled engagement goes back to draft.
+func (h *EngagementHandler) UnscheduleEngagement(c *gin.Context) {
+	tenantID, userID, err := extractContext(c)
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
+		return
+	}
+	engagementID, err := domain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ENGAGEMENT_ID", "Invalid engagement ID", nil)
+		return
+	}
+	resp, err := h.service.UnscheduleEngagement(c.Request.Context(), tenantID, engagementID, userID)
+	if err != nil {
+		h.sendError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Engagement schedule cancelled", resp)
 }
 
 // PauseEngagement handles POST /api/v1/engagements/:id/pause
 func (h *EngagementHandler) PauseEngagement(c *gin.Context) {
 	tenantID, userID, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	engagementID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid engagement ID", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ENGAGEMENT_ID", "Invalid engagement ID", nil)
 		return
 	}
 
 	resp, err := h.service.PauseEngagement(c.Request.Context(), tenantID, engagementID, userID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, err.Error(), nil)
+		h.sendError(c, err)
 		return
 	}
 
@@ -263,19 +399,34 @@ func (h *EngagementHandler) PauseEngagement(c *gin.Context) {
 func (h *EngagementHandler) CloseEngagement(c *gin.Context) {
 	tenantID, userID, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	engagementID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid engagement ID", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ENGAGEMENT_ID", "Invalid engagement ID", nil)
 		return
 	}
 
-	resp, err := h.service.CloseEngagement(c.Request.Context(), tenantID, engagementID, userID)
+	// Optional body: {"end_date": "YYYY-MM-DD"} (default: today).
+	var body struct {
+		EndDate *string `json:"end_date"`
+	}
+	_ = c.ShouldBindBodyWith(&body, binding.JSON)
+	var endDate *time.Time
+	if body.EndDate != nil && *body.EndDate != "" {
+		d, perr := time.Parse("2006-01-02", *body.EndDate)
+		if perr != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "ENGAGEMENT_END_DATE_INVALID", "Invalid end date", nil)
+			return
+		}
+		endDate = &d
+	}
+
+	resp, err := h.service.CloseEngagementOn(c.Request.Context(), tenantID, engagementID, userID, endDate)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, err.Error(), nil)
+		h.sendError(c, err)
 		return
 	}
 
@@ -286,19 +437,19 @@ func (h *EngagementHandler) CloseEngagement(c *gin.Context) {
 func (h *EngagementHandler) ListByProperty(c *gin.Context) {
 	tenantID, _, err := extractContext(c)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, err.Error(), nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
 	propertyID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid property ID", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_PROPERTY_ID", "Invalid property ID", nil)
 		return
 	}
 
 	resp, err := h.service.ListByProperty(c.Request.Context(), tenantID, propertyID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list engagements", err)
+		h.sendError(c, err)
 		return
 	}
 

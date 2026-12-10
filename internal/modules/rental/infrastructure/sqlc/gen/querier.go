@@ -17,7 +17,6 @@ type Querier interface {
 	CountLeaseTransfersByLease(ctx context.Context, arg CountLeaseTransfersByLeaseParams) (int64, error)
 	CountProspects(ctx context.Context, tenantID pgtype.UUID) (int64, error)
 	CountProspectsByStatus(ctx context.Context, arg CountProspectsByStatusParams) (int64, error)
-	CountRentPayments(ctx context.Context, tenantID pgtype.UUID) (int64, error)
 	CountVettingWorkflows(ctx context.Context, tenantID pgtype.UUID) (int64, error)
 	// rental.lease_amendments — lease amendment workflow. FORCE RLS; RunInTenantTx.
 	// Money columns (previous_rent, new_rent) + term_changes are jsonb.
@@ -33,18 +32,6 @@ type Querier interface {
 	// 41 columns — legacy budget_min/budget_max/currency are never written by the
 	// domain (kept at DB default); version is gorm:"-".
 	CreateProspect(ctx context.Context, arg CreateProspectParams) error
-	// rental.rent_payments — schedule-mode rent payment rows. FORCE RLS; bound via
-	// rentalsqlc.NewQuerier to a RunInTenantTx tx. Money columns (amount_due,
-	// amount_paid, late_fee_amount, refund_amount) + metadata/line_items/applications
-	// are jsonb → json.RawMessage. The domain RentPayment maps a subset of the 59
-	// columns (legacy numeric mirrors like rent_amount/total_amount/paid_amount are
-	// never written by the domain — GORM ignored them, so we keep their DB defaults).
-	// version is gorm:"-" on the aggregate and is omitted from writes.
-	CreateRentPayment(ctx context.Context, arg CreateRentPaymentParams) error
-	// rental.rent_payment_events — per-transition audit log for rent payments. FORCE
-	// RLS; RunInTenantTx. amount is numeric (domain int64); text fields are NOT NULL
-	// DEFAULT ''.
-	CreateRentPaymentEvent(ctx context.Context, arg CreateRentPaymentEventParams) error
 	// rental.vetting_workflows — prospect vetting workflow. FORCE RLS; bound via
 	// rentalsqlc.NewQuerier to a RunInTenantTx tx. jsonb columns → json.RawMessage.
 	// The domain maps a subset of the columns; legacy columns (background_check_*,
@@ -53,23 +40,10 @@ type Querier interface {
 	// keep their DB defaults; version is gorm:"-".
 	CreateVettingWorkflow(ctx context.Context, arg CreateVettingWorkflowParams) error
 	DeleteProspect(ctx context.Context, id pgtype.UUID) error
-	DeleteRentPayment(ctx context.Context, id pgtype.UUID) error
 	FindCompletedVettingWorkflows(ctx context.Context, arg FindCompletedVettingWorkflowsParams) ([]RentalVettingWorkflow, error)
-	FindFirstPaymentByLease(ctx context.Context, arg FindFirstPaymentByLeaseParams) ([]RentalRentPayment, error)
-	FindOldestUnpaidRecurring(ctx context.Context, arg FindOldestUnpaidRecurringParams) ([]RentalRentPayment, error)
-	FindOpeningBalanceByLease(ctx context.Context, arg FindOpeningBalanceByLeaseParams) ([]RentalRentPayment, error)
-	FindOverdueRentPayments(ctx context.Context, arg FindOverdueRentPaymentsParams) ([]RentalRentPayment, error)
-	FindPendingRentPayments(ctx context.Context, arg FindPendingRentPaymentsParams) ([]RentalRentPayment, error)
 	FindProspectsByApplicationDateRange(ctx context.Context, arg FindProspectsByApplicationDateRangeParams) ([]RentalProspect, error)
 	FindProspectsByStatus(ctx context.Context, arg FindProspectsByStatusParams) ([]RentalProspect, error)
 	FindProspectsNeedingFollowUp(ctx context.Context, arg FindProspectsNeedingFollowUpParams) ([]RentalProspect, error)
-	FindRentPaymentByLeaseAndDueDate(ctx context.Context, arg FindRentPaymentByLeaseAndDueDateParams) ([]RentalRentPayment, error)
-	FindRentPaymentsByImportJobID(ctx context.Context, arg FindRentPaymentsByImportJobIDParams) ([]RentalRentPayment, error)
-	FindRentPaymentsByLease(ctx context.Context, arg FindRentPaymentsByLeaseParams) ([]RentalRentPayment, error)
-	FindRentPaymentsByLeaseAndStatus(ctx context.Context, arg FindRentPaymentsByLeaseAndStatusParams) ([]RentalRentPayment, error)
-	FindRentPaymentsByLedgerStatus(ctx context.Context, arg FindRentPaymentsByLedgerStatusParams) ([]RentalRentPayment, error)
-	FindRentPaymentsDueInRange(ctx context.Context, arg FindRentPaymentsDueInRangeParams) ([]RentalRentPayment, error)
-	FindUnlinkedRentPayments(ctx context.Context, arg FindUnlinkedRentPaymentsParams) ([]RentalRentPayment, error)
 	FindVettingWorkflowsByProspect(ctx context.Context, arg FindVettingWorkflowsByProspectParams) ([]RentalVettingWorkflow, error)
 	FindVettingWorkflowsByStatus(ctx context.Context, arg FindVettingWorkflowsByStatusParams) ([]RentalVettingWorkflow, error)
 	FindVettingWorkflowsByStatusIn(ctx context.Context, arg FindVettingWorkflowsByStatusInParams) ([]RentalVettingWorkflow, error)
@@ -93,9 +67,6 @@ type Querier interface {
 	GetProspectByID(ctx context.Context, id pgtype.UUID) ([]RentalProspect, error)
 	GetProspectByIDTenant(ctx context.Context, arg GetProspectByIDTenantParams) ([]RentalProspect, error)
 	GetProspectByPhone(ctx context.Context, arg GetProspectByPhoneParams) ([]RentalProspect, error)
-	GetRentPaymentByID(ctx context.Context, id pgtype.UUID) ([]RentalRentPayment, error)
-	GetRentPaymentByIDTenant(ctx context.Context, arg GetRentPaymentByIDTenantParams) ([]RentalRentPayment, error)
-	GetRentPaymentEventByID(ctx context.Context, arg GetRentPaymentEventByIDParams) ([]RentalRentPaymentEvent, error)
 	GetVettingWorkflowByID(ctx context.Context, id pgtype.UUID) ([]RentalVettingWorkflow, error)
 	GetVettingWorkflowByIDTenant(ctx context.Context, arg GetVettingWorkflowByIDTenantParams) ([]RentalVettingWorkflow, error)
 	GetVettingWorkflowByProspect(ctx context.Context, arg GetVettingWorkflowByProspectParams) ([]RentalVettingWorkflow, error)
@@ -107,16 +78,11 @@ type Querier interface {
 	ListLeaseTransfersByRenter(ctx context.Context, arg ListLeaseTransfersByRenterParams) ([]RentalLeaseTransfer, error)
 	ListLeaseTransfersByStatus(ctx context.Context, arg ListLeaseTransfersByStatusParams) ([]RentalLeaseTransfer, error)
 	ListProspects(ctx context.Context, arg ListProspectsParams) ([]RentalProspect, error)
-	ListRentPaymentEventsByPayment(ctx context.Context, arg ListRentPaymentEventsByPaymentParams) ([]RentalRentPaymentEvent, error)
-	ListRentPayments(ctx context.Context, arg ListRentPaymentsParams) ([]RentalRentPayment, error)
-	ListUnsettledPendingByPayment(ctx context.Context, arg ListUnsettledPendingByPaymentParams) ([]RentalRentPaymentEvent, error)
 	ListVettingWorkflows(ctx context.Context, arg ListVettingWorkflowsParams) ([]RentalVettingWorkflow, error)
-	MarkRentPaymentEventCleared(ctx context.Context, arg MarkRentPaymentEventClearedParams) (int64, error)
 	SetLeaseNumberingConfirmed(ctx context.Context, arg SetLeaseNumberingConfirmedParams) error
 	UpdateLeaseAmendment(ctx context.Context, arg UpdateLeaseAmendmentParams) error
 	UpdateLeaseTransfer(ctx context.Context, arg UpdateLeaseTransferParams) error
 	UpdateProspect(ctx context.Context, arg UpdateProspectParams) error
-	UpdateRentPayment(ctx context.Context, arg UpdateRentPaymentParams) error
 	UpdateVettingSteps(ctx context.Context, arg UpdateVettingStepsParams) error
 	// Save semantics: the domain always sets id, and the service uses Save to both
 	// create and update, so this is an upsert. created_at/created_by are preserved on

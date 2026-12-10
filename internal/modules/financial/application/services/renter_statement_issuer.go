@@ -175,21 +175,13 @@ func (i *RenterStatementIssuer) IssueForInvoice(ctx context.Context, invoiceID, 
 	}
 	periodStart := *invoice.PeriodStart
 
-	// Per-lease exclusivity: only invoice-first leases get statements.
-	account, ok := i.resolveRenterAccount(ctx, invoice, tenantID)
+	_, ok := i.resolveRenterAccount(ctx, invoice, tenantID)
 	if !ok {
 		i.warn("statement issuance: could not resolve renter account, skipping",
 			sharedDomain.Field{Key: "invoice_id", Value: invoiceID.String()},
 			sharedDomain.Field{Key: "client_id", Value: invoice.ClientID.String()})
 		return nil
 	}
-	if account.BillingMode != domain.BillingModeInvoice {
-		i.info("statement issuance: account is schedule-mode, skipping",
-			sharedDomain.Field{Key: "invoice_id", Value: invoiceID.String()},
-			sharedDomain.Field{Key: "billing_mode", Value: string(account.BillingMode)})
-		return nil
-	}
-
 	// The atomic mutation set is: idempotency probe + gap-free number reservation
 	// + persist runs on ONE pgx transaction (Phase 0 — §5.5a; the GORM write path
 	// was retired). The gather-reads (arrears snapshot) stay on GORM — see
@@ -228,7 +220,7 @@ func (i *RenterStatementIssuer) issueOnPgxTx(ctx context.Context, invoice *domai
 				return nil // already issued — idempotent no-op (commit clean, nothing written)
 			}
 
-			number, err := i.numberer.Next(ctx, tenantID, renterCode)
+			number, err := i.numberer.Next(ctx, tenantID, renterCode, docRef(&leaseID, invoice.PropertyID, nil))
 			if err != nil {
 				return fmt.Errorf("statement issuance: reserve number for invoice %s: %w", invoiceID, err)
 			}

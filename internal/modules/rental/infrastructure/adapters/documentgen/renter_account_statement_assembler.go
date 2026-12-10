@@ -106,10 +106,11 @@ func (a *RenterAccountStatementAssembler) AssembleData(
 		"period":        view.Period,
 		"currency":      view.Currency,
 		"renter": map[string]interface{}{
-			"name":  view.Renter.Name,
-			"code":  view.Renter.Code,
-			"phone": view.Renter.Phone,
-			"email": view.Renter.Email,
+			"name":         view.Renter.Name,
+			"display_name": view.Renter.DisplayName,
+			"code":         view.Renter.Code,
+			"phone":        view.Renter.Phone,
+			"email":        view.Renter.Email,
 		},
 		"lease": map[string]interface{}{
 			"propertyLocation": view.Lease.PropertyLocation,

@@ -14,10 +14,10 @@ INSERT INTO rental.prospects (
     application_submitted_at, vetting_started_at, approved_at,
     converted_to_renter_at, rejected_at, lease_created_at, payment_received_at,
     keys_handed_over_at, lease_id, renter_profile_id, notes, tags, metadata,
-    created_by, updated_by, created_at, updated_at, engagement_type
+    created_by, updated_by, created_at, updated_at, engagement_type, salutation
 ) VALUES (
     $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38
+    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39
 );
 
 -- name: UpdateProspect :exec
@@ -31,7 +31,7 @@ UPDATE rental.prospects SET
     rejected_at = $24, lease_created_at = $25, payment_received_at = $26,
     keys_handed_over_at = $27, lease_id = $28, renter_profile_id = $29, notes = $30,
     tags = $31, metadata = $32, updated_by = $33, updated_at = $34,
-    engagement_type = $35
+    engagement_type = $35, salutation = $36
 WHERE id = $1;
 
 -- name: UpsertProspect :exec
@@ -46,10 +46,10 @@ INSERT INTO rental.prospects (
     application_submitted_at, vetting_started_at, approved_at,
     converted_to_renter_at, rejected_at, lease_created_at, payment_received_at,
     keys_handed_over_at, lease_id, renter_profile_id, notes, tags, metadata,
-    created_by, updated_by, created_at, updated_at, engagement_type
+    created_by, updated_by, created_at, updated_at, engagement_type, salutation
 ) VALUES (
     $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38
+    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39
 )
 ON CONFLICT (id) DO UPDATE SET
     tenant_id = EXCLUDED.tenant_id, email = EXCLUDED.email,
@@ -72,7 +72,7 @@ ON CONFLICT (id) DO UPDATE SET
     renter_profile_id = EXCLUDED.renter_profile_id, notes = EXCLUDED.notes,
     tags = EXCLUDED.tags, metadata = EXCLUDED.metadata,
     updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at,
-    engagement_type = EXCLUDED.engagement_type;
+    engagement_type = EXCLUDED.engagement_type, salutation = EXCLUDED.salutation;
 
 -- name: DeleteProspect :exec
 DELETE FROM rental.prospects WHERE id = $1;

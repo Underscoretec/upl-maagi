@@ -128,8 +128,10 @@ export interface PaymentListResponse {
 }
 
 // ---------------------------------------------------------------------------
-// Renter statement (avis d'échéance) contract — GET /renter-statements,
-// PATCH /renter-statements/:id, GET /renter-statements/:id/document.
+// Rent notice (avis d'échéance) contract — GET /rent-notices,
+// PATCH /rent-notices/:id, GET /rent-notices/:id/document. (Served under
+// /renter-statements before; the DTO keeps its historical name. Not the renter's
+// account statement, which is /renters/:id/account-statement.)
 //
 // A renter statement is the cumulative avis d'échéance for a lease: unlike an
 // invoice (one billing period), it rolls up current_charge + arrears_total
@@ -157,16 +159,20 @@ export interface RenterStatementDTO {
   invoice_id: string | null
   document_id: string | null
   has_pdf: boolean
+  /** "rendering" while a new PDF of the notice is being prepared (the earlier one still opens) */
+  pdf_status?: 'rendering'
   /** True when the renter has a real, deliverable email — gates the Send action. */
   can_send?: boolean
   /** The resolved recipient address (present only when can_send is true). */
   recipient_email?: string
 }
 
-/** Query params supported by GET /renter-statements — do not add more. */
+/** Query params supported by GET /rent-notices — do not add more. */
 export interface RenterStatementQueryFilters {
   renterId?: string
   leaseId?: string
+  /** The notice issued for this invoice's period (zero or one row). */
+  invoiceId?: string
   /** true = one row per lease (the current avis); false = full history. */
   latestPerLease?: boolean
   page?: number
@@ -330,7 +336,7 @@ class FinancialApiService {
   /**
    * Get renter statements with filtering and pagination.
    *
-   * Hits GET /renter-statements which returns the same PaginatedData envelope
+   * Hits GET /rent-notices which returns the same PaginatedData envelope
    * shape as GET /invoices ({ items, total, page, page_size, total_pages,
    * has_next, has_previous } inside the standard wrapper) — see getInvoices()
    * above for the mirrored implementation.
@@ -339,6 +345,7 @@ class FinancialApiService {
     const params: Record<string, any> = {}
     if (filters?.renterId) params.renter_id = filters.renterId
     if (filters?.leaseId) params.lease_id = filters.leaseId
+    if (filters?.invoiceId) params.invoice_id = filters.invoiceId
     if (filters?.latestPerLease !== undefined) params.latest_per_lease = filters.latestPerLease
     if (filters?.page) params.page = filters.page
     if (filters?.pageSize) params.page_size = filters.pageSize
@@ -352,7 +359,7 @@ class FinancialApiService {
       total_pages: number
       has_next: boolean
       has_previous: boolean
-    }>>(`/renter-statements?${queryParams}`)
+    }>>(`/rent-notices?${queryParams}`)
     const data = handleApiResponse(response)
 
     return {
@@ -372,10 +379,27 @@ class FinancialApiService {
    * financial:update permission on the backend.
    */
   async generateRenterStatement(id: string): Promise<RenterStatementDTO> {
-    const response = await this.client.patch<ApiResponse<RenterStatementDTO>>(`/renter-statements/${id}`, {
+    const response = await this.client.patch<ApiResponse<RenterStatementDTO>>(`/rent-notices/${id}`, {
       action: 'generate'
     })
     return handleApiResponse(response)
+  }
+
+  /**
+   * Render the rent notice's PDF again (after a template or document settings
+   * change). The notice keeps its number. Requires financial:update.
+   */
+  async regenerateRenterStatement(id: string): Promise<RenterStatementDTO> {
+    const response = await this.client.patch<ApiResponse<RenterStatementDTO>>(`/rent-notices/${id}`, {
+      action: 'regenerate'
+    })
+    return handleApiResponse(response)
+  }
+
+  /** The rent notice issued for an invoice's period, or null when it has none. */
+  async getRentNoticeForInvoice(invoiceId: string): Promise<RenterStatementDTO | null> {
+    const page = await this.getRenterStatements({ invoiceId })
+    return page.items[0] ?? null
   }
 
   /**
@@ -385,7 +409,7 @@ class FinancialApiService {
    * otherwise).
    */
   async getRenterStatementDocumentUrl(id: string): Promise<string> {
-    const response = await this.client.get<ApiResponse<{ download_url: string }>>(`/renter-statements/${id}/document`)
+    const response = await this.client.get<ApiResponse<{ download_url: string }>>(`/rent-notices/${id}/document`)
     return handleApiResponse(response).download_url
   }
 
@@ -397,7 +421,7 @@ class FinancialApiService {
    * statement whose PDF hadn't been rendered yet.
    */
   async getRenterStatementDocumentBlob(id: string): Promise<Blob> {
-    const response = await this.client.get(`/renter-statements/${id}/document/content`, {
+    const response = await this.client.get(`/rent-notices/${id}/document/content`, {
       responseType: 'blob'
     })
     return response.data
@@ -411,7 +435,7 @@ class FinancialApiService {
    * callers should gate the action on `can_send` to avoid that path.
    */
   async sendRenterStatement(id: string, recipientEmail?: string): Promise<RenterStatementDTO> {
-    const response = await this.client.patch<ApiResponse<RenterStatementDTO>>(`/renter-statements/${id}`, {
+    const response = await this.client.patch<ApiResponse<RenterStatementDTO>>(`/rent-notices/${id}`, {
       action: 'send',
       ...(recipientEmail ? { recipient_email: recipientEmail } : {})
     })
@@ -420,7 +444,7 @@ class FinancialApiService {
 
   /**
    * Renter portal: list the authenticated renter's own avis d'échéance (all
-   * periods, newest first). Self-scoped — hits GET /renters/me/statements, which
+   * periods, newest first). Self-scoped — hits GET /renters/me/rent-notices, which
    * is allowlisted for renters and needs no financial:* permission.
    */
   async getMyRenterStatements(page = 1, pageSize = 20): Promise<RenterStatementPage> {
@@ -433,7 +457,7 @@ class FinancialApiService {
       total_pages: number
       has_next: boolean
       has_previous: boolean
-    }>>(`/renters/me/statements?${queryParams}`)
+    }>>(`/renters/me/rent-notices?${queryParams}`)
     const data = handleApiResponse(response)
 
     return {
@@ -449,22 +473,22 @@ class FinancialApiService {
 
   /**
    * Renter portal: presigned download URL for one of the authenticated renter's
-   * own avis d'échéance. Hits GET /renters/me/statements/:id/document, which
+   * own avis d'échéance. Hits GET /renters/me/rent-notices/:id/document, which
    * generates the PDF on demand if it hasn't been rendered yet, so this never
    * 404s for a statement the renter owns.
    */
   async getMyRenterStatementDocumentUrl(id: string): Promise<string> {
-    const response = await this.client.get<ApiResponse<{ download_url: string }>>(`/renters/me/statements/${id}/document`)
+    const response = await this.client.get<ApiResponse<{ download_url: string }>>(`/renters/me/rent-notices/${id}/document`)
     return handleApiResponse(response).download_url
   }
 
   /**
    * Renter portal: fetch the caller's own avis PDF bytes (same-origin) for inline
-   * preview. Hits GET /renters/me/statements/:id/document/content, which generates
+   * preview. Hits GET /renters/me/rent-notices/:id/document/content, which generates
    * the PDF on demand if needed.
    */
   async getMyRenterStatementDocumentBlob(id: string): Promise<Blob> {
-    const response = await this.client.get(`/renters/me/statements/${id}/document/content`, {
+    const response = await this.client.get(`/renters/me/rent-notices/${id}/document/content`, {
       responseType: 'blob'
     })
     return response.data

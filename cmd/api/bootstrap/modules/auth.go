@@ -148,7 +148,11 @@ func (m *AuthModule) Startup(ctx context.Context, app *bootstrap.Application) er
 		app.Logger,
 	)
 	// Wire the RLS-bypassing reader for tenant lookups during multi-tenant login
-	m.authenticationService.SetTenantReader(authRepos.NewTenantLoginReader(app.SuperPgxPool, app.Logger))
+	tenantLoginReader := authRepos.NewTenantLoginReader(app.SuperPgxPool, app.Logger)
+	m.authenticationService.SetTenantReader(tenantLoginReader)
+	// The HTTP login/refresh path uses m.authService's own inner AuthenticationService;
+	// it must get the same reader or tenant-status checks run under RLS and fail open.
+	m.authService.SetTenantReader(tenantLoginReader)
 
 	// Create authorization service
 	m.authzService = authServices.NewAuthorizationService(
@@ -393,6 +397,18 @@ func (m *AuthModule) RegisterEventHandlers(app *bootstrap.Application) error {
 		app.Logger.Info("Password reset email handlers registered successfully")
 	} else {
 		app.Logger.Warn("Password reset email service not configured - email handlers not registered")
+	}
+
+	// End every session of a tenant when it is suspended or deactivated.
+	revoker, ok := m.sessionRepo.(authHandlersPkg.TenantSessionRevoker)
+	if !ok {
+		return fmt.Errorf("session repository %T cannot end a tenant's sessions", m.sessionRepo)
+	}
+	for _, eventType := range []string{authHandlersPkg.TenantSuspendedEventType, authHandlersPkg.TenantDeletedEventType} {
+		handler := authHandlersPkg.NewTenantSessionRevocationHandler(eventType, revoker, app.Logger, app.InboxStore)
+		if err := app.GetEventBus().Subscribe(eventType, handler); err != nil {
+			return fmt.Errorf("failed to subscribe to %s for session revocation: %w", eventType, err)
+		}
 	}
 
 	app.Logger.Info("Auth event handlers registered successfully")

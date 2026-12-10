@@ -56,7 +56,7 @@ func (h *OwnerStatementScheduleActionHandler) Handle(
 		domain.Field{Key: "schedule_id", Value: schedule.ID.String()},
 		domain.Field{Key: "schedule_type", Value: definition.ScheduleType},
 		domain.Field{Key: "tenant_id", Value: schedule.TenantID.String()},
-		domain.Field{Key: "period", Value: period.StartDate.Format("2006-01")},
+		domain.Field{Key: "period", Value: period.MonthKey()},
 	)
 
 	run, err := h.statementService.GenerateScheduledStatements(ctx, schedule.TenantID, period, generatedBy)

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "country": "CI",
+  "description": "Côte d'Ivoire vocabulary: utility companies, legal procedure terms, banks and mobile money brands.",
+  "categories": [
+    {
+      "category": "utilities",
+      "patterns": [
+        "\\bcie\\b",
+        "sodeci",
+        "compteur [àa] carte"
+      ]
+    }
+  ],
+  "channels": [
+    {
+      "channel": "orange_money",
+      "patterns": [
+        "orange money",
+        "\\bom\\b"
+      ]
+    },
+    {
+      "channel": "wave",
+      "patterns": [
+        "\\bwave\\b"
+      ]
+    },
+    {
+      "channel": "mtn_momo",
+      "patterns": [
+        "\\bmtn\\b",
+        "\\bmomo\\b"
+      ]
+    },
+    {
+      "channel": "moov_money",
+      "patterns": [
+        "\\bmoov\\b",
+        "\\bflooz\\b"
+      ]
+    },
+    {
+      "channel": "bank_transfer",
+      "patterns": [
+        "sgbci",
+        "nsia",
+        "\\bbbg\\b",
+        "\\bbni\\b",
+        "ecobank",
+        "\\bsib\\b",
+        "bicici"
+      ]
+    }
+  ],
+  "purposes": [
+    {
+      "purpose": "payout",
+      "patterns": [
+        "orange money (à|a|au)\\b",
+        "d[ée]p[oô]t (wave|orange)",
+        "\\bwave\\b"
+      ]
+    }
+  ]
+}

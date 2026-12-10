@@ -84,26 +84,19 @@ func (suite *RenterProfileRepositoryIntegrationTestSuite) TestCreate_DuplicateEm
 	assert.Contains(suite.T(), err.Error(), "duplicate")
 }
 
-func (suite *RenterProfileRepositoryIntegrationTestSuite) TestCreate_DuplicatePhone() {
-	tenantUserID1 := domain.NewID()
-	tenantUserID2 := domain.NewID()
-
-	// Create first profile
-	profile1, err := CreateTestRenterProfile(tenantUserID1, suite.TenantID, suite.UserID)
+// Renters may share a phone number (family members, a company's staff).
+func (suite *RenterProfileRepositoryIntegrationTestSuite) TestCreate_SharedPhoneIsAllowed() {
+	profile1, err := CreateTestRenterProfile(domain.NewID(), suite.TenantID, suite.UserID)
 	require.NoError(suite.T(), err)
 	profile1.Phone = "771234567"
+	require.NoError(suite.T(), suite.repository.Create(suite.Ctx, profile1))
 
-	err = suite.repository.Create(suite.Ctx, profile1)
-	require.NoError(suite.T(), err)
-
-	// Try to create second profile with same phone
-	profile2, err := CreateTestRenterProfile(tenantUserID2, suite.TenantID, suite.UserID)
+	profile2, err := CreateTestRenterProfile(domain.NewID(), suite.TenantID, suite.UserID)
 	require.NoError(suite.T(), err)
 	profile2.Phone = "771234567"
+	profile2.Email = "second.renter@example.com"
 
-	err = suite.repository.Create(suite.Ctx, profile2)
-	assert.Error(suite.T(), err)
-	assert.Contains(suite.T(), err.Error(), "duplicate")
+	require.NoError(suite.T(), suite.repository.Create(suite.Ctx, profile2))
 }
 
 func (suite *RenterProfileRepositoryIntegrationTestSuite) TestGetByIDWithTenant_Success() {

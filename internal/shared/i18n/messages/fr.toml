@@ -24,6 +24,21 @@ other = "Contrat de bail pour le bien {{.ID}}"
 [LeaseAgreementDateRange]
 other = "Contrat de bail du {{.Start}} au {{.End}}"
 
+[TerminationNoticeTitle]
+other = "Préavis de résiliation - {{.ID}}"
+
+[RenewalOfferTitle]
+other = "Proposition de renouvellement du bail - {{.ID}}"
+
+[RenewalOfferSubject]
+other = "Proposition de renouvellement de votre bail"
+
+[RenewalOfferBody]
+other = "<p>Votre bail prend fin le {{.CurrentEnd}}. Nous avons le plaisir de vous proposer son renouvellement jusqu'au {{.ProposedEnd}}.</p><p>Loyer mensuel proposé : {{.Rent}}.</p><p>Merci de nous répondre avant le {{.Deadline}} pour accepter cette proposition.</p>"
+
+[TerminationNoticeDepositInfo]
+other = "Votre dépôt de garantie sera traité conformément aux conditions du bail."
+
 # ── Règlement / Comptabilité ──
 
 [SettlementDeduction]

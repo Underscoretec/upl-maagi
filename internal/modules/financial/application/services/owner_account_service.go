@@ -418,8 +418,10 @@ func (s *OwnerAccountService) postCreditAltB(ctx context.Context, req PostCredit
 		}
 
 		// Stamp DebitAccount/CreditAccount so deriveManualAdjustment can produce the correct shape.
-		createdTx.DebitAccount = string(domain.AccountTypeOwner)
-		createdTx.CreditAccount = "agency_cash"
+		// An owner credit raises the owner's balance: the owner is the credited
+		// account (the agency side is debited).
+		createdTx.DebitAccount = "agency_cash"
+		createdTx.CreditAccount = string(domain.AccountTypeOwner)
 
 		if projErr := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); projErr != nil {
 			return fmt.Errorf("failed to project credit transaction to ledger: %w", projErr)
@@ -552,8 +554,9 @@ func (s *OwnerAccountService) postDebitAltB(ctx context.Context, req PostDebitRe
 		}
 
 		// Stamp account hints: debit reduces owner balance, credit goes to agency cash.
-		createdTx.DebitAccount = "agency_cash"
-		createdTx.CreditAccount = string(domain.AccountTypeOwner)
+		// An owner debit lowers the owner's balance: the owner is the debited account.
+		createdTx.DebitAccount = string(domain.AccountTypeOwner)
+		createdTx.CreditAccount = "agency_cash"
 
 		if projErr := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); projErr != nil {
 			return fmt.Errorf("failed to project debit transaction to ledger: %w", projErr)

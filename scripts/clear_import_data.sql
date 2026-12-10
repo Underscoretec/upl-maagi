@@ -19,10 +19,6 @@ SELECT 'Leases to delete: ' || COUNT(*) FROM rental.leases WHERE tenant_id = :'t
 -- RENTAL MODULE - Clear lease-related data first
 -- =====================================================
 
--- Delete rent payments for leases in this tenant
-DELETE FROM rental.rent_payments
-WHERE lease_id IN (SELECT id FROM rental.leases WHERE tenant_id = :'tenant_id');
-
 -- Delete lease renewals
 DELETE FROM rental.lease_renewals
 WHERE original_lease_id IN (SELECT id FROM rental.leases WHERE tenant_id = :'tenant_id');

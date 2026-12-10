@@ -216,3 +216,32 @@ func TestRecurringSweeper_TenantEnumerationErrorIsFatal(t *testing.T) {
 		t.Fatal("tenant enumeration failure must surface as a fatal sweep error")
 	}
 }
+
+type fixedGoLive struct{ gl GoLive }
+
+func (f fixedGoLive) GoLiveForTenant(context.Context, sharedDomain.ID) (GoLive, error) {
+	return f.gl, nil
+}
+
+func TestForwardFill_UsesTheAgencysGoLiveAsAFloor(t *testing.T) {
+	s := &RecurringSweeper{}
+	if got := s.forwardFill(context.Background(), sharedDomain.NewID()); !got.BillingStarts.IsZero() {
+		t.Errorf("no reader: want no floor, got %v", got.BillingStarts)
+	}
+
+	dec := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	s.SetGoLiveReader(fixedGoLive{GoLive{Month: dec}})
+	if got := s.forwardFill(context.Background(), sharedDomain.NewID()); got.Mode != GenerationFillForward || !got.BillingStarts.Equal(dec) {
+		t.Errorf("want forward fill floored at %v, got %+v", dec, got)
+	}
+
+	s.SetGoLiveReader(fixedGoLive{})
+	if got := s.forwardFill(context.Background(), sharedDomain.NewID()); !got.BillingStarts.IsZero() || got.Hold {
+		t.Errorf("no go-live recorded: want no floor, got %+v", got)
+	}
+
+	s.SetGoLiveReader(fixedGoLive{GoLive{Hold: true}})
+	if got := s.forwardFill(context.Background(), sharedDomain.NewID()); !got.Hold {
+		t.Errorf("an agency on hold: want a held forward fill, got %+v", got)
+	}
+}

@@ -118,8 +118,8 @@ func (q *Queries) ListBankCatalogByCountry(ctx context.Context, country string) 
 const searchBankCatalog = `-- name: SearchBankCatalog :many
 SELECT id, country, short_name, full_name, swift_code, active, created_at FROM financial.bank_catalog
 WHERE active = true
-  AND (short_name ILIKE '%' || $1::text || '%'
-       OR full_name ILIKE '%' || $1::text || '%')
+  AND (app.search_key(short_name) LIKE '%' || app.search_pattern($1::text) || '%'
+       OR app.search_key(full_name) LIKE '%' || app.search_pattern($1::text) || '%')
   AND ($2::text = '' OR country = $2::text)
 ORDER BY short_name
 `

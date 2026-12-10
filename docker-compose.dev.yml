@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Fixed project name: without it the project, and the pod its containers join,
 # are named after the checkout's folder, so a second worktree can't manage the
 # same dev containers.
@@ -7,7 +5,7 @@ name: maagi
 
 services:
   postgres:
-    image: docker.io/library/postgres:17-alpine
+    image: docker.io/library/postgres:17.12-alpine
     container_name: maagi-postgres-dev
     restart: unless-stopped
     environment:
@@ -35,7 +33,7 @@ services:
       start_period: 10s
 
   nats:
-    image: docker.io/library/nats:2.12-alpine
+    image: docker.io/library/nats:2.15.3-alpine
     container_name: maagi-nats-dev
     restart: unless-stopped
     command: ['--jetstream', '--store_dir=/data', '--http_port=8222']
@@ -63,7 +61,7 @@ services:
       retries: 3
 
   redis:
-    image: docker.io/library/redis:8-alpine
+    image: docker.io/library/redis:8.12.0-alpine
     container_name: maagi-redis-dev
     restart: unless-stopped
     ports:
@@ -90,7 +88,7 @@ services:
   # Replaces separate Prometheus, Grafana, Jaeger, Loki, and Alloy containers
   # See: https://github.com/grafana/docker-otel-lgtm
   observability:
-    image: docker.io/grafana/otel-lgtm:0.28.0
+    image: docker.io/grafana/otel-lgtm:0.41.2
     container_name: maagi-observability-dev
     restart: unless-stopped
     ports:
@@ -121,7 +119,7 @@ services:
       # env scrape as DOWN and are filtered out.
       - ./configs/monitoring/observability/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
       # Retention overlays — copies of the bundled configs with limits_config/compactor (Loki)
-      # and compactor.compaction.block_retention (Tempo) appended. 7-day retention for both.
+      # and overrides.defaults.compaction.block_retention (Tempo 3) appended. 7-day retention for both.
       - ./configs/monitoring/loki/loki-retention.yaml:/otel-lgtm/loki-config.yaml:ro
       - ./configs/monitoring/tempo/tempo-retention.yaml:/otel-lgtm/tempo-config.yaml:ro
       # Grafana-provisioned alert rule (disk-pressure on /data)
@@ -160,7 +158,7 @@ services:
   # Pushes laptop-level CPU/memory/disk/network as OTLP to LGTM. App
   # scraping lives in the bundled Prometheus override. ~30 MB RAM.
   otel-collector:
-    image: docker.io/otel/opentelemetry-collector-contrib:0.141.0
+    image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
     container_name: maagi-otel-collector-dev
     restart: unless-stopped
     command: ['--config=/etc/otelcol/otel-collector.yml']
@@ -213,9 +211,11 @@ services:
   # seed keys/tokens into ./tmp/vault-dev/. The vault-unseal sidecar polls and
   # unseals automatically on every restart.
   vault:
-    image: docker.io/hashicorp/vault:1.21
+    image: docker.io/hashicorp/vault:1.21.4
     container_name: maagi-vault-dev
     restart: unless-stopped
+    # Vault runs as PID 1 and never reaps the healthcheck's processes.
+    init: true
     cap_add:
       - IPC_LOCK
     ports:
@@ -258,7 +258,7 @@ services:
   # mounting `./tmp/vault-dev/unseal-keys` would shadow the eventual file with
   # an empty directory inside the container — silent unseal failure.
   vault-unseal:
-    image: docker.io/hashicorp/vault:1.21
+    image: docker.io/hashicorp/vault:1.21.4
     container_name: maagi-vault-unseal-dev
     restart: unless-stopped
     environment:
@@ -337,14 +337,14 @@ services:
 
   # Garage S3-compatible object storage
   garage:
-    image: docker.io/dxflrs/garage:v2.1.0
+    image: docker.io/dxflrs/garage:v2.6.0
     container_name: maagi-garage-dev
     restart: unless-stopped
     ports:
-      - '3900:3900'  # Admin API
-      - '3901:3901'  # K2V API
-      - '3902:3902'  # S3 API
-      - '3903:3903'  # Web UI
+      - '3900:3900'  # Admin API, and the web admin at http://localhost:3900/ui/
+      - '3901:3901'  # RPC between nodes
+      - '3902:3902'  # S3 API (S3_ENDPOINT)
+      - '3903:3903'  # Static website hosting (unused: 404)
     environment:
       RUST_LOG: garage=info
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-admin_token_change_me_in_production}
@@ -363,7 +363,7 @@ services:
       service: "garage"
       component: "storage"
     healthcheck:
-      # garage v2.1.0 ships a fully distroless image (no curl, no wget, no sh)
+      # The garage image (v2.x) is fully distroless (no curl, no wget, no sh)
       # so the previous `curl -f` healthcheck would always exit 127 (false
       # negative). Use the garage binary's own status subcommand — it queries
       # the local node on 127.0.0.1:3901 and exits non-zero if the node is
@@ -411,7 +411,7 @@ services:
   # restart. Prod uses the same pattern (no depends_on there either —
   # postgres is on a different host).
   temporal-schema:
-    image: docker.io/temporalio/admin-tools:1.31.0
+    image: docker.io/temporalio/admin-tools:1.32.2
     container_name: maagi-temporal-schema-dev
     restart: "no"
     environment:
@@ -471,7 +471,7 @@ services:
       component: "workflows"
 
   temporal:
-    image: docker.io/temporalio/server:1.31.0
+    image: docker.io/temporalio/server:1.32.2
     container_name: maagi-temporal-dev
     restart: unless-stopped
     depends_on:
@@ -529,7 +529,7 @@ services:
       component: "workflows"
 
   temporal-ui:
-    image: docker.io/temporalio/ui:2.51.0
+    image: docker.io/temporalio/ui:2.58.1
     container_name: maagi-temporal-ui-dev
     restart: unless-stopped
     depends_on:
@@ -543,6 +543,50 @@ services:
     labels:
       service: "temporal-ui"
       component: "workflows"
+
+  # WeasyPrint + Typst PDF renderer (docker/pdf-renderer), the same pinned
+  # image as staging and production; built locally from docker/pdf-renderer
+  # when it isn't pulled. The API on the host reaches it on 127.0.0.1:8090:
+  #   PDF_RENDERER=weasyprint PDF_RENDERER_URL=http://localhost:8090
+  #   PDF_RENDERER_TOKEN=dev-renderer-token   (in .env.local)
+  # Production runs it on an internal network with no route out; dev publishes
+  # a loopback port instead because the API runs outside the containers.
+  pdf-renderer:
+    image: ghcr.io/ethoscloud/maagi/pdf-renderer:1.0.0
+    build:
+      context: ./docker/pdf-renderer
+    container_name: maagi-pdf-renderer-dev
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    mem_limit: 1g
+    pids_limit: 128
+    environment:
+      PDF_RENDERER_TOKEN: "${PDF_RENDERER_TOKEN:-dev-renderer-token}"
+      POOL_SIZE: "2"
+      RENDER_TIMEOUT_S: "30"
+      WORKER_MEMORY_MB: "1024"
+      MAX_RENDERS_PER_WORKER: "200"
+      MAX_PAGES: "300"
+      RAYON_NUM_THREADS: "1"
+      MALLOC_ARENA_MAX: "2"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    ports:
+      - '127.0.0.1:8090:8000'
+    labels:
+      service: "pdf-renderer"
+      component: "documents"
 
 volumes:
   postgres_data_dev:

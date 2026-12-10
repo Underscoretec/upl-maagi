@@ -29,6 +29,9 @@ type RecurringSweeper struct {
 	sys     SystemRunner
 	clock   func() time.Time
 	enabled func() bool
+
+	// goLive is the agency's go-live floor for the forward runs (optional).
+	goLive GoLiveReader
 }
 
 // ─── Ports ───────────────────────────────────────────────────────────────────
@@ -62,12 +65,17 @@ const (
 	GenerationFillRange
 )
 
-// GenerationFill is a run's fill mode with its range (GenerationFillRange only).
+// GenerationFill is a run's fill mode with its range. GenerationFillRange uses
+// From, To and BillingStarts; GenerationFillForward uses BillingStarts alone, as
+// the go-live floor (nothing is billed for a period starting before it).
 type GenerationFill struct {
 	Mode          GenerationFillMode
 	From          time.Time
 	To            time.Time
 	BillingStarts time.Time
+	// Hold: the agency is not billing in MAAGI yet (an import being validated).
+	// A forward run issues nothing; a range run issues nothing after To.
+	Hold bool
 }
 
 // RecurringInvoiceIssuer issues one recurring invoice. Satisfied by
@@ -192,7 +200,7 @@ func (s *RecurringSweeper) Sweep(ctx context.Context) (SweepResult, error) {
 		// restart).
 		var plans []PlannedRecurringLease
 		if err := s.rls.RunInTenant(ctx, tenantID, func(txCtx context.Context) error {
-			p, perr := s.planner.PlanForTenant(txCtx, tenantID, now, GenerationFill{Mode: GenerationFillForward})
+			p, perr := s.planner.PlanForTenant(txCtx, tenantID, now, s.forwardFill(ctx, tenantID))
 			if perr != nil {
 				return perr
 			}
@@ -224,7 +232,39 @@ func (s *RecurringSweeper) Sweep(ctx context.Context) (SweepResult, error) {
 // the last instant of the target period's month, so everything due through that
 // period (including any arrears) is caught up.
 func (s *RecurringSweeper) RunForTenant(ctx context.Context, tenantID sharedDomain.ID, asOf time.Time, renterID *sharedDomain.ID) (SweepResult, error) {
-	return s.RunForTenantWithFill(ctx, tenantID, asOf, renterID, GenerationFill{Mode: GenerationFillForward})
+	return s.RunForTenantWithFill(ctx, tenantID, asOf, renterID, s.forwardFill(ctx, tenantID))
+}
+
+// GoLive is an imported agency's billing start: the month MAAGI starts billing
+// its renters, or Hold while the import is being validated (nothing is billed
+// automatically). The zero value means none is recorded: the runs bill every
+// period after each lease's latest invoice.
+type GoLive struct {
+	Month time.Time
+	Hold  bool
+}
+
+// GoLiveReader returns an agency's go-live: the one its import recorded (the
+// billing.go_live_month setting, else its latest import reconciliation).
+type GoLiveReader interface {
+	GoLiveForTenant(ctx context.Context, tenantID sharedDomain.ID) (GoLive, error)
+}
+
+// SetGoLiveReader wires the go-live floor for the forward runs. Unset (or no
+// recorded go-live), the runs bill every period after the latest invoice.
+func (s *RecurringSweeper) SetGoLiveReader(r GoLiveReader) { s.goLive = r }
+
+// forwardFill is the forward fill with the agency's go-live as a floor, so the
+// months the previous system billed are never billed again.
+func (s *RecurringSweeper) forwardFill(ctx context.Context, tenantID sharedDomain.ID) GenerationFill {
+	fill := GenerationFill{Mode: GenerationFillForward}
+	if s.goLive == nil {
+		return fill
+	}
+	if gl, err := s.goLive.GoLiveForTenant(ctx, tenantID); err == nil {
+		fill.BillingStarts, fill.Hold = gl.Month, gl.Hold
+	}
+	return fill
 }
 
 // RunForTenantWithFill is RunForTenant with an explicit fill mode: a

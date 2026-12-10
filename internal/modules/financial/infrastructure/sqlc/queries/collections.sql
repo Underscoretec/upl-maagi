@@ -122,8 +122,8 @@ WHERE (sqlc.narg('date_from')::timestamptz IS NULL OR payment_date >= sqlc.narg(
   AND (sqlc.narg('channel')::text IS NULL OR channel = sqlc.narg('channel'))
   AND (
         sqlc.narg('search')::text IS NULL
-        OR payer_name ILIKE '%' || sqlc.narg('search') || '%'
-        OR reference ILIKE '%' || sqlc.narg('search') || '%'
+        OR app.search_key(payer_name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
       )
   AND (
         sqlc.narg('tab')::text IS NULL
@@ -199,8 +199,8 @@ WHERE (sqlc.narg('date_from')::timestamptz IS NULL OR payment_date >= sqlc.narg(
   AND (sqlc.narg('channel')::text IS NULL OR channel = sqlc.narg('channel'))
   AND (
         sqlc.narg('search')::text IS NULL
-        OR payer_name ILIKE '%' || sqlc.narg('search') || '%'
-        OR reference ILIKE '%' || sqlc.narg('search') || '%'
+        OR app.search_key(payer_name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
       )
   AND (
         sqlc.narg('tab')::text IS NULL

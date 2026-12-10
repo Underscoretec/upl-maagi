@@ -1,9 +1,23 @@
 import { ref, computed } from 'vue'
 import { entityFileApi } from '@/services/entityFileApi'
-import type { DocumentEntityType, FileCategory, EntityFile } from '@/services/entityFileApi'
+import type { DocumentEntityType, FileCategory, EntityFile, FileSearchParams } from '@/services/entityFileApi'
 
-export function useEntityDocuments(entityType?: DocumentEntityType, entityId?: string, excludeCategories?: FileCategory[], nameFilter?: string, excludeNamePrefixes?: string[]) {
+/**
+ * Files of one entity, or (no entity) one page of all the agency's files.
+ * pageQuery gives the page, search, filters and sort for the second case;
+ * the server applies them and `total` is the number of files matching.
+ */
+export function useEntityDocuments(
+  entityType?: DocumentEntityType,
+  entityId?: string,
+  excludeCategories?: FileCategory[],
+  nameFilter?: string,
+  excludeNamePrefixes?: string[],
+  pageQuery?: () => FileSearchParams,
+) {
   const files = ref<EntityFile[]>([])
+  const total = ref(0)
+  let latestRequest = 0
   const isLoading = ref(false)
   const error = ref<string | null>(null)
   const selectedCategory = ref<FileCategory | null>(null)
@@ -73,19 +87,29 @@ export function useEntityDocuments(entityType?: DocumentEntityType, entityId?: s
   })
 
   async function fetchFiles() {
+    const request = ++latestRequest
     isLoading.value = true
     error.value = null
     try {
       if (entityType && entityId) {
-        files.value = await entityFileApi.getFilesByEntity(entityType, entityId)
+        const list = await entityFileApi.getFilesByEntity(entityType, entityId)
+        if (request !== latestRequest) return
+        files.value = list
+        total.value = list.length
       } else {
-        files.value = await entityFileApi.listAllFiles(200)
+        const page = await entityFileApi.searchFiles(pageQuery ? pageQuery() : { limit: 50, offset: 0 })
+        // A newer request (the user typed on, or changed page) wins.
+        if (request !== latestRequest) return
+        files.value = page.files
+        total.value = page.total
       }
     } catch (err) {
+      if (request !== latestRequest) return
       error.value = err instanceof Error ? err.message : 'Failed to load documents'
       files.value = []
+      total.value = 0
     } finally {
-      isLoading.value = false
+      if (request === latestRequest) isLoading.value = false
     }
   }
 
@@ -102,6 +126,7 @@ export function useEntityDocuments(entityType?: DocumentEntityType, entityId?: s
     try {
       await entityFileApi.deleteFile(fileId)
       files.value = files.value.filter((f) => f.id !== fileId)
+      total.value = Math.max(0, total.value - 1)
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to delete file'
       throw err
@@ -146,6 +171,7 @@ export function useEntityDocuments(entityType?: DocumentEntityType, entityId?: s
 
   return {
     files,
+    total,
     isLoading,
     error,
     selectedCategory,

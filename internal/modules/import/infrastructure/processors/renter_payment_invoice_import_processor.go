@@ -250,6 +250,7 @@ func (p *RenterPaymentInvoiceImportProcessor) ProcessRecord(
 		// immediately instead of staging cheque/bank into the live clearance queue
 		// (which would leave their invoices unpaid until manually cleared).
 		AlreadyCleared: true,
+		Imported:       true,
 	}
 
 	legacyID := strings.TrimSpace(record["legacy_invoice_id"])
@@ -272,6 +273,14 @@ func (p *RenterPaymentInvoiceImportProcessor) ProcessRecord(
 	// Upsert the settled invoice from the inline invoice_* block, then settle it
 	// by reference.
 	invoiceID, ok, uerr := p.upsertInvoice(ctx, record, client, tenantID, userID, currency, legacyID)
+	unlinkedReason := fmt.Sprintf("invoice %s skipped (collision policy)", legacyID)
+	if isDuplicateLeasePeriodInvoice(uerr) {
+		// A correcting/re-issued legacy invoice for a lease, role and period that
+		// already has one: don't create a second invoice, keep the money flagged for
+		// review (the invoices import skips the same rows as duplicates).
+		ok, uerr = false, nil
+		unlinkedReason = fmt.Sprintf("invoice %s duplicates the invoice already imported for this lease and period", legacyID)
+	}
 	if uerr != nil {
 		result.ProcessingErrors = []importDomain.ProcessingError{
 			importDomain.NewProcessingError(importDomain.ProcessingErrorDatabase, fmt.Sprintf("upsert invoice %s: %v", legacyID, uerr)),
@@ -280,7 +289,10 @@ func (p *RenterPaymentInvoiceImportProcessor) ProcessRecord(
 	}
 	if !ok {
 		// Collision policy skipped the invoice → record the payment flagged.
-		id, ferr := p.recorder.RecordUnlinkedPayment(ctx, in, fmt.Sprintf("invoice %s skipped (collision policy)", legacyID))
+		id, ferr := p.recorder.RecordUnlinkedPayment(ctx, in, unlinkedReason)
+		if isDuplicateReceipt(ferr) {
+			return skipDuplicateReceipt(result, receiptRef), nil
+		}
 		if ferr != nil {
 			result.ProcessingErrors = []importDomain.ProcessingError{
 				importDomain.NewProcessingError(importDomain.ProcessingErrorDatabase, fmt.Sprintf("record unattributed payment: %v", ferr)),
@@ -296,6 +308,9 @@ func (p *RenterPaymentInvoiceImportProcessor) ProcessRecord(
 
 	in.InvoiceID = &invoiceID
 	res, rerr := p.recorder.RecordInvoicePayment(ctx, in)
+	if isDuplicateReceipt(rerr) {
+		return skipDuplicateReceipt(result, receiptRef), nil
+	}
 	if rerr != nil {
 		result.ProcessingErrors = []importDomain.ProcessingError{
 			importDomain.NewProcessingError(importDomain.ProcessingErrorDatabase, fmt.Sprintf("record + settle payment: %v", rerr)),
@@ -307,6 +322,25 @@ func (p *RenterPaymentInvoiceImportProcessor) ProcessRecord(
 	result.Action = importDomain.ImportActionCreated
 	result.EntityID = &res.PaymentID
 	return result, nil
+}
+
+// isDuplicateReceipt reports a manual payment whose receipt reference is already
+// recorded for the tenant (uq_payments_manual_receipt): the same payment listed twice
+// in the legacy file, or a re-import.
+func isDuplicateReceipt(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "uq_payments_manual_receipt")
+}
+
+// skipDuplicateReceipt reports the row as an idempotent skip: the payment is already
+// recorded, and recording it again would count the money twice.
+func skipDuplicateReceipt(result *importDomain.ProcessResult, receiptRef string) *importDomain.ProcessResult {
+	result.Success = true
+	result.Action = importDomain.ImportActionSkipped
+	result.Metadata = map[string]interface{}{
+		"skip_reason": fmt.Sprintf("payment receipt %s already imported", receiptRef),
+		"identifier":  receiptRef,
+	}
+	return result
 }
 
 // upsertInvoice creates/updates the settled invoice from the row's invoice_*

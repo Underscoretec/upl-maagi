@@ -254,6 +254,10 @@
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
+    .expenses-table .expense-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 9px; background: #fef3c7; color: #92400e; }
+    .expenses-table .expense-meta { font-size: 9px; color: #6b7280; }
+    .expenses-table .advance-row td { color: #1e3a8a; }
+    .under-review-note { margin: 6px 0 0; padding: 6px 10px; font-size: 10px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 4px; color: #9a3412; }
     .expenses-table .total-row td {
       background: #f8fafc;
       font-weight: 700;
@@ -596,11 +600,26 @@
       </thead>
       <tbody>
         {{#each data.expenses}}
+        {{#if (ne this.purpose "advance_recovery")}}
         <tr>
           <td>{{this.date}}</td>
-          <td>{{this.description}}</td>
+          <td>
+            {{this.description}}
+            {{#if (eq this.funded_by "agency_advance")}}<span class="expense-tag">Avance de l&#39;agence</span>{{/if}}
+            {{#if this.channel_detail}}<div class="expense-meta">{{this.channel_detail}}</div>{{/if}}
+          </td>
           <td class="amount">{{formatNumber this.amount 0 locale="fr"}}</td>
         </tr>
+        {{/if}}
+        {{/each}}
+        {{#each data.expenses}}
+        {{#if (eq this.purpose "advance_recovery")}}
+        <tr class="advance-row">
+          <td>{{this.date}}</td>
+          <td>Remboursement d&#39;avance &mdash; {{this.description}}</td>
+          <td class="amount">{{formatNumber this.amount 0 locale="fr"}}</td>
+        </tr>
+        {{/if}}
         {{/each}}
         <tr class="total-row">
           <td colspan="2" style="text-align:center">Total</td>
@@ -608,6 +627,12 @@
         </tr>
       </tbody>
     </table>
+    {{#if data.under_review}}
+    <p class="under-review-note">
+      {{data.under_review.count}} ligne(s) pour {{formatCurrency data.under_review.amount data.currency locale="fr"}}
+      sont encore &agrave; revoir et ne figurent pas dans ce relev&eacute;. Le solde sera ajust&eacute; une fois qu&#39;elles seront class&eacute;es.
+    </p>
+    {{/if}}
 
     <!-- ═══════════════════════════════════════════════════════
          5. RECAPITULATIF GENERAL

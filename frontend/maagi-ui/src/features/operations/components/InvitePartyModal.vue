@@ -78,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
@@ -112,7 +113,7 @@ const searchQuery = ref('')
 const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   if (!q) return rows.value
-  return rows.value.filter(r => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q))
+  return rows.value.filter(r => matchesSearch(r.name, q) || matchesSearch(r.email, q))
 })
 const allVisibleSelected = computed(
   () => filteredRows.value.length > 0 && filteredRows.value.every(r => selectedIds.value.includes(r.id))

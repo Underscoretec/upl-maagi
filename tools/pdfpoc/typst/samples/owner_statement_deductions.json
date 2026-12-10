@@ -1,0 +1,205 @@
+{
+ "balanceToRemit": 303000,
+ "balanceToRemit_fmt": "303 000 FCFA",
+ "city": "Abidjan",
+ "currency": "XOF",
+ "expenses": [
+  {
+   "amount": 25000,
+   "amount_fmt": "25 000 FCFA",
+   "date": "05/10/2025",
+   "description": "Réparation plomberie — Appt 3P Palmiers",
+   "purpose": "owner_cost"
+  },
+  {
+   "amount": 15000,
+   "amount_fmt": "15 000 FCFA",
+   "date": "18/10/2025",
+   "description": "Remplacement serrure — Villa Cocody",
+   "purpose": "owner_cost"
+  }
+ ],
+ "owner": {
+  "code": "PROP-0042",
+  "email": "koffi.jb@example.com",
+  "name": "M. KOFFI Jean-Baptiste",
+  "phone": "07 08 09 10 11",
+  "propertyCount": 2,
+  "propertyCount_fmt": "2 FCFA"
+ },
+ "period": "1er au 31 Octobre 2025",
+ "previousBalance": 0,
+ "previousBalance_fmt": "0 FCFA",
+ "recap": [
+  {
+   "deposit": 0,
+   "deposit_fmt": "0 FCFA",
+   "monthlyRents": 270000,
+   "monthlyRents_fmt": "270 000 FCFA",
+   "rentsRecovered": 270000,
+   "rentsRecovered_fmt": "270 000 FCFA",
+   "site": "Résidence Les Palmiers",
+   "totalCollected": 270000,
+   "totalCollected_fmt": "270 000 FCFA",
+   "totalUnpaid": 120000,
+   "totalUnpaid_fmt": "120 000 FCFA"
+  },
+  {
+   "deposit": 0,
+   "deposit_fmt": "0 FCFA",
+   "monthlyRents": 200000,
+   "monthlyRents_fmt": "200 000 FCFA",
+   "rentsRecovered": 200000,
+   "rentsRecovered_fmt": "200 000 FCFA",
+   "site": "Villa Cocody",
+   "totalCollected": 200000,
+   "totalCollected_fmt": "200 000 FCFA",
+   "totalUnpaid": 0,
+   "totalUnpaid_fmt": "0 FCFA"
+  }
+ ],
+ "recapTotalCollected": 470000,
+ "recapTotalCollected_fmt": "470 000 FCFA",
+ "recapTotalDeposit": 0,
+ "recapTotalDeposit_fmt": "0 FCFA",
+ "recapTotalMonthlyRents": 470000,
+ "recapTotalMonthlyRents_fmt": "470 000 FCFA",
+ "recapTotalRecovered": 470000,
+ "recapTotalRecovered_fmt": "470 000 FCFA",
+ "recapTotalUnpaid": 120000,
+ "recapTotalUnpaid_fmt": "120 000 FCFA",
+ "remittance": {
+  "amount": 303000,
+  "amount_fmt": "303 000 FCFA",
+  "bank": "Bridge Bank CI",
+  "date": "05/11/2025",
+  "method": "Virement bancaire",
+  "reference": "VIR-2025-10-KOFFI"
+ },
+ "sites": [
+  {
+   "name": "Résidence Les Palmiers — Riviera Palmeraie",
+   "tenants": [
+    {
+     "agencyCommission": 15000,
+     "agencyCommission_fmt": "15 000 FCFA",
+     "amountRecovered": 150000,
+     "amountRecovered_fmt": "150 000 FCFA",
+     "arrears": 0,
+     "arrears_fmt": "0 FCFA",
+     "monthlyRent": 150000,
+     "monthlyRent_fmt": "150 000 FCFA",
+     "monthsRecovered": 1,
+     "monthsRecovered_fmt": "1 FCFA",
+     "name": "DIABATE Fousseni",
+     "number": 1,
+     "number_fmt": "1 FCFA",
+     "rentDue": 150000,
+     "rentDue_fmt": "150 000 FCFA",
+     "unpaidAmount": 0,
+     "unpaidAmount_fmt": "0 FCFA"
+    },
+    {
+     "agencyCommission": 12000,
+     "agencyCommission_fmt": "12 000 FCFA",
+     "amountRecovered": 120000,
+     "amountRecovered_fmt": "120 000 FCFA",
+     "arrears": 120000,
+     "arrears_fmt": "120 000 FCFA",
+     "monthlyRent": 120000,
+     "monthlyRent_fmt": "120 000 FCFA",
+     "monthsRecovered": 1,
+     "monthsRecovered_fmt": "1 FCFA",
+     "name": "TRAORE Aminata",
+     "number": 2,
+     "number_fmt": "2 FCFA",
+     "rentDue": 240000,
+     "rentDue_fmt": "240 000 FCFA",
+     "unpaidAmount": 120000,
+     "unpaidAmount_fmt": "120 000 FCFA"
+    }
+   ],
+   "totalArrears": 120000,
+   "totalArrears_fmt": "120 000 FCFA",
+   "totalCommission": 27000,
+   "totalCommission_fmt": "27 000 FCFA",
+   "totalMonthlyRent": 270000,
+   "totalMonthlyRent_fmt": "270 000 FCFA",
+   "totalRecovered": 270000,
+   "totalRecovered_fmt": "270 000 FCFA",
+   "totalRentDue": 390000,
+   "totalRentDue_fmt": "390 000 FCFA",
+   "totalUnpaid": 120000,
+   "totalUnpaid_fmt": "120 000 FCFA"
+  },
+  {
+   "name": "Villa Cocody — Angré 8e Tranche",
+   "tenants": [
+    {
+     "agencyCommission": 20000,
+     "agencyCommission_fmt": "20 000 FCFA",
+     "amountRecovered": 200000,
+     "amountRecovered_fmt": "200 000 FCFA",
+     "arrears": 0,
+     "arrears_fmt": "0 FCFA",
+     "monthlyRent": 200000,
+     "monthlyRent_fmt": "200 000 FCFA",
+     "monthsRecovered": 1,
+     "monthsRecovered_fmt": "1 FCFA",
+     "name": "COULIBALY Ibrahim",
+     "number": 1,
+     "number_fmt": "1 FCFA",
+     "rentDue": 200000,
+     "rentDue_fmt": "200 000 FCFA",
+     "unpaidAmount": 0,
+     "unpaidAmount_fmt": "0 FCFA"
+    }
+   ],
+   "totalArrears": 0,
+   "totalArrears_fmt": "0 FCFA",
+   "totalCommission": 20000,
+   "totalCommission_fmt": "20 000 FCFA",
+   "totalMonthlyRent": 200000,
+   "totalMonthlyRent_fmt": "200 000 FCFA",
+   "totalRecovered": 200000,
+   "totalRecovered_fmt": "200 000 FCFA",
+   "totalRentDue": 200000,
+   "totalRentDue_fmt": "200 000 FCFA",
+   "totalUnpaid": 0,
+   "totalUnpaid_fmt": "0 FCFA"
+  }
+ ],
+ "statementDate": "31 octobre 2025",
+ "totalCommission": 47000,
+ "totalCommission_fmt": "47 000 FCFA",
+ "totalDeposits": 0,
+ "totalDeposits_fmt": "0 FCFA",
+ "totalExpenses": 40000,
+ "totalExpenses_fmt": "40 000 FCFA",
+ "totalRentsCollected": 470000,
+ "totalRentsCollected_fmt": "470 000 FCFA",
+ "deductions": [
+  {
+   "type": "commission",
+   "label": "Commission d'agence (10 % des loyers recouvrés)",
+   "amount": 47000,
+   "amount_fmt": "47 000 FCFA"
+  },
+  {
+   "type": "advance_recovery",
+   "date": "31/10/2025",
+   "label": "Avance du 12/09/2025 — échéance 2 sur 4",
+   "amount": 50000,
+   "amount_fmt": "50 000 FCFA"
+  },
+  {
+   "type": "paid_on_owner_behalf",
+   "date": "20/10/2025",
+   "label": "Impôt foncier 2025 — Villa Cocody",
+   "amount": 30000,
+   "amount_fmt": "30 000 FCFA"
+  }
+ ],
+ "totalDeductions": 127000,
+ "totalDeductions_fmt": "127 000 FCFA"
+}

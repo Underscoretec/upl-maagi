@@ -24,7 +24,21 @@ type CommissionRuleReader interface {
 // commission is resolved once and never diverges. See
 // docs/proposals/agency/financial/commission-resolution.md.
 type CommissionResolver struct {
-	reader CommissionRuleReader
+	reader    CommissionRuleReader
+	leaseRent LeaseRentReader // optional; nil = the recovered amount stands in for the rent
+}
+
+// LeaseRentReader returns a lease's monthly rent (minor units), the base fixed and
+// tiered commissions are computed on. ok is false when the lease or its rent is
+// unknown.
+type LeaseRentReader interface {
+	MonthlyRent(ctx context.Context, leaseID, tenantID sharedDomain.ID) (rentMinor int64, ok bool, err error)
+}
+
+// WithLeaseRent wires the monthly-rent lookup Commission uses.
+func (r *CommissionResolver) WithLeaseRent(lr LeaseRentReader) *CommissionResolver {
+	r.leaseRent = lr
+	return r
 }
 
 // NewCommissionResolver constructs the resolver over a commission-rule reader.
@@ -68,6 +82,24 @@ func startsLater(a, b *domain.CommissionRule) bool {
 		return false
 	}
 	return b.EffectiveFrom == nil || a.EffectiveFrom.After(*b.EffectiveFrom)
+}
+
+// Commission computes rule's commission on a recovered rent amount for a lease.
+// Fixed and tiered rules need the lease's monthly rent as their base (a payment
+// may be half a month or two months); it is looked up here. When the lease or
+// its rent is unknown, the recovered amount stands in for one month's rent.
+// Percentage rules don't use the rent.
+func (r *CommissionResolver) Commission(ctx context.Context, tenantID sharedDomain.ID, rule *domain.CommissionRule, leaseID *sharedDomain.ID, recovered int64) int64 {
+	if rule == nil {
+		return 0
+	}
+	rentDue := recovered
+	if rule.CalcType != domain.CommissionCalcPercentage && r.leaseRent != nil && leaseID != nil && !leaseID.IsEmpty() {
+		if rent, ok, err := r.leaseRent.MonthlyRent(ctx, *leaseID, tenantID); err == nil && ok && rent > 0 {
+			rentDue = rent
+		}
+	}
+	return rule.Compute(recovered, rentDue)
 }
 
 // ResolveAmount resolves the applicable rule and computes the commission for the

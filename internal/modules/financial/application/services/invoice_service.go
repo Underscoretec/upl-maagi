@@ -8,6 +8,7 @@ import (
 	documentsServices "maagi/internal/modules/documents/application/services"
 	"maagi/internal/modules/financial/domain"
 	"maagi/internal/shared/application/persistence"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	sharedEvents "maagi/internal/shared/events"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
@@ -37,6 +38,15 @@ type InvoiceService struct {
 	// scheme. Optional, wired after construction; nil → the placeholder set by
 	// domain.NewInvoice (generateInvoiceNumber) is kept.
 	numberer *InvoiceNumberer
+
+	// renderQueue renders a user's first PDF of an invoice as a job, waited
+	// for up to renderWait. Optional; nil renders in the call.
+	renderQueue documentrender.InteractiveQueue
+	renderWait  time.Duration
+
+	// rentNoticeNumbers gives a rent notice its official number. Optional;
+	// nil numbers notices with their invoice's number.
+	rentNoticeNumbers RentNoticeNumberer
 
 	// Driver-agnostic WRITE path (Track C — GORM-exit). Wired in prod, so
 	// CreateInvoice runs the number + insert + outbox events on ONE
@@ -85,6 +95,13 @@ func (s *InvoiceService) SetNumberer(n *InvoiceNumberer) {
 // resolver; wired via SetTenantCountryReader to avoid a module dependency.
 type TenantCountryReader interface {
 	GetCountry(ctx context.Context, tenantID sharedDomain.ID) (string, error)
+}
+
+// SetRenderQueue wires the job queue a user's first PDF of an invoice renders
+// on, and how long the request waits for it.
+func (s *InvoiceService) SetRenderQueue(q documentrender.InteractiveQueue, wait time.Duration) {
+	s.renderQueue = q
+	s.renderWait = wait
 }
 
 // SetTenantCountryReader wires the optional country reader after construction.

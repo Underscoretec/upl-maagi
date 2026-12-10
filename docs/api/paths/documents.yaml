@@ -184,6 +184,15 @@
       required: true
       content:
         application/json:
+          example:
+            document_type: letter
+            title: Rappel de loyer - Décembre 2026
+            language: fr
+            entity_ref: lease:770e8400-e29b-41d4-a716-446655440002
+            data:
+              period: 2026-12
+              amount_due: 150000
+              currency: XOF
           schema:
             type: object
             required:
@@ -194,16 +203,26 @@
             properties:
               document_type:
                 type: string
-                description: Type of document to generate
-                example: invoice
+                description: Type of document to generate. A `rent_notice` carries the agency's number and is
+                  issued from its invoice (`PATCH /rent-notices/{id}`); without an `entity_ref` that numbers it,
+                  it is refused with 422 `rent_notice_unnumbered`.
+                example: letter
                 enum:
-                - invoice
-                - receipt
-                - lease_agreement
+                - letter
+                - notice
                 - report
                 - contract
-                - notice
+                - lease
+                - invoice
+                - proposal_invoice
+                - receipt
                 - statement
+                - renter_account_statement
+                - work_order
+                - inspection
+                - move_condition_report
+                - move_out_settlement
+                - rent_notice
               title:
                 type: string
                 description: Document title
@@ -305,6 +324,49 @@
                       format: date-time
                       description: Expiration time for download URL
                       example: '2026-02-19T18:30:00Z'
+                    status:
+                      type: string
+                      enum: [ready, rendering]
+                      example: ready
+                    revision:
+                      type: integer
+                      description: The document revision this render produced
+                      example: 1
+      '202':
+        description: The document is created and numbered; its PDF is still being prepared by a background job
+          (not ready within `PDF_INTERACTIVE_WAIT`, default 3 s). Follow it with `GET /documents/{id}/revisions`;
+          the user is notified when it is ready.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+            example:
+              success: true
+              message: The PDF is being prepared
+              data:
+                document_id: 990e8400-e29b-41d4-a716-446655440004
+                document_number: LET-2026-0042
+                pdf_path: ''
+                status: rendering
+                revision: 1
+      '422':
+        description: '`rent_notice_unnumbered`: a rent notice is issued from its invoice, not through this endpoint'
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+      '503':
+        description: |
+          The PDF can't be served yet. `document_preparing` (with a `Retry-After: 3` header): it is being prepared,
+          try again in a moment. `document_renderer_busy`: the PDF service is busy.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              error: Service Unavailable
+              code: document_renderer_busy
+              message: The PDF service is busy, try again in a moment
       '400':
         description: Invalid request data
         content:
@@ -841,6 +903,18 @@
                       type: string
                       format: date-time
                       example: '2026-02-19T18:30:00Z'
+      '503':
+        description: |
+          The PDF can't be served yet. `document_preparing` (with a `Retry-After: 3` header): it is being prepared,
+          try again in a moment. `document_renderer_busy`: the PDF service is busy.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              error: Service Unavailable
+              code: document_renderer_busy
+              message: The PDF service is busy, try again in a moment
       '401':
         description: Unauthorized
         content:
@@ -1142,6 +1216,118 @@
         description: Unauthorized
       '413':
         description: File too large
+      '500':
+        description: Internal server error
+  get:
+    summary: List files
+    description: |
+      One page of the agency's files, searched, filtered and sorted on the server.
+
+      Without `entity_type`, this is the Documents Hub: documents only (generated document PDFs, documents
+      imported from a ZIP, owner disbursement attachments). Import source files, photos, signatures and
+      cheque scans are not listed. With `entity_type` and `entity_id`, all of that entity's files are listed.
+
+      Type groups: `rent_notices` (rent_notice), `invoices` (invoice, proposal_invoice), `receipts` (receipt),
+      `statements` (statement, renter_account_statement), and `other` (files that are none of these).
+      Unparseable `limit` or `offset` values are ignored (defaults apply).
+    tags:
+    - File Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 50
+        maximum: 200
+    - name: offset
+      in: query
+      schema:
+        type: integer
+        default: 0
+    - name: q
+      in: query
+      description: Search on the file name and on the person, property and lease it belongs to (accent-insensitive)
+      schema:
+        type: string
+        example: kone
+    - name: type
+      in: query
+      description: Only files of these type groups (repeatable, any of them)
+      schema:
+        type: array
+        items:
+          type: string
+          enum: [rent_notices, invoices, receipts, statements, other]
+      style: form
+      explode: true
+      example: [rent_notices, invoices]
+    - name: exclude_type
+      in: query
+      description: Only files that are none of these type groups (repeatable)
+      schema:
+        type: array
+        items:
+          type: string
+          enum: [rent_notices, invoices, receipts, statements, other]
+      style: form
+      explode: true
+    - name: entity_type
+      in: query
+      description: One entity's files (with `entity_id`)
+      schema:
+        type: string
+        example: lease
+    - name: entity_id
+      in: query
+      description: Required with `entity_type`
+      schema:
+        type: string
+        format: uuid
+    - name: sort
+      in: query
+      schema:
+        type: string
+        enum: [date, name, size]
+        default: date
+    - name: order
+      in: query
+      schema:
+        type: string
+        enum: [desc, asc]
+        default: desc
+    responses:
+      '200':
+        description: Files retrieved successfully
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      files:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/documents.yaml#/FileMetadata
+                      total:
+                        type: integer
+                        description: Files matching the filters, all pages
+                        example: 4062
+                      limit:
+                        type: integer
+                        example: 50
+                      offset:
+                        type: integer
+                        example: 0
+      '400':
+        description: '`invalid_file_type` (unknown type group) or an invalid `entity_id`'
+      '401':
+        description: Unauthorized
       '500':
         description: Internal server error
 /files/{id}:
@@ -2380,3 +2566,178 @@
         type: string
     tags:
     - File Management
+/documents/{id}/revisions:
+  get:
+    summary: List a document's revisions
+    description: Each render of the document, newest first. A revision is `rendering` while its job runs, then
+      `ready` (with the PDF's size and SHA-256) or `failed` (with a `failure_code`). Use it to follow a document
+      answered with 202.
+    operationId: listDocumentRevisions
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: The document's revisions
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      revisions:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/documents.yaml#/DocumentRevision
+            example:
+              success: true
+              message: Document revisions
+              data:
+                revisions:
+                - revision: 2
+                  status: ready
+                  reason: regenerate
+                  template_version: 3
+                  engine: html
+                  renderer: weasyprint
+                  pdf_sha256: 3f8a1c2e9b7d4e6f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6071
+                  pdf_size: 20480
+                  created_by: 550e8400-e29b-41d4-a716-446655440000
+                  created_at: '2026-12-05T10:15:00Z'
+                  updated_at: '2026-12-05T10:15:02Z'
+                - revision: 1
+                  status: ready
+                  reason: first_issue
+                  template_version: 3
+                  engine: html
+                  renderer: weasyprint
+                  pdf_sha256: 9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d
+                  pdf_size: 20312
+                  created_at: '2026-12-01T08:00:00Z'
+                  updated_at: '2026-12-01T08:00:01Z'
+      '400':
+        description: Invalid document ID
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal server error
+    tags:
+    - Document Queries
+/documents/render_failures:
+  get:
+    summary: List documents that failed to render
+    description: The agency's documents whose render job failed its last attempt, most recent first. A failure
+      stays until a later render of the same document succeeds. Agency admins only. `error_code` is one of
+      `render_timeout`, `render_failed`, `render_template_error` (retrying won't help), `render_unknown_kind`.
+    operationId: listRenderFailures
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Render failures
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/documents.yaml#/RenderFailure
+            example:
+              success: true
+              message: Render failures retrieved
+              data:
+              - id: 6a1f0e2d-3c4b-4a5e-8f70-112233445566
+                kind: document
+                entity_id: 990e8400-e29b-41d4-a716-446655440004
+                label: AVIS-2026-12-0042
+                error_code: render_timeout
+                attempts: 4
+                failed_at: '2026-12-05T10:20:00Z'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Agency admins only
+      '500':
+        description: '`render_failures_unavailable`'
+    tags:
+    - Document Generation
+/documents/render_failures/{id}:
+  patch:
+    summary: Retry a failed render
+    description: PATCH-with-action. `retry` queues the document's render again. Agency admins only.
+    operationId: patchRenderFailure
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: The render failure's ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action:
+                type: string
+                enum: [retry]
+          example:
+            action: retry
+    responses:
+      '200':
+        description: The render is queued again; the failure is returned with `retried_at` set
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/documents.yaml#/RenderFailure
+            example:
+              success: true
+              message: Render queued again
+              data:
+                id: 6a1f0e2d-3c4b-4a5e-8f70-112233445566
+                kind: document
+                entity_id: 990e8400-e29b-41d4-a716-446655440004
+                label: AVIS-2026-12-0042
+                error_code: render_timeout
+                attempts: 4
+                failed_at: '2026-12-05T10:20:00Z'
+                retried_at: '2026-12-05T10:31:00Z'
+      '400':
+        description: '`invalid_id` or `invalid_action` (only `retry` is supported)'
+      '401':
+        description: Unauthorized
+      '403':
+        description: Agency admins only
+      '404':
+        description: '`render_failure_not_found`'
+      '503':
+        description: '`render_retry_unavailable`: the render could not be queued again'
+    tags:
+    - Document Generation
