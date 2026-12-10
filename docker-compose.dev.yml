@@ -529,7 +529,7 @@ services:
       component: "workflows"
 
   temporal-ui:
-    image: docker.io/temporalio/ui:2.58.1
+    image: docker.io/temporalio/ui:2.59.0
     container_name: maagi-temporal-ui-dev
     restart: unless-stopped
     depends_on:
