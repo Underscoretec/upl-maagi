@@ -37,6 +37,30 @@ CreateEngagementRequest:
       format: double
       description: Commission rate as a percentage (0-100)
       example: 5.0
+    commission_type:
+      type: string
+      enum: [percent, fixed, tiered]
+      description: "Commission basis: percent (of rent, uses commission_rate), fixed (per-period amount in commission_amount; zero allowed) or tiered (commission_tiers). Defaults to percent when omitted."
+      example: percent
+    commission_amount:
+      type: [number, "null"]
+      format: double
+      minimum: 0
+      description: Fixed per-period commission amount in the tenant currency; used when commission_type is fixed. Zero is allowed (a service without a fee).
+    commission_tiers:
+      type: [array, "null"]
+      description: "Tiered commission bands (commission_type tiered), ascending; the band of the lease's monthly rent (or the sale price) sets the rate. The last band has up_to null (open-ended)."
+      items:
+        type: object
+        required: [rate]
+        properties:
+          up_to: {type: [number, "null"], format: double, description: "Inclusive upper bound in the tenant currency (major units); null for the last band.", example: 500000}
+          rate: {type: number, format: double, minimum: 0, maximum: 100, description: "Percentage for this band.", example: 8}
+      example: [{up_to: 500000, rate: 8}, {up_to: null, rate: 5}]
+    commission_tier_mode:
+      type: string
+      enum: [flat_by_band, progressive]
+      description: "flat_by_band (default): the band's rate applies to the whole amount. progressive: each slice of the amount at its own band's rate."
     metadata:
       type: [object, "null"]
       description: Arbitrary key-value metadata
@@ -49,8 +73,15 @@ CreateEngagementRequest:
       example: Exclusive rental mandate for 12 months
 UpdateEngagementRequest:
   type: object
-  description: All fields are optional; only provided fields are updated.
+  description: "All fields are optional; only provided fields are updated. Send end_date: null to make the engagement open-ended again."
   properties:
+    action:
+      type: string
+      enum: [activate, unschedule, pause, close]
+      description: "Perform a transition instead of a field update (see PATCH /engagements/{id})."
+    replace_active:
+      type: boolean
+      description: "With action activate: hand over from the engagement of the service active on the property now (ends it the day before and moves its current leases)."
     start_date:
       type: [string, "null"]
       format: date
@@ -63,6 +94,34 @@ UpdateEngagementRequest:
       type: [number, "null"]
       format: double
       example: 6.5
+    commission_type:
+      type: string
+      enum: [percent, fixed, tiered]
+      description: "Switch the commission basis: percent, fixed or tiered."
+      example: percent
+    commission_amount:
+      type: [number, "null"]
+      format: double
+      minimum: 0
+      description: Fixed per-period commission amount in the tenant currency; used when commission_type is fixed.
+    commission_tiers:
+      type: [array, "null"]
+      description: "Tiered commission bands (commission_type tiered), ascending; the band of the lease's monthly rent (or the sale price) sets the rate. The last band has up_to null (open-ended)."
+      items:
+        type: object
+        required: [rate]
+        properties:
+          up_to: {type: [number, "null"], format: double, description: "Inclusive upper bound in the tenant currency (major units); null for the last band.", example: 500000}
+          rate: {type: number, format: double, minimum: 0, maximum: 100, description: "Percentage for this band.", example: 8}
+      example: [{up_to: 500000, rate: 8}, {up_to: null, rate: 5}]
+    commission_tier_mode:
+      type: string
+      enum: [flat_by_band, progressive]
+      description: "flat_by_band (default): the band's rate applies to the whole amount. progressive: each slice of the amount at its own band's rate."
+    commission_effective_from:
+      type: [string, "null"]
+      format: date
+      description: "Date a commission change applies from; earlier periods keep the previous commission. Empty = from today (or from the start, for a first commission)."
     metadata:
       type: [object, "null"]
       example:
@@ -96,13 +155,19 @@ Engagement:
       - sales
       - tax
       example: rental
+    reference:
+      type: string
+      description: "The agency's reference for the engagement, from its engagement numbering (default ENG-0001)."
+      example: ENG-0248
     status:
       type: string
       enum:
       - draft
+      - scheduled
       - active
       - paused
       - closed
+      description: "scheduled: activated with a start date still to come; the daily handover activates it on that date and closes the engagement of the service it replaces."
       example: active
     start_date:
       type: [string, "null"]
@@ -116,6 +181,30 @@ Engagement:
       type: [number, "null"]
       format: double
       example: 5.0
+    commission_type:
+      type: string
+      enum: [percent, fixed, tiered]
+      description: "Commission basis: percent (of rent, uses commission_rate), fixed (per-period amount in commission_amount; zero allowed) or tiered (commission_tiers). Defaults to percent when omitted."
+      example: percent
+    commission_amount:
+      type: [number, "null"]
+      format: double
+      minimum: 0
+      description: Fixed per-period commission amount in the tenant currency; used when commission_type is fixed. Zero is allowed (a service without a fee).
+    commission_tiers:
+      type: [array, "null"]
+      description: "Tiered commission bands (commission_type tiered), ascending; the band of the lease's monthly rent (or the sale price) sets the rate. The last band has up_to null (open-ended)."
+      items:
+        type: object
+        required: [rate]
+        properties:
+          up_to: {type: [number, "null"], format: double, description: "Inclusive upper bound in the tenant currency (major units); null for the last band.", example: 500000}
+          rate: {type: number, format: double, minimum: 0, maximum: 100, description: "Percentage for this band.", example: 8}
+      example: [{up_to: 500000, rate: 8}, {up_to: null, rate: 5}]
+    commission_tier_mode:
+      type: string
+      enum: [flat_by_band, progressive]
+      description: "flat_by_band (default): the band's rate applies to the whole amount. progressive: each slice of the amount at its own band's rate."
     metadata:
       type: [object, "null"]
       example:
@@ -238,6 +327,9 @@ EngagementStatistics:
             rental: 200
             sales: 60
             tax: 44
+        properties_without_active_rental:
+          type: integer
+          description: Properties with engagements but no active rental engagement.
         by_type_and_status:
           type: object
           description: Nested breakdown — type → status → count

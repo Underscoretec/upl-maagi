@@ -12,7 +12,9 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 
 	ownerDomain "maagi/internal/modules/owner/domain"
 	"maagi/internal/shared/domain"
@@ -48,6 +50,19 @@ func (s *OwnerStatementService) Supersede(
 	originalStatementID domain.ID,
 	actorID, tenantID domain.ID,
 	reason string,
+) (*SupersedeResult, error) {
+	return s.supersede(ctx, originalStatementID, actorID, tenantID, reason, false)
+}
+
+// supersede locks the original and creates the corrected revision. forReview
+// leaves the revision a draft (an amendment goes through review); otherwise it
+// is issued directly (e.g. a reversed payment).
+func (s *OwnerStatementService) supersede(
+	ctx context.Context,
+	originalStatementID domain.ID,
+	actorID, tenantID domain.ID,
+	reason string,
+	forReview bool,
 ) (*SupersedeResult, error) {
 	s.logger.Info("Superseding owner statement",
 		domain.Field{Key: "statement_id", Value: originalStatementID},
@@ -139,11 +154,14 @@ func (s *OwnerStatementService) Supersede(
 
 	// Transition revision to issued in memory (persisted directly by CreateStatement
 	// below). Non-fatal: on error the revision is still created in its current state.
-	if err := revision.UpdateStatus(ownerDomain.StatementStatusIssued, &actorID, "Revised statement generated", ""); err != nil {
-		s.logger.Warn("Failed to update revision status to issued (non-fatal)",
-			domain.Field{Key: "revision_id", Value: revision.ID},
-			domain.Field{Key: "error", Value: err.Error()},
-		)
+	// An amendment's revision stays a draft: AmendStatement opens it for review.
+	if !forReview {
+		if err := revision.UpdateStatus(ownerDomain.StatementStatusIssued, &actorID, "Revised statement generated", ""); err != nil {
+			s.logger.Warn("Failed to update revision status to issued (non-fatal)",
+				domain.Field{Key: "revision_id", Value: revision.ID},
+				domain.Field{Key: "error", Value: err.Error()},
+			)
+		}
 	}
 
 	// Step 5: Write the forward link on the original (in memory, persisted with the
@@ -171,4 +189,67 @@ func (s *OwnerStatementService) Supersede(
 	)
 
 	return &result, nil
+}
+
+// ErrStatementNotSent: only a statement already sent is amended with a
+// revision; one not yet sent is returned to review instead.
+var ErrStatementNotSent = domain.NewDomainError("STATEMENT_NOT_SENT",
+	"only a sent statement is amended; return a statement that is not sent yet to review instead")
+
+// AmendStatement corrects a statement already sent to the owner: the sent
+// statement is locked (superseded) as the record of what the owner received,
+// and a corrected revision for the same period is created from the current
+// ledger, numbered anew and linked to it. The revision always waits for review
+// (reason recorded), then is approved and sent like any statement.
+func (s *OwnerStatementService) AmendStatement(ctx context.Context, id, tenantID, actorID domain.ID, reason string) (*SupersedeResult, error) {
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return nil, domain.NewDomainError("invalid_supersede_reason", "a reason is required to amend a statement")
+	}
+	original, err := s.financialRepo.GetStatementByID(ctx, tenantID, id)
+	if err != nil {
+		return nil, err
+	}
+	if original.Status != ownerDomain.OwnerStatementStatusSent && original.Status != ownerDomain.StatementStatusSent {
+		return nil, ErrStatementNotSent
+	}
+	res, err := s.supersede(ctx, id, actorID, tenantID, reason, true)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := s.OpenForReview(ctx, res.Revision.ID, tenantID, actorID)
+	if err != nil {
+		return res, fmt.Errorf("revision created but not opened for review: %w", err)
+	}
+	meta := map[string]interface{}{}
+	if len(opened.Metadata) > 0 {
+		_ = json.Unmarshal(opened.Metadata, &meta)
+	}
+	meta["review_reasons"] = []ReviewReason{{Code: ReviewReasonAmendment, Note: reason, Replaces: original.StatementNumber}}
+	if raw, mErr := json.Marshal(meta); mErr == nil {
+		opened.Metadata = raw
+		if uErr := s.financialRepo.UpdateStatement(ctx, opened); uErr != nil {
+			s.logger.Warn("amendment reason not recorded on the revision",
+				domain.Field{Key: "revision_id", Value: opened.ID}, domain.Field{Key: "error", Value: uErr.Error()})
+		}
+	}
+	res.Revision = opened
+	return res, nil
+}
+
+// ReturnToReview takes a finalized statement that has not been sent back to
+// review, so it can be corrected before it is finalized again.
+func (s *OwnerStatementService) ReturnToReview(ctx context.Context, id, tenantID, actorID domain.ID, reason string) (*ownerDomain.OwnerStatement, error) {
+	statement, err := s.financialRepo.GetStatementByID(ctx, tenantID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := statement.ReturnToReview(actorID, strings.TrimSpace(reason)); err != nil {
+		return nil, err
+	}
+	statement.UpdatedBy = actorID
+	if err := s.stmtTxWriter.UpdateStatementWithEvents(ctx, statement); err != nil {
+		return nil, err
+	}
+	return statement, nil
 }

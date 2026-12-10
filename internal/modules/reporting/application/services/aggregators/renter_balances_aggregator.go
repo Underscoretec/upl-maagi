@@ -9,7 +9,6 @@ import (
 	"sort"
 	"time"
 
-	rentalQueries "maagi/internal/modules/rental/application/queries"
 	rollupCmds "maagi/internal/modules/reporting/application/commands"
 	reportingDomain "maagi/internal/modules/reporting/domain"
 	"maagi/internal/shared/domain"
@@ -75,101 +74,16 @@ func (a *RenterBalancesAggregator) aggregateRollup(
 	tenantID domain.ID,
 	params *rollupCmds.RenterBalancesParams,
 ) (*reportingDomain.AgencyRenterBalanceRollup, error) {
-	// Build the per-renter per-year aggregation query.
-	// Arguments are bound positionally so user-supplied values can never be
-	// interpolated into the SQL string (SQL injection safety).
-	// Money lives in the JSONB amount_due / amount_paid columns; the legacy
-	// numeric total_amount / paid_amount fields are 0 for this tenant's data.
-	// See feedback_rent_payments_columns memory and dev DB inspection on 2026-05-09.
-	// `balance` does not exist as a column; compute outstanding inline.
-	query := `
-SELECT
-    l.renter_id::text                                                                                                      AS renter_id,
-    l.id::text                                                                                                             AS lease_id,
-    COALESCE(l.lease_number, '')                                                                                           AS lease_number,
-    EXTRACT(YEAR FROM rp.due_date)::int                                                                                    AS year,
-    COALESCE(SUM(((rp.amount_due->>'amount')::bigint)), 0)                                                                 AS due,
-    COALESCE(SUM(((rp.amount_paid->>'amount')::bigint)), 0)                                                                AS paid,
-    -- Bug #463: clamp per-row outstanding to >= 0 so renter credit (overpayment)
-    -- does not subtract from arrears across other rows. Positive credit lives on
-    -- the RenterAccount.Balance, not in this arrears aggregation.
-    COALESCE(SUM(GREATEST(((rp.amount_due->>'amount')::bigint) - ((rp.amount_paid->>'amount')::bigint), 0)), 0)            AS outstanding
-FROM rental.rent_payments rp
-JOIN rental.leases l ON l.id = rp.lease_id
-WHERE rp.tenant_id = $1
-  AND l.renter_id IS NOT NULL
-  -- IF-7: schedule-mode leases only; invoice-mode leases are sourced from the
-  -- invoice ledger and merged in (per-lease exclusivity = no double count).
-  AND l.billing_mode = 'schedule'
-  AND ($2::date IS NULL OR rp.due_date >= $2::date)
-  AND ($3::date IS NULL OR rp.due_date <= $3::date)
-  AND ($4::uuid IS NULL OR rp.import_job_id = $4::uuid)
-`
-	args := []interface{}{
-		tenantID.String(),
-		nullableDate(params.StartDate),
-		nullableDate(params.EndDate),
-		nullableUUID(params.ImportJobID),
-	}
-
-	argIndex := 5
-
-	// Optional filters added conditionally to keep $N bindings stable.
-	if params.Source != "" {
-		query += fmt.Sprintf(" AND rp.source = $%d", argIndex)
-		args = append(args, params.Source)
-		argIndex++
-	}
-
-	if len(params.Status) > 0 {
-		query += fmt.Sprintf(" AND rp.status = ANY($%d::text[])", argIndex)
-		args = append(args, statusArray(params.Status))
-		argIndex++
-	}
-
-	if params.RenterID != nil {
-		query += fmt.Sprintf(" AND l.renter_id = $%d::uuid", argIndex)
-		args = append(args, params.RenterID.String())
-		argIndex++
-	}
-
-	query += "\nGROUP BY l.renter_id, l.id, l.lease_number, EXTRACT(YEAR FROM rp.due_date)" +
-		"\nORDER BY l.renter_id, l.lease_number, l.id, year"
-
 	runner, err := resolveRunner(ctx, a.sqlDB)
 	if err != nil {
 		return nil, fmt.Errorf("renter_balances rollup: %w", err)
 	}
 
-	rows, err := runner.QueryContext(ctx, query, args...)
+	// Per-(renter, lease, year) balances from the invoice ledger.
+	rawRows, err := a.collectInvoiceModeRows(ctx, runner, tenantID, params)
 	if err != nil {
-		return nil, fmt.Errorf("renter_balances rollup: query failed: %w", err)
+		return nil, fmt.Errorf("renter_balances rollup: invoices: %w", err)
 	}
-	defer rows.Close()
-
-	// Collect raw (renter, lease, year) tuples.
-	var rawRows []renterLeaseYearRow
-	for rows.Next() {
-		var r renterLeaseYearRow
-		if err := rows.Scan(&r.RenterID, &r.LeaseID, &r.LeaseNumber, &r.Year, &r.Due, &r.Paid, &r.Outstanding); err != nil {
-			return nil, fmt.Errorf("renter_balances rollup: scan failed: %w", err)
-		}
-		rawRows = append(rawRows, r)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("renter_balances rollup: rows iteration error: %w", err)
-	}
-
-	// IF-7 — merge invoice-mode leases' balances, sourced from the invoice
-	// ledger. Each lease is in exactly one mode (IF-9), so appending the two
-	// sources never double-counts. When invoice generation was never enabled,
-	// every lease is schedule-mode and this returns no rows — the report is
-	// unchanged.
-	invoiceRows, err := a.collectInvoiceModeRows(ctx, runner, tenantID, params)
-	if err != nil {
-		return nil, fmt.Errorf("renter_balances rollup: invoice-mode source: %w", err)
-	}
-	rawRows = append(rawRows, invoiceRows...)
 
 	// Determine currency from tenant settings — default to XOF per the proposal.
 	currency := "XOF"
@@ -393,59 +307,14 @@ func (a *RenterBalancesAggregator) aggregateDetail(
 		return nil, fmt.Errorf("renter_balances detail: %w", err)
 	}
 
-	// Build shared filters — converts rollup-worker params to the canonical
-	// filter struct so the query semantics are identical to the list endpoint.
-	f := rentalQueries.RentPaymentFilters{
-		TenantID:    tenantID,
-		RenterID:    params.RenterID,
-		ImportJobID: params.ImportJobID,
-		Statuses:    params.Status,
-	}
-	if params.StartDate != "" {
-		f.StartDate = &params.StartDate
-	}
-	if params.EndDate != "" {
-		f.EndDate = &params.EndDate
-	}
-	if params.Source != "" {
-		f.Source = &params.Source
-	}
-
-	// IF-7 — count both sources: schedule-mode leases from rent_payments,
-	// invoice-mode leases from the invoice ledger. Per-lease exclusivity (IF-9)
-	// means each lease is counted once, so the two counts sum without overlap.
-	fSchedule := f
-	fSchedule.BillingMode = "schedule"
-	scheduleCountQuery, scheduleCountArgs, buildErr := rentalQueries.BuildRentPaymentCountSQL(fSchedule)
-	if buildErr != nil {
-		return nil, fmt.Errorf("renter_balances detail: %w", buildErr)
-	}
-	var scheduleCount int64
-	if err := runner.QueryRowContext(ctx, scheduleCountQuery, scheduleCountArgs...).Scan(&scheduleCount); err != nil {
-		return nil, fmt.Errorf("renter_balances detail: schedule count failed: %w", err)
-	}
-
-	invoiceFromWhere, invoiceCountArgs := invoiceDetailFromWhere(tenantID, params, 1)
-	var invoiceCount int64
-	if err := runner.QueryRowContext(ctx, "SELECT COUNT(*)"+invoiceFromWhere, invoiceCountArgs...).Scan(&invoiceCount); err != nil {
+	// Rows are the renter's billed invoices.
+	invoiceFromWhere, allArgs := invoiceDetailFromWhere(tenantID, params, 1)
+	var totalRows int64
+	if err := runner.QueryRowContext(ctx, "SELECT COUNT(*)"+invoiceFromWhere, allArgs...).Scan(&totalRows); err != nil {
 		return nil, fmt.Errorf("renter_balances detail: invoice count failed: %w", err)
 	}
-	totalRows := scheduleCount + invoiceCount
 
-	// Data: UNION ALL both sources (each arm unpaginated — Page=0 omits the
-	// inner LIMIT), then order + paginate over the combined set. The invoice
-	// arm's placeholders continue after the schedule arm's, sharing one arg list.
-	scheduleSQL, scheduleArgs, buildErr := rentalQueries.BuildRentPaymentSelectSQL(fSchedule)
-	if buildErr != nil {
-		return nil, fmt.Errorf("renter_balances detail: %w", buildErr)
-	}
-	invoiceWhere, invoiceArgs := invoiceDetailFromWhere(tenantID, params, len(scheduleArgs)+1)
-	invoiceSQL := invoiceDetailSelectColumns + invoiceWhere
-
-	allArgs := make([]any, 0, len(scheduleArgs)+len(invoiceArgs)+2)
-	allArgs = append(allArgs, scheduleArgs...)
-	allArgs = append(allArgs, invoiceArgs...)
-	dataQuery := "SELECT * FROM (\n(" + scheduleSQL + ")\nUNION ALL\n(" + invoiceSQL + ")\n) c\nORDER BY renter_code, lease_id, due_date"
+	dataQuery := "SELECT * FROM (\n" + invoiceDetailSelectColumns + invoiceFromWhere + "\n) c\nORDER BY renter_code, lease_id, due_date"
 	if params.PageSize > 0 {
 		page := params.Page
 		if page < 1 {

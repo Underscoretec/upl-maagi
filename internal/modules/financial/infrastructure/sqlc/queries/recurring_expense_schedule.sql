@@ -23,7 +23,7 @@ WHERE (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
   AND (sqlc.narg('frequency')::text IS NULL OR frequency = sqlc.narg('frequency'))
   AND (sqlc.narg('property_id')::uuid IS NULL OR property_id = sqlc.narg('property_id'))
   AND (sqlc.narg('vendor_id')::uuid IS NULL OR vendor_id = sqlc.narg('vendor_id'))
-  AND (sqlc.narg('search')::text IS NULL OR name ILIKE sqlc.narg('search'))
+  AND (sqlc.narg('search')::text IS NULL OR app.search_key(name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%')
 ORDER BY created_at DESC
 LIMIT sqlc.arg('lim') OFFSET sqlc.arg('off');
 
@@ -33,7 +33,7 @@ WHERE (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
   AND (sqlc.narg('frequency')::text IS NULL OR frequency = sqlc.narg('frequency'))
   AND (sqlc.narg('property_id')::uuid IS NULL OR property_id = sqlc.narg('property_id'))
   AND (sqlc.narg('vendor_id')::uuid IS NULL OR vendor_id = sqlc.narg('vendor_id'))
-  AND (sqlc.narg('search')::text IS NULL OR name ILIKE sqlc.narg('search'));
+  AND (sqlc.narg('search')::text IS NULL OR app.search_key(name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%');
 
 -- Phase B (GORM-exit) — writes. RecurringExpenseSchedule has no BeforeCreate/
 -- BeforeUpdate GORM hooks. amount/tax_amount/metadata are jsonb columns mapped

@@ -51,6 +51,9 @@ const (
 	// renter avis (DocumentTypeStatement): same consolidated table, same
 	// Settings page, same gap-free {SEQ} reservation discipline.
 	DocumentTypeOwnerStatement DocumentType = "owner_statement"
+	// DocumentTypeEngagement is the agency's reference for a property engagement
+	// (management mandate), e.g. ENG-0248. One continuous sequence per agency.
+	DocumentTypeEngagement DocumentType = "engagement"
 	// Future: DocumentTypeDisbursement, DocumentTypeContract…
 )
 
@@ -64,6 +67,7 @@ var managedDocumentTypes = map[DocumentType]bool{
 	DocumentTypeReceipt:        true,
 	DocumentTypeLease:          true,
 	DocumentTypeOwnerStatement: true,
+	DocumentTypeEngagement:     true,
 }
 
 // IsManagedDocumentType reports whether dt is served by this numbering system.
@@ -145,7 +149,8 @@ func (s *NumberingScheme) Validate() error {
 		return fmt.Errorf("template must contain at least one uniqueness token ({SEQ}, {SEQ:N}, or {RAND})")
 	}
 
-	return nil
+	// Every token must be one the document type actually fills.
+	return ValidateTemplateTokens(s.DocumentType, s.Template)
 }
 
 // ScopeKey returns the sequence-counter scope key for the given time, based on
@@ -231,6 +236,15 @@ func DefaultScheme(docType DocumentType) *NumberingScheme {
 			Template:     "LSE-{YYYY}{MM}{DD}-{RAND}",
 			Prefix:       "LSE",
 			SeqResetMode: ResetYearly,
+			SeqPadding:   4,
+		}
+	case DocumentTypeEngagement:
+		// A mandate is referred to for years, so one sequence that never resets.
+		return &NumberingScheme{
+			DocumentType: DocumentTypeEngagement,
+			Template:     "ENG-{SEQ}",
+			Prefix:       "ENG",
+			SeqResetMode: ResetNever,
 			SeqPadding:   4,
 		}
 	default:

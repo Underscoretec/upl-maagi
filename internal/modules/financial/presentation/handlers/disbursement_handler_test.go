@@ -28,6 +28,8 @@ type mockDisbursementService struct {
 	listFn       func(ctx context.Context, filters domain.DisbursementFilters, tenantID sharedDomain.ID) ([]*domain.Disbursement, int64, error)
 	transitionFn func(ctx context.Context, id sharedDomain.ID, action services.TransitionAction, payload services.TransitionPayload, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
 	updateDraftFn func(ctx context.Context, id sharedDomain.ID, edits services.UpdateDraftFields, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
+	recordPaymentFn func(ctx context.Context, id sharedDomain.ID, in domain.PaymentInput, tenantID, userID sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error)
+	listPaymentsFn  func(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error)
 }
 
 func (m *mockDisbursementService) Create(ctx context.Context, req services.CreateDisbursementRequest, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error) {
@@ -41,6 +43,18 @@ func (m *mockDisbursementService) List(ctx context.Context, filters domain.Disbu
 }
 func (m *mockDisbursementService) Transition(ctx context.Context, id sharedDomain.ID, action services.TransitionAction, payload services.TransitionPayload, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error) {
 	return m.transitionFn(ctx, id, action, payload, tenantID, userID)
+}
+func (m *mockDisbursementService) RecordPayment(ctx context.Context, id sharedDomain.ID, in domain.PaymentInput, tenantID, userID sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error) {
+	if m.recordPaymentFn != nil {
+		return m.recordPaymentFn(ctx, id, in, tenantID, userID)
+	}
+	return nil, nil, nil
+}
+func (m *mockDisbursementService) ListPayments(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error) {
+	if m.listPaymentsFn != nil {
+		return m.listPaymentsFn(ctx, id, tenantID)
+	}
+	return nil, nil
 }
 func (m *mockDisbursementService) UpdateDraft(ctx context.Context, id sharedDomain.ID, edits services.UpdateDraftFields, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error) {
 	return m.updateDraftFn(ctx, id, edits, tenantID, userID)
@@ -65,6 +79,8 @@ func setupDisbursementRouter(svc DisbursementServiceInterface) *gin.Engine {
 	r.GET("/api/v1/disbursements/kpis", h.GetKPIs)
 	r.GET("/api/v1/disbursements/:id", h.GetByID)
 	r.PATCH("/api/v1/disbursements/:id", h.Patch)
+	r.GET("/api/v1/disbursements/:id/payments", h.ListPayments)
+	r.POST("/api/v1/disbursements/:id/payments", h.CreatePayment)
 	return r
 }
 
@@ -568,4 +584,76 @@ func TestParsePaginationDisbursement_Cap100(t *testing.T) {
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, 100, pageSize)
+}
+
+// ─── /disbursements/:id/payments ──────────────────────────────────────────────
+
+func TestDisbursementHandler_CreatePayment_MapsRequest(t *testing.T) {
+	var got domain.PaymentInput
+	svc := &mockDisbursementService{
+		recordPaymentFn: func(_ context.Context, _ sharedDomain.ID, in domain.PaymentInput, _, _ sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error) {
+			got = in
+			d := newTestDisbursement()
+			p := &domain.DisbursementPayment{ID: sharedDomain.NewID(), DisbursementID: d.ID, Amount: in.Amount,
+				Channel: in.Channel, RecipientType: domain.PaymentRecipientThirdParty, PaidAt: in.PaidAt}
+			return d, p, nil
+		},
+	}
+	r := setupDisbursementRouter(svc)
+	body := bodyJSON(map[string]interface{}{
+		"amount": map[string]interface{}{"amount": 30000.0, "currency": "XOF"}, "channel": "orange_money",
+		"channel_detail": "07 08 29 02 75", "recipient_type": "third_party", "recipient_name": "M. TEH Toh",
+		"paid_at": "2026-04-20", "reference": "OM-1",
+	})
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/disbursements/"+testDisbursementID().String()+"/payments", body)
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+	assert.Equal(t, int64(30000), got.Amount.Amount)
+	assert.Equal(t, "orange_money", got.Channel)
+	assert.Equal(t, domain.PaymentRecipientThirdParty, got.RecipientType)
+	assert.Equal(t, "M. TEH Toh", got.RecipientName)
+	assert.Equal(t, "2026-04-20", got.PaidAt.Format("2006-01-02"))
+	data := parseBody(t, w)["data"].(map[string]interface{})
+	assert.Equal(t, "orange_money", data["payment"].(map[string]interface{})["channel"])
+	assert.NotNil(t, data["disbursement"])
+}
+
+func TestDisbursementHandler_CreatePayment_ExceedsRemainingIsConflict(t *testing.T) {
+	svc := &mockDisbursementService{
+		recordPaymentFn: func(context.Context, sharedDomain.ID, domain.PaymentInput, sharedDomain.ID, sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error) {
+			return nil, nil, sharedDomain.NewDomainError("payment_exceeds_remaining", "payment is more than what is still owed")
+		},
+	}
+	r := setupDisbursementRouter(svc)
+	body := bodyJSON(map[string]interface{}{"amount": map[string]interface{}{"amount": 1.0, "currency": "XOF"}, "channel": "cash"})
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/disbursements/"+testDisbursementID().String()+"/payments", body)
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusConflict, w.Code)
+	assert.Contains(t, w.Body.String(), "PAYMENT_EXCEEDS_REMAINING")
+}
+
+func TestDisbursementHandler_ListPayments_PaidAndRemaining(t *testing.T) {
+	svc := &mockDisbursementService{
+		getByIDFn: func(context.Context, sharedDomain.ID, sharedDomain.ID) (*domain.Disbursement, error) {
+			return newTestDisbursement(), nil // 50000 XOF
+		},
+		listPaymentsFn: func(context.Context, sharedDomain.ID, sharedDomain.ID) ([]*domain.DisbursementPayment, error) {
+			return []*domain.DisbursementPayment{{ID: sharedDomain.NewID(), Amount: sharedDomain.NewMoneyFromMinorUnits(20000, "XOF"), Channel: "wave"}}, nil
+		},
+	}
+	r := setupDisbursementRouter(svc)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/disbursements/"+testDisbursementID().String()+"/payments", nil))
+
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	data := parseBody(t, w)["data"].(map[string]interface{})
+	assert.Len(t, data["payments"], 1)
+	assert.Equal(t, 20000.0, data["paid"].(map[string]interface{})["amount"])
+	assert.Equal(t, 30000.0, data["remaining"].(map[string]interface{})["amount"])
 }

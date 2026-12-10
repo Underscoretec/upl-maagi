@@ -105,6 +105,14 @@ func (p *LeaseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				Example:     "550e8400-e29b-41d4-a716-446655440001",
 			},
 			{
+				Name:        "renter_salutation",
+				DisplayName: "Renter Title",
+				Required:    false,
+				DataType:    "string",
+				Description: "Title of the renter when a person, or of the contact person when the renter is a company: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). An unknown value is left empty with a warning.",
+				Example:     "M.",
+			},
+			{
 				Name:        "renter_email",
 				DisplayName: "Renter Email",
 				Required:    false,

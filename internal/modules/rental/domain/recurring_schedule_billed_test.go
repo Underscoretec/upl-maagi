@@ -84,3 +84,28 @@ func TestKeepUnbilledPeriods_FillAllKeepsEveryUnbilledPeriod(t *testing.T) {
 
 	assert.Equal(t, []string{"2026-03", "2026-09"}, billedStarts(kept))
 }
+
+// An arrears lease (or one ending before go-live) has no go-live invoice: the
+// daily run must still not bill the months the previous system billed.
+func TestKeepUnbilledPeriods_ForwardNeverBillsBeforeGoLive(t *testing.T) {
+	billed := []BilledPeriod{billedMonth(2026, 8)}
+	due := []PeriodToIssue{monthPeriod(2026, 9), monthPeriod(2026, 10), monthPeriod(2026, 11), monthPeriod(2026, 12), quarterPeriod(2026, 11)}
+
+	kept := KeepUnbilledPeriods(due, billed, FillPolicy{Mode: FillForward, BillingStarts: utcDay(2026, 12, 1)})
+
+	assert.Equal(t, []string{"2026-12"}, billedStarts(kept), "a quarter starting in November is the previous system's too")
+}
+
+// An import being validated (no go-live yet): a reconciliation fills the gaps up
+// to To and nothing after it, and the daily run bills nothing at all.
+func TestKeepUnbilledPeriods_HoldBillsNothingAfterTheImportedData(t *testing.T) {
+	billed := []BilledPeriod{billedMonth(2026, 1), billedMonth(2026, 3), billedMonth(2026, 9)}
+	due := []PeriodToIssue{monthPeriod(2026, 2), monthPeriod(2026, 8), monthPeriod(2026, 10), monthPeriod(2026, 11),
+		monthPeriod(2026, 12), monthPeriod(2027, 1), quarterPeriod(2026, 9)}
+
+	kept := KeepUnbilledPeriods(due, billed, FillPolicy{Mode: FillRange, From: utcDay(2026, 1, 1), To: utcDay(2026, 9, 1), Hold: true})
+	assert.Equal(t, []string{"2026-02", "2026-08"}, billedStarts(kept), "only the gaps up to September")
+
+	kept = KeepUnbilledPeriods(due, billed, FillPolicy{Mode: FillForward, Hold: true})
+	assert.Empty(t, kept, "the daily run bills nothing while the agency is on hold")
+}

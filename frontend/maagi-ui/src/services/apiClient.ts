@@ -267,6 +267,14 @@ const createResponseErrorInterceptor = (client: AxiosInstance) => {
       }
     }
 
+    // The user's organization was suspended or deactivated: sign out and show why on the
+    // login page. Every authenticated request gets this answer, so staying signed in serves no purpose.
+    const errorCode = (error.response?.data as any)?.code
+    if (error.response?.status === 403 && isTenantNotActiveCode(errorCode)) {
+      isRedirectingToLogin = true
+      clearAuthAndRedirect(errorCode)
+    }
+
     // Retry on network errors (no response = backend unreachable, e.g., during hot-reload)
     // HTTP errors (4xx/5xx with a response body) are NOT retried.
     // Cancelled requests (AbortError) are also not retried.
@@ -339,8 +347,15 @@ const handleUnauthorizedError = async (originalRequest?: AxiosRequestConfig): Pr
   }
 }
 
-// Clear auth state and redirect to login
-const clearAuthAndRedirect = () => {
+// Codes the API answers when the user's organization is suspended or deactivated.
+const TENANT_NOT_ACTIVE_CODES = ['tenant_suspended', 'tenant_inactive']
+
+export const isTenantNotActiveCode = (code: unknown): code is string =>
+  typeof code === 'string' && TENANT_NOT_ACTIVE_CODES.includes(code)
+
+// Clear auth state and redirect to login. `reason` (an API error code) is passed to the
+// login page so it can tell the user why they were signed out.
+const clearAuthAndRedirect = (reason?: string) => {
   // Clear auth tokens - handle both storage key formats
   localStorage.removeItem('token')
   localStorage.removeItem('refreshToken')
@@ -351,7 +366,7 @@ const clearAuthAndRedirect = () => {
   // Only redirect to login for routes that require authentication.
   // Guest pages (e.g., invitation accept) should stay put on a 401.
   if (_currentRouteRequiresAuth && window.location.pathname !== '/login') {
-    window.location.href = '/login'
+    window.location.href = reason ? `/login?reason=${encodeURIComponent(reason)}` : '/login'
   }
 }
 

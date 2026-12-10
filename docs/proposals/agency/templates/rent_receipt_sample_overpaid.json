@@ -1,0 +1,53 @@
+{
+  "receiptNumber": "QR-2025-0044",
+  "receiptDate": "15 octobre 2025",
+  "printedDate": "16/10/2025 09:32",
+  "currency": "XOF",
+  "tenantName": "M. DIABATE Fousseni",
+  "propertyLocation": "Riviera Palmeraie",
+  "propertyDescription": "Appartement 3P — Résidence Les Palmiers, Porte 12",
+  "billingPeriod": "Octobre 2025",
+  "billingAmount": "160 000",
+  "monthlyRent": "150 000",
+  "lineItems": [
+    {
+      "period": "Loyer Octobre 2025",
+      "amount": "150 000"
+    },
+    {
+      "period": "Charges Octobre 2025",
+      "amount": "10 000"
+    }
+  ],
+  "totalAmount": "160 000",
+  "totalAmountWords": "DEUX CENT MILLE FRANCS CFA",
+  "paymentMethod": "Mobile Money (Orange Money)",
+  "remainingBalance": "0",
+  "agentName": "René KOUAME",
+  "items": [
+    {
+      "description": "Loyer Octobre 2025",
+      "period": "Octobre 2025",
+      "amount": 150000
+    },
+    {
+      "description": "Charges (Gardiennage, Ordures ménagères)",
+      "period": "Octobre 2025",
+      "amount": 10000
+    }
+  ],
+  "monthlyRentDisplay": "150 000 FCFA",
+  "charges": 10000,
+  "chargesDisplay": "10 000 FCFA",
+  "totalAmountDisplay": "160 000 FCFA",
+  "amountPaid": 200000,
+  "amountPaidDisplay": "200 000 FCFA",
+  "isChequePayment": false,
+  "chequeBank": "",
+  "chequeNumber": "",
+  "hasRemainingBalance": false,
+  "remainingBalanceDisplay": "0 FCFA",
+  "hasOverpayment": true,
+  "overpaymentAmount": 40000,
+  "overpaymentAmountDisplay": "40 000 FCFA"
+}

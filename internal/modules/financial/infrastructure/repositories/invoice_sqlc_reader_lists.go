@@ -13,6 +13,7 @@ import (
 	financialdb "maagi/internal/modules/financial/infrastructure/sqlc/gen"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // findOpenByClientSQLC mirrors findOpenByClientGORM over the pilot pool.
@@ -113,6 +114,7 @@ func (r *InvoiceRepository) latestRecurringInvoicesForTenantSQLC(ctx context.Con
 				result = append(result, LatestRecurringInvoiceRef{
 					LeaseID:   pgUUIDToID(row.LeaseID),
 					InvoiceID: pgUUIDToID(row.ID),
+					Number:    row.InvoiceNumber,
 				})
 			}
 			return nil
@@ -160,7 +162,7 @@ func (r *InvoiceRepository) getByTenantSQLC(ctx context.Context, tenantID shared
 // row+items mapping is reused. Page-sized, so the per-id fetch is bounded.
 func (r *InvoiceRepository) getBySearchSQLC(ctx context.Context, tenantID sharedDomain.ID, query string, limit, offset int) ([]*domain.Invoice, int64, error) {
 	userRole := database.UserRoleFromContext(ctx)
-	pattern := "%" + query + "%"
+	pattern := query
 
 	var (
 		ids   []sharedDomain.ID
@@ -170,13 +172,13 @@ func (r *InvoiceRepository) getBySearchSQLC(ctx context.Context, tenantID shared
 		func(ctx context.Context, tx pgx.Tx) error {
 			if err := tx.QueryRow(ctx,
 				`SELECT COUNT(*) FROM financial.invoices
-				 WHERE tenant_id = $1 AND (client_name ILIKE $2 OR invoice_number ILIKE $2)`,
+				 WHERE tenant_id = $1 AND `+searchsql.AnyContains([]string{"client_name", "invoice_number"}, "$2")+``,
 				tenantID.String(), pattern).Scan(&total); err != nil {
 				return fmt.Errorf("count search invoices: %w", err)
 			}
 			rows, err := tx.Query(ctx,
 				`SELECT id::text FROM financial.invoices
-				 WHERE tenant_id = $1 AND (client_name ILIKE $2 OR invoice_number ILIKE $2)
+				 WHERE tenant_id = $1 AND `+searchsql.AnyContains([]string{"client_name", "invoice_number"}, "$2")+`
 				 ORDER BY created_at DESC LIMIT $3 OFFSET $4`,
 				tenantID.String(), pattern, limit, offset)
 			if err != nil {

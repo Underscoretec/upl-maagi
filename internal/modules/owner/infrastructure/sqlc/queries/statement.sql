@@ -80,7 +80,7 @@ SELECT id, statement_number, statement_type, owner_id, owner_name,
        COALESCE(amount_due,'{"amount":0,"currency":"XOF"}'::jsonb) AS amount_due,
        COALESCE(tax_amount,'{"amount":0,"currency":"XOF"}'::jsonb) AS tax_amount
 FROM owner.owner_statements
-WHERE tenant_id = $1 AND status IN ('issued','sent','viewed') AND deleted_at IS NULL
+WHERE tenant_id = $1 AND status IN ('issued','finalized','sent','viewed') AND deleted_at IS NULL
 ORDER BY issued_date ASC;
 
 -- name: CountStatementForOwner :one

@@ -11,6 +11,7 @@ import (
 	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/numbering"
 )
 
 // LeaseNumberingRepositoryImpl implements rentalDomain.LeaseNumberingRepository.
@@ -246,4 +247,24 @@ func (r *LeaseNumberingRepositoryImpl) FindLeaseNumberConflicts(ctx context.Cont
 		return rows.Err()
 	})
 	return conflicts, err
+}
+
+// ResolveLeaseNumberContext implements rentalDomain.LeaseNumberContextResolver:
+// one tenant-scoped read for the agency code, the property code and the owner
+// code (derived from the property). A zero propertyID yields only the agency code.
+func (r *LeaseNumberingRepositoryImpl) ResolveLeaseNumberContext(ctx context.Context, tenantID, propertyID domain.ID) (rentalDomain.LeaseNumberContext, error) {
+	var nc rentalDomain.LeaseNumberContext
+	err := runInTenantTx(ctx, r.pool, tenantID.String(), func(ctx context.Context, tx pgx.Tx) error {
+		t, err := numbering.ContextTokens(ctx, tx, tenantID, numbering.DocumentRef{PropertyID: propertyID})
+		if err != nil {
+			return err
+		}
+		nc = rentalDomain.LeaseNumberContext{
+			PropertyCode: t[numbering.TokenPropCode],
+			TenantCode:   t[numbering.TokenTenantCode],
+			OwnerCode:    t[numbering.TokenOwnerCode],
+		}
+		return nil
+	})
+	return nc, err
 }

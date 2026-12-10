@@ -79,12 +79,47 @@ type SalesOfferService struct {
 	offerRepo          salesDomain.SalesOfferRepository
 	listingRepo        salesDomain.SalesListingRepository
 	transactionService *financialServices.TransactionService // required; AcceptOffer fails loud if nil
+	commissionResolver *financialServices.CommissionResolver // optional: the sales engagement's commission
 	logger             sharedDomain.Logger
 
 	// altBOverrideForTest is set only in unit tests (same package) to intercept the
 	// transaction routing without requiring a real TransactionService + database.
 	// In production this field is always nil.
 	altBOverrideForTest func(ctx context.Context, req financialServices.CreateTransactionRequest, tenantID sharedDomain.ID) error
+}
+
+// WithCommissionResolver lets an accepted offer charge its sales engagement's
+// commission (percentage, fixed or tiered on the sale price). Without it, or
+// when the engagement has no commission of its own, the listing's rate applies.
+func (s *SalesOfferService) WithCommissionResolver(r *financialServices.CommissionResolver) *SalesOfferService {
+	s.commissionResolver = r
+	return s
+}
+
+// commissionRate is the commission rate (percent of the sale price) the sale is
+// charged at: the sales engagement's own commission rule when it has one, else
+// the listing's rate. A fixed or tiered rule is expressed as the rate it comes to
+// on this price, so the transaction posts it like any rate.
+func (s *SalesOfferService) commissionRate(ctx context.Context, tenantID sharedDomain.ID, listing *salesDomain.SalesListing, price sharedDomain.Money) float64 {
+	if s.commissionResolver == nil || listing.EngagementID.IsEmpty() || price.Amount <= 0 {
+		return listing.CommissionRate
+	}
+	engagementID := listing.EngagementID
+	rule, err := s.commissionResolver.Resolve(ctx, tenantID,
+		financialDomain.CommissionScopeChain{EngagementID: &engagementID},
+		financialDomain.CommissionKindManagement, time.Now().UTC())
+	if err != nil {
+		s.logWarn("AcceptOffer: sales engagement commission lookup failed — using the listing rate",
+			sharedDomain.Field{Key: "engagement_id", Value: engagementID.String()},
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+		return listing.CommissionRate
+	}
+	// Only the engagement's own rule: the agency default is a rental rate.
+	if rule == nil || rule.Scope != financialDomain.CommissionScopeEngagement {
+		return listing.CommissionRate
+	}
+	commission := rule.Compute(price.Amount, price.Amount)
+	return float64(commission) / float64(price.Amount) * 100
 }
 
 // NewSalesOfferService creates a new SalesOfferService.
@@ -317,7 +352,7 @@ func (s *SalesOfferService) createTransactionViaService(
 		AgentName:       "Sales Agent",
 		PropertyID:      listing.PropertyID,
 		PropertyTitle:   listing.Title,
-		CommissionRate:  listing.CommissionRate,
+		CommissionRate:  s.commissionRate(ctx, tenantID, listing, amount),
 		SourceType:      "sales_offer",
 		SourceID:        &offerIDCopy,
 		// No IdempotencyKey — offer acceptance is an explicit manual action;

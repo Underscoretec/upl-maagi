@@ -18,7 +18,13 @@
         "property.characteristics-updated",
         "property.document-uploaded",
         "property.image-added",
-        "property.ownership-transferred"
+        "property.ownership-transferred",
+        "property.characteristics.updated",
+        "property.details.updated",
+        "property.document.uploaded",
+        "property.image.added",
+        "property.ownership.transferred",
+        "property.status.changed"
       ]
     },
     {
@@ -107,7 +113,9 @@
         "policy.created",
         "policy.activated",
         "policy.deactivated",
-        "authorization.cache.invalidate"
+        "authorization.cache.invalidate",
+        "cross_tenant_access.granted",
+        "cross_tenant_access.revoked"
       ]
     },
     {
@@ -164,7 +172,29 @@
         "expense.voided",
         "vendor.created",
         "vendor.updated",
-        "vendor.status_changed"
+        "vendor.status_changed",
+        "owner_advance.*",
+        "ledger_adjustment.approved",
+        "ledger_adjustment.created",
+        "ledger_adjustment.posted",
+        "ledger_adjustment.rejected",
+        "ledger_adjustment.reversed",
+        "ledger_adjustment.submitted",
+        "payment.status_changed",
+        "recurring_expense_schedule.cancelled",
+        "recurring_expense_schedule.completed",
+        "recurring_expense_schedule.created",
+        "recurring_expense_schedule.failed",
+        "recurring_expense_schedule.generated",
+        "recurring_expense_schedule.paused",
+        "recurring_expense_schedule.resumed",
+        "recurring_expense_schedule.updated",
+        "revenue.recorded",
+        "workflow.completed",
+        "workflow.expired",
+        "workflow.failed",
+        "workflow.initiated",
+        "workflow.state_changed"
       ]
     },
     {
@@ -203,7 +233,27 @@
         "rental.property.status_changed",
         "rental.maintenance.requested",
         "rental.lease.expiration_warning",
-        "rental.lease.settlement_calculated"
+        "rental.lease.settlement_calculated",
+        "rental.invitation.accepted",
+        "rental.invitation.cancelled",
+        "rental.invitation.sent",
+        "rental.lease.amended",
+        "rental.lease.amendment_rejected",
+        "rental.lease.auto_renewal_due",
+        "rental.lease.auto_renewal_opted_out",
+        "rental.lease.auto_renewed",
+        "rental.lease.party_added",
+        "rental.lease.party_removed",
+        "rental.lease.transfer_completed",
+        "rental.payment.completed",
+        "rental.payment.created",
+        "rental.payment.failed",
+        "rental.prospect.keys_handed_over",
+        "rental.prospect.lease_created",
+        "rental.prospect.payment_received",
+        "rental.renter.created",
+        "rental.renter.status_changed",
+        "rental.renter.verified"
       ]
     },
     {
@@ -228,7 +278,9 @@
         "tenant.onboarding.started",
         "tenant.onboarding.completed",
         "tenant.configuration.updated",
-        "tenant.settings.updated"
+        "tenant.settings.updated",
+        "tenant.onboarding.step_completed",
+        "tenant.subscription.updated"
       ]
     },
     {
@@ -333,7 +385,52 @@
         "owner.agreement.terminated",
         "owner.agreement.expired",
         "owner.agreement.property_added",
-        "owner.agreement.property_removed"
+        "owner.agreement.property_removed",
+        "owner.activity.created",
+        "owner.financial.adjustment_recorded",
+        "owner.financial.balance_updated",
+        "owner.financial.expense_approval_requested",
+        "owner.financial.expense_approved",
+        "owner.financial.expense_recorded",
+        "owner.financial.payment_wave_failure_alert",
+        "owner.financial.payment_wave_processed",
+        "owner.financial.payment_wave_scheduled",
+        "owner.financial.rental_income_recorded",
+        "owner.financial.statement_issued",
+        "owner.financial.statement_paid",
+        "owner.financial.statement_sent",
+        "owner.identity_rejected",
+        "owner.identity_verified",
+        "owner.lease.expired",
+        "owner.legal_document.uploaded",
+        "owner.maintenance.expense",
+        "owner.message.read",
+        "owner.message.sent",
+        "owner.notification.send",
+        "owner.payment.bank_verified",
+        "owner.payment.batch_created",
+        "owner.payment.batch_processed",
+        "owner.payment.batch_processing_requested",
+        "owner.payment.commission_calculated",
+        "owner.payment.metrics_updated",
+        "owner.payment.statement_generated",
+        "owner.payment.transfer_approval_requested",
+        "owner.payment.transfer_created",
+        "owner.property.occupancy_changed",
+        "owner.rejected",
+        "owner.rent.collected",
+        "owner.renter_payment_status.updated",
+        "owner.statement.discarded",
+        "owner.statement.finalized",
+        "owner.statement.line_item_annotated",
+        "owner.statement.line_item_deferred",
+        "owner.statement.opened_for_review",
+        "owner.statement.reopened",
+        "owner.statement.sent",
+        "owner.statement.superseded",
+        "owner_group.created",
+        "owner_group.member_added",
+        "owner_group.member_removed"
       ]
     },
     {
@@ -371,7 +468,14 @@
         "messaging.announcement.published",
         "messaging.announcement.scheduled",
         "messaging.announcement.cancelled",
-        "messaging.message.sent"
+        "messaging.message.sent",
+        "messaging.announcement.acknowledged",
+        "messaging.conversation.archived",
+        "messaging.conversation.started",
+        "messaging.message.deleted",
+        "messaging.message.read",
+        "messaging.template.created",
+        "messaging.template.updated"
       ]
     },
     {
@@ -402,7 +506,34 @@
         "tax.payment.cancelled",
         "tax.legal_proceeding.created",
         "tax.legal_proceeding.updated",
-        "tax.legal_proceeding.closed"
+        "tax.legal_proceeding.closed",
+        "tax.account.created",
+        "tax.assessment.updated",
+        "tax.bulk.assessments.created",
+        "tax.clearance.obtained",
+        "tax.compliance.updated",
+        "tax.declaration.amendment.filed",
+        "tax.declaration.submitted",
+        "tax.installment.due",
+        "tax.legal.proceeding.initiated",
+        "tax.notice.received",
+        "tax.owner.compliance.updated",
+        "tax.payment.overdue",
+        "tax.payment.overdue.escalation",
+        "tax.payment.reminder",
+        "tax.payment.reminder.scheduled",
+        "tax.payment.scheduled",
+        "tax.penalty.applied",
+        "tax.property.appeal.filed",
+        "tax.property.assessment.created",
+        "tax.property.assessment.exemption.applied",
+        "tax.property.delinquency.initiated",
+        "tax.property.manager.access.granted",
+        "tax.property.manager.access.revoked",
+        "tax.property.payment.recorded",
+        "tax.property_tax_account.number_accessed",
+        "tax.reminder.sent",
+        "tax.security.unauthorized.access.attempted"
       ]
     },
     {
@@ -445,7 +576,9 @@
         "document.generated",
         "document.sent",
         "document.archived",
-        "template.published"
+        "template.published",
+        "document.created",
+        "template.created"
       ]
     },
     {
@@ -477,6 +610,46 @@
       "duplicate_window_seconds": 120,
       "subjects": [
         "calendar.>"
+      ]
+    },
+    {
+      "name": "health-events",
+      "description": "System and service health checks, metrics and alerts",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "health_check.completed",
+        "health_dashboard.accessed",
+        "health_metric.recorded",
+        "health_metric.recovered",
+        "health_metric.threshold_breached",
+        "service_health.updated",
+        "system.health_check",
+        "system_health.alert"
+      ]
+    },
+    {
+      "name": "task-events",
+      "description": "Task assignment and lifecycle events",
+      "retention_policy": "interest",
+      "max_messages": 1000000,
+      "max_bytes": 536870912,
+      "max_age_hours": 24,
+      "replicas": 1,
+      "discard_policy": "old",
+      "duplicate_window_seconds": 120,
+      "subjects": [
+        "tasks.task.assigned",
+        "tasks.task.cancelled",
+        "tasks.task.completed",
+        "tasks.task.created",
+        "tasks.task.snoozed",
+        "tasks.task.started"
       ]
     }
   ],
@@ -1054,6 +1227,48 @@
       "category": "financial",
       "stream": "financial-events",
       "description": "Emitted when a vendor is created"
+    },
+    "owner_advance.requested": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner asks for an advance"
+    },
+    "owner_advance.approved": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner advance is approved"
+    },
+    "owner_advance.rejected": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner advance is rejected"
+    },
+    "owner_advance.disbursed": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner advance is paid out"
+    },
+    "owner_advance.recouped": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when part of an owner advance is recovered"
+    },
+    "owner_advance.fully_recouped": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner advance is fully recovered"
+    },
+    "owner_advance.written_off": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when an owner advance is written off"
     },
     "vendor.updated": {
       "version": 1,

@@ -263,6 +263,10 @@ func ownerAdvanceRowToDomain(row financialdb.FinancialOwnerAdvance) *domain.Owne
 		Notes:                     row.Notes.String, // NULL ⇒ "", matching the GORM read
 		AttachmentFileIDs:         idSliceFromBytes(row.AttachmentFileIds),
 		Metadata:                  row.Metadata,
+		Kind:                      domain.AdvanceKind(row.Kind),
+		FundingSource:             domain.AdvanceFundingSource(row.FundingSource),
+		RecoveryStart:             pgDateToTimePtr(row.RecoveryStart),
+		AgreementNote:             row.AgreementNote,
 	}
 	a.ID = pgUUIDToID(row.ID)
 	a.TenantID = pgUUIDToID(row.TenantID)

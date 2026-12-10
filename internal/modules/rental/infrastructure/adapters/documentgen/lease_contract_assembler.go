@@ -3,6 +3,7 @@ package documentgen
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"maagi/internal/modules/documents/application/services"
@@ -32,6 +33,7 @@ type LeaseContractAssembler struct {
 	renterRepo   rentalDomain.RenterProfileRepository
 	propertyRepo propertyDomain.PropertyRepository
 	ownerRepo    ownerDomain.OwnerRepository
+	agency       services.AgencyDetailsProvider
 	logger       sharedDomain.Logger
 }
 
@@ -42,6 +44,7 @@ func NewLeaseContractAssembler(
 	renterRepo rentalDomain.RenterProfileRepository,
 	propertyRepo propertyDomain.PropertyRepository,
 	ownerRepo ownerDomain.OwnerRepository,
+	agency services.AgencyDetailsProvider,
 	logger sharedDomain.Logger,
 ) *LeaseContractAssembler {
 	return &LeaseContractAssembler{
@@ -49,6 +52,7 @@ func NewLeaseContractAssembler(
 		renterRepo:   renterRepo,
 		propertyRepo: propertyRepo,
 		ownerRepo:    ownerRepo,
+		agency:       agency,
 		logger:       logger,
 	}
 }
@@ -128,7 +132,17 @@ func (a *LeaseContractAssembler) AssembleData(
 		}
 	}
 
-	data := buildLeaseContractData(lease, property, owner, renter)
+	// The agency's identity and legal details. Required: a contract must not
+	// go out without them, or with another agency's.
+	if a.agency == nil {
+		return nil, fmt.Errorf("lease contract: agency details are not available")
+	}
+	agency, err := a.agency.AgencyDocumentDetails(ctx, tenantID, "fr")
+	if err != nil {
+		return nil, fmt.Errorf("lease contract: read agency details: %w", err)
+	}
+
+	data := buildLeaseContractData(lease, property, owner, renter, agency)
 
 	// Entity context for document naming (extracted by DocumentGenerationService
 	// before template rendering).
@@ -166,23 +180,37 @@ func buildLeaseContractData(
 	property *propertyDomain.Property,
 	owner *ownerDomain.Owner,
 	renter *rentalDomain.Renter,
+	agencyDetails *services.AgencyDocumentDetails,
 ) map[string]interface{} {
 	currency := lease.MonthlyRent.Currency
 
 	// ── Agency / bailleur header ──
-	// Placeholder CIV defaults (see contrat_bail_sample.json) — the template is
-	// an explicitly-flagged placeholder base contract (lease-agreement-template.md
-	// §4); a tenant-settings-backed agency profile is a follow-up.
-	agency := map[string]interface{}{
-		"name":             "AGIRE Group",
-		"legalInfo":        "SARL au capital de 2 000 000 FCFA",
-		"registeredOffice": "ABIDJAN-Cocody II Plateaux Cité les Vallons, immeuble SIROCCO 1er étage porte 145",
-		"rccm":             "CI-ABJ-2005-B-3439",
-		"postalBox":        "22 BP 278 ABIDJAN 22",
-		"phone":            "27 22 41 00 16",
-		"email":            "assistante@agiregroup.com",
-		"agrement":         "N°1800044/MCLU/CAB/CAPPI/DK du 12/11/2018",
-		"representative":   "Monsieur KOUAME Koutou René",
+	// From the agency's profile and legal details (Agency Configuration).
+	// Empty values print nothing; the licence line is shown only when the
+	// agency is licensed (optional field).
+	agency := map[string]interface{}{}
+	if agencyDetails != nil {
+		office := agencyDetails.Street
+		if agencyDetails.City != "" {
+			office = strings.Trim(agencyDetails.City+"-"+office, "-")
+		}
+		agency = map[string]interface{}{
+			"name":             agencyDetails.DisplayName(),
+			"legalInfo":        agencyDetails.LegalSummary("fr"),
+			"registeredOffice": office,
+			"city":             agencyDetails.City,
+			"rccm":             agencyDetails.RegistrationNumber(),
+			"postalBox":        agencyDetails.LegalString("postal_box"),
+			"phone":            agencyDetails.Phone,
+			"email":            agencyDetails.Email,
+			"website":          agencyDetails.Website,
+			"agrement":         agencyDetails.Licence("fr"),
+			"representative":   agencyDetails.LegalString("representative_name"),
+			// Separate fields for templates that lay them out themselves.
+			"representativeTitle": agencyDetails.LegalString("representative_title"),
+			"agrementNumber":      agencyDetails.LegalString("licence_number"),
+			"agrementDate":        frenchDate(agencyDetails.LegalString("licence_date")),
+		}
 	}
 
 	// ── Owner / bailleur-mandant ──
@@ -190,9 +218,12 @@ func buildLeaseContractData(
 	if owner != nil {
 		ownerName = owner.GetFullName()
 	}
+	ownerCiv, ownerRepCiv := ownerCivility(owner, "fr")
 	ownerData := map[string]interface{}{
-		"name":     ownerName,
-		"capacity": "propriétaire",
+		"name":                    ownerName,
+		"capacity":                "propriétaire",
+		"civility":                ownerCiv,
+		"representative_civility": ownerRepCiv,
 	}
 
 	// ── Tenant / preneur ──
@@ -210,15 +241,19 @@ func buildLeaseContractData(
 		tenantIDType = renter.GovernmentIDType
 		tenantIDNumber = renter.GovernmentID
 	}
+	// The contract is in French: the renter's salutation prints as "M.", "Mme"...
+	// For a company, the salutation is its contact person's (representative_civility).
+	tenantCiv, tenantRepCiv := renterCivility(renter, "fr")
 	tenant := map[string]interface{}{
-		"isCompany":        isCompany,
-		"civility":         "",
-		"name":             tenantName,
-		"registeredOffice": "",
-		"idType":           tenantIDType,
-		"idNumber":         tenantIDNumber,
-		"phone":            tenantPhone,
-		"email":            tenantEmail,
+		"isCompany":               isCompany,
+		"civility":                tenantCiv,
+		"representative_civility": tenantRepCiv,
+		"name":                    tenantName,
+		"registeredOffice":        "",
+		"idType":                  tenantIDType,
+		"idNumber":                tenantIDNumber,
+		"phone":                   tenantPhone,
+		"email":                   tenantEmail,
 	}
 
 	// ── Property / premises ──
@@ -380,4 +415,13 @@ func paymentFrequencyLabelFR(freq rentalDomain.PaymentFrequency) string {
 	default:
 		return "mensuellement"
 	}
+}
+
+// frenchDate prints a YYYY-MM-DD date as DD/MM/YYYY; anything else as given.
+func frenchDate(iso string) string {
+	d, err := time.Parse("2006-01-02", iso)
+	if err != nil {
+		return iso
+	}
+	return d.Format("02/01/2006")
 }

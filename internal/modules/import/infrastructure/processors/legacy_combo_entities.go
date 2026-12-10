@@ -45,6 +45,11 @@ func (p *LegacyComboImportProcessor) ensureOwnerExists(
 	email := strings.TrimSpace(record["owner_email"])
 	phone := strings.TrimSpace(record["owner_phone"])
 
+	// owner_salutation / owner_manager_salutation: bad values warn (once per owner,
+	// on its first row) and are stored empty; they never reject the row.
+	salutation, managerSalutation := importOwnerSalutations(
+		record, strings.TrimSpace(record["owner_type"]), record["owner_manager_name"], result)
+
 	// Dry-run short-circuit: we ran the Find (cache check above). Since the owner
 	// was not found, mint a synthetic UUID and track it as "would_create".
 	if options.DryRun {
@@ -103,17 +108,19 @@ func (p *LegacyComboImportProcessor) ensureOwnerExists(
 	}
 
 	createReq := ownerServices.CreateOwnerRequest{
-		Email:          email,
-		FirstName:      firstName,
-		LastName:       lastName,
-		OwnerType:      ownerType,
-		CompanyName:    companyName,
-		ManagerName:    strings.TrimSpace(record["owner_manager_name"]),
-		Phone:          phone,
-		SecondaryPhone: strings.TrimSpace(record["owner_secondary_phone"]),
-		Status:         status,
-		PassportNumber: strings.TrimSpace(record["owner_passport_number"]),
-		NationalID:     strings.TrimSpace(record["owner_national_id"]),
+		Email:             email,
+		FirstName:         firstName,
+		LastName:          lastName,
+		OwnerType:         ownerType,
+		CompanyName:       companyName,
+		ManagerName:       strings.TrimSpace(record["owner_manager_name"]),
+		Salutation:        salutation,
+		ManagerSalutation: managerSalutation,
+		Phone:             phone,
+		SecondaryPhone:    strings.TrimSpace(record["owner_secondary_phone"]),
+		Status:            status,
+		PassportNumber:    strings.TrimSpace(record["owner_passport_number"]),
+		NationalID:        strings.TrimSpace(record["owner_national_id"]),
 		Address: &ownerServices.AddressRequest{
 			Street:     strings.TrimSpace(record["owner_address_street"]),
 			City:       strings.TrimSpace(record["owner_address_city"]),
@@ -139,6 +146,8 @@ func (p *LegacyComboImportProcessor) ensureOwnerExists(
 							p.cacheMutex.Lock()
 							p.ownerCache[legacyOwnerID] = candidate.ID
 							p.cacheMutex.Unlock()
+							// A reused owner takes the file's salutations; other fields stay as stored.
+							applyOwnerSalutationsToExisting(ctx, p.getOwnerService(), candidate.ID, tenantID, userID, salutation, managerSalutation)
 							return candidate.ID, nil
 						}
 					}
@@ -179,6 +188,16 @@ func (p *LegacyComboImportProcessor) ensureOwnerAccountExists(
 	result *importDomain.ProcessResult,
 ) {
 	if p.ownerAccountService == nil {
+		return
+	}
+
+	// Already created or found earlier in this job: an owner with many properties
+	// reaches here once per row, and the lookup below may not see an account this
+	// job created but has not committed yet.
+	p.cacheMutex.RLock()
+	_, cached := p.ownerAccountCache[ownerID]
+	p.cacheMutex.RUnlock()
+	if cached {
 		return
 	}
 
@@ -295,6 +314,7 @@ func (p *LegacyComboImportProcessor) ensurePropertyAndUnitExist(
 	p.cacheMutex.RUnlock()
 
 	if !propertyExists {
+		warnMissingPropertyTitle(record, result)
 		if options.DryRun {
 			// Dry-run: mint a synthetic property ID, cache it, track as would_create.
 			syntheticPropertyID := domain.NewID()
@@ -414,6 +434,34 @@ func (p *LegacyComboImportProcessor) ensurePropertyAndUnitExist(
 	return propertyID, unitID, nil
 }
 
+// fallbackPropertyTitle names a property the import file left untitled.
+func fallbackPropertyTitle(record map[string]string) string {
+	if legacyID := strings.TrimSpace(record["legacy_property_id"]); legacyID != "" {
+		return fmt.Sprintf("Property %s", legacyID)
+	}
+	return "Imported Property"
+}
+
+// warnMissingPropertyTitle flags a property about to be created without a
+// title, so the import preview tells the agency to name it in its file first.
+// Called once per property (on first creation), not for every row.
+func warnMissingPropertyTitle(record map[string]string, result *importDomain.ProcessResult) {
+	if result == nil || strings.TrimSpace(record["property_title"]) != "" {
+		return
+	}
+	if result.Metadata == nil {
+		result.Metadata = map[string]interface{}{}
+	}
+	legacyID := strings.TrimSpace(record["legacy_property_id"])
+	fallback := fallbackPropertyTitle(record)
+	result.Metadata["warning_property_title_missing"] = fmt.Sprintf(
+		"legacy_property_id=%s has no property_title; it will be named %q", legacyID, fallback)
+	result.Metadata["warning_property_title_missing_params"] = map[string]string{
+		"legacy_property_id": legacyID,
+		"title":              fallback,
+	}
+}
+
 // createProperty creates a new property
 func (p *LegacyComboImportProcessor) createProperty(
 	ctx context.Context,
@@ -432,15 +480,9 @@ func (p *LegacyComboImportProcessor) createProperty(
 	isMultiUnit := strings.ToLower(strings.TrimSpace(record["property_is_multi_unit"])) == "true" ||
 		propertyTypeStr == "building" || propertyTypeStr == "concession"
 
-	// Default title to legacy property ID if not provided
 	title := strings.TrimSpace(record["property_title"])
 	if title == "" {
-		legacyID := strings.TrimSpace(record["legacy_property_id"])
-		if legacyID != "" {
-			title = fmt.Sprintf("Property %s", legacyID)
-		} else {
-			title = "Imported Property"
-		}
+		title = fallbackPropertyTitle(record)
 	}
 
 	city := strings.TrimSpace(record["property_city"])

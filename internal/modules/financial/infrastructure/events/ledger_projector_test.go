@@ -53,11 +53,11 @@ func assertEntryLeg(t *testing.T, entry *financialDomain.LedgerEntry, expectedLe
 // do not need real logs.
 type noopProjectorLogger struct{}
 
-func (l *noopProjectorLogger) Debug(msg string, fields ...sharedDomain.Field) {}
-func (l *noopProjectorLogger) Info(msg string, fields ...sharedDomain.Field)  {}
-func (l *noopProjectorLogger) Warn(msg string, fields ...sharedDomain.Field)  {}
-func (l *noopProjectorLogger) Error(msg string, fields ...sharedDomain.Field) {}
-func (l *noopProjectorLogger) Fatal(msg string, fields ...sharedDomain.Field) {}
+func (l *noopProjectorLogger) Debug(msg string, fields ...sharedDomain.Field)        {}
+func (l *noopProjectorLogger) Info(msg string, fields ...sharedDomain.Field)         {}
+func (l *noopProjectorLogger) Warn(msg string, fields ...sharedDomain.Field)         {}
+func (l *noopProjectorLogger) Error(msg string, fields ...sharedDomain.Field)        {}
+func (l *noopProjectorLogger) Fatal(msg string, fields ...sharedDomain.Field)        {}
 func (l *noopProjectorLogger) With(fields ...sharedDomain.Field) sharedDomain.Logger { return l }
 
 // ---------------------------------------------------------------------------
@@ -267,16 +267,21 @@ func TestLedgerProjector_OwnerAdvanceDisbursement_TwoLegs(t *testing.T) {
 
 	require.Len(t, entries, 2, "owner_advance_disbursement must produce exactly 2 legs")
 
-	// Leg 0 — debit owner_account (creates advance liability)
+	// The owner's balance is not touched: the advance is held separately.
+	// Leg 0 — CREDIT agency owner_advances (the trust lends X to the owner)
 	assertEntryLeg(t, entries[0], 0, ev)
-	assert.Equal(t, financialDomain.AccountTypeOwner, entries[0].AccountType)
-	assert.Equal(t, financialDomain.LedgerEntryTypeDebit, entries[0].EntryType)
+	assert.Equal(t, financialDomain.AccountTypeAgency, entries[0].AccountType)
+	assert.Equal(t, financialDomain.LedgerEntryTypeCredit, entries[0].EntryType)
+	require.NotNil(t, entries[0].AgencyBucket)
+	assert.Equal(t, financialDomain.AgencyBucketOwnerAdvances, *entries[0].AgencyBucket)
 	assert.Equal(t, ev.Amount, entries[0].Amount)
 
-	// Leg 1 — DEBIT agency cash (Phase 3: cash leaves the trust → −X)
+	// Leg 1 — DEBIT agency cash (cash leaves the trust → −X)
 	assertEntryLeg(t, entries[1], 1, ev)
 	assert.Equal(t, financialDomain.AccountTypeAgency, entries[1].AccountType)
 	assert.Equal(t, financialDomain.LedgerEntryTypeDebit, entries[1].EntryType)
+	require.NotNil(t, entries[1].AgencyBucket)
+	assert.Equal(t, financialDomain.AgencyBucketCash, *entries[1].AgencyBucket)
 	assert.Equal(t, ev.Amount, entries[1].Amount)
 }
 
@@ -490,23 +495,31 @@ func TestLedgerProjector_RentCollection_RentLegsAbsentDefaultsToFull(t *testing.
 
 func TestLedgerProjector_OwnerAdvanceRecoupment_TwoLegs(t *testing.T) {
 	p := buildProjector()
+
+	// Trust-funded: the owner's share pays the trust receivable back.
 	ev := makeEvent(financialDomain.CategoryOwnerAdvanceRecoup, 50_000, "XOF")
-
+	ev.Metadata = map[string]interface{}{"funding_source": "trust"}
 	entries := p.deriveLedgerEntries(ev)
-
 	require.Len(t, entries, 2, "owner_advance_recoupment must produce exactly 2 legs")
-
-	// Leg 0 — CREDIT agency cash (Phase 3: cash comes back into the trust → +X)
 	assertEntryLeg(t, entries[0], 0, ev)
-	assert.Equal(t, financialDomain.AccountTypeAgency, entries[0].AccountType, "leg 0 must be agency (credit — cash in)")
-	assert.Equal(t, financialDomain.LedgerEntryTypeCredit, entries[0].EntryType, "leg 0 must be a credit")
-	assert.Equal(t, ev.Amount, entries[0].Amount, "leg 0 amount must equal transaction amount")
-
-	// Leg 1 — credit owner_account (offsets the negative balance from the advance)
+	assert.Equal(t, financialDomain.AccountTypeOwner, entries[0].AccountType, "leg 0 debits the owner's share")
+	assert.Equal(t, financialDomain.LedgerEntryTypeDebit, entries[0].EntryType)
+	assert.Equal(t, ev.Amount, entries[0].Amount)
 	assertEntryLeg(t, entries[1], 1, ev)
-	assert.Equal(t, financialDomain.AccountTypeOwner, entries[1].AccountType, "leg 1 must be owner (credit — balance restored)")
-	assert.Equal(t, financialDomain.LedgerEntryTypeCredit, entries[1].EntryType, "leg 1 must be a credit")
-	assert.Equal(t, ev.Amount, entries[1].Amount, "leg 1 amount must equal transaction amount")
+	assert.Equal(t, financialDomain.AccountTypeAgency, entries[1].AccountType)
+	assert.Equal(t, financialDomain.LedgerEntryTypeDebit, entries[1].EntryType, "the trust receivable shrinks")
+	require.NotNil(t, entries[1].AgencyBucket)
+	assert.Equal(t, financialDomain.AgencyBucketOwnerAdvances, *entries[1].AgencyBucket)
+
+	// Agency-funded: the agency is repaid out of trust.
+	ev = makeEvent(financialDomain.CategoryOwnerAdvanceRecoup, 50_000, "XOF")
+	ev.Metadata = map[string]interface{}{"funding_source": "agency_funds"}
+	entries = p.deriveLedgerEntries(ev)
+	require.Len(t, entries, 2)
+	assert.Equal(t, financialDomain.LedgerEntryTypeDebit, entries[0].EntryType)
+	assert.Equal(t, financialDomain.LedgerEntryTypeCredit, entries[1].EntryType)
+	require.NotNil(t, entries[1].AgencyBucket)
+	assert.Equal(t, financialDomain.AgencyBucketCommission, *entries[1].AgencyBucket)
 }
 
 func TestLedgerProjector_OwnerAdvanceRecoupment_TransactionIDSet(t *testing.T) {
@@ -561,6 +574,40 @@ func TestLedgerProjector_AgencyCommissionEarned_ExplicitAccountHints(t *testing.
 // ---------------------------------------------------------------------------
 // vendor_payment  (2 legs, 3 source-type variants) — P4 Wave 3
 // ---------------------------------------------------------------------------
+
+// An owner-borne expense with no tracked vendor is not agency opex: neither the accrual
+// nor its void may touch the commission bucket (the payment moves cash).
+func TestLedgerProjector_OwnerExpenseWithoutVendor_LeavesCommissionAlone(t *testing.T) {
+	p := buildProjector()
+	for _, source := range []string{"expense_accrual", "expense_void"} {
+		ev := makeEvent(financialDomain.CategoryVendorPayment, 75_000, "XOF")
+		ev.SourceType = source
+		ev.BearerType = "owner"
+		ev.HasVendor = false
+
+		entries := p.deriveLedgerEntries(ev)
+
+		require.Len(t, entries, 2, source)
+		assert.Equal(t, financialDomain.AccountTypeOwner, entries[0].AccountType, source)
+		assert.Equal(t, financialDomain.AccountTypeAgency, entries[1].AccountType, source)
+		assert.Nil(t, entries[1].AgencyBucket, "%s: owner expense agency leg stays unbucketed", source)
+	}
+}
+
+// An agency-borne expense with no tracked vendor stays opex in the commission bucket.
+func TestLedgerProjector_AgencyExpenseWithoutVendor_IsCommission(t *testing.T) {
+	p := buildProjector()
+	ev := makeEvent(financialDomain.CategoryVendorPayment, 75_000, "XOF")
+	ev.SourceType = "expense_accrual"
+	ev.BearerType = "agency"
+	ev.HasVendor = false
+
+	entries := p.deriveLedgerEntries(ev)
+
+	require.Len(t, entries, 1)
+	require.NotNil(t, entries[0].AgencyBucket)
+	assert.Equal(t, financialDomain.AgencyBucketCommission, *entries[0].AgencyBucket)
+}
 
 func TestLedgerProjector_VendorPayment_Accrual(t *testing.T) {
 	p := buildProjector()
@@ -722,7 +769,7 @@ func TestLedgerProjector_ManualAdjustment_WithExplicitAccounts(t *testing.T) {
 func TestLedgerProjector_ManualAdjustment_MissingDebitAccount_ReturnsNil(t *testing.T) {
 	p := buildProjector()
 	ev := makeEvent(financialDomain.CategoryManualAdjustment, 5_000, "XOF")
-	ev.DebitAccount = ""            // missing
+	ev.DebitAccount = "" // missing
 	ev.CreditAccount = "agency_cash"
 
 	entries := p.deriveLedgerEntries(ev)
@@ -733,7 +780,7 @@ func TestLedgerProjector_ManualAdjustment_MissingCreditAccount_ReturnsNil(t *tes
 	p := buildProjector()
 	ev := makeEvent(financialDomain.CategoryManualAdjustment, 5_000, "XOF")
 	ev.DebitAccount = "owner_account"
-	ev.CreditAccount = ""           // missing
+	ev.CreditAccount = "" // missing
 
 	entries := p.deriveLedgerEntries(ev)
 	assert.Nil(t, entries, "manual_adjustment with missing CreditAccount must return nil (operator error)")
@@ -790,9 +837,9 @@ func TestLedgerProjector_UnknownCategory_ReturnsNil(t *testing.T) {
 
 func TestIsUniqueConstraintViolation_DetectsKnownMessages(t *testing.T) {
 	cases := []struct {
-		name    string
-		errMsg  string
-		want    bool
+		name   string
+		errMsg string
+		want   bool
 	}{
 		{"nil error", "", false},
 		{"23505 sqlstate", "ERROR: duplicate key value violates unique constraint \"uq_ledger_entries_transaction_leg\" (SQLSTATE 23505)", true},
@@ -1062,4 +1109,88 @@ func bucketOrEmpty(e *financialDomain.LedgerEntry) financialDomain.AgencyBucket 
 		return ""
 	}
 	return *e.AgencyBucket
+}
+
+// Owner-held deposit: the owner gives the deposit back wherever an agency-held
+// one is released, and the agency's deposit bucket never moves. The example from
+// the KCRA workflow: a 400,000 deposit covers the last two unpaid months at 10%.
+func TestLedgerProjector_DepositApplication_OwnerHeld(t *testing.T) {
+	p := buildProjector()
+	ev := makeEvent(financialDomain.CategoryDepositApplication, 400_000, "XOF")
+	ev.CommissionAmount = sharedDomain.NewMoneyFromMinorUnits(40_000, "XOF")
+	ev.Metadata = map[string]interface{}{
+		"deposit_custody": "held_by_owner",
+		"applied_amount":  float64(400_000),
+		"arrears_settled": float64(400_000),
+		"refund_amount":   float64(0),
+	}
+
+	entries := p.deriveLedgerEntries(ev)
+	var owner, renter, commission, depositBucket, cash int64
+	for _, e := range entries {
+		switch {
+		case e.AccountType == financialDomain.AccountTypeOwner:
+			owner += balanceDelta(e)
+		case e.AccountType == financialDomain.AccountTypeRenter:
+			renter += balanceDelta(e)
+		case e.AgencyBucket != nil && *e.AgencyBucket == financialDomain.AgencyBucketCommission:
+			commission += balanceDelta(e)
+		case e.AgencyBucket != nil && *e.AgencyBucket == financialDomain.AgencyBucketDepositLiability:
+			depositBucket += balanceDelta(e)
+		case e.AgencyBucket != nil && *e.AgencyBucket == financialDomain.AgencyBucketCash:
+			cash += balanceDelta(e)
+		}
+	}
+	assert.Equal(t, int64(-40_000), owner, "owner: −400,000 deposit held + 360,000 rent net")
+	assert.Equal(t, int64(-400_000), renter, "the renter's two months are settled")
+	assert.Equal(t, int64(40_000), commission, "the agency's commission on the recovered rent")
+	assert.Zero(t, depositBucket, "the agency never held this deposit")
+	assert.Zero(t, cash, "no cash moves")
+
+	// With a refund: the agency pays it from the owner's funds.
+	ev.Metadata = map[string]interface{}{
+		"deposit_custody": "held_by_owner",
+		"applied_amount":  float64(100_000),
+		"arrears_settled": float64(0),
+		"refund_amount":   float64(300_000),
+	}
+	ev.CommissionAmount = sharedDomain.NewMoneyFromMinorUnits(0, "XOF")
+	owner, cash, depositBucket = 0, 0, 0
+	for _, e := range p.deriveLedgerEntries(ev) {
+		switch {
+		case e.AccountType == financialDomain.AccountTypeOwner:
+			owner += balanceDelta(e)
+		case e.AgencyBucket != nil && *e.AgencyBucket == financialDomain.AgencyBucketCash:
+			cash += balanceDelta(e)
+		case e.AgencyBucket != nil && *e.AgencyBucket == financialDomain.AgencyBucketDepositLiability:
+			depositBucket += balanceDelta(e)
+		}
+	}
+	assert.Equal(t, int64(-400_000), owner, "owner gives back 100,000 applied + 300,000 refunded")
+	assert.Equal(t, int64(-300_000), cash, "the refund leaves trust cash")
+	assert.Zero(t, depositBucket)
+}
+
+// ---------------------------------------------------------------------------
+// agency_fee (2 legs) — an agency fee charged to the owner (yearly tax fee)
+// ---------------------------------------------------------------------------
+
+func TestLedgerProjector_AgencyFee_OwnerDebitAgencyCommission(t *testing.T) {
+	p := buildProjector()
+	ev := makeEvent(financialDomain.CategoryAgencyFee, 75_000, "XOF")
+
+	entries := p.deriveLedgerEntries(ev)
+
+	require.Len(t, entries, 2, "agency_fee must produce exactly 2 legs")
+	assertEntryLeg(t, entries[0], 0, ev)
+	assert.Equal(t, financialDomain.AccountTypeOwner, entries[0].AccountType, "leg 0 charges the owner")
+	assert.Equal(t, financialDomain.LedgerEntryTypeDebit, entries[0].EntryType)
+	assert.Equal(t, int64(-75_000), balanceDelta(entries[0]), "the owner's balance goes down")
+
+	assertEntryLeg(t, entries[1], 1, ev)
+	assert.Equal(t, financialDomain.AccountTypeAgency, entries[1].AccountType)
+	assert.Equal(t, financialDomain.LedgerEntryTypeCredit, entries[1].EntryType)
+	require.NotNil(t, entries[1].AgencyBucket)
+	assert.Equal(t, financialDomain.AgencyBucketCommission, *entries[1].AgencyBucket, "earned as commission, no cash moves")
+	assert.Equal(t, int64(75_000), balanceDelta(entries[1]))
 }

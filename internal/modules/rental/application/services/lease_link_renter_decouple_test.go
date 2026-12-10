@@ -18,7 +18,7 @@ import (
 
 func TestLinkRenter_CapturesSignatureButDoesNotActivate(t *testing.T) {
 	leaseRepo := new(MockLeaseRepository)
-	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil, nil)
+	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil)
 	ctx := context.Background()
 	tenantID := domain.NewID()
 	leaseID := domain.NewID()
@@ -48,7 +48,7 @@ func TestLinkRenter_CapturesSignatureButDoesNotActivate(t *testing.T) {
 
 func TestLinkRenter_AlreadySigned_DoesNotReSignOrActivate(t *testing.T) {
 	leaseRepo := new(MockLeaseRepository)
-	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil, nil)
+	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil)
 	ctx := context.Background()
 	tenantID := domain.NewID()
 	leaseID := domain.NewID()

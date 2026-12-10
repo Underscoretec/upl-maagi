@@ -65,6 +65,7 @@
                     :default-dial-code="defaultDialCode"
                     :required="phoneRequired"
                     hint-id="owner-phone-hint"
+                    @update:valid="phoneValid = $event"
                   />
                   <p
                     v-if="phoneHint"
@@ -208,8 +209,11 @@ const phonePlaceholder = computed(() => {
 
 const isCreating = ref(false)
 
+// The save button sits outside the <form>, so the phone's validity is tracked here.
+const phoneValid = ref(true)
+
 const isFormValid = computed(() => {
-  return form.value.ownerType !== '' &&
+  return phoneValid.value && form.value.ownerType !== '' &&
          form.value.firstName.trim() !== '' &&
          (form.value.ownerType === 'corporate' || form.value.lastName.trim() !== '') &&
          form.value.email.trim() !== '' &&

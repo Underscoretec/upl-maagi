@@ -304,15 +304,15 @@ SELECT id, owner_id, property_id, document_type, document_title,
        tenant_id, COALESCE(version,1) AS version
 FROM owner.legal_documents
 WHERE tenant_id = $1 AND owner_id = $2
-  AND to_tsvector('english', document_title || ' ' || COALESCE(document_description,'')) @@ plainto_tsquery('english', $3)
+  AND to_tsvector('french'::regconfig, app.search_key((document_title)::text || ' ' || COALESCE(document_description, ''))) @@ plainto_tsquery('french'::regconfig, app.search_key($3::text))
 ORDER BY uploaded_at DESC
 LIMIT 50
 `
 
 type SearchLegalDocumentsParams struct {
-	TenantID       pgtype.UUID `json:"tenant_id"`
-	OwnerID        pgtype.UUID `json:"owner_id"`
-	PlaintoTsquery string      `json:"plainto_tsquery"`
+	TenantID pgtype.UUID `json:"tenant_id"`
+	OwnerID  pgtype.UUID `json:"owner_id"`
+	Query    string      `json:"query"`
 }
 
 type SearchLegalDocumentsRow struct {
@@ -337,7 +337,7 @@ type SearchLegalDocumentsRow struct {
 }
 
 func (q *Queries) SearchLegalDocuments(ctx context.Context, arg SearchLegalDocumentsParams) ([]SearchLegalDocumentsRow, error) {
-	rows, err := q.db.Query(ctx, searchLegalDocuments, arg.TenantID, arg.OwnerID, arg.PlaintoTsquery)
+	rows, err := q.db.Query(ctx, searchLegalDocuments, arg.TenantID, arg.OwnerID, arg.Query)
 	if err != nil {
 		return nil, err
 	}

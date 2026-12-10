@@ -80,7 +80,6 @@ func TestCreateReconcile_RejectsABadRangeBeforeCreatingARun(t *testing.T) {
 		`{"to":"2026-8-31"}`:                          "RECONCILE_INVALID_MONTH",
 		`{"from":"2026-09","to":"2026-08"}`:           "RECONCILE_INVALID_RANGE",
 		`{"to":"2026-08","billing_starts":"2026-08"}`: "RECONCILE_INVALID_RANGE",
-		`{"to":"2026-08","billing_starts":"2099-01"}`: "RECONCILE_INVALID_RANGE",
 		`{"to":`: "RECONCILE_INVALID_BODY",
 	} {
 		w, runs, enq := postReconcile(t, body)

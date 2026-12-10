@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"maagi/internal/modules/tenant/application/resolvers"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -20,8 +21,32 @@ type fakeDialCodeResolver struct {
 	err      error
 }
 
-func (f fakeDialCodeResolver) Resolve(_ context.Context, _ sharedDomain.ID) (string, error) {
-	return f.dialCode, f.err
+func (f fakeDialCodeResolver) ResolvePhoneDefaults(_ context.Context, _ sharedDomain.ID) (resolvers.PhoneDefaults, error) {
+	return resolvers.PhoneDefaults{DialCode: f.dialCode, PreferredCountries: []string{}}, f.err
+}
+
+func (f fakeDialCodeResolver) PlatformPhoneDefaults(context.Context) resolvers.PhoneDefaults {
+	return resolvers.PhoneDefaults{DialCode: f.dialCode, PreferredCountries: []string{"CI"}}
+}
+
+func TestGetPublicPhoneDefaults_ReturnsThePlatformDefaults(t *testing.T) {
+	h := NewDialCodeHandler(fakeDialCodeResolver{dialCode: "+225"})
+	gin.SetMode(gin.TestMode)
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request, _ = http.NewRequest(http.MethodGet, "/api/v1/phone-defaults", nil)
+
+	h.GetPublicPhoneDefaults(c)
+
+	var resp struct {
+		Data resolvers.PhoneDefaults `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil || w.Code != http.StatusOK {
+		t.Fatalf("status %d, body %s", w.Code, w.Body.String())
+	}
+	if resp.Data.DialCode != "+225" || len(resp.Data.PreferredCountries) != 1 {
+		t.Fatalf("got %+v", resp.Data)
+	}
 }
 
 // ─── Test helpers ────────────────────────────────────────────────────────────

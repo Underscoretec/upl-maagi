@@ -16,6 +16,14 @@
         "description": "View agency-wide financial performance / Insights (earned revenue, margin, trends)"
     },
     {
+        "name": "View Insights",
+        "slug": "insights:view",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "See the Insights menu: portfolio and financial performance, reports"
+    },
+    {
         "name": "Amenities Book",
         "slug": "amenities:book",
         "scope": "tenant",
@@ -294,6 +302,22 @@
         "category": "financial",
         "tenant_id": null,
         "description": "Permission to financial * region"
+    },
+    {
+        "name": "Decide Lines Under Review",
+        "slug": "financial:review_decide",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Classify, move or query ledger lines held in the review bucket"
+    },
+    {
+        "name": "Approve Owner Advances",
+        "slug": "financial:advance_approve",
+        "scope": "tenant",
+        "category": "financial",
+        "tenant_id": null,
+        "description": "Approve owner advances above the agency approval threshold"
     },
     {
         "name": "Financial Audit",

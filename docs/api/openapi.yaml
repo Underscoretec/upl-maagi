@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.35.0
+  version: 1.42.0
   description: 'Comprehensive REST API for the MAAGI Real Estate Management System.
 
 
@@ -729,6 +729,10 @@ paths:
     $ref: ./paths/outbox.yaml#/~1admin~1outbox~1dlq~1{id}
   /admin/outbox/metrics:
     $ref: ./paths/outbox.yaml#/~1admin~1outbox~1metrics
+  /admin/outbox/events:
+    $ref: ./paths/outbox.yaml#/~1admin~1outbox~1events
+  /admin/outbox/events/{id}:
+    $ref: ./paths/outbox.yaml#/~1admin~1outbox~1events~1{id}
   /auth/activate:
     $ref: ./paths/auth.yaml#/~1auth~1activate
   /auth/available-tenants:
@@ -757,6 +761,14 @@ paths:
     $ref: ./paths/auth.yaml#/~1auth~1wizard-status~1{correlation_id}~1stream
   /public/files/{filepath}:
     $ref: ./paths/auth.yaml#/~1public~1files~1{filepath}
+  /public/payment-links/{token}:
+    $ref: ./paths/financial.yaml#/~1public~1payment-links~1{token}
+  /public/payment-links/{token}/payments:
+    $ref: ./paths/financial.yaml#/~1public~1payment-links~1{token}~1payments
+  /public/payment-links/{token}/payments/{payment_id}:
+    $ref: ./paths/financial.yaml#/~1public~1payment-links~1{token}~1payments~1{payment_id}
+  /public/payment-links/{token}/payments/{payment_id}/receipt:
+    $ref: ./paths/financial.yaml#/~1public~1payment-links~1{token}~1payments~1{payment_id}~1receipt
   /secure/files/{fileId}:
     $ref: ./paths/auth.yaml#/~1secure~1files~1{fileId}
   /secure/files/{fileId}/signed-url:
@@ -768,12 +780,16 @@ paths:
     $ref: ./paths/disbursements.yaml#/~1disbursements
   /disbursements/{id}:
     $ref: ./paths/disbursements.yaml#/~1disbursements~1{id}
+  /disbursements/{id}/payments:
+    $ref: ./paths/disbursements.yaml#/~1disbursements~1{id}~1payments
   /disbursements/kpis:
     $ref: ./paths/disbursements.yaml#/~1disbursements~1kpis
   /payment-destinations:
     $ref: ./paths/disbursements.yaml#/~1payment-destinations
   /payment-destinations/{id}:
     $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}
+  /payment-destinations/{id}/payments:
+    $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}~1payments
   /payment-destinations/{id}/verify:
     $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}~1verify
   /documents:
@@ -792,6 +808,12 @@ paths:
     $ref: ./paths/documents.yaml#/~1documents~1{id}~1regenerate
   /documents/{id}/send:
     $ref: ./paths/documents.yaml#/~1documents~1{id}~1send
+  /documents/{id}/revisions:
+    $ref: ./paths/documents.yaml#/~1documents~1{id}~1revisions
+  /documents/render_failures:
+    $ref: ./paths/documents.yaml#/~1documents~1render_failures
+  /documents/render_failures/{id}:
+    $ref: ./paths/documents.yaml#/~1documents~1render_failures~1{id}
   /files:
     $ref: ./paths/documents.yaml#/~1files
   /files/entity/{entity_type}/{entity_id}:
@@ -814,6 +836,8 @@ paths:
     $ref: ./paths/documents.yaml#/~1ocr~1jobs~1{id}
   /engagements:
     $ref: ./paths/engagements.yaml#/~1engagements
+  /engagements/properties:
+    $ref: ./paths/engagements.yaml#/~1engagements~1properties
   /engagements/statistics:
     $ref: ./paths/engagements.yaml#/~1engagements~1statistics
   /engagements/{id}:
@@ -830,6 +854,8 @@ paths:
     $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1sales~1offers
   /engagements/{id}/sales/viewings:
     $ref: ./paths/engagements.yaml#/~1engagements~1{id}~1sales~1viewings
+  /entitlements/usage:
+    $ref: ./paths/tenants.yaml#/~1entitlements~1usage
   /accounts/agency:
     $ref: ./paths/financial.yaml#/~1accounts~1agency
   /accounts/agency/ledger:
@@ -968,8 +994,6 @@ paths:
     $ref: ./paths/financial.yaml#/~1revenue~1stats
   /revenue/time-series:
     $ref: ./paths/financial.yaml#/~1revenue~1time-series
-  /imports/post-pending-payments:
-    $ref: ./paths/imports.yaml#/~1imports~1post-pending-payments
   /imports/jobs:
     $ref: ./paths/imports.yaml#/~1imports~1jobs
   /imports/jobs/{id}:
@@ -1198,6 +1222,8 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1advances~1{advance_id}
   /owners/me/financial/advances/{advance_id}/recoupments:
     $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1advances~1{advance_id}~1recoupments
+  /owners/me/financial/advances/funds-check:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1advances~1funds-check
   /owners/me/financial/balance:
     $ref: ./paths/owners.yaml#/~1owners~1me~1financial~1balance
   /owners/me/financial/statements:
@@ -1244,6 +1270,8 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}~1reject
   /owners/{id}/advances/{advance_id}/write-off:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1{advance_id}~1write-off
+  /owners/{id}/advances/funds-check:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1advances~1funds-check
   /owners/{id}/balance:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1balance
   /owners/{id}/bank-accounts:
@@ -1270,6 +1298,22 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1reject
   /owners/{id}/statements:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements
+  /owners/statements:
+    $ref: ./paths/owners.yaml#/~1owners~1statements
+  /owners/statements/deliveries:
+    $ref: ./paths/owners.yaml#/~1owners~1statements~1deliveries
+  /owners/{id}/statements/preview:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1preview
+  /owners/{id}/statements/preview/pdf:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1preview~1pdf
+  /owners/{id}/statements/preview/emails:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1preview~1emails
+  /owners/statements/estimates:
+    $ref: ./paths/owners.yaml#/~1owners~1statements~1estimates
+  /owners/{id}/statements/preview/html:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1preview~1html
+  /owners/{id}/statements/{statement_id}/revisions:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}~1revisions
   /owners/{id}/statements/{statement_id}:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1statements~1{statement_id}
   /owners/{id}/statements/{statement_id}/adjustments:
@@ -1396,30 +1440,6 @@ paths:
     $ref: ./paths/rental.yaml#/~1leases~1{id}~1transfers~1{transfer_id}~1reject
   /leases/{id}/validate:
     $ref: ./paths/rental.yaml#/~1leases~1{id}~1validate
-  /rent-payments:
-    $ref: ./paths/rental.yaml#/~1rent-payments
-  /rent-payments/due-in-range:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1due-in-range
-  /rent-payments/financial-summary:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1financial-summary
-  /rent-payments/overdue:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1overdue
-  /rent-payments/pending:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1pending
-  /rent-payments/process-overdue:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1process-overdue
-  /rent-payments/search:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1search
-  /rent-payments/{id}:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}
-  /rent-payments/{id}/events:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1events
-  /rent-payments/{id}/late-fee:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1late-fee
-  /rent-payments/{id}/process:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1process
-  /rent-payments/{id}/refund:
-    $ref: ./paths/rental.yaml#/~1rent-payments~1{id}~1refund
   /prospects:
     $ref: ./paths/rental.yaml#/~1prospects
   /prospects/{id}:
@@ -1456,6 +1476,10 @@ paths:
     $ref: ./paths/rental.yaml#/~1renters~1me~1leases
   /renters/me/maintenance:
     $ref: ./paths/rental.yaml#/~1renters~1me~1maintenance
+  /renters/me/maintenance/{id}:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1maintenance~1{id}
+  /renters/me/maintenance/{id}/rating:
+    $ref: ./paths/rental.yaml#/~1renters~1me~1maintenance~1{id}~1rating
   /renters/me/messages:
     $ref: ./paths/rental.yaml#/~1renters~1me~1messages
   /renters/me/payments:
@@ -1628,6 +1652,10 @@ paths:
     $ref: ./paths/tenants.yaml#/~1tenants
   /tenants/current:
     $ref: ./paths/tenants.yaml#/~1tenants~1current
+  /tenants/current/agency-code:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1agency-code
+  /tenants/current/legal-details:
+    $ref: ./paths/tenants.yaml#/~1tenants~1current~1legal-details
   /tenants/current/basics:
     $ref: ./paths/tenants.yaml#/~1tenants~1current~1basics
   /tenants/current/complete-onboarding:
@@ -1677,6 +1705,14 @@ paths:
     $ref: ./paths/config.yaml#/~1admin~1config~1countries
   /admin/config/countries/{code}:
     $ref: ./paths/config.yaml#/~1admin~1config~1countries~1{code}
+  /admin/config/countries/{code}/first-invoice:
+    $ref: ./paths/config.yaml#/~1admin~1config~1countries~1{code}~1first-invoice
+  /admin/config/countries/{code}/history:
+    $ref: ./paths/config.yaml#/~1admin~1config~1countries~1{code}~1history
+  /admin/config/countries/{code}/raw:
+    $ref: ./paths/config.yaml#/~1admin~1config~1countries~1{code}~1raw
+  /admin/config/countries/{code}/rollback:
+    $ref: ./paths/config.yaml#/~1admin~1config~1countries~1{code}~1rollback
   /numbering/{documentType}:
     $ref: ./paths/config.yaml#/~1numbering~1{documentType}
   /tenants/express:
@@ -1941,8 +1977,16 @@ paths:
     $ref: ./paths/public-payment.yaml#/~1c~1{token}~1confirm
   /collections:
     $ref: ./paths/financial.yaml#/~1collections
+  /commission-rules:
+    $ref: ./paths/commission-rules.yaml#/~1commission-rules
+  /commission-rules/effective:
+    $ref: ./paths/commission-rules.yaml#/~1commission-rules~1effective
+  /commission-rules/{id}:
+    $ref: ./paths/commission-rules.yaml#/~1commission-rules~1{id}
   /settings/dial-code:
     $ref: ./paths/customizations.yaml#/~1settings~1dial-code
+  /phone-defaults:
+    $ref: ./paths/customizations.yaml#/~1phone-defaults
   /disbursements/cleared-funds:
     $ref: ./paths/financial.yaml#/~1disbursements~1cleared-funds
   /documents/{id}/content:
@@ -1993,6 +2037,10 @@ paths:
     $ref: ./paths/financial.yaml#/~1financial~1health
   /financial/reconciliation/invoice-ledger:
     $ref: ./paths/financial.yaml#/~1financial~1reconciliation~1invoice-ledger
+  /financial/review-items:
+    $ref: ./paths/financial.yaml#/~1financial~1review-items
+  /financial/review-items/{id}:
+    $ref: ./paths/financial.yaml#/~1financial~1review-items~1{id}
   /health:
     $ref: ./paths/tenant-health.yaml#/~1health
   /health/db:
@@ -2001,8 +2049,6 @@ paths:
     $ref: ./paths/tenant-health.yaml#/~1health~1inbox
   /health/ready:
     $ref: ./paths/tenant-health.yaml#/~1health~1ready
-  /imports/jobs/{id}/ledger-status:
-    $ref: ./paths/imports.yaml#/~1imports~1jobs~1{id}~1ledger-status
   /imports/migration:
     $ref: ./paths/imports.yaml#/~1imports~1migration
   /imports/owners:
@@ -2061,6 +2107,8 @@ paths:
     $ref: ./paths/notifications.yaml#/~1notifications~1webhooks~1push~1{provider}
   /notifications/webhooks/sms/{provider}:
     $ref: ./paths/notifications.yaml#/~1notifications~1webhooks~1sms~1{provider}
+  /notifications/channels:
+    $ref: ./paths/notifications.yaml#/~1notifications~1channels
   /numbering/{documentType}/confirm:
     $ref: ./paths/config.yaml#/~1numbering~1{documentType}~1confirm
   /numbering/{documentType}/history:
@@ -2107,6 +2155,10 @@ paths:
     $ref: ./paths/financial.yaml#/~1payment-batches~1{id}~1complete
   /payment-batches/{id}/retry-failed:
     $ref: ./paths/financial.yaml#/~1payment-batches~1{id}~1retry-failed
+  /payment-links:
+    $ref: ./paths/financial.yaml#/~1payment-links
+  /payment-links/{id}:
+    $ref: ./paths/financial.yaml#/~1payment-links~1{id}
   /payments/center-kpi:
     $ref: ./paths/financial.yaml#/~1payments~1center-kpi
   /payments/invoice-settlement:
@@ -2131,6 +2183,18 @@ paths:
     $ref: ./paths/rental.yaml#/~1prospects~1{id}~1transition
   /prospects/{id}/transitions:
     $ref: ./paths/rental.yaml#/~1prospects~1{id}~1transitions
+  /prospects/{id}/proforma:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1proforma
+  /prospects/{id}/proforma/versions/{version}:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1proforma~1versions~1{version}
+  /prospects/{id}/lease-terms:
+    $ref: ./paths/rental.yaml#/~1prospects~1{id}~1lease-terms
+  /pispi-app/{token}:
+    $ref: ./paths/public-payment.yaml#/~1pispi-app~1{token}
+  /pispi-app/{token}/approve:
+    $ref: ./paths/public-payment.yaml#/~1pispi-app~1{token}~1approve
+  /pispi-app/{token}/decline:
+    $ref: ./paths/public-payment.yaml#/~1pispi-app~1{token}~1decline
   /realtime/sse/announcements:
     $ref: ./paths/realtime.yaml#/~1realtime~1sse~1announcements
   /realtime/sse/financial:
@@ -2155,6 +2219,20 @@ paths:
     $ref: ./paths/financial.yaml#/~1recurring-schedules~1generate-and-schedule
   /recurring-schedules/trigger-generation:
     $ref: ./paths/financial.yaml#/~1recurring-schedules~1trigger-generation
+  /rent-notices:
+    $ref: ./paths/rent-notices.yaml#/~1rent-notices
+  /rent-notices/{id}:
+    $ref: ./paths/rent-notices.yaml#/~1rent-notices~1{id}
+  /rent-notices/{id}/document:
+    $ref: ./paths/rent-notices.yaml#/~1rent-notices~1{id}~1document
+  /rent-notices/{id}/document/content:
+    $ref: ./paths/rent-notices.yaml#/~1rent-notices~1{id}~1document~1content
+  /renters/me/rent-notices:
+    $ref: ./paths/rent-notices.yaml#/~1renters~1me~1rent-notices
+  /renters/me/rent-notices/{id}/document:
+    $ref: ./paths/rent-notices.yaml#/~1renters~1me~1rent-notices~1{id}~1document
+  /renters/me/rent-notices/{id}/document/content:
+    $ref: ./paths/rent-notices.yaml#/~1renters~1me~1rent-notices~1{id}~1document~1content
   /renter-statements:
     $ref: ./paths/renter-statements.yaml#/~1renter-statements
   /renter-statements/{id}:
@@ -2245,16 +2323,6 @@ paths:
     $ref: ./paths/tenants.yaml#/~1settings~1renter-document-culture
   /settings/renter-payment-policy:
     $ref: ./paths/tenants.yaml#/~1settings~1renter-payment-policy
-  /tenants/regulatory-profiles:
-    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles
-  /tenants/regulatory-profiles/{id}:
-    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}
-  /tenants/regulatory-profiles/{id}/history:
-    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}~1history
-  /tenants/regulatory-profiles/{id}/payment-profile:
-    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}~1payment-profile
-  /tenants/regulatory-profiles/{id}/rollback:
-    $ref: ./paths/tenants.yaml#/~1tenants~1regulatory-profiles~1{id}~1rollback
   /transactions/{id}/legs:
     $ref: ./paths/financial.yaml#/~1transactions~1{id}~1legs
   /users:

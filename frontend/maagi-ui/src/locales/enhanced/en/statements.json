@@ -175,5 +175,32 @@
     "navLabel": "My Account Statement",
     "title": "My Account Statement",
     "subtitle": "Your rent charges, payments and running balance"
+  },
+  "renters": {
+    "title": "Renter account statements",
+    "searchPlaceholder": "Search by renter or code…",
+    "counts": {
+      "owes": "Owes",
+      "upToDate": "Up to date"
+    },
+    "table": {
+      "renter": "Renter",
+      "leaseSince": "Lease since",
+      "outstanding": "Outstanding",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "owes": "Owes",
+      "upToDate": "Up to date"
+    },
+    "actions": {
+      "view": "View account statement",
+      "profile": "Open renter"
+    },
+    "empty": "No active leases",
+    "noMatches": "No renter matches your search or filter",
+    "loadError": "Could not load the renter statements.",
+    "hint": "One row per active lease: the renter's balance today. Monthly rent notices are under Rent Notices."
   }
 }

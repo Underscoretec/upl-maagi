@@ -15,7 +15,6 @@ import (
 type RentalRepositoryImpl struct {
 	pilotPool         *pgxpool.Pool
 	leaseRepo         rentalDomain.LeaseRepository
-	rentPaymentRepo   rentalDomain.RentPaymentRepository
 	renterProfileRepo rentalDomain.RenterProfileRepository
 	statisticsRepo    rentalDomain.StatisticsRepository
 }
@@ -37,7 +36,6 @@ func newRentalRepository(pilotPool *pgxpool.Pool, leaseRepo rentalDomain.LeaseRe
 	return &RentalRepositoryImpl{
 		pilotPool:         pilotPool,
 		leaseRepo:         leaseRepo,
-		rentPaymentRepo:   NewRentPaymentRepository(pilotPool),
 		renterProfileRepo: NewRenterProfileRepository(pilotPool),
 		statisticsRepo:    NewStatisticsRepository(pilotPool),
 	}
@@ -46,11 +44,6 @@ func newRentalRepository(pilotPool *pgxpool.Pool, leaseRepo rentalDomain.LeaseRe
 // Leases returns the lease repository
 func (r *RentalRepositoryImpl) Leases() rentalDomain.LeaseRepository {
 	return r.leaseRepo
-}
-
-// RentPayments returns the rent payment repository
-func (r *RentalRepositoryImpl) RentPayments() rentalDomain.RentPaymentRepository {
-	return r.rentPaymentRepo
 }
 
 // RenterProfiles returns the renter profile repository

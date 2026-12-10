@@ -19,7 +19,6 @@ package integration_tests
 // Run with: make test-integration
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -46,7 +45,7 @@ func TestOwnerAdvanceDisburseAltB_Pgx_Parity(t *testing.T) {
 	defer dbExec(db, "DELETE FROM messaging.event_outbox WHERE aggregate_id IN (SELECT id FROM financial.transactions WHERE source_id = ?)", advance.ID)
 
 	svc, _ := buildOwnerAdvanceServiceAltB(t)
-	result, err := svc.ApproveAndDisburse(context.Background(), advance.ID, tenantID, actorID)
+	result, err := svc.ApproveAndDisburse(approverCtx(), advance.ID, tenantID, actorID)
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
@@ -111,11 +110,11 @@ func TestOwnerAdvanceDisburseAltB_Pgx_ReApprove_Rejected(t *testing.T) {
 	svc, _ := buildOwnerAdvanceServiceAltB(t)
 
 	// First disburse succeeds.
-	_, err := svc.ApproveAndDisburse(context.Background(), advance.ID, tenantID, actorID)
+	_, err := svc.ApproveAndDisburse(approverCtx(), advance.ID, tenantID, actorID)
 	require.NoError(t, err)
 
 	// Second call: advance is now disbursed, so advance.Approve's guard rejects it.
-	_, err = svc.ApproveAndDisburse(context.Background(), advance.ID, tenantID, actorID)
+	_, err = svc.ApproveAndDisburse(approverCtx(), advance.ID, tenantID, actorID)
 	require.Error(t, err, "re-disbursing a non-pending advance must be rejected by the Approve guard")
 
 	// The guard runs before any transaction is created, so still exactly one row.

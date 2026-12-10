@@ -38,6 +38,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 **Optional Columns:**
 - `phone_number` - Contact phone in international format (+country code)
+- `prospect_salutation` - Title: `M.`, `Mme`, `Mlle`, `Dr`, `Me`, `Pr` (`Mr`, `Mrs`, `Miss` also accepted; case and accents ignored). An unknown value is left empty with a row warning; the row is still imported. The title is copied to the renter when the prospect converts and printed on the proforma.
 - `source` - How prospect found you: `website`, `agent`, `referral`, `walk_in`, `social_media`, `advertisement`, `unknown`
 - `interested_properties` - UUID(s) of properties they're interested in (pipe-separated for multiple: `uuid1|uuid2`)
 - `tags` - Categorization tags (comma-separated: `urgent,qualified,vip`)

@@ -21,6 +21,37 @@ import (
 type OwnerAdvanceHandler struct {
 	advanceService services.OwnerAdvanceServiceInterface
 	validator      *validator.Validate
+	// hasPermission checks a grant for the authenticated user (the same
+	// decision as the route middleware); used for the advance-approval
+	// threshold, which depends on the advance's amount.
+	hasPermission func(c *gin.Context, resource, action string) (bool, error)
+	ownerNames    OwnerNameLookup
+}
+
+// WithOwnerNames wires the lookup that puts owners' names on advance lists.
+func (h *OwnerAdvanceHandler) WithOwnerNames(lookup OwnerNameLookup) *OwnerAdvanceHandler {
+	h.ownerNames = lookup
+	return h
+}
+
+// advancesWithOwnerNames maps advances to responses carrying each owner's name.
+func (h *OwnerAdvanceHandler) advancesWithOwnerNames(c *gin.Context, tenantID sharedDomain.ID, list []*domain.OwnerAdvance) []ownerAdvanceResponse {
+	ids := make([]sharedDomain.ID, 0, len(list))
+	for _, a := range list {
+		ids = append(ids, a.OwnerID)
+	}
+	names := ownerNamesFor(c.Request.Context(), h.ownerNames, tenantID, ids)
+	out := advancesToResponse(list)
+	for i, a := range list {
+		out[i].OwnerName = names[a.OwnerID]
+	}
+	return out
+}
+
+// WithPermissionChecker wires the request-time permission check.
+func (h *OwnerAdvanceHandler) WithPermissionChecker(f func(c *gin.Context, resource, action string) (bool, error)) *OwnerAdvanceHandler {
+	h.hasPermission = f
+	return h
 }
 
 // NewOwnerAdvanceHandler creates a new OwnerAdvanceHandler.
@@ -34,15 +65,21 @@ func NewOwnerAdvanceHandler(svc services.OwnerAdvanceServiceInterface) *OwnerAdv
 // ─── Request / Response DTOs ──────────────────────────────────────────────────
 
 type createOwnerAdvanceRequest struct {
-	PrincipalAmount  dto.MoneyDTO  `json:"principal_amount" binding:"required"`
-	FeeAmount        *dto.MoneyDTO `json:"fee_amount,omitempty"`
-	RecoupmentMode   string        `json:"recoupment_mode" binding:"required,oneof=full percentage fixed_amount"`
-	RecoupmentRate   *int          `json:"recoupment_rate,omitempty"`
-	RecoupmentFixed  *dto.MoneyDTO `json:"recoupment_fixed,omitempty"`
-	Reason           string    `json:"reason" binding:"required,min=20"`
-	Notes            string    `json:"notes,omitempty"`
-	PropertyID       *string   `json:"property_id,omitempty"`
-	AttachmentFileIDs []string `json:"attachment_file_ids,omitempty"`
+	PrincipalAmount   dto.MoneyDTO  `json:"principal_amount" binding:"required"`
+	FeeAmount         *dto.MoneyDTO `json:"fee_amount,omitempty"`
+	RecoupmentMode    string        `json:"recoupment_mode" binding:"required,oneof=full percentage fixed_amount"`
+	RecoupmentRate    *int          `json:"recoupment_rate,omitempty"`
+	RecoupmentFixed   *dto.MoneyDTO `json:"recoupment_fixed,omitempty"`
+	Reason            string        `json:"reason" binding:"required,min=20"`
+	Notes             string        `json:"notes,omitempty"`
+	PropertyID        *string       `json:"property_id,omitempty"`
+	AttachmentFileIDs []string      `json:"attachment_file_ids,omitempty"`
+	// Register terms. funding_source: agency_funds | trust (default: the
+	// agency policy's; ignored in the owner portal). recovery_start: YYYY-MM,
+	// the first month rent may recover it (empty = next settlement).
+	FundingSource string `json:"funding_source,omitempty"`
+	RecoveryStart string `json:"recovery_start,omitempty"`
+	AgreementNote string `json:"agreement_note,omitempty"`
 }
 
 type rejectAdvanceRequest struct {
@@ -54,26 +91,31 @@ type writeOffAdvanceRequest struct {
 }
 
 type ownerAdvanceResponse struct {
-	ID                        string     `json:"id"`
-	TenantID                  string     `json:"tenant_id"`
-	OwnerID                   string     `json:"owner_id"`
-	PropertyID                *string    `json:"property_id,omitempty"`
+	ID                        string                `json:"id"`
+	TenantID                  string                `json:"tenant_id"`
+	OwnerID                   string                `json:"owner_id"`
+	OwnerName                 string                `json:"owner_name,omitempty"`
+	PropertyID                *string               `json:"property_id,omitempty"`
 	PrincipalAmount           dto.MoneyResponseDTO  `json:"principal_amount"`
 	FeeAmount                 *dto.MoneyResponseDTO `json:"fee_amount,omitempty"`
 	OutstandingAmount         dto.MoneyResponseDTO  `json:"outstanding_amount"`
-	Currency                  string     `json:"currency"`
-	Status                    string     `json:"status"`
-	RequestedAt               time.Time  `json:"requested_at"`
-	ApprovedAt                *time.Time `json:"approved_at,omitempty"`
-	ApprovedBy                *string    `json:"approved_by,omitempty"`
-	DisbursedAt               *time.Time `json:"disbursed_at,omitempty"`
-	FullyRecoupedAt           *time.Time `json:"fully_recouped_at,omitempty"`
-	RecoupmentMode            string     `json:"recoupment_mode"`
-	RecoupmentRate            *int       `json:"recoupment_rate,omitempty"`
+	Currency                  string                `json:"currency"`
+	Status                    string                `json:"status"`
+	RequestedAt               time.Time             `json:"requested_at"`
+	ApprovedAt                *time.Time            `json:"approved_at,omitempty"`
+	ApprovedBy                *string               `json:"approved_by,omitempty"`
+	DisbursedAt               *time.Time            `json:"disbursed_at,omitempty"`
+	FullyRecoupedAt           *time.Time            `json:"fully_recouped_at,omitempty"`
+	RecoupmentMode            string                `json:"recoupment_mode"`
+	RecoupmentRate            *int                  `json:"recoupment_rate,omitempty"`
 	RecoupmentFixed           *dto.MoneyResponseDTO `json:"recoupment_fixed,omitempty"`
-	DisbursementTransactionID *string    `json:"disbursement_transaction_id,omitempty"`
-	Reason                    string     `json:"reason"`
-	Notes                     string     `json:"notes,omitempty"`
+	DisbursementTransactionID *string               `json:"disbursement_transaction_id,omitempty"`
+	Reason                    string                `json:"reason"`
+	Notes                     string                `json:"notes,omitempty"`
+	Kind                      string                `json:"kind"`
+	FundingSource             string                `json:"funding_source"`
+	RecoveryStart             string                `json:"recovery_start,omitempty"` // YYYY-MM
+	AgreementNote             string                `json:"agreement_note,omitempty"`
 }
 
 func advanceToResponse(a *domain.OwnerAdvance) ownerAdvanceResponse {
@@ -93,6 +135,12 @@ func advanceToResponse(a *domain.OwnerAdvance) ownerAdvanceResponse {
 		RecoupmentRate:    a.RecoupmentRate,
 		Reason:            a.Reason,
 		Notes:             a.Notes,
+		Kind:              string(a.Kind),
+		FundingSource:     string(a.FundingSource),
+		AgreementNote:     a.AgreementNote,
+	}
+	if a.RecoveryStart != nil {
+		resp.RecoveryStart = a.RecoveryStart.Format("2006-01")
 	}
 	if a.PropertyID != nil {
 		s := a.PropertyID.String()
@@ -278,7 +326,13 @@ func (h *OwnerAdvanceHandler) ApproveAndDisburseAdvance(c *gin.Context) {
 		return
 	}
 
-	advance, err := h.advanceService.ApproveAndDisburse(c.Request.Context(), advanceID, tenantID, userID)
+	ctx := c.Request.Context()
+	if h.hasPermission != nil {
+		if ok, permErr := h.hasPermission(c, "financial", "advance_approve"); permErr == nil {
+			ctx = services.WithAdvanceApprover(ctx, ok)
+		}
+	}
+	advance, err := h.advanceService.ApproveAndDisburse(ctx, advanceID, tenantID, userID)
 	if err != nil {
 		handleAdvanceDomainError(c, err)
 		return
@@ -419,6 +473,7 @@ func (h *OwnerAdvanceHandler) GetAdvanceRecoupments(c *gin.Context) {
 // @Param page query int false "Page"
 // @Param limit query int false "Limit"
 // @Param status query string false "Filter by status"
+// @Param owner_id query string false "Filter by owner"
 // @Success 200 {object} presentation.SuccessResponse{data=presentation.PaginatedData}
 // @Security BearerAuth
 // @Router /owners/advances [get]
@@ -433,6 +488,14 @@ func (h *OwnerAdvanceHandler) ListAllAdvances(c *gin.Context) {
 		status := domain.OwnerAdvanceStatus(s)
 		filter.Status = &status
 	}
+	if v := c.Query("owner_id"); v != "" {
+		ownerID, err := sharedDomain.ParseID(v)
+		if err != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_owner_id", "owner_id must be a valid UUID", nil)
+			return
+		}
+		filter.OwnerID = &ownerID
+	}
 
 	page, limit := parsePaginationParams(c)
 	advances, total, err := h.advanceService.List(c.Request.Context(), tenantID, filter, page, limit)
@@ -440,7 +503,7 @@ func (h *OwnerAdvanceHandler) ListAllAdvances(c *gin.Context) {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list advances", err)
 		return
 	}
-	presentation.SendPaginatedResponse(c, "Advances retrieved", advancesToResponse(advances), total, page, limit)
+	presentation.SendPaginatedResponse(c, "Advances retrieved", h.advancesWithOwnerNames(c, tenantID, advances), total, page, limit)
 }
 
 // GetAdvanceStatistics returns outstanding exposure and count by status.
@@ -539,6 +602,8 @@ func (h *OwnerAdvanceHandler) RequestMyAdvance(c *gin.Context) {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, err.Error(), err)
 		return
 	}
+	// The agency decides where an advance is paid from, not the owner.
+	svcReq.Terms.FundingSource = ""
 
 	advance, err := h.advanceService.Request(c.Request.Context(), svcReq, tenantID, userID)
 	if err != nil {
@@ -607,17 +672,18 @@ func (h *OwnerAdvanceHandler) GetMyAdvanceRecoupments(c *gin.Context) {
 // ─── Helper functions ─────────────────────────────────────────────────────────
 
 func buildCreateAdvanceRequest(req createOwnerAdvanceRequest, ownerID sharedDomain.ID) (services.CreateOwnerAdvanceRequest, error) {
-	principal := sharedDomain.NewMoneyFromMinorUnits(int64(req.PrincipalAmount.Amount*100), req.PrincipalAmount.Currency)
+	// Currency-aware conversion (XOF has no minor units); never a fixed ×100.
+	principal := moneyDTOToMoney(req.PrincipalAmount)
 
 	var feeAmt *sharedDomain.Money
 	if req.FeeAmount != nil {
-		m := sharedDomain.NewMoneyFromMinorUnits(int64(req.FeeAmount.Amount*100), req.FeeAmount.Currency)
+		m := moneyDTOToMoney(*req.FeeAmount)
 		feeAmt = &m
 	}
 
 	var fixedAmt *sharedDomain.Money
 	if req.RecoupmentFixed != nil {
-		m := sharedDomain.NewMoneyFromMinorUnits(int64(req.RecoupmentFixed.Amount*100), req.RecoupmentFixed.Currency)
+		m := moneyDTOToMoney(*req.RecoupmentFixed)
 		fixedAmt = &m
 	}
 
@@ -639,6 +705,18 @@ func buildCreateAdvanceRequest(req createOwnerAdvanceRequest, ownerID sharedDoma
 		attachments = append(attachments, id)
 	}
 
+	terms := domain.AdvanceTerms{
+		FundingSource: domain.AdvanceFundingSource(req.FundingSource),
+		AgreementNote: req.AgreementNote,
+	}
+	if req.RecoveryStart != "" {
+		start, err := time.Parse("2006-01", req.RecoveryStart)
+		if err != nil {
+			return services.CreateOwnerAdvanceRequest{}, sharedDomain.NewDomainError("invalid_recovery_start", "recovery_start must be YYYY-MM")
+		}
+		terms.RecoveryStart = &start
+	}
+
 	return services.CreateOwnerAdvanceRequest{
 		OwnerID:           ownerID,
 		PropertyID:        propertyID,
@@ -650,13 +728,21 @@ func buildCreateAdvanceRequest(req createOwnerAdvanceRequest, ownerID sharedDoma
 		Reason:            req.Reason,
 		Notes:             req.Notes,
 		AttachmentFileIDs: attachments,
+		Terms:             terms,
 	}, nil
 }
 
 func handleAdvanceDomainError(c *gin.Context, err error) {
 	if domainErr, ok := err.(*sharedDomain.DomainError); ok {
-		if domainErr.Type == "advance_not_found" {
+		switch domainErr.Type {
+		case "advance_not_found":
 			presentation.SendErrorResponse(c, http.StatusNotFound, "Advance not found", err)
+			return
+		case "advance_approval_required":
+			presentation.SendErrorResponseWithCode(c, http.StatusForbidden, string(domainErr.Type), domainErr.Message, nil)
+			return
+		case "trust_funding_not_allowed":
+			presentation.SendErrorResponseWithCode(c, http.StatusConflict, string(domainErr.Type), domainErr.Message, nil)
 			return
 		}
 		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, string(domainErr.Type), domainErr.Message, nil)
@@ -690,13 +776,13 @@ func parsePaginationParams(c *gin.Context) (page, limit int) {
 }
 
 type recoupmentEntryResponse struct {
-	ID             string    `json:"id"`
-	AdvanceID      string    `json:"advance_id"`
-	PaymentID      string    `json:"payment_id"`
-	TransactionID  string    `json:"transaction_id"`
+	ID             string               `json:"id"`
+	AdvanceID      string               `json:"advance_id"`
+	PaymentID      string               `json:"payment_id"`
+	TransactionID  string               `json:"transaction_id"`
 	Amount         dto.MoneyResponseDTO `json:"amount"`
 	RemainingAfter dto.MoneyResponseDTO `json:"remaining_after"`
-	RecoupedAt     time.Time `json:"recouped_at"`
+	RecoupedAt     time.Time            `json:"recouped_at"`
 }
 
 func recoupmentEntriesToResponse(entries []*domain.AdvanceRecoupmentEntry) []recoupmentEntryResponse {
@@ -713,4 +799,74 @@ func recoupmentEntriesToResponse(entries []*domain.AdvanceRecoupmentEntry) []rec
 		})
 	}
 	return result
+}
+
+// ─── Funds check ──────────────────────────────────────────────────────────────
+
+type fundsCheckResponse struct {
+	Requested   dto.MoneyResponseDTO `json:"requested"`
+	Reserve     dto.MoneyResponseDTO `json:"reserve"`
+	FromReserve dto.MoneyResponseDTO `json:"from_reserve"`
+	ToAdvance   dto.MoneyResponseDTO `json:"to_advance"`
+}
+
+func (h *OwnerAdvanceHandler) fundsCheck(c *gin.Context, ownerID, tenantID sharedDomain.ID) {
+	amount, err := strconv.ParseFloat(c.Query("amount"), 64)
+	if err != nil || amount <= 0 {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_amount", "amount must be a positive number", nil)
+		return
+	}
+	currency := c.DefaultQuery("currency", "XOF")
+	check, err := h.advanceService.CheckFunds(c.Request.Context(), ownerID, moneyDTOToMoney(dto.MoneyDTO{Amount: amount, Currency: currency}), tenantID)
+	if err != nil {
+		handleAdvanceDomainError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Funds checked", fundsCheckResponse{
+		Requested:   dto.MoneyToResponse(check.Requested),
+		Reserve:     dto.MoneyToResponse(check.Reserve),
+		FromReserve: dto.MoneyToResponse(check.FromReserve),
+		ToAdvance:   dto.MoneyToResponse(check.ToAdvance),
+	})
+}
+
+// CheckFundsForOwner splits a requested amount between the owner's funds in
+// reserve and an advance for the shortfall.
+// @Summary Check an owner's funds before an advance
+// @Tags OwnerAdvances
+// @Produce json
+// @Param id path string true "Owner ID"
+// @Param amount query number true "Requested amount (major units)"
+// @Param currency query string false "Currency (default XOF)"
+// @Success 200 {object} presentation.SuccessResponse{data=fundsCheckResponse}
+// @Security BearerAuth
+// @Router /owners/{id}/advances/funds-check [get]
+func (h *OwnerAdvanceHandler) CheckFundsForOwner(c *gin.Context) {
+	tenantID, _, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	ownerID, err := parseContextID(c.Param("id"), "owner_id")
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid owner_id", err)
+		return
+	}
+	h.fundsCheck(c, ownerID, tenantID)
+}
+
+// CheckMyFunds is the owner-portal funds check for the signed-in owner.
+// @Summary Check my funds before asking for an advance (owner portal)
+// @Tags OwnerAdvances
+// @Produce json
+// @Param amount query number true "Requested amount (major units)"
+// @Param currency query string false "Currency (default XOF)"
+// @Success 200 {object} presentation.SuccessResponse{data=fundsCheckResponse}
+// @Security BearerAuth
+// @Router /owners/me/financial/advances/funds-check [get]
+func (h *OwnerAdvanceHandler) CheckMyFunds(c *gin.Context) {
+	tenantID, userID, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	h.fundsCheck(c, userID, tenantID)
 }

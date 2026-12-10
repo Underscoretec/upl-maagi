@@ -317,7 +317,12 @@
       "paymentDue": "Paiement Dû",
       "paymentOverdue": "Paiement en Retard",
       "paymentPartial": "Paiement Partiel"
-    }
+    },
+    "overpayCredit": "Le montant reçu dépasse le solde restant de {amount} : l'excédent est conservé en crédit pour le locataire.",
+    "paymentNeedsRenter": "Ce bail n'a pas encore de locataire : associez-en un avant d'enregistrer un paiement.",
+    "receivedIn": "Reçu sur",
+    "receivedInUnknown": "Non précisé",
+    "receivedInHint": "Le compte de l’agence sur lequel le paiement est arrivé, pour le pointer sur le relevé bancaire ou Mobile Money."
   },
   "errors": {
     "fetchFailed": "Échec du chargement des baux",
@@ -1126,5 +1131,20 @@
     "rentFromBudget": "Selon le budget du prospect (le lot n’a pas de loyer affiché).",
     "chargeThisFee": "Facturer {fee} sur ce bail",
     "optionalFeeOff": "Non facturé par défaut. Activez-le pour l'ajouter à cette proforma (approbation requise)."
+  },
+  "depositCustodySettings": {
+    "title": "Qui détient le dépôt de garantie",
+    "subtitle": "Le choix par défaut pour les nouveaux baux, y compris ceux importés. Chaque bail peut en décider autrement.",
+    "help": {
+      "held_by_owner": "L'agence reverse le dépôt au propriétaire avec le prochain reversement. À la sortie, le dépôt est déduit de ce que doit le locataire et tout remboursement est pris sur les fonds du propriétaire.",
+      "held_by_agency": "L'agence conserve le dépôt en compte de tiers et le rembourse depuis ce compte à la sortie."
+    },
+    "fromCountry": "C'est le choix par défaut pour votre pays. Enregistrez pour en faire le choix de votre agence.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "loadError": "Impossible de charger ce réglage.",
+    "saveError": "Impossible d'enregistrer ce réglage. Réessayez.",
+    "changeSummary": "Modifier qui détient le dépôt de garantie des nouveaux baux"
   }
 }

@@ -18,6 +18,8 @@ export interface Owner {
   last_name?: string
   company_name?: string
   manager_name?: string
+  salutation?: string | null
+  manager_salutation?: string | null
   email: string
   phone?: string
   owner_type: OwnerType
@@ -57,6 +59,8 @@ export interface CreateOwnerData {
   last_name?: string
   company_name?: string
   manager_name?: string
+  salutation?: string
+  manager_salutation?: string
   email: string
   phone?: string
   owner_type: OwnerType

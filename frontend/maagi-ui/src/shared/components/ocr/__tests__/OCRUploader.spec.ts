@@ -120,58 +120,44 @@ describe('OCRUploader', () => {
   // State 3: extracting
   it('shows shimmer skeleton during extraction', async () => {
     const wrapper = mountUploader()
-    // Simulate extracting state — we patch the reactive state via component internals
-    const vm = wrapper.vm as unknown as Record<string, unknown>
-    if ('state' in vm && typeof vm.state === 'object' && vm.state !== null) {
-      (vm.state as { value: string }).value = 'extracting'
-      await wrapper.vm.$nextTick()
-      expect(wrapper.html()).toContain('animate-pulse')
-    } else {
-      // Component uses script setup; state is exposed through template only.
-      expect(wrapper.exists()).toBe(true)
-    }
+    // script setup refs are auto-unwrapped on the vm proxy
+    const vm = wrapper.vm as unknown as { state: string }
+    vm.state = 'extracting'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.html()).toContain('animate-pulse')
   })
 
   // State 4: results with confidence badges
   it('renders result panel with confidence badges when fields are present', async () => {
     const wrapper = mountUploader()
     const vm = wrapper.vm as unknown as {
-      state: { value: string }
-      extractedFields: { value: Array<{ name: string; label: string; value: unknown; confidence: number }> }
+      state: string
+      extractedFields: Array<{ name: string; label: string; value: unknown; confidence: number }>
     }
 
-    if (vm.state && vm.extractedFields) {
-      vm.state.value = 'results'
-      vm.extractedFields.value = [
-        { name: 'vendor_name', label: 'Vendor', value: 'ACME', confidence: 0.92 },
-        { name: 'total_amount', label: 'Total', value: '150000', confidence: 0.55 },
-      ]
-      await wrapper.vm.$nextTick()
+    vm.state = 'results'
+    vm.extractedFields = [
+      { name: 'vendor_name', label: 'Vendor', value: 'ACME', confidence: 0.92 },
+      { name: 'total_amount', label: 'Total', value: '150000', confidence: 0.55 },
+    ]
+    await wrapper.vm.$nextTick()
 
-      const html = wrapper.html()
-      expect(html).toContain('ACME')
-      expect(html).toContain('150000')
-      // Apply button
-      expect(html).toContain('Apply to form')
-    } else {
-      // Script setup — verify structure at minimum
-      expect(wrapper.exists()).toBe(true)
-    }
+    const html = wrapper.html()
+    expect(html).toContain('ACME')
+    expect(html).toContain('150000')
+    // Apply button
+    expect(html).toContain('Apply to form')
   })
 
   // State 5: failed
   it('shows quiet fallback on failure with try-again link', async () => {
     const wrapper = mountUploader()
-    const vm = wrapper.vm as unknown as { state: { value: string } }
+    const vm = wrapper.vm as unknown as { state: string }
 
-    if (vm.state) {
-      vm.state.value = 'failed'
-      await wrapper.vm.$nextTick()
-      expect(wrapper.text()).toContain('Could not read')
-      expect(wrapper.text()).toContain('Try again')
-    } else {
-      expect(wrapper.exists()).toBe(true)
-    }
+    vm.state = 'failed'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('Could not read')
+    expect(wrapper.text()).toContain('Try again')
   })
 
   // Accessibility: role="status" on live regions

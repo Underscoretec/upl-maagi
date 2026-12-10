@@ -55,7 +55,7 @@ type AgencyAccountService struct {
 	ledgerRepo        domain.LedgerRepository
 	eventBus          sharedDomain.EventBus
 	logger            sharedDomain.Logger
-	outboxStore outbox.Writer
+	outboxStore       outbox.Writer
 
 	// Wave 5 Alt-B pipeline (P4.12 PostIncome / P4.13 PostExpense). The Alt-B path
 	// is the only path — PostIncome / PostExpense fail loud when these are nil.
@@ -81,6 +81,7 @@ type AgencyAccountService struct {
 // the ledger. Implemented by *repositories.AgencyBucketBalanceReader.
 type agencyBucketBalanceReader interface {
 	BucketBalances(ctx context.Context, tenantID sharedDomain.ID, currency string) (domain.AgencyBalances, error)
+	TrustTotals(ctx context.Context, tenantID sharedDomain.ID) (domain.AgencyTrustTotals, error)
 }
 
 // WithBucketBalanceReader wires the M2 per-bucket projection reader used by
@@ -140,6 +141,61 @@ type AgencyStatsResponse struct {
 	// A negative value is a data-integrity signal (disbursed more than collected
 	// in the recorded data), not an error.
 	TrustCash sharedDomain.Money `json:"trust_cash"`
+	// TrustBreakdown explains TrustCash: where the cash came from and who it is
+	// held for. Absent when the bucket projection is not wired or fails.
+	TrustBreakdown *AgencyTrustBreakdown `json:"trust_breakdown,omitempty"`
+}
+
+// AgencyTrustBreakdown explains the trust cash held, to date.
+//
+//	Collected - PaidToOwners - OtherPaidOut = trust cash
+//	OwnersInCredit + OwnersOwing + AgencyEarnings + RenterCredit + DepositsHeld
+//	  + OtherHeld - OwnerOpeningBalances + Unexplained = trust cash
+//
+// Owner opening balances are owed to owners from before the import, with no cash
+// behind them in the ledger, so they are taken back out. Unexplained is zero
+// when the ledger balances.
+type AgencyTrustBreakdown struct {
+	Collected            sharedDomain.Money `json:"collected"`
+	PaidToOwners         sharedDomain.Money `json:"paid_to_owners"`
+	OtherPaidOut         sharedDomain.Money `json:"other_paid_out"`
+	OwnersInCredit       sharedDomain.Money `json:"owners_in_credit"`
+	OwnersOwing          sharedDomain.Money `json:"owners_owing"`
+	AgencyEarnings       sharedDomain.Money `json:"agency_earnings"`
+	RenterCredit         sharedDomain.Money `json:"renter_credit"`
+	DepositsHeld         sharedDomain.Money `json:"deposits_held"`
+	OtherHeld            sharedDomain.Money `json:"other_held"`
+	OwnerOpeningBalances sharedDomain.Money `json:"owner_opening_balances"`
+	// LentToOwners is trust cash advanced to owners, not yet recovered.
+	LentToOwners sharedDomain.Money `json:"lent_to_owners"`
+	// UnderReview is trust cash paid on lines that are not placed yet.
+	UnderReview sharedDomain.Money `json:"under_review"`
+	Unexplained sharedDomain.Money `json:"unexplained"`
+}
+
+// newAgencyTrustBreakdown combines the bucket balances and the to-date totals.
+func newAgencyTrustBreakdown(bal domain.AgencyBalances, t domain.AgencyTrustTotals, currency string) *AgencyTrustBreakdown {
+	m := func(v int64) sharedDomain.Money { return sharedDomain.NewMoneyFromMinorUnits(v, currency) }
+	// Cash lent to owners and cash paid on lines under review left the till but
+	// are still trust money, so they reduce what the cash must cover.
+	heldFor := t.OwnersInCredit + t.OwnersOwing + bal.Commission.Amount + bal.RenterCredit.Amount +
+		bal.DepositLiability.Amount + bal.Other.Amount - t.OwnerOpeningBalances -
+		bal.OwnerAdvances.Amount - bal.UnderReview.Amount
+	return &AgencyTrustBreakdown{
+		Collected:            m(t.Collected),
+		PaidToOwners:         m(t.PaidToOwners),
+		OtherPaidOut:         m(t.OtherPaidOut),
+		OwnersInCredit:       m(t.OwnersInCredit),
+		OwnersOwing:          m(t.OwnersOwing),
+		AgencyEarnings:       bal.Commission,
+		RenterCredit:         bal.RenterCredit,
+		DepositsHeld:         bal.DepositLiability,
+		OtherHeld:            bal.Other,
+		OwnerOpeningBalances: m(t.OwnerOpeningBalances),
+		LentToOwners:         bal.OwnerAdvances,
+		UnderReview:          bal.UnderReview,
+		Unexplained:          m(bal.Cash.Amount - heldFor),
+	}
 }
 
 // WithAltBPipeline wires the Alt-B TransactionService + LedgerProjector for
@@ -370,10 +426,18 @@ func (s *AgencyAccountService) GetStats(ctx context.Context, tenantID sharedDoma
 	// NetBalance = the (commission_revenue) row balance, TrustCash = the cash row.
 	netBalance := account.Balance
 	trustCash := sharedDomain.NewMoneyFromMinorUnits(0, currency)
+	var breakdown *AgencyTrustBreakdown
 	if s.bucketReader != nil {
 		if bal, bErr := s.bucketReader.BucketBalances(ctx, tenantID, currency); bErr == nil {
 			netBalance = bal.Commission
 			trustCash = bal.Cash
+			if totals, tErr := s.bucketReader.TrustTotals(ctx, tenantID); tErr == nil {
+				breakdown = newAgencyTrustBreakdown(bal, totals, currency)
+			} else {
+				s.logger.Warn("GetStats: trust totals failed, leaving out the trust breakdown",
+					sharedDomain.Field{Key: "tenant_id", Value: tenantID.String()},
+					sharedDomain.Field{Key: "error", Value: tErr.Error()})
+			}
 		} else {
 			s.logger.Warn("GetStats: bucket projection failed, falling back to scalar balances",
 				sharedDomain.Field{Key: "tenant_id", Value: tenantID.String()},
@@ -384,10 +448,11 @@ func (s *AgencyAccountService) GetStats(ctx context.Context, tenantID sharedDoma
 	}
 
 	return &AgencyStatsResponse{
-		Account:     account,
-		NetBalance:  netBalance,
-		MTDIncome:   sharedDomain.NewMoneyFromMinorUnits(mtdIncome, currency),
-		MTDExpenses: sharedDomain.NewMoneyFromMinorUnits(mtdExpenses, currency),
-		TrustCash:   trustCash,
+		Account:        account,
+		NetBalance:     netBalance,
+		MTDIncome:      sharedDomain.NewMoneyFromMinorUnits(mtdIncome, currency),
+		MTDExpenses:    sharedDomain.NewMoneyFromMinorUnits(mtdExpenses, currency),
+		TrustCash:      trustCash,
+		TrustBreakdown: breakdown,
 	}, nil
 }

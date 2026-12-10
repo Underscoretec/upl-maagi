@@ -272,12 +272,14 @@ ORDER BY created_at ASC;
 -- name: CreatePayment :exec
 -- Replicates PaymentRepository.Create's GORM INSERT column set exactly (the
 -- gorm-tagged fields on domain.Payment; see paymentRowToDomain for the read
--- inverse). Columns with no domain field (reference_number, payment_date,
+-- inverse). Columns with no domain field (reference_number,
 -- processor_reference, processing_fee, notes, receipt_url, the legacy `amount`
 -- numeric) are omitted — left to their DB defaults/NULL, exactly as GORM's
--- Create leaves them. PaymentReference persists to payment_number.
+-- Create leaves them. PaymentReference persists to payment_number. payment_date
+-- is the completion date (a backdated imported payment carries its receipt date),
+-- else today as before; left to its now() default it showed the import run date.
 INSERT INTO financial.payments (
-    id, tenant_id, created_at, updated_at, created_by, updated_by,
+    id, tenant_id, created_at, updated_at, created_by, updated_by, payment_date,
     payment_number, external_reference,
     amount_json, currency, description,
     payer_id, payee_id, payer_email, payer_phone,
@@ -287,9 +289,10 @@ INSERT INTO financial.payments (
     property_id, contract_id, invoice_id,
     payment_type, category, tags, metadata, payment_method_details,
     ip_address, user_agent, device_fingerprint, compliance_checks,
-    error_code, error_message, failure_reason, retry_count, next_retry_at
+    error_code, error_message, failure_reason, retry_count, next_retry_at,
+    collection_account_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6,
+    $1, $2, $3, $4, $5, $6, COALESCE($23, now())::date,
     $7, $8,
     $9, $10, $11,
     $12, $13, $14, $15,
@@ -299,7 +302,8 @@ INSERT INTO financial.payments (
     $25, $26, $27,
     $28, $29, $30, $31, $32,
     $33, $34, $35, $36,
-    $37, $38, $39, $40, $41
+    $37, $38, $39, $40, $41,
+    $42
 );
 
 -- name: UpdatePayment :execrows
@@ -389,3 +393,37 @@ WHERE id IN (
 SELECT * FROM financial.payments
 WHERE invoice_id = sqlc.arg(invoice_id) AND status = 'pending'
 ORDER BY created_at DESC;
+
+-- name: ListLeaseAdvancePayments :many
+-- Payments recorded on a lease without an invoice (advances): staged
+-- awaiting clearance or completed. The lease payments tab lists them beside
+-- the invoice rows. RLS scopes the tenant.
+SELECT * FROM financial.payments
+WHERE contract_id = sqlc.arg(lease_id)
+  AND invoice_id IS NULL
+  AND status IN ('pending', 'completed')
+ORDER BY created_at DESC;
+
+-- name: ListPaymentsByIDs :many
+-- The payments behind a set of allocations, read in one round trip (the lease
+-- payments tab shows who recorded each invoice's latest payment). RLS scopes
+-- the tenant.
+SELECT * FROM financial.payments
+WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
+-- name: ListPaymentsByCollectionAccount :many
+-- What one agency collection account received over a period, newest first,
+-- with the settled invoice's number and payer name for matching statement
+-- lines. Cancelled and failed payments are left out.
+SELECT p.id, p.payment_number, p.payment_date, p.amount_json, p.currency,
+       p.payment_method, p.status, p.external_reference, p.invoice_id,
+       i.invoice_number, i.client_name
+FROM financial.payments p
+LEFT JOIN financial.invoices i ON i.id = p.invoice_id
+WHERE p.tenant_id = sqlc.arg(tenant_id)
+  AND p.collection_account_id = sqlc.arg(collection_account_id)
+  AND p.payment_date BETWEEN sqlc.arg(from_date)::date AND sqlc.arg(to_date)::date
+  AND p.status NOT IN ('cancelled', 'failed')
+ORDER BY p.payment_date DESC, p.created_at DESC
+LIMIT 1000;
+

@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"fmt"
-	"time"
 
 	ownerDomain "maagi/internal/modules/owner/domain"
 	"maagi/internal/shared/domain"
@@ -130,65 +129,4 @@ func (s *OwnerStatementService) MarkStatementAsPaid(
 	)
 
 	return statement, nil
-}
-
-// DeliverStatement delivers a statement to the owner
-func (s *OwnerStatementService) DeliverStatement(
-	ctx context.Context,
-	request StatementDeliveryRequest,
-) (*DeliveryStatus, error) {
-	s.logger.Info("Delivering statement",
-		domain.Field{Key: "statement_id", Value: request.StatementID},
-		domain.Field{Key: "delivery_method", Value: request.DeliveryMethod},
-	)
-
-	statement, err := s.financialRepo.GetStatementByID(ctx, request.TenantID, request.StatementID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get statement: %w", err)
-	}
-
-	// Update statement status to sent
-	now := time.Now().UTC()
-	if statement.SentDate == nil {
-		if err := statement.UpdateStatus(ownerDomain.StatementStatusSent, &request.DeliveredBy, "Statement sent to owner", ""); err != nil {
-			s.logger.Warn("Failed to update statement status to sent",
-				domain.Field{Key: "statement_id", Value: statement.ID},
-				domain.Field{Key: "error", Value: err.Error()},
-			)
-		} else {
-			if err := s.financialRepo.UpdateStatement(ctx, statement); err != nil {
-				s.logger.Warn("Failed to save statement status update",
-					domain.Field{Key: "statement_id", Value: statement.ID},
-					domain.Field{Key: "error", Value: err.Error()},
-				)
-			}
-		}
-	}
-
-	// Increment notification count
-	statement.NotificationsSent++
-	statement.LastNotificationAt = &now
-	if err := s.financialRepo.UpdateStatement(ctx, statement); err != nil {
-		s.logger.Warn("Failed to update notification count",
-			domain.Field{Key: "statement_id", Value: statement.ID},
-			domain.Field{Key: "error", Value: err.Error()},
-		)
-	}
-
-	// TODO: Actual delivery implementation (email, WhatsApp, etc.)
-	// This would integrate with notification/communication services
-
-	deliveryStatus := &DeliveryStatus{
-		Delivered:      true,
-		DeliveryMethod: request.DeliveryMethod,
-		DeliveredAt:    now,
-		Recipient:      request.RecipientEmail,
-	}
-
-	s.logger.Info("Statement delivered successfully",
-		domain.Field{Key: "statement_id", Value: request.StatementID},
-		domain.Field{Key: "delivery_method", Value: request.DeliveryMethod},
-	)
-
-	return deliveryStatus, nil
 }

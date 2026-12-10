@@ -1,0 +1,77 @@
+{
+  "agency": {
+    "name": "Kouamé & Associés Immobilier",
+    "legalForm": "SARL",
+    "capital": "10 000 000 FCFA",
+    "registeredOffice": "Abidjan-Cocody Riviera 3, Rue des Jardins",
+    "rccm": "CI-ABJ-2019-B-12345",
+    "postalBox": "01 BP 1234 Abidjan 01",
+    "phone": "+225 27 22 41 00 00",
+    "mobile": "+225 07 09 02 40 24",
+    "email": "contact@kouame-immo.ci",
+    "representative": "Monsieur Jean-Marc KOUAMÉ",
+    "representativeTitle": "Gérant",
+    "agrementNumber": "1800044/MCLU/CAB/CAPPI/DK",
+    "agrementDate": "31/07/2024"
+  },
+  "owner": {
+    "name": "Monsieur YAO Kouadio Bernard"
+  },
+  "tenant": {
+    "kind": "company",
+    "name": "CABINET FINANCES CONSEIL",
+    "abbreviation": "CFC",
+    "legalForm": "Société à Responsabilité Limitée pluripersonnelle",
+    "capital": "1 000 000",
+    "capitalWords": "un million",
+    "registeredOffice": "Abidjan-Cocody Riviera Palmeraie, 20 BP 320 Abidjan 20",
+    "rccm": "CI-ABJ-03-2024-B12-04856",
+    "uniqueId": "2404856 K",
+    "phone": "+225 07 48 12 33 90",
+    "email": "contact@finances-conseil.ci",
+    "representative": "Messieurs EBOUA Ayawo et DIARRA Kaniguy Charles",
+    "representativeTitle": "Co-gérants"
+  },
+  "usage": "professionnel",
+  "currency": "Francs CFA",
+  "original": {
+    "registeredAt": "Abidjan",
+    "registrationDate": "13 décembre 2023",
+    "registre": "02",
+    "folio": "28",
+    "bordereau": "428/10",
+    "premises": "un local situé au 1er étage d'un immeuble R+3",
+    "location": "Cocody Riviera Palmeraie",
+    "duration": "une (01) année",
+    "renewalClause": "renouvelable par tacite reconduction",
+    "rentWords": "cent dix mille",
+    "rent": "110 000"
+  },
+  "revisions": [
+    {
+      "effectiveDate": "1er juin 2024",
+      "fromWords": "cent dix mille",
+      "from": "110 000",
+      "toWords": "cent vingt mille",
+      "to": "120 000"
+    }
+  ],
+  "renewal": {
+    "contractCode": "REN-2026-0031",
+    "startDate": "2026-03-01",
+    "newRentWords": "cent trente mille",
+    "newRent": "130 000",
+    "durationMonths": 12
+  },
+  "fees": {
+    "registrationPeriod": "une (01) année",
+    "registrationRate": "2,5 %",
+    "renewalFeeRate": "1,5 %"
+  },
+  "execution": {
+    "place": "Abidjan",
+    "copies": "trois (3) exemplaires originaux",
+    "date": "20 février 2026",
+    "mention": "lu et approuvé"
+  }
+}

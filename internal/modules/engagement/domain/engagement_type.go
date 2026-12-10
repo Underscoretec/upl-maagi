@@ -1,6 +1,10 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+
+	sharedDomain "maagi/internal/shared/domain"
+)
 
 // EngagementType represents the type of management engagement.
 type EngagementType string
@@ -29,7 +33,7 @@ func (t EngagementType) String() string {
 func ParseEngagementType(s string) (EngagementType, error) {
 	t := EngagementType(s)
 	if !t.IsValid() {
-		return "", fmt.Errorf("invalid engagement type: %s", s)
+		return "", sharedDomain.NewDomainError("ENGAGEMENT_TYPE_INVALID", fmt.Sprintf("invalid engagement type: %s", s))
 	}
 	return t, nil
 }

@@ -10,6 +10,7 @@ import (
 	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/modules/rental/presentation/dto"
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/numbering"
 	"maagi/internal/shared/presentation"
 )
 
@@ -83,6 +84,9 @@ func schemeToResponse(scheme *rentalDomain.LeaseNumberingScheme, confirmed bool,
 		EffectiveFrom: scheme.EffectiveFrom.Format("2006-01-02T15:04:05Z07:00"),
 		Confirmed:     confirmed,
 		Samples:       samples,
+	}
+	for _, t := range numbering.AvailableTokens(numbering.DocumentTypeLease) {
+		resp.AvailableTokens = append(resp.AvailableTokens, dto.NumberingTokenResponse{Token: t.Token, Context: t.Context, AppliesTo: t.AppliesTo})
 	}
 	if scheme.ReplacedAt != nil {
 		s := scheme.ReplacedAt.Format("2006-01-02T15:04:05Z07:00")
@@ -186,6 +190,9 @@ func (h *LeaseNumberingHandler) UpdateScheme(c *gin.Context) {
 		req.StartingNumber,
 	)
 	if err != nil {
+		if presentation.SendNumberingTokenError(c, err) {
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Failed to update lease numbering scheme: %s", err.Error()), err)
 		return
 	}
@@ -273,6 +280,9 @@ func (h *LeaseNumberingHandler) PreviewScheme(c *gin.Context) {
 		req.StartingNumber,
 	)
 	if err != nil {
+		if presentation.SendNumberingTokenError(c, err) {
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Failed to generate lease numbering preview: %s", err.Error()), err)
 		return
 	}

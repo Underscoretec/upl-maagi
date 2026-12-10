@@ -1685,8 +1685,6 @@ const router = createRouter({
     {
       path: '/financial/payments',
       name: 'owner-payments',
-      // Phase 2 Wave 2: PaymentCenterView replaces OwnerPaymentsView for this route.
-      // OwnerPaymentsView is intentionally kept in the codebase for Wave 3 compat wrapper.
       component: () => import('@/features/financial/views/PaymentCenterView.vue'),
       beforeEnter: requireAuth,
       meta: {
@@ -1705,24 +1703,20 @@ const router = createRouter({
       }
     },
     {
+      // Owner statements are generated and sent from Finance › Statements › Owners,
+      // or one owner at a time from the owner details Statements tab.
       path: '/financial/statements',
       name: 'financial-statements',
-      component: () => import('@/features/financial/views/StatementsView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Financial Statements',
-        requiresAuth: true
-      }
+      redirect: (to) =>
+        typeof to.query.ownerId === 'string' && to.query.ownerId
+          ? { name: 'owners-detail', params: { id: to.query.ownerId }, query: { tab: 'statements' } }
+          : { name: 'statements-workspace', query: { tab: 'owner' } }
     },
     {
+      // The standalone calculator is retired: commission is set per lease, with the agency default under Configuration.
       path: '/financial/commissions',
       name: 'commission-calculator',
-      component: () => import('@/features/financial/views/CommissionsView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Commission Calculator',
-        requiresAuth: true
-      }
+      redirect: { name: 'agency-configuration', query: { section: 'billing', sub: 'commissions' } }
     },
     {
       path: '/financial/transfers',
@@ -1801,6 +1795,25 @@ const router = createRouter({
         requiresAuth: true,
         requiredPermission: 'financial:read'
       }
+    },
+
+    {
+      path: '/financial/owner-advances',
+      name: 'owner-advances',
+      component: () => import('@/features/financial/views/OwnerAdvancesListView.vue'),
+      beforeEnter: requirePermission('financial', 'read'),
+      meta: {
+        title: 'Owner advances',
+        requiresAuth: true,
+        requiredPermission: 'financial:read'
+      }
+    },
+
+    // Lines under review are a tab of the owner advances page.
+    {
+      path: '/financial/under-review',
+      name: 'financial-under-review',
+      redirect: { name: 'owner-advances', query: { tab: 'review' } }
     },
 
     // Customer Experience Routes (Phase 2)
@@ -2261,13 +2274,14 @@ const router = createRouter({
       }
     },
     {
+      // Consolidated into the Insights Reports home (kept as a redirect for bookmarks)
       path: '/agency/operations/reports',
       name: 'agency-operations-reports',
-      component: () => import('@/features/reports/views/ReportsView.vue'),
-      beforeEnter: requireAuth,
+      redirect: { name: 'insights-reports' },
       meta: {
         title: 'Operations Reports',
-        requiresAuth: true
+        requiresAuth: true,
+        requiresPermission: { resource: 'agency_financials', action: 'view' }
       }
     },
     {
@@ -2321,13 +2335,14 @@ const router = createRouter({
       }
     },
     {
+      // Consolidated into the Insights Reports home (kept as a redirect for bookmarks)
       path: '/agency/multi-owner-reports',
       name: 'multi-owner-reports',
-      component: () => import('@/features/reports/views/ReportsView.vue'),
-      beforeEnter: requireAuth,
+      redirect: { name: 'insights-reports' },
       meta: {
         title: 'Multi-Owner Reports',
-        requiresAuth: true
+        requiresAuth: true,
+        requiresPermission: { resource: 'agency_financials', action: 'view' }
       }
     },
 
@@ -2615,24 +2630,16 @@ const router = createRouter({
       }
     },
     {
+      // Owner payouts are prepared in the Payment Center.
       path: '/financial/process-payments',
       name: 'process-payments',
-      component: () => import('@/features/financial/views/OwnerPaymentsView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Process Payments',
-        requiresAuth: true
-      }
+      redirect: { name: 'payment-center' }
     },
     {
+      // Owner payouts are prepared in the Payment Center.
       path: '/financial/batch-operations',
       name: 'batch-operations',
-      component: () => import('@/features/financial/views/CommissionsView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Batch Operations',
-        requiresAuth: true
-      }
+      redirect: { name: 'payment-center' }
     },
     {
       path: '/financial/transfer-management',
@@ -2645,13 +2652,14 @@ const router = createRouter({
       }
     },
     {
+      // Consolidated into the Insights Reports home (kept as a redirect for bookmarks)
       path: '/financial/reports',
       name: 'financial-reports',
-      component: () => import('@/features/reports/views/ReportsView.vue'),
-      beforeEnter: requireAuth,
+      redirect: { name: 'insights-reports' },
       meta: {
         title: 'Financial Reports',
-        requiresAuth: true
+        requiresAuth: true,
+        requiresPermission: { resource: 'agency_financials', action: 'view' }
       }
     },
 
@@ -2826,14 +2834,10 @@ const router = createRouter({
       }
     },
     {
+      // Renters manage their payment methods in the renter portal.
       path: '/tenant/payment-methods',
       name: 'payment-methods',
-      component: () => import('@/features/financial/views/OwnerPaymentsView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Payment Methods',
-        requiresAuth: true
-      }
+      redirect: { name: 'renter-payment-methods' }
     },
     {
       path: '/tenant/property-details',
@@ -3018,12 +3022,18 @@ const router = createRouter({
       }
     },
     {
+      // The owner's statements live on the owner details Statements tab.
       path: '/owners/:id/statements',
       name: 'owner-statements',
-      component: () => import('@/features/owners/views/OwnerStatementsView.vue'),
+      redirect: (to) => ({ name: 'owners-detail', params: { id: to.params.id }, query: { tab: 'statements' } })
+    },
+    {
+      path: '/owners/:id/statements/preview',
+      name: 'owner-statement-preview',
+      component: () => import('@/features/owners/views/OwnerStatementPreviewView.vue'),
       beforeEnter: requireAuth,
       meta: {
-        title: 'Owner Statements',
+        title: 'Statement Preview',
         requiresAuth: true
       }
     },
@@ -3088,14 +3098,10 @@ const router = createRouter({
       }
     },
     {
+      // An owner's statements and payment history live on the owner details Statements tab.
       path: '/owners/:ownerId/payment-history',
       name: 'owner-payment-history',
-      component: () => import('@/features/financial/views/StatementsView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Owner Payment History',
-        requiresAuth: true
-      }
+      redirect: (to) => ({ name: 'owners-detail', params: { id: to.params.ownerId }, query: { tab: 'statements' } })
     },
 
     // Phase 4: Renter Management Routes (NEW)
@@ -3273,32 +3279,81 @@ const router = createRouter({
     },
 
     // ---------------------------------------------------------------------------
-    // Reports module — Agency financial roll-up reports
-    // Lives under /analytics/reports/* to mirror the API namespace
-    // (/api/v1/analytics/agency/reports) and to avoid colliding with the
-    // legacy /reports route which renders the AnalyticsDashboard wrapper.
+    // Insights — Reports home (agency roll-up reports; owner and tax reports are
+    // linked from it). Canonical address /insights/reports/*, gated by
+    // insights:view. The legacy /analytics/reports/* addresses stay as
+    // redirects (same route names) so bookmarks and name-based links keep working.
     // ---------------------------------------------------------------------------
+    {
+      path: '/insights/reports',
+      name: 'insights-reports',
+      component: () => import('@/features/reports/views/ReportsListView.vue'),
+      beforeEnter: requirePermission('insights', 'view'),
+      meta: {
+        requiresAuth: true,
+        title: 'Reports',
+        requiresPermission: { resource: 'insights', action: 'view' },
+        fallbackRoute: 'dashboard'
+      }
+    },
+    {
+      path: '/insights/reports/submit',
+      name: 'insights-reports-submit',
+      component: () => import('@/features/reports/views/SubmitReportView.vue'),
+      beforeEnter: requirePermission('insights', 'view'),
+      meta: {
+        requiresAuth: true,
+        title: 'Submit Report',
+        requiresPermission: { resource: 'insights', action: 'view' },
+        fallbackRoute: 'dashboard'
+      }
+    },
+    {
+      path: '/insights/reports/:id',
+      name: 'insights-reports-detail',
+      component: () => import('@/features/reports/views/ReportDetailView.vue'),
+      beforeEnter: requirePermission('insights', 'view'),
+      meta: {
+        requiresAuth: true,
+        title: 'Report Details',
+        requiresPermission: { resource: 'insights', action: 'view' },
+        fallbackRoute: 'dashboard'
+      },
+      props: true
+    },
     {
       path: '/analytics/reports',
       name: 'analytics-reports',
-      component: () => import('@/features/reports/views/ReportsListView.vue'),
-      beforeEnter: requireAuth,
-      meta: { requiresAuth: true, title: 'Reports' }
+      redirect: (to) => ({ name: 'insights-reports', query: to.query }),
+      meta: {
+        requiresAuth: true,
+        title: 'Reports',
+        requiresPermission: { resource: 'insights', action: 'view' }
+      }
     },
     {
       path: '/analytics/reports/submit',
       name: 'analytics-reports-submit',
-      component: () => import('@/features/reports/views/SubmitReportView.vue'),
-      beforeEnter: requireAuth,
-      meta: { requiresAuth: true, title: 'Submit Report' }
+      redirect: (to) => ({ name: 'insights-reports-submit', query: to.query }),
+      meta: {
+        requiresAuth: true,
+        title: 'Submit Report',
+        requiresPermission: { resource: 'insights', action: 'view' }
+      }
     },
     {
       path: '/analytics/reports/:id',
       name: 'analytics-reports-detail',
-      component: () => import('@/features/reports/views/ReportDetailView.vue'),
-      beforeEnter: requireAuth,
-      meta: { requiresAuth: true, title: 'Report Details' },
-      props: true
+      redirect: (to) => ({
+        name: 'insights-reports-detail',
+        params: { id: to.params.id },
+        query: to.query
+      }),
+      meta: {
+        requiresAuth: true,
+        title: 'Report Details',
+        requiresPermission: { resource: 'insights', action: 'view' }
+      }
     },
 
     // 404 Not Found

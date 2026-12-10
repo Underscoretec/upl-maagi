@@ -19,7 +19,7 @@
     "importHistory": "Historique d'import"
   },
   "search": {
-    "placeholder": "Rechercher par payeur ou référence…",
+    "placeholder": "Rechercher par locataire ou référence…",
     "clear": "Effacer la recherche"
   },
   "filters": {
@@ -38,8 +38,7 @@
   "loadFailed": "Échec du chargement des encaissements",
   "table": {
     "date": "Date",
-    "payer": "Locataire / Payeur",
-    "propertyUnit": "Propriété / Unité",
+    "renter": "Locataire",
     "channel": "Canal",
     "reference": "Référence",
     "amount": "Montant",

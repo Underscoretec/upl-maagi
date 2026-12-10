@@ -38,7 +38,6 @@ func buildRenterAccountService(t *testing.T, db *sql.DB) (*financialSvc.RenterAc
 	require.True(t, ok, "RenterAccountRepository must be the concrete ctx-only pgx writer")
 	svc.WithRenterAccountPgxWriter(writer).
 		WithTxManager(database.NewPgxTxManager(sharedPilotPool)).
-		WithLeaseBillingModeReader(financialRepos.NewLeaseBillingModeReader(sharedPilotPool)).
 		WithRenterLanguageReader(financialRepos.NewRenterLanguageReader(sharedPilotPool))
 	return svc, repo
 }
@@ -85,8 +84,8 @@ func TestRenterAccount_PgxFlip_CreateRenterAccount(t *testing.T) {
 	assert.Equal(t, req.OwnerID, row.OwnerID)
 	assert.Equal(t, "Awa Ndiaye", row.RenterName)
 	assert.Equal(t, financialDomain.RenterAccountStatusCurrent, row.Status)
-	// No lease seeded, so resolveLeaseBillingMode falls back to schedule.
-	assert.Equal(t, financialDomain.BillingModeSchedule, row.BillingMode)
+	// Every renter account is invoice-mode.
+	assert.Equal(t, financialDomain.BillingModeInvoice, row.BillingMode)
 	assert.Equal(t, int64(50000), row.SecurityDepositHeld.Amount)
 
 	assert.Equal(t, int64(1), countOutboxRows(t, db, acctID), "CreateRenterAccount must emit exactly one outbox event")
@@ -128,7 +127,7 @@ func TestRenterAccount_PgxFlip_InitiateSettlement(t *testing.T) {
 // TestRenterAccount_PgxFlip_EnsureRenterAccount_FlipsBillingMode proves the
 // EnsureRenterAccount billing-mode flip (pre-tx fetch + in-tx UpdateOnTx)
 // persists BillingModeInvoice and emits NO outbox event.
-func TestRenterAccount_PgxFlip_EnsureRenterAccount_FlipsBillingMode(t *testing.T) {
+func TestRenterAccount_PgxFlip_EnsureRenterAccount_Idempotent(t *testing.T) {
 	db := openTransactionTestDB(t)
 	svc, repo := buildRenterAccountService(t, db)
 
@@ -136,17 +135,16 @@ func TestRenterAccount_PgxFlip_EnsureRenterAccount_FlipsBillingMode(t *testing.T
 	userID := sharedDomain.NewID()
 	req := newRenterReq()
 
-	// Create a schedule-mode account (no lease seeded → schedule default).
 	resp, err := svc.CreateRenterAccount(context.Background(), req, tenantID, userID)
 	require.NoError(t, err)
 	acctID := resp.Account.ID
 	defer dbExec(db, "DELETE FROM financial.renter_accounts WHERE id = ?", acctID.String())
 	defer dbExec(db, "DELETE FROM messaging.event_outbox WHERE aggregate_id = ?", acctID.String())
-	require.Equal(t, financialDomain.BillingModeSchedule, resp.Account.BillingMode)
+	require.Equal(t, financialDomain.BillingModeInvoice, resp.Account.BillingMode)
 
 	outboxBefore := countOutboxRows(t, db, acctID)
 
-	// EnsureRenterAccount for the same lease flips billing_mode to invoice.
+	// EnsureRenterAccount for the same lease leaves the existing account as is.
 	err = svc.EnsureRenterAccount(context.Background(), req, tenantID, userID)
 	require.NoError(t, err)
 
@@ -155,7 +153,6 @@ func TestRenterAccount_PgxFlip_EnsureRenterAccount_FlipsBillingMode(t *testing.T
 	require.NoError(t, err)
 	assert.Equal(t, financialDomain.BillingModeInvoice, row.BillingMode)
 
-	// The billing-mode flip must not emit any outbox event.
 	assert.Equal(t, outboxBefore, countOutboxRows(t, db, acctID),
-		"EnsureRenterAccount billing-mode flip must not emit an outbox event")
+		"EnsureRenterAccount on an existing account must not emit an outbox event")
 }

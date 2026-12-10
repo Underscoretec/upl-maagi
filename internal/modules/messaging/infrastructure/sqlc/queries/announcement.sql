@@ -49,7 +49,7 @@ WHERE tenant_id = @tenant_id AND deleted_at IS NULL
     OR (sqlc.narg('status') NOT IN ('published', 'expired') AND status = sqlc.narg('status'))
   )
   AND (sqlc.narg('priority')::text IS NULL OR priority = sqlc.narg('priority'))
-  AND (sqlc.narg('search')::text IS NULL OR title ILIKE '%' || sqlc.narg('search') || '%' OR content ILIKE '%' || sqlc.narg('search') || '%')
+  AND (sqlc.narg('search')::text IS NULL OR app.search_key(title) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(content) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%')
 ORDER BY created_at DESC
 LIMIT @lim OFFSET @off;
 
@@ -63,7 +63,7 @@ WHERE tenant_id = @tenant_id AND deleted_at IS NULL
     OR (sqlc.narg('status') NOT IN ('published', 'expired') AND status = sqlc.narg('status'))
   )
   AND (sqlc.narg('priority')::text IS NULL OR priority = sqlc.narg('priority'))
-  AND (sqlc.narg('search')::text IS NULL OR title ILIKE '%' || sqlc.narg('search') || '%' OR content ILIKE '%' || sqlc.narg('search') || '%');
+  AND (sqlc.narg('search')::text IS NULL OR app.search_key(title) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(content) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%');
 
 -- name: ListAnnouncementsForUser :many
 SELECT * FROM messaging.announcements

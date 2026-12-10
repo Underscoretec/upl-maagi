@@ -705,7 +705,11 @@
       "proforma_not_agreed": "The proforma has not been agreed yet. Record the prospect's acceptance before creating the lease.",
       "approval_justification_required": "A justification is required to request approval.",
       "proforma_extend_date_invalid": "The new validity date must be after the current one.",
-      "draft_lease_locked": "The draft lease is locked by its proforma. Revise the proforma to change it."
+      "draft_lease_locked": "The draft lease is locked by its proforma. Revise the proforma to change it.",
+      "document_renderer_busy": "The PDF service is busy. Try again in a moment.",
+      "document_preparing": "The PDF is being prepared. Try again in a moment.",
+      "document_render_failed": "The PDF couldn't be prepared. Try again; if it fails again, check the document's template.",
+      "document_regenerate_unavailable": "This document was issued before its data was recorded, so it can't be regenerated here. Regenerate it from the page where it was created."
     },
     "invalidInput": "Invalid input",
     "required": "This field is required",
@@ -1567,6 +1571,13 @@
   "reports": {
     "title": "Reports",
     "submit_button": "Submit a report",
+    "more": {
+      "title": "More reports",
+      "owner_title": "Owner reports",
+      "owner_description": "Statements and financial reports for your property owners.",
+      "tax_title": "Tax reports",
+      "tax_description": "Property tax reports for your owners."
+    },
     "list": {
       "empty": "No reports yet.",
       "column": {

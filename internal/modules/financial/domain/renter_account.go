@@ -148,7 +148,7 @@ func NewRenterAccount(
 		Balance:             sharedDomain.NewMoneyFromMinorUnits(0, currency),
 		Currency:            currency,
 		SecurityDepositHeld: securityDeposit,
-		BillingMode:         BillingModeSchedule, // safe-by-default; caller may override to copy the lease's mode
+		BillingMode:         BillingModeInvoice, // schedule mode is being retired; callers copy the lease mode
 		OpenedAt:            now,
 	}
 

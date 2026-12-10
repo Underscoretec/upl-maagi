@@ -310,7 +310,7 @@ func (p *LeaseImportProcessor) ProcessRecord(
 	}
 
 	// Resolve renter ID from various identifiers (or create new renter if not found)
-	renterID, err := p.resolveRenterID(ctx, record, tenantID, userID)
+	renterID, err := p.resolveRenterID(ctx, record, tenantID, userID, result)
 	if err != nil {
 		result.ProcessingErrors = []importDomain.ProcessingError{
 			{
@@ -480,15 +480,19 @@ func (p *LeaseImportProcessor) resolvePropertyID(ctx context.Context, record map
 // resolveRenterID resolves a renter ID from various identifiers in the record
 // Priority: renter_id > renter_email > renter_phone
 // If renter is not found and renter_type is provided, creates a new renter
-func (p *LeaseImportProcessor) resolveRenterID(ctx context.Context, record map[string]string, tenantID, userID domain.ID) (domain.ID, error) {
+func (p *LeaseImportProcessor) resolveRenterID(ctx context.Context, record map[string]string, tenantID, userID domain.ID, result *importDomain.ProcessResult) (domain.ID, error) {
 	renterEmail := strings.TrimSpace(record["renter_email"])
 	renterPhone := strings.TrimSpace(record["renter_phone"])
 	renterType := strings.TrimSpace(record["renter_type"])
+	// renter_salutation: a bad value warns and is dropped; a renter found by id,
+	// email or phone takes the file's salutation.
+	salutation := importRenterSalutation(record, result)
 
 	// 1. Try renter_id first (direct ID)
 	if renterIDStr := strings.TrimSpace(record["renter_id"]); renterIDStr != "" {
 		renterID, err := domain.ParseID(renterIDStr)
 		if err == nil {
+			applyRenterSalutationToExisting(ctx, p.renterService, renterID, tenantID, userID, salutation)
 			return renterID, nil
 		}
 	}
@@ -500,6 +504,7 @@ func (p *LeaseImportProcessor) resolveRenterID(ctx context.Context, record map[s
 		}
 		renter, err := p.lookupRenterByEmail(ctx, renterEmail, tenantID)
 		if err == nil && renter != nil {
+			applyRenterSalutationToExisting(ctx, p.renterService, renter.ID, tenantID, userID, salutation)
 			return renter.ID, nil
 		}
 		// Email lookup failed - continue to try phone or create new renter
@@ -512,6 +517,7 @@ func (p *LeaseImportProcessor) resolveRenterID(ctx context.Context, record map[s
 		}
 		renter, err := p.lookupRenterByPhone(ctx, renterPhone, tenantID)
 		if err == nil && renter != nil {
+			applyRenterSalutationToExisting(ctx, p.renterService, renter.ID, tenantID, userID, salutation)
 			return renter.ID, nil
 		}
 		// Phone lookup failed - continue to try to create new renter
@@ -525,6 +531,7 @@ func (p *LeaseImportProcessor) resolveRenterID(ctx context.Context, record map[s
 
 		// Build create request for new renter
 		createReq := p.buildRenterCreateRequest(record, renterEmail, renterPhone, renterType)
+		createReq.Salutation = salutation
 
 		// Create the renter
 		response, err := p.renterService.CreateRenterProfile(ctx, createReq, tenantID, userID)

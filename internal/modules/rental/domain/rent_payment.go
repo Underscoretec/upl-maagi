@@ -148,6 +148,9 @@ type RentPayment struct {
 	InvoiceNumber string     `json:"invoice_number,omitempty"`
 	PeriodStart   *time.Time `json:"period_start,omitempty"`
 	PeriodEnd     *time.Time `json:"period_end,omitempty"`
+	// RecordedByName names who took the payment when that person has no user
+	// account to look up — a renter paying online. Served as created_by_name.
+	RecordedByName string `json:"-"`
 
 	// Clearance tracking (Wave 1 — async payment clearance workflow)
 	// Async methods (cheque, bank transfer, bank deposit) start as pending.
@@ -765,46 +768,6 @@ func (RentPayment) TableName() string {
 }
 
 // ─── Design A — first-payment helpers ────────────────────────────────────────
-
-// NewFirstPaymentRow constructs the single onboarding rent_payment row for a
-// new lease. amountDue must equal the sum of the line items' amounts; the
-// caller is responsible for computing that. dueDate is typically lease.StartDate.
-// The row is created with PaymentKind=first_payment + the LineItems blob
-// pre-marshalled.
-func NewFirstPaymentRow(
-	leaseID domain.ID,
-	amountDue domain.Money,
-	dueDate time.Time,
-	lineItems []LineItem,
-	tenantID domain.ID,
-	createdBy domain.ID,
-) (*RentPayment, error) {
-	if amountDue.Amount < 0 {
-		return nil, fmt.Errorf("first payment amount must be non-negative, got %d", amountDue.Amount)
-	}
-	if dueDate.IsZero() {
-		return nil, fmt.Errorf("first payment due_date is required")
-	}
-	raw, err := json.Marshal(lineItems)
-	if err != nil {
-		return nil, fmt.Errorf("marshal line items: %w", err)
-	}
-	return &RentPayment{
-		AggregateRoot:   domain.NewAggregateRoot(domain.ID{}, tenantID, createdBy),
-		LeaseID:         leaseID,
-		AmountDue:       amountDue,
-		AmountPaid:      domain.Money{Amount: 0, Currency: amountDue.Currency},
-		DueDate:         dueDate,
-		Status:          PaymentStatusPending,
-		PaymentType:     PaymentTypeOther, // composite — not just rent
-		LateFeeAmount:   domain.Money{Amount: 0, Currency: amountDue.Currency},
-		ClearanceStatus: ClearanceStatusCleared,
-		PaymentKind:     PaymentKindFirstPayment,
-		LineItems:       json.RawMessage(raw),
-		CreatedBy:       createdBy,
-		UpdatedBy:       createdBy,
-	}, nil
-}
 
 // DecodeLineItems unmarshals the LineItems JSONB blob into a typed slice.
 // Returns nil for rows without line items (typical recurring rows).

@@ -41,13 +41,19 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     -o main ./cmd/api
 
 # Final stage
-FROM alpine:3.22
+FROM alpine:3.24
 
 # Install runtime dependencies:
 # - ca-certificates: HTTPS connections
 # - curl: healthcheck
 # - chromium: headless PDF generation via ChromeDP
-RUN apk --no-cache add ca-certificates curl chromium
+# - font-dejavu: glyphs Open Sans lacks (✓ and other symbols printed blank)
+RUN apk --no-cache add ca-certificates curl chromium font-dejavu
+
+# Keep every template font (Arial, Helvetica, Segoe UI, Roboto, generic
+# families) on Open Sans as before; DejaVu only fills missing glyphs. Same
+# mapping as the pdf-renderer image, so both render alike.
+COPY docker/pdf-renderer/fonts.conf /etc/fonts/local.conf
 
 # ChromeDP needs to know where Chromium is installed
 ENV CHROME_BIN=/usr/bin/chromium-browser
@@ -60,15 +66,11 @@ RUN addgroup -g 1001 -S appgroup && \
 # Set working directory
 WORKDIR /home/appuser
 
-# Copy the binary from builder stage
-COPY --from=builder /app/main .
-
-# Copy runtime configs (role templates, feature flags, etc.)
-COPY --from=builder /app/configs/ ./configs/
-
-# Set ownership and permissions
-RUN chown -R appuser:appgroup /home/appuser && \
-    chmod +x ./main
+# Copy the binary and runtime configs (role templates, feature flags, etc.)
+# already owned by appuser: a separate `chown -R` would copy both into a
+# second 108 MB layer. `go build` output is already executable.
+COPY --from=builder --chown=appuser:appgroup /app/main .
+COPY --from=builder --chown=appuser:appgroup /app/configs/ ./configs/
 
 USER appuser
 

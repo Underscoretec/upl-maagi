@@ -343,6 +343,34 @@ func (r *PostgresCountryPackReader) GetChargeScheduleForTenant(ctx context.Conte
 // The resolver treats the empty return as "no default; caller requires
 // full E.164". See DialCodeResolver's package doc for why there's no
 // platform floor.
+// GetPhoneDefaultsForTenant returns the tenant's country (ISO 3166) and the
+// countries its country pack lists first in the phone picker. Both are empty
+// when unknown; errors only on genuine I/O failures or malformed JSONB.
+func (r *PostgresCountryPackReader) GetPhoneDefaultsForTenant(ctx context.Context, tenantID sharedDomain.ID) (string, []string, error) {
+	country, err := r.tenants.GetCountry(ctx, tenantID)
+	if err != nil {
+		return "", nil, fmt.Errorf("country_pack_reader: read tenant country: %w", err)
+	}
+	if country == "" {
+		return "", nil, nil
+	}
+	pack, err := r.profiles.GetMostSpecificByCountry(ctx, country)
+	if err != nil {
+		if errors.Is(err, sharedDomain.ErrNotFound) {
+			return country, nil, nil
+		}
+		return country, nil, fmt.Errorf("country_pack_reader: lookup pack for country %q: %w", country, err)
+	}
+	if pack == nil || len(pack.Config.Defaults) == 0 {
+		return country, nil, nil
+	}
+	var defaults packDefaults
+	if err := json.Unmarshal(pack.Config.Defaults, &defaults); err != nil {
+		return country, nil, fmt.Errorf("country_pack_reader: unmarshal defaults for pack %q: %w", pack.ID, err)
+	}
+	return country, defaults.PreferredPhoneCountries, nil
+}
+
 func (r *PostgresCountryPackReader) GetDefaultDialCodeForTenant(ctx context.Context, tenantID sharedDomain.ID) (string, error) {
 	country, err := r.tenants.GetCountry(ctx, tenantID)
 	if err != nil {
@@ -368,6 +396,21 @@ func (r *PostgresCountryPackReader) GetDefaultDialCodeForTenant(ctx context.Cont
 		return "", fmt.Errorf("country_pack_reader: unmarshal defaults for pack %q: %w", pack.ID, err)
 	}
 	return defaults.DefaultDialCode, nil
+}
+
+// GetDepositCustodyForTenant returns the country pack's default deposit holder
+// for the tenant's country, or ("", nil) when there is no country, no pack, or
+// the pack declares none (the L0 default then applies).
+func (r *PostgresCountryPackReader) GetDepositCustodyForTenant(ctx context.Context, tenantID sharedDomain.ID) (string, error) {
+	country, err := r.tenants.GetCountry(ctx, tenantID)
+	if err != nil {
+		return "", fmt.Errorf("country_pack_reader: read tenant country: %w", err)
+	}
+	defaults, err := r.packDefaultsForCountry(ctx, country)
+	if err != nil || defaults == nil {
+		return "", err
+	}
+	return defaults.DepositCustody, nil
 }
 
 // GetInvoiceTaxLineForTenant returns the country pack's invoice tax-line policy
@@ -465,11 +508,21 @@ type packDefaults struct {
 	// (falls back to the L0 default "auto").
 	InvoiceTaxLine string `json:"invoice_tax_line,omitempty"`
 
+	// DepositCustody is the country's default holder of a new lease's security
+	// deposit ("held_by_agency" | "held_by_owner"; knob
+	// leasing.deposit_custody_default). Empty means "no L1 contribution".
+	DepositCustody string `json:"deposit_custody,omitempty"`
+
 	// DefaultDialCode is the E.164 dial code the country pack declares
 	// as the default for bare-number normalization (e.g. "+225" for CI,
 	// "+33" for FR). Consumers go through DialCodeResolver. Empty means
 	// "no default; require full E.164 from the user".
 	DefaultDialCode string `json:"default_dial_code,omitempty"`
+
+	// PreferredPhoneCountries are the ISO 3166 codes listed first in the phone
+	// country picker (knob localization.preferred_phone_countries). Empty means
+	// "no L1 contribution".
+	PreferredPhoneCountries []string `json:"preferred_phone_countries,omitempty"`
 
 	// PaymentMethods is the country pack's L1 contribution to the payment-
 	// method catalog (Payment Method Catalog Phase 2, Stage B). Consumed via

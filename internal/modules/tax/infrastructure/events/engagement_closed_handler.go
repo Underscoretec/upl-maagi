@@ -143,8 +143,9 @@ func (h *TaxEngagementClosedHandler) generateHandoverReport(
 		TenantID:    tenantID,
 		OwnerID:     closedEvent.OwnerID,
 		Year:        year,
-		Language:     "fr", // Default to French for Côte d'Ivoire context
+		Language:    "fr", // Default to French for Côte d'Ivoire context
 		GeneratedBy: userID,
+		Background:  true,
 	})
 	if err != nil {
 		h.logger.Warn("Failed to generate tax handover report",

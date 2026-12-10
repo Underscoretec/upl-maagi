@@ -460,6 +460,42 @@ class TestSkipRows(unittest.TestCase):
         finally:
             os.unlink(path)
 
+    def _write(self, text):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv",
+                                         delete=False, encoding="utf-8") as f:
+            f.write(text)
+            return f.name
+
+    def test_header_found_by_expected_columns(self):
+        # An A2 owner-balance sheet: a blank row and a total row above the header,
+        # neither marked with '#'.
+        path = self._write(",,,,\n,,146915676,,\nidpro,Propriétaire,solde,Date\n24,AGBEDJRO Pierre,258000,45855\n")
+        try:
+            rows, fields = read_csv(path, expected_columns=["idpro", "solde", "Date", "Propriétaire"])
+            self.assertEqual(fields, ["idpro", "Propriétaire", "solde", "Date"])
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["solde"], "258000")
+        finally:
+            os.unlink(path)
+
+    def test_header_already_first_is_kept(self):
+        path = self._write("a,b,c\n1,2,3\n")
+        try:
+            rows, fields = read_csv(path, expected_columns=["a", "b"])
+            self.assertEqual(fields, ["a", "b", "c"])
+            self.assertEqual(len(rows), 1)
+        finally:
+            os.unlink(path)
+
+    def test_no_matching_row_changes_nothing(self):
+        path = self._write(",,\nx,y,z\n1,2,3\n")
+        try:
+            rows, fields = read_csv(path, expected_columns=["idpro", "solde"])
+            self.assertEqual(fields, ["", "", ""])
+            self.assertEqual(len(rows), 2)
+        finally:
+            os.unlink(path)
+
 
 class TestExcelFRDialect(unittest.TestCase):
     """test_csv_dialect_excel_fr: semicolon delimiter + BOM tolerance."""
@@ -767,6 +803,16 @@ class TestDateConversion(unittest.TestCase):
 
     def test_empty_passthrough(self):
         self.assertEqual(parse_date("", "DD/MM/YYYY"), "")
+
+    def test_excel_serial_date(self):
+        # A sheet exported without date formatting carries Excel day counts.
+        self.assertEqual(parse_date("45809", "YYYY-MM-DD"), "2025-06-01")
+        self.assertEqual(parse_date("45855.0", "auto"), "2025-07-17")
+
+    def test_numbers_outside_the_serial_range_pass_through(self):
+        self.assertEqual(parse_date("258000", "YYYY-MM-DD"), "258000")
+        self.assertEqual(parse_date("4365", "YYYY-MM-DD"), "4365")
+        self.assertEqual(parse_date("45809.5", "YYYY-MM-DD"), "45809.5")
 
 
 class TestOpeningBalanceCalculation(unittest.TestCase):
@@ -1502,7 +1548,7 @@ class TestValidateOwnerDisbursementRow(unittest.TestCase):
         row = self._valid_row(); row["owner_email"] = ""
         # owner_code also missing in _valid_row()
         self.assertEqual(_validate_owner_disbursement_row(row),
-                         "owner_code or owner_email is required")
+                         "owner_code, owner_email, or legacy_owner_id is required")
 
     def test_owner_code_only_passes(self):
         # owner_code alone is valid — no email required, no email format check.
@@ -2644,6 +2690,27 @@ class TestAggregateRows(unittest.TestCase):
         rows = [{"numero_appel": "A"}]
         self.assertIs(_aggregate_rows(rows, None), rows)
         self.assertIs(_aggregate_rows(rows, {"ops": {}}), rows)  # no group_key
+
+
+class TestAppendColumns(unittest.TestCase):
+    """append_columns joins other columns of the row onto a mapped value, so a
+    reference that the legacy system reuses becomes unique."""
+
+    COLUMNS = {"idr": [
+        {"target": "transaction_reference", "append_columns": ["numero_appel"]},
+        {"target": "legacy_payment_id"},
+    ]}
+
+    def test_reference_is_joined_with_the_appended_column(self):
+        out, err = transform_row({"idr": "99315", "numero_appel": "AE0159.17/0071"},
+                                 self.COLUMNS, {}, {}, {})
+        self.assertIsNone(err)
+        self.assertEqual("99315-AE0159.17/0071", out["transaction_reference"])
+        self.assertEqual("99315", out["legacy_payment_id"])
+
+    def test_an_empty_appended_column_is_left_out(self):
+        out, _ = transform_row({"idr": "99315", "numero_appel": ""}, self.COLUMNS, {}, {}, {})
+        self.assertEqual("99315", out["transaction_reference"])
 
 
 if __name__ == "__main__":

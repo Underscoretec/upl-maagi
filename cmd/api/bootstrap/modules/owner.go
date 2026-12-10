@@ -10,8 +10,6 @@ import (
 	authServices "maagi/internal/modules/auth/application/services"
 	engagementRepos "maagi/internal/modules/engagement/infrastructure/repositories"
 	fileServices "maagi/internal/modules/files/application/services"
-	financialServices "maagi/internal/modules/financial/application/services"
-	financialDomain "maagi/internal/modules/financial/domain"
 	financialRepos "maagi/internal/modules/financial/infrastructure/repositories"
 	ownerInterfaces "maagi/internal/modules/owner/application/interfaces"
 	ownerServices "maagi/internal/modules/owner/application/services"
@@ -31,43 +29,12 @@ import (
 	reportingServices "maagi/internal/modules/reporting/application/services"
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	userServices "maagi/internal/modules/user/application/services"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/encryption"
 	"maagi/internal/shared/infrastructure/logger"
 )
-
-// batchTransactionCreatorAdapter bridges ownerServices.BatchCreateTransactionRequest
-// to financialServices.CreateTransactionRequest so that PaymentBatchService can call
-// the canonical TransactionService without creating an import cycle.
-type batchTransactionCreatorAdapter struct {
-	svc *financialServices.TransactionService
-}
-
-func (a *batchTransactionCreatorAdapter) CreateTransactionCtx(
-	ctx context.Context,
-	req ownerServices.BatchCreateTransactionRequest,
-	tenantID sharedDomain.ID,
-	createdBy sharedDomain.ID,
-) (*financialDomain.Transaction, error) {
-	fReq := financialServices.CreateTransactionRequest{
-		TransactionType: req.TransactionType,
-		Category:        req.Category,
-		Description:     req.Description,
-		Amount:          req.Amount,
-		ClientID:        req.ClientID,
-		ClientName:      req.ClientName,
-		AgentID:         req.AgentID,
-		AgentName:       req.AgentName,
-		PropertyID:      req.PropertyID,
-		PropertyTitle:   req.PropertyTitle,
-		SourceType:      req.SourceType,
-		SourceID:        req.SourceID,
-		IdempotencyKey:  req.IdempotencyKey,
-		Notes:           req.Notes,
-	}
-	return a.svc.CreateTransactionCtx(ctx, fReq, tenantID, createdBy)
-}
 
 // OwnerModule handles property owner management initialization
 // Following the Hybrid Modular Bootstrapping pattern (Alternative 1+)
@@ -79,13 +46,14 @@ func (a *batchTransactionCreatorAdapter) CreateTransactionCtx(
 // - Manage owner-related event handlers
 type OwnerModule struct {
 	// Repositories
-	ownerRepo                 ownerDomain.OwnerRepository
-	propertyOwnerRepo         ownerInterfaces.PropertyOwnerRepository
-	bankAccountRepo           ownerInterfaces.BankAccountRepository
-	financialRepo             ownerDomain.FinancialRepository
-	portalRepo                ownerDomain.OwnerPortalRepository
-	ownerFinancialAccountRepo *ownerRepos.OwnerFinancialAccountRepository
-	ownerGroupRepo            *ownerRepos.OwnerGroupRepository
+	ownerRepo         ownerDomain.OwnerRepository
+	propertyOwnerRepo ownerInterfaces.PropertyOwnerRepository
+	bankAccountRepo   ownerInterfaces.BankAccountRepository
+	financialRepo     ownerDomain.FinancialRepository
+	portalRepo        ownerDomain.OwnerPortalRepository
+	// Owner bank accounts, stored in the financial module's party accounts.
+	ownerPartyAccounts *OwnerPartyAccounts
+	ownerGroupRepo     *ownerRepos.OwnerGroupRepository
 
 	// Application Services
 	ownerService         *ownerServices.OwnerService
@@ -97,7 +65,6 @@ type OwnerModule struct {
 	portalService        *ownerServices.OwnerPortalService
 	sensitiveDataService *ownerServices.SensitiveDataService
 	ownerGroupService    *ownerServices.OwnerGroupService
-	paymentBatchService  *ownerServices.PaymentBatchService
 
 	// Infrastructure Services
 	fieldEncryptor    *encryption.FieldEncryptor
@@ -143,7 +110,8 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 
 	m.ownerRepo = ownerRepos.NewOwnerRepository(app.PilotPgxPool)
 	m.propertyOwnerRepo = ownerRepos.NewPropertyOwnerRepository(app.PilotPgxPool)
-	m.bankAccountRepo = ownerRepos.NewBankAccountRepository(app.PilotPgxPool)
+	m.ownerPartyAccounts = NewOwnerPartyAccounts()
+	m.bankAccountRepo = m.ownerPartyAccounts
 	financialRepoConcrete := ownerRepos.NewOwnerFinancialRepository(app.PilotPgxPool)
 	m.financialRepo = financialRepoConcrete
 	m.portalRepo = ownerRepos.NewOwnerPortalRepository(app.PilotPgxPool)
@@ -177,13 +145,6 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 			m.fieldEncryptor = encryption.NewFieldEncryptor(keyProvider)
 			app.Logger.Info("Field encryptor initialized successfully",
 				sharedDomain.Field{Key: "provider_type", Value: fmt.Sprintf("%T", keyProvider)})
-
-			// Create owner financial account repository with encryption support
-			m.ownerFinancialAccountRepo = ownerRepos.NewOwnerFinancialAccountRepository(
-				app.PilotPgxPool,
-				nil, // Will be set after encryption service is created
-				m.fieldEncryptor,
-			)
 		}
 	} else {
 		app.Logger.Info("Sensitive data encryption disabled by configuration")
@@ -221,7 +182,7 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 		app.Logger.Info("Owner quota enforcement wired to EntitlementService")
 	}
 
-	m.bankAccountService = ownerServices.NewBankAccountService(m.bankAccountRepo)
+	m.bankAccountService = ownerServices.NewBankAccountService(m.bankAccountRepo, m.ownerService)
 
 	// Store logger for use in InitializeCrossModuleServices
 	m.domainLogger = domainLogger
@@ -243,6 +204,9 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 		app.OutboxStore,
 		documentGenerationService, // NEW: Documents Module integration
 	)
+	// Statement PDFs render in background render jobs (bounded concurrency).
+	m.statementService.SetRenderQueue(documentRenderQueue(app))
+	documentRenderTasks(app).Register(documentrender.KindOwnerStatement, m.statementService.RenderStatementPDF)
 
 	m.payoutService = ownerServices.NewOwnerPayoutService(
 		m.financialRepo,
@@ -269,6 +233,10 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 	ownerStatementNumberer := ownerServices.NewOwnerStatementNumberer().
 		WithOwnerCodeResolver(ownerServices.NewOwnerRepoCodeResolver(m.ownerRepo))
 	m.statementService.SetNumberer(ownerStatementNumberer, database.NewPgxTxManager(app.PilotPgxPool))
+	// Sending a statement emails its PDF to the owner.
+	m.statementService.SetStatementMailer(ownerStatementMailer{app: app, tenants: m.buildTenantLanguageLookup(app)})
+	// Review by exception: generated statements are finalized unless a rule trips.
+	m.statementService.SetReviewRules(reviewRulesAdapter{app: app}, ownerRepos.NewStatementAttentionReader(app.PilotPgxPool))
 	m.integrationService.SetNumberer(ownerStatementNumberer)
 
 	// Create portal service (with outbox support)
@@ -284,32 +252,10 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 	// Create owner group service
 	m.ownerGroupService = ownerServices.NewOwnerGroupService(m.ownerGroupRepo, domainLogger)
 
-	// P6 — Payment batch service (real summary queries + owner_payments persistence).
-	// The transactionService dependency (financial module) is wired later in
-	// InitializeCrossModuleServices to avoid a circular startup dependency.
-	m.paymentBatchService = ownerServices.NewPaymentBatchService(
-		m.ownerRepo,
-		eventBus,
-		domainLogger,
-		database.NewPgxTxManager(app.PilotPgxPool),
-		ownerRepos.NewPaymentBatchSummaryReader(app.PilotPgxPool, domainLogger),
-		ownerRepos.NewOwnerPaymentBatchWriter(app.PilotPgxPool),
-		app.OutboxStore,
-	)
-
 	// Create sensitive data services if encryption infrastructure is available
 	if m.fieldEncryptor != nil {
 		// Create encryption service for financial accounts (auditor will be nil initially, can be set later)
 		m.encryptionService = ownerEncryption.NewOwnerEncryptionService(m.fieldEncryptor, nil, domainLogger)
-
-		// Update repository with encryption service
-		if m.ownerFinancialAccountRepo != nil {
-			m.ownerFinancialAccountRepo = ownerRepos.NewOwnerFinancialAccountRepository(
-				app.PilotPgxPool,
-				m.encryptionService,
-				m.fieldEncryptor,
-			)
-		}
 
 		// Note: SensitiveDataAuditor requires AuditService which is created later
 		// The sensitive data service will be created in InitializeSensitiveDataServices
@@ -344,6 +290,10 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 // Creates handlers from module's services and passes them to route setup functions
 func (m *OwnerModule) RegisterRoutes(app *bootstrap.Application, propertyHandler ownerRoutes.PropertyHandler, userActivityService *userServices.UserActivityService, authService *authServices.AuthService, authzService *authServices.AuthorizationService) error {
 	app.Logger.Info("Registering owner HTTP routes...")
+
+	// Settle statements left in the legacy status 'issued' (one-time,
+	// background, no-op once none is left). See owner_statements_legacy_issued.go.
+	go settleLegacyIssuedStatements(context.Background(), app.SuperPgxPool, m.statementService, app.Logger)
 
 	// Create handlers from module's services (Pattern B: handlers created by module)
 
@@ -464,11 +414,15 @@ func (m *OwnerModule) GetBankAccountRepository() ownerInterfaces.BankAccountRepo
 	return m.bankAccountRepo
 }
 
-// GetBankAccountService returns the bank account service so main.go can wire
-// in the cross-module DestinationSyncer that mirrors each new bank account
-// into financial.payment_destination.
+// GetBankAccountService returns the owner bank account service.
 func (m *OwnerModule) GetBankAccountService() *ownerServices.BankAccountService {
 	return m.bankAccountService
+}
+
+// GetOwnerPartyAccounts returns the adapter that stores owner bank accounts in
+// party accounts; init_modules.go wires the financial service into it.
+func (m *OwnerModule) GetOwnerPartyAccounts() *OwnerPartyAccounts {
+	return m.ownerPartyAccounts
 }
 
 // InitializeCrossModuleServices creates services that depend on other modules
@@ -535,15 +489,6 @@ func (m *OwnerModule) InitializeCrossModuleServices(
 		ownerAccountSvc.SetOwnerRepo(m.ownerRepo)
 		app.Logger.Info("OwnerAccountService.ownerRepo wired (W4-3: HasNoManagedProperties now functional)")
 
-		// P6b: wire TransactionService into PaymentBatchService via the bridge adapter.
-		// This enables CreatePaymentBatch to record one Transaction per owner so the
-		// projector materialises paired ledger entries automatically.
-		if m.paymentBatchService != nil {
-			adapter := &batchTransactionCreatorAdapter{svc: financialModule.GetTransactionService()}
-			m.paymentBatchService.SetTransactionService(adapter)
-			app.Logger.Info("PaymentBatchService wired with TransactionService (P6b)")
-		}
-
 		// P7: wire OwnerStatementService into the *financial* PaymentBatchService so
 		// the post-completion hook can fan out to auto-generate owner statements.
 		financialPaymentBatchSvc := financialModule.GetPaymentBatchService()
@@ -581,7 +526,6 @@ func (m *OwnerModule) InitializeCrossModuleServices(
 			propertyRepo,
 			rentalRepoIface.Leases(),
 			rentalRepoIface.RenterProfiles(),
-			rentalRepoIface.RentPayments(),
 			expenseReader,
 			m.domainLogger,
 		)
@@ -615,7 +559,6 @@ func (m *OwnerModule) InitializeCrossModuleServices(
 		// instead of from the deleted lease_first_payments table.
 		scheduleAttrAdapter := rentalAdapters.NewLeaseScheduleAttributesAdapter(
 			rentalRepoIface.Leases(),
-			rentalRepoIface.RentPayments(),
 		)
 		// C3.5-safe cadence: resolve Basis/Frequency through the full L0→L1→L2→L3 ladder (registered by
 		// Rental) rather than reading lease.Settings raw — so a default-matching lease still resolves its
@@ -700,9 +643,9 @@ func (m *OwnerModule) InitializeSensitiveDataServices(
 	}
 
 	// Create sensitive data service if we have the encryption infrastructure
-	if m.encryptionService != nil && m.ownerFinancialAccountRepo != nil {
+	if m.encryptionService != nil {
 		m.sensitiveDataService = ownerServices.NewSensitiveDataService(
-			m.ownerFinancialAccountRepo,
+			m.bankAccountRepo,
 			m.encryptionService,
 			m.sensitiveAuditor, // Can be nil if audit service not available
 			m.domainLogger,

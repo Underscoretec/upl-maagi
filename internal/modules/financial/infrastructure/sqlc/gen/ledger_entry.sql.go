@@ -131,8 +131,8 @@ WHERE le.account_id = $1
   AND ($3::timestamptz IS NULL OR le.occurred_at >= $3)
   AND ($4::timestamptz IS NULL OR le.occurred_at <= $4)
   AND ($5::uuid IS NULL OR le.property_id = $5)
-  AND ($6::text IS NULL OR pp.property_code ILIKE '%' || $6::text || '%')
-  AND ($7::text IS NULL OR rr.renter_code ILIKE '%' || $7::text || '%')
+  AND ($6::text IS NULL OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern($6::text) || '%')
+  AND ($7::text IS NULL OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern($7::text) || '%')
   AND ($8::text IS NULL OR le.category = $8)
   AND ($9::text IS NULL OR le.entry_type = $9)
   AND ($10::text IS NULL OR le.source_type = $10)
@@ -142,9 +142,9 @@ WHERE le.account_id = $1
         SELECT id FROM financial.owner_accounts WHERE owner_id = $13 AND tenant_id = $2
       ))
   AND ($14::text IS NULL OR (
-        le.description ILIKE '%' || $14::text || '%'
-        OR le.notes ILIKE '%' || $14::text || '%'
-        OR le.metadata::text ILIKE '%' || $14::text || '%'
+        app.search_key(le.description) LIKE '%' || app.search_pattern($14::text) || '%'
+        OR app.search_key(le.notes) LIKE '%' || app.search_pattern($14::text) || '%'
+        OR app.search_key(le.metadata::text) LIKE '%' || app.search_pattern($14::text) || '%'
       ))
   AND ($15::bigint IS NULL OR abs((le.amount->>'amount')::numeric) >= $15)
   AND ($16::bigint IS NULL OR abs((le.amount->>'amount')::numeric) <= $16)
@@ -832,8 +832,8 @@ WHERE le.account_id = $1
   AND ($3::timestamptz IS NULL OR le.occurred_at >= $3)
   AND ($4::timestamptz IS NULL OR le.occurred_at <= $4)
   AND ($5::uuid IS NULL OR le.property_id = $5)
-  AND ($6::text IS NULL OR pp.property_code ILIKE '%' || $6::text || '%')
-  AND ($7::text IS NULL OR rr.renter_code ILIKE '%' || $7::text || '%')
+  AND ($6::text IS NULL OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern($6::text) || '%')
+  AND ($7::text IS NULL OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern($7::text) || '%')
   AND ($8::text IS NULL OR le.category = $8)
   AND ($9::text IS NULL OR le.entry_type = $9)
   AND ($10::text IS NULL OR le.source_type = $10)
@@ -843,9 +843,9 @@ WHERE le.account_id = $1
         SELECT id FROM financial.owner_accounts WHERE owner_id = $13 AND tenant_id = $2
       ))
   AND ($14::text IS NULL OR (
-        le.description ILIKE '%' || $14::text || '%'
-        OR le.notes ILIKE '%' || $14::text || '%'
-        OR le.metadata::text ILIKE '%' || $14::text || '%'
+        app.search_key(le.description) LIKE '%' || app.search_pattern($14::text) || '%'
+        OR app.search_key(le.notes) LIKE '%' || app.search_pattern($14::text) || '%'
+        OR app.search_key(le.metadata::text) LIKE '%' || app.search_pattern($14::text) || '%'
       ))
   AND ($15::bigint IS NULL OR abs((le.amount->>'amount')::numeric) >= $15)
   AND ($16::bigint IS NULL OR abs((le.amount->>'amount')::numeric) <= $16)
@@ -1119,6 +1119,8 @@ WHERE tenant_id = $1
   AND (
         (source_type = 'expense_accrual' AND entry_type = 'debit')
      OR (source_type = 'expense_void'    AND entry_type = 'credit')
+     -- agency fees charged to the owner (e.g. the yearly tax management fee)
+     OR (category = 'agency_fee'         AND entry_type = 'debit')
       )
   AND occurred_at >= $3::timestamptz
   AND occurred_at <= $4::timestamptz

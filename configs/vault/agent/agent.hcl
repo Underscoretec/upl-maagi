@@ -37,10 +37,12 @@ template {
 
 # Dynamic credentials for backup (Vault database secrets engine).
 # Vault Agent automatically renews the lease and re-renders on rotation.
-# The backup container reads PGUSER/PGPASSWORD from this file.
+# Rendered into its own directory: the backup container mounts only that
+# directory (not the file, which a re-render replaces, and not the rest of
+# /vault/secrets with the agent token) and reads the file on every run.
 # perms 0644: Vault Agent runs as root, backup container reads as non-root.
 template {
   source      = "/vault/config/backup-dynamic-creds.env.tpl"
-  destination = "/vault/secrets/backup-dynamic-creds.env"
+  destination = "/vault/secrets/backup/backup-dynamic-creds.env"
   perms       = 0644
 }

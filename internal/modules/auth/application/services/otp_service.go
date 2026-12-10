@@ -9,7 +9,6 @@ import (
 	"maagi/internal/modules/auth/application/interfaces"
 	authDomain "maagi/internal/modules/auth/domain"
 	notificationInterfaces "maagi/internal/modules/notifications/application/interfaces"
-	userDomain "maagi/internal/modules/user/domain"
 	"maagi/internal/shared/domain"
 )
 
@@ -20,6 +19,8 @@ type OTPService struct {
 	smsService  notificationInterfaces.SMSService
 	authService *AuthenticationService
 	logger      domain.Logger
+
+	phoneAccounts phoneAccountReader // cross-agency account lookup by phone
 }
 
 // NewOTPService creates a new OTP service
@@ -59,6 +60,8 @@ type SendOTPResponse struct {
 type VerifyOTPRequest struct {
 	SessionID string `json:"session_id" validate:"required"`
 	Code      string `json:"code" validate:"required,len=6"`
+	// UserID is the account chosen when several accounts share the phone number.
+	UserID    string `json:"user_id,omitempty"`
 	IPAddress string `json:"ip_address,omitempty"`
 	UserAgent string `json:"user_agent,omitempty"`
 }
@@ -126,11 +129,10 @@ func (s *OTPService) SendOTP(ctx context.Context, req SendOTPRequest) (*SendOTPR
 		return nil, err
 	}
 
-	// Try to find user by phone to set tenant ID
-	// Note: For new signups, tenant might not be set yet
-	user, err := s.findUserByPhone(ctx, req.PhoneNumber)
-	if err == nil && user != nil {
-		otp.SetTenantID(user.TenantID)
+	// Record the agency when the phone belongs to exactly one account. A shared
+	// number (or none yet) leaves it unset; the account is settled at verification.
+	if users, err := s.accountsForPhone(ctx, req.PhoneNumber); err == nil && len(users) == 1 {
+		otp.SetTenantID(users[0].TenantID)
 	}
 
 	// Save OTP to database
@@ -246,18 +248,14 @@ func (s *OTPService) VerifyOTP(ctx context.Context, req VerifyOTPRequest) (*Veri
 		}
 	}
 
-	// OTP is valid - mark as used
-	otp.MarkUsed()
-	if err := s.otpRepo.Update(ctx, otp); err != nil {
-		s.logger.Error("Failed to mark OTP as used",
-			domain.Field{Key: "error", Value: err.Error()})
-		// Continue - the OTP was valid
+	// Sign-in uses the code up only once it knows which account to open: when
+	// several accounts share the phone the person chooses first, with the same code.
+	if otp.Purpose == authDomain.OTPPurposeLogin {
+		return s.handleLoginOTP(ctx, otp, req.UserID)
 	}
 
-	// Handle authentication based on purpose
+	s.markOTPUsed(ctx, otp)
 	switch otp.Purpose {
-	case authDomain.OTPPurposeLogin:
-		return s.handleLoginOTP(ctx, otp)
 	case authDomain.OTPPurposeVerification:
 		return &VerifyOTPResponse{
 			Success: true,
@@ -298,28 +296,32 @@ func (s *OTPService) ResendOTP(ctx context.Context, sessionID string, ipAddress 
 	})
 }
 
-// handleLoginOTP handles the login flow after successful OTP verification
-func (s *OTPService) handleLoginOTP(ctx context.Context, otp *authDomain.OTP) (*VerifyOTPResponse, error) {
-	// Find user by phone number
-	user, err := s.findUserByPhone(ctx, otp.PhoneNumber)
-	if err != nil || user == nil {
-		s.logger.Info("User not found for phone login - may need registration",
-			domain.Field{Key: "phone_number", Value: maskPhoneNumber(otp.PhoneNumber)})
-		return &VerifyOTPResponse{
-			Success: true,
-			Message: "Phone verified. No account found - please complete registration.",
-		}, nil
+// markOTPUsed consumes the code. A failed save is logged: the code was valid.
+func (s *OTPService) markOTPUsed(ctx context.Context, otp *authDomain.OTP) {
+	otp.MarkUsed()
+	if err := s.otpRepo.Update(ctx, otp); err != nil {
+		s.logger.Error("Failed to mark OTP as used",
+			domain.Field{Key: "error", Value: err.Error()})
 	}
+}
 
-	// Check if user is active
-	if !user.IsActive() {
-		s.logger.Warn("Inactive user attempted OTP login",
-			domain.Field{Key: "user_id", Value: user.GetID().String()})
-		return &VerifyOTPResponse{
-			Success: false,
-			Message: "Account is not active. Please contact support.",
-		}, nil
+// handleLoginOTP signs in after a correct code: directly when the phone
+// belongs to one account that may sign in, or to the account the person chose
+// when several share it (AccountSelectionRequiredError lists them).
+func (s *OTPService) handleLoginOTP(ctx context.Context, otp *authDomain.OTP, chosenUserID string) (*VerifyOTPResponse, error) {
+	accounts, err := s.signInAccounts(ctx, otp.PhoneNumber)
+	if err != nil {
+		s.logger.Info("Phone sign-in refused",
+			domain.Field{Key: "phone_number", Value: maskPhoneNumber(otp.PhoneNumber)},
+			domain.Field{Key: "reason", Value: err.Error()})
+		return nil, err
 	}
+	account, err := chooseSignInAccount(accounts, chosenUserID)
+	if err != nil {
+		return nil, err
+	}
+	user := account.user
+	s.markOTPUsed(ctx, otp)
 
 	// Generate authentication tokens
 	accessToken, refreshToken, err := s.authService.generateTokens(user)
@@ -348,14 +350,15 @@ func (s *OTPService) handleLoginOTP(ctx context.Context, otp *authDomain.OTP) (*
 
 	// Build user data for response
 	userData := map[string]interface{}{
-		"id":         user.GetID().String(),
-		"email":      user.GetEmail().String(),
-		"first_name": user.FirstName,
-		"last_name":  user.LastName,
-		"tenant_id":  user.TenantID.String(),
-		"status":     user.GetStatus(),
-		"roles":      user.GetRoleNames(),
-		"ui_profile": user.GetUIProfile(),
+		"id":          user.GetID().String(),
+		"email":       user.GetEmail().String(),
+		"first_name":  user.FirstName,
+		"last_name":   user.LastName,
+		"tenant_id":   user.TenantID.String(),
+		"tenant_name": account.tenantName,
+		"status":      user.GetStatus(),
+		"roles":       user.GetRoleNames(),
+		"ui_profile":  user.GetUIProfile(),
 	}
 
 	if role := user.GetPrimaryRole(); role != nil {
@@ -370,14 +373,6 @@ func (s *OTPService) handleLoginOTP(ctx context.Context, otp *authDomain.OTP) (*
 		ExpiresIn:    int64(s.authService.jwtExpiry.Seconds()),
 		Message:      "Login successful",
 	}, nil
-}
-
-// findUserByPhone finds a user by phone number across all tenants
-func (s *OTPService) findUserByPhone(ctx context.Context, phoneNumber string) (*userDomain.User, error) {
-	// This would need a FindByPhone method on the user repository
-	// For now, return nil to indicate not found
-	// TODO: Implement FindByPhone in UserRepository
-	return nil, domain.NewNotFoundError("user", phoneNumber)
 }
 
 // CleanupExpiredOTPs removes expired OTPs from the database

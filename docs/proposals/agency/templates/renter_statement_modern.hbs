@@ -139,9 +139,9 @@
       gap: 12px;
     }
     .meta-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      /* inline-block, not inline-flex: every PDF engine sizes it to its text */
+      display: inline-block;
+      white-space: nowrap;
       background: #f1f5f9;
       border: 1px solid #e2e8f0;
       border-radius: 20px;
@@ -149,6 +149,7 @@
       font-size: 10px;
       color: #475569;
     }
+    .meta-pill strong { margin-left: 3px; }
     .meta-pill strong {
       color: #1e293b;
     }
@@ -328,7 +329,7 @@
     <!-- ═══ 2. TENANT CARD ═══ -->
     <div class="tenant-card">
       <div class="tenant-card-title">Locataire</div>
-      <div class="tenant-name">{{data.tenant.name}}</div>
+      <div class="tenant-name">{{#if data.tenant.civility}}{{data.tenant.civility}} {{/if}}{{data.tenant.name}}</div>
       {{#if data.tenant.code}}
       <div class="tenant-code">Code : {{data.tenant.code}}</div>
       {{/if}}

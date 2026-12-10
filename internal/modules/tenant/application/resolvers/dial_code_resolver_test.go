@@ -11,12 +11,46 @@ import (
 // ─── Fakes ───────────────────────────────────────────────────────────────────
 
 type fakePackDialCodeReader struct {
-	dialCode string
-	err      error
+	dialCode  string
+	err       error
+	country   string
+	preferred []string
 }
 
 func (f fakePackDialCodeReader) GetDefaultDialCodeForTenant(_ context.Context, _ sharedDomain.ID) (string, error) {
 	return f.dialCode, f.err
+}
+
+func (f fakePackDialCodeReader) GetPhoneDefaultsForTenant(_ context.Context, _ sharedDomain.ID) (string, []string, error) {
+	return f.country, f.preferred, f.err
+}
+
+func TestResolvePhoneDefaults_AgencyCountryLeadsThePackList(t *testing.T) {
+	r := NewDialCodeResolver(fakePackDialCodeReader{dialCode: "+225", country: "CI", preferred: []string{"sn", "CI", " fr ", "", "XXX"}})
+	got, err := r.ResolvePhoneDefaults(context.Background(), sharedDomain.NewID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"CI", "SN", "FR"}
+	if got.DialCode != "+225" || got.Country != "CI" || len(got.PreferredCountries) != 3 {
+		t.Fatalf("got %+v, want dial +225, country CI, preferred %v", got, want)
+	}
+	for i, c := range want {
+		if got.PreferredCountries[i] != c {
+			t.Fatalf("preferred = %v, want %v", got.PreferredCountries, want)
+		}
+	}
+}
+
+func TestResolvePhoneDefaults_NoCountryNoListIsEmpty(t *testing.T) {
+	r := NewDialCodeResolver(fakePackDialCodeReader{})
+	got, err := r.ResolvePhoneDefaults(context.Background(), sharedDomain.NewID())
+	if err != nil || got.DialCode != "" || len(got.PreferredCountries) != 0 {
+		t.Fatalf("got %+v, %v; want empty defaults", got, err)
+	}
+	if p := r.PlatformPhoneDefaults(context.Background()); p.DialCode != "" || len(p.PreferredCountries) != 0 {
+		t.Fatalf("platform defaults with no L0 = %+v, want empty", p)
+	}
 }
 
 // ─── Constructor ─────────────────────────────────────────────────────────────

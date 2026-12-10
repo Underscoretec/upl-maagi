@@ -50,13 +50,13 @@ func calculateSpeed(state *migration.MigrationState) float64 {
 func main() {
 	// Command line flags
 	var (
-		sourceType      = flag.String("source-type", "local", "Source storage type (local, s3, minio)")
-		sourcePath      = flag.String("source-path", "", "Source path (for local) or bucket (for s3/minio)")
-		sourceEndpoint  = flag.String("source-endpoint", "", "Source S3 endpoint (for s3/minio)")
-		sourceAccessKey = flag.String("source-access-key", "", "Source access key (for s3/minio)")
-		sourceSecretKey = flag.String("source-secret-key", "", "Source secret key (for s3/minio)")
+		sourceType      = flag.String("source-type", "local", "Source storage type (local, s3)")
+		sourcePath      = flag.String("source-path", "", "Source path (for local) or bucket (for s3)")
+		sourceEndpoint  = flag.String("source-endpoint", "", "Source S3 endpoint (for s3)")
+		sourceAccessKey = flag.String("source-access-key", "", "Source access key (for s3)")
+		sourceSecretKey = flag.String("source-secret-key", "", "Source secret key (for s3)")
 
-		destType      = flag.String("dest-type", "s3", "Destination storage type (s3, minio)")
+		destType      = flag.String("dest-type", "s3", "Destination storage type (s3)")
 		destBucket    = flag.String("dest-bucket", "", "Destination bucket")
 		destEndpoint  = flag.String("dest-endpoint", "", "Destination S3 endpoint")
 		destAccessKey = flag.String("dest-access-key", "", "Destination access key")
@@ -88,8 +88,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	if (*destType == "s3" || *destType == "minio") && (*destBucket == "" || *destAccessKey == "" || *destSecretKey == "") {
-		fmt.Println("Error: -dest-bucket, -dest-access-key, and -dest-secret-key are required for S3/MinIO destination")
+	if *destType == "s3" && (*destBucket == "" || *destAccessKey == "" || *destSecretKey == "") {
+		fmt.Println("Error: -dest-bucket, -dest-access-key, and -dest-secret-key are required for an S3 destination")
 		flag.Usage()
 		os.Exit(1)
 	}

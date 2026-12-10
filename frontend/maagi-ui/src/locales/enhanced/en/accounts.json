@@ -23,7 +23,10 @@
     "mtdIncome": "MTD Income",
     "mtdExpenses": "MTD Expenses",
     "trustCash": "Trust cash held",
-    "trustCashWarning": "More disbursed than collected — check data"
+    "trustCashWarning": "More disbursed than collected — check data",
+    "received": "Received from renters",
+    "paidOut": "Paid out to owners",
+    "toDate": "to date"
   },
   "ownerLifecycle": {
     "draft": "Onboarding",
@@ -88,7 +91,6 @@
     "status": "Status",
     "all": "All"
   },
-
   "filters": {
     "title": "Filters",
     "clearAll": "Clear all",
@@ -329,10 +331,21 @@
     "owner_advance_disbursement": "Owner advance",
     "owner_advance_recoupment": "Advance recoupment",
     "agency_commission_earned": "Agency commission",
+    "agency_fee": "Agency fee",
     "vendor_payment": "Vendor payment",
     "sales_commission": "Sales commission",
     "renter_refund": "Renter refund",
     "manual_adjustment": "Manual adjustment",
+    "trust_cash_in": "Rent collected",
+    "overpayment_cash_held": "Prepayment held",
+    "commission_income": "Commission",
+    "fee_revenue": "Fees and penalties",
+    "credit_application": "Credit applied",
+    "deposit_held": "Deposit held",
+    "renter_credit_held": "Renter credit held",
+    "rent_income": "Owner rent share",
+    "renter_charge": "Invoice",
+    "renter_payment": "Payment",
     "unknown": "Other"
   },
   "entryMeta": {
@@ -413,6 +426,61 @@
   },
   "agency": {
     "readOnlyHint": "Agency income is derived automatically from rent payment commissions. Operating expenses are recorded via the Expenses module. Manual corrections use the approval-gated adjustments flow."
+  },
+  "entryLabel": {
+    "trust_cash_in": "Rent collected into trust",
+    "overpayment_cash_held": "Prepayment or overpayment held in trust",
+    "agency_commission": "Commission on rent payment",
+    "agency_fee_recognition": "Fee or penalty earned",
+    "deposit_liability_recognition": "Security deposit held in trust",
+    "renter_credit_created": "Renter credit held (overpayment)",
+    "agency__renter_credit_application__credit": "Agency commission on an invoice paid from renter credit",
+    "agency__renter_credit_application__debit": "Renter credit used to pay an invoice",
+    "owner__renter_credit_application": "Owner share of an invoice paid from renter credit",
+    "renter__renter_credit_application": "Credit applied to invoice",
+    "agency_period_payout": "Paid out to owner",
+    "owner_period_payout": "Payout to owner",
+    "owner_rent_collection": "Owner share of rent collected (after commission)",
+    "owner_opening_balance": "Owner opening balance (before import)",
+    "invoice": "Invoice",
+    "payment_allocation": "Payment received",
+    "owner__engagement_tax_fee": "Tax management fee charged to the owner",
+    "agency__engagement_tax_fee": "Tax management fee earned"
+  },
+  "cashFlow": {
+    "title": "Money in and out",
+    "subtitle": "Trust cash received and paid out over the period",
+    "moneyIn": "Money in",
+    "moneyOut": "Money out",
+    "cashHeldOn": "Cash held on {date}",
+    "none": "None in this period",
+    "category": {
+      "trust_cash_in": "Rent and charges collected",
+      "overpayment_cash_held": "Prepayments and overpayments",
+      "owner_period_payout": "Paid out to owners",
+      "owner_advance_disbursement": "Advances to owners",
+      "renter_refund": "Refunds to renters",
+      "deposit_refund": "Deposits returned",
+      "vendor_payment": "Vendor payments"
+    }
+  },
+  "trustBreakdown": {
+    "cameFrom": "Where it came from",
+    "heldFor": "Who it is held for",
+    "collected": "Received from renters",
+    "paidToOwners": "Paid out to owners",
+    "otherPaidOut": "Other payments out",
+    "ownersInCredit": "Owed to owners",
+    "ownersOwing": "Owners paid more than was collected",
+    "agencyEarnings": "Agency commission and fees",
+    "renterCredit": "Renter credit not yet used",
+    "depositsHeld": "Security deposits",
+    "otherHeld": "Other amounts held",
+    "ownerOpeningBalances": "Less owner opening balances (no cash received)",
+    "lentToOwners": "Lent to owners (advances)",
+    "underReview": "Paid, under review",
+    "unexplained": "Difference to investigate",
+    "total": "Trust cash held"
   },
   "agencySummary": {
     "commissionEarned": "Commission earned",

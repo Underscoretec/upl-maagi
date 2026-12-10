@@ -101,8 +101,8 @@ WHERE tenant_id = $1
   AND ($12::bigint IS NULL OR (amount->>'amount')::bigint >= $12)
   AND ($13::bigint IS NULL OR (amount->>'amount')::bigint <= $13)
   AND ($14::text IS NULL OR (
-        description ILIKE '%' || $14::text || '%'
-        OR reference ILIKE '%' || $14::text || '%'
+        app.search_key(description) LIKE '%' || app.search_pattern($14::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($14::text) || '%'
       ))
 `
 
@@ -159,7 +159,9 @@ INSERT INTO financial.expenses (
     approved_by, approved_at, rejected_by, rejected_at, rejection_note,
     accrual_transaction_id, payment_transaction_id, void_transaction_id,
     receipts, recurring_schedule_id, metadata,
-    created_at, updated_at, created_by, updated_by
+    created_at, updated_at, created_by, updated_by,
+    purpose, funded_by, channel, channel_detail, payment_reference,
+    recipient_type, recipient_name
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9,
@@ -171,7 +173,9 @@ INSERT INTO financial.expenses (
     $23, $24, $25, $26, $27,
     $28, $29, $30,
     $31, $32, $33,
-    $34, $35, $36, $37
+    $34, $35, $36, $37,
+    $38, $39, $40, $41, $42,
+    $43, $44
 )
 `
 
@@ -213,6 +217,13 @@ type CreateExpenseParams struct {
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
 	CreatedBy            pgtype.UUID        `json:"created_by"`
 	UpdatedBy            pgtype.UUID        `json:"updated_by"`
+	Purpose              string             `json:"purpose"`
+	FundedBy             pgtype.Text        `json:"funded_by"`
+	Channel              pgtype.Text        `json:"channel"`
+	ChannelDetail        pgtype.Text        `json:"channel_detail"`
+	PaymentReference     pgtype.Text        `json:"payment_reference"`
+	RecipientType        pgtype.Text        `json:"recipient_type"`
+	RecipientName        pgtype.Text        `json:"recipient_name"`
 }
 
 // Phase B — WRITES (Bundle 3: expense leaf, GORM removed entirely). Column set
@@ -230,7 +241,8 @@ type CreateExpenseParams struct {
 // own domain mutators stamp UpdatedAt themselves).
 // Mirrors ExpenseRepository.Create (plain db.Create(expense); no BeforeCreate/
 // BeforeUpdate hooks on Expense). All 37 columns (everything but version) are
-// always written.
+// always written, plus the seven statement-line
+// attribute columns.
 func (q *Queries) CreateExpense(ctx context.Context, arg CreateExpenseParams) error {
 	_, err := q.db.Exec(ctx, createExpense,
 		arg.ID,
@@ -270,6 +282,13 @@ func (q *Queries) CreateExpense(ctx context.Context, arg CreateExpenseParams) er
 		arg.UpdatedAt,
 		arg.CreatedBy,
 		arg.UpdatedBy,
+		arg.Purpose,
+		arg.FundedBy,
+		arg.Channel,
+		arg.ChannelDetail,
+		arg.PaymentReference,
+		arg.RecipientType,
+		arg.RecipientName,
 	)
 	return err
 }
@@ -292,7 +311,7 @@ func (q *Queries) DeleteExpense(ctx context.Context, arg DeleteExpenseParams) er
 
 const getExpenseByID = `-- name: GetExpenseByID :one
 
-SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.expenses
+SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version, purpose, funded_by, channel, channel_detail, payment_reference, recipient_type, recipient_name FROM financial.expenses
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -372,6 +391,13 @@ func (q *Queries) GetExpenseByID(ctx context.Context, arg GetExpenseByIDParams) 
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.Version,
+		&i.Purpose,
+		&i.FundedBy,
+		&i.Channel,
+		&i.ChannelDetail,
+		&i.PaymentReference,
+		&i.RecipientType,
+		&i.RecipientName,
 	)
 	return i, err
 }
@@ -470,7 +496,7 @@ func (q *Queries) GetExpenseTotalByPropertyAndPeriod(ctx context.Context, arg Ge
 }
 
 const getExpensesByStatementPeriod = `-- name: GetExpensesByStatementPeriod :many
-SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.expenses
+SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version, purpose, funded_by, channel, channel_detail, payment_reference, recipient_type, recipient_name FROM financial.expenses
 WHERE bearer_id = $1
   AND tenant_id = $2
   AND bearer_type = $3
@@ -547,6 +573,13 @@ func (q *Queries) GetExpensesByStatementPeriod(ctx context.Context, arg GetExpen
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.Purpose,
+			&i.FundedBy,
+			&i.Channel,
+			&i.ChannelDetail,
+			&i.PaymentReference,
+			&i.RecipientType,
+			&i.RecipientName,
 		); err != nil {
 			return nil, err
 		}
@@ -649,7 +682,7 @@ func (q *Queries) GetTopExpenseVendors(ctx context.Context, arg GetTopExpenseVen
 }
 
 const listExpensesByProperty = `-- name: ListExpensesByProperty :many
-SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.expenses
+SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version, purpose, funded_by, channel, channel_detail, payment_reference, recipient_type, recipient_name FROM financial.expenses
 WHERE property_id = $1 AND tenant_id = $2
 ORDER BY incurred_date DESC, created_at DESC
 LIMIT $3 OFFSET $4
@@ -716,6 +749,13 @@ func (q *Queries) ListExpensesByProperty(ctx context.Context, arg ListExpensesBy
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.Purpose,
+			&i.FundedBy,
+			&i.Channel,
+			&i.ChannelDetail,
+			&i.PaymentReference,
+			&i.RecipientType,
+			&i.RecipientName,
 		); err != nil {
 			return nil, err
 		}
@@ -728,7 +768,7 @@ func (q *Queries) ListExpensesByProperty(ctx context.Context, arg ListExpensesBy
 }
 
 const listExpensesByVendor = `-- name: ListExpensesByVendor :many
-SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.expenses
+SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version, purpose, funded_by, channel, channel_detail, payment_reference, recipient_type, recipient_name FROM financial.expenses
 WHERE vendor_id = $1 AND tenant_id = $2
 ORDER BY incurred_date DESC, created_at DESC
 LIMIT $3 OFFSET $4
@@ -795,6 +835,13 @@ func (q *Queries) ListExpensesByVendor(ctx context.Context, arg ListExpensesByVe
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.Purpose,
+			&i.FundedBy,
+			&i.Channel,
+			&i.ChannelDetail,
+			&i.PaymentReference,
+			&i.RecipientType,
+			&i.RecipientName,
 		); err != nil {
 			return nil, err
 		}
@@ -808,7 +855,7 @@ func (q *Queries) ListExpensesByVendor(ctx context.Context, arg ListExpensesByVe
 
 const listExpensesFiltered = `-- name: ListExpensesFiltered :many
 
-SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.expenses
+SELECT id, tenant_id, category, subcategory, description, reference, amount, tax_amount, total_amount, bearer_type, bearer_id, property_id, unit_id, lease_id, source_type, source_id, vendor_id, vendor_name, status, incurred_date, due_date, paid_date, approved_by, approved_at, rejected_by, rejected_at, rejection_note, accrual_transaction_id, payment_transaction_id, void_transaction_id, receipts, recurring_schedule_id, metadata, created_at, updated_at, created_by, updated_by, version, purpose, funded_by, channel, channel_detail, payment_reference, recipient_type, recipient_name FROM financial.expenses
 WHERE tenant_id = $1
   AND ($2::text IS NULL OR category = $2)
   AND ($3::text IS NULL OR bearer_type = $3)
@@ -823,8 +870,8 @@ WHERE tenant_id = $1
   AND ($12::bigint IS NULL OR (amount->>'amount')::bigint >= $12)
   AND ($13::bigint IS NULL OR (amount->>'amount')::bigint <= $13)
   AND ($14::text IS NULL OR (
-        description ILIKE '%' || $14::text || '%'
-        OR reference ILIKE '%' || $14::text || '%'
+        app.search_key(description) LIKE '%' || app.search_pattern($14::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($14::text) || '%'
       ))
 ORDER BY incurred_date DESC, created_at DESC
 LIMIT $16 OFFSET $15
@@ -923,6 +970,13 @@ func (q *Queries) ListExpensesFiltered(ctx context.Context, arg ListExpensesFilt
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.Purpose,
+			&i.FundedBy,
+			&i.Channel,
+			&i.ChannelDetail,
+			&i.PaymentReference,
+			&i.RecipientType,
+			&i.RecipientName,
 		); err != nil {
 			return nil, err
 		}
@@ -1078,7 +1132,9 @@ UPDATE financial.expenses SET
     approved_by = $23, approved_at = $24, rejected_by = $25, rejected_at = $26, rejection_note = $27,
     accrual_transaction_id = $28, payment_transaction_id = $29, void_transaction_id = $30,
     receipts = $31, recurring_schedule_id = $32, metadata = $33,
-    updated_at = $34, updated_by = $35
+    updated_at = $34, updated_by = $35,
+    purpose = $36, funded_by = $37, channel = $38, channel_detail = $39,
+    payment_reference = $40, recipient_type = $41, recipient_name = $42
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -1118,6 +1174,13 @@ type UpdateExpenseParams struct {
 	Metadata             domain.JSONMap     `json:"metadata"`
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy            pgtype.UUID        `json:"updated_by"`
+	Purpose              string             `json:"purpose"`
+	FundedBy             pgtype.Text        `json:"funded_by"`
+	Channel              pgtype.Text        `json:"channel"`
+	ChannelDetail        pgtype.Text        `json:"channel_detail"`
+	PaymentReference     pgtype.Text        `json:"payment_reference"`
+	RecipientType        pgtype.Text        `json:"recipient_type"`
+	RecipientName        pgtype.Text        `json:"recipient_name"`
 }
 
 // Mirrors ExpenseRepository.Update's column set exactly (id/tenant_id/created_at/
@@ -1163,6 +1226,13 @@ func (q *Queries) UpdateExpense(ctx context.Context, arg UpdateExpenseParams) (i
 		arg.Metadata,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.Purpose,
+		arg.FundedBy,
+		arg.Channel,
+		arg.ChannelDetail,
+		arg.PaymentReference,
+		arg.RecipientType,
+		arg.RecipientName,
 	)
 	if err != nil {
 		return 0, err

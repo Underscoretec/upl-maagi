@@ -93,7 +93,6 @@ func buildRenterAccountServiceAltBSettlement(t *testing.T) *financialSvc.RenterA
 	svc.WithAltBPipeline(txSvc, projector)
 	svc.WithTxManager(database.NewPgxTxManager(sharedPilotPool))
 	svc.WithRenterAccountPgxWriter(renterAcctRepo.(*financialRepos.RenterAccountRepository)).
-		WithLeaseBillingModeReader(financialRepos.NewLeaseBillingModeReader(sharedPilotPool)).
 		WithRenterLanguageReader(financialRepos.NewRenterLanguageReader(sharedPilotPool)).
 		WithOwnerAccountReader(financialRepos.NewOwnerAccountRepository(sharedPilotPool).(*financialRepos.OwnerAccountRepository))
 	return svc

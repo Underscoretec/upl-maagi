@@ -26,9 +26,7 @@
 
           <p v-if="payment" class="text-sm text-gray-600 mb-4">
             {{ t(
-              eventId
-                ? 'lease.payment.dialog.clear.summary_selective'
-                : 'lease.payment.dialog.clear.summary',
+              'lease.payment.dialog.clear.summary',
               {
                 amount: formatCurrency(payment.pending_amount ?? 0),
                 method: methodLabel,
@@ -107,10 +105,6 @@ import type { RentPayment } from '@/types/payments'
 const props = defineProps<{
   modelValue: boolean
   payment: RentPayment | null
-  // Optional: when set, the dialog targets a single pending_recorded event
-  // (per-cheque selective clearance). When nil, the row's full pending amount
-  // is cleared in one operation.
-  eventId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -159,20 +153,16 @@ async function submit() {
   submitting.value = true
   errorMessage.value = ''
   try {
-    // Invoice-mode rows are mapped from financial.invoices (source='invoice') and
-    // their staged cheque is a financial.payments row carried on payment_id — clear
-    // it via the invoice-settlement endpoint. Schedule-mode rows clear the
-    // rent_payments row by its own id.
-    if (props.payment.source === 'invoice' && props.payment.payment_id) {
-      await paymentApi.clearInvoiceSettlement(props.payment.payment_id)
-    } else {
-      await paymentApi.clearPayment(
-        props.payment.id,
-        reference.value.trim(),
-        notes.value.trim() || undefined,
-        props.eventId || undefined,
-      )
+    // The staged cheque/transfer is a financial.payments row carried on the
+    // invoice row's payment_id: it clears through invoice settlement.
+    if (!props.payment.payment_id) {
+      throw new Error('missing staged payment')
     }
+    await paymentApi.clearInvoiceSettlement(
+      props.payment.payment_id,
+      reference.value.trim() || undefined,
+      notes.value.trim() || undefined,
+    )
     emit('cleared', props.payment)
     emit('update:modelValue', false)
   } catch (err: any) {

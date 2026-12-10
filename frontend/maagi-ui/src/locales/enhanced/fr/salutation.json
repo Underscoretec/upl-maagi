@@ -1,0 +1,20 @@
+{
+  "label": "Civilité",
+  "none": "Aucune civilité",
+  "options": {
+    "mr": "M.",
+    "mrs": "Mme",
+    "miss": "Mlle",
+    "dr": "Dr",
+    "me": "Me (maître)",
+    "pr": "Pr"
+  },
+  "short": {
+    "mr": "M.",
+    "mrs": "Mme",
+    "miss": "Mlle",
+    "dr": "Dr",
+    "me": "Me",
+    "pr": "Pr"
+  }
+}

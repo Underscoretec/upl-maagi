@@ -1,12 +1,14 @@
 package documentgen
 
 import (
+	"fmt"
 	"context"
 	"testing"
 	"time"
 
 	"maagi/internal/modules/documents/application/services"
 	"maagi/internal/modules/documents/domain"
+	aggPkg "maagi/internal/modules/owner/application/services/aggregator"
 	ownerDomain "maagi/internal/modules/owner/domain"
 	propertyDomain "maagi/internal/modules/property/domain"
 	rentalDomain "maagi/internal/modules/rental/domain"
@@ -493,108 +495,6 @@ func (m *mockOwnerStatementRenterProfileRepository) CountWithFilters(ctx context
 	return 0, nil
 }
 
-type mockOwnerStatementRentPaymentRepository struct {
-	payments map[string][]*rentalDomain.RentPayment
-	err      error
-}
-
-func (m *mockOwnerStatementRentPaymentRepository) FindByLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	if m.err != nil {
-		return nil, m.err
-	}
-	if payments, ok := m.payments[leaseID.String()]; ok {
-		return payments, nil
-	}
-	return []*rentalDomain.RentPayment{}, nil
-}
-
-// Unused methods - not implemented
-func (m *mockOwnerStatementRentPaymentRepository) Create(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindOldestUnpaidRecurring(ctx context.Context, leaseID sharedDomain.ID, currency string, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindRecurringByIndex(ctx context.Context, leaseID sharedDomain.ID, periodIndex int, currency string, statuses []rentalDomain.PaymentStatus, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindApplicationByReceiptID(ctx context.Context, leaseID sharedDomain.ID, receiptID string, tenantID sharedDomain.ID) ([]rentalDomain.ApplicationLocation, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) GetByID(ctx context.Context, id sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) Update(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) Delete(ctx context.Context, id sharedDomain.ID) error {
-	return nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) GetByIDWithTenant(ctx context.Context, id, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindByLeaseAndStatus(ctx context.Context, leaseID sharedDomain.ID, status rentalDomain.PaymentStatus, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindOverduePayments(ctx context.Context, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindPendingPayments(ctx context.Context, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindPaymentsDueInRange(ctx context.Context, startDate, endDate time.Time, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) GetTotalCollected(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (sharedDomain.Money, error) {
-	return sharedDomain.Money{}, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) GetTotalOutstanding(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (sharedDomain.Money, error) {
-	return sharedDomain.Money{}, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) GetCollectionRate(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (float64, error) {
-	return 0, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) CreateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) UpdateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) List(ctx context.Context, tenantID sharedDomain.ID, offset, limit int) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) Count(ctx context.Context, tenantID sharedDomain.ID) (int64, error) {
-	return 0, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) Search(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) SearchCount(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) (int64, error) {
-	return 0, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindByLeaseAndDueDate(ctx context.Context, leaseID sharedDomain.ID, dueDate time.Time, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindOpeningBalanceByLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
-func (m *mockOwnerStatementRentPaymentRepository) FindFirstPaymentByLease(_ context.Context, _, _ sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) UpdatePendingAmounts(ctx context.Context, leaseID, tenantID sharedDomain.ID, newAmount sharedDomain.Money) error {
-	return nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) GetLeasePaymentSummary(ctx context.Context, leaseID, tenantID sharedDomain.ID, from, to time.Time) (*rentalDomain.LeasePaymentSummary, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindByImportJobID(ctx context.Context, importJobID string, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockOwnerStatementRentPaymentRepository) FindByLedgerStatus(ctx context.Context, ledgerStatus string, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
 type mockOwnerStatementLogger struct{}
 
 func (m *mockOwnerStatementLogger) Info(msg string, fields ...sharedDomain.Field)         {}
@@ -613,7 +513,6 @@ func TestOwnerStatementAssembler_SupportedEntityType(t *testing.T) {
 		&mockOwnerStatementPropertyRepository{},
 		&mockOwnerStatementLeaseRepository{},
 		&mockOwnerStatementRenterProfileRepository{},
-		&mockOwnerStatementRentPaymentRepository{},
 		&mockOwnerStatementLogger{},
 	)
 
@@ -627,7 +526,6 @@ func TestOwnerStatementAssembler_SupportedDocumentTypes(t *testing.T) {
 		&mockOwnerStatementPropertyRepository{},
 		&mockOwnerStatementLeaseRepository{},
 		&mockOwnerStatementRenterProfileRepository{},
-		&mockOwnerStatementRentPaymentRepository{},
 		&mockOwnerStatementLogger{},
 	)
 
@@ -636,541 +534,97 @@ func TestOwnerStatementAssembler_SupportedDocumentTypes(t *testing.T) {
 	assert.Equal(t, domain.TypeStatement, types[0])
 }
 
-func TestOwnerStatementAssembler_AssembleData_HappyPath(t *testing.T) {
-	// Setup test data
-	tenantID := sharedDomain.NewID()
-	ownerID := sharedDomain.NewID()
-	propertyID := sharedDomain.NewID()
-	leaseID := sharedDomain.NewID()
-	renterID := sharedDomain.NewID()
-
-	ownerCode := "PROP-0042"
-	firstName := "Konan"
-	lastName := "TCHIMOU"
-	owner := &ownerDomain.Owner{
-		ID:                     ownerID,
-		TenantID:               tenantID,
-		FirstName:              firstName,
-		LastName:               lastName,
-		Email:                  "tchimou@email.com",
-		Phone:                  "07 88 55 12 34",
-		OwnerCode:              &ownerCode,
-		DefaultCommissionValue: 10.0,
-	}
-
-	property := &propertyDomain.Property{
-		AggregateRoot:  sharedDomain.NewAggregateRoot(propertyID, tenantID, sharedDomain.NewID()),
-		Title:          "Villa Cocody",
-		City:           "Abidjan",
-		Neighborhood:   "Cocody",
-		PropertyStatus: propertyDomain.PropertyStatusAvailable,
-	}
-
-	lease := &rentalDomain.Lease{
-		AggregateRoot: sharedDomain.NewAggregateRoot(leaseID, tenantID, sharedDomain.NewID()),
-		PropertyID:    propertyID,
-		RenterID:      &renterID,
-		MonthlyRent:   sharedDomain.Money{Amount: 150000, Currency: "XOF"},
-		Status:        rentalDomain.LeaseStatusActive,
-	}
-
-	renterFirstName := "Fousseni"
-	renterLastName := "DIABATE"
-	renter := &rentalDomain.Renter{
-		AggregateRoot: sharedDomain.NewAggregateRoot(renterID, tenantID, sharedDomain.NewID()),
-		FirstName:     &renterFirstName,
-		LastName:      &renterLastName,
-	}
-
-	// Payment within period
-	dueDate := time.Date(2025, 10, 5, 0, 0, 0, 0, time.UTC)
-	paidDate := time.Date(2025, 10, 6, 0, 0, 0, 0, time.UTC)
-	payment := &rentalDomain.RentPayment{
-		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID()),
-		LeaseID:       leaseID,
-		AmountDue:     sharedDomain.Money{Amount: 150000, Currency: "XOF"},
-		AmountPaid:    sharedDomain.Money{Amount: 150000, Currency: "XOF"},
-		DueDate:       dueDate,
-		PaidDate:      &paidDate,
-		Status:        rentalDomain.PaymentStatusPaid,
-	}
-
-	// Setup mocks
-	ownerRepo := &mockOwnerStatementOwnerRepository{
-		owners: map[string]*ownerDomain.Owner{
-			ownerID.String(): owner,
-		},
-	}
-
-	financialRepo := &mockOwnerStatementFinancialRepository{
-		balances: map[string]*ownerDomain.OwnerBalance{
-			ownerID.String(): {
-				OwnerID:        ownerID,
-				CurrentBalance: 0,
-				Currency:       "XOF",
-			},
-		},
-		expenses: map[string][]ownerDomain.OwnerExpense{},
-	}
-
-	propertyRepo := &mockOwnerStatementPropertyRepository{
-		properties: map[string][]*propertyDomain.Property{
-			ownerID.String(): {property},
-		},
-	}
-
-	leaseRepo := &mockOwnerStatementLeaseRepository{
-		leases: map[string][]*rentalDomain.Lease{
-			propertyID.String(): {lease},
-		},
-	}
-
-	renterRepo := &mockOwnerStatementRenterProfileRepository{
-		renters: map[string]*rentalDomain.Renter{
-			renterID.String(): renter,
-		},
-	}
-
-	paymentRepo := &mockOwnerStatementRentPaymentRepository{
-		payments: map[string][]*rentalDomain.RentPayment{
-			leaseID.String(): {payment},
-		},
-	}
-
-	assembler := NewOwnerStatementAssembler(
-		ownerRepo,
-		financialRepo,
-		propertyRepo,
-		leaseRepo,
-		renterRepo,
-		paymentRepo,
-		&mockOwnerStatementLogger{},
-	)
-
-	// Execute
-	ref := services.EntityRef{
-		EntityType: "owner",
-		EntityID:   ownerID,
-	}
-	options := map[string]interface{}{
-		"period": "2025-10",
-	}
-
-	data, err := assembler.AssembleData(context.Background(), ref, tenantID, options)
-
-	// Verify
-	require.NoError(t, err)
-	require.NotNil(t, data)
-
-	// Check owner info
-	ownerData := data["owner"].(map[string]interface{})
-	assert.Equal(t, "Konan TCHIMOU", ownerData["name"])
-	assert.Equal(t, "PROP-0042", ownerData["code"])
-	assert.Equal(t, 1, ownerData["propertyCount"])
-
-	// Check sites
-	sites := data["sites"].([]map[string]interface{})
-	assert.Len(t, sites, 1)
-	assert.Equal(t, "Villa Cocody - Cocody", sites[0]["name"])
-
-	// Check balance calculation
-	assert.Equal(t, int64(150000), data["totalRentsCollected"])
-	assert.Equal(t, int64(15000), data["totalCommission"]) // 10% of 150000
-	assert.Equal(t, int64(135000), data["balanceToRemit"]) // 150000 - 15000
+// fakeStatementAggregator returns a fixed snapshot.
+type fakeStatementAggregator struct {
+	snap *aggPkg.OwnerStatementSnapshot
+	err  error
 }
 
-func TestOwnerStatementAssembler_AssembleData_MultiProperty(t *testing.T) {
-	// Setup test data
-	tenantID := sharedDomain.NewID()
-	ownerID := sharedDomain.NewID()
-	property1ID := sharedDomain.NewID()
-	property2ID := sharedDomain.NewID()
-
-	ownerCode := "PROP-0042"
-	firstName := "Konan"
-	lastName := "TCHIMOU"
-	owner := &ownerDomain.Owner{
-		ID:                     ownerID,
-		TenantID:               tenantID,
-		FirstName:              firstName,
-		LastName:               lastName,
-		Email:                  "owner@test.com",
-		Phone:                  "1234567890",
-		OwnerCode:              &ownerCode,
-		DefaultCommissionValue: 10.0,
-	}
-
-	property1 := &propertyDomain.Property{
-		AggregateRoot:  sharedDomain.NewAggregateRoot(property1ID, tenantID, sharedDomain.NewID()),
-		Title:          "Property 1",
-		PropertyStatus: propertyDomain.PropertyStatusAvailable,
-	}
-
-	property2 := &propertyDomain.Property{
-		AggregateRoot:  sharedDomain.NewAggregateRoot(property2ID, tenantID, sharedDomain.NewID()),
-		Title:          "Property 2",
-		PropertyStatus: propertyDomain.PropertyStatusAvailable,
-	}
-
-	// Each property needs at least one active lease. AssembleData applies the
-	// "actively-managed" filter (P9 — see docs/proposals/agency/ledger/
-	// three-account-tabs-navigation-proposal.md §4.9.1 and owner_statement_assembler.go's
-	// skip-empty-tenants block) which drops any property with zero active/expired
-	// leases from the statement, since a property with no rental engagement has
-	// nothing to report on. Without these leases both properties would be
-	// (correctly) excluded and this multi-property aggregation test would be
-	// exercising nothing.
-	lease1 := &rentalDomain.Lease{
-		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID()),
-		PropertyID:    property1ID,
-		MonthlyRent:   sharedDomain.Money{Amount: 100000, Currency: "XOF"},
-		Status:        rentalDomain.LeaseStatusActive,
-	}
-	lease2 := &rentalDomain.Lease{
-		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID()),
-		PropertyID:    property2ID,
-		MonthlyRent:   sharedDomain.Money{Amount: 120000, Currency: "XOF"},
-		Status:        rentalDomain.LeaseStatusActive,
-	}
-
-	// Setup mocks
-	ownerRepo := &mockOwnerStatementOwnerRepository{
-		owners: map[string]*ownerDomain.Owner{
-			ownerID.String(): owner,
-		},
-	}
-
-	financialRepo := &mockOwnerStatementFinancialRepository{
-		balances: map[string]*ownerDomain.OwnerBalance{
-			ownerID.String(): {
-				OwnerID:        ownerID,
-				CurrentBalance: 0,
-				Currency:       "XOF",
-			},
-		},
-		expenses: map[string][]ownerDomain.OwnerExpense{},
-	}
-
-	propertyRepo := &mockOwnerStatementPropertyRepository{
-		properties: map[string][]*propertyDomain.Property{
-			ownerID.String(): {property1, property2},
-		},
-	}
-
-	leaseRepo := &mockOwnerStatementLeaseRepository{
-		leases: map[string][]*rentalDomain.Lease{
-			property1ID.String(): {lease1},
-			property2ID.String(): {lease2},
-		},
-	}
-
-	renterRepo := &mockOwnerStatementRenterProfileRepository{
-		renters: map[string]*rentalDomain.Renter{},
-	}
-
-	paymentRepo := &mockOwnerStatementRentPaymentRepository{
-		payments: map[string][]*rentalDomain.RentPayment{},
-	}
-
-	assembler := NewOwnerStatementAssembler(
-		ownerRepo,
-		financialRepo,
-		propertyRepo,
-		leaseRepo,
-		renterRepo,
-		paymentRepo,
-		&mockOwnerStatementLogger{},
-	)
-
-	// Execute
-	ref := services.EntityRef{
-		EntityType: "owner",
-		EntityID:   ownerID,
-	}
-	options := map[string]interface{}{
-		"period": "2025-10",
-	}
-
-	data, err := assembler.AssembleData(context.Background(), ref, tenantID, options)
-
-	// Verify
-	require.NoError(t, err)
-	require.NotNil(t, data)
-
-	// Check owner has 2 properties
-	ownerData := data["owner"].(map[string]interface{})
-	assert.Equal(t, 2, ownerData["propertyCount"])
-
-	// Check 2 sites
-	sites := data["sites"].([]map[string]interface{})
-	assert.Len(t, sites, 2)
+func (f *fakeStatementAggregator) Aggregate(_ context.Context, _, _ sharedDomain.ID, _ aggPkg.Period, _ aggPkg.AggregateOptions) (*aggPkg.OwnerStatementSnapshot, error) {
+	return f.snap, f.err
 }
 
-func TestOwnerStatementAssembler_AssembleData_WithExpenses(t *testing.T) {
-	// Setup test data
-	tenantID := sharedDomain.NewID()
-	ownerID := sharedDomain.NewID()
-
-	ownerCode := "PROP-0042"
-	firstName := "Konan"
-	lastName := "TCHIMOU"
-	owner := &ownerDomain.Owner{
-		ID:                     ownerID,
-		TenantID:               tenantID,
-		FirstName:              firstName,
-		LastName:               lastName,
-		Email:                  "owner@test.com",
-		Phone:                  "1234567890",
-		OwnerCode:              &ownerCode,
-		DefaultCommissionValue: 10.0,
-	}
-
-	expense := ownerDomain.OwnerExpense{
-		Entity:      sharedDomain.Entity{CreatedAt: time.Date(2025, 10, 5, 0, 0, 0, 0, time.UTC)},
-		Description: "Reparation plomberie",
-		Amount:      sharedDomain.Money{Amount: 45000, Currency: "XOF"},
-	}
-
-	// Setup mocks
-	ownerRepo := &mockOwnerStatementOwnerRepository{
-		owners: map[string]*ownerDomain.Owner{
-			ownerID.String(): owner,
-		},
-	}
-
-	financialRepo := &mockOwnerStatementFinancialRepository{
-		balances: map[string]*ownerDomain.OwnerBalance{
-			ownerID.String(): {
-				OwnerID:        ownerID,
-				CurrentBalance: 0,
-				Currency:       "XOF",
-			},
-		},
-		expenses: map[string][]ownerDomain.OwnerExpense{
-			ownerID.String(): {expense},
-		},
-	}
-
-	propertyRepo := &mockOwnerStatementPropertyRepository{
-		properties: map[string][]*propertyDomain.Property{},
-	}
-
-	leaseRepo := &mockOwnerStatementLeaseRepository{
-		leases: map[string][]*rentalDomain.Lease{},
-	}
-
-	renterRepo := &mockOwnerStatementRenterProfileRepository{
-		renters: map[string]*rentalDomain.Renter{},
-	}
-
-	paymentRepo := &mockOwnerStatementRentPaymentRepository{
-		payments: map[string][]*rentalDomain.RentPayment{},
-	}
-
-	assembler := NewOwnerStatementAssembler(
-		ownerRepo,
-		financialRepo,
-		propertyRepo,
-		leaseRepo,
-		renterRepo,
-		paymentRepo,
-		&mockOwnerStatementLogger{},
-	)
-
-	// Execute
-	ref := services.EntityRef{
-		EntityType: "owner",
-		EntityID:   ownerID,
-	}
-	options := map[string]interface{}{
-		"period": "2025-10",
-	}
-
-	data, err := assembler.AssembleData(context.Background(), ref, tenantID, options)
-
-	// Verify
-	require.NoError(t, err)
-	require.NotNil(t, data)
-
-	// Check expenses
-	expenses := data["expenses"].([]map[string]interface{})
-	assert.Len(t, expenses, 1)
-	assert.Equal(t, "Reparation plomberie", expenses[0]["description"])
-	assert.Equal(t, int64(45000), expenses[0]["amount"])
-	assert.Equal(t, int64(45000), data["totalExpenses"])
-}
-
-func TestOwnerStatementAssembler_AssembleData_OwnerNotFound(t *testing.T) {
-	// Setup mocks with empty data
-	ownerRepo := &mockOwnerStatementOwnerRepository{
-		owners: map[string]*ownerDomain.Owner{},
-	}
-
-	assembler := NewOwnerStatementAssembler(
-		ownerRepo,
+func newTestStatementAssembler() *OwnerStatementAssembler {
+	return NewOwnerStatementAssembler(
+		&mockOwnerStatementOwnerRepository{},
 		&mockOwnerStatementFinancialRepository{},
 		&mockOwnerStatementPropertyRepository{},
 		&mockOwnerStatementLeaseRepository{},
 		&mockOwnerStatementRenterProfileRepository{},
-		&mockOwnerStatementRentPaymentRepository{},
 		&mockOwnerStatementLogger{},
 	)
-
-	// Execute
-	ref := services.EntityRef{
-		EntityType: "owner",
-		EntityID:   sharedDomain.NewID(),
-	}
-	options := map[string]interface{}{
-		"period": "2025-10",
-	}
-
-	data, err := assembler.AssembleData(context.Background(), ref, sharedDomain.NewID(), options)
-
-	// Verify
-	require.Error(t, err)
-	assert.Nil(t, data)
-	assert.Contains(t, err.Error(), "failed to fetch owner")
 }
 
-func TestOwnerStatementAssembler_AssembleData_BalanceCalculation(t *testing.T) {
-	// Setup test data
-	tenantID := sharedDomain.NewID()
-	ownerID := sharedDomain.NewID()
-	propertyID := sharedDomain.NewID()
-	leaseID := sharedDomain.NewID()
-	renterID := sharedDomain.NewID()
+// The statement's sites and tenant rows are the aggregator's snapshot.
+func TestOwnerStatementAssembler_AssembleData_ProjectsAggregatorSnapshot(t *testing.T) {
+	a := newTestStatementAssembler()
+	a.SetAggregator(&fakeStatementAggregator{snap: &aggPkg.OwnerStatementSnapshot{
+		Currency: "XOF",
+		Properties: []aggPkg.PropertySnapshot{{
+			Name: "Villa Test - Cocody",
+			Tenants: []aggPkg.TenantSnapshot{{
+				Number: 1, Name: "Jane Tester", MonthlyRent: 400_000, RentDue: 400_000,
+				AmountRecovered: 300_000, AgencyCommission: 30_000, UnpaidAmount: 100_000,
+			}},
+			TotalMonthlyRent: 400_000, TotalRentDue: 400_000, TotalRecovered: 300_000,
+			TotalCommission: 30_000, TotalUnpaid: 100_000,
+		}},
+	}})
 
-	ownerCode := "PROP-0042"
-	firstName := "Konan"
-	lastName := "TCHIMOU"
-	owner := &ownerDomain.Owner{
-		ID:                     ownerID,
-		TenantID:               tenantID,
-		FirstName:              firstName,
-		LastName:               lastName,
-		Email:                  "owner@test.com",
-		Phone:                  "1234567890",
-		OwnerCode:              &ownerCode,
-		DefaultCommissionValue: 10.0,
-	}
-
-	property := &propertyDomain.Property{
-		AggregateRoot:  sharedDomain.NewAggregateRoot(propertyID, tenantID, sharedDomain.NewID()),
-		Title:          "Test Property",
-		PropertyStatus: propertyDomain.PropertyStatusAvailable,
-	}
-
-	lease := &rentalDomain.Lease{
-		AggregateRoot: sharedDomain.NewAggregateRoot(leaseID, tenantID, sharedDomain.NewID()),
-		PropertyID:    propertyID,
-		RenterID:      &renterID,
-		MonthlyRent:   sharedDomain.Money{Amount: 500000, Currency: "XOF"},
-		Status:        rentalDomain.LeaseStatusActive,
-	}
-
-	renterFirstName := "John"
-	renterLastName := "Doe"
-	renter := &rentalDomain.Renter{
-		AggregateRoot: sharedDomain.NewAggregateRoot(renterID, tenantID, sharedDomain.NewID()),
-		FirstName:     &renterFirstName,
-		LastName:      &renterLastName,
-	}
-
-	dueDate := time.Date(2025, 10, 5, 0, 0, 0, 0, time.UTC)
-	paidDate := time.Date(2025, 10, 6, 0, 0, 0, 0, time.UTC)
-	payment := &rentalDomain.RentPayment{
-		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID()),
-		LeaseID:       leaseID,
-		AmountDue:     sharedDomain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid:    sharedDomain.Money{Amount: 500000, Currency: "XOF"},
-		DueDate:       dueDate,
-		PaidDate:      &paidDate,
-		Status:        rentalDomain.PaymentStatusPaid,
-	}
-
-	expense := ownerDomain.OwnerExpense{
-		Entity:      sharedDomain.Entity{CreatedAt: time.Date(2025, 10, 5, 0, 0, 0, 0, time.UTC)},
-		Description: "Maintenance",
-		Amount:      sharedDomain.Money{Amount: 100000, Currency: "XOF"},
-	}
-
-	// Setup mocks
-	ownerRepo := &mockOwnerStatementOwnerRepository{
-		owners: map[string]*ownerDomain.Owner{
-			ownerID.String(): owner,
-		},
-	}
-
-	financialRepo := &mockOwnerStatementFinancialRepository{
-		balances: map[string]*ownerDomain.OwnerBalance{
-			ownerID.String(): {
-				OwnerID:        ownerID,
-				CurrentBalance: 50000, // Previous balance
-				Currency:       "XOF",
-			},
-		},
-		expenses: map[string][]ownerDomain.OwnerExpense{
-			ownerID.String(): {expense},
-		},
-	}
-
-	propertyRepo := &mockOwnerStatementPropertyRepository{
-		properties: map[string][]*propertyDomain.Property{
-			ownerID.String(): {property},
-		},
-	}
-
-	leaseRepo := &mockOwnerStatementLeaseRepository{
-		leases: map[string][]*rentalDomain.Lease{
-			propertyID.String(): {lease},
-		},
-	}
-
-	renterRepo := &mockOwnerStatementRenterProfileRepository{
-		renters: map[string]*rentalDomain.Renter{
-			renterID.String(): renter,
-		},
-	}
-
-	paymentRepo := &mockOwnerStatementRentPaymentRepository{
-		payments: map[string][]*rentalDomain.RentPayment{
-			leaseID.String(): {payment},
-		},
-	}
-
-	assembler := NewOwnerStatementAssembler(
-		ownerRepo,
-		financialRepo,
-		propertyRepo,
-		leaseRepo,
-		renterRepo,
-		paymentRepo,
-		&mockOwnerStatementLogger{},
-	)
-
-	// Execute
-	ref := services.EntityRef{
-		EntityType: "owner",
-		EntityID:   ownerID,
-	}
-	options := map[string]interface{}{
-		"period": "2025-10",
-	}
-
-	data, err := assembler.AssembleData(context.Background(), ref, tenantID, options)
-
-	// Verify
+	data, err := a.AssembleData(context.Background(), services.EntityRef{EntityType: "owner", EntityID: sharedDomain.NewID()},
+		sharedDomain.NewID(), map[string]interface{}{"period": "2026-04"})
 	require.NoError(t, err)
-	require.NotNil(t, data)
 
-	// Verify balance calculation
-	// Formula: previousBalance + totalRentsCollected + totalDeposits - totalExpenses - totalCommission
-	// = 50000 + 500000 + 0 - 100000 - 50000 = 400000
-	assert.Equal(t, int64(50000), data["previousBalance"])
-	assert.Equal(t, int64(500000), data["totalRentsCollected"])
-	assert.Equal(t, int64(0), data["totalDeposits"])
-	assert.Equal(t, int64(100000), data["totalExpenses"])
-	assert.Equal(t, int64(50000), data["totalCommission"]) // 10% of 500000
-	assert.Equal(t, int64(400000), data["balanceToRemit"])
+	sites, ok := data["sites"].([]map[string]interface{})
+	require.True(t, ok)
+	require.Len(t, sites, 1)
+	assert.Equal(t, "Villa Test - Cocody", sites[0]["name"])
+	assert.Equal(t, int64(300_000), sites[0]["totalRecovered"])
+	tenants := sites[0]["tenants"].([]map[string]interface{})
+	require.Len(t, tenants, 1)
+	assert.Equal(t, "Jane Tester", tenants[0]["name"])
+	assert.Equal(t, int64(30_000), tenants[0]["agencyCommission"])
+}
+
+// Owner-facing statements show the owner's contact details partially masked;
+// the raw values never enter the assembled data.
+func TestOwnerStatementAssembler_AssembleData_MasksOwnerContact(t *testing.T) {
+	a := newTestStatementAssembler()
+	a.SetAggregator(&fakeStatementAggregator{snap: &aggPkg.OwnerStatementSnapshot{
+		Currency: "XOF",
+		Owner: aggPkg.OwnerHeader{
+			Name: "Owner", Code: "PROP-0007",
+			Phone: "+225 07 08 62 66 31", Email: "christelle-flora.adjo@aglgroup.ci",
+		},
+	}})
+
+	data, err := a.AssembleData(context.Background(), services.EntityRef{EntityType: "owner", EntityID: sharedDomain.NewID()},
+		sharedDomain.NewID(), map[string]interface{}{"period": "2026-04"})
+	require.NoError(t, err)
+
+	owner := data["owner"].(map[string]interface{})
+	assert.Equal(t, "+225 •• •• •• 66 31", owner["phone"])
+	assert.Equal(t, "c•••@a•••.ci", owner["email"])
+	assert.Equal(t, "PROP-0007", owner["code"])
+	flat := fmt.Sprintf("%v", data)
+	assert.NotContains(t, flat, "07 08 62")
+	assert.NotContains(t, flat, "christelle")
+	assert.NotContains(t, flat, "aglgroup")
+}
+
+// Without an aggregator the statement cannot be built.
+func TestOwnerStatementAssembler_AssembleData_NoAggregator(t *testing.T) {
+	_, err := newTestStatementAssembler().AssembleData(context.Background(),
+		services.EntityRef{EntityType: "owner", EntityID: sharedDomain.NewID()},
+		sharedDomain.NewID(), map[string]interface{}{"period": "2026-04"})
+	require.Error(t, err)
+}
+
+// An aggregator error fails the statement.
+func TestOwnerStatementAssembler_AssembleData_AggregatorError(t *testing.T) {
+	a := newTestStatementAssembler()
+	a.SetAggregator(&fakeStatementAggregator{err: assert.AnError})
+	_, err := a.AssembleData(context.Background(), services.EntityRef{EntityType: "owner", EntityID: sharedDomain.NewID()},
+		sharedDomain.NewID(), map[string]interface{}{"period": "2026-04"})
+	require.ErrorIs(t, err, assert.AnError)
 }

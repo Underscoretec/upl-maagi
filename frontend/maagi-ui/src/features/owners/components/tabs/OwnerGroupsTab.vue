@@ -370,6 +370,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -437,7 +438,7 @@ const filteredGroups = computed(() => {
   if (!searchQuery.value) return groups.value
   const q = searchQuery.value.toLowerCase()
   return groups.value.filter(g =>
-    g.name.toLowerCase().includes(q) || g.description.toLowerCase().includes(q)
+    matchesSearch(g.name, q) || matchesSearch(g.description, q)
   )
 })
 

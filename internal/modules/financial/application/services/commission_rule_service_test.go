@@ -113,7 +113,7 @@ func TestCommissionRuleService_Create(t *testing.T) {
 		assert.Equal(t, "COMMISSION_RULE_SCOPE_ID_REQUIRED", ve.Field)
 	})
 
-	t.Run("fixed rule needs a positive amount", func(t *testing.T) {
+	t.Run("fixed rule needs an amount", func(t *testing.T) {
 		_, err := svc.Create(ctx, tenantID, &domain.CommissionRule{
 			Scope: domain.CommissionScopeTenant, CalcType: domain.CommissionCalcFixed,
 		})

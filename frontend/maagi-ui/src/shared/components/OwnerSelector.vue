@@ -187,6 +187,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { debounce } from '@/utils/debounce'
@@ -267,7 +268,7 @@ const searchFiltered = computed(() => {
   
   const query = searchQuery.value.toLowerCase()
   return owners.value.filter(owner =>
-    owner.name.toLowerCase().includes(query) ||
+    matchesSearch(owner.name, query) ||
     owner.propertyCount.toString().includes(query)
   )
 })

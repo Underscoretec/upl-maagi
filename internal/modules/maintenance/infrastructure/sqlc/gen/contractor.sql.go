@@ -2491,7 +2491,7 @@ WHERE tenant_id = $1
   AND ($12::text IS NULL OR phone = $12)
   AND ($13::timestamptz IS NULL OR last_job_date >= $13)
   AND ($14::timestamptz IS NULL OR last_job_date <= $14)
-  AND ($15::text IS NULL OR (company_name ILIKE $15 OR contact_name ILIKE $15 OR email ILIKE $15))
+  AND ($15::text IS NULL OR (app.search_key(company_name) LIKE '%' || app.search_pattern($15) || '%' OR app.search_key(contact_name) LIKE '%' || app.search_pattern($15) || '%' OR app.search_key(email) LIKE '%' || app.search_pattern($15) || '%'))
 ORDER BY
   CASE WHEN $16::text = 'company_name' AND $17::text <> 'desc' THEN company_name END ASC NULLS LAST,
   CASE WHEN $16::text = 'company_name' AND $17::text = 'desc' THEN company_name END DESC NULLS LAST,

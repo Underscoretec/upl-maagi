@@ -2009,3 +2009,189 @@ MarkBatchCompletedResponse:
     statements_failed:
       type: integer
       description: Number of per-owner statement generation failures (loop continues past failures).
+CreatePaymentDestinationRequest:
+  type: object
+  required: [payee_type, payee_id, payee_name, destination_kind, display_label, details]
+  properties:
+    payee_type: {type: string, enum: [owner, vendor, renter, tax_authority, other]}
+    payee_id: {type: string, format: uuid}
+    payee_name: {type: string}
+    destination_kind:
+      type: string
+      enum: [bank_transfer, mobile_money, cash_pickup, check_to_payee, wire_swift, other]
+    display_label: {type: string, description: "Operator-facing label; overrides the label auto-derived from details."}
+    is_primary: {type: boolean, default: false}
+    currency: {type: string, default: XOF, example: XOF}
+    details:
+      description: "Kind-specific object; the shape is selected by destination_kind (see the table on POST /payment-destinations). Phone values are E.164."
+      anyOf:
+      - $ref: '#/PaymentDestinationBankDetails'
+      - $ref: '#/PaymentDestinationMobileMoneyDetails'
+      - $ref: '#/PaymentDestinationCashPickupDetails'
+      - $ref: '#/PaymentDestinationCheckDetails'
+      - $ref: '#/PaymentDestinationWireSwiftDetails'
+      - $ref: '#/PaymentDestinationOtherDetails'
+PaymentDestinationBankDetails:
+  type: object
+  description: "destination_kind=bank_transfer"
+  required: [bank_name, account_number, account_name]
+  properties:
+    bank_name: {type: string}
+    account_number: {type: string}
+    account_name: {type: string}
+    iban: {type: string}
+    swift_code: {type: string}
+    routing_number: {type: string}
+PaymentDestinationMobileMoneyDetails:
+  type: object
+  description: "destination_kind=mobile_money"
+  required: [provider, phone, account_name]
+  properties:
+    provider: {type: string, example: wave}
+    phone: {type: string, description: E.164, example: "+2250700000000"}
+    account_name: {type: string}
+PaymentDestinationCashPickupDetails:
+  type: object
+  description: "destination_kind=cash_pickup"
+  required: [pickup_location, contact_name]
+  properties:
+    pickup_location: {type: string}
+    contact_name: {type: string}
+    contact_phone: {type: string, description: E.164}
+PaymentDestinationCheckDetails:
+  type: object
+  description: "destination_kind=check_to_payee"
+  required: [payable_to, mailing_address]
+  properties:
+    payable_to: {type: string}
+    mailing_address: {type: string}
+PaymentDestinationWireSwiftDetails:
+  type: object
+  description: "destination_kind=wire_swift"
+  required: [swift_code, bank_name, account_number, account_name]
+  properties:
+    swift_code: {type: string}
+    bank_name: {type: string}
+    account_number: {type: string}
+    account_name: {type: string}
+    intermediary_bank: {type: string}
+PaymentDestinationOtherDetails:
+  type: object
+  description: "destination_kind=other"
+  required: [description]
+  properties:
+    description: {type: string}
+PaymentDestination:
+  type: object
+  description: "Response object (data of create/get/patch; elements of list `items`)."
+  properties:
+    id: {type: string, format: uuid}
+    tenant_id: {type: string, format: uuid}
+    created_by: {type: string, format: uuid}
+    updated_by: {type: string, format: uuid}
+    created_at: {type: string, format: date-time}
+    updated_at: {type: string, format: date-time}
+    version: {type: integer}
+    payee_type: {type: string, enum: [owner, vendor, renter, tax_authority, other]}
+    payee_id: {type: string, format: uuid}
+    payee_name: {type: string}
+    kind: {type: string, enum: [bank_transfer, mobile_money, cash_pickup, check_to_payee, wire_swift, other]}
+    details: {type: object, additionalProperties: true}
+    is_primary: {type: boolean}
+    label: {type: string}
+    currency: {type: string}
+    active: {type: boolean}
+    verified: {type: boolean}
+    verified_at: {type: string, format: date-time}
+    verified_by: {type: string, format: uuid}
+    verification_method: {type: string}
+    deleted_by: {type: string, format: uuid}
+    deleted_at: {type: string, format: date-time}
+
+CommissionRuleRequest:
+  type: object
+  description: "Create/update body. On update only the mutable fields are read (calc_type, rate_percent, amount, tiers, tier_mode, basis, trigger, effective_from, effective_to, notes); scope and kind are immutable and ignored. Fixed and tiered rules are computed on the lease's monthly rent: a payment earns the month's commission in proportion to the rent it covers."
+  required: [scope, kind, calc_type]
+  properties:
+    scope: {type: string, enum: [tenant, engagement, property, unit, lease], description: "tenant = agency default (agency administrator only)."}
+    scope_id: {type: [string, "null"], format: uuid, description: "Required for every scope except tenant (must be absent there)."}
+    kind: {type: string, enum: [management, renewal]}
+    calc_type: {type: string, enum: [percentage, fixed, tiered]}
+    rate_percent: {type: [number, "null"], description: "Percentage rule, 0-100 (e.g. 12.5)."}
+    amount:
+      type: [object, "null"]
+      description: "Fixed rule: amount in minor units, zero or more."
+      properties:
+        amount: {type: integer, format: int64}
+        currency: {type: string, example: XOF}
+    tiers:
+      type: [array, "null"]
+      description: "Tiered rule bands, ascending; up_to is the inclusive upper bound in minor units, null for the last (open-ended) band."
+      items:
+        type: object
+        properties:
+          up_to: {type: [integer, "null"], format: int64}
+          rate_percent: {type: number, minimum: 0, maximum: 100}
+    tier_mode: {type: string, enum: [flat_by_band, progressive], description: "Tiered rules: flat_by_band (default) applies the band's rate to the whole rent; progressive charges each slice at its band's rate."}
+    basis: {type: string, enum: [monthly_rent, annual_rent, per_period, flat]}
+    trigger: {type: string, enum: [per_period, on_renewal]}
+    effective_from: {type: [string, "null"], format: date-time}
+    effective_to: {type: [string, "null"], format: date-time}
+    notes: {type: string}
+CommissionRule:
+  type: object
+  properties:
+    id: {type: string, format: uuid}
+    scope: {type: string, enum: [tenant, engagement, property, unit, lease]}
+    scope_id: {type: string, format: uuid}
+    kind: {type: string, enum: [management, renewal]}
+    calc_type: {type: string, enum: [percentage, fixed, tiered]}
+    rate_percent: {type: number}
+    amount:
+      type: object
+      properties:
+        amount: {type: integer, format: int64}
+        currency: {type: string}
+    tiers:
+      type: array
+      description: "Tiered rule bands, ascending; up_to is the inclusive upper bound in minor units, null for the last (open-ended) band."
+      items:
+        type: object
+        properties:
+          up_to: {type: [integer, "null"], format: int64}
+          rate_percent: {type: number, minimum: 0, maximum: 100}
+    tier_mode: {type: string, enum: [flat_by_band, progressive], description: "Tiered rules: flat_by_band (default) applies the band's rate to the whole rent; progressive charges each slice at its band's rate."}
+    basis: {type: string, enum: [monthly_rent, annual_rent, per_period, flat]}
+    trigger: {type: string}
+    effective_from: {type: string, format: date-time}
+    effective_to: {type: string, format: date-time}
+    notes: {type: string}
+    created_at: {type: string, format: date-time}
+    updated_at: {type: string, format: date-time}
+    version: {type: integer}
+ReviewItem:
+  type: object
+  properties:
+    id: {type: string, format: uuid}
+    reason: {type: string, enum: [no_rule, purpose_conflict, outside_period, statement_total_mismatch, party_mismatch, manual]}
+    reason_detail: {type: string}
+    status: {type: string, enum: [pending, asked, decided]}
+    source_type: {type: string}
+    source_ref: {type: string}
+    owner_id: {type: string, format: uuid}
+    owner_name: {type: string}
+    property_id: {type: string, format: uuid}
+    amount: {$ref: '#/MoneyAmount'}
+    occurred_on: {type: string, format: date}
+    description: {type: string}
+    proposed: {type: object, additionalProperties: true}
+    decision: {type: object, additionalProperties: true}
+    decided_at: {type: string, format: date-time}
+    created_at: {type: string, format: date-time}
+MoneyAmount:
+  type: object
+  description: "Response money: amount in minor units plus the same value in major units."
+  properties:
+    amount: {type: integer, format: int64, description: Minor units}
+    amount_major: {type: number}
+    currency: {type: string, example: XOF}

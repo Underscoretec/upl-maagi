@@ -9,7 +9,6 @@ import (
 
 	propertyDomain "maagi/internal/modules/property/domain"
 	rentalDomain "maagi/internal/modules/rental/domain"
-	sharedConfig "maagi/internal/shared/config"
 	"maagi/internal/shared/domain"
 )
 
@@ -160,6 +159,7 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 		leaseTerms,
 		s.numberGenerator,
 		activeScheme,
+		s.leaseNumberContext(ctx, tenantID, *resolvedPropertyID, unit.UnitNumber),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create lease: %w", err)
@@ -170,26 +170,18 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 		lease.Status = req.Status
 	}
 
-	// Deposit custody: honour an explicit request; otherwise NewLease already
-	// derived it from the deposit amount (re-derived after any auto-resolution
-	// below).
+	// Deposit custody: honour an explicit request; otherwise the agency's default
+	// holder when there is a deposit (re-derived after any auto-resolution below).
 	if req.DepositCustody != "" {
 		lease.DepositCustody = req.DepositCustody
+	} else {
+		lease.DepositCustody = s.defaultDepositCustody(ctx, tenantID, lease.SecurityDeposit.Amount)
 	}
 
-	// IF-9 — per-lease ledger-feeder exclusivity: pick the billing mode at
-	// creation time. invoice_generation_enabled now defaults ON
-	// (configs/features/feature_flags.json + feature_flags.go), so a new lease is
-	// BillingModeInvoice by default (invoice-first is the go-forward flow). With
-	// the flag explicitly OFF (e.g. a prod .env override) a lease gets
-	// BillingModeSchedule and behaves like the legacy path. Once persisted, this
-	// value never changes for the lease's lifetime — flipping the flag later only
-	// affects leases created after the flip.
-	if sharedConfig.GetGlobalFlags().IsInvoiceGenerationEnabled() {
-		lease.BillingMode = rentalDomain.BillingModeInvoice
-	} else {
-		lease.BillingMode = rentalDomain.BillingModeSchedule
-	}
+	// Every new lease is invoice-mode: rent notices drive billing and the ledger.
+	// The legacy schedule mode (rental.rent_payments) is being retired and no
+	// lease is created in it any more, whatever the invoice-generation flag says.
+	lease.BillingMode = rentalDomain.BillingModeInvoice
 
 	// Set rental conditions with fees if provided
 	if req.RentalConditions != nil {
@@ -318,102 +310,17 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 
 	// TODO: Publish lease created event when event interface is properly implemented
 
-	// Generate initial payment schedule (skipped when SuppressPaymentGeneration is set by importers)
+	// Rent is billed by invoices (first invoice on activation, then the
+	// recurring generator); lease creation writes no payment rows.
 	response := &LeaseResponse{Lease: lease}
 
-	// Design A — create the first-payment row directly in rent_payments as a
-	// tagged row (payment_kind='first_payment') with the composition breakdown
-	// in line_items. Skipped silently when the resolver isn't wired (legacy
-	// bootstrap path); for legacy leases, the activation gate's "no row = open"
-	// fallback keeps activations working unchanged.
-	//
-	// IF-11 (G10): invoice-mode leases are billed by the invoice lifecycle — the
-	// deposit/first-payment is an invoice line, not a rent_payments row. Skip the
-	// shadow row so an invoice-mode lease keeps zero rent_payments (mirrors the
-	// generatePaymentSchedule guard). billing_mode is the gate: with the flag OFF
-	// every lease is schedule-mode and this never fires.
-	if s.leaseSettingsResolver != nil && lease.BillingMode != rentalDomain.BillingModeInvoice {
-		profile := s.resolvePaymentProfile(ctx, lease)
-		locale := s.resolveTenantOrgLang(ctx, tenantID)
-		if locale == "" {
-			locale = "fr" // Ivorian default
-		}
-
-		// Auto-resolve security_deposit from the tenant policy when the
-		// operator didn't supply one. deposit_months is a policy hint
-		// ("recommend N months"); resolved to money once per lease.
-		if lease.SecurityDeposit.Amount == 0 && profile.FirstPayment.DepositMonths > 0 {
-			lease.SecurityDeposit = domain.Money{
-				Amount:   lease.MonthlyRent.Amount * int64(profile.FirstPayment.DepositMonths),
-				Currency: lease.MonthlyRent.Currency,
-			}
-			// A deposit was just auto-resolved from policy — unless the operator set
-			// custody explicitly, re-derive it (0→>0 means the agency now holds it).
-			if req.DepositCustody == "" {
-				lease.DepositCustody = rentalDomain.DefaultDepositCustody(lease.SecurityDeposit.Amount)
-			}
-			if upErr := s.leaseRepo.Update(ctx, lease); upErr != nil {
-				log.Printf("WARN: failed to persist auto-resolved security_deposit for lease %s: %v", lease.ID, upErr)
-			}
-		}
-
-		// Build the line-items breakdown + total. Total = security_deposit +
-		// prepaid_rent_months × monthly_rent + fees. TODO(wave-1e): resolve
-		// real fee amounts via FeeCatalogReader port — stubs for now.
-		//
-		// Option A: prepaidMonths uses the SAME "nil → 0" rule as the schedule
-		// generator (generatePaymentSchedule line ~1256). This prevents a
-		// silent double-bill when neither tenant nor lease sets
-		// prepaid_rent_months: previously the line-items builder would emit
-		// `cadence-default` prepaid lines (3 for quarterly) while the
-		// schedule generator started at lease.StartDate covering the same
-		// months. Now both consumers agree: nil → no prepaid lines, no
-		// schedule offset. Tenants who want the agency policy ("always 2
-		// months prepaid") set prepaid_rent_months explicitly at the tenant
-		// level; the resolver picks it up and both consumers honour it.
-		prepaidMonths := 0
-		if profile.FirstPayment.PrepaidRentMonths != nil {
-			prepaidMonths = *profile.FirstPayment.PrepaidRentMonths
-		}
-		catalog := resolveFeeCatalogMap(ctx, s.feeCatalogReader, tenantID, profile.FirstPayment.FeeCodes)
-		items := BuildFirstPaymentLineItems(profile, lease.MonthlyRent, lease.SecurityDeposit, prepaidMonths, locale, catalog)
-		var total int64
-		for _, it := range items {
-			total += it.Amount
-		}
-		totalAmount := domain.Money{Amount: total, Currency: lease.MonthlyRent.Currency}
-
-		fpRow, fpErr := rentalDomain.NewFirstPaymentRow(lease.ID, totalAmount, lease.StartDate, items, tenantID, createdBy)
-		if fpErr != nil {
-			log.Printf("ERROR: build first-payment row for lease %s: %v", lease.ID, fpErr)
-			response.FirstPaymentStatus = fmt.Sprintf("failed: %v", fpErr)
-		} else if fpErr := s.paymentRepo.Create(ctx, fpRow); fpErr != nil {
-			log.Printf("ERROR: persist first-payment row for lease %s: %v", lease.ID, fpErr)
-			response.FirstPaymentStatus = fmt.Sprintf("failed: %v", fpErr)
-		} else {
-			response.FirstPaymentStatus = "ok"
-		}
-	}
-	if !req.SuppressPaymentGeneration {
-		if err := s.generatePaymentSchedule(ctx, lease, tenantID, createdBy, req.GenerateScheduleFromDate, req.SuppressScheduleEvents); err != nil {
-			// Log error but don't fail the lease creation
-			fmt.Printf("Failed to generate payment schedule: %v\n", err)
-			response.PaymentScheduleStatus = fmt.Sprintf("failed: %v", err)
-		} else {
-			response.PaymentScheduleStatus = "ok"
-		}
-	} else {
-		response.PaymentScheduleStatus = "skipped"
-	}
-
-	// Generate lease PDF via Documents Module (asynchronously - don't fail lease creation if PDF fails)
+	// Lease PDF via the Documents module: the document and its render job are
+	// recorded here and the PDF renders in the background, retried if it fails.
+	// A failure to record it doesn't fail the lease creation.
 	if s.documentService != nil {
-		go func() {
-			pdfCtx := context.Background() // Use background context for async operation
-			if err := s.generateLeasePDF(pdfCtx, lease); err != nil {
-				fmt.Printf("Failed to generate lease PDF: %v\n", err)
-			}
-		}()
+		if err := s.generateLeasePDF(ctx, lease); err != nil {
+			fmt.Printf("Failed to queue the lease PDF: %v\n", err)
+		}
 	}
 
 	return response, nil
@@ -427,71 +334,23 @@ func (s *LeaseService) GetLease(ctx context.Context, leaseID, tenantID domain.ID
 	}
 
 	// Surface the computed pre-activation gate + obligation breakdown for the
-	// detail view, mirroring activateLeaseWithGate's per-billing-mode source
-	// (Phase 9/10 prep — lease-activation-flow design §9/§10): invoice-mode
-	// reads the first invoice; schedule-mode reads the first-payment row.
+	// detail view from the first invoice, like activateLeaseWithGate.
 	// Best-effort — a lookup failure leaves the coarse (unpaid) gate and omits
 	// initial_obligation, never an error.
 	firstPaymentPaid := false
-	if lease.BillingMode == rentalDomain.BillingModeInvoice {
-		if s.firstInvoiceStatusReader != nil {
-			if found, settled, fiErr := s.firstInvoiceStatusReader.FirstInvoiceSettled(ctx, leaseID, tenantID); fiErr == nil {
-				firstPaymentPaid = found && settled
-			}
+	if s.firstInvoiceStatusReader != nil {
+		if found, settled, fiErr := s.firstInvoiceStatusReader.FirstInvoiceSettled(ctx, leaseID, tenantID); fiErr == nil {
+			firstPaymentPaid = found && settled
 		}
-		if s.initialObligationInvoiceReader != nil {
-			if ob, found, obErr := s.initialObligationInvoiceReader.FirstInvoiceObligation(ctx, leaseID, tenantID); obErr == nil && found {
-				lease.InitialObligationView = &ob
-			}
-		}
-	} else if s.paymentRepo != nil {
-		if fp, fpErr := s.paymentRepo.FindFirstPaymentByLease(ctx, leaseID, tenantID); fpErr == nil && fp != nil {
-			firstPaymentPaid = fp.Status == rentalDomain.PaymentStatusPaid || fp.Status == rentalDomain.PaymentStatusOverpaid
-			if ob, obErr := buildScheduleModeInitialObligation(fp); obErr == nil {
-				lease.InitialObligationView = &ob
-			}
+	}
+	if s.initialObligationInvoiceReader != nil {
+		if ob, found, obErr := s.initialObligationInvoiceReader.FirstInvoiceObligation(ctx, leaseID, tenantID); obErr == nil && found {
+			lease.InitialObligationView = &ob
 		}
 	}
 	lease.SubStatus = lease.ComputeSubState(firstPaymentPaid)
 
 	return &LeaseResponse{Lease: lease}, nil
-}
-
-// buildScheduleModeInitialObligation derives the InitialObligation breakdown
-// from a schedule-mode lease's first-payment rent_payments row: its LineItems
-// (Phase 7 resolved deposit/prepaid_rent/fee lines) classified by Kind, plus
-// AmountDue/AmountPaid/Status for total/paid/outstanding/settled.
-func buildScheduleModeInitialObligation(fp *rentalDomain.RentPayment) (rentalDomain.InitialObligation, error) {
-	items, err := fp.DecodeLineItems()
-	if err != nil {
-		return rentalDomain.InitialObligation{}, err
-	}
-
-	currency := fp.AmountDue.Currency
-	ob := rentalDomain.InitialObligation{
-		Deposit:     domain.Money{Currency: currency},
-		PrepaidRent: domain.Money{Currency: currency},
-		Fees:        []rentalDomain.InitialObligationFee{},
-		Total:       fp.AmountDue,
-		Paid:        fp.AmountPaid,
-		Outstanding: domain.Money{Amount: fp.AmountDue.Amount - fp.AmountPaid.Amount, Currency: currency},
-		Settled:     fp.Status == rentalDomain.PaymentStatusPaid || fp.Status == rentalDomain.PaymentStatusOverpaid,
-	}
-	for _, it := range items {
-		switch it.Kind {
-		case "deposit":
-			ob.Deposit.Amount += it.Amount
-		case "prepaid_rent":
-			ob.PrepaidRent.Amount += it.Amount
-		case "fee":
-			ob.Fees = append(ob.Fees, rentalDomain.InitialObligationFee{
-				Code:   it.Code,
-				Label:  it.Label,
-				Amount: domain.Money{Amount: it.Amount, Currency: currency},
-			})
-		}
-	}
-	return ob, nil
 }
 
 // GetLeaseByNumber retrieves a lease by its human-readable lease number
@@ -543,19 +402,6 @@ func (s *LeaseService) UpdateLease(ctx context.Context, leaseID domain.ID, req U
 		return nil, fmt.Errorf("failed to update lease: %w", err)
 	}
 
-	// If rental conditions changed, recalculate amount_due on all pending/overdue
-	// payments that have not yet received any money. We re-read the lease so that
-	// CalculateTotalMonthlyCharges uses the persisted state.
-	if req.RentalConditions != nil {
-		updatedLease, readErr := s.leaseRepo.GetByIDWithTenant(ctx, leaseID, tenantID)
-		if readErr == nil {
-			newTotal := updatedLease.CalculateTotalMonthlyCharges()
-			if updateErr := s.paymentRepo.UpdatePendingAmounts(ctx, updatedLease.ID, tenantID, newTotal); updateErr != nil {
-				fmt.Printf("Warning: failed to update pending payment amounts after fee change on lease %s: %v\n", leaseID, updateErr)
-			}
-		}
-	}
-
 	return &LeaseResponse{Lease: lease}, nil
 }
 
@@ -573,10 +419,6 @@ func (s *LeaseService) PatchLease(ctx context.Context, leaseID domain.ID, req Pa
 		return nil, ErrLeaseNotFound
 	}
 
-	// Track whether financial terms changed so we can recalc downstream
-	// pending-payment amounts (mirrors UpdateLease's RentalConditions recalc).
-	financialsChanged := false
-
 	if req.PropertyID != nil {
 		lease.PropertyID = *req.PropertyID
 	}
@@ -588,7 +430,6 @@ func (s *LeaseService) PatchLease(ctx context.Context, leaseID domain.ID, req Pa
 	}
 	if req.MonthlyRent != nil {
 		lease.MonthlyRent = *req.MonthlyRent
-		financialsChanged = true
 	}
 	if req.SecurityDeposit != nil {
 		lease.SecurityDeposit = *req.SecurityDeposit
@@ -622,7 +463,6 @@ func (s *LeaseService) PatchLease(ctx context.Context, leaseID domain.ID, req Pa
 	}
 	if req.RentalConditions != nil {
 		lease.RentalConditions = *req.RentalConditions
-		financialsChanged = true
 	}
 	if req.Settings != nil {
 		if err := validateLeaseSettings(req.Settings); err != nil {
@@ -645,19 +485,6 @@ func (s *LeaseService) PatchLease(ctx context.Context, leaseID domain.ID, req Pa
 		return s.leaseRepo.Update(c, lease)
 	}); err != nil {
 		return nil, fmt.Errorf("failed to update lease: %w", err)
-	}
-
-	// Recalc amount_due on pending payments if financials changed — mirrors
-	// the recalc at the bottom of UpdateLease so behaviour stays consistent
-	// across the two endpoints during the migration window.
-	if financialsChanged {
-		updated, readErr := s.leaseRepo.GetByIDWithTenant(ctx, leaseID, tenantID)
-		if readErr == nil {
-			newTotal := updated.CalculateTotalMonthlyCharges()
-			if updateErr := s.paymentRepo.UpdatePendingAmounts(ctx, updated.ID, tenantID, newTotal); updateErr != nil {
-				fmt.Printf("Warning: failed to update pending payment amounts after PatchLease on %s: %v\n", leaseID, updateErr)
-			}
-		}
 	}
 
 	return &LeaseResponse{Lease: lease}, nil
@@ -759,4 +586,19 @@ func (s *LeaseService) UpdateDraftLeaseTerms(ctx context.Context, leaseID domain
 // it would leave the unit reserved with no lease to release it.
 func reservesUnit(status rentalDomain.LeaseStatus) bool {
 	return status == rentalDomain.LeaseStatusDraft || status == rentalDomain.LeaseStatusPending
+}
+
+// leaseNumberContext resolves the {PROP}/{PROP_CODE}/{UNIT}/{TENANT_CODE}/
+// {OWNER_CODE} values for a lease about to be numbered. Best effort: when the
+// numbering repository cannot resolve them the unit number is still supplied and
+// the generator falls back to a derived agency code.
+func (s *LeaseService) leaseNumberContext(ctx context.Context, tenantID, propertyID domain.ID, unitNumber string) rentalDomain.LeaseNumberContext {
+	nc := rentalDomain.LeaseNumberContext{UnitCode: unitNumber}
+	if r, ok := s.numberingRepo.(rentalDomain.LeaseNumberContextResolver); ok {
+		if resolved, err := r.ResolveLeaseNumberContext(ctx, tenantID, propertyID); err == nil {
+			resolved.UnitCode = unitNumber
+			return resolved
+		}
+	}
+	return nc
 }

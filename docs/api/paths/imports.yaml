@@ -16,6 +16,11 @@
 
       5. Monitor status and check for errors
 
+
+      Owner and renter files may carry the title columns `owner_salutation`,
+      `owner_manager_salutation` and `renter_salutation` (see `PartySalutationImportColumns`);
+      bad values give a row warning in the preview, never a rejected row.
+
       '
     tags:
     - Import Jobs
@@ -166,65 +171,6 @@
         description: Forbidden
       '404':
         description: Import job not found
-  patch:
-    summary: Ledger action on an import job
-    description: >-
-      Single PATCH-with-action endpoint for ledger operations on an import job,
-      replacing the deprecated action-verb routes POST /imports/jobs/{id}/post-ledger
-      and PATCH /imports/jobs/{id}/skip-ledger (which emit Deprecation/Sunset
-      headers until 2026-10-01). The `action` field selects the operation.
-    operationId: patchImportJobLedger
-    tags:
-    - Import Jobs
-    security:
-    - BearerAuth: []
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            required:
-            - action
-            properties:
-              action:
-                type: string
-                enum:
-                - post-ledger
-                - skip-ledger
-              payment_ids:
-                type: array
-                description: Specific record IDs to act on (empty = all pending).
-                items:
-                  type: string
-              post_all:
-                type: boolean
-                description: post-ledger only — post all pending records.
-              reason:
-                type: string
-                description: skip-ledger only — optional reason.
-    responses:
-      '200':
-        description: Ledger action completed
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '400':
-        description: Invalid action or request body
-      '401':
-        description: Unauthorized
-      '404':
-        description: Import job not found
-      '503':
-        description: Ledger posting service not configured
 /imports/jobs/{id}/report:
   get:
     summary: Get import job error report
@@ -356,86 +302,6 @@
         description: Unauthorized
       '404':
         description: Import job not found
-/imports/post-pending-payments:
-  post:
-    summary: Drain all pending payments for a tenant (platform admin only)
-    description: |
-      Sweeps every `rental.rent_payments` row for the given tenant where
-      `ledger_status = 'pending'` and runs the standard posting pipeline against
-      each, creating `financial.transactions` rows and the corresponding ledger
-      entries. Idempotent — rows already at `ledger_status = 'posted'` or
-      `'skipped'` are silently counted in `skipped`, so retries are safe.
-
-      This endpoint exists as the emergency-drain tool for orphans left behind
-      by (a) failed individual posts during the orchestrator's auto-post step
-      or (b) idempotent import re-runs that did not create new rent_payment
-      rows (and therefore did not trigger auto-post for the existing pending
-      backlog). A scheduled cron also runs this same operation every 15
-      minutes per tenant in the background; this endpoint is the way to
-      trigger it on demand.
-
-      Lives under `/api/v1/imports` because that is the domain namespace for
-      import-related operations. Admin access is gated by
-      `SystemAdminOnlyMiddleware` — only platform administrators
-      (`system:admin` permission) may invoke it.
-
-      See `docs/proposals/architecture/ledger/event-driven-ledger-followups.md` §2
-      for the full rationale.
-    operationId: postPendingPayments
-    tags:
-    - Import Jobs
-    security:
-    - BearerAuth: []
-    parameters:
-    - name: tenant_id
-      in: query
-      required: true
-      description: UUID of the tenant whose pending payments should be drained.
-      schema:
-        type: string
-        format: uuid
-    responses:
-      '200':
-        description: Pending payments drain completed
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                success:
-                  type: boolean
-                  example: true
-                message:
-                  type: string
-                  example: Pending payments drain completed
-                data:
-                  type: object
-                  properties:
-                    total_requested:
-                      type: integer
-                      description: Total rent_payment rows considered by this drain.
-                    posted:
-                      type: integer
-                      description: Rows that successfully produced a transaction + ledger entry.
-                    failed:
-                      type: integer
-                      description: Rows that failed (errors detail per-payment messages).
-                    skipped:
-                      type: integer
-                      description: Rows already at ledger_status='posted' or 'skipped'.
-                    errors:
-                      type: array
-                      items:
-                        type: string
-                      description: Per-payment error messages for failures.
-      '400':
-        description: Missing or invalid tenant_id
-      '401':
-        description: Unauthorized
-      '403':
-        description: Caller is not a platform administrator
-      '500':
-        description: Drain failed
 /imports/templates:
   get:
     summary: List import templates
@@ -517,40 +383,13 @@
         type: string
     tags:
     - Templates
-/imports/jobs/{id}/ledger-status:
-  get:
-    summary: Get import job ledger status
-    description: Retrieve the ledger-posting status summary for all records in an import job.
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '400':
-        description: Bad Request
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    tags:
-    - Import Jobs
 /imports/owners:
   post:
     summary: Import owners
-    description: Ingest an owners-only CSV and create unique owners.
+    description: |-
+      Ingest an owners-only CSV and create unique owners. Optional title columns:
+      `owner_salutation`, `owner_manager_salutation` (see `PartySalutationImportColumns`).
+      The response lists row `warnings` next to `errors`.
     responses:
       '200':
         description: Success
@@ -608,7 +447,9 @@
 /imports/owners-renters:
   post:
     summary: Import owners and renters
-    description: Import a CSV containing owners and renter prospects.
+    description: |-
+      Import a CSV containing owners and renter prospects. Optional title columns:
+      `owner_salutation`, `owner_manager_salutation`, `renter_salutation` (see `PartySalutationImportColumns`).
     responses:
       '200':
         description: Success
@@ -637,7 +478,9 @@
 /imports/migration:
   post:
     summary: Import migration CSV
-    description: Import the denormalized migration CSV in a single upload.
+    description: |-
+      Import the denormalized migration CSV in a single upload. Optional title columns:
+      `owner_salutation`, `owner_manager_salutation`, `renter_salutation` (see `PartySalutationImportColumns`).
     responses:
       '200':
         description: Success

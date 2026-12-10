@@ -194,7 +194,18 @@ func TestExpenseSQLCReadIntegration(t *testing.T) {
 		    updated_at timestamptz NOT NULL DEFAULT now(),
 		    created_by uuid NOT NULL,
 		    updated_by uuid,
-		    version integer NOT NULL DEFAULT 1
+		    version integer NOT NULL DEFAULT 1,
+		    purpose character varying(30) NOT NULL DEFAULT 'owner_cost',
+		    funded_by character varying(20),
+		    channel character varying(50),
+		    channel_detail character varying(100),
+		    payment_reference character varying(255),
+		    recipient_type character varying(20),
+		    recipient_name character varying(255),
+		    CONSTRAINT chk_expenses_purpose CHECK (purpose IN ('owner_cost', 'paid_on_owner_behalf', 'renter_refund',
+		        'reserve_held', 'rent_received_by_owner', 'agency_cost', 'renter_charge')),
+		    CONSTRAINT chk_expenses_funded_by CHECK (funded_by IS NULL OR funded_by IN ('owner_funds', 'agency_advance', 'agency_loan')),
+		    CONSTRAINT chk_expenses_recipient_type CHECK (recipient_type IS NULL OR recipient_type IN ('owner', 'third_party', 'vendor', 'renter'))
 		)`,
 		`ALTER TABLE financial.expenses ENABLE ROW LEVEL SECURITY`,
 		`ALTER TABLE financial.expenses FORCE ROW LEVEL SECURITY`,
@@ -894,6 +905,43 @@ func TestExpenseSQLCReadIntegration(t *testing.T) {
 		).Scan(&outboxCount)
 		require.NoError(t, adminErr)
 		require.Equal(t, 1, outboxCount, "ExpenseSubmittedEvent must be persisted to the outbox atomically with the row")
+	})
+
+	t.Run("sqlc Create and Update round-trip the statement-line attributes", func(t *testing.T) {
+		newTenant := sharedDomain.NewID()
+
+		e, err := financialDomain.NewExpense(
+			newTenant, sharedDomain.NewID(),
+			financialDomain.CategoryGardening, "Avance (Travaux de jardinage)",
+			sharedDomain.Money{Amount: 117500, Currency: "XOF"},
+			financialDomain.ExpenseBearerOwner,
+			financialDomain.ExpenseSourceImport,
+			time.Now().UTC().Add(-time.Hour),
+		)
+		require.NoError(t, err)
+		require.NoError(t, e.SetLineAttributes(financialDomain.LineAttributes{
+			FundedBy: financialDomain.FundedByAgencyAdvance, Channel: "mobile_money", ChannelDetail: "Wave",
+			PaymentReference: "WV-1", RecipientType: financialDomain.RecipientVendor, RecipientName: "Jardinier",
+		}))
+		require.NoError(t, sqlcRepo.Create(reqCtx, e, e.GetEvents()))
+
+		got, err := sqlcRepo.GetByID(reqCtx, e.ID, newTenant)
+		require.NoError(t, err)
+		require.Equal(t, e.LineAttributes(), got.LineAttributes())
+		require.Equal(t, financialDomain.PurposeOwnerCost, got.Purpose)
+
+		require.NoError(t, got.SetLineAttributes(financialDomain.LineAttributes{
+			Purpose: financialDomain.PurposeRenterRefund, RecipientType: financialDomain.RecipientRenter,
+			RecipientName: "Mme IRIE LOU", Channel: "cash",
+		}))
+		require.NoError(t, sqlcRepo.Update(reqCtx, got, nil))
+
+		updated, err := sqlcRepo.GetByID(reqCtx, e.ID, newTenant)
+		require.NoError(t, err)
+		require.Equal(t, financialDomain.PurposeRenterRefund, updated.Purpose)
+		require.Equal(t, financialDomain.FundedByOwnerFunds, updated.FundedBy)
+		require.Equal(t, financialDomain.RecipientRenter, updated.RecipientType)
+		require.Equal(t, "", updated.PaymentReference)
 	})
 
 	t.Run("sqlc Update on an unknown id/tenant returns expense_not_found_or_stale and saves no event", func(t *testing.T) {

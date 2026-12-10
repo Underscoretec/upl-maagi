@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useTeamInvitations } from '@/composables/useTeamInvitations'
 import type { TeamInvitation } from '@/types/teamInvitation'
@@ -163,7 +164,7 @@ const filteredInvitations = computed(() => {
   // Filter by search query
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter((inv) => inv.email.toLowerCase().includes(query))
+    filtered = filtered.filter((inv) => matchesSearch(inv.email, query))
   }
 
   return filtered

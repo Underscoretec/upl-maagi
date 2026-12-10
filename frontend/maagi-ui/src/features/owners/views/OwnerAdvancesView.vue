@@ -90,10 +90,10 @@
               {{ formatDate(advance.requested_at) }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
-              {{ formatMoneyDisplay(advance.principal) }}
+              {{ formatMoneyDisplay(advance.principal_amount) }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-              {{ formatMoneyDisplay(advance.outstanding_balance) }}
+              {{ formatMoneyDisplay(advance.outstanding_amount) }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 capitalize">
               {{ advance.recoupment_mode.replace('_', ' ') }}
@@ -190,7 +190,7 @@
           <!-- Fixed Amount (conditional) -->
           <div v-if="form.recoupment_mode === 'fixed_amount'" class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1">
-              {{ $t('owner.advances.modal.fixedAmount', 'Fixed Amount per Payment (minor units)') }}
+              {{ $t('owner.advances.modal.fixedAmount', 'Fixed Amount per Payment') }}
             </label>
             <input
               v-model.number="form.fixed_recoupment_amount"
@@ -243,6 +243,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney as sharedFormatMoney } from '@/utils/currency'
 import { formatTimestamp } from '@/utils/date'
+import { ownerAdvanceApi, type CreateAdvancePayload, type RecoupmentMode } from '@/services/ownerAdvanceApi'
 
 const { t } = useI18n()
 
@@ -258,8 +259,8 @@ interface OwnerAdvance {
   status: string
   recoupment_mode: string
   recoupment_rate_percent: number | null
-  principal: MoneyResponse
-  outstanding_balance: MoneyResponse
+  principal_amount: MoneyResponse
+  outstanding_amount: MoneyResponse
   reason: string
   requested_at: string
   disbursed_at: string | null
@@ -333,25 +334,13 @@ async function fetchAdvances() {
   loading.value = true
   error.value = null
   try {
-    const params = new URLSearchParams({ limit: String(pageSize), offset: String(offset.value) })
-    const res = await fetch(`/api/v1/owners/me/financial/advances?${params}`, {
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const body = await res.json()
-    // Support both paginated wrapper and plain array
-    if (body.data && Array.isArray(body.data.items)) {
-      advances.value = body.data.items
-      total.value = body.data.total ?? body.data.items.length
-    } else if (body.data && Array.isArray(body.data)) {
-      advances.value = body.data
-      total.value = body.data.length
-    } else {
-      advances.value = []
-      total.value = 0
-    }
+    const page = Math.floor(offset.value / pageSize) + 1
+    const result = await ownerAdvanceApi.listMine(page, pageSize)
+    advances.value = (result.items ?? []) as unknown as OwnerAdvance[]
+    total.value = result.total
   } catch (e: unknown) {
+    advances.value = []
+    total.value = 0
     error.value = e instanceof Error ? e.message : t('common.errors.fetchFailed', 'Failed to load advances.')
   } finally {
     loading.value = false
@@ -397,30 +386,20 @@ async function submitRequest() {
   submitting.value = true
   modalError.value = null
   try {
-    const payload: Record<string, unknown> = {
-      principal: { amount: form.value.amount, currency: form.value.currency.toUpperCase() },
-      recoupment_mode: form.value.recoupment_mode,
+    const currency = form.value.currency.toUpperCase()
+    const payload: CreateAdvancePayload = {
+      principal_amount: { amount: form.value.amount, currency },
+      recoupment_mode: form.value.recoupment_mode as RecoupmentMode,
       reason: form.value.reason,
+      funding_source: 'agency_funds',
     }
     if (form.value.recoupment_mode === 'percentage' && form.value.recoupment_rate_percent != null) {
-      payload.recoupment_rate_percent = form.value.recoupment_rate_percent
+      payload.recoupment_rate = form.value.recoupment_rate_percent
     }
     if (form.value.recoupment_mode === 'fixed_amount' && form.value.fixed_recoupment_amount != null) {
-      payload.fixed_recoupment_amount = {
-        amount: form.value.fixed_recoupment_amount,
-        currency: form.value.currency.toUpperCase(),
-      }
+      payload.recoupment_fixed = { amount: form.value.fixed_recoupment_amount, currency }
     }
-    const res = await fetch('/api/v1/owners/me/financial/advances', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    })
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      throw new Error(body?.error?.message ?? `HTTP ${res.status}`)
-    }
+    await ownerAdvanceApi.createMine(payload)
     closeModal()
     offset.value = 0
     await fetchAdvances()

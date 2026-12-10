@@ -8,7 +8,7 @@ import (
 // Config represents migration configuration
 type Config struct {
 	// Source configuration
-	SourceType      string // "local", "s3", "minio"
+	SourceType      string // "local", "s3"
 	SourcePath      string
 	SourceBucket    string
 	SourceEndpoint  string
@@ -16,7 +16,7 @@ type Config struct {
 	SourceSecretKey string
 
 	// Destination configuration
-	DestType      string // "s3", "minio"
+	DestType      string // "s3"
 	DestBucket    string
 	DestEndpoint  string
 	DestAccessKey string
@@ -83,12 +83,12 @@ func (c *Config) Validate() error {
 		if c.SourcePath == "" {
 			return fmt.Errorf("source path is required for local source")
 		}
-	case "s3", "minio":
+	case "s3":
 		if c.SourceBucket == "" {
-			return fmt.Errorf("source bucket is required for S3/MinIO source")
+			return fmt.Errorf("source bucket is required for an S3 source")
 		}
 		if c.SourceAccessKey == "" || c.SourceSecretKey == "" {
-			return fmt.Errorf("source credentials are required for S3/MinIO source")
+			return fmt.Errorf("source credentials are required for an S3 source")
 		}
 	default:
 		return fmt.Errorf("invalid source type: %s", c.SourceType)
@@ -96,17 +96,17 @@ func (c *Config) Validate() error {
 
 	// Validate destination configuration
 	switch c.DestType {
-	case "s3", "minio":
+	case "s3":
 		if c.DestBucket == "" {
 			return fmt.Errorf("destination bucket is required")
 		}
 		if c.DestAccessKey == "" || c.DestSecretKey == "" {
 			return fmt.Errorf("destination credentials are required")
 		}
-		// For non-AWS S3 (Garage, MinIO), endpoint is required
-		if c.DestType == "minio" || (c.DestType == "s3" && c.DestRegion != "us-east-1" && c.DestRegion != "us-west-2") {
+		// S3-compatible storage outside AWS (Garage) needs its endpoint
+		if c.DestRegion != "us-east-1" && c.DestRegion != "us-west-2" {
 			if c.DestEndpoint == "" {
-				return fmt.Errorf("destination endpoint is required for MinIO/Garage (use -dest-endpoint)")
+				return fmt.Errorf("destination endpoint is required for Garage (use -dest-endpoint)")
 			}
 		}
 	default:

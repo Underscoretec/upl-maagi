@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -149,10 +150,10 @@ export function useAdvancedTenantFiltering() {
     if (filters.value.search.trim()) {
       const searchTerm = filters.value.search.toLowerCase()
       filtered = filtered.filter(tenant =>
-        tenant.name.toLowerCase().includes(searchTerm) ||
-        tenant.domain.toLowerCase().includes(searchTerm) ||
-        tenant.adminEmail?.toLowerCase().includes(searchTerm) ||
-        tenant.plan.toLowerCase().includes(searchTerm)
+        matchesSearch(tenant.name, searchTerm) ||
+        matchesSearch(tenant.domain, searchTerm) ||
+        matchesSearch(tenant.adminEmail, searchTerm) ||
+        matchesSearch(tenant.plan, searchTerm)
       )
     }
 

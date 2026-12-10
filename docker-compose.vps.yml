@@ -1,5 +1,3 @@
-version: "3.8"
-
 # Log rotation defaults — cap per-container json-file logs so they cannot fill the host disk.
 x-logging: &default-logging
   driver: json-file
@@ -12,7 +10,7 @@ services:
   # Handles TLS termination (via Tailscale), routing, and load balancing
   traefik:
     logging: *default-logging
-    image: traefik:v3.6
+    image: traefik:v3.8.0
     container_name: maagi-traefik
     restart: unless-stopped
     security_opt:
@@ -45,8 +43,11 @@ services:
       - "traefik.http.routers.dashboard.service=api@internal"
       - "traefik.http.routers.dashboard.entrypoints=websecure"
       - "traefik.http.routers.dashboard.tls.certResolver=tailscale"
-      - "traefik.http.routers.dashboard.middlewares=strip-traefik,dashboard-auth@file"
-      - "traefik.http.middlewares.strip-traefik.stripprefix.prefixes=/traefik"
+      # api.basePath (traefik.yml) serves the dashboard under /traefik, so no
+      # prefix is stripped. /traefik and /traefik/ redirect to the dashboard page.
+      - "traefik.http.routers.dashboard.middlewares=traefik-dashboard-redirect,dashboard-auth@file"
+      - "traefik.http.middlewares.traefik-dashboard-redirect.redirectregex.regex=^(https?://[^/]+)/traefik/?$$"
+      - "traefik.http.middlewares.traefik-dashboard-redirect.redirectregex.replacement=$${1}/traefik/dashboard/"
       # Dummy service to prevent Traefik auto-discovery issues
       - "traefik.http.services.traefik-maagi.loadbalancer.server.port=80"
 
@@ -103,6 +104,20 @@ services:
       - VAULT_ADDR=http://vault:8200
       - VAULT_TOKEN=${VAULT_TOKEN:-staging-root-token}
       - USE_VAULT_ENCRYPTION=${USE_VAULT_ENCRYPTION:-true}
+      # Staging delivers nothing: every email, SMS and WhatsApp message lands
+      # in Mailpit (https://<tailnet host>/mail). An SMTP secret in Vault
+      # (secret/maagi/smtp) would override these, so staging keeps none.
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - SMTP_USERNAME=
+      - SMTP_PASSWORD=
+      - SMTP_TLS=false
+      - SMS_PROVIDER=mock
+      - SMS_FROM=MAAGI
+      - SMS_DEFAULT_DIAL_CODE=+225
+      - WHATSAPP_PROVIDER=mock
+      # Links in emails (activation, invitations) open the staging frontend.
+      - FRONTEND_URL=https://${TAILSCALE_HOSTNAME}
     env_file:
       - .env
     volumes:
@@ -126,6 +141,8 @@ services:
         condition: service_started
     networks:
       - maagi-network
+      # Reaches maagi-pdf-renderer (PDF_RENDERER=weasyprint).
+      - maagi-render
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
@@ -217,7 +234,7 @@ services:
   # PostgreSQL Database
   postgres:
     logging: *default-logging
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine
     container_name: maagi-postgres
     restart: unless-stopped
     environment:
@@ -246,7 +263,7 @@ services:
   # Redis Cache
   redis:
     logging: *default-logging
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     container_name: maagi-redis
     restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD} --maxmemory 256mb --maxmemory-policy allkeys-lru
@@ -275,7 +292,7 @@ services:
   # NATS JetStream
   nats:
     logging: *default-logging
-    image: nats:2-alpine
+    image: nats:2.15.3-alpine
     container_name: maagi-nats
     restart: unless-stopped
     command: "--jetstream --store_dir=/data --http_port=8222"
@@ -304,7 +321,7 @@ services:
   # See: https://github.com/grafana/docker-otel-lgtm
   observability:
     logging: *default-logging
-    image: grafana/otel-lgtm:0.28.0
+    image: grafana/otel-lgtm:0.41.2
     container_name: maagi-observability
     restart: unless-stopped
     environment:
@@ -382,7 +399,7 @@ services:
   # scraping lives in the bundled Prometheus override. ~30 MB RAM.
   otel-collector:
     logging: *default-logging
-    image: otel/opentelemetry-collector-contrib:0.141.0
+    image: otel/opentelemetry-collector-contrib:0.166.0
     container_name: maagi-otel-collector
     restart: unless-stopped
     command: ['--config=/etc/otelcol/otel-collector.yml']
@@ -417,7 +434,7 @@ services:
   # so staging exercises the same Temporal tuning that prod will see.
   temporal-schema:
     logging: *default-logging
-    image: temporalio/admin-tools:1.31.0
+    image: temporalio/admin-tools:1.32.2
     container_name: maagi-temporal-schema
     restart: "no"
     environment:
@@ -467,7 +484,7 @@ services:
       component: "workflows"
 
   temporal:
-    image: temporalio/server:1.31.0
+    image: temporalio/server:1.32.2
     container_name: maagi-temporal
     restart: unless-stopped
     depends_on:
@@ -507,7 +524,7 @@ services:
 
   temporal-ui:
     logging: *default-logging
-    image: temporalio/ui:2.51.0
+    image: temporalio/ui:2.58.1
     container_name: maagi-temporal-ui
     restart: unless-stopped
     depends_on:
@@ -532,10 +549,51 @@ services:
       - "traefik.http.routers.temporal-ui.middlewares=dashboard-auth@file"
       - "traefik.http.services.temporal-ui.loadbalancer.server.port=8080"
 
+  # Mailpit catches the mail staging sends (see maagi-api). Tailnet-only at
+  # /mail, behind the same basic auth as the other internal pages. Its API
+  # (/mail/api/v1) lets ops scripts read activation codes.
+  mailpit:
+    logging: *default-logging
+    image: docker.io/axllent/mailpit:v1.34.1
+    container_name: maagi-mailpit
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MP_WEBROOT: /mail
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "2000"
+      MP_MAX_AGE: 30d
+    volumes:
+      - mailpit-data:/data
+    networks:
+      - maagi-network
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    labels:
+      - "service=mailpit"
+      - "component=email"
+      - "traefik.enable=true"
+      - "traefik.http.routers.mailpit.rule=Path(`/mail`) || PathPrefix(`/mail/`)"
+      - "traefik.http.routers.mailpit.entrypoints=websecure"
+      - "traefik.http.routers.mailpit.tls=true"
+      - "traefik.http.routers.mailpit.service=mailpit"
+      - "traefik.http.routers.mailpit.middlewares=dashboard-auth@file"
+      - "traefik.http.services.mailpit.loadbalancer.server.port=8025"
+
   # Backup Service (run on schedule)
   backup:
     logging: *default-logging
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine
     container_name: maagi-backup
     restart: "no"
     environment:
@@ -559,9 +617,11 @@ services:
   # HashiCorp Vault for secrets management
   vault:
     logging: *default-logging
-    image: hashicorp/vault:1.21
+    image: hashicorp/vault:1.21.4
     container_name: maagi-vault
     restart: unless-stopped
+    # Vault runs as PID 1 and never reaps the healthcheck's processes.
+    init: true
     cap_add:
       - IPC_LOCK
     environment:
@@ -592,7 +652,7 @@ services:
   # Garage S3-compatible object storage
   garage:
     logging: *default-logging
-    image: dxflrs/garage:v2.1.0
+    image: dxflrs/garage:v2.6.0
     container_name: maagi-garage
     restart: unless-stopped
     ports:
@@ -620,6 +680,47 @@ services:
       retries: 10
       start_period: 120s
 
+  # PDF renderer: WeasyPrint (HTML templates) and Typst (platform templates).
+  # Stateless; only the API reaches it, on the internal maagi-render network
+  # (no route out). Pinned to docker/pdf-renderer/VERSION. The render routes need
+  # PDF_RENDERER_TOKEN, written into .env by the deploy workflow.
+  maagi-pdf-renderer:
+    logging: *default-logging
+    image: ghcr.io/ethoscloud/maagi/pdf-renderer:1.0.0
+    container_name: maagi-pdf-renderer
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      PDF_RENDERER_TOKEN: ${PDF_RENDERER_TOKEN:-}
+      POOL_SIZE: "2"
+      RENDER_TIMEOUT_S: "30"
+      WORKER_MEMORY_MB: "1024"
+      MAX_RENDERS_PER_WORKER: "200"
+      MAX_PAGES: "300"
+      RAYON_NUM_THREADS: "1"
+      MALLOC_ARENA_MAX: "2"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    networks:
+      - maagi-render
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          # Here, not as pids_limit: Compose refuses both together.
+          pids: 128
+
 volumes:
   postgres-data:
     driver: local
@@ -631,6 +732,8 @@ volumes:
     driver: local
   nginx-logs:
     driver: local
+  mailpit-data:
+    driver: local
   garage-data:
     driver: local
   garage-meta:
@@ -641,8 +744,16 @@ volumes:
     driver: local
 
 networks:
+  # Fixed name, as in production: Traefik reaches containers on the network
+  # named in traefik.yml, and the API is also on maagi-render, which Traefik
+  # can't reach. Without it, compose names this one maagi_maagi-network.
   maagi-network:
+    name: maagi-network
     driver: bridge
     ipam:
       config:
         - subnet: 172.20.0.0/16
+  # The API and the PDF renderer only: no route out.
+  maagi-render:
+    name: maagi-render
+    internal: true

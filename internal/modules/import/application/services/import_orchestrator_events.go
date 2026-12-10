@@ -45,6 +45,10 @@ func (o *ImportOrchestrator) convertJobTypeToEntityType(jobType importDomain.Imp
 		return importDomain.EntityTypeRenterOpeningBalances
 	case importDomain.ImportJobType("owner_opening_balances"):
 		return importDomain.EntityTypeOwnerOpeningBalances
+	case importDomain.ImportJobType("review_items"):
+		return importDomain.EntityTypeReviewItems
+	case importDomain.ImportJobType("owner_advances"):
+		return importDomain.EntityTypeOwnerAdvances
 	default:
 		return importDomain.EntityType("")
 	}

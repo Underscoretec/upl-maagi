@@ -117,8 +117,8 @@
     "ownerPaymentsDesc": "Gérer les paiements bi-mensuels (11 et 20 du mois)",
     "financialStatements": "Relevés Financiers",
     "financialStatementsDesc": "Générer et gérer les relevés financiers des propriétaires",
-    "commissionCalculator": "Calculateur de Commission",
-    "commissionCalculatorDesc": "Calculer les commissions pour les propriétés et les baux",
+    "commissionRules": "Règles de commission",
+    "commissionRulesDesc": "Définir le taux de commission par défaut de l'agence",
     "transferOrders": "Ordres de Virement",
     "transferOrdersDesc": "Créer et gérer les ordres de virement bancaire"
   },
@@ -156,5 +156,93 @@
       "sendSuccess": "Avis d'échéance envoyé à {email}.",
       "sendFailed": "Échec de l'envoi de l'avis d'échéance."
     }
+  },
+  "underReview": {
+    "title": "À revoir",
+    "subtitle": "Lignes payées qui ne peuvent pas encore être placées. L'argent a quitté le compte de fonds clients mais n'est imputé à personne tant que vous n'avez pas décidé.",
+    "confirm": "Confirmer",
+    "viewOwner": "Voir le propriétaire",
+    "summary": {
+      "total": "Total à revoir",
+      "lines": "Lignes à revoir",
+      "lineCount": "{count} ligne | {count} lignes"
+    },
+    "filters": {
+      "status": "Statut",
+      "reason": "Motif",
+      "allReasons": "Tous les motifs"
+    },
+    "status": {
+      "open": "Ouvertes",
+      "pending": "En attente de décision",
+      "asked": "Question posée",
+      "decided": "Décidées"
+    },
+    "columns": {
+      "date": "Date",
+      "description": "Description",
+      "amount": "Montant",
+      "reason": "Motif",
+      "owner": "Propriétaire suggéré",
+      "status": "Statut"
+    },
+    "reason": {
+      "no_rule": "Aucune règle ne correspond",
+      "purpose_conflict": "Les règles se contredisent",
+      "outside_period": "Hors période d'import",
+      "statement_total_mismatch": "Le relevé ne tombe pas juste",
+      "party_mismatch": "Propriétaire ou bien incohérent",
+      "manual": "Mis en attente par l'équipe"
+    },
+    "outcome": {
+      "owner_cost": "Charge propriétaire",
+      "agency_cost": "Charge agence",
+      "owner_advance": "Avance au propriétaire"
+    },
+    "actions": {
+      "decide": "Décider",
+      "move": "Déplacer vers un autre propriétaire",
+      "ask": "Poser une question",
+      "hold": "Mettre une ligne en attente"
+    },
+    "decide": {
+      "outcome": "Qui supporte cette charge ?",
+      "owner": "Propriétaire",
+      "category": "Catégorie de dépense",
+      "noCategory": "Sans catégorie",
+      "note": "Note (facultatif)"
+    },
+    "ask": {
+      "question": "Votre question"
+    },
+    "hold": {
+      "amount": "Montant",
+      "date": "Date",
+      "description": "Description",
+      "detail": "Pourquoi elle est en attente (facultatif)",
+      "owner": "Propriétaire (facultatif)"
+    },
+    "owner": {
+      "searchPlaceholder": "Rechercher un propriétaire par nom, e-mail ou téléphone...",
+      "none": "Aucun propriétaire trouvé",
+      "change": "Changer"
+    },
+    "empty": {
+      "title": "Rien à revoir",
+      "description": "Toutes les lignes payées ont été placées."
+    },
+    "errors": {
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "loadFailed": "Impossible de charger les lignes à revoir.",
+      "review_item_not_found": "Cette ligne n'existe plus.",
+      "review_item_decided": "Cette ligne a déjà été décidée.",
+      "review_item_exists": "Cette ligne est déjà à revoir.",
+      "review_owner_required": "Choisissez un propriétaire pour cette décision.",
+      "invalid_review_outcome": "Choisissez qui supporte cette charge.",
+      "question_required": "Écrivez d'abord votre question.",
+      "invalid_amount": "Saisissez un montant supérieur à zéro.",
+      "invalid_occurred_on": "Choisissez une date valide."
+    },
+    "noOwner": "Pas encore de propriétaire"
   }
 }

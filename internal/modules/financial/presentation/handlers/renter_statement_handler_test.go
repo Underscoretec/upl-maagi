@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,6 +17,7 @@ import (
 
 	"maagi/internal/modules/financial/application/services"
 	"maagi/internal/modules/financial/domain"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -28,6 +30,7 @@ type fakeRenterStatementRepo struct {
 	listStatements []*domain.RenterStatement
 	listTotal      int64
 	lastFilter     domain.RenterStatementFilter
+	byPeriod       *domain.RenterStatement
 }
 
 func (f *fakeRenterStatementRepo) Create(ctx context.Context, statement *domain.RenterStatement) error {
@@ -43,6 +46,9 @@ func (f *fakeRenterStatementRepo) FindByLease(ctx context.Context, leaseID, tena
 	return nil, nil
 }
 func (f *fakeRenterStatementRepo) FindByLeasePeriod(ctx context.Context, leaseID, tenantID sharedDomain.ID, periodStart time.Time) (*domain.RenterStatement, error) {
+	if f.byPeriod != nil && f.byPeriod.LeaseID == leaseID {
+		return f.byPeriod, nil
+	}
 	return nil, nil
 }
 func (f *fakeRenterStatementRepo) ListForTenant(ctx context.Context, tenantID sharedDomain.ID, filter domain.RenterStatementFilter, limit, offset int) ([]*domain.RenterStatement, int64, error) {
@@ -82,9 +88,11 @@ func (f *fakeDocumentURLResolver) GetDocumentPDF(ctx context.Context, documentID
 }
 
 type fakeInvoiceServiceForStatements struct {
-	invoice          *domain.Invoice
-	ensureErr        error
-	ensureCalledWith sharedDomain.ID
+	invoice              *domain.Invoice
+	ensureErr            error
+	ensureCalledWith     sharedDomain.ID
+	regenerateRendering  bool
+	regenerateCalledWith sharedDomain.ID
 }
 
 func (f *fakeInvoiceServiceForStatements) CreateInvoice(ctx context.Context, request services.CreateInvoiceRequest, tenantID, createdBy sharedDomain.ID) (*domain.Invoice, error) {
@@ -123,6 +131,10 @@ func (f *fakeInvoiceServiceForStatements) PreviewInvoiceDraftHTML(ctx context.Co
 func (f *fakeInvoiceServiceForStatements) EnsureInvoicePDF(ctx context.Context, invoiceID, tenantID sharedDomain.ID) error {
 	f.ensureCalledWith = invoiceID
 	return f.ensureErr
+}
+func (f *fakeInvoiceServiceForStatements) RegenerateInvoicePDF(ctx context.Context, invoiceID, tenantID sharedDomain.ID) (bool, error) {
+	f.regenerateCalledWith = invoiceID
+	return f.regenerateRendering, f.ensureErr
 }
 
 // ---- test helpers ----
@@ -389,4 +401,113 @@ func TestRenterStatementHandler_List_ReturnsEnrichedRows(t *testing.T) {
 	assert.Equal(t, "Jane Renter", row["client_name"])
 	assert.Equal(t, statement.ID.String(), row["id"])
 	assert.Equal(t, false, row["has_pdf"])
+}
+
+func TestRenterStatementHandler_PatchRegenerate_RendersAgain(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	statement := newTestStatement(tenantID, sharedDomain.NewID(), sharedDomain.NewID(), time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))
+	invoice := &domain.Invoice{AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID())}
+
+	repo := &fakeRenterStatementRepo{byID: map[string]*domain.RenterStatement{statement.ID.String(): statement}}
+	invoiceSvc := &fakeInvoiceServiceForStatements{invoice: invoice}
+	handler := NewRenterStatementHandler(repo, &fakeInvoiceLookup{invoice: invoice}, invoiceSvc, nil, nil, nil)
+	router := newStatementTestRouter(handler, tenantID)
+
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/renter-statements/"+statement.ID.String(),
+		strings.NewReader(`{"action":"regenerate"}`))
+	req.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, invoice.ID, invoiceSvc.regenerateCalledWith)
+	assert.True(t, invoiceSvc.ensureCalledWith.IsEmpty(), "regenerate renders again rather than keeping the existing PDF")
+}
+
+func TestRenterStatementHandler_PatchRegenerate_StillRendering_Accepted(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	statement := newTestStatement(tenantID, sharedDomain.NewID(), sharedDomain.NewID(), time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))
+	invoice := &domain.Invoice{AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID())}
+
+	repo := &fakeRenterStatementRepo{byID: map[string]*domain.RenterStatement{statement.ID.String(): statement}}
+	invoiceSvc := &fakeInvoiceServiceForStatements{invoice: invoice, regenerateRendering: true}
+	handler := NewRenterStatementHandler(repo, &fakeInvoiceLookup{invoice: invoice}, invoiceSvc, nil, nil, nil)
+	router := newStatementTestRouter(handler, tenantID)
+
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/renter-statements/"+statement.ID.String(),
+		strings.NewReader(`{"action":"regenerate"}`))
+	req.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+
+	require.Equal(t, http.StatusAccepted, recorder.Code, recorder.Body.String())
+	assert.Contains(t, recorder.Body.String(), `"pdf_status":"rendering"`)
+}
+
+func TestRenterStatementHandler_PatchGenerate_RendererBusy_ServiceUnavailable(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	statement := newTestStatement(tenantID, sharedDomain.NewID(), sharedDomain.NewID(), time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))
+	invoice := &domain.Invoice{AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID())}
+
+	repo := &fakeRenterStatementRepo{byID: map[string]*domain.RenterStatement{statement.ID.String(): statement}}
+	invoiceSvc := &fakeInvoiceServiceForStatements{invoice: invoice, ensureErr: fmt.Errorf("failed to generate document: %w", documentrender.ErrRenderBusy)}
+	handler := NewRenterStatementHandler(repo, &fakeInvoiceLookup{invoice: invoice}, invoiceSvc, nil, nil, nil)
+	router := newStatementTestRouter(handler, tenantID)
+
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/renter-statements/"+statement.ID.String(),
+		strings.NewReader(`{"action":"generate"}`))
+	req.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+
+	require.Equal(t, http.StatusServiceUnavailable, recorder.Code, recorder.Body.String())
+	assert.Contains(t, recorder.Body.String(), "document_renderer_busy")
+}
+
+func TestRenterStatementHandler_PatchGenerate_FirstPDFBeingPrepared_Accepted(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	statement := newTestStatement(tenantID, sharedDomain.NewID(), sharedDomain.NewID(), time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))
+	invoice := &domain.Invoice{AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID())}
+
+	repo := &fakeRenterStatementRepo{byID: map[string]*domain.RenterStatement{statement.ID.String(): statement}}
+	invoiceSvc := &fakeInvoiceServiceForStatements{invoice: invoice, ensureErr: fmt.Errorf("invoice INV-1: %w", documentrender.ErrRenderPending)}
+	handler := NewRenterStatementHandler(repo, &fakeInvoiceLookup{invoice: invoice}, invoiceSvc, nil, nil, nil)
+	router := newStatementTestRouter(handler, tenantID)
+
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/renter-statements/"+statement.ID.String(),
+		strings.NewReader(`{"action":"generate"}`))
+	req.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+
+	require.Equal(t, http.StatusAccepted, recorder.Code, recorder.Body.String())
+	assert.Contains(t, recorder.Body.String(), `"pdf_status":"rendering"`)
+}
+
+func TestRenterStatementHandler_List_ByInvoice(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	leaseID := sharedDomain.NewID()
+	periodStart := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	statement := newTestStatement(tenantID, leaseID, sharedDomain.NewID(), periodStart)
+	invoice := &domain.Invoice{
+		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.NewID()),
+		ContractID:    &leaseID,
+		PeriodStart:   &periodStart,
+	}
+
+	repo := &fakeRenterStatementRepo{byPeriod: statement}
+	handler := NewRenterStatementHandler(repo, &fakeInvoiceLookup{}, &fakeInvoiceServiceForStatements{invoice: invoice}, nil, nil, nil)
+	router := newStatementTestRouter(handler, tenantID)
+
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/renter-statements?invoice_id="+invoice.ID.String(), nil))
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Contains(t, recorder.Body.String(), statement.ID.String())
+
+	// An invoice with no lease period has no notice: an empty list, not an error.
+	invoice.PeriodStart = nil
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/renter-statements?invoice_id="+invoice.ID.String(), nil))
+	require.Equal(t, http.StatusOK, recorder.Code)
+	assert.NotContains(t, recorder.Body.String(), statement.ID.String())
 }

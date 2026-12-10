@@ -9,6 +9,7 @@ import (
 	"maagi/internal/modules/financial/domain"
 	userServices "maagi/internal/modules/user/application/services"
 	"maagi/internal/shared/application/persistence"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
 )
@@ -41,6 +42,17 @@ func NewAuditedInvoiceService(
 // domain.NewInvoice placeholder number.
 func (s *AuditedInvoiceService) SetNumberer(n *InvoiceNumberer) {
 	s.base.SetNumberer(n)
+}
+
+// SetRenderQueue forwards the render job queue to the wrapped base (a user's
+// first PDF of an invoice renders as a job).
+func (s *AuditedInvoiceService) SetRenderQueue(q documentrender.InteractiveQueue, wait time.Duration) {
+	s.base.SetRenderQueue(q, wait)
+}
+
+// SetRentNoticeNumberer forwards the rent notice numbering to the wrapped base.
+func (s *AuditedInvoiceService) SetRentNoticeNumberer(n RentNoticeNumberer) {
+	s.base.SetRentNoticeNumberer(n)
 }
 
 // WithSQLCPilot forwards the sqlc-on-pgx invoice write path to the wrapped base,
@@ -486,6 +498,12 @@ func (s *AuditedInvoiceService) PreviewInvoiceDraftHTML(ctx context.Context, req
 // No audit entry — rendering a document is a side effect, not a state change.
 func (s *AuditedInvoiceService) EnsureInvoicePDF(ctx context.Context, invoiceID, tenantID sharedDomain.ID) error {
 	return s.base.EnsureInvoicePDF(ctx, invoiceID, tenantID)
+}
+
+// RegenerateInvoicePDF forwards to the base service (renders the rent notice
+// PDF again; true while the render is still under way).
+func (s *AuditedInvoiceService) RegenerateInvoicePDF(ctx context.Context, invoiceID, tenantID sharedDomain.ID) (bool, error) {
+	return s.base.RegenerateInvoicePDF(ctx, invoiceID, tenantID)
 }
 
 func (s *AuditedInvoiceService) ListInvoices(ctx context.Context, tenantID sharedDomain.ID, filter InvoiceFilter, limit, offset int) ([]*domain.Invoice, int64, error) {

@@ -94,7 +94,14 @@ func TenantContextMiddleware() gin.HandlerFunc {
 			if !isPlatformAdmin {
 				status, err := tenantStatusChecker.GetStatus(c.Request.Context(), tenantID)
 				if err != nil {
-					log.Printf("WARNING: tenant status check failed for %s: %v (allowing request)", tenantID, err)
+					// Fail closed: an agency whose status cannot be read may be suspended.
+					// (The status cache answers with the last status it read when a read
+					// fails, so this only happens when none was ever read.)
+					log.Printf("WARNING: tenant status check failed for %s: %v (refusing request)", tenantID, err)
+					presentation.SendErrorResponseWithCode(c, http.StatusServiceUnavailable, "tenant_status_unavailable",
+						"Your organization's status could not be checked. Please try again shortly.", nil)
+					c.Abort()
+					return
 				} else {
 					switch status {
 					case "suspended":

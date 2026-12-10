@@ -476,7 +476,7 @@ WHERE lease_id = sqlc.arg('lease_id')
 -- name: ListLatestRecurringInvoicesForTenant :many
 -- Backs LatestRecurringInvoicesForTenant: DISTINCT ON (lease_id) collapses to
 -- the single most-recent-period billing_role='recurring' invoice per lease.
-SELECT DISTINCT ON (lease_id) lease_id, id
+SELECT DISTINCT ON (lease_id) lease_id, id, invoice_number
 FROM financial.invoices
 WHERE tenant_id = sqlc.arg('tenant_id')
   AND billing_role = 'recurring'

@@ -177,7 +177,7 @@ func (g *RecurringInvoiceGenerator) generateOnTx(ctx context.Context, in Generat
 		if err != nil {
 			return err
 		}
-		num, err := g.numberer.Next(ctx, in.TenantID, clientCode)
+		num, err := g.numberer.Next(ctx, in.TenantID, clientCode, docRef(&in.LeaseID, nil, nil))
 		if err != nil {
 			return fmt.Errorf("assign recurring invoice number: %w", err)
 		}

@@ -2,35 +2,45 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
 
 	engagementDomain "maagi/internal/modules/engagement/domain"
+	"maagi/internal/shared/application/persistence"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
 // CreateEngagementRequest is the request DTO for creating an engagement.
 type CreateEngagementRequest struct {
-	PropertyID       sharedDomain.ID      `json:"property_id" binding:"required"`
-	OwnerID          sharedDomain.ID      `json:"owner_id" binding:"-"`
-	EngagementType   string               `json:"engagement_type" binding:"required"`
-	StartDate        *time.Time           `json:"start_date,omitempty"`
-	EndDate          *time.Time           `json:"end_date,omitempty"`
-	CommissionRate   *float64             `json:"commission_rate,omitempty"`
-	CommissionType   string               `json:"commission_type,omitempty"`   // "percent" (default) | "fixed"
-	CommissionAmount *float64             `json:"commission_amount,omitempty"` // fixed per-period amount
-	Metadata         sharedDomain.JSONMap `json:"metadata,omitempty"`
-	Notes            string               `json:"notes,omitempty"`
+	PropertyID       sharedDomain.ID `json:"property_id" binding:"required"`
+	OwnerID          sharedDomain.ID `json:"owner_id" binding:"-"`
+	EngagementType   string          `json:"engagement_type" binding:"required"`
+	StartDate        *time.Time      `json:"start_date,omitempty"`
+	EndDate          *time.Time      `json:"end_date,omitempty"`
+	CommissionRate   *float64        `json:"commission_rate,omitempty"`
+	CommissionType   string          `json:"commission_type,omitempty"`   // "percent" (default) | "fixed" | "tiered"
+	CommissionAmount *float64        `json:"commission_amount,omitempty"` // fixed per-period amount
+	// CommissionTiers and CommissionTierMode set a tiered commission.
+	CommissionTiers    []engagementDomain.CommissionBand `json:"commission_tiers,omitempty"`
+	CommissionTierMode string                            `json:"commission_tier_mode,omitempty"`
+	Metadata           sharedDomain.JSONMap              `json:"metadata,omitempty"`
+	Notes              string                            `json:"notes,omitempty"`
 }
 
 // UpdateEngagementRequest is the request DTO for updating an engagement.
 type UpdateEngagementRequest struct {
-	StartDate        *time.Time           `json:"start_date,omitempty"`
-	EndDate          *time.Time           `json:"end_date,omitempty"`
-	CommissionRate   *float64             `json:"commission_rate,omitempty"`
-	CommissionType   *string              `json:"commission_type,omitempty"` // "percent" | "fixed"
-	CommissionAmount *float64             `json:"commission_amount,omitempty"`
+	StartDate *time.Time `json:"start_date,omitempty"`
+	EndDate   *time.Time `json:"end_date,omitempty"`
+	// ClearEndDate makes the engagement open-ended (the request sent
+	// "end_date": null). Set by the handler.
+	ClearEndDate       bool                              `json:"-"`
+	CommissionRate     *float64                          `json:"commission_rate,omitempty"`
+	CommissionType     *string                           `json:"commission_type,omitempty"` // "percent" | "fixed" | "tiered"
+	CommissionAmount   *float64                          `json:"commission_amount,omitempty"`
+	CommissionTiers    []engagementDomain.CommissionBand `json:"commission_tiers,omitempty"`
+	CommissionTierMode *string                           `json:"commission_tier_mode,omitempty"`
 	// CommissionEffectiveFrom dates a commission change: earlier periods keep the
 	// previous rate. Empty = from today (or from the start, for a first rate).
 	CommissionEffectiveFrom *time.Time           `json:"commission_effective_from,omitempty"`
@@ -39,11 +49,14 @@ type UpdateEngagementRequest struct {
 }
 
 // EngagementCommission is the engagement's commission as the engagement page sets
-// it: Type "percent" (Rate, %) or "fixed" (Amount per period, major units).
+// it: Type "percent" (Rate, %), "fixed" (Amount per period, major units) or
+// "tiered" (Tiers in major units, TierMode).
 type EngagementCommission struct {
 	Type          string
 	Rate          *float64
 	Amount        *float64
+	Tiers         []engagementDomain.CommissionBand
+	TierMode      string
 	EffectiveFrom *time.Time
 }
 
@@ -56,28 +69,31 @@ type EngagementCommissionSync interface {
 
 // EngagementResponse is the response DTO for a single engagement.
 type EngagementResponse struct {
-	ID                   sharedDomain.ID      `json:"id"`
-	TenantID             sharedDomain.ID      `json:"tenant_id"`
-	PropertyID           sharedDomain.ID      `json:"property_id"`
-	OwnerID              sharedDomain.ID      `json:"owner_id"`
-	EngagementType       string               `json:"engagement_type"`
-	Status               string               `json:"status"`
-	StartDate            *time.Time           `json:"start_date,omitempty"`
-	EndDate              *time.Time           `json:"end_date,omitempty"`
-	CommissionRate       *float64             `json:"commission_rate,omitempty"`
-	CommissionType       string               `json:"commission_type,omitempty"`
-	CommissionAmount     *float64             `json:"commission_amount,omitempty"`
-	Metadata             sharedDomain.JSONMap `json:"metadata,omitempty"`
-	Notes                string               `json:"notes,omitempty"`
-	PropertyTitle        string               `json:"property_title,omitempty"`
-	PropertyNeighborhood string               `json:"property_neighborhood,omitempty"`
-	PropertyDistrict     string               `json:"property_district,omitempty"`
-	PropertyCity         string               `json:"property_city,omitempty"`
-	OwnerName            string               `json:"owner_name,omitempty"`
-	CreatedAt            time.Time            `json:"created_at"`
-	UpdatedAt            time.Time            `json:"updated_at"`
-	CreatedBy            sharedDomain.ID      `json:"created_by"`
-	UpdatedBy            sharedDomain.ID      `json:"updated_by"`
+	ID                   sharedDomain.ID                   `json:"id"`
+	Reference            string                            `json:"reference"`
+	TenantID             sharedDomain.ID                   `json:"tenant_id"`
+	PropertyID           sharedDomain.ID                   `json:"property_id"`
+	OwnerID              sharedDomain.ID                   `json:"owner_id"`
+	EngagementType       string                            `json:"engagement_type"`
+	Status               string                            `json:"status"`
+	StartDate            *time.Time                        `json:"start_date,omitempty"`
+	EndDate              *time.Time                        `json:"end_date,omitempty"`
+	CommissionRate       *float64                          `json:"commission_rate,omitempty"`
+	CommissionType       string                            `json:"commission_type,omitempty"`
+	CommissionAmount     *float64                          `json:"commission_amount,omitempty"`
+	CommissionTiers      []engagementDomain.CommissionBand `json:"commission_tiers,omitempty"`
+	CommissionTierMode   string                            `json:"commission_tier_mode,omitempty"`
+	Metadata             sharedDomain.JSONMap              `json:"metadata,omitempty"`
+	Notes                string                            `json:"notes,omitempty"`
+	PropertyTitle        string                            `json:"property_title,omitempty"`
+	PropertyNeighborhood string                            `json:"property_neighborhood,omitempty"`
+	PropertyDistrict     string                            `json:"property_district,omitempty"`
+	PropertyCity         string                            `json:"property_city,omitempty"`
+	OwnerName            string                            `json:"owner_name,omitempty"`
+	CreatedAt            time.Time                         `json:"created_at"`
+	UpdatedAt            time.Time                         `json:"updated_at"`
+	CreatedBy            sharedDomain.ID                   `json:"created_by"`
+	UpdatedBy            sharedDomain.ID                   `json:"updated_by"`
 }
 
 // EngagementListResponse is the response DTO for a list of engagements.
@@ -88,6 +104,36 @@ type EngagementListResponse struct {
 	Limit       int                  `json:"limit"`
 }
 
+// PropertyEngagementsResponse is a property with all its engagements.
+type PropertyEngagementsResponse struct {
+	PropertyID           sharedDomain.ID      `json:"property_id"`
+	PropertyTitle        string               `json:"property_title"`
+	PropertyNeighborhood string               `json:"property_neighborhood,omitempty"`
+	PropertyDistrict     string               `json:"property_district,omitempty"`
+	PropertyCity         string               `json:"property_city,omitempty"`
+	OwnerID              sharedDomain.ID      `json:"owner_id"`
+	OwnerName            string               `json:"owner_name,omitempty"`
+	LeaseOverrides       int                  `json:"lease_overrides"`
+	Engagements          []EngagementResponse `json:"engagements"`
+}
+
+// PropertyEngagementsListResponse is one page of the by-property view.
+type PropertyEngagementsListResponse struct {
+	Items []PropertyEngagementsResponse `json:"items"`
+	// Total is the number of matching properties; MatchingEngagements the
+	// engagements within them that match the filters.
+	Total               int64 `json:"total"`
+	MatchingEngagements int64 `json:"matching_engagements"`
+	Page                int   `json:"page"`
+	PageSize            int   `json:"page_size"`
+}
+
+// PropertyEngagementLister reads the by-property view. Implemented by the
+// engagement repository.
+type PropertyEngagementLister interface {
+	ListByProperty(ctx context.Context, tenantID sharedDomain.ID, filters *engagementDomain.EngagementListFilters, offset, limit int) ([]*engagementDomain.PropertyEngagements, engagementDomain.PropertyListTotals, error)
+}
+
 // EngagementStatisticsResponse is the response DTO for engagement statistics.
 type EngagementStatisticsResponse struct {
 	Total           int64                       `json:"total"`
@@ -95,13 +141,149 @@ type EngagementStatisticsResponse struct {
 	ByType          map[string]int64            `json:"by_type"`
 	ByTypeAndStatus map[string]map[string]int64 `json:"by_type_and_status"`
 	ExpiringSoon    int64                       `json:"expiring_soon"`
-	DraftsCount     int64                       `json:"drafts_count"`
+	// PropertiesWithoutActiveRental counts properties with engagements but no
+	// active rental engagement.
+	PropertiesWithoutActiveRental int64 `json:"properties_without_active_rental"`
+	DraftsCount                   int64 `json:"drafts_count"`
 }
 
 // EngagementService provides application-level operations for engagements.
 type EngagementService struct {
 	repo           engagementDomain.EngagementRepository
 	commissionSync EngagementCommissionSync
+	scheduled      ScheduledEngagementReader // nil: no scheduling checks, no daily handover
+	tx             persistence.TxManager     // nil: handover steps run without a shared transaction (tests)
+	leases         EngagementLeaseTransfer   // nil: leases stay on the engagement they were signed under
+	byProperty     PropertyEngagementLister  // nil: the by-property view is unavailable
+	taxFees        TaxFeeReader              // nil: no yearly tax fee is charged
+	taxFeePoster   TaxFeePoster
+	now            func() time.Time
+}
+
+// ScheduledEngagementReader reads scheduled engagements: the one waiting on a
+// property, and those whose start date has come (across agencies).
+type ScheduledEngagementReader interface {
+	FindScheduledByPropertyAndType(ctx context.Context, propertyID sharedDomain.ID, engType engagementDomain.EngagementType, tenantID sharedDomain.ID) (*engagementDomain.Engagement, error)
+	FindDueScheduled(ctx context.Context, asOf time.Time, limit int) ([]engagementDomain.DueEngagement, error)
+}
+
+// EngagementLeaseTransfer moves a property's current leases (draft, pending,
+// active) from the engagement being replaced to the new one, so the new
+// engagement's commission applies to them. Ended leases stay where they were.
+// Consumer-owned port; the adapter lives in bootstrap.
+type EngagementLeaseTransfer interface {
+	TransferCurrentLeases(ctx context.Context, tenantID, fromEngagementID, toEngagementID sharedDomain.ID) (int, error)
+}
+
+// TaxFeeReader lists fixed-fee tax engagements whose yearly fee is due and not
+// yet charged, across agencies.
+type TaxFeeReader interface {
+	FindDueTaxFees(ctx context.Context, asOf time.Time, limit int) ([]engagementDomain.DueEngagement, error)
+}
+
+// TaxFeeCharge is one yearly tax management fee to charge the owner.
+type TaxFeeCharge struct {
+	EngagementID sharedDomain.ID
+	Reference    string
+	OwnerID      sharedDomain.ID
+	PropertyID   sharedDomain.ID
+	Fee          engagementDomain.TaxFee
+}
+
+// TaxFeePoster charges the fee to the owner's balance as agency revenue
+// (financial agency_fee transaction), once per engagement and year.
+// Consumer-owned port; the adapter lives in bootstrap.
+type TaxFeePoster interface {
+	PostTaxFee(ctx context.Context, tenantID sharedDomain.ID, charge TaxFeeCharge) error
+}
+
+// WithPropertyListing wires the by-property view.
+func (s *EngagementService) WithPropertyListing(l PropertyEngagementLister) *EngagementService {
+	s.byProperty = l
+	return s
+}
+
+// ListPropertiesWithEngagements returns one page of properties with an
+// engagement matching filters, each with all its engagements (page is 1-based;
+// page size at most 100).
+func (s *EngagementService) ListPropertiesWithEngagements(ctx context.Context, tenantID sharedDomain.ID, filters *engagementDomain.EngagementListFilters, page, pageSize int) (*PropertyEngagementsListResponse, error) {
+	if s.byProperty == nil {
+		return nil, fmt.Errorf("the by-property view is not wired")
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+	if page < 1 {
+		page = 1
+	}
+	groups, totals, err := s.byProperty.ListByProperty(ctx, tenantID, filters, (page-1)*pageSize, pageSize)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list engagements by property: %w", err)
+	}
+	items := make([]PropertyEngagementsResponse, 0, len(groups))
+	for _, g := range groups {
+		engs := make([]EngagementResponse, 0, len(g.Engagements))
+		for _, e := range g.Engagements {
+			engs = append(engs, *toResponse(e))
+		}
+		items = append(items, PropertyEngagementsResponse{
+			PropertyID: g.PropertyID, PropertyTitle: g.PropertyTitle, PropertyNeighborhood: g.PropertyNeighborhood,
+			PropertyDistrict: g.PropertyDistrict, PropertyCity: g.PropertyCity,
+			OwnerID: g.OwnerID, OwnerName: g.OwnerName, LeaseOverrides: g.LeaseOverrides, Engagements: engs,
+		})
+	}
+	return &PropertyEngagementsListResponse{Items: items, Total: totals.Properties, MatchingEngagements: totals.Engagements, Page: page, PageSize: pageSize}, nil
+}
+
+// WithTaxFees wires the yearly tax management fee.
+func (s *EngagementService) WithTaxFees(reader TaxFeeReader, poster TaxFeePoster) *EngagementService {
+	s.taxFees, s.taxFeePoster = reader, poster
+	return s
+}
+
+// ChargeDueTaxFees charges the yearly fee of every fixed-fee tax engagement due
+// one for asOf's year and not yet charged: from 1 January, or from the start
+// date for an engagement starting during the year, prorated to the part of the
+// year it covers. One failing doesn't stop the others. Returns how many fees
+// were charged.
+func (s *EngagementService) ChargeDueTaxFees(ctx context.Context, asOf time.Time, limit int) (int, error) {
+	if s.taxFees == nil || s.taxFeePoster == nil {
+		return 0, nil
+	}
+	due, err := s.taxFees.FindDueTaxFees(ctx, asOf, limit)
+	if err != nil {
+		return 0, fmt.Errorf("failed to list due tax fees: %w", err)
+	}
+	var charged int
+	var errs []error
+	for _, d := range due {
+		e, err := s.repo.FindByID(ctx, d.ID, d.TenantID)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("engagement %s: %w", d.ID, err))
+			continue
+		}
+		fee, ok := e.TaxFeeFor(asOf.UTC().Year())
+		if !ok {
+			continue
+		}
+		if err := s.taxFeePoster.PostTaxFee(ctx, d.TenantID, TaxFeeCharge{
+			EngagementID: e.ID, Reference: e.Reference, OwnerID: e.OwnerID, PropertyID: e.PropertyID, Fee: fee,
+		}); err != nil {
+			errs = append(errs, fmt.Errorf("engagement %s: %w", d.ID, err))
+			continue
+		}
+		charged++
+	}
+	return charged, errors.Join(errs...)
+}
+
+// WithHandover wires scheduled activation and the handover between engagements.
+func (s *EngagementService) WithHandover(scheduled ScheduledEngagementReader, tx persistence.TxManager, leases EngagementLeaseTransfer) *EngagementService {
+	s.scheduled, s.tx, s.leases = scheduled, tx, leases
+	return s
 }
 
 // NewEngagementService creates a new EngagementService.
@@ -113,7 +295,7 @@ func (s *EngagementService) WithCommissionSync(sync EngagementCommissionSync) *E
 }
 
 func NewEngagementService(repo engagementDomain.EngagementRepository) *EngagementService {
-	return &EngagementService{repo: repo}
+	return &EngagementService{repo: repo, now: time.Now}
 }
 
 // CreateEngagement creates a new engagement in draft status.
@@ -123,14 +305,8 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 		return nil, err
 	}
 
-	// Check for existing active engagement of same type on same property
-	existing, err := s.repo.FindActiveByPropertyAndType(ctx, req.PropertyID, engType, tenantID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to check existing engagements: %w", err)
-	}
-	if existing != nil {
-		return nil, fmt.Errorf("an active %s engagement already exists for this property", engType)
-	}
+	// A draft may be prepared while another engagement of the service is active:
+	// it replaces that one when it is activated or reaches its scheduled start.
 
 	// Auto-derive owner from property if not provided
 	ownerID := req.OwnerID
@@ -139,6 +315,10 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 		if err != nil {
 			return nil, fmt.Errorf("failed to lookup property owner: %w", err)
 		}
+	}
+
+	if err := engagementDomain.ValidateCommission(req.CommissionType, req.CommissionRate, req.CommissionAmount, req.CommissionTiers, req.CommissionTierMode); err != nil {
+		return nil, err
 	}
 
 	engagement, err := engagementDomain.NewEngagement(req.PropertyID, ownerID, engType, tenantID, userID)
@@ -151,6 +331,8 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 	engagement.CommissionRate = req.CommissionRate
 	engagement.CommissionType = req.CommissionType
 	engagement.CommissionAmount = req.CommissionAmount
+	engagement.CommissionTiers = req.CommissionTiers
+	engagement.CommissionTierMode = req.CommissionTierMode
 	engagement.Metadata = req.Metadata
 	engagement.Notes = req.Notes
 
@@ -161,12 +343,8 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 	// A commission given at creation becomes the engagement's rule. Best-effort:
 	// failing the create here would leave the caller retrying into a duplicate
 	// engagement; the rate can be set again from the engagement page.
-	if s.commissionSync != nil && (req.CommissionRate != nil || req.CommissionAmount != nil) {
-		if err := s.commissionSync.SetEngagementCommission(ctx, tenantID, engagement.ID, EngagementCommission{
-			Type:   engagement.CommissionType,
-			Rate:   engagement.CommissionRate,
-			Amount: engagement.CommissionAmount,
-		}); err != nil {
+	if s.commissionSync != nil && (req.CommissionRate != nil || req.CommissionAmount != nil || len(req.CommissionTiers) > 0) {
+		if err := s.commissionSync.SetEngagementCommission(ctx, tenantID, engagement.ID, commissionOf(engagement, nil)); err != nil {
 			log.Printf("[Engagement] Warning: commission rule for new engagement %s not written: %v", engagement.ID, err)
 		}
 	}
@@ -174,29 +352,157 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 	return toResponse(engagement), nil
 }
 
-// ActivateEngagement transitions an engagement to active.
+// ActivateEngagement starts an engagement. One whose start date is still to come
+// is scheduled instead, and the daily handover activates it on that date. If
+// another engagement of the service is active on the property, activation is
+// refused (ENGAGEMENT_ALREADY_ACTIVE); ActivateEngagementReplacingActive hands
+// over from it instead.
 func (s *EngagementService) ActivateEngagement(ctx context.Context, tenantID, engagementID, userID sharedDomain.ID) (*EngagementResponse, error) {
+	return s.activate(ctx, tenantID, engagementID, userID, false)
+}
+
+// ActivateEngagementReplacingActive activates the engagement and, if another of
+// the service is active on the property, ends that one the day before this one
+// starts and moves the property's current leases over.
+func (s *EngagementService) ActivateEngagementReplacingActive(ctx context.Context, tenantID, engagementID, userID sharedDomain.ID) (*EngagementResponse, error) {
+	return s.activate(ctx, tenantID, engagementID, userID, true)
+}
+
+func (s *EngagementService) activate(ctx context.Context, tenantID, engagementID, userID sharedDomain.ID, replaceActive bool) (*EngagementResponse, error) {
 	engagement, err := s.repo.FindByID(ctx, engagementID, tenantID)
 	if err != nil {
 		return nil, err
 	}
+	today := s.now()
 
-	// Check for another active engagement of same type before activating
+	if engagement.StartsAfter(today) {
+		if s.scheduled != nil {
+			waiting, err := s.scheduled.FindScheduledByPropertyAndType(ctx, engagement.PropertyID, engagement.EngagementType, tenantID)
+			if err != nil {
+				return nil, fmt.Errorf("failed to check scheduled engagements: %w", err)
+			}
+			if waiting != nil && waiting.ID != engagement.ID {
+				return nil, sharedDomain.NewDomainError("ENGAGEMENT_ALREADY_SCHEDULED",
+					fmt.Sprintf("another %s engagement is already scheduled for this property", engagement.EngagementType))
+			}
+		}
+		if err := engagement.Schedule(userID); err != nil {
+			return nil, err
+		}
+		if err := s.repo.Update(ctx, engagement); err != nil {
+			return nil, fmt.Errorf("failed to update engagement: %w", err)
+		}
+		return toResponse(engagement), nil
+	}
+
 	existing, err := s.repo.FindActiveByPropertyAndType(ctx, engagement.PropertyID, engagement.EngagementType, tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to check existing engagements: %w", err)
 	}
-	if existing != nil && existing.ID != engagement.ID {
-		return nil, fmt.Errorf("an active %s engagement already exists for this property", engagement.EngagementType)
+	if existing != nil && existing.ID == engagement.ID {
+		existing = nil
 	}
+	if existing != nil && !replaceActive {
+		return nil, sharedDomain.NewDomainError("ENGAGEMENT_ALREADY_ACTIVE", fmt.Sprintf("an active %s engagement already exists for this property", engagement.EngagementType))
+	}
+	if err := s.handover(ctx, tenantID, engagement, existing, userID, today); err != nil {
+		return nil, err
+	}
+	return toResponse(engagement), nil
+}
 
-	if err := engagement.Activate(userID); err != nil {
+// handover activates incoming and, when outgoing is set, closes it first: its
+// end date becomes the day before incoming starts (or before day), and for a
+// rental engagement the property's current leases move to incoming. One
+// transaction when a TxManager is wired.
+func (s *EngagementService) handover(ctx context.Context, tenantID sharedDomain.ID, incoming, outgoing *engagementDomain.Engagement, userID sharedDomain.ID, day time.Time) error {
+	run := func(ctx context.Context) error {
+		if outgoing != nil {
+			start := day
+			if incoming.StartDate != nil {
+				start = *incoming.StartDate
+			}
+			y, m, d := start.UTC().Date()
+			end := time.Date(y, m, d, 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
+			if outgoing.EndDate == nil || outgoing.EndDate.After(end) {
+				outgoing.EndDate = &end
+			}
+			if err := outgoing.Close(userID); err != nil {
+				return err
+			}
+			if err := s.repo.Update(ctx, outgoing); err != nil {
+				return fmt.Errorf("failed to close the replaced engagement: %w", err)
+			}
+			if s.leases != nil && incoming.EngagementType == engagementDomain.EngagementTypeRental {
+				if _, err := s.leases.TransferCurrentLeases(ctx, tenantID, outgoing.ID, incoming.ID); err != nil {
+					return fmt.Errorf("failed to move leases to the new engagement: %w", err)
+				}
+			}
+		}
+		if err := incoming.Activate(userID); err != nil {
+			return err
+		}
+		if err := s.repo.Update(ctx, incoming); err != nil {
+			return fmt.Errorf("failed to update engagement: %w", err)
+		}
+		return nil
+	}
+	if s.tx != nil {
+		return s.tx.WithinTenantTx(ctx, tenantID.String(), run)
+	}
+	return run(ctx)
+}
+
+// UnscheduleEngagement cancels a scheduled start: the engagement goes back to draft.
+func (s *EngagementService) UnscheduleEngagement(ctx context.Context, tenantID, engagementID, userID sharedDomain.ID) (*EngagementResponse, error) {
+	engagement, err := s.repo.FindByID(ctx, engagementID, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	if err := engagement.Unschedule(userID); err != nil {
 		return nil, err
 	}
 	if err := s.repo.Update(ctx, engagement); err != nil {
 		return nil, fmt.Errorf("failed to update engagement: %w", err)
 	}
 	return toResponse(engagement), nil
+}
+
+// RunDueHandovers activates the scheduled engagements whose start date is on or
+// before asOf, each replacing the engagement of the service active on its
+// property. Each handover is its own transaction; one failing doesn't stop the
+// others. Returns how many were activated.
+func (s *EngagementService) RunDueHandovers(ctx context.Context, asOf time.Time, limit int) (int, error) {
+	if s.scheduled == nil {
+		return 0, nil
+	}
+	due, err := s.scheduled.FindDueScheduled(ctx, asOf, limit)
+	if err != nil {
+		return 0, fmt.Errorf("failed to list due engagements: %w", err)
+	}
+	var done int
+	var errs []error
+	for _, d := range due {
+		incoming, err := s.repo.FindByID(ctx, d.ID, d.TenantID)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("engagement %s: %w", d.ID, err))
+			continue
+		}
+		if incoming.Status != engagementDomain.EngagementStatusScheduled {
+			continue
+		}
+		outgoing, err := s.repo.FindActiveByPropertyAndType(ctx, incoming.PropertyID, incoming.EngagementType, d.TenantID)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("engagement %s: %w", d.ID, err))
+			continue
+		}
+		if err := s.handover(ctx, d.TenantID, incoming, outgoing, sharedDomain.MustParseID(sharedDomain.SystemUserID), asOf); err != nil {
+			errs = append(errs, fmt.Errorf("engagement %s: %w", d.ID, err))
+			continue
+		}
+		done++
+	}
+	return done, errors.Join(errs...)
 }
 
 // PauseEngagement transitions an engagement to paused.
@@ -214,7 +520,24 @@ func (s *EngagementService) PauseEngagement(ctx context.Context, tenantID, engag
 	return toResponse(engagement), nil
 }
 
-// CloseEngagement transitions an engagement to closed.
+// CloseEngagementOn closes an engagement and sets its end date: endDate, or
+// today when nil (see Engagement.CloseOn).
+func (s *EngagementService) CloseEngagementOn(ctx context.Context, tenantID, engagementID, userID sharedDomain.ID, endDate *time.Time) (*EngagementResponse, error) {
+	engagement, err := s.repo.FindByID(ctx, engagementID, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	if err := engagement.CloseOn(userID, endDate, s.now()); err != nil {
+		return nil, err
+	}
+	if err := s.repo.Update(ctx, engagement); err != nil {
+		return nil, fmt.Errorf("failed to update engagement: %w", err)
+	}
+	return toResponse(engagement), nil
+}
+
+// CloseEngagement transitions an engagement to closed, leaving its end date
+// untouched (used by the legacy import for terminated properties).
 func (s *EngagementService) CloseEngagement(ctx context.Context, tenantID, engagementID, userID sharedDomain.ID) (*EngagementResponse, error) {
 	engagement, err := s.repo.FindByID(ctx, engagementID, tenantID)
 	if err != nil {
@@ -249,7 +572,7 @@ func (s *EngagementService) GetByPropertyAndType(ctx context.Context, tenantID, 
 		return nil, err
 	}
 	if engagement == nil {
-		return nil, fmt.Errorf("engagement not found")
+		return nil, sharedDomain.NewNotFoundError("Engagement", "")
 	}
 	return toResponse(engagement), nil
 }
@@ -281,12 +604,13 @@ func (s *EngagementService) GetStatistics(ctx context.Context, tenantID sharedDo
 	}
 
 	return &EngagementStatisticsResponse{
-		Total:           stats.Total,
-		ByStatus:        byStatus,
-		ByType:          byType,
-		ByTypeAndStatus: byTypeAndStatus,
-		ExpiringSoon:    stats.ExpiringSoon,
-		DraftsCount:     stats.DraftsCount,
+		Total:                         stats.Total,
+		ByStatus:                      byStatus,
+		ByType:                        byType,
+		ByTypeAndStatus:               byTypeAndStatus,
+		ExpiringSoon:                  stats.ExpiringSoon,
+		PropertiesWithoutActiveRental: stats.PropertiesWithoutActiveRental,
+		DraftsCount:                   stats.DraftsCount,
 	}, nil
 }
 
@@ -358,6 +682,9 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 	if req.EndDate != nil {
 		engagement.EndDate = req.EndDate
 	}
+	if req.ClearEndDate {
+		engagement.EndDate = nil
+	}
 	if req.CommissionRate != nil {
 		engagement.CommissionRate = req.CommissionRate
 	}
@@ -366,6 +693,16 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 	}
 	if req.CommissionAmount != nil {
 		engagement.CommissionAmount = req.CommissionAmount
+	}
+	if req.CommissionTiers != nil {
+		engagement.CommissionTiers = req.CommissionTiers
+	}
+	if req.CommissionTierMode != nil {
+		engagement.CommissionTierMode = *req.CommissionTierMode
+	}
+	if err := engagementDomain.ValidateCommission(engagement.CommissionType, engagement.CommissionRate,
+		engagement.CommissionAmount, engagement.CommissionTiers, engagement.CommissionTierMode); err != nil {
+		return nil, err
 	}
 	if req.Metadata != nil {
 		engagement.Metadata = req.Metadata
@@ -376,14 +713,10 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 
 	// Write the rule first: if it fails, the engagement isn't changed either, so
 	// the page never shows a rate that isn't charged.
-	commissionChanged := req.CommissionRate != nil || req.CommissionType != nil || req.CommissionAmount != nil
+	commissionChanged := req.CommissionRate != nil || req.CommissionType != nil || req.CommissionAmount != nil ||
+		req.CommissionTiers != nil || req.CommissionTierMode != nil
 	if commissionChanged && s.commissionSync != nil {
-		if err := s.commissionSync.SetEngagementCommission(ctx, tenantID, engagementID, EngagementCommission{
-			Type:          engagement.CommissionType,
-			Rate:          engagement.CommissionRate,
-			Amount:        engagement.CommissionAmount,
-			EffectiveFrom: req.CommissionEffectiveFrom,
-		}); err != nil {
+		if err := s.commissionSync.SetEngagementCommission(ctx, tenantID, engagementID, commissionOf(engagement, req.CommissionEffectiveFrom)); err != nil {
 			return nil, fmt.Errorf("failed to set engagement commission: %w", err)
 		}
 	}
@@ -397,9 +730,22 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 	return toResponse(engagement), nil
 }
 
+// commissionOf is the engagement's commission as the rule sync takes it.
+func commissionOf(e *engagementDomain.Engagement, effectiveFrom *time.Time) EngagementCommission {
+	return EngagementCommission{
+		Type:          e.CommissionType,
+		Rate:          e.CommissionRate,
+		Amount:        e.CommissionAmount,
+		Tiers:         e.CommissionTiers,
+		TierMode:      e.CommissionTierMode,
+		EffectiveFrom: effectiveFrom,
+	}
+}
+
 func toResponse(e *engagementDomain.Engagement) *EngagementResponse {
 	return &EngagementResponse{
 		ID:                   e.ID,
+		Reference:            e.Reference,
 		TenantID:             e.TenantID,
 		PropertyID:           e.PropertyID,
 		OwnerID:              e.OwnerID,
@@ -410,6 +756,8 @@ func toResponse(e *engagementDomain.Engagement) *EngagementResponse {
 		CommissionRate:       e.CommissionRate,
 		CommissionType:       e.CommissionType,
 		CommissionAmount:     e.CommissionAmount,
+		CommissionTiers:      e.CommissionTiers,
+		CommissionTierMode:   e.CommissionTierMode,
 		Metadata:             e.Metadata,
 		Notes:                e.Notes,
 		PropertyTitle:        e.PropertyTitle,

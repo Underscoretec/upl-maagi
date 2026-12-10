@@ -60,9 +60,8 @@ func setupLeaseListTest() (*gin.Engine, *filterCapturingLeaseRepo) {
 	gin.SetMode(gin.TestMode)
 
 	repo := &filterCapturingLeaseRepo{}
-	paymentRepo := &mockRentPaymentRepository{}
 
-	service := rentalServices.NewLeaseService(repo, paymentRepo, nil, nil, nil, nil)
+	service := rentalServices.NewLeaseService(repo, nil, nil, nil, nil)
 	handler := NewLeaseHandler(service)
 
 	router := gin.New()
@@ -243,8 +242,7 @@ func setupExportTest(authRole string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
 	repo := &mockLeaseRepository{}
-	paymentRepo := &mockRentPaymentRepository{}
-	service := rentalServices.NewLeaseService(repo, paymentRepo, nil, nil, nil, nil)
+	service := rentalServices.NewLeaseService(repo, nil, nil, nil, nil)
 	handler := NewLeaseHandler(service)
 	// NOTE: handler.db is nil here — ExportLeasesCSV will return 500 for db-required paths
 
@@ -269,8 +267,7 @@ func TestExportLeasesCSV_NoTenantID(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	repo := &mockLeaseRepository{}
-	paymentRepo := &mockRentPaymentRepository{}
-	service := rentalServices.NewLeaseService(repo, paymentRepo, nil, nil, nil, nil)
+	service := rentalServices.NewLeaseService(repo, nil, nil, nil, nil)
 	handler := NewLeaseHandler(service)
 
 	router := gin.New()

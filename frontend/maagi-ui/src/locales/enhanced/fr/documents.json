@@ -1,10 +1,67 @@
 {
+  "renderFailures": {
+    "titleOne": "1 document n'a pas pu être généré",
+    "titleOther": "{count} documents n'ont pas pu être générés",
+    "description": "La génération de leur PDF a échoué plusieurs fois. Relancez-la une fois la cause corrigée ; un document généré disparaît de cette liste.",
+    "reload": "Actualiser",
+    "retry": "Relancer",
+    "queued": "Relance en attente",
+    "noLabel": "Document sans numéro",
+    "loadFailed": "La liste n'a pas pu être chargée. Réessayez.",
+    "retryFailed": "Le document n'a pas pu être relancé. Réessayez.",
+    "columns": { "document": "Document", "reason": "Motif", "failedAt": "Dernier échec" },
+    "kinds": {
+      "invoice_notice": "Avis d'échéance",
+      "payment_receipt": "Reçu de paiement",
+      "owner_statement": "Relevé propriétaire",
+      "rental_document": "Document de bail",
+      "other": "Document",
+      "document": "Document"
+    },
+    "reasons": {
+      "render_timeout": "La génération a pris trop de temps",
+      "render_failed": "La génération a échoué",
+      "render_unknown_kind": "Ce type de document ne peut pas être généré automatiquement",
+      "render_template_error": "Le modèle du document contient une erreur. Corrigez le modèle, puis relancez."
+    }
+  },
+  "rendering": {
+    "preparing": "Préparation du PDF…",
+    "stillPreparing": "Le PDF prend plus de temps que d'habitude. Un message s'affichera ici dès qu'il sera prêt.",
+    "readyTitle": "{name} est prêt",
+    "readyMessage": "Son PDF a été préparé.",
+    "failedTitle": "{name} n'a pas pu être préparé",
+    "download": "Télécharger le PDF",
+    "thisDocument": "Le document",
+    "history": {
+      "show": "Historique des versions",
+      "hide": "Masquer l'historique",
+      "loadFailed": "L'historique n'a pas pu être chargé. Réessayez.",
+      "version": "Version {n}",
+      "current": "Actuelle",
+      "status": {
+        "rendering": "En préparation",
+        "ready": "Prête",
+        "failed": "Échec"
+      },
+      "reason": {
+        "first_issue": "Première émission",
+        "regenerate": "Régénérée",
+        "existing": "Émise avant l'historique des versions"
+      }
+    }
+  },
+  "preview": {
+    "printOrSave": "Imprimer ou enregistrer en PDF",
+    "printFailed": "Le document n'a pas pu être imprimé. Réessayez."
+  },
   "hub": {
     "title": "Centre de documents",
     "description": "Parcourir et gerer tous les documents importes a travers vos entites",
     "allDocuments": "Tous les documents",
     "filters": {
       "all": "Tous",
+      "rentNotices": "Avis d'échéance",
       "invoices": "Factures",
       "receipts": "Quittances",
       "statements": "Releves",

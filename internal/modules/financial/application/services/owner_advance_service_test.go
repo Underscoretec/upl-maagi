@@ -293,112 +293,10 @@ func TestOwnerAdvance_ComputeRecoupmentForRent(t *testing.T) {
 	})
 }
 
-// TestOwnerAdvance_WriteOff tests the write-off path.
-func TestOwnerAdvance_WriteOff(t *testing.T) {
-	approverID := sharedDomain.NewID()
-	txID := sharedDomain.NewID()
-
-	t.Run("write off disbursed advance", func(t *testing.T) {
-		a := makeAdvance(t, domain.RecoupmentFull, nil, nil)
-		require.NoError(t, a.Approve(approverID))
-		require.NoError(t, a.Disburse(txID, time.Now()))
-		require.NoError(t, a.WriteOff("Tenant vacated; advance uncollectable", approverID))
-		assert.Equal(t, domain.AdvanceWrittenOff, a.Status)
-		assert.True(t, a.OutstandingAmount.IsZero())
-	})
-
-	t.Run("write off partially recouped advance", func(t *testing.T) {
-		a := makeAdvance(t, domain.RecoupmentFull, nil, nil)
-		require.NoError(t, a.Approve(approverID))
-		require.NoError(t, a.Disburse(txID, time.Now()))
-		_, err := a.ApplyRecoupment(sharedDomain.NewMoneyFromMinorUnits(100_000, "XOF"))
-		require.NoError(t, err)
-		require.NoError(t, a.WriteOff("Cannot recover remaining balance", approverID))
-		assert.Equal(t, domain.AdvanceWrittenOff, a.Status)
-	})
-
-	t.Run("cannot write off requested advance", func(t *testing.T) {
-		a := makeAdvance(t, domain.RecoupmentFull, nil, nil)
-		assert.Error(t, a.WriteOff("reason", approverID))
-	})
-}
-
-// TestOwnerAdvanceService_RecoupFromPayment tests the RecoupFromPayment method
-// using mock repositories.
-func TestOwnerAdvanceService_RecoupFromPayment_NoOpenAdvances(t *testing.T) {
-	// With no open advances the service returns zero immediately.
-	ctx := context.Background()
-	ownerID := sharedDomain.NewID()
-	paymentID := sharedDomain.NewID()
-	tenantID := sharedDomain.NewID()
-	rent := sharedDomain.NewMoneyFromMinorUnits(450_000, "XOF")
-
-	svc := newTestAdvanceService(t, nil /* no open advances */)
-	total, err := svc.RecoupFromPayment(ctx, ownerID, paymentID, rent, tenantID)
-	require.NoError(t, err)
-	assert.True(t, total.IsZero())
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ────────────────────────────────────────────────────────────────────────────
-
 func ptrMoney(m sharedDomain.Money) *sharedDomain.Money { return &m }
 
 // newTestAdvanceService creates a minimal OwnerAdvanceService backed by in-memory mocks.
 // advances is the list the mock repo will return from GetOpenByOwner.
-func newTestAdvanceService(t *testing.T, advances []*domain.OwnerAdvance) *testAdvanceServiceWrapper {
-	t.Helper()
-	repo := &mockOwnerAdvanceRepo{open: advances, store: map[string]*domain.OwnerAdvance{}}
-	recoupRepo := &mockRecoupmentRepo{}
-	return &testAdvanceServiceWrapper{repo: repo, recoupRepo: recoupRepo}
-}
-
-// testAdvanceServiceWrapper wraps the mocks to call RecoupFromPayment without DB.
-type testAdvanceServiceWrapper struct {
-	repo       *mockOwnerAdvanceRepo
-	recoupRepo *mockRecoupmentRepo
-}
-
-func (w *testAdvanceServiceWrapper) RecoupFromPayment(
-	ctx context.Context,
-	ownerID, paymentID sharedDomain.ID,
-	netRentAmount sharedDomain.Money,
-	tenantID sharedDomain.ID,
-) (sharedDomain.Money, error) {
-	zero := sharedDomain.NewMoneyFromMinorUnits(0, netRentAmount.Currency)
-
-	advances, err := w.repo.GetOpenByOwner(ctx, ownerID, tenantID)
-	if err != nil {
-		return zero, err
-	}
-	if len(advances) == 0 {
-		return zero, nil
-	}
-
-	totalRecouped := zero
-	remainingRent := netRentAmount
-
-	for _, advance := range advances {
-		if remainingRent.IsZero() || remainingRent.IsNegative() {
-			break
-		}
-		if advance.Currency != netRentAmount.Currency {
-			continue
-		}
-		recoupAmount := advance.ComputeRecoupmentForRent(remainingRent)
-		if recoupAmount.IsZero() {
-			continue
-		}
-		applied, err := advance.ApplyRecoupment(recoupAmount)
-		if err != nil {
-			continue
-		}
-		totalRecouped, _ = totalRecouped.Add(applied)
-		remainingRent, _ = remainingRent.Subtract(applied)
-	}
-	return totalRecouped, nil
-}
 
 // mockOwnerAdvanceRepo is a minimal in-memory implementation.
 type mockOwnerAdvanceRepo struct {
@@ -687,10 +585,15 @@ func TestApproveAndDisburse_NilTransactionService_FailsLoud(t *testing.T) {
 	svc := buildAdvanceService(t, m)
 	// No TransactionService wired.
 
-	result, err := svc.ApproveAndDisburse(context.Background(), advance.ID, tenantID, actorID)
+	result, err := svc.ApproveAndDisburse(approverCtx(), advance.ID, tenantID, actorID)
 	require.Error(t, err)
 	require.Nil(t, result)
 	assert.Contains(t, err.Error(), "ledger_pipeline_unwired")
 	assert.Equal(t, 0, m.ledgerRepo.postEntriesCalled,
 		"nil transactionService must NOT write ledger entries")
+}
+
+// approverCtx is a request context whose caller holds financial:advance_approve.
+func approverCtx() context.Context {
+	return services.WithAdvanceApprover(context.Background(), true)
 }

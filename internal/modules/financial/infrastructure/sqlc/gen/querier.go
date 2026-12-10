@@ -170,6 +170,7 @@ type Querier interface {
 	CountRevenuesBySource(ctx context.Context, arg CountRevenuesBySourceParams) (int64, error)
 	// Total for ListRevenuesByTenant — same tenant_id predicate, no pagination.
 	CountRevenuesByTenant(ctx context.Context, tenantID pgtype.UUID) (int64, error)
+	CountReviewItems(ctx context.Context, arg CountReviewItemsParams) (int64, error)
 	// Total for ListTransactionsByAgent.
 	CountTransactionsByAgent(ctx context.Context, arg CountTransactionsByAgentParams) (int64, error)
 	// Total for ListTransactionsByClient.
@@ -249,6 +250,10 @@ type Querier interface {
 	// columns are always written — GORM writes every field's Go zero-value as-is
 	// (empty string ⇒ '', not NULL; nil datatypes.JSON ⇒ NULL via its Valuer).
 	CreateDisbursement(ctx context.Context, arg CreateDisbursementParams) error
+	// Disbursement payments: the payments that settle a payout. Append-only.
+	// Runs under database.InTenantTx, so RLS scopes rows to the caller's tenant;
+	// the explicit tenant_id predicates are a redundant second layer.
+	CreateDisbursementPayment(ctx context.Context, arg CreateDisbursementPaymentParams) error
 	// Phase B — WRITES (Bundle 3: expense leaf, GORM removed entirely). Column set
 	// mirrors ExpenseRepository's old GORM Create (db.Create(expense): every field
 	// written as-is, including the CreatedAt/UpdatedAt already stamped by
@@ -264,7 +269,8 @@ type Querier interface {
 	// own domain mutators stamp UpdatedAt themselves).
 	// Mirrors ExpenseRepository.Create (plain db.Create(expense); no BeforeCreate/
 	// BeforeUpdate hooks on Expense). All 37 columns (everything but version) are
-	// always written.
+	// always written, plus the seven statement-line
+	// attribute columns.
 	CreateExpense(ctx context.Context, arg CreateExpenseParams) error
 	// Phase B (GORM-exit): write. HistoricalCommissionRate has no explicit
 	// BeforeCreate hook, but relies on GORM's default primary-key + autoCreateTime/
@@ -339,12 +345,15 @@ type Querier interface {
 	// the column list on both Create and Update.
 	// Mirrors OwnerAdvanceRepository.Create (GORM db.Create(advance)).
 	CreateOwnerAdvance(ctx context.Context, arg CreateOwnerAdvanceParams) error
+	CreatePartyAccount(ctx context.Context, arg CreatePartyAccountParams) error
 	// Replicates PaymentRepository.Create's GORM INSERT column set exactly (the
 	// gorm-tagged fields on domain.Payment; see paymentRowToDomain for the read
-	// inverse). Columns with no domain field (reference_number, payment_date,
+	// inverse). Columns with no domain field (reference_number,
 	// processor_reference, processing_fee, notes, receipt_url, the legacy `amount`
 	// numeric) are omitted — left to their DB defaults/NULL, exactly as GORM's
-	// Create leaves them. PaymentReference persists to payment_number.
+	// Create leaves them. PaymentReference persists to payment_number. payment_date
+	// is the completion date (a backdated imported payment carries its receipt date),
+	// else today as before; left to its now() default it showed the import run date.
 	CreatePayment(ctx context.Context, arg CreatePaymentParams) error
 	// Bundle 5a-4 (additive): pgx write primitive for PaymentAllocationRepository,
 	// alongside the existing GORM writers (Create/CreateBatch) in
@@ -354,15 +363,6 @@ type Querier interface {
 	// `Create(&allocations)`, which is itself a batch INSERT of the same columns).
 	// Mirrors PaymentAllocationRepository.Create (GORM db.Create(allocation)).
 	CreatePaymentAllocation(ctx context.Context, arg CreatePaymentAllocationParams) error
-	// Phase B (GORM-exit pilot template, applied here): writes. PaymentDestination
-	// has no BeforeCreate/BeforeUpdate GORM hooks, so CreatePaymentDestination mirrors
-	// a plain db.Create(d) (all 21 columns always written) and UpdatePaymentDestination /
-	// SoftDeletePaymentDestination mirror db.Model(d).Where("id = ? AND tenant_id = ?").Save(d)
-	// (same column set; WHERE is id+tenant_id only — see disbursement_sqlc_writer.go
-	// for the documented finding that GORM's Save() does NOT actually enforce an
-	// updated_at optimistic-lock despite call sites loading the row first).
-	// Mirrors PaymentDestinationRepository.Create (plain db.Create(d); no hooks).
-	CreatePaymentDestination(ctx context.Context, arg CreatePaymentDestinationParams) error
 	CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkParams) error
 	// Phase B (GORM-exit) — writes. RecurringExpenseSchedule has no BeforeCreate/
 	// BeforeUpdate GORM hooks. amount/tax_amount/metadata are jsonb columns mapped
@@ -433,6 +433,10 @@ type Querier interface {
 	// own struct fields, letting the table defaults (version=0, recognition_date=now(),
 	// is_recurring=false, is_projected=false) apply for the rest.
 	CreateRevenue(ctx context.Context, arg CreateRevenueParams) error
+	// Review items: paid lines held in the review bucket until decided. Runs
+	// under database.InTenantTx (RLS scopes the tenant); tenant_id predicates are
+	// a redundant second layer.
+	CreateReviewItem(ctx context.Context, arg CreateReviewItemParams) error
 	// Phase B (Bundle 5a-1) — additive pgx WRITE primitives for TransactionRepository
 	// (CreateTransactionOnTx/UpdateTransactionOnTx/DeleteTransactionOnTx). Not wired
 	// to any caller yet; the GORM Create/Update/Delete methods above stay the only
@@ -458,6 +462,8 @@ type Querier interface {
 	// `updated_by` is written as-is from the aggregate — no domain method ever
 	// reassigns it away from CreatedBy, a pre-existing characteristic of the GORM
 	// path, not something introduced by this migration.
+	// Bank details are not a vendor column: they are the vendor's primary payout
+	// account in financial.party_accounts (VendorRepository writes both).
 	// Mirrors VendorRepository.Create (plain db.Create(vendor); no hooks besides
 	// GORM's autoCreateTime/autoUpdateTime, both already satisfied by the values
 	// NewVendor's NewAggregateRoot sets at construction time).
@@ -820,6 +826,12 @@ type Querier interface {
 	// Mirrors OwnerAdvanceRepository.GetByID (id lookup; RLS scopes tenant, even
 	// though the GORM path adds a redundant tenant_id filter on top).
 	GetOwnerAdvanceByID(ctx context.Context, id pgtype.UUID) (FinancialOwnerAdvance, error)
+	// party_accounts: the accounts of the agency, owners, vendors, renters and the
+	// tax authority. RLS on the RunInTenantTx connection scopes every row to the
+	// caller's tenant, so these queries carry no tenant_id predicate (writes add
+	// it as a belt-and-braces WHERE). SELECT * so every read shares the
+	// FinancialPartyAccount model (one mapper).
+	GetPartyAccountByID(ctx context.Context, id pgtype.UUID) (FinancialPartyAccount, error)
 	// Mirrors GetPaymentStats' by-method/by-type breakdown query (the two GORM
 	// queries are identical — see the file header note above). Completed payments
 	// only, grouped by payment_type.
@@ -831,12 +843,6 @@ type Querier interface {
 	// Mirrors PaymentRepository.GetByID (id lookup; RLS scopes tenant via the
 	// ambient RunInTenantTx context, matching GORM's database.GetDB(ctx, r.db)).
 	GetPaymentByID(ctx context.Context, id pgtype.UUID) (FinancialPayment, error)
-	// Track C — Phase 1 reads: payment_destination. RLS on the RunInTenantTx
-	// connection scopes every row to the caller's tenant, so these queries carry no
-	// tenant_id predicate. SELECT * so all three share the FinancialPaymentDestination
-	// model (one mapper).
-	// Mirrors PaymentDestinationRepository.FindByID (id lookup; RLS scopes tenant).
-	GetPaymentDestinationByID(ctx context.Context, id pgtype.UUID) (FinancialPaymentDestination, error)
 	// Payment links + renter payment preferences. RLS on the RunInTenantTx
 	// connection scopes every row to the caller's tenant; INSERTs set tenant_id
 	// explicitly so the row satisfies the tenant_isolation policy. The pre-tenant
@@ -897,8 +903,8 @@ type Querier interface {
 	// SUM is NULL (not 0) when no rows match, matching the GORM raw-struct
 	// *int64 nil-when-absent behaviour exactly.
 	GetPendingApprovalExpenseTotal(ctx context.Context, tenantID pgtype.UUID) (GetPendingApprovalExpenseTotalRow, error)
-	// Mirrors FindPrimaryForPayee: the single active primary destination for a payee.
-	GetPrimaryPaymentDestinationForPayee(ctx context.Context, arg GetPrimaryPaymentDestinationForPayeeParams) (FinancialPaymentDestination, error)
+	// The active default account of a holder for one kind (bank, Mobile Money…).
+	GetPrimaryPartyAccountForHolder(ctx context.Context, arg GetPrimaryPartyAccountForHolderParams) (FinancialPartyAccount, error)
 	// Track C — Phase 1 reads: recurring_expense_schedules. SELECT * so all reads
 	// share the generated FinancialRecurringExpenseSchedule model (one mapper).
 	// Only the fixed-shape reads are migrated here — List() stays on GORM because it
@@ -959,6 +965,7 @@ type Querier interface {
 	// derives tenant scope from database.TenantFromContext(ctx) instead, same
 	// pattern as recurring_schedule_sqlc_reader.go's getByIDSQLC.
 	GetRevenueByID(ctx context.Context, id pgtype.UUID) (FinancialRevenue, error)
+	GetReviewItem(ctx context.Context, arg GetReviewItemParams) (FinancialReviewItem, error)
 	// Mirrors ExpenseRepository.TopVendors: the top $4 vendors by total_amount
 	// spend within [$2, $3], excluding voided. $4 (limit) is a plain scalar
 	// (caller already clamps limit<=0 to 10 before calling).
@@ -1065,8 +1072,10 @@ type Querier interface {
 	// has been posted for the given (source_type, source_id) within the tenant.
 	// Used as the idempotency guard on the ledger-posting paths.
 	LedgerEntryExistsBySource(ctx context.Context, arg LedgerEntryExistsBySourceParams) (bool, error)
-	// Mirrors FindActiveByPayee: all active destinations for a payee, oldest first.
-	ListActivePaymentDestinationsByPayee(ctx context.Context, arg ListActivePaymentDestinationsByPayeeParams) ([]FinancialPaymentDestination, error)
+	// All active accounts of one holder, in display order.
+	ListActivePartyAccountsByHolder(ctx context.Context, arg ListActivePartyAccountsByHolderParams) ([]FinancialPartyAccount, error)
+	// All active accounts of several holders of one type (vendor lists).
+	ListActivePartyAccountsByHolders(ctx context.Context, arg ListActivePartyAccountsByHoldersParams) ([]FinancialPartyAccount, error)
 	// Mirrors GetActiveSchedules: fixed status='active' literal, no pagination.
 	ListActiveRecurringInvoiceSchedules(ctx context.Context) ([]FinancialRecurringInvoiceSchedule, error)
 	// Shared by TWO domain methods whose GORM bodies issue the identical query
@@ -1171,6 +1180,7 @@ type Querier interface {
 	ListCommissionsByStatus(ctx context.Context, arg ListCommissionsByStatusParams) ([]FinancialCommission, error)
 	// Mirrors CommissionRepository.GetByTenant: paginated, newest first.
 	ListCommissionsByTenant(ctx context.Context, arg ListCommissionsByTenantParams) ([]FinancialCommission, error)
+	ListDisbursementPayments(ctx context.Context, arg ListDisbursementPaymentsParams) ([]FinancialDisbursementPayment, error)
 	// Final deferred-reads phase: List's 8 optional predicates (WaveID is
 	// reserved/ignored by the GORM path too — no wave_id column exists yet) via
 	// sqlc.narg. tenant_id stays an explicit fixed predicate (matches the GORM
@@ -1232,6 +1242,10 @@ type Querier interface {
 	// paginate the collapsed set. Same optional narg filters + RLS scoping as above;
 	// outer ordering mirrors the GORM path.
 	ListLatestRenterStatementsPerLease(ctx context.Context, arg ListLatestRenterStatementsPerLeaseParams) ([]FinancialRenterStatement, error)
+	// Payments recorded on a lease without an invoice (advances): staged
+	// awaiting clearance or completed. The lease payments tab lists them beside
+	// the invoice rows. RLS scopes the tenant.
+	ListLeaseAdvancePayments(ctx context.Context, leaseID pgtype.UUID) ([]FinancialPayment, error)
 	// Backs ListLeaseBilledPeriods: the span every recurring or first invoice of a
 	// lease bills (imported or generated), so the rolling generator never issues a
 	// period that overlaps one. Same tenant scoping as ListRecurringInvoicePeriodStarts.
@@ -1363,6 +1377,7 @@ type Querier interface {
 	// optional filters), mirroring ownerExpenseProjection's computed columns
 	// exactly: incurred_date pre-formatted DD/MM/YYYY, total_amount pulled out of
 	// the jsonb amount, property_id cast to text (NULL-safe).
+	// Owner expenses plus advance recoveries for the period (see the UNION below).
 	//
 	// id / property_id are selected as their raw physical uuid columns (not cast
 	// to ::text) so sqlc's nullability inference stays accurate — property_id is
@@ -1375,7 +1390,12 @@ type Querier interface {
 	// bare integer literal 0) so sqlc infers int64 instead of falling back to
 	// interface{} when the two COALESCE branches' types are ambiguous to its
 	// static analyzer.
+	// Advance recoveries in the period are taken from the owner's share like a
+	// cost, so the statement's payable subtracts them (purpose advance_recovery).
 	ListOwnerExpensesInPeriod(ctx context.Context, arg ListOwnerExpensesInPeriodParams) ([]ListOwnerExpensesInPeriodRow, error)
+	// Display names for a page of owners (advance and review lists). Owners without
+	// an account are simply absent.
+	ListOwnerNamesByOwnerIDs(ctx context.Context, arg ListOwnerNamesByOwnerIDsParams) ([]ListOwnerNamesByOwnerIDsRow, error)
 	// Mirrors CommissionRepository.GetPaidCommissions: paid commissions for an
 	// agent with paid_date within [from, to], newest first. Not paginated — the
 	// domain method returns ([]*Commission, error), no total.
@@ -1415,10 +1435,18 @@ type Querier interface {
 	ListPaymentAllocationsByReceiptRef(ctx context.Context, arg ListPaymentAllocationsByReceiptRefParams) ([]FinancialPaymentAllocation, error)
 	// The agency's view of a lease's links, newest first.
 	ListPaymentLinksForLease(ctx context.Context, arg ListPaymentLinksForLeaseParams) ([]FinancialPaymentLink, error)
+	// What one agency collection account received over a period, newest first,
+	// with the settled invoice's number and payer name for matching statement
+	// lines. Cancelled and failed payments are left out.
+	ListPaymentsByCollectionAccount(ctx context.Context, arg ListPaymentsByCollectionAccountParams) ([]ListPaymentsByCollectionAccountRow, error)
 	// Mirrors GetByContract (unpaginated list).
 	ListPaymentsByContract(ctx context.Context, arg ListPaymentsByContractParams) ([]FinancialPayment, error)
 	// Mirrors GetByDateRange's list half.
 	ListPaymentsByDateRange(ctx context.Context, arg ListPaymentsByDateRangeParams) ([]FinancialPayment, error)
+	// The payments behind a set of allocations, read in one round trip (the lease
+	// payments tab shows who recorded each invoice's latest payment). RLS scopes
+	// the tenant.
+	ListPaymentsByIDs(ctx context.Context, ids []pgtype.UUID) ([]FinancialPayment, error)
 	// Mirrors GetByInvoice (unpaginated list). Named ListPaymentsByInvoiceID (not
 	// ListPaymentsByInvoice) to avoid a generated-name clash risk with sqlc's own
 	// naming of the invoice_id filter.
@@ -1583,6 +1611,8 @@ type Querier interface {
 	// Mirrors RevenueRepository.GetByTenant: all of the tenant's revenue records,
 	// revenue_date DESC, paginated.
 	ListRevenuesByTenant(ctx context.Context, arg ListRevenuesByTenantParams) ([]FinancialRevenue, error)
+	// status 'open' selects every line not decided yet (pending and asked).
+	ListReviewItems(ctx context.Context, arg ListReviewItemsParams) ([]FinancialReviewItem, error)
 	// Mirrors TransactionRepository.GetByAgent: paginated, newest first.
 	ListTransactionsByAgent(ctx context.Context, arg ListTransactionsByAgentParams) ([]FinancialTransaction, error)
 	// Mirrors TransactionRepository.GetByClient: paginated, newest first.
@@ -1630,6 +1660,7 @@ type Querier interface {
 	// ArrearsForLeaseBefore — same lease, same cut-off, same predicate — oldest
 	// period first.
 	OpenInvoicesForLeaseBefore(ctx context.Context, arg OpenInvoicesForLeaseBeforeParams) ([]OpenInvoicesForLeaseBeforeRow, error)
+	OpenReviewTotalForOwner(ctx context.Context, arg OpenReviewTotalForOwnerParams) (OpenReviewTotalForOwnerRow, error)
 	// Idempotency probe for the pgx opening-balance (carried-arrears seed) write
 	// path — mirrors InvoiceRepository.OpeningBalanceExists (billing_role=
 	// 'opening_balance'). At most one per lease, so keyed on lease alone (no period).
@@ -1874,6 +1905,7 @@ type Querier interface {
 	// Mirrors the "total revenue" / "previous period revenue" queries inside
 	// GetRevenueStats — called twice with different [from, to] windows.
 	SumRevenueByDateRange(ctx context.Context, arg SumRevenueByDateRangeParams) (int64, error)
+	SummarizeOpenReviewItems(ctx context.Context, tenantID pgtype.UUID) ([]SummarizeOpenReviewItemsRow, error)
 	// Corrected implementation backing GetOutstandingAmount (Phase B, Bundle 4).
 	// The historical GORM body (`SUM(outstanding_amount)` on the raw jsonb column,
 	// no ->>'amount' extraction) always errors ("function sum(jsonb) does not
@@ -1961,19 +1993,13 @@ type Querier interface {
 	// owner_advance_repository.go:48). id/tenant_id/created_at/created_by are
 	// immutable (WHERE id + tenant_id).
 	UpdateOwnerAdvance(ctx context.Context, arg UpdateOwnerAdvanceParams) (int64, error)
+	// Every mutable column (id/tenant_id/created_at/created_by are immutable).
+	// SoftDelete reuses this query after the aggregate's SoftDelete transition.
+	UpdatePartyAccount(ctx context.Context, arg UpdatePartyAccountParams) (int64, error)
 	// Mirrors PaymentRepository.Update (GORM Save): rewrites every mutable mapped
 	// column WHERE id. id/tenant_id/created_at/created_by are immutable audit and
 	// deliberately not touched. RLS scopes the row to the ambient tenant.
 	UpdatePayment(ctx context.Context, arg UpdatePaymentParams) (int64, error)
-	// Mirrors PaymentDestinationRepository.Update's column set exactly (id/tenant_id/
-	// created_at/created_by are immutable and excluded from SET). WHERE is
-	// id+tenant_id only, matching Update's `Where("id = ? AND tenant_id = ?").Save(d)`.
-	// SoftDelete reuses this SAME query: the GORM path's SoftDelete calls the
-	// aggregate's in-memory SoftDelete() transition (active=false, deleted_by/
-	// deleted_at set, updated_by/updated_at bumped) and then persists via the
-	// IDENTICAL Model(existing).Where("id = ? AND tenant_id = ?").Save(existing)
-	// call Update uses — there is no separate GORM write path to mirror.
-	UpdatePaymentDestination(ctx context.Context, arg UpdatePaymentDestinationParams) (int64, error)
 	UpdatePaymentLink(ctx context.Context, arg UpdatePaymentLinkParams) error
 	// Mirrors RecurringExpenseScheduleRepository.Update (Model(schedule).Where("id =
 	// ? AND tenant_id = ?", ...).Save(schedule)). id/tenant_id/created_at/created_by
@@ -1988,6 +2014,7 @@ type Querier interface {
 	// created_by are immutable and excluded from SET, same convention as
 	// UpdateDisbursement — WHERE is id+tenant_id only.
 	UpdateRevenue(ctx context.Context, arg UpdateRevenueParams) (int64, error)
+	UpdateReviewItem(ctx context.Context, arg UpdateReviewItemParams) (int64, error)
 	// Mirrors TransactionRepository.Update's GORM Save(): Save() sends the WHOLE
 	// struct on every call (autoUpdateTime stamps updated_at unconditionally via
 	// the Entity.UpdatedAt gorm tag), so every mutable column is rewritten here

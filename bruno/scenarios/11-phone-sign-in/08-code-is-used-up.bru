@@ -1,0 +1,31 @@
+meta {
+  name: SCENARIO phone sign-in — the code cannot be used twice
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "session_id": "{{sc_ps_s1}}",
+    "code": "{{sc_ps_c1}}"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq VERIFICATION_FAILED
+}

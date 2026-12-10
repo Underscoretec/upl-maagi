@@ -21,7 +21,7 @@
           {{ t('common.refresh') || 'Refresh' }}
         </button>
         <router-link
-          :to="{ name: 'analytics-reports-submit' }"
+          :to="{ name: 'insights-reports-submit' }"
           class="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-md hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
           data-testid="submit-report-link"
         >
@@ -30,6 +30,32 @@
         </router-link>
       </div>
     </div>
+
+    <!-- Other report families — linked, not duplicated. -->
+    <section class="mb-6" aria-labelledby="more-reports-title" data-testid="more-reports">
+      <h2 id="more-reports-title" class="text-sm font-semibold text-gray-700 mb-3">
+        {{ t('reports.more.title') }}
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <router-link
+          :to="{ name: 'owner-financial-reports' }"
+          class="block bg-white rounded-lg border p-4 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
+          data-testid="more-owner-reports"
+        >
+          <p class="text-sm font-medium text-gray-900">{{ t('reports.more.owner_title') }}</p>
+          <p class="text-sm text-gray-500">{{ t('reports.more.owner_description') }}</p>
+        </router-link>
+        <router-link
+          v-if="canViewTaxReports"
+          :to="{ name: 'property-tax-reports' }"
+          class="block bg-white rounded-lg border p-4 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
+          data-testid="more-tax-reports"
+        >
+          <p class="text-sm font-medium text-gray-900">{{ t('reports.more.tax_title') }}</p>
+          <p class="text-sm text-gray-500">{{ t('reports.more.tax_description') }}</p>
+        </router-link>
+      </div>
+    </section>
 
     <!-- KPI cards. Total comes from the server pagination envelope (every page);
          the status breakdowns are computed from the currently loaded page —
@@ -78,7 +104,7 @@
         {{ t('reports.list.empty') }}
       </p>
       <router-link
-        :to="{ name: 'analytics-reports-submit' }"
+        :to="{ name: 'insights-reports-submit' }"
         class="mt-4 inline-flex items-center gap-2 text-sm text-primary-600 hover:text-primary-800"
       >
         {{ t('reports.submit_button') }}
@@ -196,7 +222,7 @@
                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
                   <div class="flex justify-end items-center gap-1">
                     <router-link
-                      :to="{ name: 'analytics-reports-detail', params: { id: job.job_id } }"
+                      :to="{ name: 'insights-reports-detail', params: { id: job.job_id } }"
                       class="inline-flex items-center justify-center h-8 w-8 rounded-md text-primary-600 hover:bg-primary-50 hover:text-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500"
                       :title="t('reports.action.view')"
                       :aria-label="`${t('reports.action.view')} — ${resolveDisplayName(job.report_type)}`"
@@ -296,6 +322,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -311,6 +338,7 @@ import {
   MagnifyingGlassIcon,
 } from '@heroicons/vue/24/outline'
 import { useReportsStore } from '@/stores/reports'
+import { useRolePermissions } from '@/composables/useRolePermissions'
 import { useReportNotifications } from '@/composables/useReportNotifications'
 import ConfirmationModal from '@/components/ui/ConfirmationModal.vue'
 import type { ReportJob, ReportStatus, ReportType } from '@/types/reports'
@@ -318,6 +346,8 @@ import type { ReportJob, ReportStatus, ReportType } from '@/types/reports'
 const { t } = useI18n()
 const store = useReportsStore()
 const router = useRouter()
+const { hasPermission } = useRolePermissions()
+const canViewTaxReports = computed(() => hasPermission('tax', 'view'))
 
 useReportNotifications()
 
@@ -356,8 +386,8 @@ const filteredJobs = computed(() => {
     if (!q) return true
     const name = resolveDisplayName(j.report_type).toLowerCase()
     if (name.includes(q)) return true
-    if ((j.format || '').toLowerCase().includes(q)) return true
-    if ((j.status || '').toLowerCase().includes(q)) return true
+    if (matchesSearch(j.format, q)) return true
+    if (matchesSearch(j.status, q)) return true
     return false
   })
 })
@@ -438,7 +468,7 @@ async function triggerDownload(job: ReportJob): Promise<void> {
   } catch (err: unknown) {
     const anyErr = err as { status?: number }
     if (anyErr?.status === 410) {
-      router.push({ name: 'analytics-reports-detail', params: { id: job.job_id } })
+      router.push({ name: 'insights-reports-detail', params: { id: job.job_id } })
     }
   }
 }

@@ -130,9 +130,10 @@ func TestSeedSystemTenant_RealFile_LockedByDefault(t *testing.T) {
 	assert.Equal(t, "pending", status, "forced reset")
 
 	// service account: locked + inactive (as in the file).
-	var svcStatus string
-	require.NoError(t, db.QueryRow("SELECT status FROM identity.users WHERE email='system@maagi.internal'").Scan(&svcStatus))
+	var svcStatus, svcID string
+	require.NoError(t, db.QueryRow("SELECT status, id::text FROM identity.users WHERE email='system@maagi.internal'").Scan(&svcStatus, &svcID))
 	assert.Equal(t, "inactive", svcStatus)
+	assert.Equal(t, "00000000-0000-0000-0000-0000000000f1", svcID, "background processes stamp this id as created_by")
 
 	// Idempotent: reseed inserts nothing.
 	_, err = s.seedSystemTenant(ctx)

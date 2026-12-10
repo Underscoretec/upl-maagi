@@ -328,7 +328,7 @@ func (m *Migrator) reportProgress(ctx context.Context) {
 // createStorage creates a storage service based on type
 func createStorage(storageType string, config Config, logger domain.Logger, isDest bool) (interfaces.StorageService, error) {
 	switch storageType {
-	case "s3", "minio":
+	case "s3":
 		var s3Config storage.S3Config
 		if isDest {
 			s3Config = storage.S3Config{
@@ -337,7 +337,7 @@ func createStorage(storageType string, config Config, logger domain.Logger, isDe
 				AccessKeyID:     config.DestAccessKey,
 				SecretAccessKey: config.DestSecretKey,
 				UseSSL:          config.DestUseSSL,
-				ForcePathStyle:  true, // Assume path style for MinIO/Garage
+				ForcePathStyle:  true, // Path-style addressing, as Garage needs
 			}
 		} else {
 			s3Config = storage.S3Config{

@@ -246,7 +246,7 @@
                 <h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{{ t('moveEvents.comparisonDocument') }}</h3>
                 <PermissionGuard requires-permission="move:manage">
                   <button type="button" class="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" :disabled="generatingDoc" @click="generateComparisonDoc">
-                    <DocumentArrowDownIcon class="h-4 w-4" />{{ generatingDoc ? t('moveEvents.generatingDoc') : t('moveEvents.generateComparisonDoc') }}
+                    <DocumentArrowDownIcon class="h-4 w-4" />{{ preparingDoc ? t('documents.rendering.preparing') : generatingDoc ? t('moveEvents.generatingDoc') : t('moveEvents.generateComparisonDoc') }}
                   </button>
                 </PermissionGuard>
                 <p class="mt-1 text-[11px] text-gray-400">{{ t('moveEvents.comparisonDocNote') }}</p>
@@ -381,6 +381,7 @@ import ChargeScheduleEditor from '@/features/operations/components/ChargeSchedul
 import MoveSettlementPanel from '@/features/operations/components/MoveSettlementPanel.vue'
 import SignatureCaptureModal from '@/features/operations/components/SignatureCaptureModal.vue'
 import { documentTemplatesApi } from '@/services/documentTemplatesApi'
+import { documentErrorMessage, openGeneratedPdf } from '@/services/documentRender'
 import { moveEventService } from '@/services/moveEventService'
 import { leaseApi } from '@/services/leaseApi'
 import { formatCalendarDate } from '@/utils/date'
@@ -698,6 +699,7 @@ async function addKey(): Promise<void> {
 }
 
 const generatingDoc = ref(false)
+const preparingDoc = ref(false)
 const comparisonDocError = ref('')
 // Generate the signed move-out condition report (état des lieux de sortie,
 // move_condition_report) for the selected move-out's lease and open the download URL.
@@ -705,20 +707,21 @@ async function generateComparisonDoc(): Promise<void> {
   if (!selected.value || generatingDoc.value) return
   generatingDoc.value = true
   comparisonDocError.value = ''
+  let waited = false
   try {
     // Language follows the tenant locale (resolved server-side) — not passed here.
     const resp = await documentTemplatesApi.generateDocument({
       document_type: 'move_condition_report',
       title: t('moveEvents.comparisonDocument'),
       entity_ref: `move_inspection:${selected.value.lease_id}`,
-    })
-    if (resp?.download_url) window.open(resp.download_url, '_blank', 'noopener')
+    }, { onPreparing: () => { waited = true; preparingDoc.value = true } })
+    if (resp?.download_url) openGeneratedPdf(resp.download_url, { afterWait: waited, name: resp.document_number })
     else comparisonDocError.value = t('moveEvents.comparisonDocFailed')
   } catch (err: unknown) {
-    const e = err as { response?: { data?: { message?: string } }; message?: string }
-    comparisonDocError.value = e?.response?.data?.message || e?.message || t('moveEvents.comparisonDocFailed')
+    comparisonDocError.value = documentErrorMessage(err, t, 'moveEvents.comparisonDocFailed')
   } finally {
     generatingDoc.value = false
+    preparingDoc.value = false
   }
 }
 

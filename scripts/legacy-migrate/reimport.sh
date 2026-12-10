@@ -9,10 +9,13 @@
 #   6. Transform the raw payment (+ optional disbursement) files via transform.py
 #   7. Import the generated payments      (POST /imports/jobs, entity_type=renter_payments)
 #   8. Reconcile invoice schedule         (POST /invoices/reconciliations → poll) —
-#      fills the gaps between imported invoices (RECONCILE_FROM..RECONCILE_TO), issues the
-#      go-live period (BILLING_STARTS, at most next month) and drains prepaid credit. The
-#      months between RECONCILE_TO and BILLING_STARTS are never billed: the previous system
-#      billed them, and the daily run only continues after each lease's latest invoice.
+#      fills the gaps between imported invoices (RECONCILE_FROM..RECONCILE_TO) and drains
+#      prepaid credit. Without BILLING_STARTS (the default) the agency is on HOLD: nothing is
+#      created after RECONCILE_TO, by this run or the daily invoice run, so the import can be
+#      validated against its files (reconcile-import.sh). With BILLING_STARTS (the final
+#      re-import before go-live) MAAGI bills from that month: the go-live period is issued when
+#      it comes due, and the months between RECONCILE_TO and BILLING_STARTS are never billed
+#      (the previous system billed them).
 #      Runs LAST, after every import, so it operates on the complete dataset. Skip
 #      with --skip-reconcile. The reconcile endpoint requires an agency_admin, so
 #      the whole re-import runs as admin@kcra.com (EMAIL default).
@@ -32,6 +35,12 @@
 #   --with-bundle      Rollback to the legacy export+bundle legacy-id resolution (default is server-side,
 #                      no export). Re-enables steps 4/5 and passes --bundle/--owner-bundle to the transform.
 #   --skip-clean       Don't wipe the tenant (re-run on top of existing data)
+#   --skip-preflight   Don't check the input files first. By default every file this run
+#                      imports is checked through its mapping (preflight_check.py: empty
+#                      amounts/dates, impossible or future dates, conflicting references,
+#                      ids missing from COMBO_INPUT, thin months, same-name owners, 0%
+#                      commission leases); errors stop the run before anything is changed.
+#                      Findings: <examples dir>/preflight-out/findings.csv.
 #   --skip-combo       Skip the legacy-combo import (assume entities already exist)
 #   --payments-only    Only transform + import payments (implies --skip-clean --skip-combo; adds --with-bundle's bundle refresh only if that flag is also set)
 #   --with-disbursements  Also TRANSFORM + import owner disbursements
@@ -51,23 +60,32 @@
 #                      The A2 "solde proprietaires": solde→balance (scale -1); a negative
 #                      balance credits the owner account (agency owes owner), positive
 #                      debits it, 0 is skipped. Owner resolved server-side via legacy_owner_id.
-#                      Config: OWNER_OPENBAL_INPUT (default the tenant's A2-solde-proprietaires.csv),
+#                      Config: OWNER_OPENBAL_INPUT (default the tenant's A2-Solde_Proprietaire_31Dec25.csv),
 #                      OWNER_OPENBAL_CONFIG (default owner-balance-mapping.json).
 #   --with-expenses    Also TRANSFORM + import owner-borne operating expenses
 #                      (transform.py --type expenses via the property bundle, then
 #                      entity_type=expenses). Config: EXPENSES_INPUT (default the tenant's
 #                      03-Depenses.csv), EXPENSES_CONFIG (default expenses-mapping.json).
+#   --statement-lines  With --with-expenses: split the expense file with the statement-line
+#                      rules (split_statement_lines.py) instead of the fixed mapping. Each
+#                      line becomes an expense (by purpose / category / funding / channel /
+#                      recipient), an owner payout, a historical loan payback, or a line
+#                      under review; agency charges are skipped. Rules: the platform and
+#                      STATEMENT_COUNTRY (default CI) files plus STATEMENT_AGENCY_RULES (default
+#                      the tenant's statement-line-rules.json when present). The statement
+#                      totals check reads DISB_INPUT; lines naming a date before
+#                      STATEMENT_PERIOD_START (default the RECONCILE_FROM month) go to review.
 #   --with-premier     Also TRANSFORM + import the first-payment file (one-time move-in
 #                      invoices: deposit / prepaid rent / key money / fees). Imported as
 #                      the same payment entity, AFTER the recurring payments.
 #                      Config: PREMIER_INPUT (default the tenant's 02-Premier_Paiement_*.csv),
 #                      PREMIER_CONFIG (default payments-mapping-premier.json).
-#   --invoice-first    INVOICE-NATIVE re-import: combo runs with skip_payment_schedule=true
-#                      (leases land billing_mode='invoice'), a standalone invoices file is
+#   --invoice-first    Accepted for compatibility; the re-import is always invoice-native:
+#                      the combo runs with skip_payment_schedule=true (leases land
+#                      billing_mode='invoice'), a standalone invoices file is
 #                      transformed+imported, and payments settle those invoices via
-#                      entity_type=renter_payments_invoice (no rent_payments shadow).
-#                      REQUIRES INVOICE_GENERATION_ENABLED=true on the API — the script
-#                      hard-fails after combo if leases came out schedule-mode.
+#                      entity_type=renter_payments_invoice (recorded on
+#                      financial.payments).
 #                      Extra config: INVOICES_INPUT (raw facture CSV; default the tenant's
 #                      01-Facture_*.csv), INVOICES_CONFIG (default mapping-template.json).
 #
@@ -90,8 +108,11 @@
 #                    use disbursements-mapping.json for the historical 17-01-01_26-05-06 export)
 #   RECONCILE_FROM   first month the reconciliation fills gaps in, YYYY-MM (default 2026-01, the import window start)
 #   RECONCILE_TO     last month of the imported data, YYYY-MM (default 2026-08; empty = the current month)
-#   BILLING_STARTS   first month MAAGI bills the renters (go-live), YYYY-MM, at most next month — run the
-#                    re-import within a month of go-live (default 2026-12; empty = the month after RECONCILE_TO)
+#   BILLING_STARTS   first month MAAGI bills the renters (go-live), YYYY-MM — only for the final re-import
+#                    before going live. Default empty: HOLD, nothing is created after RECONCILE_TO.
+#                    Saved before the import as the agency setting billing.go_live_month (the month, or
+#                    "hold"), which the daily invoice run reads: it never bills a period before the month,
+#                    and nothing while on hold. Not shown in the agency's Settings.
 #                    Set all three empty to reconcile the old way (fill every missing period up to now).
 #   PAYMENTS_SKIP_ROWS / DISB_SKIP_ROWS / RENTER_OPENBAL_SKIP_ROWS / PREMIER_SKIP_ROWS  annotation rows to skip before the header; default 0 (source files mark annotation rows with a leading # — see read_csv)
 
@@ -103,14 +124,10 @@ TENANT="${TENANT:-kcra}"
 EMAIL="${EMAIL:-admin@kcra.com}"
 PASSWORD="${PASSWORD:-password123}"
 INVOICE_ID_MODE="${INVOICE_ID_MODE:-regenerate}"
-# Bound the combo's generated payment schedule (empty = full history). Fewer
-# scheduled rows → far faster combo import. Payments before this date won't have
-# a scheduled row for the matcher to attach to.
-SCHEDULE_FROM="${SCHEDULE_FROM:-2026-01-01}"
 # Reconciliation range (step 8). ${VAR-default}: an explicitly empty value omits the field.
 RECONCILE_FROM="${RECONCILE_FROM-2026-01}"
 RECONCILE_TO="${RECONCILE_TO-2026-08}"
-BILLING_STARTS="${BILLING_STARTS-2026-12}"
+BILLING_STARTS="${BILLING_STARTS-}"
 # Max poll iterations (×2s). Combo schedule generation can be slow on big files.
 POLL_MAX_ITERS="${POLL_MAX_ITERS:-900}"
 
@@ -126,8 +143,8 @@ OWNER_OPENBAL_OUT="$EX_DIR/ownerbal-out/owner-opening-balances.csv"
 PREMIER_OUT="$EX_DIR/premier-out/renter-payments.csv"
 
 # ─── Flags ──────────────────────────────────────────────────
-DRY_RUN=false; SKIP_CLEAN=false; SKIP_COMBO=false; WITH_DISB=false; INVOICE_FIRST=false
-WITH_RENTER_OPENBAL=false; WITH_PREMIER=false; WITH_EXPENSES=false; SKIP_RECONCILE=false
+DRY_RUN=false; SKIP_CLEAN=false; SKIP_COMBO=false; WITH_DISB=false; INVOICE_FIRST=true
+WITH_RENTER_OPENBAL=false; WITH_PREMIER=false; WITH_EXPENSES=false; SKIP_RECONCILE=false; STATEMENT_LINES=false; SKIP_PREFLIGHT=false
 WITH_OWNER_OPENBAL=false
 # Legacy-id resolution mode. Default = SERVER-SIDE: the transform emits legacy ids and the importer
 # resolves them to MAAGI entities via entity metadata (no export/bundle round-trip — see
@@ -145,13 +162,15 @@ for arg in "$@"; do
     --with-owner-balances) WITH_OWNER_OPENBAL=true ;;
     --with-premier)     WITH_PREMIER=true ;;
     --with-expenses)    WITH_EXPENSES=true ;;
+    --statement-lines)  STATEMENT_LINES=true ;;
     --with-bundle)      WITH_BUNDLE=true ;;
     --skip-reconcile)   SKIP_RECONCILE=true ;;
+    --skip-preflight)   SKIP_PREFLIGHT=true ;;
     # Invoice-first re-import: leases land billing_mode='invoice' (combo runs with
     # skip_payment_schedule=true), invoices are imported as a standalone file, and
-    # payments settle those invoices (entity_type=renter_payments_invoice, no
-    # rent_payments shadow). Requires INVOICE_GENERATION_ENABLED=true on the API.
-    --invoice-first)    INVOICE_FIRST=true ;;
+    # payments settle those invoices (entity_type=renter_payments_invoice).
+    # Requires INVOICE_GENERATION_ENABLED=true on the API.
+    --invoice-first)    INVOICE_FIRST=true ;;  # always on; kept for compatibility
     *) echo "Unknown flag: $arg"; exit 1 ;;
   esac
 done
@@ -161,7 +180,7 @@ INVOICES_INPUT="${INVOICES_INPUT:-$EX_DIR/01-Facture_Aout28_V2.csv}"
 INVOICES_CONFIG="${INVOICES_CONFIG:-$REPO_ROOT/scripts/legacy-migrate/mapping-template.json}"
 INVOICES_OUT="$EX_DIR/invoices-out/invoices.csv"
 
-# Renter-payments transform inputs (settle invoices in invoice-first; rent_payments otherwise).
+# Renter-payments transform inputs (the payments settle the imported invoices).
 # Default = the Jan–Aug export (v5): one row PER PAYMENT (no aggregation), invoice total
 # from mntloyer×periode (not the mntdu running balance), idr → transaction_reference.
 # 1782 resolved / 0 rejected. See docs/.../renter-payments-import.md §1.4.
@@ -185,7 +204,7 @@ DISB_SKIP_ROWS="${DISB_SKIP_ROWS:-0}"
 # propriétaires" file: one row per owner; solde → balance with scale -1 (A2's sign is inverted —
 # positive solde = agency owes owner → emitted negative → owner-account credit). Resolved
 # server-side via legacy_owner_id (no bundle).
-OWNER_OPENBAL_INPUT="${OWNER_OPENBAL_INPUT:-$EX_DIR/A2-solde-proprietaires.csv}"
+OWNER_OPENBAL_INPUT="${OWNER_OPENBAL_INPUT:-$EX_DIR/A2-Solde_Proprietaire_31Dec25.csv}"
 OWNER_OPENBAL_CONFIG="${OWNER_OPENBAL_CONFIG:-$EX_DIR/owner-balance-mapping.json}"
 OWNER_OPENBAL_SKIP_ROWS="${OWNER_OPENBAL_SKIP_ROWS:-0}"
 # Expenses transform inputs (only used with --with-expenses). Owner-borne expenses resolved via the
@@ -194,6 +213,10 @@ EXPENSES_INPUT="${EXPENSES_INPUT:-$EX_DIR/03-Depenses.csv}"
 EXPENSES_CONFIG="${EXPENSES_CONFIG:-$EX_DIR/expenses-mapping.json}"
 EXPENSES_OUT="$EX_DIR/expenses-out/expenses.csv"
 EXPENSES_SKIP_ROWS="${EXPENSES_SKIP_ROWS:-0}"
+STATEMENT_COUNTRY="${STATEMENT_COUNTRY:-CI}"
+STATEMENT_AGENCY_RULES="${STATEMENT_AGENCY_RULES:-$EX_DIR/statement-line-rules.json}"
+STATEMENT_PERIOD_START="${STATEMENT_PERIOD_START:-${RECONCILE_FROM:+$RECONCILE_FROM-01}}"
+LINES_OUT="$EX_DIR/statement-lines-out"
 
 log()  { printf '\n\033[1;34m▶ %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
@@ -201,6 +224,25 @@ jget() { python3 -c "import sys,json; d=json.load(sys.stdin); print(eval('d'+sys
 
 command -v curl >/dev/null || die "curl is required"
 command -v python3 >/dev/null || die "python3 is required"
+
+# ─── 0. Check the input files (read-only; stops on errors) ──
+if $SKIP_PREFLIGHT; then
+  log "Skipping the input file check (--skip-preflight)"
+else
+  pf=()
+  [[ -n "${COMBO_INPUT:-}" ]] && pf+=(--hierarchy "$COMBO_INPUT")
+  $INVOICE_FIRST && pf+=(--file invoices "$INVOICES_INPUT" "$INVOICES_CONFIG")
+  pf+=(--file renter_payments "$PAYMENTS_INPUT" "$PAYMENTS_CONFIG")
+  $WITH_DISB && pf+=(--file owner_disbursements "$DISB_INPUT" "$DISB_CONFIG")
+  # With --statement-lines the expense file is split by rules, not read through its mapping.
+  $WITH_EXPENSES && ! $STATEMENT_LINES && pf+=(--file expenses "$EXPENSES_INPUT" "$EXPENSES_CONFIG")
+  $WITH_OWNER_OPENBAL && pf+=(--file owner_opening_balances "$OWNER_OPENBAL_INPUT" "$OWNER_OPENBAL_CONFIG")
+  $WITH_RENTER_OPENBAL && pf+=(--file renter_opening_balances "$RENTER_OPENBAL_INPUT" "$RENTER_OPENBAL_CONFIG")
+  mkdir -p "$EX_DIR/preflight-out"
+  log "Checking the input files"
+  python3 "$REPO_ROOT/scripts/legacy-migrate/preflight_check.py" "${pf[@]}" --report "$EX_DIR/preflight-out/findings.csv" \
+    || die "the input files have errors (see above and $EX_DIR/preflight-out/findings.csv): fix them, or re-run with --skip-preflight"
+fi
 
 # ─── 1. Login ───────────────────────────────────────────────
 log "Logging in as $EMAIL"
@@ -248,6 +290,30 @@ create_import() {
   echo "$id"
 }
 
+# ─── 1b. Go-live month, or hold ─────────────────────────────
+# Record the agency's go-live (billing.go_live_month = BILLING_STARTS, or "hold" without it)
+# BEFORE any data loads: the daily invoice sweep runs during the import too, and without it
+# would bill forward from each lease's latest imported invoice. Agency settings survive the
+# clean below. With all three range variables empty (the old fill-everything reconcile) the
+# setting is left as it is.
+GO_LIVE=""
+if [[ -n "$BILLING_STARTS" ]]; then
+  GO_LIVE="$BILLING_STARTS"
+  log "Setting the agency go-live month: $GO_LIVE"
+elif [[ -n "$RECONCILE_FROM$RECONCILE_TO" ]]; then
+  GO_LIVE="hold"
+  log "No BILLING_STARTS: holding the agency's billing (nothing is created after ${RECONCILE_TO:-the current month})"
+fi
+if [[ -n "$GO_LIVE" ]]; then
+  if $DRY_RUN; then echo "  [dry-run] PATCH /settings/config billing.go_live_month=$GO_LIVE";
+  else
+    GL_RESP="$(curl -s -X PATCH "$BASE_URL/settings/config" "${AUTH[@]}" -H 'Content-Type: application/json' \
+      -d "{\"key\":\"billing.go_live_month\",\"value\":\"$GO_LIVE\",\"reason\":\"legacy re-import: go-live month\"}")"
+    echo "$GL_RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); sys.exit(0 if d.get('success', True) and not d.get('error') else 1)" \
+      || die "could not set billing.go_live_month: $GL_RESP"
+  fi
+fi
+
 # ─── 2. Clean ───────────────────────────────────────────────
 if $SKIP_CLEAN; then
   log "Skipping clean (--skip-clean)"
@@ -263,24 +329,16 @@ if $SKIP_COMBO; then
 else
   : "${COMBO_INPUT:?Set COMBO_INPUT to the legacy combo CSV path (the 'Migrate from another system' file)}"
   combo_form=()
-  if $INVOICE_FIRST; then
-    # Invoice-first: leases feed the ledger via invoices, so no rent_payments
-    # schedule is generated (belt-and-suspenders with the flag/IF-10 guard).
-    combo_form+=(-F "skip_payment_schedule=true")
-    log "Importing legacy combo: $COMBO_INPUT  (invoice-first; skip_payment_schedule=true)"
-  else
-    [[ -n "$SCHEDULE_FROM" ]] && combo_form+=(-F "generate_schedule_from_date=$SCHEDULE_FROM")
-    log "Importing legacy combo: $COMBO_INPUT${SCHEDULE_FROM:+  (schedule from $SCHEDULE_FROM)}"
-  fi
+  # Leases feed the ledger via invoices: no rent_payments schedule is generated.
+  combo_form+=(-F "skip_payment_schedule=true")
+  log "Importing legacy combo: $COMBO_INPUT  (invoice-first; skip_payment_schedule=true)"
   if $DRY_RUN; then echo "  [dry-run] POST /imports/jobs entity_type=legacy_combo file=$COMBO_INPUT ${combo_form[*]}";
   else poll_job "$(create_import "$COMBO_INPUT" legacy_combo ${combo_form[@]+"${combo_form[@]}"})" legacy_combo; fi
 fi
 
 # ─── 3b. Invoice-first guard: leases MUST be invoice-mode ───
-# The combo stamps billing_mode from INVOICE_GENERATION_ENABLED at creation. If
-# the flag was OFF, leases come out 'schedule' and importing invoices against
-# them is silently useless (the read surfaces route schedule leases to
-# rent_payments). Fail fast so a flag-off run can't corrupt the re-import.
+# Every lease is created invoice-mode; this check fails fast if an older API
+# build left any lease in another mode.
 if $INVOICE_FIRST && ! $DRY_RUN; then
   log "Verifying leases are invoice-mode (flag ON during combo)"
   # The list endpoint (data.items[]) doesn't carry billing_mode; the detail
@@ -406,7 +464,21 @@ fi
 
 # ─── 6c-bis. Transform expenses (only with --with-expenses) ──
 # Owner-borne expenses resolved via the property export bundle (idbien→property, idproprio→owner).
-if $WITH_EXPENSES; then
+if $WITH_EXPENSES && $STATEMENT_LINES; then
+  log "Splitting statement lines: $EXPENSES_INPUT → $LINES_OUT"
+  AGENCY_ARG=(); [[ -f "$STATEMENT_AGENCY_RULES" ]] && AGENCY_ARG=(--agency-rules "$STATEMENT_AGENCY_RULES")
+  TOTALS_ARG=(); [[ -f "$DISB_INPUT" ]] && TOTALS_ARG=(--statements "$DISB_INPUT")
+  if $DRY_RUN; then echo "  [dry-run] split_statement_lines.py --input $EXPENSES_INPUT --country $STATEMENT_COUNTRY ${AGENCY_ARG[*]+"${AGENCY_ARG[*]}"} ${TOTALS_ARG[*]+"${TOTALS_ARG[*]}"}";
+  else
+    [[ -f "$EXPENSES_INPUT" ]] || die "expenses input not found: $EXPENSES_INPUT (set EXPENSES_INPUT=<raw statement-line csv>)"
+    python3 "$REPO_ROOT/scripts/legacy-migrate/split_statement_lines.py" \
+      --input "$EXPENSES_INPUT" --output-dir "$LINES_OUT" --skip-rows "$EXPENSES_SKIP_ROWS" \
+      --country "$STATEMENT_COUNTRY" --period-start "${STATEMENT_PERIOD_START:-}" \
+      ${AGENCY_ARG[@]+"${AGENCY_ARG[@]}"} ${TOTALS_ARG[@]+"${TOTALS_ARG[@]}"}
+    [[ -f "$LINES_OUT/expenses.csv" ]] || die "statement-line split did not produce $LINES_OUT/expenses.csv"
+  fi
+  EXPENSES_OUT="$LINES_OUT/expenses.csv"
+elif $WITH_EXPENSES; then
   log "Transforming expenses: $EXPENSES_INPUT → $EXPENSES_OUT"
   if $DRY_RUN; then echo "  [dry-run] transform.py --type expenses --config $EXPENSES_CONFIG --input $EXPENSES_INPUT ${OWNER_BUNDLE_ARG[*]+"${OWNER_BUNDLE_ARG[*]}"}";
   else
@@ -451,9 +523,8 @@ fi
 
 # ─── 7. Import payments (+ optional opening balances / premier / disbursements) ─────────
 # Order: opening balances (pre-window; before payments) → payments → premier → disbursements.
-# Invoice-first uses the invoice-native importer (settles invoices via
-# allocation; no rent_payments shadow); legacy uses the schedule importer.
-PAY_ETYPE="renter_payments"; $INVOICE_FIRST && PAY_ETYPE="renter_payments_invoice"
+# Payments use the invoice-native importer (settles invoices via allocation).
+PAY_ETYPE="renter_payments_invoice"
 
 # 7a. Opening balances FIRST — a negative balance seeds an on-ledger renter credit
 # that the renter-credit lifecycle must see before any in-window invoice issue /
@@ -497,6 +568,20 @@ if $WITH_EXPENSES; then
   else poll_job "$(create_import "$EXPENSES_OUT" expenses)" expenses; fi
 fi
 
+# 7e. Statement lines (with --statement-lines): payouts made from the statement
+# (mobile money, transfers, to a designated person), historical loan paybacks,
+# and lines held for review. Only files with data rows are imported.
+if $WITH_EXPENSES && $STATEMENT_LINES; then
+  for pair in "owner_payouts.csv:owner_disbursements" "advances.csv:owner_advances" "review_items.csv:review_items"; do
+    f="$LINES_OUT/${pair%%:*}"; et="${pair##*:}"
+    if $DRY_RUN; then echo "  [dry-run] POST /imports/jobs entity_type=$et ($f)"; continue; fi
+    if [[ -f "$f" && $(wc -l < "$f") -gt 1 ]]; then
+      log "Importing $et: $f"
+      poll_job "$(create_import "$f" "$et")" "$et"
+    fi
+  done
+fi
+
 # ─── 8. Reconcile invoice schedule (backfill missing periods + drain credit) ──
 # LAST step: now that every invoice/payment exists, backfill the recurring periods
 # that had no appel and drain each active renter's standing (overpayment) credit
@@ -511,7 +596,8 @@ else
 import json, os
 body = {k: os.environ[v] for k, v in (("from", "RECONCILE_FROM"), ("to", "RECONCILE_TO"), ("billing_starts", "BILLING_STARTS")) if os.environ[v]}
 print(json.dumps(body))')"
-  log "Reconciling invoice schedule (gap fill + go-live period + credit drain): $recon_body"
+  if [[ -n "$BILLING_STARTS" ]]; then recon_what="go-live $BILLING_STARTS"; else recon_what="hold after ${RECONCILE_TO:-the current month}"; fi
+  log "Reconciling invoice schedule (gap fill + credit drain, $recon_what): $recon_body"
   recon_resp="$(curl -s -X POST "$BASE_URL/invoices/reconciliations" "${AUTH[@]}" -H 'Content-Type: application/json' -d "$recon_body")"
   recon_id="$(echo "$recon_resp" | jget "['data']['id']" 2>/dev/null || true)"
   [[ -n "$recon_id" && "$recon_id" != "None" ]] || die "reconcile start failed (is $EMAIL an agency_admin?): $recon_resp"
@@ -528,3 +614,4 @@ print(json.dumps(body))')"
 fi
 
 log "Done. Verify: GET $BASE_URL/invoices  (expect > 0) and check the Import history tab."
+log "Compare with the input files: TENANT=$TENANT bash scripts/legacy-migrate/reconcile-import.sh"

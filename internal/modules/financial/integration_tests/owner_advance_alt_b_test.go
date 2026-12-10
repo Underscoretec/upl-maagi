@@ -75,6 +75,7 @@ func buildOwnerAdvanceServiceAltB(t *testing.T) (*financialSvc.OwnerAdvanceServi
 	svc.WithTxManager(database.NewPgxTxManager(sharedPilotPool))
 	svc.WithOwnerAdvancePgxWriter(advanceRepo.(financialSvc.OwnerAdvancePgxWriter))
 	svc.WithAgencyAccountPgxWriter(agencyAcctRepo.(*financialRepos.AgencyAccountRepository))
+	svc.WithAdvancePolicy(trustAllowed)
 	return svc, txSvc
 }
 
@@ -128,6 +129,9 @@ func createAndSeedAdvance(
 	)
 	require.NoError(t, err)
 
+	// These tests cover the trust-funded payout posting (agency-funded advances
+	// post nothing at payout), so fund this one from trust.
+	advance.FundingSource = financialDomain.FundingTrust
 	advanceRepo := financialRepos.NewOwnerAdvanceRepository(sharedPilotPool)
 	require.NoError(t, advanceRepo.Create(context.Background(), advance))
 
@@ -158,7 +162,7 @@ func TestOwnerAdvanceAltB_FlagON_TransactionRowCreated(t *testing.T) {
 	defer dbExec(db, "DELETE FROM messaging.event_outbox WHERE aggregate_id IN (SELECT id FROM financial.transactions WHERE source_id = ?)", advance.ID)
 
 	svc, _ := buildOwnerAdvanceServiceAltB(t)
-	result, err := svc.ApproveAndDisburse(context.Background(), advance.ID, tenantID, actorID)
+	result, err := svc.ApproveAndDisburse(approverCtx(), advance.ID, tenantID, actorID)
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	assert.Equal(t, financialDomain.AdvanceDisbursed, result.Status, "advance must be in disbursed state")
@@ -195,7 +199,7 @@ func TestOwnerAdvanceAltB_FlagON_OutboxCommittedSameDBTx(t *testing.T) {
 	defer dbExec(db, "DELETE FROM messaging.event_outbox WHERE aggregate_id = ?", advance.ID)
 
 	svc, _ := buildOwnerAdvanceServiceAltB(t)
-	_, err := svc.ApproveAndDisburse(context.Background(), advance.ID, tenantID, actorID)
+	_, err := svc.ApproveAndDisburse(approverCtx(), advance.ID, tenantID, actorID)
 	require.NoError(t, err)
 
 	// At least one outbox event (transaction.created) must have been committed.
@@ -224,11 +228,17 @@ func TestOwnerAdvanceAltB_FlagON_CategoryIsOwnerAdvanceDisburse(t *testing.T) {
 	defer dbExec(db, "DELETE FROM messaging.event_outbox WHERE aggregate_id IN (SELECT id FROM financial.transactions WHERE source_id = ?)", advance.ID)
 
 	svc, _ := buildOwnerAdvanceServiceAltB(t)
-	_, err := svc.ApproveAndDisburse(context.Background(), advance.ID, tenantID, actorID)
+	_, err := svc.ApproveAndDisburse(approverCtx(), advance.ID, tenantID, actorID)
 	require.NoError(t, err)
 
 	var category string
 	dbQueryRow(db, "SELECT category FROM financial.transactions WHERE source_id = ?", advance.ID).Scan(&category)
 	assert.Equal(t, string(financialDomain.CategoryOwnerAdvanceDisburse), category,
 		"transaction must carry the owner_advance_disbursement category")
+}
+
+// approverCtx is a request context whose caller holds financial:advance_approve,
+// so advances above the approval threshold can be approved.
+func approverCtx() context.Context {
+	return financialSvc.WithAdvanceApprover(context.Background(), true)
 }

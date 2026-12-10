@@ -298,6 +298,7 @@ import { formatCurrency } from '@/utils/currency'
 import { useLeaseStore } from '@/stores/leaseStore'
 import { useToast } from '@/composables/useToast'
 import { useDocumentGeneration } from '@/composables/useDocumentGeneration'
+import { DocumentStillPreparingError } from '@/services/documentRender'
 import type { Lease, LeaseListFilters, LeaseStatus } from '@/types/lease'
 
 const { t } = useI18n()
@@ -517,6 +518,8 @@ async function handleGenerateDocument(lease: Lease, docType: 'invoice' | 'receip
       window.open(result.download_url, '_blank')
     }
   } catch (err: any) {
+    // Still preparing: the composable said so, and a toast follows when it's ready.
+    if (err instanceof DocumentStillPreparingError) return
     console.error(`Failed to generate ${docType} for lease ${lease.id}:`, err)
     toast.error(t('leases.documents.generateFailed'))
   }

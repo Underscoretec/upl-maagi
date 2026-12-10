@@ -426,7 +426,7 @@ func (r *contractorRepository) Search(ctx context.Context, criteria domain.Contr
 		params.LastJobBefore = pgTimestamptz(*criteria.LastJobBefore)
 	}
 	if criteria.SearchText != nil {
-		params.Search = pgText("%" + *criteria.SearchText + "%")
+		params.Search = pgText(*criteria.SearchText)
 	}
 	if criteria.SortBy != "" {
 		params.SortBy = pgText(criteria.SortBy)

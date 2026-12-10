@@ -295,6 +295,16 @@ type StatementPeriod struct {
 	Quarter   int       `json:"quarter"`
 }
 
+// MonthKey is the statement's month as YYYY-MM, from its stored year and month.
+// StartDate is read back in the server's time zone, so the first of the month
+// at midnight UTC can fall on the last day of the month before.
+func (p StatementPeriod) MonthKey() string {
+	if p.Year > 0 && p.Month >= 1 && p.Month <= 12 {
+		return fmt.Sprintf("%04d-%02d", p.Year, p.Month)
+	}
+	return p.StartDate.UTC().Format("2006-01")
+}
+
 // NewOwnerStatement creates a new owner statement. StatementNumber is left
 // empty: numbering is now assigned by the caller at the application/service
 // layer (GAP A — maagi/internal/modules/owner/application/services.
@@ -560,6 +570,25 @@ func (s *OwnerStatement) CanBeReopened() bool {
 	return s.Status == OwnerStatementStatusSent || s.Status == StatementStatusSent
 }
 
+// ReturnLegacyIssuedToDraft returns a statement left in the legacy status
+// 'issued' (never sent) to draft, so the review rules can settle it: generation
+// used to set 'issued', which the review step refuses. A statement with a sent
+// date was delivered and is not touched.
+func (s *OwnerStatement) ReturnLegacyIssuedToDraft(actorID domain.ID) error {
+	if s.Status != StatementStatusIssued {
+		return domain.NewDomainError("invalid_statement_transition",
+			fmt.Sprintf("cannot return to draft: statement is in status '%s', expected 'issued'", s.Status))
+	}
+	if s.SentAt != nil || s.SentDate != nil {
+		return domain.NewDomainError("invalid_statement_transition",
+			"cannot return to draft: the statement was sent")
+	}
+	s.Status = OwnerStatementStatusDraft
+	s.addStatusChange(OwnerStatementStatusDraft, &actorID, "Returned to draft to apply the review rules", "")
+	s.IncrementVersion()
+	return nil
+}
+
 // OpenForReview transitions the statement from draft → pending_review.
 func (s *OwnerStatement) OpenForReview(actorID domain.ID) error {
 	if s.Status != OwnerStatementStatusDraft && s.Status != StatementStatusDraft {
@@ -589,6 +618,22 @@ func (s *OwnerStatement) Finalize(actorID domain.ID, snapshot domain.JSONMap) er
 	s.SnapshotLineItems = snapshot
 	s.addStatusChange(OwnerStatementStatusFinalized, &actorID, "Statement finalized", "")
 	s.AddEvent(NewOwnerStatementFinalizedEvent(s.ID, s.OwnerID, s.TenantID, actorID, s.AmountDue))
+	s.IncrementVersion()
+	return nil
+}
+
+// ReturnToReview takes a finalized statement that has not been sent back to
+// pending_review, so it can be corrected (refreshed from the ledger, lines
+// deferred or annotated) before it is finalized again. A sent statement is
+// amended with a revision instead (OwnerStatementService.AmendStatement).
+func (s *OwnerStatement) ReturnToReview(actorID domain.ID, reason string) error {
+	if s.Status != OwnerStatementStatusFinalized {
+		return domain.NewDomainError("invalid_statement_transition",
+			fmt.Sprintf("cannot return to review: statement is in status '%s', expected 'finalized'", s.Status))
+	}
+	s.Status = OwnerStatementStatusPendingReview
+	s.SnapshotLineItems = nil // the reviewer works on fresh data
+	s.addStatusChange(OwnerStatementStatusPendingReview, &actorID, "Statement returned to review", reason)
 	s.IncrementVersion()
 	return nil
 }

@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "description": "Platform rules for classifying owner statement lines by purpose, cost category, funding, payment channel and recipient. Country and agency files add patterns; earlier entries win. agency_charge, advance_recovery, renter_refund and reserve_held settle a line on their own; payout, rent_received_by_owner and paid_on_owner_behalf conflict with each other. Patterns are case-insensitive regular expressions.",
+  "purposes": [
+    {
+      "purpose": "agency_charge",
+      "patterns": [
+        "\\bcommission\\b",
+        "frais de gestion",
+        "honoraires de gestion",
+        "management fee",
+        "^com\\.?\\s",
+        "\\bcom\\. (loyer|pas de porte)"
+      ]
+    },
+    {
+      "purpose": "advance_recovery",
+      "patterns": [
+        "rembours\\w* (de |du )?(pr[eê]t|avance)",
+        "loan repayment",
+        "advance repayment"
+      ]
+    },
+    {
+      "purpose": "renter_refund",
+      "patterns": [
+        "rembours\\w*.*(caution|d[ée]p[oô]t de garantie|locataire|trop per[cç]u|location)",
+        "restitution (de )?caution",
+        "deposit refund",
+        "refund to (the )?renter"
+      ]
+    },
+    {
+      "purpose": "rent_received_by_owner",
+      "patterns": [
+        "encaiss\\w* par le propri",
+        "re[cç]u par (le |la )?propri",
+        "loyer re[cç]u par",
+        "rent received by (the )?owner",
+        "^loyer\\b"
+      ]
+    },
+    {
+      "purpose": "reserve_held",
+      "patterns": [
+        "^provision (pour )?travaux$",
+        "fonds de r[ée]serve",
+        "reserve fund"
+      ]
+    },
+    {
+      "purpose": "paid_on_owner_behalf",
+      "patterns": [
+        "frais de scolarit",
+        "frais m[ée]dic",
+        "rechargement carte",
+        "\\bdon\\b",
+        "on (the )?owner'?s behalf",
+        "frais (de )?visa"
+      ]
+    },
+    {
+      "purpose": "payout",
+      "patterns": [
+        "remise de fonds",
+        "versement",
+        "virement",
+        "\\bd[ée]p[oô]t\\b",
+        "transfert",
+        "montant [àa] virer",
+        "payout",
+        "paid to (the )?owner",
+        "\\b(à|a|au) (m\\.|mme|mlle|monsieur|madame|n[°o])"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "category": "utilities",
+      "patterns": [
+        "facture (d'?|de l')?(eau|[ée]lectricit)",
+        "compteur",
+        "water bill",
+        "electricity",
+        "consommation"
+      ]
+    },
+    {
+      "category": "property_tax",
+      "patterns": [
+        "imp[oô]t",
+        "taxe fonci",
+        "acompte imp",
+        "property tax"
+      ]
+    },
+    {
+      "category": "professional_legal",
+      "patterns": [
+        "huissier",
+        "notaire",
+        "avocat",
+        "tribunal",
+        "assignation",
+        "signification",
+        "mise en demeure",
+        "proc[eè]s.verbal",
+        "\\bpv\\b",
+        "saisie",
+        "enr[oô]lement",
+        "exploit",
+        "lawyer",
+        "court",
+        "enregistrement",
+        "\\btimbre\\b"
+      ]
+    },
+    {
+      "category": "repair",
+      "patterns": [
+        "travaux",
+        "plomberie",
+        "peinture",
+        "menuiserie",
+        "[ée]lectricit[ée] ",
+        "r[ée]paration",
+        "remplacement",
+        "portillon",
+        "bornage",
+        "repair",
+        "works",
+        "graisse"
+      ]
+    },
+    {
+      "category": "security",
+      "patterns": [
+        "s[ée]curit[ée]",
+        "gardiennage",
+        "vigile",
+        "guard",
+        "salaires? (des )?agents"
+      ]
+    },
+    {
+      "category": "cleaning",
+      "patterns": [
+        "nettoyage",
+        "femme de m[ée]nage",
+        "entretien",
+        "ramassage",
+        "ordures",
+        "vidange",
+        "cleaning"
+      ]
+    },
+    {
+      "category": "gardening",
+      "patterns": [
+        "jardin",
+        "tonte",
+        "gazon",
+        "d[ée]sherbage",
+        "garden"
+      ]
+    },
+    {
+      "category": "hoa_fees",
+      "patterns": [
+        "syndic",
+        "charges? (locative|commune)",
+        "provision charge",
+        "service charge",
+        "^charges?\\b"
+      ]
+    }
+  ],
+  "advance_funding_patterns": [
+    "^avance\\b",
+    "\\bavance (pour|[àa]|\\()",
+    "\\badvance\\b"
+  ],
+  "channels": [
+    {
+      "channel": "cash",
+      "patterns": [
+        "esp[eè]ces",
+        "\\bcash\\b",
+        "remise de fonds"
+      ]
+    },
+    {
+      "channel": "check",
+      "patterns": [
+        "ch[eè]que",
+        "\\bcheque\\b"
+      ]
+    },
+    {
+      "channel": "bank_transfer",
+      "patterns": [
+        "virement",
+        "versement sur compte",
+        "\\bcompte\\b",
+        "bank transfer"
+      ]
+    }
+  ],
+  "third_party_patterns": [
+    "beau.p[eè]re",
+    "belle.m[eè]re",
+    "\\bfr[eè]re\\b",
+    "\\bs[oœ]ur\\b",
+    "au n[°o]"
+  ]
+}

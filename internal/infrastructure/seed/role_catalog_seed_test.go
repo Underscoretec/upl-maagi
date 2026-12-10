@@ -80,14 +80,14 @@ func TestSeedRoleCatalog_RealFile(t *testing.T) {
 	assert.Equal(t, 3, n)
 	assert.Equal(t, 3, count(t, db, "SELECT count(*) FROM config.role_template_catalog"))
 	assert.Equal(t, 41, count(t, db, "SELECT count(*) FROM config.role_template_roles"))
-	assert.Equal(t, 753, count(t, db, "SELECT count(*) FROM config.role_template_role_permissions"))
+	assert.Equal(t, 776, count(t, db, "SELECT count(*) FROM config.role_template_role_permissions"))
 	assert.Equal(t, 19, count(t, db, "SELECT count(*) FROM config.role_template_assignments"))
 
 	// Idempotent: a second run inserts nothing (seed-once).
 	_, err = s.seedRoleCatalog(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 41, count(t, db, "SELECT count(*) FROM config.role_template_roles"))
-	assert.Equal(t, 753, count(t, db, "SELECT count(*) FROM config.role_template_role_permissions"))
+	assert.Equal(t, 776, count(t, db, "SELECT count(*) FROM config.role_template_role_permissions"))
 }
 
 // TestSeedRoleCatalog_SeedOncePreservesSubtree proves a reseed never touches an

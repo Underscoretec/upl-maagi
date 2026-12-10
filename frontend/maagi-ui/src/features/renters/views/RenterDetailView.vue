@@ -162,7 +162,7 @@
                 </div>
                 <div v-if="renter.contact_person_name">
                   <dt class="text-sm font-medium text-gray-500">Contact Person</dt>
-                  <dd class="text-sm text-gray-900">{{ renter.contact_person_name }}</dd>
+                  <dd class="text-sm text-gray-900">{{ withSalutation(renter.salutation, renter.contact_person_name, t) }}</dd>
                 </div>
               </dl>
             </div>
@@ -364,6 +364,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { withSalutation } from '@/utils/salutation'
 import { formatCalendarDate, formatDateTime as _formatDateTime } from '@/utils/date'
 import {
   ArrowLeftIcon,
@@ -445,7 +446,8 @@ async function copyRenterCode() {
 
 function getDisplayName(renter: any): string {
   if (renter.renter_type === 'individual') {
-    return [renter.first_name, renter.last_name].filter(Boolean).join(' ') || 'Unknown'
+    const name = [renter.first_name, renter.last_name].filter(Boolean).join(' ')
+    return name ? withSalutation(renter.salutation, name, t) : 'Unknown'
   }
   return renter.company_name || 'Unknown'
 }

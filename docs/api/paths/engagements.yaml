@@ -138,9 +138,20 @@
         type: string
         enum:
         - draft
+        - scheduled
         - active
         - paused
         - closed
+    - name: expiring
+      in: query
+      description: "true: only active engagements ending within 30 days."
+      schema:
+        type: boolean
+    - name: q
+      in: query
+      description: Search the property title, the owner's name or the engagement reference (ENG-0248).
+      schema:
+        type: string
     - name: property_id
       in: query
       description: Filter by property UUID
@@ -209,6 +220,68 @@
         description: Unauthorized
       '500':
         description: Internal server error
+/engagements/properties:
+  get:
+    summary: Engagements grouped by property
+    description: >-
+      One page of properties that have an engagement matching the filters, ordered by
+      property title. Each property comes with ALL its engagements (current ones first,
+      then history) and lease_overrides: how many of its current leases have their own
+      commission rate, which wins over the engagement's.
+    operationId: listEngagementsByProperty
+    tags:
+    - Engagement Management
+    security:
+    - BearerAuth: []
+    parameters:
+    - {name: q, in: query, description: "Search the property title, the owner's name or an engagement reference.", schema: {type: string}}
+    - {name: property_id, in: query, description: "Only this property.", schema: {type: string, format: uuid}}
+    - {name: expiring, in: query, description: "true: only active engagements ending within 30 days.", schema: {type: boolean}}
+    - {name: without_active_rental, in: query, description: "true: only properties with no active rental engagement.", schema: {type: boolean}}
+    - {name: type, in: query, schema: {type: string, enum: [rental, sales, tax]}}
+    - {name: status, in: query, schema: {type: string, enum: [draft, scheduled, active, paused, closed]}}
+    - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+    - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+    responses:
+      '200':
+        description: Properties with their engagements
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: {type: boolean}
+                message: {type: string}
+                data:
+                  type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          property_id: {type: string, format: uuid}
+                          property_title: {type: string}
+                          property_neighborhood: {type: string}
+                          property_district: {type: string}
+                          property_city: {type: string}
+                          owner_id: {type: string, format: uuid}
+                          owner_name: {type: string}
+                          lease_overrides: {type: integer, description: "Current leases of the property with their own commission rate."}
+                          engagements:
+                            type: array
+                            items:
+                              $ref: ../components/schemas/engagements.yaml#/Engagement
+                    total: {type: integer, description: Number of matching properties}
+                    matching_engagements: {type: integer, description: "Engagements within those properties that match the filters (type, status, search and expiring apply to the same engagement)."}
+                    page: {type: integer}
+                    page_size: {type: integer}
+      '400':
+        description: ENGAGEMENT_TYPE_INVALID or ENGAGEMENT_STATUS_INVALID
+      '401':
+        description: Unauthorized
+      '500':
+        description: ENGAGEMENT_UNEXPECTED_ERROR
 /engagements/statistics:
   get:
     summary: Get engagement statistics
@@ -342,9 +415,26 @@
     summary: Update engagement or perform an action
     description: >-
       Update mutable fields on an engagement (only provided fields change), OR
-      transition it by sending `{"action":"activate|pause|close"}` (API item 6 —
-      supersedes the POST /engagements/{id}/{activate,pause,close} verbs). Omit
-      `action` for a partial field update.
+      transition it by sending `{"action":"activate|unschedule|pause|close"}` (API
+      item 6 — supersedes the POST /engagements/{id}/{activate,pause,close} verbs).
+      Omit `action` for a partial field update.
+
+      **activate**: an engagement whose start date is still to come becomes
+      `scheduled`; the daily handover activates it on that date, ending the
+      engagement of the service active on the property the day before and moving
+      the property's current leases to it. Starting now while another engagement
+      of the service is active is refused (409 ENGAGEMENT_ALREADY_ACTIVE) unless
+      the body has `"replace_active": true`, which runs that handover now. Only one
+      engagement per property and service can be scheduled (409
+      ENGAGEMENT_ALREADY_SCHEDULED). **unschedule** returns a scheduled engagement
+      to draft.
+
+      **close**: sets the end date. The body may carry `"end_date": "YYYY-MM-DD"`
+      (default: today, UTC). When no `end_date` is sent and the engagement already
+      ended on an earlier day, that day is kept. The date must not be before the
+      start date (400 ENGAGEMENT_END_BEFORE_START) nor after today (400
+      ENGAGEMENT_CLOSE_DATE_IN_FUTURE); a malformed date is refused with 400
+      ENGAGEMENT_END_DATE_INVALID.
     operationId: updateEngagement
     tags:
     - Engagement Management
@@ -399,9 +489,15 @@
                 created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
                 updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
       '400':
-        description: Invalid request payload or engagement ID
+        description: "Invalid request payload or engagement ID, or a commission refused with its code: ENGAGEMENT_COMMISSION_TYPE_INVALID, ENGAGEMENT_COMMISSION_RATE_INVALID, ENGAGEMENT_COMMISSION_AMOUNT_INVALID, ENGAGEMENT_COMMISSION_TIERS_REQUIRED, ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING, ENGAGEMENT_COMMISSION_TIER_OPEN_NOT_LAST, ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED, ENGAGEMENT_COMMISSION_TIER_RATE_INVALID, ENGAGEMENT_COMMISSION_TIER_MODE_INVALID; or a transition the status doesn't allow (ENGAGEMENT_CANNOT_ACTIVATE, ENGAGEMENT_CANNOT_SCHEDULE, ENGAGEMENT_NOT_SCHEDULED, ENGAGEMENT_CANNOT_PAUSE, ENGAGEMENT_CANNOT_CLOSE, ENGAGEMENT_START_DATE_REQUIRED); or a close end date refused (ENGAGEMENT_END_BEFORE_START, ENGAGEMENT_CLOSE_DATE_IN_FUTURE, ENGAGEMENT_END_DATE_INVALID)"
       '401':
         description: Unauthorized
+      '404':
+        description: ENGAGEMENT_NOT_FOUND
+      '409':
+        description: "ENGAGEMENT_ALREADY_ACTIVE (another engagement of the service is active; send replace_active to hand over) or ENGAGEMENT_ALREADY_SCHEDULED"
+      '500':
+        description: ENGAGEMENT_UNEXPECTED_ERROR
 /engagements/{id}/activate:
   post:
     deprecated: true

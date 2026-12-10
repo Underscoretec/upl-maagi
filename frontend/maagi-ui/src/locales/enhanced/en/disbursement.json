@@ -24,7 +24,6 @@
     "other": "Other"
   },
   "destinationKind": {
-    "bank_account": "Bank Account",
     "bank_transfer": "Bank Account",
     "mobile_money": "Mobile Money",
     "cash_pickup": "Cash Pickup",
@@ -96,19 +95,20 @@
       "displayLabelPlaceholder": "e.g. Main account",
       "isPrimary": "Set as primary destination",
       "bank_name": "Bank name",
-      "account_holder": "Account holder",
       "account_number": "Account number",
-      "swift": "SWIFT / BIC code",
       "iban": "IBAN",
       "provider": "Mobile money provider",
-      "phone_number": "Phone number",
-      "registered_name": "Registered name",
-      "location": "Pickup location",
       "contact_name": "Contact name",
-      "payee_name_on_check": "Name on check",
       "intermediary_bank": "Intermediary bank",
-      "charges_party": "Charges party",
-      "free_form": "Details"
+      "account_name": "Account holder",
+      "swift_code": "SWIFT / BIC code",
+      "routing_number": "Routing number",
+      "phone": "Phone number",
+      "pickup_location": "Pickup location",
+      "contact_phone": "Contact phone",
+      "payable_to": "Name on the cheque",
+      "mailing_address": "Mailing address",
+      "description": "Details"
     },
     "providers": {
       "wave": "Wave",
@@ -117,16 +117,16 @@
       "moov": "Moov Money",
       "other": "Other"
     },
-    "chargesParty": {
-      "OUR": "OUR — sender pays all",
-      "BEN": "BEN — receiver pays all",
-      "SHA": "SHA — shared"
+    "saveFailed": "The destination could not be saved. Try again, and contact support if it keeps happening.",
+    "errors": {
+      "payment_destination_duplicate": "This payee already has this destination."
     }
   },
   "transitions": {
     "noActionsAvailable": "No actions available — this disbursement is finalised",
     "requestSignature": "Request signature",
     "markDeposited": "Mark as deposited",
+    "markDepositedRemaining": "Pays the remaining amount and marks the payout as deposited",
     "confirm": "Confirm",
     "validate": "Validate",
     "cancel": "Cancel",

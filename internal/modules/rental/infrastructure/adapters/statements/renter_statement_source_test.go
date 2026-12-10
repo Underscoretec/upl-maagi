@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
 	rentalServices "maagi/internal/modules/rental/application/services"
@@ -431,21 +432,12 @@ func TestRenterStatementSource_List_UsesArrearsResolverForAmountDue(t *testing.T
 	renterRepo.On("GetByIDs", context.Background(), tenantID, []sharedDomain.ID{renterID}).
 		Return(map[string]*rentalDomain.RenterProfile{renterID.String(): renter}, nil)
 
-	payment := &rentalDomain.RentPayment{
-		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.ID{}),
-		AmountDue:     sharedDomain.Money{Amount: 200000, Currency: "XOF"},
-		AmountPaid:    sharedDomain.Money{Amount: 0, Currency: "XOF"},
-		Status:        rentalDomain.PaymentStatusOverdue,
-	}
-	paymentRepo := &rentalServices.MockRentPaymentRepository{}
-	paymentRepo.On("FindByLease", context.Background(), leaseID, tenantID).Return([]*rentalDomain.RentPayment{payment}, nil)
-
-	// Schedule-mode lease (the zero-value default): LeaseArrearsResolver.
-	// OutstandingForLeases sums rent_payments directly from the ALREADY-
-	// LOADED lease, with no per-lease GetByIDWithTenant refetch on leaseRepo
-	// (unlike the single-row OutstandingForLease) — nothing is mocked for
-	// it here, so a call would fail the test.
-	resolver := rentalServices.NewLeaseArrearsResolver(leaseRepo, paymentRepo)
+	// The amount due is the lease's invoice outstanding, read in one batch
+	// from the already-loaded lease (no per-lease refetch on leaseRepo).
+	invoiceReader := &countingInvoiceOutstandingReader{amounts: map[string]sharedDomain.Money{
+		leaseID.String(): {Amount: 200000, Currency: "XOF"},
+	}}
+	resolver := rentalServices.NewLeaseArrearsResolver(leaseRepo).WithInvoiceReader(invoiceReader)
 	src := NewRenterStatementSource(leaseRepo, renterRepo, resolver)
 
 	page, err := src.List(context.Background(), tenantID, statements.Filter{})
@@ -493,7 +485,7 @@ func TestRenterStatementSource_List_BatchesInvoiceModeOutstanding(t *testing.T) 
 	renterRepo.On("GetByIDs", context.Background(), tenantID, mock.Anything).Return(renterByID, nil)
 
 	invoiceReader := &countingInvoiceOutstandingReader{amounts: amounts}
-	resolver := rentalServices.NewLeaseArrearsResolver(leaseRepo, &rentalServices.MockRentPaymentRepository{}).
+	resolver := rentalServices.NewLeaseArrearsResolver(leaseRepo).
 		WithInvoiceReader(invoiceReader)
 
 	src := NewRenterStatementSource(leaseRepo, renterRepo, resolver)
@@ -527,67 +519,16 @@ func TestRenterStatementSource_List_BatchesInvoiceModeOutstanding(t *testing.T) 
 	renterRepo.AssertNumberOfCalls(t, "GetByIDs", 1)
 }
 
-// TestRenterStatementSource_List_MixedBillingModes_FallsBackPerLeaseForSchedule
-// verifies correctness when the active-lease set mixes invoice-mode (batched)
-// and schedule-mode (legacy, per-lease rent_payments) leases: invoice-mode
-// leases still resolve via one batch call, schedule-mode leases via
-// rent_payments, and the totals don't cross-contaminate.
-func TestRenterStatementSource_List_MixedBillingModes_FallsBackPerLeaseForSchedule(t *testing.T) {
-	tenantID := sharedDomain.NewID()
 
-	invoiceRenterID := sharedDomain.NewID()
-	invoiceLeaseID := sharedDomain.NewID()
-	invoiceLease := newInvoiceModeLease(invoiceLeaseID, tenantID, invoiceRenterID, time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
+func TestRenterSalutation_PersonOnly(t *testing.T) {
+	mr := "mr"
+	person := newTestRenter(sharedDomain.NewID(), sharedDomain.NewID(), "Pierre", "Agbedjro")
+	assert.Empty(t, renterSalutation(person), "no title stored")
+	person.Salutation = &mr
+	assert.Equal(t, "mr", renterSalutation(person))
 
-	scheduleRenterID := sharedDomain.NewID()
-	scheduleLeaseID := sharedDomain.NewID()
-	scheduleLease := newTestLease(scheduleLeaseID, tenantID, scheduleRenterID, time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC))
-
-	leaseRepo := &rentalServices.MockLeaseRepository{}
-	leaseRepo.On("FindActiveLeases", context.Background(), tenantID).
-		Return([]*rentalDomain.Lease{invoiceLease, scheduleLease}, nil)
-
-	renterRepo := &rentalServices.MockRenterProfileRepository{}
-	renterRepo.On("GetByIDs", context.Background(), tenantID, mock.Anything).Return(map[string]*rentalDomain.RenterProfile{
-		invoiceRenterID.String():  newTestRenter(invoiceRenterID, tenantID, "Yao", "Kouame"),
-		scheduleRenterID.String(): newTestRenter(scheduleRenterID, tenantID, "Awa", "Diallo"),
-	}, nil)
-
-	invoiceReader := &countingInvoiceOutstandingReader{amounts: map[string]sharedDomain.Money{
-		invoiceLeaseID.String(): {Amount: 300_000, Currency: "XOF"},
-	}}
-	payment := &rentalDomain.RentPayment{
-		AggregateRoot: sharedDomain.NewAggregateRoot(sharedDomain.NewID(), tenantID, sharedDomain.ID{}),
-		AmountDue:     sharedDomain.Money{Amount: 150_000, Currency: "XOF"},
-		AmountPaid:    sharedDomain.Money{Amount: 0, Currency: "XOF"},
-		Status:        rentalDomain.PaymentStatusPending,
-	}
-	paymentRepo := &rentalServices.MockRentPaymentRepository{}
-	paymentRepo.On("FindByLease", context.Background(), scheduleLeaseID, tenantID).
-		Return([]*rentalDomain.RentPayment{payment}, nil)
-
-	resolver := rentalServices.NewLeaseArrearsResolver(leaseRepo, paymentRepo).WithInvoiceReader(invoiceReader)
-	src := NewRenterStatementSource(leaseRepo, renterRepo, resolver)
-
-	page, err := src.List(context.Background(), tenantID, statements.Filter{})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(page.Statements) != 2 {
-		t.Fatalf("expected 2 statements, got %d", len(page.Statements))
-	}
-
-	byID := map[string]statements.Statement{}
-	for _, s := range page.Statements {
-		byID[s.ID] = s
-	}
-	if got := byID[invoiceLeaseID.String()].AmountDue; got != 300_000 {
-		t.Errorf("invoice-mode lease AmountDue: expected 300000, got %d", got)
-	}
-	if got := byID[scheduleLeaseID.String()].AmountDue; got != 150_000 {
-		t.Errorf("schedule-mode lease AmountDue: expected 150000, got %d", got)
-	}
-	if invoiceReader.batchCalls != 1 {
-		t.Errorf("OutstandingByLeases: expected exactly 1 batch call, got %d", invoiceReader.batchCalls)
-	}
+	company := newTestRenter(sharedDomain.NewID(), sharedDomain.NewID(), "", "")
+	company.RenterType = rentalDomain.RenterTypeCompany
+	company.Salutation = &mr // the contact person's title: not printed on the company name
+	assert.Empty(t, renterSalutation(company))
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"maagi/internal/modules/financial/domain"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -27,6 +28,8 @@ type fakeAgencyPeriodReader struct {
 	operatingOutflow int64
 	currency         string
 	err              error
+	cashFlow         domain.AgencyCashFlow
+	cashFlowErr      error
 
 	gotTenantID sharedDomain.ID
 	gotFrom     time.Time
@@ -38,6 +41,10 @@ func (f *fakeAgencyPeriodReader) AgencyPeriodTotals(_ context.Context, tenantID 
 	f.calls++
 	f.gotTenantID, f.gotFrom, f.gotTo = tenantID, from, to
 	return f.commissionEarned, f.feesEarned, f.operatingOutflow, f.currency, f.err
+}
+
+func (f *fakeAgencyPeriodReader) AgencyCashFlow(_ context.Context, _ sharedDomain.ID, _, _ time.Time) (domain.AgencyCashFlow, error) {
+	return f.cashFlow, f.cashFlowErr
 }
 
 // TestGetAgencyPeriodSummary_HappyPath validates commission/outflow passthrough
@@ -98,4 +105,54 @@ func TestGetAgencyPeriodSummary_ReversedDates_ServiceReturnsEmpty(t *testing.T) 
 
 	require.NoError(t, err, "service must not error on reversed dates — handler owns the 400")
 	assert.Equal(t, int64(0), resp.NetPosition.Amount)
+}
+
+// TestGetAgencyPeriodSummary_CashFlow maps the trust cash movement: positive
+// totals per side, lines kept in order, opening and closing passed through.
+func TestGetAgencyPeriodSummary_CashFlow(t *testing.T) {
+	reader := &fakeAgencyPeriodReader{currency: "XOF", cashFlow: domain.AgencyCashFlow{
+		OpeningCash: 1_000,
+		MoneyIn: []domain.AgencyCashFlowLine{
+			{Category: "trust_cash_in", Amount: 5_000},
+			{Category: "overpayment_cash_held", Amount: 2_000},
+		},
+		MoneyOut:    []domain.AgencyCashFlowLine{{Category: "owner_period_payout", Amount: 4_500}},
+		ClosingCash: 3_500,
+	}}
+	svc := &AgencyPeriodSummaryService{reader: reader}
+
+	resp, err := svc.GetAgencyPeriodSummary(context.Background(), sharedDomain.NewID(), AgencyPeriodSummaryRequest{
+		DateFrom: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		DateTo:   time.Date(2026, 8, 31, 23, 59, 59, 0, time.UTC),
+	})
+
+	require.NoError(t, err)
+	cf := resp.CashFlow
+	assert.Equal(t, int64(1_000), cf.OpeningCash.Amount)
+	assert.Equal(t, int64(7_000), cf.MoneyIn.Amount)
+	assert.Equal(t, int64(4_500), cf.MoneyOut.Amount)
+	assert.Equal(t, int64(3_500), cf.ClosingCash.Amount)
+	require.Len(t, cf.InLines, 2)
+	assert.Equal(t, "trust_cash_in", cf.InLines[0].Category)
+	assert.Equal(t, "XOF", cf.OutLines[0].Amount.Currency)
+}
+
+// TestGetAgencyPeriodSummary_EmptyCashFlowHasEmptyLines keeps the lines as empty
+// arrays, never null, so the page can iterate them.
+func TestGetAgencyPeriodSummary_EmptyCashFlowHasEmptyLines(t *testing.T) {
+	svc := &AgencyPeriodSummaryService{reader: &fakeAgencyPeriodReader{currency: "XOF"}}
+	resp, err := svc.GetAgencyPeriodSummary(context.Background(), sharedDomain.NewID(), AgencyPeriodSummaryRequest{
+		DateFrom: time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC),
+		DateTo:   time.Date(2026, 6, 30, 23, 59, 59, 0, time.UTC),
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp.CashFlow.InLines)
+	assert.NotNil(t, resp.CashFlow.OutLines)
+}
+
+// TestGetAgencyPeriodSummary_CashFlowErrorFails surfaces a failed cash flow read.
+func TestGetAgencyPeriodSummary_CashFlowErrorFails(t *testing.T) {
+	svc := &AgencyPeriodSummaryService{reader: &fakeAgencyPeriodReader{currency: "XOF", cashFlowErr: assert.AnError}}
+	_, err := svc.GetAgencyPeriodSummary(context.Background(), sharedDomain.NewID(), AgencyPeriodSummaryRequest{})
+	require.Error(t, err)
 }

@@ -265,110 +265,6 @@ func (m *leaseReceiptMockPropertyRepo) GetPropertyCodeStats(ctx context.Context,
 	panic("not implemented")
 }
 
-type leaseReceiptMockPaymentRepo struct {
-	payments map[string]*rentalDomain.RentPayment
-	byLease  map[string][]*rentalDomain.RentPayment
-}
-
-func (m *leaseReceiptMockPaymentRepo) GetByIDWithTenant(ctx context.Context, id, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	payment, ok := m.payments[id.String()]
-	if !ok {
-		return nil, fmt.Errorf("payment not found")
-	}
-	return payment, nil
-}
-
-func (m *leaseReceiptMockPaymentRepo) FindByLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	payments, ok := m.byLease[leaseID.String()]
-	if !ok {
-		return []*rentalDomain.RentPayment{}, nil
-	}
-	return payments, nil
-}
-
-func (m *leaseReceiptMockPaymentRepo) Create(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) FindOldestUnpaidRecurring(ctx context.Context, leaseID sharedDomain.ID, currency string, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *leaseReceiptMockPaymentRepo) FindRecurringByIndex(ctx context.Context, leaseID sharedDomain.ID, periodIndex int, currency string, statuses []rentalDomain.PaymentStatus, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *leaseReceiptMockPaymentRepo) FindApplicationByReceiptID(ctx context.Context, leaseID sharedDomain.ID, receiptID string, tenantID sharedDomain.ID) ([]rentalDomain.ApplicationLocation, error) {
-	return nil, nil
-}
-func (m *leaseReceiptMockPaymentRepo) GetByID(ctx context.Context, id sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) Update(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) Delete(ctx context.Context, id sharedDomain.ID) error {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) FindByLeaseAndStatus(ctx context.Context, leaseID sharedDomain.ID, status rentalDomain.PaymentStatus, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) FindOverduePayments(ctx context.Context, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) FindPendingPayments(ctx context.Context, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) FindPaymentsDueInRange(ctx context.Context, startDate, endDate time.Time, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) GetTotalCollected(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (sharedDomain.Money, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) GetTotalOutstanding(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (sharedDomain.Money, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) GetCollectionRate(ctx context.Context, tenantID sharedDomain.ID, startDate, endDate time.Time) (float64, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) CreateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) UpdateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) List(ctx context.Context, tenantID sharedDomain.ID, offset, limit int) ([]*rentalDomain.RentPayment, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) Count(ctx context.Context, tenantID sharedDomain.ID) (int64, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) Search(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) ([]*rentalDomain.RentPayment, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) SearchCount(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) (int64, error) {
-	panic("not implemented")
-}
-func (m *leaseReceiptMockPaymentRepo) FindByLeaseAndDueDate(ctx context.Context, leaseID sharedDomain.ID, dueDate time.Time, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *leaseReceiptMockPaymentRepo) FindOpeningBalanceByLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
-func (m *leaseReceiptMockPaymentRepo) FindFirstPaymentByLease(_ context.Context, _, _ sharedDomain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *leaseReceiptMockPaymentRepo) UpdatePendingAmounts(ctx context.Context, leaseID, tenantID sharedDomain.ID, newAmount sharedDomain.Money) error {
-	return nil
-}
-func (m *leaseReceiptMockPaymentRepo) GetLeasePaymentSummary(ctx context.Context, leaseID, tenantID sharedDomain.ID, from, to time.Time) (*rentalDomain.LeasePaymentSummary, error) {
-	return nil, nil
-}
-func (m *leaseReceiptMockPaymentRepo) FindByImportJobID(ctx context.Context, importJobID string, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *leaseReceiptMockPaymentRepo) FindByLedgerStatus(ctx context.Context, ledgerStatus string, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
 type leaseReceiptMockLogger struct{}
 
 func (m *leaseReceiptMockLogger) Debug(msg string, fields ...sharedDomain.Field)        {}
@@ -699,7 +595,6 @@ func createLeaseReceiptTestAssembler(t ...testing.TB) *LeaseReceiptAssembler {
 		&leaseReceiptMockLeaseRepo{leases: make(map[string]*rentalDomain.Lease)},
 		&leaseReceiptMockRenterRepo{renters: make(map[string]*rentalDomain.Renter)},
 		&leaseReceiptMockPropertyRepo{properties: make(map[string]*propertyDomain.Property)},
-		&leaseReceiptMockPaymentRepo{payments: make(map[string]*rentalDomain.RentPayment), byLease: make(map[string][]*rentalDomain.RentPayment)},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
@@ -736,12 +631,32 @@ func createLeaseReceiptTestAssemblerWithRepos(t ...testing.TB) (*LeaseReceiptAss
 		&leaseReceiptMockLeaseRepo{leases: repos.leases},
 		&leaseReceiptMockRenterRepo{renters: repos.renters},
 		&leaseReceiptMockPropertyRepo{properties: repos.properties},
-		&leaseReceiptMockPaymentRepo{payments: repos.payments, byLease: repos.paymentsByLease},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
+	// Receipts are built from invoice-shaped payment rows; serve the test's
+	// rows through the invoice receipt reader.
+	assembler.WithInvoiceReceiptReader(&repoInvoiceReceiptReader{repos: repos})
 
 	return assembler, repos
+}
+
+// repoInvoiceReceiptReader serves the test repos' payment rows by id and by
+// lease month.
+type repoInvoiceReceiptReader struct{ repos *leaseReceiptTestRepos }
+
+func (r *repoInvoiceReceiptReader) SyntheticPaymentByInvoiceID(_ context.Context, id, _ sharedDomain.ID) (*rentalDomain.RentPayment, error) {
+	return r.repos.payments[id.String()], nil
+}
+
+func (r *repoInvoiceReceiptReader) SyntheticPaymentByLeaseMonth(_ context.Context, leaseID, _ sharedDomain.ID, monthStart time.Time) (*rentalDomain.RentPayment, error) {
+	monthEnd := monthStart.AddDate(0, 1, 0)
+	for _, p := range r.repos.paymentsByLease[leaseID.String()] {
+		if !p.DueDate.Before(monthStart) && p.DueDate.Before(monthEnd) {
+			return p, nil
+		}
+	}
+	return nil, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -1357,7 +1272,6 @@ func TestReceiptAssembler_FormatsKnownMethod_French(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: make(map[string]*rentalDomain.Lease)},
 		&leaseReceiptMockRenterRepo{renters: make(map[string]*rentalDomain.Renter)},
 		&leaseReceiptMockPropertyRepo{properties: make(map[string]*propertyDomain.Property)},
-		&leaseReceiptMockPaymentRepo{payments: make(map[string]*rentalDomain.RentPayment), byLease: make(map[string][]*rentalDomain.RentPayment)},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
@@ -1374,7 +1288,6 @@ func TestReceiptAssembler_FormatsBankDeposit_French(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: make(map[string]*rentalDomain.Lease)},
 		&leaseReceiptMockRenterRepo{renters: make(map[string]*rentalDomain.Renter)},
 		&leaseReceiptMockPropertyRepo{properties: make(map[string]*propertyDomain.Property)},
-		&leaseReceiptMockPaymentRepo{payments: make(map[string]*rentalDomain.RentPayment), byLease: make(map[string][]*rentalDomain.RentPayment)},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
@@ -1391,7 +1304,6 @@ func TestReceiptAssembler_FormatsBankDeposit_English(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: make(map[string]*rentalDomain.Lease)},
 		&leaseReceiptMockRenterRepo{renters: make(map[string]*rentalDomain.Renter)},
 		&leaseReceiptMockPropertyRepo{properties: make(map[string]*propertyDomain.Property)},
-		&leaseReceiptMockPaymentRepo{payments: make(map[string]*rentalDomain.RentPayment), byLease: make(map[string][]*rentalDomain.RentPayment)},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
@@ -1408,7 +1320,6 @@ func TestReceiptAssembler_FormatsMoovMoney_BothLocales(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: make(map[string]*rentalDomain.Lease)},
 		&leaseReceiptMockRenterRepo{renters: make(map[string]*rentalDomain.Renter)},
 		&leaseReceiptMockPropertyRepo{properties: make(map[string]*propertyDomain.Property)},
-		&leaseReceiptMockPaymentRepo{payments: make(map[string]*rentalDomain.RentPayment), byLease: make(map[string][]*rentalDomain.RentPayment)},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
@@ -1425,7 +1336,6 @@ func TestReceiptAssembler_UnknownCode_FallsBackToRawValue(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: make(map[string]*rentalDomain.Lease)},
 		&leaseReceiptMockRenterRepo{renters: make(map[string]*rentalDomain.Renter)},
 		&leaseReceiptMockPropertyRepo{properties: make(map[string]*propertyDomain.Property)},
-		&leaseReceiptMockPaymentRepo{payments: make(map[string]*rentalDomain.RentPayment), byLease: make(map[string][]*rentalDomain.RentPayment)},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
@@ -1442,7 +1352,6 @@ func TestReceiptAssembler_EmptyCode_ReturnsNA(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: make(map[string]*rentalDomain.Lease)},
 		&leaseReceiptMockRenterRepo{renters: make(map[string]*rentalDomain.Renter)},
 		&leaseReceiptMockPropertyRepo{properties: make(map[string]*propertyDomain.Property)},
-		&leaseReceiptMockPaymentRepo{payments: make(map[string]*rentalDomain.RentPayment), byLease: make(map[string][]*rentalDomain.RentPayment)},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
@@ -1465,10 +1374,10 @@ func TestReceiptAssembler_NoLocalization_DefaultsToFrench(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: repos.leases},
 		&leaseReceiptMockRenterRepo{renters: repos.renters},
 		&leaseReceiptMockPropertyRepo{properties: repos.properties},
-		&leaseReceiptMockPaymentRepo{payments: repos.payments, byLease: repos.paymentsByLease},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
+	assembler.WithInvoiceReceiptReader(&repoInvoiceReceiptReader{repos: repos})
 
 	ctx := context.Background()
 	tenantID := sharedDomain.NewID()
@@ -1518,13 +1427,7 @@ func TestReceiptAssembler_NoLocalization_DefaultsToFrench(t *testing.T) {
 func TestReceiptAssembler_UsesLanguageOption_End2End(t *testing.T) {
 	ctx := context.Background()
 	catalog := newTestCatalog(t)
-	repos := struct {
-		leases          map[string]*rentalDomain.Lease
-		renters         map[string]*rentalDomain.Renter
-		properties      map[string]*propertyDomain.Property
-		payments        map[string]*rentalDomain.RentPayment
-		paymentsByLease map[string][]*rentalDomain.RentPayment
-	}{
+	repos := &leaseReceiptTestRepos{
 		leases:          make(map[string]*rentalDomain.Lease),
 		renters:         make(map[string]*rentalDomain.Renter),
 		properties:      make(map[string]*propertyDomain.Property),
@@ -1541,10 +1444,10 @@ func TestReceiptAssembler_UsesLanguageOption_End2End(t *testing.T) {
 		&leaseReceiptMockLeaseRepo{leases: repos.leases},
 		&leaseReceiptMockRenterRepo{renters: repos.renters},
 		&leaseReceiptMockPropertyRepo{properties: repos.properties},
-		&leaseReceiptMockPaymentRepo{payments: repos.payments, byLease: repos.paymentsByLease},
 		&leaseReceiptMockLogger{},
 		catalog,
 	)
+	assembler.WithInvoiceReceiptReader(&repoInvoiceReceiptReader{repos: repos})
 
 	repos.properties[propertyID.String()] = &propertyDomain.Property{
 		AggregateRoot: sharedDomain.NewAggregateRoot(propertyID, tenantID, sharedDomain.NewID()),
@@ -1603,9 +1506,9 @@ func (s *stubInvoiceReceiptReader) SyntheticPaymentByLeaseMonth(_ context.Contex
 	return s.byMonth, nil
 }
 
-// An invoice-mode lease with billingMonth uses the invoice figures (real
-// billed/paid), not the lease-template fallback.
-func TestLeaseReceiptAssembler_InvoiceMode_BillingMonth_UsesInvoice(t *testing.T) {
+// A billingMonth receipt uses the invoice figures (real billed/paid), not the
+// lease-template fallback.
+func TestLeaseReceiptAssembler_BillingMonth_UsesInvoice(t *testing.T) {
 	assembler, repos := createLeaseReceiptTestAssemblerWithRepos()
 	ctx := context.Background()
 
@@ -1624,7 +1527,6 @@ func TestLeaseReceiptAssembler_InvoiceMode_BillingMonth_UsesInvoice(t *testing.T
 		MonthlyRent:   sharedDomain.Money{Amount: 200000, Currency: "XOF"},
 		BillingMode:   rentalDomain.BillingModeInvoice,
 	}
-	repos.paymentsByLease[leaseID.String()] = []*rentalDomain.RentPayment{} // no rent_payments
 
 	// The invoice shows a partial payment (150k of 200k) — distinct from the
 	// lease-template fallback (which would report 200k fully paid).
@@ -1644,41 +1546,8 @@ func TestLeaseReceiptAssembler_InvoiceMode_BillingMonth_UsesInvoice(t *testing.T
 	})
 
 	require.NoError(t, err)
-	assert.True(t, stub.monthCall, "invoice reader should be used for an invoice-mode lease")
+	assert.True(t, stub.monthCall)
 	assert.Equal(t, int64(150000), data["amountPaid"], "amountPaid must come from the invoice, not the lease template")
 	assert.Equal(t, int64(50000), data["remainingBalance"], "remaining balance reflects the real invoice outstanding")
 }
 
-// A schedule-mode lease ignores the invoice reader (keeps the rent_payments path).
-func TestLeaseReceiptAssembler_ScheduleMode_BillingMonth_IgnoresInvoiceReader(t *testing.T) {
-	assembler, repos := createLeaseReceiptTestAssemblerWithRepos()
-	ctx := context.Background()
-
-	tenantID := sharedDomain.NewID()
-	leaseID := sharedDomain.NewID()
-	propertyID := sharedDomain.NewID()
-
-	repos.properties[propertyID.String()] = &propertyDomain.Property{
-		AggregateRoot: sharedDomain.NewAggregateRoot(propertyID, tenantID, sharedDomain.NewID()),
-		Title:         "Test Property",
-		City:          "Dakar",
-	}
-	repos.leases[leaseID.String()] = &rentalDomain.Lease{
-		AggregateRoot: sharedDomain.NewAggregateRoot(leaseID, tenantID, sharedDomain.NewID()),
-		PropertyID:    propertyID,
-		MonthlyRent:   sharedDomain.Money{Amount: 200000, Currency: "XOF"},
-		BillingMode:   rentalDomain.BillingModeSchedule,
-	}
-	repos.paymentsByLease[leaseID.String()] = []*rentalDomain.RentPayment{}
-
-	stub := &stubInvoiceReceiptReader{}
-	assembler.WithInvoiceReceiptReader(stub)
-
-	data, err := assembler.AssembleData(ctx, services.EntityRef{EntityType: "lease", EntityID: leaseID}, tenantID, map[string]interface{}{
-		"billingMonth": "2025-10",
-	})
-
-	require.NoError(t, err)
-	assert.False(t, stub.monthCall, "invoice reader must not be used for a schedule-mode lease")
-	assert.Equal(t, int64(200000), data["amountPaid"], "schedule-mode falls back to lease template")
-}

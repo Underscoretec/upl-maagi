@@ -130,6 +130,33 @@ export interface AgencyStats {
   // Distinct from netBalance (commission/P&L). A negative value is a
   // data-integrity signal (disbursed more than collected in the recorded data).
   trustCash?: Money
+  /** Explains trustCash: where it came from and who it is held for. */
+  trustBreakdown?: AgencyTrustBreakdown
+}
+
+/**
+ * Explains the trust cash held, to date.
+ * collected − paidToOwners − otherPaidOut = trust cash, and
+ * ownersInCredit + ownersOwing + agencyEarnings + renterCredit + depositsHeld
+ *   + otherHeld − ownerOpeningBalances + unexplained = trust cash.
+ */
+export interface AgencyTrustBreakdown {
+  collected: Money
+  paidToOwners: Money
+  otherPaidOut: Money
+  ownersInCredit: Money
+  /** Zero or negative. */
+  ownersOwing: Money
+  agencyEarnings: Money
+  renterCredit: Money
+  depositsHeld: Money
+  otherHeld: Money
+  ownerOpeningBalances: Money
+  /** Trust cash advanced to owners and not yet recovered. */
+  lentToOwners: Money
+  /** Cash paid on lines not placed yet (under review). */
+  underReview: Money
+  unexplained: Money
 }
 
 // ============================================================
@@ -145,6 +172,24 @@ export interface AgencyPeriodSummary {
   netPosition: Money
   periodStart: string
   periodEnd: string
+  /** Trust cash movement over the period: opening + in − out = closing. */
+  cashFlow?: AgencyCashFlow
+}
+
+export interface AgencyCashFlowLine {
+  /** Ledger category, e.g. trust_cash_in, owner_period_payout. */
+  category: string
+  /** Always positive. */
+  amount: Money
+}
+
+export interface AgencyCashFlow {
+  openingCash: Money
+  moneyIn: Money
+  moneyOut: Money
+  closingCash: Money
+  inLines: AgencyCashFlowLine[]
+  outLines: AgencyCashFlowLine[]
 }
 
 // ============================================================

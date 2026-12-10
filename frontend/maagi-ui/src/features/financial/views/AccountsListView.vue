@@ -82,7 +82,7 @@
     />
 
     <!-- Stats Cards - Renter Tab -->
-    <div v-if="store.activeTab === 'renter'" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div v-if="store.activeTab === 'renter'" class="grid grid-cols-1 gap-4 mb-6" :class="statsGridClass">
       <div class="bg-white rounded-lg border border-gray-200 p-4">
         <p class="text-sm text-gray-500">{{ $t('accounts.stats.totalRenter') }}</p>
         <p class="text-2xl font-bold text-gray-900">{{ renterStatsTotal }}</p>
@@ -99,10 +99,16 @@
           {{ formatMoney(store.totalRenterOutstanding) }}
         </p>
       </div>
+      <div v-if="trustBreakdown" data-testid="card-received-from-renters" class="bg-white rounded-lg border border-green-200 p-4 bg-green-50">
+        <p class="text-sm font-medium text-green-700">
+          {{ $t('accounts.stats.received') }} <span class="font-normal">({{ $t('accounts.stats.toDate') }})</span>
+        </p>
+        <p class="text-2xl font-bold text-green-900">{{ formatMoney(trustBreakdown.collected) }}</p>
+      </div>
     </div>
 
     <!-- Stats Cards - Owner Tab -->
-    <div v-else-if="store.activeTab === 'owner'" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div v-else-if="store.activeTab === 'owner'" class="grid grid-cols-1 gap-4 mb-6" :class="statsGridClass">
       <div class="bg-white rounded-lg border border-gray-200 p-4">
         <p class="text-sm text-gray-500">{{ $t('accounts.stats.totalOwner') }}</p>
         <p class="text-2xl font-bold text-gray-900">{{ ownerStatsTotal }}</p>
@@ -119,6 +125,12 @@
           {{ formatMoney(store.totalOwnerOwed) }}
         </p>
       </div>
+      <div v-if="trustBreakdown" data-testid="card-paid-out-to-owners" class="bg-white rounded-lg border border-gray-200 p-4">
+        <p class="text-sm text-gray-500">
+          {{ $t('accounts.stats.paidOut') }} ({{ $t('accounts.stats.toDate') }})
+        </p>
+        <p class="text-2xl font-bold text-gray-900">{{ formatMoney(trustBreakdown.paidToOwners) }}</p>
+      </div>
     </div>
 
     <!-- Stats Cards - Agency Tab (includes P2 summary cards at the top) -->
@@ -129,45 +141,29 @@
         :is-custom-period="hasAgencyPeriodFilter"
       />
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+      <!-- Money in and out of trust cash over the same period. -->
+      <AgencyCashFlowPanel
+        :cash-flow="store.agencyPeriodSummary?.cashFlow"
+        :period-start="store.agencyPeriodSummary?.periodStart || ''"
+        :period-end="store.agencyPeriodSummary?.periodEnd || ''"
+      />
+
+      <!-- To date: the agency's earnings, and the trust cash with what explains it.
+           The month-to-date income/expense cards were dropped: they summed every
+           agency entry dated in the month, credit releases and opening balances
+           included, so they matched nothing. The period summary above replaces them. -->
+      <div class="grid grid-cols-1 md:grid-cols-3 items-start gap-4 mb-4">
         <div class="bg-white rounded-lg border border-gray-200 p-4">
           <p class="text-sm text-gray-500">{{ $t('accounts.stats.netBalance') }}</p>
           <p class="text-2xl font-bold" :class="agencyBalanceClass">
             {{ formatMoney(store.agencyStats?.netBalance || { amount: 0, currency: getDefaultCurrency() }) }}
           </p>
         </div>
-        <div class="bg-white rounded-lg border border-green-200 p-4 bg-green-50">
-          <p class="text-sm font-medium text-green-700">{{ $t('accounts.stats.mtdIncome') }}</p>
-          <p class="text-2xl font-bold text-green-900">
-            {{ formatMoney(store.agencyStats?.mtdIncome || { amount: 0, currency: getDefaultCurrency() }) }}
-          </p>
-        </div>
-        <div class="bg-white rounded-lg border border-red-200 p-4 bg-red-50">
-          <p class="text-sm font-medium text-red-700">{{ $t('accounts.stats.mtdExpenses') }}</p>
-          <p class="text-2xl font-bold text-red-900">
-            {{ formatMoney(store.agencyStats?.mtdExpenses || { amount: 0, currency: getDefaultCurrency() }) }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Trust cash held (Model B): client money the agency holds = collections −
-           disbursements. Distinct from Net Balance (commission/P&L). A negative value
-           is a data-integrity signal (disbursed more than collected in the records). -->
-      <div class="mb-4">
-        <div
-          class="bg-white rounded-lg border p-4"
-          :class="trustCashNegative ? 'border-amber-300 bg-amber-50' : 'border-gray-200'"
-        >
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-gray-600">{{ $t('accounts.stats.trustCash') }}</p>
-            <span v-if="trustCashNegative" class="text-xs font-medium text-amber-700">
-              {{ $t('accounts.stats.trustCashWarning') }}
-            </span>
-          </div>
-          <p class="text-2xl font-bold" :class="trustCashNegative ? 'text-amber-800' : 'text-gray-900'">
-            {{ formatMoney(store.agencyStats?.trustCash || { amount: 0, currency: getDefaultCurrency() }) }}
-          </p>
-        </div>
+        <TrustCashBreakdown
+          class="md:col-span-2"
+          :trust-cash="store.agencyStats?.trustCash || { amount: 0, currency: getDefaultCurrency() }"
+          :breakdown="trustBreakdown"
+        />
       </div>
       <!-- Agency ledger is read-only under Phase 2b.
            Income is derived automatically from commissions on rent payments.
@@ -525,8 +521,8 @@
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 {{ formatDate(entry.occurredAt || entry.postedAt) }}
               </td>
-              <td class="px-6 py-4 text-sm text-gray-900">
-                {{ entry.description }}
+              <td class="px-6 py-4 text-sm text-gray-900" :title="entry.description">
+                {{ ledgerEntryLabel(entry) }}
                 <div v-if="entry.notes" class="text-xs text-gray-500 mt-0.5">{{ entry.notes }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -678,17 +674,21 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useLedgerEntryLabel } from '@/features/financial/composables/useLedgerEntryLabel'
 import { formatCalendarDate } from '@/utils/date'
 import { useAccountStore } from '@/stores/accountStore'
 import { MagnifyingGlassIcon, MagnifyingGlassPlusIcon, BanknotesIcon, BuildingOfficeIcon, BuildingOffice2Icon, EyeIcon, DocumentChartBarIcon, DocumentTextIcon, ArrowsRightLeftIcon, UserIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 // PostLedgerEntryModal removed in Phase 2b — ledger is read-only from this view.
 import AgencyPeriodSummary from '@/features/financial/components/AgencyPeriodSummary.vue'
+import AgencyCashFlowPanel from '@/features/financial/components/AgencyCashFlowPanel.vue'
+import TrustCashBreakdown from '@/features/financial/components/TrustCashBreakdown.vue'
 import LedgerFilterBar from '@/features/financial/components/LedgerFilterBar.vue'
 import type { Money } from '@/types/account'
 import { formatMoney, getDefaultCurrency } from '@/utils/currency'
 import TransactionLegsModal from '@/features/financial/components/TransactionLegsModal.vue'
 
 const { t, locale } = useI18n()
+const { ledgerEntryLabel } = useLedgerEntryLabel()
 const router = useRouter()
 const route = useRoute()
 const store = useAccountStore()
@@ -859,7 +859,9 @@ const agencyBalanceClass = computed(() => {
 // Trust cash held < 0 ⇒ the records show more disbursed than collected — a
 // data-integrity signal (e.g. an import whose payouts span a wider period than
 // the rent), surfaced as a warning rather than a hard error.
-const trustCashNegative = computed(() => (store.agencyStats?.trustCash?.amount || 0) < 0)
+// To-date money in and out (agency stats); the renter and owner tabs show their side.
+const trustBreakdown = computed(() => store.agencyStats?.trustBreakdown)
+const statsGridClass = computed(() => (trustBreakdown.value ? 'md:grid-cols-4' : 'md:grid-cols-3'))
 
 // True when the user has narrowed the agency P&L cards to an explicit date
 // range (rather than the backend month-to-date default) — drives the period

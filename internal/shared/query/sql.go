@@ -3,6 +3,8 @@ package query
 import (
 	"fmt"
 	"strings"
+
+	"maagi/internal/shared/searchsql"
 )
 
 // BuildWhere renders the parsed filters (and free-text search) into a
@@ -46,6 +48,10 @@ func (q ListQuery) BuildWhere(startArg int) (string, []interface{}, int) {
 				arg++
 			}
 			clauses = append(clauses, fmt.Sprintf("%s IN (%s)", f.Column, strings.Join(placeholders, ", ")))
+		case OpLike:
+			clauses = append(clauses, searchsql.Contains(f.Column, fmt.Sprintf("$%d", arg)))
+			args = append(args, fmt.Sprintf("%v", f.Value))
+			arg++
 		default:
 			clauses = append(clauses, fmt.Sprintf("%s %s $%d", f.Column, token, arg))
 			args = append(args, f.Value)
@@ -54,13 +60,9 @@ func (q ListQuery) BuildWhere(startArg int) (string, []interface{}, int) {
 	}
 
 	if q.Search != "" && len(q.SearchColumns) > 0 {
-		ors := make([]string, 0, len(q.SearchColumns))
-		for _, col := range q.SearchColumns {
-			ors = append(ors, fmt.Sprintf("%s ILIKE $%d", col, arg))
-		}
-		args = append(args, "%"+q.Search+"%")
+		clauses = append(clauses, searchsql.AnyContains(q.SearchColumns, fmt.Sprintf("$%d", arg)))
+		args = append(args, q.Search)
 		arg++
-		clauses = append(clauses, "("+strings.Join(ors, " OR ")+")")
 	}
 
 	return strings.Join(clauses, " AND "), args, arg

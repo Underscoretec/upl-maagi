@@ -6,6 +6,7 @@ import (
 	"time"
 
 	engagementServices "maagi/internal/modules/engagement/application/services"
+	engagementDomain "maagi/internal/modules/engagement/domain"
 	financialServices "maagi/internal/modules/financial/application/services"
 	financialDomain "maagi/internal/modules/financial/domain"
 	sharedDomain "maagi/internal/shared/domain"
@@ -36,14 +37,28 @@ func (a engagementCommissionSyncAdapter) SetEngagementCommission(
 		ScopeID: &id,
 		Kind:    financialDomain.CommissionKindManagement,
 	}
-	switch {
-	case c.Type == "fixed" && c.Amount != nil:
-		currency := "XOF"
-		if a.currency != nil {
-			if cur, err := a.currency.GetTenantCurrency(ctx, tenantID); err == nil && cur != "" {
-				currency = cur
-			}
+	currency := "XOF"
+	if a.currency != nil {
+		if cur, err := a.currency.GetTenantCurrency(ctx, tenantID); err == nil && cur != "" {
+			currency = cur
 		}
+	}
+	switch {
+	case c.Type == engagementDomain.CommissionTypeTiered && len(c.Tiers) > 0:
+		rule.CalcType = financialDomain.CommissionCalcTiered
+		rule.TierMode = financialDomain.CommissionTierMode(c.TierMode)
+		for _, b := range c.Tiers {
+			t := financialDomain.CommissionTier{RateBP: int(math.Round(b.Rate * 100))}
+			if b.UpTo != nil {
+				m, err := sharedDomain.NewMoney(*b.UpTo, currency) // major → minor units
+				if err != nil {
+					return err
+				}
+				t.UpTo = m.Amount
+			}
+			rule.Tiers = append(rule.Tiers, t)
+		}
+	case c.Type == "fixed" && c.Amount != nil:
 		m, err := sharedDomain.NewMoney(*c.Amount, currency)
 		if err != nil {
 			return err

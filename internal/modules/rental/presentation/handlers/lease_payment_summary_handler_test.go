@@ -17,10 +17,9 @@ import (
 	"maagi/internal/shared/domain"
 )
 
-// summaryCapturingPaymentRepo extends mockRentPaymentRepository to capture the
-// arguments passed to GetLeasePaymentSummary so tests can assert on them.
+// summaryCapturingPaymentRepo is an invoice summary reader that captures its
+// arguments and answers from a preset summary.
 type summaryCapturingPaymentRepo struct {
-	mockRentPaymentRepository
 	capturedLeaseID  domain.ID
 	capturedTenantID domain.ID
 	capturedFrom     time.Time
@@ -29,16 +28,30 @@ type summaryCapturingPaymentRepo struct {
 	returnErr        error
 }
 
-func (m *summaryCapturingPaymentRepo) GetLeasePaymentSummary(
-	ctx context.Context,
+func (m *summaryCapturingPaymentRepo) SummaryForLease(
+	_ context.Context,
 	leaseID, tenantID domain.ID,
-	from, to time.Time,
-) (*rentalDomain.LeasePaymentSummary, error) {
+	from, to, _ time.Time,
+) (rentalServices.LeaseInvoiceSummaryFigures, error) {
 	m.capturedLeaseID = leaseID
 	m.capturedTenantID = tenantID
 	m.capturedFrom = from
 	m.capturedTo = to
-	return m.returnSummary, m.returnErr
+	if m.returnErr != nil || m.returnSummary == nil {
+		return rentalServices.LeaseInvoiceSummaryFigures{}, m.returnErr
+	}
+	r := m.returnSummary
+	return rentalServices.LeaseInvoiceSummaryFigures{
+		Billed:          int64(r.TotalDue),
+		Collected:       int64(r.TotalPaid),
+		BilledToDate:    int64(r.TotalDue),
+		CollectedToDate: int64(r.TotalPaid),
+		ArrearsDue:      int64(r.TotalArrears),
+		ScheduledAhead:  int64(r.TotalOutstanding - r.TotalArrears),
+		Expected:        r.PaymentsExpected,
+		Received:        r.PaymentsReceived,
+		Overdue:         r.PaymentsOverdue,
+	}, nil
 }
 
 // summaryCapturingLeaseRepo extends mockLeaseRepository so that
@@ -50,15 +63,14 @@ type summaryCapturingLeaseRepo struct {
 	returnErr   error
 }
 
-func (m *summaryCapturingLeaseRepo) GetByIDWithTenant(ctx context.Context, id, tenantID domain.ID) (*rentalDomain.Lease, error) {
+func (m *summaryCapturingLeaseRepo) GetByIDWithTenant(_ context.Context, _, _ domain.ID) (*rentalDomain.Lease, error) {
 	if m.returnErr != nil {
 		return nil, m.returnErr
 	}
 	if m.returnLease != nil {
 		return m.returnLease, nil
 	}
-	// Fall back to the base mock's map lookup.
-	return m.mockLeaseRepository.GetByIDWithTenant(ctx, id, tenantID)
+	return &rentalDomain.Lease{MonthlyRent: domain.Money{Currency: "XOF"}}, nil
 }
 
 // setupPaymentSummaryTest wires a gin router for the GetPaymentSummary endpoint.
@@ -71,7 +83,7 @@ func setupPaymentSummaryTest(
 ) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
-	svc := rentalServices.NewLeaseService(leaseRepo, paymentRepo, nil, nil, nil, nil)
+	svc := rentalServices.NewLeaseService(leaseRepo, nil, nil, nil, nil).WithInvoiceSummaryReader(paymentRepo)
 	handler := NewLeaseHandler(svc)
 
 	router := gin.New()
@@ -260,7 +272,7 @@ func TestGetPaymentSummary_CollectionRateComputation(t *testing.T) {
 	var resp map[string]interface{}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 	data := resp["data"].(map[string]interface{})
-	assert.InDelta(t, 83.3, data["collection_rate"], 0.01)
+	assert.InDelta(t, 83.33, data["collection_rate"], 0.01)
 }
 
 // TestGetPaymentSummary_InvalidLeaseID verifies that a non-UUID lease ID

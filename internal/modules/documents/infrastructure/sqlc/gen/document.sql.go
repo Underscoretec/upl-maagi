@@ -16,12 +16,12 @@ INSERT INTO documents.documents (
     id, tenant_id, document_number, document_type, template_id, template_version,
     title, description, language, html_content, pdf_path, file_size_bytes,
     status, generated_at, sent_at, archived_at, related_entity, generated_by,
-    created_at, updated_at, entity_context
+    created_at, updated_at, entity_context, current_revision
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12,
     $13, $14, $15, $16, $17, $18,
-    $19, $20, $21
+    $19, $20, $21, $22
 )
 `
 
@@ -47,6 +47,7 @@ type CreateDocumentParams struct {
 	CreatedAt       pgtype.Timestamp `json:"created_at"`
 	UpdatedAt       pgtype.Timestamp `json:"updated_at"`
 	EntityContext   []byte           `json:"entity_context"`
+	CurrentRevision pgtype.Int4      `json:"current_revision"`
 }
 
 // Mirrors DocumentRepository.Create (plain db.Create; the domain sets
@@ -75,6 +76,7 @@ func (q *Queries) CreateDocument(ctx context.Context, arg CreateDocumentParams) 
 		arg.CreatedAt,
 		arg.UpdatedAt,
 		arg.EntityContext,
+		arg.CurrentRevision,
 	)
 	return err
 }
@@ -99,7 +101,7 @@ func (q *Queries) DeleteDocument(ctx context.Context, arg DeleteDocumentParams) 
 }
 
 const findLatestDocumentByRelatedEntity = `-- name: FindLatestDocumentByRelatedEntity :one
-SELECT id, tenant_id, document_number, document_type, template_id, template_version, title, description, language, html_content, pdf_path, file_size_bytes, status, generated_at, sent_at, archived_at, related_entity, generated_by, created_at, updated_at, entity_context FROM documents.documents
+SELECT id, tenant_id, document_number, document_type, template_id, template_version, title, description, language, html_content, pdf_path, file_size_bytes, status, generated_at, sent_at, archived_at, related_entity, generated_by, created_at, updated_at, entity_context, current_revision FROM documents.documents
 WHERE tenant_id = $1
   AND related_entity = $2
   AND document_type = $3
@@ -147,13 +149,14 @@ func (q *Queries) FindLatestDocumentByRelatedEntity(ctx context.Context, arg Fin
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.EntityContext,
+		&i.CurrentRevision,
 	)
 	return i, err
 }
 
 const getDocumentByID = `-- name: GetDocumentByID :one
 
-SELECT id, tenant_id, document_number, document_type, template_id, template_version, title, description, language, html_content, pdf_path, file_size_bytes, status, generated_at, sent_at, archived_at, related_entity, generated_by, created_at, updated_at, entity_context FROM documents.documents
+SELECT id, tenant_id, document_number, document_type, template_id, template_version, title, description, language, html_content, pdf_path, file_size_bytes, status, generated_at, sent_at, archived_at, related_entity, generated_by, created_at, updated_at, entity_context, current_revision FROM documents.documents
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -195,12 +198,13 @@ func (q *Queries) GetDocumentByID(ctx context.Context, arg GetDocumentByIDParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.EntityContext,
+		&i.CurrentRevision,
 	)
 	return i, err
 }
 
 const getDocumentByNumber = `-- name: GetDocumentByNumber :one
-SELECT id, tenant_id, document_number, document_type, template_id, template_version, title, description, language, html_content, pdf_path, file_size_bytes, status, generated_at, sent_at, archived_at, related_entity, generated_by, created_at, updated_at, entity_context FROM documents.documents
+SELECT id, tenant_id, document_number, document_type, template_id, template_version, title, description, language, html_content, pdf_path, file_size_bytes, status, generated_at, sent_at, archived_at, related_entity, generated_by, created_at, updated_at, entity_context, current_revision FROM documents.documents
 WHERE document_number = $1 AND tenant_id = $2
 `
 
@@ -235,6 +239,7 @@ func (q *Queries) GetDocumentByNumber(ctx context.Context, arg GetDocumentByNumb
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.EntityContext,
+		&i.CurrentRevision,
 	)
 	return i, err
 }
@@ -259,7 +264,8 @@ SET
     related_entity = $17,
     generated_by = $18,
     updated_at = $19,
-    entity_context = $20
+    entity_context = $20,
+    current_revision = $21
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -284,6 +290,7 @@ type UpdateDocumentParams struct {
 	GeneratedBy     pgtype.UUID      `json:"generated_by"`
 	UpdatedAt       pgtype.Timestamp `json:"updated_at"`
 	EntityContext   []byte           `json:"entity_context"`
+	CurrentRevision pgtype.Int4      `json:"current_revision"`
 }
 
 // Mirrors DocumentRepository.Update: full-column UPDATE (the aggregate is
@@ -313,6 +320,7 @@ func (q *Queries) UpdateDocument(ctx context.Context, arg UpdateDocumentParams) 
 		arg.GeneratedBy,
 		arg.UpdatedAt,
 		arg.EntityContext,
+		arg.CurrentRevision,
 	)
 	if err != nil {
 		return 0, err

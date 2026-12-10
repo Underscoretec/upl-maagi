@@ -25,8 +25,8 @@ func (f *fakeBackfiller) RunForTenantWithFill(_ context.Context, _ sharedDomain.
 
 type fakeDrainer struct {
 	// per-client: number of applications to return (0 = no-op), or error
-	apps map[sharedDomain.ID]int
-	errs map[sharedDomain.ID]bool
+	apps   map[sharedDomain.ID]int
+	errs   map[sharedDomain.ID]bool
 	called []sharedDomain.ID
 }
 
@@ -127,15 +127,50 @@ func TestReconcile_RangeFillsTheImportGapsAndGoLive(t *testing.T) {
 	}
 }
 
-func TestReconcile_RangeDefaults_ToCurrentMonthAndBillingTheMonthAfter(t *testing.T) {
+func TestReconcile_RangeDefaults_ToCurrentMonthAndHold(t *testing.T) {
 	bf := &fakeBackfiller{}
 	svc := NewInvoiceScheduleReconciliationService(bf, &fakeDrainer{}, &fakeClients{}).WithClock(novemberClock)
 
 	if _, err := svc.Reconcile(context.Background(), sharedDomain.NewID(), sharedDomain.NewID(), ReconcileRange{From: ym(2026, 1)}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !bf.fill.To.Equal(ym(2026, 11)) || !bf.fill.BillingStarts.Equal(ym(2026, 12)) {
-		t.Fatalf("fill = %+v; want to 2026-11, billing 2026-12", bf.fill)
+	if !bf.fill.To.Equal(ym(2026, 11)) || !bf.fill.BillingStarts.IsZero() || !bf.fill.Hold {
+		t.Fatalf("fill = %+v; want to 2026-11 and a hold", bf.fill)
+	}
+}
+
+// Without a go-live month nothing is billed after To: the run holds the
+// agency (recorded in its report, read by the daily run) so an import can be
+// validated against its files.
+func TestReconcile_WithoutBillingStarts_HoldsTheAgency(t *testing.T) {
+	bf := &fakeBackfiller{}
+	svc := NewInvoiceScheduleReconciliationService(bf, &fakeDrainer{}, &fakeClients{}).WithClock(novemberClock)
+
+	rep, err := svc.Reconcile(context.Background(), sharedDomain.NewID(), sharedDomain.NewID(), ReconcileRange{From: ym(2026, 1), To: ym(2026, 9)})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := GenerationFill{Mode: GenerationFillRange, From: ym(2026, 1), To: ym(2026, 9), Hold: true}
+	if bf.fill != want {
+		t.Fatalf("fill = %+v, want %+v", bf.fill, want)
+	}
+	if !rep.BillingHold || rep.BillingStarts != "" || rep.To != "2026-09" {
+		t.Fatalf("report = %+v; want a hold after 2026-09", rep)
+	}
+}
+
+// A go-live later than next month is accepted: the daily run issues it when it
+// comes due, and bills nothing before it.
+func TestReconcile_LaterGoLive_IsAccepted(t *testing.T) {
+	bf := &fakeBackfiller{}
+	svc := NewInvoiceScheduleReconciliationService(bf, &fakeDrainer{}, &fakeClients{}).WithClock(novemberClock)
+
+	rep, err := svc.Reconcile(context.Background(), sharedDomain.NewID(), sharedDomain.NewID(), ReconcileRange{To: ym(2026, 9), BillingStarts: ym(2027, 1)})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if bf.fill.Hold || !bf.fill.BillingStarts.Equal(ym(2027, 1)) || rep.BillingStarts != "2027-01" || rep.BillingHold {
+		t.Fatalf("fill = %+v, report = %+v; want a go-live of 2027-01", bf.fill, rep)
 	}
 }
 
@@ -153,9 +188,8 @@ func TestReconcile_NoRange_FillsEveryMissingPeriod(t *testing.T) {
 
 func TestReconcile_InvalidRange_FailsBeforeTheBackfill(t *testing.T) {
 	for name, rng := range map[string]ReconcileRange{
-		"billing start not after to":      {To: ym(2026, 8), BillingStarts: ym(2026, 8)},
-		"from after to":                   {From: ym(2026, 9), To: ym(2026, 8)},
-		"billing start beyond next month": {To: ym(2026, 8), BillingStarts: ym(2027, 1)},
+		"billing start not after to": {To: ym(2026, 8), BillingStarts: ym(2026, 8)},
+		"from after to":              {From: ym(2026, 9), To: ym(2026, 8)},
 	} {
 		bf := &fakeBackfiller{}
 		svc := NewInvoiceScheduleReconciliationService(bf, &fakeDrainer{}, &fakeClients{}).WithClock(novemberClock)

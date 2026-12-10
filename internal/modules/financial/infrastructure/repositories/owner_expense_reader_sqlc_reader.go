@@ -41,6 +41,7 @@ func (r *OwnerExpenseReader) listByOwnerInPeriodSQLC(
 	userRole := database.UserRoleFromContext(ctx)
 
 	var sqlcRows []financialdb.ListOwnerExpensesInPeriodRow
+	var feeRows []ownerExpenseProjection
 	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			result, err := financialsqlc.NewQuerier(tx).ListOwnerExpensesInPeriod(ctx, financialdb.ListOwnerExpensesInPeriodParams{
@@ -52,7 +53,8 @@ func (r *OwnerExpenseReader) listByOwnerInPeriodSQLC(
 				return err
 			}
 			sqlcRows = result
-			return nil
+			feeRows, err = listOwnerAgencyFeesInPeriod(ctx, tx, ownerID, period)
+			return err
 		})
 	if err != nil {
 		return nil, fmt.Errorf("OwnerExpenseReader.ListByOwnerInPeriod: %w", err)
@@ -69,7 +71,49 @@ func (r *OwnerExpenseReader) listByOwnerInPeriodSQLC(
 			IncurredDate: row.IncurredDate,
 			TotalAmount:  row.TotalAmount,
 			Status:       row.Status,
+
+			Purpose:       row.Purpose,
+			FundedBy:      row.FundedBy,
+			Channel:       row.Channel,
+			ChannelDetail: row.ChannelDetail,
+			RecipientName: row.RecipientName,
 		})
 	}
+	rows = append(rows, feeRows...)
 	return ownerExpenseProjectionsToRows(rows), nil
+}
+
+// listOwnerAgencyFeesInPeriod returns the agency fees charged to the owner in the
+// period (financial.transactions, category agency_fee — e.g. the yearly tax
+// management fee) as statement expense lines, so the statement lists them and
+// deducts them from the balance to remit like any owner expense.
+func listOwnerAgencyFeesInPeriod(ctx context.Context, tx pgx.Tx, ownerID sharedDomain.ID, period aggregator.Period) ([]ownerExpenseProjection, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT id::text, property_id::text, COALESCE(description, ''),
+		       to_char(transaction_date, 'DD/MM/YYYY'),
+		       COALESCE((amount->>'amount')::bigint, 0)
+		FROM financial.transactions
+		WHERE category = 'agency_fee'
+		  AND client_id = $1
+		  AND status <> 'void'
+		  AND transaction_date >= $2::date
+		  AND transaction_date <= $3::date
+		ORDER BY transaction_date, id`,
+		ownerID.String(), period.Start.Format("2006-01-02"), period.End.Format("2006-01-02"))
+	if err != nil {
+		return nil, fmt.Errorf("agency fees: %w", err)
+	}
+	defer rows.Close()
+	var out []ownerExpenseProjection
+	for rows.Next() {
+		var p ownerExpenseProjection
+		if err := rows.Scan(&p.ID, &p.PropertyID, &p.Description, &p.IncurredDate, &p.TotalAmount); err != nil {
+			return nil, fmt.Errorf("agency fees: %w", err)
+		}
+		p.Category = "agency_fee"
+		p.Purpose = "agency_fee"
+		p.Status = "paid"
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }

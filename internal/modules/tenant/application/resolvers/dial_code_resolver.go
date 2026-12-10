@@ -24,6 +24,7 @@ package resolvers
 
 import (
 	"context"
+	"strings"
 
 	"maagi/internal/shared/customizations"
 	sharedDomain "maagi/internal/shared/domain"
@@ -43,6 +44,7 @@ func (r *DialCodeResolver) SetL0Provider(p *customizations.PlatformConfigProvide
 // pulling in the full pack reader.
 type countryPackDialCodeReader interface {
 	GetDefaultDialCodeForTenant(ctx context.Context, tenantID sharedDomain.ID) (string, error)
+	GetPhoneDefaultsForTenant(ctx context.Context, tenantID sharedDomain.ID) (country string, preferred []string, err error)
 }
 
 // NewDialCodeResolver constructs a resolver. Panic on nil so bootstrap
@@ -85,4 +87,59 @@ func (r *DialCodeResolver) l1PackLayer(tenantID sharedDomain.ID) customizations.
 		}
 		return &dial, nil
 	}
+}
+
+// PhoneDefaults is what phone fields start from: the dial code for numbers
+// typed without one, the agency's country, and the countries listed first in
+// the picker (the agency's own country leads).
+type PhoneDefaults struct {
+	DialCode           string   `json:"dial_code"`
+	Country            string   `json:"country,omitempty"`
+	PreferredCountries []string `json:"preferred_countries"`
+}
+
+// ResolvePhoneDefaults resolves a tenant's phone defaults: the dial code as
+// Resolve does; preferred countries from its country pack, else the platform
+// list; and the tenant's own country put first.
+func (r *DialCodeResolver) ResolvePhoneDefaults(ctx context.Context, tenantID sharedDomain.ID) (PhoneDefaults, error) {
+	dial, err := r.Resolve(ctx, tenantID)
+	if err != nil {
+		return PhoneDefaults{}, err
+	}
+	country, preferred, err := r.pack.GetPhoneDefaultsForTenant(ctx, tenantID)
+	if err != nil {
+		return PhoneDefaults{}, err
+	}
+	if len(preferred) == 0 {
+		preferred = r.platformPreferred(ctx)
+	}
+	return PhoneDefaults{DialCode: dial, Country: country, PreferredCountries: preferredWithOwnFirst(country, preferred)}, nil
+}
+
+// PlatformPhoneDefaults are the defaults before any agency is known (the
+// sign-in screen): the platform's dial code and preferred countries.
+func (r *DialCodeResolver) PlatformPhoneDefaults(ctx context.Context) PhoneDefaults {
+	dial, _ := customizations.ResolveL0(ctx, r.l0, "localization.default_dial_code", "")
+	return PhoneDefaults{DialCode: dial, PreferredCountries: preferredWithOwnFirst("", r.platformPreferred(ctx))}
+}
+
+func (r *DialCodeResolver) platformPreferred(ctx context.Context) []string {
+	list, _ := customizations.ResolveL0(ctx, r.l0, "localization.preferred_phone_countries", []string{})
+	return list
+}
+
+// preferredWithOwnFirst normalizes the codes (upper case, no blanks or repeats)
+// and puts the agency's own country first.
+func preferredWithOwnFirst(own string, list []string) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, c := range append([]string{own}, list...) {
+		c = strings.ToUpper(strings.TrimSpace(c))
+		if len(c) != 2 || seen[c] {
+			continue
+		}
+		seen[c] = true
+		out = append(out, c)
+	}
+	return out
 }

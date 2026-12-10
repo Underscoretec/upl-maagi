@@ -187,9 +187,9 @@
               >
                 <td
                   class="px-6 py-4 max-w-[12rem] truncate text-sm font-medium text-gray-900"
-                  :title="`${prospect.first_name} ${prospect.last_name}`"
+                  :title="prospectName(prospect)"
                 >
-                  {{ prospect.first_name }} {{ prospect.last_name }}
+                  {{ prospectName(prospect) }}
                 </td>
                 <td
                   class="px-6 py-4 max-w-[16rem] truncate text-sm text-gray-900"
@@ -397,6 +397,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -413,6 +414,7 @@ import RejectProspectModal from '../components/RejectProspectModal.vue'
 import ConvertToRenterModal from '../components/ConvertToRenterModal.vue'
 import BulkImportProspectsModal from '../components/BulkImportProspectsModal.vue'
 import ConfirmationModal from '@/components/common/ConfirmationModal.vue'
+import { withSalutation } from '@/utils/salutation'
 import {
   PencilIcon,
   DocumentTextIcon,
@@ -427,6 +429,7 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const { t } = useI18n()
+
 const router = useRouter()
 
 const {
@@ -447,6 +450,10 @@ const {
   startVetting
 } = useProspects()
 
+function prospectName(p: { salutation?: string | null; first_name: string; last_name: string }): string {
+  return withSalutation(p.salutation, `${p.first_name} ${p.last_name}`, t)
+}
+
 // Search
 const searchQuery = ref('')
 
@@ -455,9 +462,9 @@ const filteredProspects = computed(() => {
   if (!searchQuery.value.trim()) return prospects.value
   const q = searchQuery.value.toLowerCase()
   return prospects.value.filter(p =>
-    p.first_name?.toLowerCase().includes(q) ||
-    p.last_name?.toLowerCase().includes(q) ||
-    p.email?.toLowerCase().includes(q) ||
+    matchesSearch(p.first_name, q) ||
+    matchesSearch(p.last_name, q) ||
+    matchesSearch(p.email, q) ||
     p.phone_number?.includes(q)
   )
 })

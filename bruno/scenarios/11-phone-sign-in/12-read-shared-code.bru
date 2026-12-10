@@ -1,0 +1,32 @@
+meta {
+  name: SCENARIO phone sign-in — read the code from the SMS sink
+  type: http
+  seq: 12
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{sc_ps_mailhog}}/api/v2/search?kind=to&query={{sc_ps_to}}&limit=1
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const digits = bru.getVar("sc_ps_p2").replace(/\D/g, "");
+  bru.setVar("sc_ps_to", digits + "@sms.local");
+}
+
+script:post-response {
+  // The newest text to this number carries the code.
+  const body = res.body?.items?.[0]?.Content?.Body ?? "";
+  const m = body.match(/(\d{6})/);
+  if (!m) throw new Error("ps: no code in the SMS sink for " + bru.getVar("sc_ps_to") + " (is the SMS provider mock and MailHog up?)");
+  bru.setVar("sc_ps_c2", m[1]);
+}
+
+assert {
+  res.status: eq 200
+}

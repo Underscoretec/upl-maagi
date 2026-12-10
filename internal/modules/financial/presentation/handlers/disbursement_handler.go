@@ -28,6 +28,8 @@ type DisbursementServiceInterface interface {
 	List(ctx context.Context, filters domain.DisbursementFilters, tenantID sharedDomain.ID) ([]*domain.Disbursement, int64, error)
 	Transition(ctx context.Context, id sharedDomain.ID, action services.TransitionAction, payload services.TransitionPayload, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
 	UpdateDraft(ctx context.Context, id sharedDomain.ID, edits services.UpdateDraftFields, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
+	RecordPayment(ctx context.Context, id sharedDomain.ID, in domain.PaymentInput, tenantID, userID sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error)
+	ListPayments(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error)
 }
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
@@ -69,7 +71,8 @@ func mapDisbursementError(c *gin.Context, err error) {
 		switch domainErr.Type {
 		case "disbursement_not_found", "payment_destination_not_found":
 			presentation.SendErrorResponseWithCode(c, http.StatusNotFound, toUpperSnake(string(domainErr.Type)), domainErr.Message, nil)
-		case "invalid_disbursement_transition", "disbursement_not_editable":
+		case "invalid_disbursement_transition", "disbursement_not_editable",
+			"disbursement_not_payable", "disbursement_has_payments", "payment_exceeds_remaining":
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict, toUpperSnake(string(domainErr.Type)), domainErr.Message, nil)
 		case "missing_deposit_reference", "missing_confirmation_reference",
 			"invalid_payee_type", "invalid_disbursement_method", "invalid_amount",
@@ -691,4 +694,102 @@ func toUpperSnake(s string) string {
 		out = append(out, ch)
 	}
 	return string(out)
+}
+
+// ─── Payments ─────────────────────────────────────────────────────────────────
+
+// ListPayments lists the payments of a payout with what is paid and still owed.
+// @Summary List disbursement payments
+// @Tags Disbursements
+// @Produce json
+// @Param id path string true "Disbursement ID"
+// @Success 200 {object} presentation.SuccessResponse{data=dto.DisbursementPaymentsResponse}
+// @Failure 404 {object} presentation.APIErrorResponse
+// @Security BearerAuth
+// @Router /api/v1/disbursements/{id}/payments [get]
+func (h *DisbursementHandler) ListPayments(c *gin.Context) {
+	tenantID, _, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	id, err := sharedDomain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ID", "id must be a valid UUID", nil)
+		return
+	}
+	d, err := h.service.GetByID(c.Request.Context(), id, tenantID)
+	if err != nil {
+		mapDisbursementError(c, err)
+		return
+	}
+	ps, err := h.service.ListPayments(c.Request.Context(), id, tenantID)
+	if err != nil {
+		mapDisbursementError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Disbursement payments retrieved successfully", dto.DisbursementPaymentsToResponse(d, ps))
+}
+
+// CreatePayment records one payment against a signed payout. A payout can be
+// paid in several payments; it is deposited when they add up to its amount.
+// @Summary Record a disbursement payment
+// @Tags Disbursements
+// @Accept json
+// @Produce json
+// @Param id path string true "Disbursement ID"
+// @Param request body dto.RecordDisbursementPaymentRequest true "Payment"
+// @Success 201 {object} presentation.SuccessResponse{data=dto.RecordDisbursementPaymentResponse}
+// @Failure 400 {object} presentation.APIErrorResponse
+// @Failure 404 {object} presentation.APIErrorResponse
+// @Failure 409 {object} presentation.APIErrorResponse
+// @Security BearerAuth
+// @Router /api/v1/disbursements/{id}/payments [post]
+func (h *DisbursementHandler) CreatePayment(c *gin.Context) {
+	tenantID, userID, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	id, err := sharedDomain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ID", "id must be a valid UUID", nil)
+		return
+	}
+	var req dto.RecordDisbursementPaymentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "VALIDATION_ERROR", err.Error(), nil)
+		return
+	}
+	in := domain.PaymentInput{
+		Amount:        moneyDTOToMoney(req.Amount),
+		Channel:       req.Channel,
+		ChannelDetail: req.ChannelDetail,
+		RecipientType: domain.PaymentRecipient(req.RecipientType),
+		RecipientName: req.RecipientName,
+		Reference:     req.Reference,
+	}
+	if req.PaidAt != "" {
+		paidAt, perr := dto.ParseFlexibleDate(req.PaidAt)
+		if perr != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_PAID_AT", "paid_at must be RFC3339 or YYYY-MM-DD", nil)
+			return
+		}
+		in.PaidAt = paidAt
+	}
+	if req.DocumentID != nil {
+		docID, derr := sharedDomain.ParseID(*req.DocumentID)
+		if derr != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_DOCUMENT_ID", "document_id must be a valid UUID", nil)
+			return
+		}
+		in.DocumentID = &docID
+	}
+	d, p, err := h.service.RecordPayment(c.Request.Context(), id, in, tenantID, userID)
+	if err != nil {
+		mapDisbursementError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusCreated, "Disbursement payment recorded successfully", dto.RecordDisbursementPaymentResponse{
+		Payment:      dto.DisbursementPaymentToResponse(p),
+		Disbursement: dto.DisbursementToResponse(d),
+	})
 }

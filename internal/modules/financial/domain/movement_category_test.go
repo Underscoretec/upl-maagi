@@ -48,7 +48,9 @@ func TestValidFinancialMovementCategories_Count(t *testing.T) {
 	// Wave 3 added CategoryTaxPayment → 11. #1168 added CategoryRenterCharge +
 	// CategoryRenterPayment → 13. Increment 2 added CategoryDepositApplication → 14.
 	// Renter-credit lifecycle added CategoryCreditApplication → 15.
-	const wantCount = 15
+	// The review bucket added CategoryReviewHold + CategoryReviewRelease → 17.
+	// The yearly tax management fee added CategoryAgencyFee → 18.
+	const wantCount = 18
 	if len(all) != wantCount {
 		t.Errorf("ValidFinancialMovementCategories() returned %d values, want %d", len(all), wantCount)
 	}
@@ -74,6 +76,9 @@ func TestValidFinancialMovementCategories_DeclarationOrder(t *testing.T) {
 		CategoryTaxPayment,
 		CategoryDepositApplication,
 		CategoryCreditApplication,
+		CategoryReviewHold,
+		CategoryReviewRelease,
+		CategoryAgencyFee,
 		CategoryUnknown,
 	}
 

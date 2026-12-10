@@ -196,7 +196,9 @@
     "addStandard": "Ajouter une charge standard…",
     "generateDoc": "Générer le solde",
     "createRepair": "Créer une réparation",
-    "repairCreated": "Réparation créée"
+    "repairCreated": "Réparation créée",
+    "ownerHeld": "Le propriétaire détient ce dépôt. Ce qu'il couvre est imputé au solde du propriétaire, et tout remboursement est pris sur ses fonds — s'ils ne suffisent pas, le propriétaire rembourse directement le locataire.",
+    "finalizeConfirmOwnerHeld": "Le propriétaire détient ce dépôt : arrêter le solde impute ce qu'il couvre au solde du propriétaire et prend tout remboursement sur ses fonds. Arrêter ? Il ne pourra plus être modifié."
   },
   "sign": {
     "title": "Signer — {role}",

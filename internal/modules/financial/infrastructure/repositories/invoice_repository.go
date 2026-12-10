@@ -181,24 +181,25 @@ func (r *InvoiceRepository) ListLeaseBilledPeriods(ctx context.Context, leaseID 
 }
 
 // LatestRecurringInvoiceRef pairs a lease with the id of its single most recent
-// billing_role=recurring invoice — the "current period" avis candidate for the
-// eager avis-generation batch (EnsureLatestAvisForTenant). One row per lease.
+// billing_role=recurring invoice — the "current period" rent notice candidate for the
+// rent notice batch (QueueLatestRentNotices). One row per lease.
 type LatestRecurringInvoiceRef struct {
 	LeaseID   sharedDomain.ID
 	InvoiceID sharedDomain.ID
+	Number    string
 }
 
 // LatestRecurringInvoicesForTenant returns, for every lease in the tenant that
 // has at least one issued billing_role=recurring invoice, the single invoice
-// with the greatest period_start (DISTINCT ON lease_id). Because the avis
-// d'échéance is cumulative (each period's statement carries prior arrears),
+// with the greatest period_start (DISTINCT ON lease_id). Because the rent
+// notice is cumulative (each period's statement carries prior arrears),
 // this is exactly the one invoice per lease whose PDF is worth eagerly
 // persisting after an import — earlier periods stay lazily rendered on demand.
 // billing_role=opening_balance seed rows are excluded by construction (the
 // filter is billing_role=recurring, not "not opening_balance"), and leases with
 // no recurring invoice (e.g. schedule-mode leases) are simply absent from the
 // result. Not on the domain interface; consumed via a narrow port in the
-// eager avis-generation batch wiring.
+// rent notice batch wiring.
 func (r *InvoiceRepository) LatestRecurringInvoicesForTenant(ctx context.Context, tenantID sharedDomain.ID) ([]LatestRecurringInvoiceRef, error) {
 	return r.latestRecurringInvoicesForTenantSQLC(ctx, tenantID)
 }
@@ -266,7 +267,7 @@ func (r *InvoiceRepository) Update(ctx context.Context, invoice *domain.Invoice)
 }
 
 // UpdateMetadata performs a column-targeted metadata-only write (leaf wrapper
-// around UpdateInvoiceMetadataOnTx). The async avis/PDF render uses this to
+// around UpdateInvoiceMetadataOnTx). The async rent notice PDF render uses this to
 // record the generated PDF path WITHOUT rewriting the whole aggregate from its
 // stale snapshot — so it can never clobber a concurrent settlement's
 // status/paid_amount/outstanding (the #6 invoice-settlement lost-update bug).

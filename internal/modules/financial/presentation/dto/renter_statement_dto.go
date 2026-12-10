@@ -13,6 +13,9 @@ import (
 // lease_number, and property_name are resolved best-effort (nil-safe): they are
 // empty strings when the underlying lease/renter lookup is unavailable, never a
 // request failure.
+// PDFStatusRendering: a new PDF of the notice is being prepared.
+const PDFStatusRendering = "rendering"
+
 type RenterStatementResponse struct {
 	ID              string     `json:"id"`
 	StatementNumber string     `json:"statement_number"`
@@ -30,6 +33,9 @@ type RenterStatementResponse struct {
 	InvoiceID       *string    `json:"invoice_id,omitempty"`
 	DocumentID      *string    `json:"document_id,omitempty"`
 	HasPDF          bool       `json:"has_pdf"`
+	// PDFStatus is "rendering" while a new PDF of the notice is being
+	// prepared (the earlier one still downloads); empty otherwise.
+	PDFStatus string `json:"pdf_status,omitempty"`
 	// CanSend is true when the renter has a real, deliverable email on file, so
 	// the agency Statements UI can enable the "Send" action. Renters imported
 	// with placeholder addresses (@no-email.com, @imported.local) get the

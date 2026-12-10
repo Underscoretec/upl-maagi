@@ -51,6 +51,9 @@ func (m *mockExpenseService) Create(_ context.Context, req financialServices.Cre
 	e.IncurredDate = req.IncurredDate
 	e.Status = financialDomain.ExpenseStatusDraft
 	e.SourceType = financialDomain.ExpenseSourceImport
+	if err := e.SetLineAttributes(req.Line); err != nil {
+		return nil, err
+	}
 	m.created = append(m.created, e)
 	return e, nil
 }
@@ -509,36 +512,63 @@ func TestExpenseImportProcessor_ProcessRecord_VendorAlreadyExists(t *testing.T) 
 }
 
 // ---------------------------------------------------------------------------
-// 9. ProcessRecord — vendor does not exist → new vendor created (kind=other)
+// 9. ProcessRecord — vendor does not exist → no vendor created, name kept as recipient
 // ---------------------------------------------------------------------------
 
-func TestExpenseImportProcessor_ProcessRecord_VendorCreated(t *testing.T) {
+func TestExpenseImportProcessor_ProcessRecord_UnknownVendorNotCreated(t *testing.T) {
 	expSvc := &mockExpenseService{}
-	vndSvc := &mockVendorService{
-		vendors:      nil, // empty — vendor not found
-		vendorsTotal: 0,
-	}
+	vndSvc := &mockVendorService{vendors: nil, vendorsTotal: 0}
 	p := newTestProcessor(expSvc, vndSvc)
-
-	ctx := context.Background()
-	tenantID := testTenantID()
-	userID := testUserID()
 
 	rec := validRecord()
 	rec["vendor_name"] = "Nouvelle Entreprise SARL"
 
-	result, err := p.ProcessRecord(ctx, rec, tenantID, userID, defaultOptions())
+	result, err := p.ProcessRecord(context.Background(), rec, testTenantID(), testUserID(), defaultOptions())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !result.Success {
-		t.Errorf("expected success, got errors: %v", result.ProcessingErrors)
+		t.Fatalf("expected success, got errors: %v", result.ProcessingErrors)
 	}
-	if len(vndSvc.created) != 1 {
-		t.Errorf("expected 1 new vendor created, got %d", len(vndSvc.created))
+	if len(vndSvc.created) != 0 {
+		t.Errorf("the import must never create vendors, created %d", len(vndSvc.created))
 	}
-	if vndSvc.created[0].VendorKind != financialDomain.VendorKindOther {
-		t.Errorf("expected new vendor kind=other, got %s", vndSvc.created[0].VendorKind)
+	if got := result.Metadata["vendor_unmatched"]; got != "Nouvelle Entreprise SARL" {
+		t.Errorf("expected vendor_unmatched metadata, got %v", got)
+	}
+	req := expSvc.created[0]
+	if req.VendorID != nil {
+		t.Errorf("expected no vendor link, got %v", *req.VendorID)
+	}
+	if req.RecipientType != financialDomain.RecipientVendor || req.RecipientName != "Nouvelle Entreprise SARL" {
+		t.Errorf("expected the name kept as a vendor recipient, got %q %q", req.RecipientType, req.RecipientName)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// 9b. ProcessRecord — a third-party recipient is never looked up as a vendor
+// ---------------------------------------------------------------------------
+
+func TestExpenseImportProcessor_ProcessRecord_ThirdPartyRecipientSkipsVendorLookup(t *testing.T) {
+	expSvc := &mockExpenseService{}
+	vndSvc := &mockVendorService{vendors: []*financialDomain.Vendor{{DisplayName: "M. TEH Toh"}}, vendorsTotal: 1}
+	p := newTestProcessor(expSvc, vndSvc)
+
+	rec := validRecord()
+	rec["vendor_name"] = "M. TEH Toh"
+	rec["recipient_type"] = "third_party"
+	rec["channel"] = "cash"
+
+	result, err := p.ProcessRecord(context.Background(), rec, testTenantID(), testUserID(), defaultOptions())
+	if err != nil || !result.Success {
+		t.Fatalf("expected success, got %v %v", err, result.ProcessingErrors)
+	}
+	req := expSvc.created[0]
+	if req.VendorID != nil || len(vndSvc.created) != 0 {
+		t.Errorf("a third-party recipient must not become or link a vendor")
+	}
+	if req.RecipientType != financialDomain.RecipientThirdParty || req.Channel != "cash" {
+		t.Errorf("expected third_party recipient paid in cash, got %q %q", req.RecipientType, req.Channel)
 	}
 }
 
@@ -1008,56 +1038,28 @@ func TestExpenseImport_PropertyCodeResolution(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// 21. TestExpenseImport_VendorAutoCreation
-// When vendor_name is supplied but not found in the vendor list, the processor
-// must auto-create a new vendor with VendorKindOther.
+// 21. TestExpenseImport_NeverCreatesVendors
+// An unknown vendor_name across many rows still creates no vendor record.
 // ---------------------------------------------------------------------------
 
-func TestExpenseImport_VendorAutoCreation(t *testing.T) {
+func TestExpenseImport_NeverCreatesVendors(t *testing.T) {
 	expSvc := &mockExpenseService{}
-	// Mock vendor service returns empty list (vendor not found), then records creation.
-	vndSvc := &mockVendorService{
-		vendors:      nil,
-		vendorsTotal: 0,
-	}
+	vndSvc := &mockVendorService{vendors: nil, vendorsTotal: 0}
 	p := NewExpenseImportProcessor(expSvc, vndSvc, nil, nil)
 
-	ctx := context.Background()
-	tenantID := testTenantID()
-	userID := testUserID()
-
-	rec := validRecord()
-	rec["vendor_name"] = "Unknown Artisan SARL"
-
-	result, err := p.ProcessRecord(ctx, rec, tenantID, userID, defaultOptions())
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	for i, name := range []string{"Unknown Artisan SARL", "SEVEN FORCE", "Mme FLIN"} {
+		rec := validRecord()
+		rec["reference"] = fmt.Sprintf("REF-%d", i)
+		rec["vendor_name"] = name
+		if _, err := p.ProcessRecord(context.Background(), rec, testTenantID(), testUserID(), defaultOptions()); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
 	}
-	if !result.Success {
-		t.Errorf("expected success; errors: %v %v", result.ValidationErrors, result.ProcessingErrors)
+	if len(vndSvc.created) != 0 {
+		t.Fatalf("expected no vendors created, got %d", len(vndSvc.created))
 	}
-
-	// Exactly one new vendor must have been created.
-	if len(vndSvc.created) != 1 {
-		t.Fatalf("expected 1 vendor auto-created, got %d", len(vndSvc.created))
-	}
-	newVendor := vndSvc.created[0]
-	if newVendor.DisplayName != "Unknown Artisan SARL" {
-		t.Errorf("expected vendor DisplayName=%q, got %q", "Unknown Artisan SARL", newVendor.DisplayName)
-	}
-	if newVendor.VendorKind != financialDomain.VendorKindOther {
-		t.Errorf("expected VendorKind=other, got %s", newVendor.VendorKind)
-	}
-
-	// Expense must be linked to the newly created vendor.
-	if len(expSvc.created) == 0 {
-		t.Fatal("expected expense to be created")
-	}
-	if expSvc.created[0].VendorID == nil {
-		t.Fatal("expected VendorID to be set on the expense")
-	}
-	if *expSvc.created[0].VendorID != newVendor.ID {
-		t.Errorf("expected VendorID=%s, got %s", newVendor.ID, *expSvc.created[0].VendorID)
+	if len(expSvc.created) != 3 {
+		t.Fatalf("expected 3 expenses, got %d", len(expSvc.created))
 	}
 }
 
@@ -1309,7 +1311,9 @@ func TestExpenseImportProcessor_ProcessRecord_LegacyOwnerIDTakesPrecedence(t *te
 }
 
 // An unresolved legacy id warns (no fallback identifier present) rather than silently dropping.
-func TestExpenseImportProcessor_ProcessRecord_UnresolvedLegacyIDWarns(t *testing.T) {
+// An owner cost whose legacy owner MAAGI doesn't know fails the row instead of
+// being charged to no one.
+func TestExpenseImportProcessor_ProcessRecord_UnresolvedLegacyOwnerFails(t *testing.T) {
 	expSvc := &mockExpenseService{}
 	p := newTestProcessor(expSvc, &mockVendorService{})
 	p.legacyMaps = &resolvers.LegacyEntityMaps{OwnerByLegacyID: map[string]domain.ID{}} // empty — "99" won't resolve
@@ -1319,16 +1323,10 @@ func TestExpenseImportProcessor_ProcessRecord_UnresolvedLegacyIDWarns(t *testing
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(expSvc.created) != 1 {
-		t.Fatalf("expected 1 expense created, got %d", len(expSvc.created))
+	if result.Success || len(result.ProcessingErrors) != 1 {
+		t.Fatalf("expected the row to fail with one error, got %+v", result)
 	}
-	if got := expSvc.created[0]; got.BearerID != nil {
-		t.Errorf("expected nil bearer_id for unresolved legacy owner, got %v", got.BearerID)
-	}
-	if _, ok := result.Metadata["bearer_lookup_warning"]; !ok {
-		t.Errorf("expected bearer_lookup_warning in metadata, got %v", result.Metadata)
-	}
-	if _, ok := result.Metadata["property_lookup_warning"]; !ok {
-		t.Errorf("expected property_lookup_warning in metadata, got %v", result.Metadata)
+	if len(expSvc.created) != 0 {
+		t.Errorf("no expense is created for an unknown owner, got %d", len(expSvc.created))
 	}
 }

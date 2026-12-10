@@ -664,6 +664,46 @@ func (suite *LeaseRepositoryIntegrationTestSuite) TestCompanyRenterSearch_ListWi
 	assert.Equal(suite.T(), int64(1), count, "CountWithFilters must also count company-renter leases")
 }
 
+// TestFrenchRenterSearch_ListWithFilters verifies that search ignores accents,
+// case, apostrophes and hyphens, and treats LIKE wildcards literally.
+func (suite *LeaseRepositoryIntegrationTestSuite) TestFrenchRenterSearch_ListWithFilters() {
+	renter, err := rentalDomain.NewRenter(
+		nil,
+		"Jean-Marc",
+		"N’Guessan Kouamé",
+		"jm.nguessan@example.com",
+		"771234570",
+		suite.TenantID,
+		suite.UserID,
+	)
+	require.NoError(suite.T(), err)
+	require.NoError(suite.T(), suite.renterRepo.Create(suite.Ctx, renter))
+
+	lease, err := suite.mkLease(domain.NewID(), renter.ID, suite.TenantID, suite.UserID)
+	require.NoError(suite.T(), err)
+	require.NoError(suite.T(), suite.repository.Create(suite.Ctx, lease))
+
+	for term, want := range map[string]int{
+		"kouame":             1,
+		"KOUAMÉ":             1,
+		"nguessan":           1,
+		"N'Guessan":          1,
+		"jean marc":          1,
+		"jean marc nguessan": 1,
+		"_":                  0,
+		"%":                  0,
+	} {
+		term := term
+		filters := &rentalDomain.LeaseListFilters{Search: &term}
+		leases, err := suite.repository.ListWithFilters(suite.Ctx, suite.TenantID, filters, 0, 10)
+		require.NoError(suite.T(), err)
+		assert.Len(suite.T(), leases, want, "search %q", term)
+		count, err := suite.repository.CountWithFilters(suite.Ctx, suite.TenantID, filters)
+		require.NoError(suite.T(), err)
+		assert.Equal(suite.T(), int64(want), count, "count for search %q", term)
+	}
+}
+
 // TestIndividualRenterName_ListWithFilters verifies the existing individual-renter path
 // still returns first_name + last_name correctly after the SQL change.
 func (suite *LeaseRepositoryIntegrationTestSuite) TestIndividualRenterName_ListWithFilters() {

@@ -259,6 +259,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -313,8 +314,8 @@ const filteredRoles = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(role =>
-      roleName(role).toLowerCase().includes(query) ||
-      roleDescription(role).toLowerCase().includes(query)
+      matchesSearch(roleName(role), query) ||
+      matchesSearch(roleDescription(role), query)
     )
   }
 

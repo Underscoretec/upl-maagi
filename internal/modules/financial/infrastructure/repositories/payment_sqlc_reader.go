@@ -709,6 +709,7 @@ func paymentRowToDomain(row financialdb.FinancialPayment) *domain.Payment {
 		PropertyID:           pgUUIDToIDPtr(row.PropertyID),
 		ContractID:           pgUUIDToIDPtr(row.ContractID),
 		InvoiceID:            pgUUIDToIDPtr(row.InvoiceID),
+		CollectionAccountID:  pgUUIDToIDPtr(row.CollectionAccountID),
 		PaymentType:          domain.PaymentType(row.PaymentType),
 		Category:             row.Category.String,
 		Tags:                 stringSliceFromBytes(row.Tags),
@@ -777,4 +778,95 @@ func (r *PaymentRepository) FindPendingByInvoice(ctx context.Context, invoiceID,
 		return nil, err
 	}
 	return payments, nil
+}
+
+// FindLeaseAdvances returns the lease's payments recorded without an invoice
+// (advances), pending clearance or completed, newest first.
+func (r *PaymentRepository) FindLeaseAdvances(ctx context.Context, leaseID, tenantID sharedDomain.ID) ([]*domain.Payment, error) {
+	userRole := database.UserRoleFromContext(ctx)
+	var payments []*domain.Payment
+	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
+		func(ctx context.Context, tx pgx.Tx) error {
+			rows, err := financialsqlc.NewQuerier(tx).ListLeaseAdvancePayments(ctx, idToPgUUID(leaseID))
+			if err != nil {
+				return fmt.Errorf("list lease advance payments: %w", err)
+			}
+			payments = paymentRowsToDomain(rows)
+			return nil
+		})
+	if err != nil {
+		return nil, err
+	}
+	return payments, nil
+}
+
+// FindByIDs returns the payments with the given ids, keyed by id. Unknown ids
+// are simply absent.
+func (r *PaymentRepository) FindByIDs(ctx context.Context, ids []sharedDomain.ID, tenantID sharedDomain.ID) (map[sharedDomain.ID]*domain.Payment, error) {
+	out := make(map[sharedDomain.ID]*domain.Payment, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	pgIDs := make([]pgtype.UUID, 0, len(ids))
+	for _, id := range ids {
+		pgIDs = append(pgIDs, idToPgUUID(id))
+	}
+	userRole := database.UserRoleFromContext(ctx)
+	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
+		func(ctx context.Context, tx pgx.Tx) error {
+			rows, err := financialsqlc.NewQuerier(tx).ListPaymentsByIDs(ctx, pgIDs)
+			if err != nil {
+				return fmt.Errorf("list payments by ids: %w", err)
+			}
+			for _, p := range paymentRowsToDomain(rows) {
+				out[p.ID] = p
+			}
+			return nil
+		})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListByCollectionAccount lists the payments one agency collection account
+// received between two dates (domain.CollectionAccountPaymentReader).
+func (r *PaymentRepository) ListByCollectionAccount(ctx context.Context, tenantID, accountID sharedDomain.ID, from, to time.Time) ([]domain.CollectionAccountPayment, error) {
+	userRole := database.UserRoleFromContext(ctx)
+	out := []domain.CollectionAccountPayment{}
+	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
+		func(ctx context.Context, tx pgx.Tx) error {
+			rows, err := financialsqlc.NewQuerier(tx).ListPaymentsByCollectionAccount(ctx, financialdb.ListPaymentsByCollectionAccountParams{
+				TenantID:            idToPgUUID(tenantID),
+				CollectionAccountID: idToPgUUID(accountID),
+				FromDate:            pgtype.Date{Time: from, Valid: true},
+				ToDate:              pgtype.Date{Time: to, Valid: true},
+			})
+			if err != nil {
+				return err
+			}
+			for _, row := range rows {
+				amount := row.AmountJson
+				if amount.Currency == "" {
+					amount.Currency = row.Currency.String
+				}
+				out = append(out, domain.CollectionAccountPayment{
+					ID:            pgUUIDToID(row.ID),
+					PaymentNumber: row.PaymentNumber,
+					PaymentDate:   row.PaymentDate.Time,
+					Amount:        amount,
+					Method:        row.PaymentMethod.String,
+					Status:        row.Status.String,
+					ReceiptRef:    row.ExternalReference.String,
+					InvoiceID:     pgUUIDToIDPtr(row.InvoiceID),
+					InvoiceNumber: row.InvoiceNumber.String,
+					PayerName:     row.ClientName.String,
+				})
+			}
+			return nil
+		})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list payments of collection account: %w", err)
+	}
+	return out, nil
 }

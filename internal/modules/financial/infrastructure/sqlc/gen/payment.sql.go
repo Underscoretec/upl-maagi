@@ -152,7 +152,7 @@ func (q *Queries) CountPaymentsByTenant(ctx context.Context, tenantID pgtype.UUI
 
 const createPayment = `-- name: CreatePayment :exec
 INSERT INTO financial.payments (
-    id, tenant_id, created_at, updated_at, created_by, updated_by,
+    id, tenant_id, created_at, updated_at, created_by, updated_by, payment_date,
     payment_number, external_reference,
     amount_json, currency, description,
     payer_id, payee_id, payer_email, payer_phone,
@@ -162,9 +162,10 @@ INSERT INTO financial.payments (
     property_id, contract_id, invoice_id,
     payment_type, category, tags, metadata, payment_method_details,
     ip_address, user_agent, device_fingerprint, compliance_checks,
-    error_code, error_message, failure_reason, retry_count, next_retry_at
+    error_code, error_message, failure_reason, retry_count, next_retry_at,
+    collection_account_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6,
+    $1, $2, $3, $4, $5, $6, COALESCE($23, now())::date,
     $7, $8,
     $9, $10, $11,
     $12, $13, $14, $15,
@@ -174,7 +175,8 @@ INSERT INTO financial.payments (
     $25, $26, $27,
     $28, $29, $30, $31, $32,
     $33, $34, $35, $36,
-    $37, $38, $39, $40, $41
+    $37, $38, $39, $40, $41,
+    $42
 )
 `
 
@@ -220,14 +222,17 @@ type CreatePaymentParams struct {
 	FailureReason        pgtype.Text        `json:"failure_reason"`
 	RetryCount           pgtype.Int4        `json:"retry_count"`
 	NextRetryAt          pgtype.Timestamptz `json:"next_retry_at"`
+	CollectionAccountID  pgtype.UUID        `json:"collection_account_id"`
 }
 
 // Replicates PaymentRepository.Create's GORM INSERT column set exactly (the
 // gorm-tagged fields on domain.Payment; see paymentRowToDomain for the read
-// inverse). Columns with no domain field (reference_number, payment_date,
+// inverse). Columns with no domain field (reference_number,
 // processor_reference, processing_fee, notes, receipt_url, the legacy `amount`
 // numeric) are omitted — left to their DB defaults/NULL, exactly as GORM's
-// Create leaves them. PaymentReference persists to payment_number.
+// Create leaves them. PaymentReference persists to payment_number. payment_date
+// is the completion date (a backdated imported payment carries its receipt date),
+// else today as before; left to its now() default it showed the import run date.
 func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) error {
 	_, err := q.db.Exec(ctx, createPayment,
 		arg.ID,
@@ -271,6 +276,7 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) er
 		arg.FailureReason,
 		arg.RetryCount,
 		arg.NextRetryAt,
+		arg.CollectionAccountID,
 	)
 	return err
 }
@@ -314,7 +320,7 @@ func (q *Queries) DeletePayment(ctx context.Context, id pgtype.UUID) (int64, err
 }
 
 const findManualPaymentByReceiptRef = `-- name: FindManualPaymentByReceiptRef :one
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE tenant_id = $1
   AND external_reference = $2::text
   AND provider = 'manual'
@@ -384,6 +390,7 @@ func (q *Queries) FindManualPaymentByReceiptRef(ctx context.Context, arg FindMan
 		&i.RetryCount,
 		&i.NextRetryAt,
 		&i.AmountJson,
+		&i.CollectionAccountID,
 	)
 	return i, err
 }
@@ -434,7 +441,7 @@ func (q *Queries) GetPaymentAmountsByType(ctx context.Context, arg GetPaymentAmo
 }
 
 const getPaymentByExternalReference = `-- name: GetPaymentByExternalReference :one
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE external_reference = $1::text
 ORDER BY id ASC
 LIMIT 1
@@ -496,12 +503,13 @@ func (q *Queries) GetPaymentByExternalReference(ctx context.Context, externalRef
 		&i.RetryCount,
 		&i.NextRetryAt,
 		&i.AmountJson,
+		&i.CollectionAccountID,
 	)
 	return i, err
 }
 
 const getPaymentByID = `-- name: GetPaymentByID :one
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE id = $1
 `
 
@@ -560,6 +568,7 @@ func (q *Queries) GetPaymentByID(ctx context.Context, id pgtype.UUID) (Financial
 		&i.RetryCount,
 		&i.NextRetryAt,
 		&i.AmountJson,
+		&i.CollectionAccountID,
 	)
 	return i, err
 }
@@ -785,7 +794,7 @@ func (q *Queries) GetPaymentVolumeByWeek(ctx context.Context, arg GetPaymentVolu
 }
 
 const listCommissionPayments = `-- name: ListCommissionPayments :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE tenant_id = $1
   AND payment_type = 'commission'
   AND created_at BETWEEN $2::timestamptz AND $3::timestamptz
@@ -859,6 +868,7 @@ func (q *Queries) ListCommissionPayments(ctx context.Context, arg ListCommission
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -871,7 +881,7 @@ func (q *Queries) ListCommissionPayments(ctx context.Context, arg ListCommission
 }
 
 const listExpiredPayments = `-- name: ListExpiredPayments :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE status = 'pending' AND tenant_id = $1
   AND expires_at < $2::timestamptz
 `
@@ -943,6 +953,7 @@ func (q *Queries) ListExpiredPayments(ctx context.Context, arg ListExpiredPaymen
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -955,7 +966,7 @@ func (q *Queries) ListExpiredPayments(ctx context.Context, arg ListExpiredPaymen
 }
 
 const listFailedPayments = `-- name: ListFailedPayments :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE status = 'failed' AND tenant_id = $1
 ORDER BY created_at DESC
 LIMIT $2
@@ -1026,6 +1037,164 @@ func (q *Queries) ListFailedPayments(ctx context.Context, arg ListFailedPayments
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLeaseAdvancePayments = `-- name: ListLeaseAdvancePayments :many
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
+WHERE contract_id = $1
+  AND invoice_id IS NULL
+  AND status IN ('pending', 'completed')
+ORDER BY created_at DESC
+`
+
+// Payments recorded on a lease without an invoice (advances): staged
+// awaiting clearance or completed. The lease payments tab lists them beside
+// the invoice rows. RLS scopes the tenant.
+func (q *Queries) ListLeaseAdvancePayments(ctx context.Context, leaseID pgtype.UUID) ([]FinancialPayment, error) {
+	rows, err := q.db.Query(ctx, listLeaseAdvancePayments, leaseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FinancialPayment{}
+	for rows.Next() {
+		var i FinancialPayment
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.PaymentNumber,
+			&i.InvoiceID,
+			&i.PropertyID,
+			&i.PayerID,
+			&i.PaymentType,
+			&i.Status,
+			&i.Amount,
+			&i.Currency,
+			&i.PaymentDate,
+			&i.ReferenceNumber,
+			&i.PaymentMethodDetails,
+			&i.ProcessedAt,
+			&i.ProcessorReference,
+			&i.ProcessingFee,
+			&i.Description,
+			&i.Notes,
+			&i.ReceiptUrl,
+			&i.Metadata,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.PaymentReference,
+			&i.ExternalReference,
+			&i.PaymentMethod,
+			&i.Provider,
+			&i.ProviderDetails,
+			&i.PayeeID,
+			&i.PayerEmail,
+			&i.PayerPhone,
+			&i.StatusHistory,
+			&i.InitiatedAt,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.ContractID,
+			&i.Category,
+			&i.Tags,
+			&i.IpAddress,
+			&i.UserAgent,
+			&i.DeviceFingerprint,
+			&i.ComplianceChecks,
+			&i.ErrorCode,
+			&i.ErrorMessage,
+			&i.FailureReason,
+			&i.RetryCount,
+			&i.NextRetryAt,
+			&i.AmountJson,
+			&i.CollectionAccountID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPaymentsByCollectionAccount = `-- name: ListPaymentsByCollectionAccount :many
+SELECT p.id, p.payment_number, p.payment_date, p.amount_json, p.currency,
+       p.payment_method, p.status, p.external_reference, p.invoice_id,
+       i.invoice_number, i.client_name
+FROM financial.payments p
+LEFT JOIN financial.invoices i ON i.id = p.invoice_id
+WHERE p.tenant_id = $1
+  AND p.collection_account_id = $2
+  AND p.payment_date BETWEEN $3::date AND $4::date
+  AND p.status NOT IN ('cancelled', 'failed')
+ORDER BY p.payment_date DESC, p.created_at DESC
+LIMIT 1000
+`
+
+type ListPaymentsByCollectionAccountParams struct {
+	TenantID            pgtype.UUID `json:"tenant_id"`
+	CollectionAccountID pgtype.UUID `json:"collection_account_id"`
+	FromDate            pgtype.Date `json:"from_date"`
+	ToDate              pgtype.Date `json:"to_date"`
+}
+
+type ListPaymentsByCollectionAccountRow struct {
+	ID                pgtype.UUID  `json:"id"`
+	PaymentNumber     string       `json:"payment_number"`
+	PaymentDate       pgtype.Date  `json:"payment_date"`
+	AmountJson        domain.Money `json:"amount_json"`
+	Currency          pgtype.Text  `json:"currency"`
+	PaymentMethod     pgtype.Text  `json:"payment_method"`
+	Status            pgtype.Text  `json:"status"`
+	ExternalReference pgtype.Text  `json:"external_reference"`
+	InvoiceID         pgtype.UUID  `json:"invoice_id"`
+	InvoiceNumber     pgtype.Text  `json:"invoice_number"`
+	ClientName        pgtype.Text  `json:"client_name"`
+}
+
+// What one agency collection account received over a period, newest first,
+// with the settled invoice's number and payer name for matching statement
+// lines. Cancelled and failed payments are left out.
+func (q *Queries) ListPaymentsByCollectionAccount(ctx context.Context, arg ListPaymentsByCollectionAccountParams) ([]ListPaymentsByCollectionAccountRow, error) {
+	rows, err := q.db.Query(ctx, listPaymentsByCollectionAccount,
+		arg.TenantID,
+		arg.CollectionAccountID,
+		arg.FromDate,
+		arg.ToDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPaymentsByCollectionAccountRow{}
+	for rows.Next() {
+		var i ListPaymentsByCollectionAccountRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PaymentNumber,
+			&i.PaymentDate,
+			&i.AmountJson,
+			&i.Currency,
+			&i.PaymentMethod,
+			&i.Status,
+			&i.ExternalReference,
+			&i.InvoiceID,
+			&i.InvoiceNumber,
+			&i.ClientName,
 		); err != nil {
 			return nil, err
 		}
@@ -1038,7 +1207,7 @@ func (q *Queries) ListFailedPayments(ctx context.Context, arg ListFailedPayments
 }
 
 const listPaymentsByContract = `-- name: ListPaymentsByContract :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE contract_id = $1 AND tenant_id = $2
 ORDER BY created_at DESC
 `
@@ -1108,6 +1277,7 @@ func (q *Queries) ListPaymentsByContract(ctx context.Context, arg ListPaymentsBy
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1120,7 +1290,7 @@ func (q *Queries) ListPaymentsByContract(ctx context.Context, arg ListPaymentsBy
 }
 
 const listPaymentsByDateRange = `-- name: ListPaymentsByDateRange :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE tenant_id = $1
   AND created_at BETWEEN $2::timestamptz AND $3::timestamptz
 ORDER BY created_at DESC
@@ -1201,6 +1371,86 @@ func (q *Queries) ListPaymentsByDateRange(ctx context.Context, arg ListPaymentsB
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPaymentsByIDs = `-- name: ListPaymentsByIDs :many
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
+WHERE id = ANY($1::uuid[])
+`
+
+// The payments behind a set of allocations, read in one round trip (the lease
+// payments tab shows who recorded each invoice's latest payment). RLS scopes
+// the tenant.
+func (q *Queries) ListPaymentsByIDs(ctx context.Context, ids []pgtype.UUID) ([]FinancialPayment, error) {
+	rows, err := q.db.Query(ctx, listPaymentsByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FinancialPayment{}
+	for rows.Next() {
+		var i FinancialPayment
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.PaymentNumber,
+			&i.InvoiceID,
+			&i.PropertyID,
+			&i.PayerID,
+			&i.PaymentType,
+			&i.Status,
+			&i.Amount,
+			&i.Currency,
+			&i.PaymentDate,
+			&i.ReferenceNumber,
+			&i.PaymentMethodDetails,
+			&i.ProcessedAt,
+			&i.ProcessorReference,
+			&i.ProcessingFee,
+			&i.Description,
+			&i.Notes,
+			&i.ReceiptUrl,
+			&i.Metadata,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.PaymentReference,
+			&i.ExternalReference,
+			&i.PaymentMethod,
+			&i.Provider,
+			&i.ProviderDetails,
+			&i.PayeeID,
+			&i.PayerEmail,
+			&i.PayerPhone,
+			&i.StatusHistory,
+			&i.InitiatedAt,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.ContractID,
+			&i.Category,
+			&i.Tags,
+			&i.IpAddress,
+			&i.UserAgent,
+			&i.DeviceFingerprint,
+			&i.ComplianceChecks,
+			&i.ErrorCode,
+			&i.ErrorMessage,
+			&i.FailureReason,
+			&i.RetryCount,
+			&i.NextRetryAt,
+			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1213,7 +1463,7 @@ func (q *Queries) ListPaymentsByDateRange(ctx context.Context, arg ListPaymentsB
 }
 
 const listPaymentsByInvoiceID = `-- name: ListPaymentsByInvoiceID :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE invoice_id = $1 AND tenant_id = $2
 ORDER BY created_at DESC
 `
@@ -1285,6 +1535,7 @@ func (q *Queries) ListPaymentsByInvoiceID(ctx context.Context, arg ListPaymentsB
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1297,7 +1548,7 @@ func (q *Queries) ListPaymentsByInvoiceID(ctx context.Context, arg ListPaymentsB
 }
 
 const listPaymentsByPayee = `-- name: ListPaymentsByPayee :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE payee_id = $1 AND tenant_id = $2
 ORDER BY created_at DESC
 LIMIT $4 OFFSET $3
@@ -1375,6 +1626,7 @@ func (q *Queries) ListPaymentsByPayee(ctx context.Context, arg ListPaymentsByPay
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1387,7 +1639,7 @@ func (q *Queries) ListPaymentsByPayee(ctx context.Context, arg ListPaymentsByPay
 }
 
 const listPaymentsByPayer = `-- name: ListPaymentsByPayer :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE payer_id = $1 AND tenant_id = $2
 ORDER BY created_at DESC
 LIMIT $4 OFFSET $3
@@ -1465,6 +1717,7 @@ func (q *Queries) ListPaymentsByPayer(ctx context.Context, arg ListPaymentsByPay
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1477,7 +1730,7 @@ func (q *Queries) ListPaymentsByPayer(ctx context.Context, arg ListPaymentsByPay
 }
 
 const listPaymentsByProperty = `-- name: ListPaymentsByProperty :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE property_id = $1 AND tenant_id = $2
 ORDER BY created_at DESC
 `
@@ -1548,6 +1801,7 @@ func (q *Queries) ListPaymentsByProperty(ctx context.Context, arg ListPaymentsBy
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1560,7 +1814,7 @@ func (q *Queries) ListPaymentsByProperty(ctx context.Context, arg ListPaymentsBy
 }
 
 const listPaymentsByStatus = `-- name: ListPaymentsByStatus :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE status = $1::text AND tenant_id = $2
 ORDER BY created_at DESC
 LIMIT $4 OFFSET $3
@@ -1639,6 +1893,7 @@ func (q *Queries) ListPaymentsByStatus(ctx context.Context, arg ListPaymentsBySt
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1652,7 +1907,7 @@ func (q *Queries) ListPaymentsByStatus(ctx context.Context, arg ListPaymentsBySt
 
 const listPaymentsByTenant = `-- name: ListPaymentsByTenant :many
 
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE tenant_id = $1
 ORDER BY created_at DESC
 LIMIT $3 OFFSET $2
@@ -1735,6 +1990,7 @@ func (q *Queries) ListPaymentsByTenant(ctx context.Context, arg ListPaymentsByTe
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1747,7 +2003,7 @@ func (q *Queries) ListPaymentsByTenant(ctx context.Context, arg ListPaymentsByTe
 }
 
 const listPendingPayments = `-- name: ListPendingPayments :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE status = 'pending' AND tenant_id = $1
 ORDER BY created_at ASC
 LIMIT $2
@@ -1819,6 +2075,7 @@ func (q *Queries) ListPendingPayments(ctx context.Context, arg ListPendingPaymen
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1831,7 +2088,7 @@ func (q *Queries) ListPendingPayments(ctx context.Context, arg ListPendingPaymen
 }
 
 const listPendingPaymentsByInvoice = `-- name: ListPendingPaymentsByInvoice :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE invoice_id = $1 AND status = 'pending'
 ORDER BY created_at DESC
 `
@@ -1898,6 +2155,7 @@ func (q *Queries) ListPendingPaymentsByInvoice(ctx context.Context, invoiceID pg
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}
@@ -1910,7 +2168,7 @@ func (q *Queries) ListPendingPaymentsByInvoice(ctx context.Context, invoiceID pg
 }
 
 const listRetryablePayments = `-- name: ListRetryablePayments :many
-SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json FROM financial.payments
+SELECT id, tenant_id, payment_number, invoice_id, property_id, payer_id, payment_type, status, amount, currency, payment_date, reference_number, payment_method_details, processed_at, processor_reference, processing_fee, description, notes, receipt_url, metadata, created_at, updated_at, created_by, updated_by, payment_reference, external_reference, payment_method, provider, provider_details, payee_id, payer_email, payer_phone, status_history, initiated_at, completed_at, expires_at, contract_id, category, tags, ip_address, user_agent, device_fingerprint, compliance_checks, error_code, error_message, failure_reason, retry_count, next_retry_at, amount_json, collection_account_id FROM financial.payments
 WHERE status = 'failed' AND tenant_id = $1
   AND retry_count < 3
 ORDER BY created_at ASC
@@ -1981,6 +2239,7 @@ func (q *Queries) ListRetryablePayments(ctx context.Context, tenantID pgtype.UUI
 			&i.RetryCount,
 			&i.NextRetryAt,
 			&i.AmountJson,
+			&i.CollectionAccountID,
 		); err != nil {
 			return nil, err
 		}

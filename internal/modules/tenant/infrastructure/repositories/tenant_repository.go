@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -289,7 +288,7 @@ func (r *SqlcTenantRepository) FindByOnboardingStage(ctx context.Context, stage 
 func (r *SqlcTenantRepository) SearchTenants(ctx context.Context, query string, limit, offset int) ([]*tenantDomain.Tenant, int64, error) {
 	var tenants []*tenantDomain.Tenant
 	var total int64
-	like := "%" + strings.ToLower(query) + "%"
+	like := query
 	err := inCtxRLSTx(ctx, r.pool, func(ctx context.Context, tx pgx.Tx) error {
 		q := tenantsqlc.NewQuerier(tx)
 		count, err := q.CountSearchTenants(ctx, like)
@@ -298,7 +297,7 @@ func (r *SqlcTenantRepository) SearchTenants(ctx context.Context, query string, 
 		}
 		total = count
 		rows, err := q.SearchTenants(ctx, tenantdb.SearchTenantsParams{
-			Name:   like,
+			Query:  like,
 			Limit:  int32(limit),
 			Offset: int32(offset),
 		})

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -30,7 +31,7 @@ func (s *DocumentGenerationService) GetDocumentPDF(
 	}
 
 	if doc.PDFPath == "" {
-		return nil, fmt.Errorf("document PDF not generated")
+		return nil, s.missingPDF(ctx, doc)
 	}
 
 	// Validate tenant access
@@ -83,7 +84,7 @@ func (s *DocumentGenerationService) GetDocumentPDFURL(
 	}
 
 	if doc.PDFPath == "" {
-		return "", fmt.Errorf("document PDF not generated")
+		return "", s.missingPDF(ctx, doc)
 	}
 
 	// Validate tenant access
@@ -160,12 +161,21 @@ func (s *DocumentGenerationService) PreviewDocumentHTML(ctx context.Context, req
 	return s.renderHTML(ctx, version, req, branding)
 }
 
+// ErrTemplateEngineUnsupported: the template version's engine can't render
+// here yet (typst).
+var ErrTemplateEngineUnsupported = errors.New("template engine not supported")
+
 func (s *DocumentGenerationService) renderHTML(
 	ctx context.Context,
 	version *domain.TemplateVersion,
 	req GenerateDocumentRequest,
 	branding *domain.BrandSettings,
 ) (string, error) {
+	if version.EngineOrDefault() != domain.TemplateEngineHTML {
+		// Typst versions render through the renderer's Typst engine, wired with
+		// the Typst template store; until then they can't produce a document.
+		return "", fmt.Errorf("%w: template version %d uses the %s engine", ErrTemplateEngineUnsupported, version.VersionNumber, version.EngineOrDefault())
+	}
 	// Resolve logo to a data URI so headless Chrome can render it without
 	// needing HTTP access to the storage backend.
 	s.resolveLogoDataURI(ctx, branding)
@@ -179,9 +189,10 @@ func (s *DocumentGenerationService) renderHTML(
 			"document_type":  req.DocumentType,
 			"related_entity": req.RelatedEntity,
 		},
+		Agency: s.agencyTemplateData(ctx, req.TenantID, req.Language),
 	}
 
-	return s.renderingService.RenderTemplateToHTML(ctx, version.HTMLTemplate, renderCtx)
+	return s.renderingService.RenderTemplateToHTML(ctx, version.RenderableHTML(), renderCtx)
 }
 
 // resolveLogoDataURI replaces the logo URL/storage path with an inline base64
@@ -247,72 +258,6 @@ func (s *DocumentGenerationService) resolveImageToDataURI(ctx context.Context, i
 
 	contentType := http.DetectContentType(data)
 	return fmt.Sprintf("data:%s;base64,%s", contentType, base64.StdEncoding.EncodeToString(data))
-}
-
-func (s *DocumentGenerationService) generatePDF(
-	ctx context.Context,
-	htmlContent string,
-	documentNumber string,
-	req GenerateDocumentRequest,
-) (string, []byte, error) {
-	// Build render context for PDF generation
-	renderCtx := rendering.RenderContext{
-		Data:     req.Data,
-		Language: req.Language,
-		Metadata: map[string]interface{}{
-			"document_number": documentNumber,
-		},
-	}
-
-	// Get branding for PDF and resolve logo to inline data URI
-	branding, err := s.getBrandingSettings(ctx, req)
-	if err == nil {
-		s.resolveLogoDataURI(ctx, branding)
-		renderCtx.Branding = branding
-	}
-
-	// Get template version for PDF generation
-	template, err := s.getTemplate(ctx, req)
-	if err != nil {
-		return "", nil, err
-	}
-
-	var version *domain.TemplateVersion
-	if template.CurrentVersionID != nil && !template.CurrentVersionID.IsEmpty() {
-		version, err = s.versionRepo.FindByID(ctx, *template.CurrentVersionID)
-	} else {
-		// Fallback for legacy data without CurrentVersionID
-		version, err = s.versionRepo.GetLatestPublished(ctx, template.ID)
-	}
-	if err != nil {
-		return "", nil, err
-	}
-
-	// Generate PDF — use branding page size/orientation if configured
-	pdfOptions := rendering.DefaultPDFOptions()
-	if renderCtx.Branding != nil {
-		if renderCtx.Branding.PageSize != "" {
-			pdfOptions.PageSize = renderCtx.Branding.PageSize
-		}
-		if renderCtx.Branding.PageOrientation != "" {
-			pdfOptions.Orientation = renderCtx.Branding.PageOrientation
-		}
-	}
-	pdfBytes, err := s.renderingService.RenderTemplateToPDF(ctx, version.HTMLTemplate, renderCtx, pdfOptions)
-	if err != nil {
-		return "", nil, err
-	}
-
-	// Build PDF filename
-	filename := s.buildPDFPath(documentNumber, req.TenantID)
-
-	// Upload PDF to S3
-	storagePath, err := s.savePDF(ctx, pdfBytes, filename, req.TenantID)
-	if err != nil {
-		return "", nil, err
-	}
-
-	return storagePath, pdfBytes, nil
 }
 
 func (s *DocumentGenerationService) buildPDFPath(documentNumber string, tenantID sharedDomain.ID) string {

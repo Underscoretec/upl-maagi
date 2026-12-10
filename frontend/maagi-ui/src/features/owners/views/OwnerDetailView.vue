@@ -20,7 +20,7 @@
           <!-- Action Buttons -->
           <div class="flex space-x-3" v-if="owner">
             <router-link
-              :to="{ name: 'owner-statements', params: { id: owner.id } }"
+              :to="{ name: 'owners-detail', params: { id: owner.id }, query: { tab: 'statements' } }"
               class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
               data-testid="view-statements-button"
             >
@@ -139,7 +139,7 @@
             <div class="flex-1">
               <div class="flex items-center gap-3">
                 <h2 class="text-2xl font-bold text-gray-900">
-                  {{ ['corporate', 'company', 'trust', 'partnership', 'joint_tenancy'].includes(owner.ownerType) ? owner.companyName : `${owner.firstName} ${owner.lastName}` }}
+                  {{ ['corporate', 'company', 'trust', 'partnership', 'joint_tenancy'].includes(owner.ownerType) ? owner.companyName : withSalutation(owner.salutation, `${owner.firstName} ${owner.lastName}`, t) }}
                 </h2>
                 <button
                   v-if="owner.ownerCode"
@@ -187,7 +187,7 @@
                   <dt class="text-sm font-medium text-gray-500">
                     {{ owner.ownerType === 'individual' ? $t('owner.designatedContact') : $t('owner.managerName') }}
                   </dt>
-                  <dd class="text-sm text-gray-900">{{ owner.managerName }}</dd>
+                  <dd class="text-sm text-gray-900">{{ withSalutation(owner.managerSalutation, owner.managerName, t) }}</dd>
                 </div>
               </dl>
             </div>
@@ -385,6 +385,16 @@
         <div v-if="activeTab === 'payment-destinations'" class="card p-6">
           <OwnerBankAccounts :owner-id="ownerId" />
         </div>
+
+        <!-- Advances Tab -->
+        <div v-if="activeTab === 'advances'" class="card p-6">
+          <OwnerAdvancesPanel :owner-id="ownerId" />
+        </div>
+
+        <!-- Statements Tab -->
+        <div v-if="activeTab === 'statements'">
+          <OwnerStatementsTab :owner-id="ownerId" />
+        </div>
       </div>
     </div>
 
@@ -471,6 +481,7 @@
 import { ref, onMounted, computed, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { withSalutation } from '@/utils/salutation'
 import { useToast } from '@/composables/useToast'
 import {
   ArrowLeftIcon,
@@ -490,7 +501,8 @@ import {
   LockClosedIcon,
   ChevronDownIcon,
   ClipboardDocumentIcon,
-  CreditCardIcon
+  CreditCardIcon,
+  ArrowsRightLeftIcon
 } from '@heroicons/vue/24/outline'
 import { useOwnerStore, type Owner, type OwnerType } from '@/stores/owner'
 import { formatCalendarDate } from '@/utils/date'
@@ -499,6 +511,8 @@ import OwnerPropertiesTab from '@/features/owners/components/tabs/OwnerPropertie
 import ExpenseListView from '@/features/expenses/views/ExpenseListView.vue'
 import OwnerBankAccounts from '@/features/owners/components/OwnerBankAccounts.vue'
 import OwnerBankAccountsSummary from '@/features/owners/components/OwnerBankAccountsSummary.vue'
+import OwnerAdvancesPanel from '@/features/owners/components/OwnerAdvancesPanel.vue'
+import OwnerStatementsTab from '@/features/owners/components/statements/OwnerStatementsTab.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -519,7 +533,8 @@ const owner = ref<Owner | null>(null)
 const showDeleteConfirmation = ref(false)
 const deleteReason = ref('')
 const isDeletingOwner = ref(false)
-const activeTab = ref('overview')
+// ?tab= opens a tab directly (e.g. Statements from Finance › Statements).
+const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'overview')
 const isLoadingOwner = ref(false)
 const ownerError = ref<string | null>(null)
 const isSendingInvitation = ref(false)
@@ -564,6 +579,16 @@ const tabs = computed(() => [
     id: 'payment-destinations',
     label: t('owner.tabs.bankAccounts'),
     icon: CreditCardIcon
+  },
+  {
+    id: 'advances',
+    label: t('owner.tabs.advances'),
+    icon: ArrowsRightLeftIcon
+  },
+  {
+    id: 'statements',
+    label: t('ownerStatements.tab.title'),
+    icon: DocumentTextIcon
   }
 ])
 

@@ -75,19 +75,30 @@
             <!-- Individual Fields -->
             <template v-if="originalOwner.ownerType === 'individual'">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label for="firstName" class="label">{{ $t('owner.firstName') }} *</label>
-                  <input
-                    id="firstName"
-                    v-model="form.firstName"
-                    type="text"
-                    required
-                    class="input"
-                    :class="{ 'border-red-500': errors.firstName }"
-                    data-testid="first-name-input"
-                  />
-                  <div v-if="errors.firstName" class="error-message">
-                    {{ errors.firstName }}
+                <div class="flex gap-4">
+                  <div class="w-32 shrink-0">
+                    <label for="salutation" class="label">{{ $t('salutation.label') }}</label>
+                    <SalutationSelect
+                      id="salutation"
+                      v-model="form.salutation"
+                      class="input"
+                      data-testid="salutation-select"
+                    />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <label for="firstName" class="label">{{ $t('owner.firstName') }} *</label>
+                    <input
+                      id="firstName"
+                      v-model="form.firstName"
+                      type="text"
+                      required
+                      class="input"
+                      :class="{ 'border-red-500': errors.firstName }"
+                      data-testid="first-name-input"
+                    />
+                    <div v-if="errors.firstName" class="error-message">
+                      {{ errors.firstName }}
+                    </div>
                   </div>
                 </div>
 
@@ -191,23 +202,34 @@
                   </div>
                 </div>
 
-                <div>
-                  <label for="managerName" class="label">{{ $t('owner.managerName') }} *</label>
-                  <input
-                    id="managerName"
-                    v-model="form.managerName"
-                    type="text"
-                    required
-                    class="input"
-                    :class="{ 'border-red-500': errors.managerName }"
-                    :placeholder="$t('owner.managerNamePlaceholder')"
-                    data-testid="manager-name-input"
-                  />
-                  <p class="mt-1 text-xs text-gray-500">
-                    {{ $t('owner.managerNameHelp') }}
-                  </p>
-                  <div v-if="errors.managerName" class="error-message">
-                    {{ errors.managerName }}
+                <div class="flex gap-4">
+                  <div class="w-32 shrink-0">
+                    <label for="managerSalutation" class="label">{{ $t('salutation.label') }}</label>
+                    <SalutationSelect
+                      id="managerSalutation"
+                      v-model="form.managerSalutation"
+                      class="input"
+                      data-testid="manager-salutation-select"
+                    />
+                  </div>
+                  <div class="flex-1">
+                    <label for="managerName" class="label">{{ $t('owner.managerName') }} *</label>
+                    <input
+                      id="managerName"
+                      v-model="form.managerName"
+                      type="text"
+                      required
+                      class="input"
+                      :class="{ 'border-red-500': errors.managerName }"
+                      :placeholder="$t('owner.managerNamePlaceholder')"
+                      data-testid="manager-name-input"
+                    />
+                    <p class="mt-1 text-xs text-gray-500">
+                      {{ $t('owner.managerNameHelp') }}
+                    </p>
+                    <div v-if="errors.managerName" class="error-message">
+                      {{ errors.managerName }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -233,24 +255,12 @@
 
             <div>
               <label for="phone" class="label">{{ $t('common.phone') }}</label>
-              <input
-                id="phone"
-                v-model="form.phone"
-                type="tel"
-                class="input"
-                data-testid="phone-input"
-              />
+              <PhoneInput v-model="form.phone" id="phone" />
             </div>
 
             <div>
               <label for="secondaryPhone" class="label">{{ $t('common.secondaryPhone') }}</label>
-              <input
-                id="secondaryPhone"
-                v-model="form.secondaryPhone"
-                type="tel"
-                class="input"
-                data-testid="secondary-phone-input"
-              />
+              <PhoneInput v-model="form.secondaryPhone" id="secondaryPhone" />
             </div>
 
             <div>
@@ -520,6 +530,8 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
+import SalutationSelect from '@/components/common/SalutationSelect.vue'
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -549,6 +561,8 @@ const form = reactive<{
   lastName: string
   companyName: string
   managerName: string
+  salutation: string
+  managerSalutation: string
   email: string
   phone: string
   secondaryPhone: string
@@ -579,6 +593,8 @@ const form = reactive<{
   lastName: '',
   companyName: '',
   managerName: '',
+  salutation: '',
+  managerSalutation: '',
   email: '',
   phone: '',
   secondaryPhone: '',
@@ -621,6 +637,8 @@ const populateForm = (owner: Owner) => {
   form.lastName = owner.lastName || ''
   form.companyName = owner.companyName || ''
   form.managerName = owner.managerName || ''
+  form.salutation = owner.salutation || ''
+  form.managerSalutation = owner.managerSalutation || ''
   form.email = owner.email
   form.phone = owner.phone || ''
   form.secondaryPhone = owner.secondaryPhone || ''
@@ -697,6 +715,12 @@ const handleSubmit = async () => {
     }
     if (form.managerName !== (originalOwner.value.managerName || '')) {
       updateData.managerName = form.managerName
+    }
+    if (form.salutation !== (originalOwner.value.salutation || '')) {
+      updateData.salutation = form.salutation
+    }
+    if (form.managerSalutation !== (originalOwner.value.managerSalutation || '')) {
+      updateData.managerSalutation = form.managerSalutation
     }
     if (form.email !== originalOwner.value.email) {
       updateData.email = form.email

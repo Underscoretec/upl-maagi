@@ -15,6 +15,7 @@ import (
 	"database/sql"
 	"log"
 	"os"
+	"strings"
 	"testing"
 
 	sit "maagi/internal/shared/integration_tests"
@@ -74,5 +75,37 @@ func setupPilotDB(t *testing.T, _ context.Context) (*pilotTestDB, error) {
 func setupBarePilotDB(t *testing.T, _ context.Context) (*pilotTestDB, error) {
 	t.Helper()
 	id := testbed.CloneBare(t)
+	installSearchFunctions(t, id.SQL)
 	return &pilotTestDB{DB: &sqlHandle{id.SQL}, DSN: id.DSN}, nil
+}
+
+// searchKeyMigration defines app.search_key and app.search_pattern, which the
+// sqlc search queries call. The bare databases don't run migrations, so the
+// function definitions are read from the migration itself (never copied here).
+const searchKeyMigration = "../../../infrastructure/database/migrations/20261128083204_search_key.sql"
+
+func installSearchFunctions(t *testing.T, db *sql.DB) {
+	t.Helper()
+	raw, err := os.ReadFile(searchKeyMigration)
+	if err != nil {
+		t.Fatalf("read %s: %v", searchKeyMigration, err)
+	}
+	up := strings.SplitN(string(raw), "-- +goose Down", 2)[0]
+	if _, err := db.Exec(`CREATE SCHEMA IF NOT EXISTS app`); err != nil {
+		t.Fatalf("create schema app: %v", err)
+	}
+	blocks := strings.Split(up, "-- +goose StatementBegin")[1:]
+	for _, b := range blocks {
+		stmt := strings.SplitN(b, "-- +goose StatementEnd", 2)[0]
+		if !strings.Contains(stmt, "CREATE OR REPLACE FUNCTION app.") {
+			continue
+		}
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("install search function: %v", err)
+		}
+	}
+	// The same grants as the baseline schema.
+	if _, err := db.Exec(`GRANT USAGE ON SCHEMA app TO maagi_app, app_user, app_readonly`); err != nil {
+		t.Fatalf("grant usage on schema app: %v", err)
+	}
 }

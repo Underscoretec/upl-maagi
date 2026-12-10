@@ -1,0 +1,39 @@
+meta {
+  name: SCENARIO phone sign-in — users to borrow, and this run's phone numbers
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{baseUrl}}/users?page=1&page_size=100
+  body: none
+}
+
+script:pre-request {
+  // Fresh numbers each run: a number gets one code a minute and three an hour.
+  const rand = () => String(Math.floor(10000000 + Math.random() * 89999999));
+  const mk = () => "+22501" + rand();
+  for (const k of ["p1", "p2", "p3", "p4", "p5"]) bru.setVar("sc_ps_" + k, mk());
+  // MailHog receives the mock SMS (each text is an email to <digits>@sms.local).
+  bru.setVar("sc_ps_mailhog", bru.getProcessEnv("MAAGI_TEST_MAILHOG_URL") || "http://localhost:8025");
+}
+
+script:post-response {
+  // Borrow two active users other than the runner. Their phones are set by this
+  // scenario and put back (or replaced by an unused test number) at the end.
+  const me = bru.getVar("userId");
+  const users = (res.body?.data?.items ?? []).filter(u => u.status === "active" && u.id !== me);
+  if (users.length < 2) throw new Error("ps: needs two active users besides the runner in this tenant");
+  const [a, b] = users;
+  bru.setVar("sc_ps_u1", a.id); bru.setVar("sc_ps_u1_email", a.email); bru.setVar("sc_ps_u1_phone", a.phone || "");
+  bru.setVar("sc_ps_u2", b.id); bru.setVar("sc_ps_u2_email", b.email); bru.setVar("sc_ps_u2_phone", b.phone || "");
+  bru.setVar("sc_ps_u2_first", b.first_name || "");
+}
+
+assert {
+  res.status: eq 200
+}

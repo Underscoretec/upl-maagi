@@ -493,6 +493,7 @@ func registerAuthRoutes(
 	otpRepo := authRepos.NewOTPRepository(app.SuperPgxPool)
 	smsService := notificationModule.GetSMSService()
 	otpService := authServices.NewOTPService(otpRepo, userRepo, smsService, authenticationService, app.Logger)
+	otpService.SetPhoneAccountReader(authRepos.NewPhoneAccountReader(app.SuperPgxPool)) // cross-agency account lookup by phone (bypasses RLS)
 	otpHandler := authHandlers.NewOTPHandler(otpService,
 		authHandlers.WithOTPTenantNameResolver(tenantNameResolver),
 	)

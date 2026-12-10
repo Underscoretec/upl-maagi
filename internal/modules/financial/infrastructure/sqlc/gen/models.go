@@ -111,6 +111,23 @@ type FinancialDisbursement struct {
 	ConfirmationReference  string             `json:"confirmation_reference"`
 }
 
+type FinancialDisbursementPayment struct {
+	ID             pgtype.UUID        `json:"id"`
+	TenantID       pgtype.UUID        `json:"tenant_id"`
+	DisbursementID pgtype.UUID        `json:"disbursement_id"`
+	Amount         domain.Money       `json:"amount"`
+	Channel        string             `json:"channel"`
+	ChannelDetail  string             `json:"channel_detail"`
+	RecipientType  string             `json:"recipient_type"`
+	RecipientName  string             `json:"recipient_name"`
+	PaidAt         pgtype.Timestamptz `json:"paid_at"`
+	Reference      string             `json:"reference"`
+	DocumentID     pgtype.UUID        `json:"document_id"`
+	TransactionID  pgtype.UUID        `json:"transaction_id"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      pgtype.UUID        `json:"created_by"`
+}
+
 type FinancialExpense struct {
 	ID                   pgtype.UUID        `json:"id"`
 	TenantID             pgtype.UUID        `json:"tenant_id"`
@@ -150,6 +167,13 @@ type FinancialExpense struct {
 	CreatedBy            pgtype.UUID        `json:"created_by"`
 	UpdatedBy            pgtype.UUID        `json:"updated_by"`
 	Version              int32              `json:"version"`
+	Purpose              string             `json:"purpose"`
+	FundedBy             pgtype.Text        `json:"funded_by"`
+	Channel              pgtype.Text        `json:"channel"`
+	ChannelDetail        pgtype.Text        `json:"channel_detail"`
+	PaymentReference     pgtype.Text        `json:"payment_reference"`
+	RecipientType        pgtype.Text        `json:"recipient_type"`
+	RecipientName        pgtype.Text        `json:"recipient_name"`
 }
 
 type FinancialHistoricalCommissionRate struct {
@@ -408,6 +432,10 @@ type FinancialOwnerAdvance struct {
 	CreatedBy                 pgtype.UUID        `json:"created_by"`
 	UpdatedBy                 pgtype.UUID        `json:"updated_by"`
 	Version                   int32              `json:"version"`
+	Kind                      string             `json:"kind"`
+	FundingSource             string             `json:"funding_source"`
+	RecoveryStart             pgtype.Date        `json:"recovery_start"`
+	AgreementNote             string             `json:"agreement_note"`
 }
 
 type FinancialOwnerAdvanceRecoupment struct {
@@ -423,6 +451,37 @@ type FinancialOwnerAdvanceRecoupment struct {
 	CreatedBy      pgtype.UUID        `json:"created_by"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy      pgtype.UUID        `json:"updated_by"`
+}
+
+type FinancialPartyAccount struct {
+	ID                   pgtype.UUID        `json:"id"`
+	TenantID             pgtype.UUID        `json:"tenant_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	CreatedBy            pgtype.UUID        `json:"created_by"`
+	UpdatedBy            pgtype.UUID        `json:"updated_by"`
+	HolderType           string             `json:"holder_type"`
+	HolderID             pgtype.UUID        `json:"holder_id"`
+	HolderName           string             `json:"holder_name"`
+	Kind                 string             `json:"kind"`
+	Details              json.RawMessage    `json:"details"`
+	IsPrimary            bool               `json:"is_primary"`
+	Label                string             `json:"label"`
+	Currency             string             `json:"currency"`
+	Active               bool               `json:"active"`
+	Verified             bool               `json:"verified"`
+	VerifiedAt           pgtype.Timestamptz `json:"verified_at"`
+	VerifiedBy           pgtype.UUID        `json:"verified_by"`
+	VerificationMethod   pgtype.Text        `json:"verification_method"`
+	DeletedBy            pgtype.UUID        `json:"deleted_by"`
+	DeletedAt            pgtype.Timestamptz `json:"deleted_at"`
+	Purposes             []string           `json:"purposes"`
+	BankID               pgtype.UUID        `json:"bank_id"`
+	SensitiveDetails     []byte             `json:"sensitive_details"`
+	EncryptionKeyVersion pgtype.Int4        `json:"encryption_key_version"`
+	ShowOnDocuments      bool               `json:"show_on_documents"`
+	SortOrder            int32              `json:"sort_order"`
+	Notes                string             `json:"notes"`
 }
 
 type FinancialPayment struct {
@@ -475,6 +534,7 @@ type FinancialPayment struct {
 	RetryCount           pgtype.Int4        `json:"retry_count"`
 	NextRetryAt          pgtype.Timestamptz `json:"next_retry_at"`
 	AmountJson           domain.Money       `json:"amount_json"`
+	CollectionAccountID  pgtype.UUID        `json:"collection_account_id"`
 }
 
 type FinancialPaymentAllocation struct {
@@ -490,30 +550,6 @@ type FinancialPaymentAllocation struct {
 	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
 	CreatedBy  pgtype.UUID        `json:"created_by"`
 	UpdatedBy  pgtype.UUID        `json:"updated_by"`
-}
-
-type FinancialPaymentDestination struct {
-	ID                 pgtype.UUID        `json:"id"`
-	TenantID           pgtype.UUID        `json:"tenant_id"`
-	CreatedAt          pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
-	CreatedBy          pgtype.UUID        `json:"created_by"`
-	UpdatedBy          pgtype.UUID        `json:"updated_by"`
-	PayeeType          string             `json:"payee_type"`
-	PayeeID            pgtype.UUID        `json:"payee_id"`
-	PayeeName          string             `json:"payee_name"`
-	Kind               string             `json:"kind"`
-	Details            json.RawMessage    `json:"details"`
-	IsPrimary          bool               `json:"is_primary"`
-	Label              string             `json:"label"`
-	Currency           string             `json:"currency"`
-	Active             bool               `json:"active"`
-	Verified           bool               `json:"verified"`
-	VerifiedAt         pgtype.Timestamptz `json:"verified_at"`
-	VerifiedBy         pgtype.UUID        `json:"verified_by"`
-	VerificationMethod pgtype.Text        `json:"verification_method"`
-	DeletedBy          pgtype.UUID        `json:"deleted_by"`
-	DeletedAt          pgtype.Timestamptz `json:"deleted_at"`
 }
 
 type FinancialPaymentLink struct {
@@ -728,6 +764,30 @@ type FinancialRevenue struct {
 	Subcategory        pgtype.Text        `json:"subcategory"`
 }
 
+type FinancialReviewItem struct {
+	ID                   pgtype.UUID        `json:"id"`
+	TenantID             pgtype.UUID        `json:"tenant_id"`
+	Reason               string             `json:"reason"`
+	Status               string             `json:"status"`
+	SourceType           string             `json:"source_type"`
+	SourceRef            string             `json:"source_ref"`
+	OwnerID              pgtype.UUID        `json:"owner_id"`
+	PropertyID           pgtype.UUID        `json:"property_id"`
+	Amount               domain.Money       `json:"amount"`
+	OccurredOn           pgtype.Date        `json:"occurred_on"`
+	Description          string             `json:"description"`
+	ReasonDetail         string             `json:"reason_detail"`
+	Proposed             domain.JSONMap     `json:"proposed"`
+	Decision             domain.JSONMap     `json:"decision"`
+	DecidedBy            pgtype.UUID        `json:"decided_by"`
+	DecidedAt            pgtype.Timestamptz `json:"decided_at"`
+	HoldTransactionID    pgtype.UUID        `json:"hold_transaction_id"`
+	ReleaseTransactionID pgtype.UUID        `json:"release_transaction_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	CreatedBy            pgtype.UUID        `json:"created_by"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+}
+
 type FinancialTransaction struct {
 	ID                  pgtype.UUID        `json:"id"`
 	TenantID            pgtype.UUID        `json:"tenant_id"`
@@ -796,7 +856,6 @@ type FinancialVendor struct {
 	Email        pgtype.Text        `json:"email"`
 	Phone        pgtype.Text        `json:"phone"`
 	Address      []byte             `json:"address"`
-	BankDetails  json.RawMessage    `json:"bank_details"`
 	PaymentTerms pgtype.Text        `json:"payment_terms"`
 	Status       string             `json:"status"`
 	Notes        pgtype.Text        `json:"notes"`

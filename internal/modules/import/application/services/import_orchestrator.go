@@ -161,12 +161,6 @@ type EventPublisher interface {
 	Publish(ctx context.Context, event domain.DomainEvent) error
 }
 
-// LedgerPoster is the minimal interface the orchestrator needs to trigger
-// automatic ledger posting at job completion. *LedgerPostingService satisfies
-// this interface, and tests can supply a lightweight stub.
-type LedgerPoster interface {
-	PostToLedger(ctx context.Context, importJobID string, req PostToLedgerRequest, tenantID, userID domain.ID) (*PostToLedgerResult, error)
-}
 
 // FileService defines the interface for file storage operations
 type FileService interface {
@@ -181,7 +175,6 @@ type ImportOrchestrator struct {
 	eventPublisher       EventPublisher
 	fileService          FileService
 	logger               domain.Logger
-	ledgerPostingService LedgerPoster    // Optional; set via SetLedgerPostingService
 	skippedRowStore      SkippedRowStore // Optional; set via SetSkippedRowStore
 }
 
@@ -202,28 +195,12 @@ func NewImportOrchestrator(
 	}
 }
 
-// SetLedgerPostingService wires the optional ledger posting service used to
-// automatically post imported payments to the double-entry ledger at job
-// completion when skip_ledger=false was used during the import.
-// The concrete *LedgerPostingService satisfies the LedgerPoster interface.
-func (o *ImportOrchestrator) SetLedgerPostingService(svc LedgerPoster) {
-	o.ledgerPostingService = svc
-}
-
 // SetSkippedRowStore wires the optional pgx store that persists per-row skip
 // detail so the job report can surface skipped rows (view/download) the same way
 // it does failed rows. When nil, skip persistence is silently disabled (counts
 // are still tracked on the job).
 func (o *ImportOrchestrator) SetSkippedRowStore(store SkippedRowStore) {
 	o.skippedRowStore = store
-}
-
-// ledgerEligibleJobTypes is the set of import job types that produce payment
-// records with a ledger_status column. Only these types trigger auto-posting.
-var ledgerEligibleJobTypes = map[importDomain.ImportJobType]struct{}{
-	importDomain.ImportJobType("renter_payments"):     {},
-	importDomain.ImportJobType("owner_disbursements"): {},
-	importDomain.ImportJobType("expenses"):            {},
 }
 
 // CreateJobRequest represents a request to create an import job

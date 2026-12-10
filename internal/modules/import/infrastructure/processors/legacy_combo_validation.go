@@ -51,6 +51,11 @@ func (p *LegacyComboImportProcessor) DetectRowType(record map[string]string) Row
 		return RowTypeHistorical
 	case hasFullLease:
 		return RowTypeFullLease
+	case hasRenter && hasProperty && hasLeaseData:
+		// A current lease missing a field: classify it as a lease so validation
+		// names what is missing, instead of importing only the property and
+		// silently dropping the renter and the lease.
+		return RowTypeFullLease
 	case hasRenter && !hasProperty && !hasOwner:
 		return RowTypeRenterOnly
 	case hasProperty && !hasFullLease:

@@ -2118,9 +2118,9 @@ const searchActivities = `-- name: SearchActivities :many
 SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, user_id, action, resource, resource_id, category, severity, description, changes, old_values, new_values, ip_address, user_agent, session_id, request_id, location, device_info, duration, started_at, completed_at, status, error_message, error_code, property_id, lease_id, invoice_id, work_order_id, risk_score, security_flags, tags, metadata, compliance_flags, audit_trail FROM identity.user_activities
 WHERE tenant_id = $1
   AND ($2::text IS NULL
-       OR description ILIKE $2
-       OR action ILIKE $2
-       OR resource ILIKE $2)
+       OR app.search_key(description) LIKE '%' || app.search_pattern($2) || '%'
+       OR app.search_key(action) LIKE '%' || app.search_pattern($2) || '%'
+       OR app.search_key(resource) LIKE '%' || app.search_pattern($2) || '%')
   AND ($3::uuid IS NULL OR user_id = $3)
   AND ($4::text IS NULL OR category = $4)
   AND ($5::text IS NULL OR severity = $5)

@@ -197,6 +197,21 @@ func (m *AuthMiddleware) RequirePermission(resource, action string) gin.HandlerF
 	}
 }
 
+// HasPermission reports whether the authenticated user holds resource:action,
+// using the same decision as RequirePermission. For checks that depend on the
+// request body (e.g. an amount above an approval threshold).
+func (m *AuthMiddleware) HasPermission(c *gin.Context, resource, action string) (bool, error) {
+	userVal, exists := c.Get("user_id")
+	if !exists {
+		return false, nil
+	}
+	id, err := presentation.ParseIDFromContext(userVal)
+	if err != nil {
+		return false, nil
+	}
+	return m.decidePermission(c, id, resource, action)
+}
+
 // decidePermission is the single permission decision used by RequirePermission and RequireAnyPermission.
 func (m *AuthMiddleware) decidePermission(c *gin.Context, id domain.ID, resource, action string) (bool, error) {
 	hasPermission, err := m.authzService.CanAccessResource(c.Request.Context(), id, resource, action)

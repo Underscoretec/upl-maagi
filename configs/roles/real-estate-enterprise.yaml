@@ -34,6 +34,9 @@ roles:
       - "leases:create"  # S4.7-C matrix grant
       - "leases:write"  # S4.7-C matrix grant
       - "leases:approve_terms"  # approve proforma terms that differ from the defaults
+      - "insights:view"  # Insights menu (finance roles and owner)
+      - "financial:advance_approve"  # approve owner advances above the agency threshold
+      - "financial:review_decide"  # decide lines held in the review bucket
       - "payment_gateways:*"
       # Complete Access
       - "*:*"
@@ -71,6 +74,8 @@ roles:
     organization_level: 2
     department: "Management"
     permissions:
+      - "financial:advance_approve"  # approve owner advances above the agency threshold
+      - "financial:review_decide"  # decide lines held in the review bucket
       - "owners:read"  # S4.7-C matrix grant
       - "owners:create"  # S4.7-C matrix grant
       - "owners:write"  # S4.7-C matrix grant
@@ -548,6 +553,7 @@ roles:
       - "leases:read"  # S4.7-C matrix grant
       # Agency financial visibility (Phase 1 — dashboard positioning)
       - "agency_financials:view"
+      - "insights:view"  # Insights menu (finance roles and owner)
       - "financial_control:view"
       - "collections:view"
       - "collections:manage"
@@ -607,6 +613,7 @@ roles:
       - "disbursements:prepare"
       # Financial access matrix — Statements (view) + Tax (view)
       - "agency_financials:view"
+      - "insights:view"  # Insights menu (finance roles and owner)
       - "tax:view"
       # Financial Operations
       - "financial:read"

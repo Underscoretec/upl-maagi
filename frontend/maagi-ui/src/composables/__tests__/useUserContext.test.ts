@@ -47,7 +47,7 @@ describe('useUserContext', () => {
 
       const { userContext } = useUserContext()
 
-      expect(userContext.value.organizationContext.organizationType).toBe('tenant_user')
+      expect(userContext.value.organizationContext.organizationType).toBe('individual_owner')
       expect(userContext.value.organizationContext.organizationId).toBe('')
       expect(userContext.value.experienceLevel).toBe('beginner')
       expect(userContext.value.preferredWorkflow).toBe('guided')
@@ -144,7 +144,7 @@ describe('useUserContext', () => {
       expect(userContext.value.user.primaryRole.uiProfile).toBe(UIProfile.RENTER_PORTAL)
       expect(isExternalUser.value).toBe(true)
       expect(uiProfile.value).toBe(UIProfile.RENTER_PORTAL)
-      expect(userContext.value.organizationContext.organizationType).toBe('tenant_user')
+      expect(userContext.value.organizationContext.organizationType).toBe('individual_owner')
     })
   })
 

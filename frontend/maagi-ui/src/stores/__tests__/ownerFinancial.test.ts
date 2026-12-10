@@ -1,18 +1,22 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useOwnerFinancialStore } from '../ownerFinancial'
-import { OwnerPaymentService } from '@/services/ownerPaymentService'
-import type { 
-  CreatePaymentBatchRequest, 
-  PaymentBatchResponse,
+import OwnerPaymentService from '@/services/ownerPaymentService'
+import { getDefaultCurrency } from '@/utils/currency'
+import type {
   GenerateStatementRequest,
-  StatementGenerationResponse,
-  CommissionCalculationRequest,
-  CommissionCalculationResponse
+  StatementGenerationResponse
 } from '@/types/ownerFinancial'
 
-// Mock the service
-vi.mock('@/services/ownerPaymentService')
+// Mock the service so no HTTP requests fire in tests.
+vi.mock('@/services/ownerPaymentService', () => ({
+  default: {
+    generateStatement: vi.fn(),
+    getFinancialDashboard: vi.fn(),
+    getPaymentCenterKPI: vi.fn(),
+    getFinancialDashboardKPI: vi.fn()
+  }
+}))
 
 describe('ownerFinancial store', () => {
   let store: ReturnType<typeof useOwnerFinancialStore>
@@ -84,80 +88,11 @@ describe('ownerFinancial store', () => {
     })
 
     it('returns zero revenue when no dashboard data', () => {
-      expect(store.totalMonthlyRevenue).toEqual({ amount: 0, currency: 'EUR' })
+      expect(store.totalMonthlyRevenue).toEqual({ amount: 0, currency: getDefaultCurrency() })
     })
   })
 
   describe('actions', () => {
-    describe('createPaymentBatch', () => {
-      it('creates payment batch successfully', async () => {
-        const request: CreatePaymentBatchRequest = {
-          scheduleType: 'PAYMENT_11',
-          cutoffDate: '2025-01-10'
-        }
-
-        const response: PaymentBatchResponse = {
-          batch: {
-            id: '1',
-            scheduleType: 'PAYMENT_11',
-            batchDate: '2025-01-11',
-            cutoffDate: '2025-01-10',
-            ownerPayments: [],
-            totalOwners: 5,
-            totalAmount: { amount: 12500, currency: 'EUR' },
-            status: 'READY',
-            transferOrders: [],
-            successfulPayments: 5,
-            failedPayments: 0,
-            createdAt: '2025-01-10T10:00:00Z',
-            updatedAt: '2025-01-10T15:30:00Z'
-          },
-          summary: {
-            totalOwners: 5,
-            totalProperties: 8,
-            totalRentCollected: { amount: 15000, currency: 'EUR' },
-            totalCommissions: { amount: 1500, currency: 'EUR' },
-            totalExpenses: { amount: 1000, currency: 'EUR' },
-            netPayouts: { amount: 12500, currency: 'EUR' },
-            paymentsByStatus: {
-              PENDING: 0,
-              SCHEDULED: 5,
-              IN_PROGRESS: 0,
-              COMPLETED: 0,
-              FAILED: 0,
-              DISPUTED: 0,
-              CANCELLED: 0
-            },
-            overdueRents: 0,
-            missingBankAccounts: 0,
-            expensesNeedingApproval: 0
-          }
-        }
-
-        vi.mocked(OwnerPaymentService.createPaymentBatch).mockResolvedValue(response)
-
-        const result = await store.createPaymentBatch(request)
-
-        expect(OwnerPaymentService.createPaymentBatch).toHaveBeenCalledWith(request)
-        expect(result).toEqual(response)
-        expect(store.paymentBatches).toHaveLength(1)
-        expect(store.paymentBatches[0]).toEqual(response.batch)
-      })
-
-      it('handles batch creation error', async () => {
-        const request: CreatePaymentBatchRequest = {
-          scheduleType: 'PAYMENT_11',
-          cutoffDate: '2025-01-10'
-        }
-
-        const error = new Error('Batch creation failed')
-        vi.mocked(OwnerPaymentService.createPaymentBatch).mockRejectedValue(error)
-
-        await expect(store.createPaymentBatch(request)).rejects.toThrow('Batch creation failed')
-        expect(store.error).toBe('Batch creation failed')
-      })
-    })
-
     describe('generateStatement', () => {
       it('generates statement successfully', async () => {
         const request: GenerateStatementRequest = {
@@ -203,39 +138,6 @@ describe('ownerFinancial store', () => {
         expect(result).toEqual(response)
         expect(store.statements).toHaveLength(1)
         expect(store.statements[0]).toEqual(response.statement)
-      })
-    })
-
-    describe('calculateCommission', () => {
-      it('calculates commission successfully', async () => {
-        const request: CommissionCalculationRequest = {
-          ownerId: '1',
-          propertyId: '1',
-          rentAmount: { amount: 1500, currency: 'EUR' }
-        }
-
-        const response: CommissionCalculationResponse = {
-          commission: {
-            type: 'PERCENTAGE',
-            rate: 10,
-            amount: { amount: 150, currency: 'EUR' }
-          },
-          calculation: {
-            baseAmount: { amount: 1500, currency: 'EUR' },
-            baseRate: 10,
-            calculatedAmount: { amount: 150, currency: 'EUR' },
-            discounts: [],
-            finalAmount: { amount: 150, currency: 'EUR' }
-          },
-          appliedRules: ['Standard percentage commission']
-        }
-
-        vi.mocked(OwnerPaymentService.calculateCommission).mockResolvedValue(response)
-
-        const result = await store.calculateCommission(request)
-
-        expect(OwnerPaymentService.calculateCommission).toHaveBeenCalledWith(request)
-        expect(result).toEqual(response)
       })
     })
 
@@ -295,62 +197,20 @@ describe('ownerFinancial store', () => {
       })
     })
 
-    describe('processPaymentBatch', () => {
-      it('processes payment batch successfully', async () => {
-        const batchId = '1'
-        const processedBatch = {
-          id: '1',
-          status: 'PROCESSING',
-          totalOwners: 5,
-          successfulPayments: 5,
-          failedPayments: 0
-        } as any
-
-        vi.mocked(OwnerPaymentService.processPaymentBatch).mockResolvedValue(processedBatch)
-
-        const result = await store.processPaymentBatch(batchId)
-
-        expect(OwnerPaymentService.processPaymentBatch).toHaveBeenCalledWith(batchId)
-        expect(result).toEqual(processedBatch)
-      })
-    })
-
     describe('loading states', () => {
       it('sets loading state during async operations', async () => {
-        const request: CreatePaymentBatchRequest = {
-          scheduleType: 'PAYMENT_11',
-          cutoffDate: '2025-01-10'
-        }
-
         // Mock a delayed response
-        vi.mocked(OwnerPaymentService.createPaymentBatch).mockImplementation(
-          () => new Promise(resolve => setTimeout(() => resolve({
-            batch: {
-              id: '1',
-              scheduleType: 'PAYMENT_11',
-              batchDate: '2025-01-11',
-              cutoffDate: '2025-01-10',
-              ownerPayments: [],
-              totalOwners: 5,
-              totalAmount: { amount: 12500, currency: 'EUR' },
-              status: 'READY',
-              transferOrders: [],
-              successfulPayments: 5,
-              failedPayments: 0,
-              createdAt: '2025-01-10T10:00:00Z',
-              updatedAt: '2025-01-10T15:30:00Z'
-            },
-            summary: {}
-          }), 100))
+        vi.mocked(OwnerPaymentService.getFinancialDashboard).mockImplementation(
+          () => new Promise(resolve => setTimeout(() => resolve({}), 100))
         )
 
-        const promise = store.createPaymentBatch(request)
-        
+        const promise = store.fetchDashboardData({ month: 1, year: 2025 })
+
         // Should be loading while promise is pending
         expect(store.loading).toBe(true)
-        
+
         await promise
-        
+
         // Should not be loading after promise resolves
         expect(store.loading).toBe(false)
       })
@@ -361,31 +221,9 @@ describe('ownerFinancial store', () => {
         // Set initial error
         store.error = 'Previous error'
 
-        const request: CreatePaymentBatchRequest = {
-          scheduleType: 'PAYMENT_11',
-          cutoffDate: '2025-01-10'
-        }
+        vi.mocked(OwnerPaymentService.getFinancialDashboard).mockResolvedValue({})
 
-        vi.mocked(OwnerPaymentService.createPaymentBatch).mockResolvedValue({
-          batch: {
-            id: '1',
-            scheduleType: 'PAYMENT_11',
-            batchDate: '2025-01-11',
-            cutoffDate: '2025-01-10',
-            ownerPayments: [],
-            totalOwners: 5,
-            totalAmount: { amount: 12500, currency: 'EUR' },
-            status: 'READY',
-            transferOrders: [],
-            successfulPayments: 5,
-            failedPayments: 0,
-            createdAt: '2025-01-10T10:00:00Z',
-            updatedAt: '2025-01-10T15:30:00Z'
-          },
-          summary: {}
-        })
-
-        await store.createPaymentBatch(request)
+        await store.fetchDashboardData({ month: 1, year: 2025 })
 
         expect(store.error).toBeNull()
       })

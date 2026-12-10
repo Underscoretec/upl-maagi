@@ -7,7 +7,7 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useRoute: () => ({ query: {} })
 }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: { value: 'en' } }) }))
 
 vi.mock('@/composables/useOptimizedRoleSystem', () => ({
   useOptimizedRoleSystem: () => ({ currentProfile: { value: 'RENTER_PORTAL' } })
@@ -71,6 +71,17 @@ describe('RenterMaintenanceRequestView', () => {
   })
   afterEach(() => vi.useRealTimers())
 
+  it('flags an invalid contact phone so the browser refuses to submit the form', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const phone = wrapper.find('[data-testid="phone-input-number"]')
+    expect((phone.element as HTMLInputElement).checkValidity()).toBe(true)
+    await wrapper.find('[data-testid="phone-input-country"]').setValue('CI')
+    await phone.setValue('123')
+    await flushPromises()
+    expect((phone.element as HTMLInputElement).checkValidity()).toBe(false)
+  })
+
   it('offers the renter portal leases and preselects the only one', async () => {
     const wrapper = mountView()
     await flushPromises()
@@ -106,8 +117,10 @@ describe('RenterMaintenanceRequestView', () => {
     await fillAndSubmit(wrapper)
 
     expect(wrapper.text()).not.toContain('maintenanceRequest.success.title')
-    // the t() mock echoes the key when no translation exists, so the code-based key falls through to the message
-    expect(wrapper.text()).toContain('forbidden')
+    // The t() mock echoes keys: with no translation for the code, the generic
+    // message shows, never the backend's own text.
+    expect(wrapper.text()).toContain('maintenanceRequest.error.generic')
+    expect(wrapper.text()).not.toContain('forbidden')
   })
 
   it('does not submit without a lease', async () => {

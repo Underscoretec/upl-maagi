@@ -170,16 +170,11 @@
 
             <!-- Phone Number -->
             <div class="sm:col-span-3">
-              <label class="block text-sm font-medium leading-6 text-gray-900">
+              <label for="maintenance-contact-phone" class="block text-sm font-medium leading-6 text-gray-900">
                 {{ $t('maintenanceRequest.form.contactPhone') }}
               </label>
               <div class="mt-2">
-                <input
-                  v-model="form.phoneNumber"
-                  type="tel"
-                  :placeholder="$t('maintenanceRequest.form.contactPhone')"
-                  class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6"
-                />
+                <PhoneInput id="maintenance-contact-phone" v-model="form.phoneNumber" />
               </div>
             </div>
 
@@ -303,6 +298,7 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

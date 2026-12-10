@@ -115,6 +115,7 @@ export function buildCreateLeasePayload(leaseData: CreateLeaseRequest): Record<s
           company_name: leaseData.newRenter.companyName || undefined,
           registration_number: leaseData.newRenter.registrationNumber || undefined,
           contact_person_name: leaseData.newRenter.contactPersonName || undefined,
+          salutation: leaseData.newRenter.salutation || undefined,
           email: leaseData.newRenter.email,
           phone: leaseData.newRenter.phone,
           secondary_phone: leaseData.newRenter.secondaryPhone || undefined,
@@ -450,6 +451,7 @@ class LeaseApiService {
         return {
           id: backendLease.id,
           leaseNumber: backendLease.lease_number,
+          billingMode: backendLease.billing_mode || undefined,
           propertyId: backendLease.property_id,
           propertyName: backendLease.property_name || '', // Don't use lease_number as fallback
           propertyAddress: backendLease.property_address || '',
@@ -990,25 +992,6 @@ class LeaseApiService {
   }
 
   /**
-   * Record a lease payment
-   */
-  async recordPayment(
-    leaseId: string,
-    payment: Omit<LeasePayment, 'id' | 'leaseId'>,
-  ): Promise<LeasePayment> {
-    try {
-      const response = await this.client.post<ApiResponse<LeasePayment>>(
-        `/leases/${leaseId}/payments`,
-        payment,
-      )
-      return handleApiResponse(response)
-    } catch (error: any) {
-      console.warn('Record payment API call failed, returning mock data for demo:', error.message)
-      return this.getMockPayment(leaseId)
-    }
-  }
-
-  /**
    * Get lease statistics - computed from actual lease data
    */
   async getLeaseStatistics(): Promise<LeaseStatistics> {
@@ -1479,17 +1462,6 @@ class LeaseApiService {
     ]
   }
 
-  private getMockPayment(leaseId: string): LeasePayment {
-    return {
-      id: `payment-${Date.now()}`,
-      leaseId,
-      amount: 2000,
-      dueDate: new Date().toISOString(),
-      status: 'pending',
-      type: 'rent',
-    }
-  }
-
   private getMockStatistics(): LeaseStatistics {
     return {
       total: 45,
@@ -1712,7 +1684,6 @@ export const LeaseService = {
   uploadLeaseDocuments: (leaseId: string, files: File[], onProgress?: any) =>
     leaseApi.uploadLeaseDocuments(leaseId, files, onProgress),
   getLeasePayments: (leaseId: string) => leaseApi.getLeasePayments(leaseId),
-  recordPayment: (leaseId: string, payment: any) => leaseApi.recordPayment(leaseId, payment),
   getLeaseStatistics: () => leaseApi.getLeaseStatistics(),
   getExpiringLeases: (daysAhead?: number) => leaseApi.getExpiringLeases(daysAhead),
   sendRenewalReminder: (leaseId: string) => leaseApi.sendRenewalReminder(leaseId),

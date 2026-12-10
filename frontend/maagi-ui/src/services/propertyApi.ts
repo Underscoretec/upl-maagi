@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/searchKey'
 import { createApiClient, uploadFiles, buildQueryParams, handleApiResponse, type MAAGIApiError } from './apiClient'
 import { getDefaultCurrency } from '@/utils/currency'
 import type { AxiosInstance } from 'axios'
@@ -936,7 +937,7 @@ class PropertyApiService {
       }
       if (filters.city) {
         filteredProperties = filteredProperties.filter(p => 
-          p.city.toLowerCase().includes(filters.city!.toLowerCase())
+          matchesSearch(p.city, filters.city)
         )
       }
       if (filters.minPrice && filters.maxPrice) {
@@ -947,9 +948,9 @@ class PropertyApiService {
       if (filters.search) {
         const search = filters.search.toLowerCase()
         filteredProperties = filteredProperties.filter(p => 
-          p.title.toLowerCase().includes(search) ||
-          p.description.toLowerCase().includes(search) ||
-          p.city.toLowerCase().includes(search)
+          matchesSearch(p.title, search) ||
+          matchesSearch(p.description, search) ||
+          matchesSearch(p.city, search)
         )
       }
     }

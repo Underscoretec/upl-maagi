@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -15,14 +16,14 @@ import (
 type ReminderType string
 
 const (
-	ReminderTypeRentDue           ReminderType = "rent_due"
-	ReminderTypeRentOverdue       ReminderType = "rent_overdue"
-	ReminderTypeLeaseExpiring     ReminderType = "lease_expiring"
-	ReminderTypeLeaseRenewal      ReminderType = "lease_renewal"
+	ReminderTypeRentDue              ReminderType = "rent_due"
+	ReminderTypeRentOverdue          ReminderType = "rent_overdue"
+	ReminderTypeLeaseExpiring        ReminderType = "lease_expiring"
+	ReminderTypeLeaseRenewal         ReminderType = "lease_renewal"
 	ReminderTypeMaintenanceScheduled ReminderType = "maintenance_scheduled"
-	ReminderTypeDocumentRequired  ReminderType = "document_required"
-	ReminderTypePaymentReceived   ReminderType = "payment_received"
-	ReminderTypeInspectionScheduled ReminderType = "inspection_scheduled"
+	ReminderTypeDocumentRequired     ReminderType = "document_required"
+	ReminderTypePaymentReceived      ReminderType = "payment_received"
+	ReminderTypeInspectionScheduled  ReminderType = "inspection_scheduled"
 )
 
 // TimeProvider allows injecting time for testing
@@ -39,15 +40,14 @@ func (p *DefaultTimeProvider) Now() time.Time {
 
 // ReminderService handles automated reminders for the rental module
 type ReminderService struct {
-	leaseRepo          domain.LeaseRepository
-	paymentRepo        domain.RentPaymentRepository
-	renterRepo         domain.RenterProfileRepository
-	tenantRepo         tenantDomain.TenantRepository
+	leaseRepo           domain.LeaseRepository
+	renterRepo          domain.RenterProfileRepository
+	tenantRepo          tenantDomain.TenantRepository
 	notificationService sharedDomain.NotificationService
-	emailService       sharedDomain.EmailService
-	eventBus           sharedDomain.EventBus
-	logger             sharedDomain.Logger
-	timeProvider       TimeProvider
+	emailService        sharedDomain.EmailService
+	eventBus            sharedDomain.EventBus
+	logger              sharedDomain.Logger
+	timeProvider        TimeProvider
 
 	// Configuration
 	config ReminderConfig
@@ -68,8 +68,12 @@ type InvoiceReminderRow struct {
 	Amount    sharedDomain.Money
 }
 
-// DueInvoicesReader returns invoice-mode leases' upcoming-due (per lease) and
-// overdue (per tenant) invoices for reminders (IF-11 G7). Wired in bootstrap to
+// errDueInvoicesReaderMissing is returned when reminders run without their
+// invoice source.
+var errDueInvoicesReaderMissing = errors.New("due invoices reader is not configured")
+
+// DueInvoicesReader returns upcoming-due (per lease) and overdue (per tenant)
+// invoices for reminders. Wired in bootstrap to
 // the financial invoice repo so this module stays free of a financial import.
 type DueInvoicesReader interface {
 	UpcomingDueInvoices(ctx context.Context, leaseID, tenantID sharedDomain.ID, today time.Time) ([]InvoiceReminderRow, error)
@@ -96,20 +100,19 @@ func syntheticInvoicePayment(row InvoiceReminderRow) *domain.RentPayment {
 
 // ReminderConfig contains configuration for the reminder service
 type ReminderConfig struct {
-	RentDueReminderDays       []int // Days before due date to send reminders (e.g., [7, 3, 1])
-	LeaseExpiryReminderDays   []int // Days before lease expiry to send reminders (e.g., [60, 30, 14, 7])
-	OverdueReminderIntervalDays int  // Days between overdue reminders
-	EnableSMSReminders        bool
-	EnableEmailReminders      bool
-	EnablePushNotifications   bool
-	DefaultTimezone           string
-	ReminderSendTime          string // Time of day to send reminders (e.g., "09:00")
+	RentDueReminderDays         []int // Days before due date to send reminders (e.g., [7, 3, 1])
+	LeaseExpiryReminderDays     []int // Days before lease expiry to send reminders (e.g., [60, 30, 14, 7])
+	OverdueReminderIntervalDays int   // Days between overdue reminders
+	EnableSMSReminders          bool
+	EnableEmailReminders        bool
+	EnablePushNotifications     bool
+	DefaultTimezone             string
+	ReminderSendTime            string // Time of day to send reminders (e.g., "09:00")
 }
 
 // NewReminderService creates a new reminder service
 func NewReminderService(
 	leaseRepo domain.LeaseRepository,
-	paymentRepo domain.RentPaymentRepository,
 	renterRepo domain.RenterProfileRepository,
 	tenantRepo tenantDomain.TenantRepository,
 	notificationService sharedDomain.NotificationService,
@@ -120,7 +123,6 @@ func NewReminderService(
 ) *ReminderService {
 	return NewReminderServiceWithTimeProvider(
 		leaseRepo,
-		paymentRepo,
 		renterRepo,
 		tenantRepo,
 		notificationService,
@@ -135,7 +137,6 @@ func NewReminderService(
 // NewReminderServiceWithTimeProvider creates a new reminder service with custom time provider (for testing)
 func NewReminderServiceWithTimeProvider(
 	leaseRepo domain.LeaseRepository,
-	paymentRepo domain.RentPaymentRepository,
 	renterRepo domain.RenterProfileRepository,
 	tenantRepo tenantDomain.TenantRepository,
 	notificationService sharedDomain.NotificationService,
@@ -161,10 +162,9 @@ func NewReminderServiceWithTimeProvider(
 	if config.ReminderSendTime == "" {
 		config.ReminderSendTime = "09:00"
 	}
-	
+
 	return &ReminderService{
 		leaseRepo:           leaseRepo,
-		paymentRepo:         paymentRepo,
 		renterRepo:          renterRepo,
 		tenantRepo:          tenantRepo,
 		notificationService: notificationService,
@@ -179,44 +179,33 @@ func NewReminderServiceWithTimeProvider(
 // ProcessRentDueReminders processes rent due reminders for all active leases
 func (s *ReminderService) ProcessRentDueReminders(ctx context.Context, tenantID sharedDomain.ID) error {
 	s.logger.Info("Processing rent due reminders")
-	
+	if s.dueInvoices == nil {
+		return errDueInvoicesReaderMissing
+	}
+
 	// Get all active leases for the tenant
 	// Note: In production, this would be paginated
 	activeLeases, err := s.leaseRepo.FindActiveLeases(ctx, tenantID)
 	if err != nil {
 		return fmt.Errorf("failed to get active leases: %w", err)
 	}
-	
+
 	now := s.timeProvider.Now()
 	remindersSent := 0
-	
+
 	for _, lease := range activeLeases {
-		// Get upcoming payments for this lease. IF-11 G7 — an invoice-mode lease
-		// has no rent_payments; its upcoming-due rows come from the invoice ledger
-		// (as synthetic payments). billing_mode is the gate; nil reader → legacy.
-		var payments []*domain.RentPayment
-		if lease.BillingMode == domain.BillingModeInvoice && s.dueInvoices != nil {
-			rows, ierr := s.dueInvoices.UpcomingDueInvoices(ctx, lease.ID, lease.TenantID, now)
-			if ierr != nil {
-				s.logger.Error("Failed to get due invoices for lease",
-					sharedDomain.Field{Key: "lease_id", Value: lease.ID},
-					sharedDomain.Field{Key: "error", Value: ierr.Error()},
-				)
-				continue
-			}
-			for _, row := range rows {
-				payments = append(payments, syntheticInvoicePayment(row))
-			}
-		} else {
-			var err error
-			payments, err = s.paymentRepo.FindByLease(ctx, lease.ID, lease.TenantID)
-			if err != nil {
-				s.logger.Error("Failed to get payments for lease",
-					sharedDomain.Field{Key: "lease_id", Value: lease.ID},
-					sharedDomain.Field{Key: "error", Value: err.Error()},
-				)
-				continue
-			}
+		// Upcoming-due rows come from the lease's invoices.
+		rows, ierr := s.dueInvoices.UpcomingDueInvoices(ctx, lease.ID, lease.TenantID, now)
+		if ierr != nil {
+			s.logger.Error("Failed to get due invoices for lease",
+				sharedDomain.Field{Key: "lease_id", Value: lease.ID},
+				sharedDomain.Field{Key: "error", Value: ierr.Error()},
+			)
+			continue
+		}
+		payments := make([]*domain.RentPayment, 0, len(rows))
+		for _, row := range rows {
+			payments = append(payments, syntheticInvoicePayment(row))
 		}
 
 		// Check each payment for reminder eligibility
@@ -224,9 +213,9 @@ func (s *ReminderService) ProcessRentDueReminders(ctx context.Context, tenantID 
 			if payment.Status != domain.PaymentStatusPending {
 				continue
 			}
-			
+
 			daysUntilDue := int(payment.DueDate.Sub(now).Hours()/24 + 0.5) // Round to nearest day
-			
+
 			// Check if we should send a reminder based on configured days
 			for _, reminderDay := range s.config.RentDueReminderDays {
 				if daysUntilDue == reminderDay {
@@ -244,58 +233,27 @@ func (s *ReminderService) ProcessRentDueReminders(ctx context.Context, tenantID 
 			}
 		}
 	}
-	
+
 	s.logger.Info("Rent due reminders processed",
 		sharedDomain.Field{Key: "reminders_sent", Value: remindersSent},
 	)
-	
+
 	return nil
 }
 
 // ProcessOverdueReminders processes overdue payment reminders
 func (s *ReminderService) ProcessOverdueReminders(ctx context.Context, tenantID sharedDomain.ID) error {
 	s.logger.Info("Processing overdue payment reminders")
-	
-	// Get all overdue payments for the tenant
-	overduePayments, err := s.paymentRepo.FindOverduePayments(ctx, tenantID)
-	if err != nil {
-		return fmt.Errorf("failed to get overdue payments: %w", err)
+
+	if s.dueInvoices == nil {
+		return errDueInvoicesReaderMissing
 	}
-	
 	remindersSent := 0
 	now := time.Now()
-	
-	for _, payment := range overduePayments {
-		// Calculate days overdue
-		daysOverdue := int(now.Sub(payment.DueDate).Hours() / 24)
-		
-		// Send reminder every N days as configured
-		if daysOverdue > 0 && daysOverdue%s.config.OverdueReminderIntervalDays == 0 {
-			// Get lease for this payment
-			lease, err := s.leaseRepo.GetByID(ctx, payment.LeaseID)
-			if err != nil {
-				s.logger.Error("Failed to get lease for overdue payment",
-					sharedDomain.Field{Key: "payment_id", Value: payment.ID},
-					sharedDomain.Field{Key: "error", Value: err.Error()},
-				)
-				continue
-			}
-			
-			if err := s.sendOverdueReminder(ctx, lease, payment, daysOverdue); err != nil {
-				s.logger.Error("Failed to send overdue reminder",
-					sharedDomain.Field{Key: "payment_id", Value: payment.ID},
-					sharedDomain.Field{Key: "error", Value: err.Error()},
-				)
-			} else {
-				remindersSent++
-			}
-		}
-	}
 
-	// IF-11 G7 — invoice-mode leases have no rent_payments; their overdue rent
-	// lives in the invoice ledger. Process overdue invoices for invoice-mode
-	// leases as synthetic payments. billing_mode is the gate; nil reader → skipped.
-	if s.dueInvoices != nil {
+	// Overdue rent lives in the invoice ledger; each overdue invoice is sent as
+	// a synthetic payment.
+	{
 		overdueInvoices, ierr := s.dueInvoices.OverdueInvoices(ctx, tenantID, now)
 		if ierr != nil {
 			s.logger.Error("Failed to get overdue invoices",
@@ -332,18 +290,18 @@ func (s *ReminderService) ProcessOverdueReminders(ctx context.Context, tenantID 
 // ProcessLeaseExpiryReminders processes lease expiry reminders
 func (s *ReminderService) ProcessLeaseExpiryReminders(ctx context.Context, tenantID sharedDomain.ID) error {
 	s.logger.Info("Processing lease expiry reminders")
-	
+
 	activeLeases, err := s.leaseRepo.FindActiveLeases(ctx, tenantID)
 	if err != nil {
 		return fmt.Errorf("failed to get active leases: %w", err)
 	}
-	
+
 	now := s.timeProvider.Now()
 	remindersSent := 0
-	
+
 	for _, lease := range activeLeases {
 		daysUntilExpiry := int(lease.EndDate.Sub(now).Hours()/24 + 0.5) // Round to nearest day
-		
+
 		// Check if we should send a reminder based on configured days
 		for _, reminderDay := range s.config.LeaseExpiryReminderDays {
 			if daysUntilExpiry == reminderDay {
@@ -359,11 +317,11 @@ func (s *ReminderService) ProcessLeaseExpiryReminders(ctx context.Context, tenan
 			}
 		}
 	}
-	
+
 	s.logger.Info("Lease expiry reminders processed",
 		sharedDomain.Field{Key: "reminders_sent", Value: remindersSent},
 	)
-	
+
 	return nil
 }
 
@@ -373,9 +331,9 @@ func (s *ReminderService) SendCustomReminder(ctx context.Context, tenantID share
 	if err != nil {
 		return fmt.Errorf("failed to get tenant: %w", err)
 	}
-	
+
 	channels := s.getEnabledChannels()
-	
+
 	notification := sharedDomain.Notification{
 		ID:       sharedDomain.NewID(),
 		Type:     "custom_reminder",
@@ -388,7 +346,7 @@ func (s *ReminderService) SendCustomReminder(ctx context.Context, tenantID share
 			"tenant_id":   tenantID.String(),
 		},
 	}
-	
+
 	return s.notificationService.SendNotification(ctx, notification)
 }
 
@@ -397,16 +355,16 @@ func (s *ReminderService) SendCustomReminder(ctx context.Context, tenantID share
 // ProcessRentDueRemindersForAllTenants processes rent due reminders for all active tenants
 func (s *ReminderService) ProcessRentDueRemindersForAllTenants(ctx context.Context) error {
 	s.logger.Info("Processing rent due reminders for all active tenants")
-	
+
 	// Get all active tenants
 	activeTenants, err := s.tenantRepo.FindActive(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to get active tenants: %w", err)
 	}
-	
+
 	totalProcessed := 0
 	totalErrors := 0
-	
+
 	for _, tenant := range activeTenants {
 		if err := s.ProcessRentDueReminders(ctx, tenant.ID); err != nil {
 			s.logger.Error("Failed to process rent due reminders for tenant",
@@ -419,33 +377,33 @@ func (s *ReminderService) ProcessRentDueRemindersForAllTenants(ctx context.Conte
 			totalProcessed++
 		}
 	}
-	
+
 	s.logger.Info("Completed rent due reminders for all active tenants",
 		sharedDomain.Field{Key: "total_tenants", Value: len(activeTenants)},
 		sharedDomain.Field{Key: "successful", Value: totalProcessed},
 		sharedDomain.Field{Key: "errors", Value: totalErrors},
 	)
-	
+
 	if totalErrors > 0 && totalProcessed == 0 {
 		return fmt.Errorf("failed to process rent due reminders for all %d active tenants", len(activeTenants))
 	}
-	
+
 	return nil
 }
 
 // ProcessOverdueRemindersForAllTenants processes overdue payment reminders for all active tenants
 func (s *ReminderService) ProcessOverdueRemindersForAllTenants(ctx context.Context) error {
 	s.logger.Info("Processing overdue reminders for all active tenants")
-	
+
 	// Get all active tenants
 	activeTenants, err := s.tenantRepo.FindActive(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to get active tenants: %w", err)
 	}
-	
+
 	totalProcessed := 0
 	totalErrors := 0
-	
+
 	for _, tenant := range activeTenants {
 		if err := s.ProcessOverdueReminders(ctx, tenant.ID); err != nil {
 			s.logger.Error("Failed to process overdue reminders for tenant",
@@ -458,33 +416,33 @@ func (s *ReminderService) ProcessOverdueRemindersForAllTenants(ctx context.Conte
 			totalProcessed++
 		}
 	}
-	
+
 	s.logger.Info("Completed overdue reminders for all active tenants",
 		sharedDomain.Field{Key: "total_tenants", Value: len(activeTenants)},
 		sharedDomain.Field{Key: "successful", Value: totalProcessed},
 		sharedDomain.Field{Key: "errors", Value: totalErrors},
 	)
-	
+
 	if totalErrors > 0 && totalProcessed == 0 {
 		return fmt.Errorf("failed to process overdue reminders for all %d active tenants", len(activeTenants))
 	}
-	
+
 	return nil
 }
 
 // ProcessLeaseExpiryRemindersForAllTenants processes lease expiry reminders for all active tenants
 func (s *ReminderService) ProcessLeaseExpiryRemindersForAllTenants(ctx context.Context) error {
 	s.logger.Info("Processing lease expiry reminders for all active tenants")
-	
+
 	// Get all active tenants
 	activeTenants, err := s.tenantRepo.FindActive(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to get active tenants: %w", err)
 	}
-	
+
 	totalProcessed := 0
 	totalErrors := 0
-	
+
 	for _, tenant := range activeTenants {
 		if err := s.ProcessLeaseExpiryReminders(ctx, tenant.ID); err != nil {
 			s.logger.Error("Failed to process lease expiry reminders for tenant",
@@ -497,17 +455,17 @@ func (s *ReminderService) ProcessLeaseExpiryRemindersForAllTenants(ctx context.C
 			totalProcessed++
 		}
 	}
-	
+
 	s.logger.Info("Completed lease expiry reminders for all active tenants",
 		sharedDomain.Field{Key: "total_tenants", Value: len(activeTenants)},
 		sharedDomain.Field{Key: "successful", Value: totalProcessed},
 		sharedDomain.Field{Key: "errors", Value: totalErrors},
 	)
-	
+
 	if totalErrors > 0 && totalProcessed == 0 {
 		return fmt.Errorf("failed to process lease expiry reminders for all %d active tenants", len(activeTenants))
 	}
-	
+
 	return nil
 }
 
@@ -517,12 +475,12 @@ func (s *ReminderService) GetActiveTenantIDs(ctx context.Context) ([]sharedDomai
 	if err != nil {
 		return nil, fmt.Errorf("failed to get active tenants: %w", err)
 	}
-	
+
 	tenantIDs := make([]sharedDomain.ID, len(activeTenants))
 	for i, tenant := range activeTenants {
 		tenantIDs[i] = tenant.ID
 	}
-	
+
 	return tenantIDs, nil
 }
 
@@ -575,7 +533,7 @@ func (s *ReminderService) sendRentDueReminder(ctx context.Context, lease *domain
 			)
 		}
 	}
-	
+
 	// Send general notification
 	channels := s.getEnabledChannels()
 	notification := sharedDomain.Notification{
@@ -587,18 +545,18 @@ func (s *ReminderService) sendRentDueReminder(ctx context.Context, lease *domain
 		Body:     s.formatRentDueMessage(lang, reminderData),
 		Data:     reminderData,
 	}
-	
+
 	if err := s.notificationService.SendNotification(ctx, notification); err != nil {
 		return fmt.Errorf("failed to send notification: %w", err)
 	}
-	
+
 	// Log reminder sent
 	s.logger.Info("Rent due reminder sent",
 		sharedDomain.Field{Key: "lease_id", Value: lease.ID},
 		sharedDomain.Field{Key: "payment_id", Value: payment.ID},
 		sharedDomain.Field{Key: "days_until_due", Value: daysUntilDue},
 	)
-	
+
 	return nil
 }
 
@@ -630,7 +588,7 @@ func (s *ReminderService) sendOverdueReminder(ctx context.Context, lease *domain
 	}
 
 	subject := i18n.TPlural(overduelang, "ReminderSubjectOverdue", daysOverdue, nil)
-	
+
 	// Send email reminder
 	if s.config.EnableEmailReminders {
 		emailBody := s.formatOverdueEmailTemplate(overduelang, reminderData)
@@ -641,7 +599,7 @@ func (s *ReminderService) sendOverdueReminder(ctx context.Context, lease *domain
 			)
 		}
 	}
-	
+
 	// Send general notification
 	channels := s.getEnabledChannels()
 	notification := sharedDomain.Notification{
@@ -654,7 +612,7 @@ func (s *ReminderService) sendOverdueReminder(ctx context.Context, lease *domain
 		Data:     reminderData,
 		Priority: "high", // Overdue reminders are high priority
 	}
-	
+
 	return s.notificationService.SendNotification(ctx, notification)
 }
 
@@ -680,7 +638,7 @@ func (s *ReminderService) sendLeaseExpiryReminder(ctx context.Context, lease *do
 	}
 
 	subject := i18n.TPlural(expirylang, "ReminderSubjectExpiry", daysUntilExpiry, nil)
-	
+
 	// Send email reminder
 	if s.config.EnableEmailReminders {
 		emailBody := s.formatLeaseExpiryEmailTemplate(expirylang, reminderData)
@@ -691,7 +649,7 @@ func (s *ReminderService) sendLeaseExpiryReminder(ctx context.Context, lease *do
 			)
 		}
 	}
-	
+
 	// Send general notification
 	channels := s.getEnabledChannels()
 	notification := sharedDomain.Notification{
@@ -703,14 +661,13 @@ func (s *ReminderService) sendLeaseExpiryReminder(ctx context.Context, lease *do
 		Body:     s.formatLeaseExpiryMessage(expirylang, reminderData),
 		Data:     reminderData,
 	}
-	
+
 	return s.notificationService.SendNotification(ctx, notification)
 }
 
-
 func (s *ReminderService) getEnabledChannels() []string {
 	channels := []string{}
-	
+
 	if s.config.EnableEmailReminders {
 		channels = append(channels, "email")
 	}
@@ -720,7 +677,7 @@ func (s *ReminderService) getEnabledChannels() []string {
 	if s.config.EnablePushNotifications {
 		channels = append(channels, "push")
 	}
-	
+
 	return channels
 }
 
@@ -737,12 +694,12 @@ func (s *ReminderService) formatRentDueEmailTemplate(lang string, data map[strin
 
 func (s *ReminderService) formatOverdueEmailTemplate(lang string, data map[string]interface{}) string {
 	return i18n.T(lang, "EmailBodyOverdue", map[string]interface{}{
-		"TenantName":   data["tenant_name"],
-		"AmountDue":    data["amount_due"],
-		"LateFee":      data["late_fee"],
-		"TotalDue":     data["total_due"],
-		"DueDate":      data["due_date"],
-		"DaysOverdue":  data["days_overdue"],
+		"TenantName":  data["tenant_name"],
+		"AmountDue":   data["amount_due"],
+		"LateFee":     data["late_fee"],
+		"TotalDue":    data["total_due"],
+		"DueDate":     data["due_date"],
+		"DaysOverdue": data["days_overdue"],
 	})
 }
 
@@ -784,57 +741,4 @@ func (s *ReminderService) formatLeaseExpiryMessage(lang string, data map[string]
 		"LeaseEndDate": data["lease_end_date"],
 		"Count":        count,
 	})
-}
-
-// ─── Single-payment public helpers (Temporal workflow activities) ──────
-//
-// The batch entry points (ProcessRentDueReminders / ProcessOverdueReminders)
-// iterate every relevant payment for a tenant. The PaymentCycleWorkflow
-// drives its own per-payment reminder loop and needs a per-payment API
-// so it can pass the exact payment_id and computed days-late at each
-// tick. These wrap the existing private sender methods after fetching
-// the lease + payment by ID — same behaviour as the batch loop for a
-// single payment.
-
-// SendRentDueReminderForPayment dispatches a rent-due reminder for the
-// specified payment. The caller is responsible for deciding when to
-// invoke (typically right before the due date). Errors are surfaced
-// rather than swallowed (batch helpers log + continue; the workflow
-// activity should retry via Temporal's retry policy).
-func (s *ReminderService) SendRentDueReminderForPayment(ctx context.Context, tenantID, paymentID sharedDomain.ID, daysUntilDue int) error {
-	payment, err := s.paymentRepo.GetByIDWithTenant(ctx, paymentID, tenantID)
-	if err != nil {
-		return fmt.Errorf("get payment %s: %w", paymentID, err)
-	}
-	if payment == nil {
-		return fmt.Errorf("payment %s not found for tenant %s", paymentID, tenantID)
-	}
-	lease, err := s.leaseRepo.GetByID(ctx, payment.LeaseID)
-	if err != nil {
-		return fmt.Errorf("get lease %s for payment %s: %w", payment.LeaseID, paymentID, err)
-	}
-	if lease == nil {
-		return fmt.Errorf("lease %s not found for payment %s", payment.LeaseID, paymentID)
-	}
-	return s.sendRentDueReminder(ctx, lease, payment, daysUntilDue)
-}
-
-// SendOverdueReminderForPayment dispatches an overdue reminder for the
-// specified payment. Same caller contract as SendRentDueReminderForPayment.
-func (s *ReminderService) SendOverdueReminderForPayment(ctx context.Context, tenantID, paymentID sharedDomain.ID, daysOverdue int) error {
-	payment, err := s.paymentRepo.GetByIDWithTenant(ctx, paymentID, tenantID)
-	if err != nil {
-		return fmt.Errorf("get payment %s: %w", paymentID, err)
-	}
-	if payment == nil {
-		return fmt.Errorf("payment %s not found for tenant %s", paymentID, tenantID)
-	}
-	lease, err := s.leaseRepo.GetByID(ctx, payment.LeaseID)
-	if err != nil {
-		return fmt.Errorf("get lease %s for payment %s: %w", payment.LeaseID, paymentID, err)
-	}
-	if lease == nil {
-		return fmt.Errorf("lease %s not found for payment %s", payment.LeaseID, paymentID)
-	}
-	return s.sendOverdueReminder(ctx, lease, payment, daysOverdue)
 }

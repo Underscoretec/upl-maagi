@@ -217,20 +217,13 @@
                     </div>
                   </div>
                   <div class="ml-4 min-w-0 max-w-[12rem]">
-                    <div class="text-sm font-medium text-gray-900 truncate" :title="getDisplayName(renter)">
-                      {{ getDisplayName(renter) }}
+                    <div class="text-sm font-medium text-gray-900 truncate" :title="getTitledName(renter)">
+                      {{ getTitledName(renter) }}
                     </div>
                     <!-- Renter code on its own row to save horizontal space. -->
-                    <button
-                      v-if="renter.renter_code"
-                      @click.stop="copyRenterCode(renter.renter_code)"
-                      class="mt-0.5 inline-flex items-center px-2 py-0.5 rounded text-xs font-mono bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors cursor-pointer"
-                      title="Click to copy"
-                    >
-                      {{ renter.renter_code }}
-                    </button>
+                    <div v-if="renter.renter_code"><CopyableCode :code="renter.renter_code" /></div>
                     <div v-if="renter.contact_person_name" class="text-xs text-gray-500 truncate">
-                      Contact: {{ renter.contact_person_name }}
+                      Contact: {{ withSalutation(renter.salutation, renter.contact_person_name, t) }}
                     </div>
                   </div>
                 </div>
@@ -476,11 +469,11 @@ import { formatMoney, fromMinorUnits } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import BulkImportWizard from '@/features/import/components/BulkImportWizard.vue'
 import { useBulkImportRefresh } from '@/composables/useBulkImportRefresh'
-import { useToast } from '@/composables/useToast'
+import CopyableCode from '@/components/common/CopyableCode.vue'
+import { withSalutation } from '@/utils/salutation'
 
 const router = useRouter()
 const { t } = useI18n()
-const toast = useToast()
 
 // Format a backend Money ({ amount minor units, currency }) for display.
 function money(m?: MoneyAmount | null): string {
@@ -600,6 +593,13 @@ function getDisplayName(renter: any): string {
   return renter.company_name || 'Unknown'
 }
 
+// An individual's name with their title; a company keeps its name (the title
+// is the contact person's, shown on the contact line).
+function getTitledName(renter: any): string {
+  const name = getDisplayName(renter)
+  return renter.renter_type === 'individual' ? withSalutation(renter.salutation, name, t) : name
+}
+
 function getInitials(renter: any): string {
   const name = getDisplayName(renter)
   return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
@@ -635,15 +635,6 @@ function getStatusBadgeClass(status: string): string {
     suspended: 'bg-red-100 text-red-800'
   }
   return classes[status] || 'bg-gray-100 text-gray-800'
-}
-
-async function copyRenterCode(code: string) {
-  try {
-    await navigator.clipboard.writeText(code)
-    toast.success('Renter code copied to clipboard')
-  } catch (err) {
-    console.error('Failed to copy:', err)
-  }
 }
 
 function viewRenter(renter: any) {

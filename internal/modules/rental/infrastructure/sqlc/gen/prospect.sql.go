@@ -83,10 +83,10 @@ INSERT INTO rental.prospects (
     application_submitted_at, vetting_started_at, approved_at,
     converted_to_renter_at, rejected_at, lease_created_at, payment_received_at,
     keys_handed_over_at, lease_id, renter_profile_id, notes, tags, metadata,
-    created_by, updated_by, created_at, updated_at, engagement_type
+    created_by, updated_by, created_at, updated_at, engagement_type, salutation
 ) VALUES (
     $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38
+    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39
 )
 `
 
@@ -129,6 +129,7 @@ type CreateProspectParams struct {
 	CreatedAt              pgtype.Timestamptz       `json:"created_at"`
 	UpdatedAt              pgtype.Timestamptz       `json:"updated_at"`
 	EngagementType         string                   `json:"engagement_type"`
+	Salutation             pgtype.Text              `json:"salutation"`
 }
 
 // rental.prospects — prospect lifecycle. FORCE RLS; bound via rentalsqlc.NewQuerier
@@ -177,6 +178,7 @@ func (q *Queries) CreateProspect(ctx context.Context, arg CreateProspectParams) 
 		arg.CreatedAt,
 		arg.UpdatedAt,
 		arg.EngagementType,
+		arg.Salutation,
 	)
 	return err
 }
@@ -191,7 +193,7 @@ func (q *Queries) DeleteProspect(ctx context.Context, id pgtype.UUID) error {
 }
 
 const findProspectsByApplicationDateRange = `-- name: FindProspectsByApplicationDateRange :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects
 WHERE tenant_id = $1 AND application_submitted_at BETWEEN $2 AND $3
 ORDER BY application_submitted_at DESC
 `
@@ -254,6 +256,7 @@ func (q *Queries) FindProspectsByApplicationDateRange(ctx context.Context, arg F
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -266,7 +269,7 @@ func (q *Queries) FindProspectsByApplicationDateRange(ctx context.Context, arg F
 }
 
 const findProspectsByStatus = `-- name: FindProspectsByStatus :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects WHERE status = $1 AND tenant_id = $2 ORDER BY created_at DESC
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects WHERE status = $1 AND tenant_id = $2 ORDER BY created_at DESC
 `
 
 type FindProspectsByStatusParams struct {
@@ -326,6 +329,7 @@ func (q *Queries) FindProspectsByStatus(ctx context.Context, arg FindProspectsBy
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -338,7 +342,7 @@ func (q *Queries) FindProspectsByStatus(ctx context.Context, arg FindProspectsBy
 }
 
 const findProspectsNeedingFollowUp = `-- name: FindProspectsNeedingFollowUp :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects
 WHERE tenant_id = $1 AND status = $2 AND created_at < $3 AND application_submitted_at IS NULL
 ORDER BY created_at ASC
 `
@@ -401,6 +405,7 @@ func (q *Queries) FindProspectsNeedingFollowUp(ctx context.Context, arg FindPros
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -413,7 +418,7 @@ func (q *Queries) FindProspectsNeedingFollowUp(ctx context.Context, arg FindPros
 }
 
 const getProspectByEmail = `-- name: GetProspectByEmail :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects WHERE email = $1 AND tenant_id = $2 LIMIT 1
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects WHERE email = $1 AND tenant_id = $2 LIMIT 1
 `
 
 type GetProspectByEmailParams struct {
@@ -473,6 +478,7 @@ func (q *Queries) GetProspectByEmail(ctx context.Context, arg GetProspectByEmail
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -485,7 +491,7 @@ func (q *Queries) GetProspectByEmail(ctx context.Context, arg GetProspectByEmail
 }
 
 const getProspectByID = `-- name: GetProspectByID :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects WHERE id = $1 LIMIT 1
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects WHERE id = $1 LIMIT 1
 `
 
 func (q *Queries) GetProspectByID(ctx context.Context, id pgtype.UUID) ([]RentalProspect, error) {
@@ -540,6 +546,7 @@ func (q *Queries) GetProspectByID(ctx context.Context, id pgtype.UUID) ([]Rental
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -552,7 +559,7 @@ func (q *Queries) GetProspectByID(ctx context.Context, id pgtype.UUID) ([]Rental
 }
 
 const getProspectByIDTenant = `-- name: GetProspectByIDTenant :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects WHERE id = $1 AND tenant_id = $2 LIMIT 1
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects WHERE id = $1 AND tenant_id = $2 LIMIT 1
 `
 
 type GetProspectByIDTenantParams struct {
@@ -612,6 +619,7 @@ func (q *Queries) GetProspectByIDTenant(ctx context.Context, arg GetProspectByID
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -624,7 +632,7 @@ func (q *Queries) GetProspectByIDTenant(ctx context.Context, arg GetProspectByID
 }
 
 const getProspectByPhone = `-- name: GetProspectByPhone :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects WHERE phone_number = $1 AND tenant_id = $2 LIMIT 1
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects WHERE phone_number = $1 AND tenant_id = $2 LIMIT 1
 `
 
 type GetProspectByPhoneParams struct {
@@ -684,6 +692,7 @@ func (q *Queries) GetProspectByPhone(ctx context.Context, arg GetProspectByPhone
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -696,7 +705,7 @@ func (q *Queries) GetProspectByPhone(ctx context.Context, arg GetProspectByPhone
 }
 
 const listProspects = `-- name: ListProspects :many
-SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type FROM rental.prospects WHERE tenant_id = $1 ORDER BY created_at DESC
+SELECT id, tenant_id, email, first_name, last_name, phone_number, status, interested_properties, desired_move_date, budget_min, budget_max, currency, source, source_details, referrer_id, personal_info, employment_info, "references", documents, consent_credit_check, created_at, application_submitted_at, approved_at, converted_to_renter_at, rejected_at, renter_profile_id, notes, tags, metadata, created_by, updated_by, updated_at, version, budget_range, status_history, consent_given_at, vetting_started_at, lease_created_at, payment_received_at, keys_handed_over_at, lease_id, engagement_type, salutation FROM rental.prospects WHERE tenant_id = $1 ORDER BY created_at DESC
 LIMIT $2 OFFSET $3
 `
 
@@ -758,6 +767,7 @@ func (q *Queries) ListProspects(ctx context.Context, arg ListProspectsParams) ([
 			&i.KeysHandedOverAt,
 			&i.LeaseID,
 			&i.EngagementType,
+			&i.Salutation,
 		); err != nil {
 			return nil, err
 		}
@@ -780,7 +790,7 @@ UPDATE rental.prospects SET
     rejected_at = $24, lease_created_at = $25, payment_received_at = $26,
     keys_handed_over_at = $27, lease_id = $28, renter_profile_id = $29, notes = $30,
     tags = $31, metadata = $32, updated_by = $33, updated_at = $34,
-    engagement_type = $35
+    engagement_type = $35, salutation = $36
 WHERE id = $1
 `
 
@@ -820,6 +830,7 @@ type UpdateProspectParams struct {
 	UpdatedBy              pgtype.UUID              `json:"updated_by"`
 	UpdatedAt              pgtype.Timestamptz       `json:"updated_at"`
 	EngagementType         string                   `json:"engagement_type"`
+	Salutation             pgtype.Text              `json:"salutation"`
 }
 
 func (q *Queries) UpdateProspect(ctx context.Context, arg UpdateProspectParams) error {
@@ -859,6 +870,7 @@ func (q *Queries) UpdateProspect(ctx context.Context, arg UpdateProspectParams) 
 		arg.UpdatedBy,
 		arg.UpdatedAt,
 		arg.EngagementType,
+		arg.Salutation,
 	)
 	return err
 }
@@ -872,10 +884,10 @@ INSERT INTO rental.prospects (
     application_submitted_at, vetting_started_at, approved_at,
     converted_to_renter_at, rejected_at, lease_created_at, payment_received_at,
     keys_handed_over_at, lease_id, renter_profile_id, notes, tags, metadata,
-    created_by, updated_by, created_at, updated_at, engagement_type
+    created_by, updated_by, created_at, updated_at, engagement_type, salutation
 ) VALUES (
     $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38
+    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39
 )
 ON CONFLICT (id) DO UPDATE SET
     tenant_id = EXCLUDED.tenant_id, email = EXCLUDED.email,
@@ -898,7 +910,7 @@ ON CONFLICT (id) DO UPDATE SET
     renter_profile_id = EXCLUDED.renter_profile_id, notes = EXCLUDED.notes,
     tags = EXCLUDED.tags, metadata = EXCLUDED.metadata,
     updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at,
-    engagement_type = EXCLUDED.engagement_type
+    engagement_type = EXCLUDED.engagement_type, salutation = EXCLUDED.salutation
 `
 
 type UpsertProspectParams struct {
@@ -940,6 +952,7 @@ type UpsertProspectParams struct {
 	CreatedAt              pgtype.Timestamptz       `json:"created_at"`
 	UpdatedAt              pgtype.Timestamptz       `json:"updated_at"`
 	EngagementType         string                   `json:"engagement_type"`
+	Salutation             pgtype.Text              `json:"salutation"`
 }
 
 // Save semantics: the domain always sets id, and the service uses Save to both
@@ -985,6 +998,7 @@ func (q *Queries) UpsertProspect(ctx context.Context, arg UpsertProspectParams) 
 		arg.CreatedAt,
 		arg.UpdatedAt,
 		arg.EngagementType,
+		arg.Salutation,
 	)
 	return err
 }

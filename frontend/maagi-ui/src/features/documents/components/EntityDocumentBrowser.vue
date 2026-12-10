@@ -2,9 +2,10 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCalendarDate } from '@/utils/date'
+import { matchesSearch } from '@/utils/searchKey'
 import { useEntityDocuments } from '../composables/useEntityDocuments'
 import FilePreviewModal from './FilePreviewModal.vue'
-import type { DocumentEntityType, FileCategory, EntityFile } from '@/services/entityFileApi'
+import type { DocumentEntityType, FileCategory, EntityFile, DocumentGroup } from '@/services/entityFileApi'
 import {
   DocumentTextIcon,
   PhotoIcon,
@@ -29,8 +30,10 @@ const props = withDefaults(
     emptyMessage?: string
     showAllDocuments?: boolean
     excludeCategories?: FileCategory[]
-    nameFilter?: string
-    excludeNamePrefixes?: string[]
+    /** Only the PDFs of these kinds of document ('other': every other file). */
+    documentTypes?: DocumentGroup[]
+    /** Every file that is not the PDF of one of these kinds of document. */
+    excludeDocumentTypes?: DocumentGroup[]
     searchQuery?: string
   }>(),
   {
@@ -47,8 +50,36 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+/**
+ * Without an entity the browser shows all the agency's files (the documents
+ * hub): too many to load at once, so the server pages, searches, filters and
+ * sorts them. The server also picks files by kind of document (it matches
+ * each PDF to its document), so an entity's section filtered by kind goes
+ * through it too. An entity's other files are few and handled here.
+ */
+const serverPaged =
+  !props.entityType || !props.entityId || props.documentTypes !== undefined || props.excludeDocumentTypes !== undefined
+
+// Pagination
+const currentPage = ref(1)
+const pageSize = ref(20)
+
+// The search sent to the server once the user stops typing.
+const debouncedSearch = ref(props.searchQuery?.trim() ?? '')
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => props.searchQuery,
+  (q) => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => {
+      debouncedSearch.value = q?.trim() ?? ''
+    }, 300)
+  },
+)
+
 const {
   files,
+  total,
   isLoading,
   error,
   sortBy,
@@ -59,7 +90,24 @@ const {
   getFileIcon,
   formatFileSize,
   toggleSort,
-} = useEntityDocuments(props.entityType, props.entityId, props.excludeCategories)
+} = useEntityDocuments(
+  serverPaged ? undefined : props.entityType,
+  serverPaged ? undefined : props.entityId,
+  props.excludeCategories,
+  undefined,
+  undefined,
+  () => ({
+    entityType: props.entityType,
+    entityId: props.entityId,
+    limit: pageSize.value,
+    offset: (currentPage.value - 1) * pageSize.value,
+    q: debouncedSearch.value || undefined,
+    types: props.documentTypes,
+    excludeTypes: props.excludeDocumentTypes,
+    sort: sortBy.value,
+    order: sortDirection.value,
+  }),
+)
 
 /**
  * Client-side filtering that reacts to prop changes for nameFilter,
@@ -74,31 +122,13 @@ const filteredFiles = computed<EntityFile[]>(() => {
     return f
   })
 
-  // Filter by name prefix (type filter)
-  if (props.nameFilter) {
-    const prefix = props.nameFilter
-    result = result.filter((f) => {
-      const name = f.original_name || f.file_name
-      return name.startsWith(prefix)
-    })
-  }
+  // The server already searched, filtered and sorted this page.
+  if (serverPaged) return result
 
-  // Exclude files matching any of the specified name prefixes
-  if (props.excludeNamePrefixes && props.excludeNamePrefixes.length > 0) {
-    const prefixes = props.excludeNamePrefixes
-    result = result.filter((f) => {
-      const name = f.original_name || f.file_name
-      return !prefixes.some((p) => name.startsWith(p))
-    })
-  }
-
-  // Search filter (case-insensitive substring match on document name)
+  // Search filter (accent-insensitive, on the document name)
   if (props.searchQuery && props.searchQuery.trim() !== '') {
-    const query = props.searchQuery.trim().toLowerCase()
-    result = result.filter((f) => {
-      const name = (f.original_name || f.file_name).toLowerCase()
-      return name.includes(query)
-    })
+    const query = props.searchQuery.trim()
+    result = result.filter((f) => matchesSearch(f.original_name || f.file_name, query))
   }
 
   // Sort
@@ -121,13 +151,10 @@ const filteredFiles = computed<EntityFile[]>(() => {
   return result
 })
 
-// Pagination
-const currentPage = ref(1)
-const pageSize = ref(20)
-
-const totalFilteredCount = computed(() => filteredFiles.value.length)
+const totalFilteredCount = computed(() => (serverPaged ? total.value : filteredFiles.value.length))
 const totalPages = computed(() => Math.max(1, Math.ceil(totalFilteredCount.value / pageSize.value)))
 const paginatedFiles = computed(() => {
+  if (serverPaged) return filteredFiles.value
   const start = (currentPage.value - 1) * pageSize.value
   return filteredFiles.value.slice(start, start + pageSize.value)
 })
@@ -144,7 +171,26 @@ function resetPage() {
 }
 
 // Reset page when filters change
-watch(() => [props.nameFilter, props.excludeNamePrefixes, props.searchQuery], resetPage)
+watch(() => [props.documentTypes, props.excludeDocumentTypes, props.searchQuery], resetPage)
+
+// Server paging: one request per page, filter or sort change (a filter change
+// also resets the page; both land in the same request).
+if (serverPaged) {
+  watch(
+    () => [
+      currentPage.value,
+      debouncedSearch.value,
+      (props.documentTypes ?? []).join('|'),
+      (props.excludeDocumentTypes ?? []).join('|'),
+      sortBy.value,
+      sortDirection.value,
+    ],
+    () => {
+      void fetchFiles()
+    },
+  )
+  watch([sortBy, sortDirection], resetPage)
+}
 
 // Preview modal state
 const previewFile = ref<EntityFile | null>(null)
@@ -295,8 +341,8 @@ onMounted(() => {
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
       <h3 class="text-lg font-semibold text-gray-900">
         {{ title || t('documents.browser.title') }}
-        <span v-if="filteredFiles.length > 0" class="ml-1 text-sm font-normal text-gray-500">
-          ({{ filteredFiles.length }})
+        <span v-if="totalFilteredCount > 0" class="ml-1 text-sm font-normal text-gray-500">
+          ({{ totalFilteredCount }})
         </span>
       </h3>
 

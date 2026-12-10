@@ -82,3 +82,46 @@ func (r *AgencyBucketBalanceReader) BucketBalances(
 	}
 	return balances, nil
 }
+
+// TrustTotals returns what explains the trust cash beyond the bucket balances:
+// the money in and out of the cash bucket to date, the owners' balances split by
+// sign, and the owner opening balances (agency legs of source_type
+// owner_opening_balance, which carry no bucket and no cash).
+func (r *AgencyBucketBalanceReader) TrustTotals(ctx context.Context, tenantID sharedDomain.ID) (domain.AgencyTrustTotals, error) {
+	var t domain.AgencyTrustTotals
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			if qErr := tx.QueryRow(ctx, `
+				WITH agency AS (
+				  SELECT agency_bucket, category, source_type,
+				         CASE
+				             WHEN (amount->>'amount')::bigint < 0 THEN (amount->>'amount')::bigint
+				             WHEN entry_type = 'credit'          THEN (amount->>'amount')::bigint
+				             ELSE -(amount->>'amount')::bigint
+				         END AS delta
+				  FROM financial.ledger_entries
+				  WHERE tenant_id = $1 AND account_type = 'agency'
+				)
+				SELECT
+				  COALESCE(SUM(delta) FILTER (WHERE agency_bucket = 'cash' AND delta > 0), 0)::bigint,
+				  COALESCE(-SUM(delta) FILTER (WHERE agency_bucket = 'cash' AND delta < 0
+				                                 AND category = 'owner_period_payout'), 0)::bigint,
+				  COALESCE(-SUM(delta) FILTER (WHERE agency_bucket = 'cash' AND delta < 0
+				                                 AND category IS DISTINCT FROM 'owner_period_payout'), 0)::bigint,
+				  COALESCE(SUM(delta) FILTER (WHERE source_type = 'owner_opening_balance'), 0)::bigint
+				FROM agency`,
+				idToPgUUID(tenantID)).Scan(&t.Collected, &t.PaidToOwners, &t.OtherPaidOut, &t.OwnerOpeningBalances); qErr != nil {
+				return qErr
+			}
+			return tx.QueryRow(ctx, `
+				SELECT COALESCE(SUM(b) FILTER (WHERE b > 0), 0)::bigint,
+				       COALESCE(SUM(b) FILTER (WHERE b < 0), 0)::bigint
+				FROM (SELECT (balance->>'amount')::bigint AS b
+				      FROM financial.owner_accounts WHERE tenant_id = $1) o`,
+				idToPgUUID(tenantID)).Scan(&t.OwnersInCredit, &t.OwnersOwing)
+		})
+	if err != nil {
+		return domain.AgencyTrustTotals{}, err
+	}
+	return t, nil
+}

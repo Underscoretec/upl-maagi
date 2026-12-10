@@ -96,8 +96,16 @@ class ExpenseApiClient {
   }
 
   /** PATCH /api/v1/expenses/:id { action: mark-paid } */
-  async markExpensePaid(id: string, paidAt: string): Promise<Expense> {
-    const payload: MarkExpensePaidRequest & { action: string } = { action: 'mark-paid', paid_at: paidAt }
+  async markExpensePaid(
+    id: string,
+    paidAt: string,
+    details: Omit<MarkExpensePaidRequest, 'paid_at'> = {}
+  ): Promise<Expense> {
+    const payload: MarkExpensePaidRequest & { action: string } = {
+      action: 'mark-paid',
+      paid_at: paidAt,
+      ...details,
+    }
     const response = await this.client.patch<ApiResponse<Expense>>(`/expenses/${id}`, payload)
     return handleApiResponse(response)
   }

@@ -240,15 +240,33 @@ func setupOwnerRoutesInternal(
 		owners.GET("/:id/analytics", ownerHandler.GetOwnerAnalytics)
 
 		// ========== Financial Operations ==========
-		owners.POST("/:id/statements", ownerFinancialHandler.GenerateStatement)
-		owners.GET("/:id/statements", ownerFinancialHandler.ListStatements)
-		owners.GET("/:id/statements/:statement_id", ownerFinancialHandler.GetStatement)
-		owners.GET("/:id/statements/:statement_id/pdf", ownerFinancialHandler.DownloadStatementPDF)
-		owners.DELETE("/:id/statements/:statement_id", ownerFinancialHandler.DeleteStatement)
-		owners.POST("/:id/statements/:statement_id/send", ownerFinancialHandler.SendStatement)
-		owners.POST("/:id/statements/:statement_id/rental-income", ownerFinancialHandler.RecordRentalIncome)
-		owners.POST("/:id/statements/:statement_id/expenses", ownerFinancialHandler.RecordExpense)
-		owners.POST("/:id/statements/:statement_id/adjustments", ownerFinancialHandler.RecordAdjustment)
+		// Owner statements need finance access (agency_financials:view): preview,
+		// generation, review and sending alike. Agency admins and owners pass
+		// through their wildcard permission until agency_admin is narrowed.
+		statements := owners.Group("")
+		if authMiddle != nil {
+			statements.Use(authMiddle.RequirePermission("agency_financials", "view"))
+		}
+		// Month-wide: every active owner for a month; generate all; send all ready.
+		statements.GET("/statements", ownerFinancialHandler.ListStatementMonth)
+		statements.POST("/statements", ownerFinancialHandler.GenerateStatementMonth)
+		statements.POST("/statements/deliveries", ownerFinancialHandler.SendStatementMonth)
+		statements.GET("/statements/estimates", ownerFinancialHandler.EstimateStatementMonth)
+		statements.GET("/:id/statements/preview", ownerFinancialHandler.PreviewStatement)
+		statements.GET("/:id/statements/preview/pdf", ownerFinancialHandler.PreviewStatementPDF)
+		statements.GET("/:id/statements/preview/html", ownerFinancialHandler.PreviewStatementHTML)
+		statements.POST("/:id/statements/preview/emails", ownerFinancialHandler.SendStatementPreview)
+		statements.POST("/:id/statements", ownerFinancialHandler.GenerateStatement)
+		statements.GET("/:id/statements", ownerFinancialHandler.ListStatements)
+		statements.GET("/:id/statements/:statement_id", ownerFinancialHandler.GetStatement)
+		statements.GET("/:id/statements/:statement_id/pdf", ownerFinancialHandler.DownloadStatementPDF)
+		statements.DELETE("/:id/statements/:statement_id", ownerFinancialHandler.DeleteStatement)
+		statements.PATCH("/:id/statements/:statement_id", ownerFinancialHandler.UpdateStatement)
+		statements.POST("/:id/statements/:statement_id/revisions", ownerFinancialHandler.AmendStatement)
+		statements.POST("/:id/statements/:statement_id/send", ownerFinancialHandler.SendStatement)
+		statements.POST("/:id/statements/:statement_id/rental-income", ownerFinancialHandler.RecordRentalIncome)
+		statements.POST("/:id/statements/:statement_id/expenses", ownerFinancialHandler.RecordExpense)
+		statements.POST("/:id/statements/:statement_id/adjustments", ownerFinancialHandler.RecordAdjustment)
 		owners.GET("/:id/payment-schedule", ownerFinancialHandler.GetOwnerPaymentSchedule)
 		owners.PUT("/:id/payment-schedule", ownerFinancialHandler.UpdateOwnerPaymentSchedule)
 		owners.GET("/:id/balance", ownerFinancialHandler.GetOwnerBalance)
@@ -257,14 +275,14 @@ func setupOwnerRoutesInternal(
 		// Phase 9: statement review/finalize lifecycle endpoints.
 		// Registered conditionally so existing callers that do not supply the handler still compile.
 		if statementReviewHandler != nil {
-			owners.POST("/:id/statements/:statement_id/open-review", statementReviewHandler.OpenForReview)
-			owners.POST("/:id/statements/:statement_id/refresh", statementReviewHandler.RefreshFromLedger)
-			owners.POST("/:id/statements/:statement_id/defer-line", statementReviewHandler.DeferLineItem)
-			owners.POST("/:id/statements/:statement_id/annotate-line", statementReviewHandler.AnnotateLineItem)
-			owners.POST("/:id/statements/:statement_id/finalize", statementReviewHandler.Finalize)
-			owners.POST("/:id/statements/:statement_id/mark-sent", statementReviewHandler.MarkSent)
-			owners.POST("/:id/statements/:statement_id/discard", statementReviewHandler.Discard)
-			owners.POST("/:id/statements/:statement_id/reopen", statementReviewHandler.Reopen)
+			statements.POST("/:id/statements/:statement_id/open-review", statementReviewHandler.OpenForReview)
+			statements.POST("/:id/statements/:statement_id/refresh", statementReviewHandler.RefreshFromLedger)
+			statements.POST("/:id/statements/:statement_id/defer-line", statementReviewHandler.DeferLineItem)
+			statements.POST("/:id/statements/:statement_id/annotate-line", statementReviewHandler.AnnotateLineItem)
+			statements.POST("/:id/statements/:statement_id/finalize", statementReviewHandler.Finalize)
+			statements.POST("/:id/statements/:statement_id/mark-sent", statementReviewHandler.MarkSent)
+			statements.POST("/:id/statements/:statement_id/discard", statementReviewHandler.Discard)
+			statements.POST("/:id/statements/:statement_id/reopen", statementReviewHandler.Reopen)
 		}
 	}
 }

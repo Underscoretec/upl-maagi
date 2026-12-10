@@ -208,12 +208,17 @@ const (
 	FillRange
 )
 
-// FillPolicy is a run's FillMode with its range (FillRange only; compared by month).
+// FillPolicy is a run's FillMode with its range (compared by month). FillRange
+// uses From, To and BillingStarts; FillForward uses BillingStarts alone, as a
+// floor: no period starting before the agency's go-live.
 type FillPolicy struct {
 	Mode          FillMode
 	From          time.Time
 	To            time.Time
 	BillingStarts time.Time
+	// Hold: the agency is not billing in MAAGI yet (an import being validated).
+	// FillForward issues nothing; FillRange issues nothing after To.
+	Hold bool
 }
 
 // KeepUnbilledPeriods narrows the periods the schedule says are due to the ones
@@ -243,14 +248,22 @@ func KeepUnbilledPeriods(due []PeriodToIssue, billed []BilledPeriod, policy Fill
 	for _, p := range due {
 		switch policy.Mode {
 		case FillForward:
+			if policy.Hold {
+				continue
+			}
 			if !lastBilled.IsZero() && !p.PeriodStart.After(lastBilled) {
+				continue
+			}
+			// The agency's go-live: the previous system billed every period that
+			// starts before it, so the daily run never does.
+			if !billingStarts.IsZero() && p.PeriodStart.Before(billingStarts) {
 				continue
 			}
 		case FillRange:
 			if !from.IsZero() && p.PeriodStart.Before(from) {
 				continue
 			}
-			if p.PeriodStart.After(to) && p.PeriodStart.Before(billingStarts) {
+			if p.PeriodStart.After(to) && (policy.Hold || p.PeriodStart.Before(billingStarts)) {
 				continue
 			}
 		}

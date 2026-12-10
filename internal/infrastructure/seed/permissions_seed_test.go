@@ -11,7 +11,7 @@
 //     assert idempotency; mutate the source file and assert the change
 //     propagates and that a row dropped from the file is NOT deleted.
 //   - Finally seed from the REAL configs/reference/permissions.json and assert
-//     the global catalog (181 rows) comes up — the fresh-env proof.
+//     the global catalog (184 rows) comes up — the fresh-env proof.
 package seed
 
 import (
@@ -177,15 +177,15 @@ func TestSeedPermissions_RealFile(t *testing.T) {
 	require.NoError(t, err)
 
 	n := globalPermCount(t, db)
-	assert.Equal(t, 181, n, "181 global (tenant_id NULL) permissions in the canonical catalog")
+	assert.Equal(t, 184, n, "184 global (tenant_id NULL) permissions in the canonical catalog")
 	assert.Equal(t, 0, count(t, db, "SELECT count(*) FROM identity.permissions WHERE tenant_id IS NOT NULL"), "no tenant-scoped permissions in the global catalog file")
-	assert.Equal(t, 181, count(t, db, "SELECT count(*) FROM identity.permissions"))
+	assert.Equal(t, 184, count(t, db, "SELECT count(*) FROM identity.permissions"))
 
 	// Idempotent on the real file too.
 	_, err = s.seedPermissions(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, n, globalPermCount(t, db))
-	assert.Equal(t, 181, count(t, db, "SELECT count(*) FROM identity.permissions"))
+	assert.Equal(t, 184, count(t, db, "SELECT count(*) FROM identity.permissions"))
 }
 
 // TestSeedAll_RealFiles exercises the SeedAll orchestrator end-to-end against a
@@ -197,7 +197,7 @@ func TestSeedAll_RealFiles(t *testing.T) {
 	// Every reference table SeedAll touches must exist (schema-only, no rows).
 	// Order matters: roleCatalogDDL references config.plans (plansTablesDDL);
 	// systemTenantDDL references identity.permissions (permissionsTableDDL).
-	for _, ddl := range []string{permissionsTableDDL, plansTablesDDL, scheduleDefinitionsDDL, countryProfilesDDL, workflowDefinitionsDDL, roleCatalogDDL, systemTenantDDL, documentTemplatesDDL} {
+	for _, ddl := range []string{permissionsTableDDL, plansTablesDDL, scheduleDefinitionsDDL, countryProfilesDDL, bankCatalogDDL, workflowDefinitionsDDL, roleCatalogDDL, systemTenantDDL, documentTemplatesDDL} {
 		_, err := db.ExecContext(ctx, ddl)
 		require.NoError(t, err)
 	}
@@ -211,6 +211,7 @@ func TestSeedAll_RealFiles(t *testing.T) {
 	assert.Equal(t, 57, count(t, db, "SELECT count(*) FROM config.plan_modules"))
 	assert.Equal(t, 19, count(t, db, "SELECT count(*) FROM messaging.schedule_definitions"))
 	assert.Equal(t, 20, count(t, db, "SELECT count(*) FROM config.country_profiles"))
+	assert.Equal(t, 18, count(t, db, "SELECT count(*) FROM financial.bank_catalog"))
 	assert.Equal(t, 5, count(t, db, "SELECT count(*) FROM tenant.workflow_definitions"))
 	assert.Equal(t, 3, count(t, db, "SELECT count(*) FROM config.role_template_catalog"))
 	assert.Equal(t, 41, count(t, db, "SELECT count(*) FROM config.role_template_roles"))
@@ -218,8 +219,8 @@ func TestSeedAll_RealFiles(t *testing.T) {
 	assert.Equal(t, 2, count(t, db, "SELECT count(*) FROM identity.users"))
 	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM identity.roles"))
 	assert.Equal(t, 244, count(t, db, "SELECT count(*) FROM identity.role_permissions"))
-	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
-	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 18, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
+	assert.Equal(t, 32, count(t, db, "SELECT count(*) FROM documents.template_versions")) // 18 v1 + 9 v2 + 4 v3 + 1 v4
 
 	// SeedAll is idempotent as a whole.
 	require.NoError(t, s.SeedAll(ctx))

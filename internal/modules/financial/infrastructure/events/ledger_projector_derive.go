@@ -25,6 +25,8 @@ func (p *LedgerProjector) deriveLedgerEntries(t financialDomain.TransactionCreat
 		return p.deriveOwnerAdvanceDisbursement(t)
 	case financialDomain.CategoryOwnerAdvanceRecoup:
 		return p.deriveOwnerAdvanceRecoupment(t)
+	case financialDomain.CategoryAgencyFee:
+		return p.deriveAgencyFee(t)
 	case financialDomain.CategoryAgencyCommissionEarned:
 		return p.deriveAgencyCommission(t)
 	case financialDomain.CategoryVendorPayment:
@@ -43,6 +45,10 @@ func (p *LedgerProjector) deriveLedgerEntries(t financialDomain.TransactionCreat
 		return p.deriveDepositApplication(t)
 	case financialDomain.CategoryCreditApplication:
 		return p.deriveCreditApplication(t)
+	case financialDomain.CategoryReviewHold:
+		return p.deriveReviewTransfer(t, true)
+	case financialDomain.CategoryReviewRelease:
+		return p.deriveReviewTransfer(t, false)
 	case financialDomain.CategoryUnknown:
 		p.logger.Warn("LedgerProjector: skipping unknown-category transaction (likely legacy backfill data)",
 			domain.Field{Key: "transaction_id", Value: t.TransactionID.String()},
@@ -162,31 +168,31 @@ func (p *LedgerProjector) deriveSalesCommission(t financialDomain.TransactionCre
 	return []*financialDomain.LedgerEntry{leg0, leg1}
 }
 
-// deriveOwnerAdvanceDisbursement handles CategoryOwnerAdvanceDisburse.
+// deriveOwnerAdvanceDisbursement handles CategoryOwnerAdvanceDisburse — an
+// advance paid from TRUST cash. (Advances paid from the agency's own funds post
+// no transaction at payout: trust cash does not move.)
 //
-// The agency disburses cash to the owner in advance of future rent proceeds.
-// This creates a liability on the owner side (negative balance) and reduces the
-// agency's cash.
+// The owner's balance is not touched: the advance is a separate amount owed,
+// recovered from later rent by explicit recovery postings. Trust cash moves into
+// the owner_advances bucket, which holds what owners owe the trust.
 //
-// Accounting:
-//
-//	Leg 0 (debit)  — owner_account  : owner receives advance (creates liability)
-//	Leg 1 (credit) — agency_cash    : agency cash goes out
+//	Leg 0 (credit) — agency owner_advances : trust lends X to the owner (+X)
+//	Leg 1 (debit)  — agency cash           : cash leaves trust (−X)
 func (p *LedgerProjector) deriveOwnerAdvanceDisbursement(t financialDomain.TransactionCreatedEvent) []*financialDomain.LedgerEntry {
 	now := eventOccurredAtOrNow(t)
 	zeroBalance := domain.NewMoneyFromMinorUnits(0, t.Amount.Currency)
 
-	leg0 := p.newEntry(t, 0, financialDomain.AccountTypeOwner, financialDomain.LedgerEntryTypeDebit,
+	leg0 := p.newEntry(t, 0, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeCredit,
 		string(financialDomain.CategoryOwnerAdvanceDisburse),
-		fmt.Sprintf("Owner advance disbursement — %s", t.Description),
+		fmt.Sprintf("Advance lent to owner — %s", t.Description),
 		t.Amount, zeroBalance, now)
+	stampAgencyBucket(leg0, financialDomain.AgencyBucketOwnerAdvances)
 
-	// Phase 3: cash leaves the trust → DEBIT (balanceDelta −X). Was a credit
-	// (+X), which inflated the agency balance on every disbursement.
 	leg1 := p.newEntry(t, 1, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
 		string(financialDomain.CategoryOwnerAdvanceDisburse),
 		fmt.Sprintf("Agency cash outflow — advance to owner %s", t.Description),
 		t.Amount, zeroBalance, now)
+	stampAgencyBucket(leg1, financialDomain.AgencyBucketCash)
 
 	return []*financialDomain.LedgerEntry{leg0, leg1}
 }
@@ -332,32 +338,63 @@ func metaStringOrFallback(meta map[string]interface{}, key, fallback string) str
 	return s
 }
 
-// deriveOwnerAdvanceRecoupment handles CategoryOwnerAdvanceRecoup.
+// deriveOwnerAdvanceRecoupment handles CategoryOwnerAdvanceRecoup — rent
+// collected for the owner recovers part of an advance.
 //
-// Triggered when future rent collected for an owner offsets a previously-disbursed
-// advance. The advance created a debit on the owner account (reducing the owner's
-// net balance); recoupment brings it back up.
+// The owner's balance goes down by the recovered amount. Where the money goes
+// depends on who funded the advance (metadata funding_source):
 //
-// Accounting:
+//	trust:        Leg 1 (debit)  — agency owner_advances : the trust receivable shrinks
+//	agency_funds: Leg 1 (credit) — agency commission     : the agency is repaid out of trust
 //
-//	Leg 0 (debit)  — agency_cash    : agency receives the rent that repays the advance
-//	Leg 1 (credit) — owner_account  : offsets the negative balance from the advance
+//	Leg 0 (debit) — owner_account : recovered from the owner's share
 func (p *LedgerProjector) deriveOwnerAdvanceRecoupment(t financialDomain.TransactionCreatedEvent) []*financialDomain.LedgerEntry {
 	now := eventOccurredAtOrNow(t)
 	zeroBalance := domain.NewMoneyFromMinorUnits(0, t.Amount.Currency)
 
-	// Phase 3: cash comes back into the trust → CREDIT (balanceDelta +X). Was a
-	// debit (−X), which reduced the agency balance on recoupment.
-	leg0 := p.newEntry(t, 0, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeCredit,
+	leg0 := p.newEntry(t, 0, financialDomain.AccountTypeOwner, financialDomain.LedgerEntryTypeDebit,
 		string(financialDomain.CategoryOwnerAdvanceRecoup),
-		fmt.Sprintf("Owner advance recoupment (agency cash in) — %s", t.Description),
+		fmt.Sprintf("Advance recovered from rent — %s", t.Description),
 		t.Amount, zeroBalance, now)
 
-	leg1 := p.newEntry(t, 1, financialDomain.AccountTypeOwner, financialDomain.LedgerEntryTypeCredit,
-		string(financialDomain.CategoryOwnerAdvanceRecoup),
-		fmt.Sprintf("Owner advance recoupment (owner balance offset) — %s", t.Description),
-		t.Amount, zeroBalance, now)
+	var leg1 *financialDomain.LedgerEntry
+	if src, _ := t.Metadata["funding_source"].(string); src == string(financialDomain.FundingAgencyFunds) {
+		leg1 = p.newEntry(t, 1, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeCredit,
+			string(financialDomain.CategoryOwnerAdvanceRecoup),
+			fmt.Sprintf("Agency repaid for advance — %s", t.Description),
+			t.Amount, zeroBalance, now)
+		stampAgencyBucket(leg1, financialDomain.AgencyBucketCommission)
+	} else {
+		leg1 = p.newEntry(t, 1, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
+			string(financialDomain.CategoryOwnerAdvanceRecoup),
+			fmt.Sprintf("Advance repaid to trust — %s", t.Description),
+			t.Amount, zeroBalance, now)
+		stampAgencyBucket(leg1, financialDomain.AgencyBucketOwnerAdvances)
+	}
+	return []*financialDomain.LedgerEntry{leg0, leg1}
+}
 
+// deriveAgencyFee handles CategoryAgencyFee: an agency fee charged to the owner
+// (t.ClientID) outside rent collection, such as the yearly tax management fee.
+//
+// Accounting:
+//
+//	Leg 0 (debit)  — owner_account             : the owner's balance goes down
+//	Leg 1 (credit) — agency commission bucket  : the agency's fee revenue goes up
+//
+// No cash moves: the fee is kept back from the owner's next payout.
+func (p *LedgerProjector) deriveAgencyFee(t financialDomain.TransactionCreatedEvent) []*financialDomain.LedgerEntry {
+	now := eventOccurredAtOrNow(t)
+	zeroBalance := domain.NewMoneyFromMinorUnits(0, t.Amount.Currency)
+	leg0 := p.newEntry(t, 0, financialDomain.AccountTypeOwner, financialDomain.LedgerEntryTypeDebit,
+		string(financialDomain.CategoryAgencyFee),
+		fmt.Sprintf("Agency fee charged to the owner — %s", t.Description),
+		t.Amount, zeroBalance, now)
+	leg1 := p.newEntry(t, 1, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeCredit,
+		string(financialDomain.CategoryAgencyFee),
+		fmt.Sprintf("Agency fee earned — %s", t.Description),
+		t.Amount, zeroBalance, now)
+	stampAgencyBucket(leg1, financialDomain.AgencyBucketCommission)
 	return []*financialDomain.LedgerEntry{leg0, leg1}
 }
 
@@ -458,8 +495,7 @@ func (p *LedgerProjector) inferVendorPaymentLegs(t financialDomain.TransactionCr
 		// original accrual's shape; the resulting void legs are exact negations of
 		// the accrual legs, preserving the SUM=0 invariant.
 		legs := p.inferExpenseVoidLegs(t, zeroBalance, now)
-		// Accrual/void agency legs are P&L (opex) movements → commission bucket.
-		stampVendorAgencyBucket(legs, financialDomain.AgencyBucketCommission)
+		stampExpenseAccrualAgencyBucket(t, legs)
 		return legs
 
 	default:
@@ -469,10 +505,21 @@ func (p *LedgerProjector) inferVendorPaymentLegs(t financialDomain.TransactionCr
 		// When BearerType is empty (prior usage e.g. agency_expense from P4.13) we
 		// fall back to the original 2-leg agency-debit / vendor-credit shape.
 		legs := p.inferExpenseAccrualLegs(t, zeroBalance, now)
-		// An accrued expense borne by the agency is opex → commission bucket.
-		stampVendorAgencyBucket(legs, financialDomain.AgencyBucketCommission)
+		stampExpenseAccrualAgencyBucket(t, legs)
 		return legs
 	}
+}
+
+// stampExpenseAccrualAgencyBucket buckets the agency leg of an expense accrual (or its
+// void). An expense the agency bears is opex → commission bucket. An owner-borne expense
+// with no tracked vendor is not agency opex: its agency leg only stands in for the payee
+// until the payment, and the payment moves the cash bucket. That leg stays unbucketed so
+// it touches neither commission nor cash.
+func stampExpenseAccrualAgencyBucket(t financialDomain.TransactionCreatedEvent, legs []*financialDomain.LedgerEntry) {
+	if t.BearerType == "owner" && !t.HasVendor {
+		return
+	}
+	stampVendorAgencyBucket(legs, financialDomain.AgencyBucketCommission)
 }
 
 // stampVendorAgencyBucket stamps the given bucket on every agency leg in the
@@ -523,10 +570,10 @@ func (p *LedgerProjector) inferExpenseAccrualLegs(
 				t.Amount, zeroBalance, now)
 			return []*financialDomain.LedgerEntry{leg0, leg1}
 		}
-		// No tracked vendor: agency absorbs via a second agency-debit leg.
+		// No tracked vendor: the agency pays the payee directly (cash leaves at payment).
 		leg1 := p.newEntry(t, 1, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
 			string(financialDomain.CategoryVendorPayment),
-			fmt.Sprintf("Agency absorbs expense — no tracked vendor — %s", t.Description),
+			fmt.Sprintf("Owner expense — no tracked vendor, paid by the agency — %s", t.Description),
 			t.Amount, zeroBalance, now)
 		return []*financialDomain.LedgerEntry{leg0, leg1}
 
@@ -728,6 +775,7 @@ func (p *LedgerProjector) deriveRenterRefund(t financialDomain.TransactionCreate
 //
 //	Leg 0 (debit)  — t.DebitAccount  (REQUIRED)
 //	Leg 1 (credit) — t.CreditAccount (REQUIRED)
+//
 // deriveRenterCharge projects the renter accounts-receivable CHARGE leg
 // (invoice-first) to a SINGLE renter debit entry (#1168). Owner/agency legs are
 // posted separately (postOwnerAgencyLegsForAllocation) and the renter balance is
@@ -859,6 +907,10 @@ func (p *LedgerProjector) deriveDepositApplication(t financialDomain.Transaction
 	depositBucket := financialDomain.AgencyBucketDepositLiability
 	commissionBucket := financialDomain.AgencyBucketCommission
 	cashBucket := financialDomain.AgencyBucketCash
+	// An owner-held deposit was never in the agency's deposit bucket: the owner
+	// gives it back (owner debit) wherever an agency-held one is released.
+	ownerHeld, _ := t.Metadata["deposit_custody"].(string)
+	releaseFromOwner := ownerHeld == "held_by_owner"
 
 	entries := make([]*financialDomain.LedgerEntry, 0, 6)
 	var leg int16
@@ -873,12 +925,20 @@ func (p *LedgerProjector) deriveDepositApplication(t financialDomain.Transaction
 		entries = append(entries, legPayment)
 		leg++
 
-		legRelease := p.newEntry(t, leg, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
-			string(financialDomain.CategoryDepositApplication),
-			fmt.Sprintf("Deposit liability released — deposit applied — %s", t.Description),
-			applied, zeroBalance, now)
-		legRelease.AgencyBucket = &depositBucket
-		entries = append(entries, legRelease)
+		if releaseFromOwner {
+			legOwnerReturn := p.newEntry(t, leg, financialDomain.AccountTypeOwner, financialDomain.LedgerEntryTypeDebit,
+				string(financialDomain.CategoryDepositApplication),
+				fmt.Sprintf("Deposit held by the owner applied to the renter balance — %s", t.Description),
+				applied, zeroBalance, now)
+			entries = append(entries, legOwnerReturn)
+		} else {
+			legRelease := p.newEntry(t, leg, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
+				string(financialDomain.CategoryDepositApplication),
+				fmt.Sprintf("Deposit liability released — deposit applied — %s", t.Description),
+				applied, zeroBalance, now)
+			legRelease.AgencyBucket = &depositBucket
+			entries = append(entries, legRelease)
+		}
 		leg++
 	}
 
@@ -905,12 +965,20 @@ func (p *LedgerProjector) deriveDepositApplication(t financialDomain.Transaction
 	// Net refund (D > AR): release the remaining deposit + return the cash.
 	if refundMinor > 0 {
 		refund := domain.NewMoneyFromMinorUnits(refundMinor, currency)
-		legRefundRelease := p.newEntry(t, leg, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
-			string(financialDomain.CategoryDepositApplication),
-			fmt.Sprintf("Deposit liability released — refund to renter — %s", t.Description),
-			refund, zeroBalance, now)
-		legRefundRelease.AgencyBucket = &depositBucket
-		entries = append(entries, legRefundRelease)
+		if releaseFromOwner {
+			legOwnerRefund := p.newEntry(t, leg, financialDomain.AccountTypeOwner, financialDomain.LedgerEntryTypeDebit,
+				string(financialDomain.CategoryDepositApplication),
+				fmt.Sprintf("Deposit refund to renter paid from the owner's funds — %s", t.Description),
+				refund, zeroBalance, now)
+			entries = append(entries, legOwnerRefund)
+		} else {
+			legRefundRelease := p.newEntry(t, leg, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
+				string(financialDomain.CategoryDepositApplication),
+				fmt.Sprintf("Deposit liability released — refund to renter — %s", t.Description),
+				refund, zeroBalance, now)
+			legRefundRelease.AgencyBucket = &depositBucket
+			entries = append(entries, legRefundRelease)
+		}
 		leg++
 
 		legCash := p.newEntry(t, leg, financialDomain.AccountTypeAgency, financialDomain.LedgerEntryTypeDebit,
@@ -1038,4 +1106,27 @@ func metaMinorUnits(meta map[string]interface{}, key string) int64 {
 	default:
 		return 0
 	}
+}
+
+// deriveReviewTransfer handles CategoryReviewHold and CategoryReviewRelease.
+// A held line was paid but can't be placed yet: trust cash moves into the
+// under_review bucket, charged to no one. Its release moves it back once the
+// line is decided; the decided record then posts through its own path.
+//
+//	hold:    Leg 0 credit agency under_review (+X), Leg 1 debit agency cash (−X)
+//	release: Leg 0 debit agency under_review (−X), Leg 1 credit agency cash (+X)
+func (p *LedgerProjector) deriveReviewTransfer(t financialDomain.TransactionCreatedEvent, hold bool) []*financialDomain.LedgerEntry {
+	now := eventOccurredAtOrNow(t)
+	zero := domain.NewMoneyFromMinorUnits(0, t.Amount.Currency)
+	reviewType, cashType := financialDomain.LedgerEntryTypeCredit, financialDomain.LedgerEntryTypeDebit
+	if !hold {
+		reviewType, cashType = financialDomain.LedgerEntryTypeDebit, financialDomain.LedgerEntryTypeCredit
+	}
+	leg0 := p.newEntry(t, 0, financialDomain.AccountTypeAgency, reviewType, string(t.Category),
+		t.Description, t.Amount, zero, now)
+	stampAgencyBucket(leg0, financialDomain.AgencyBucketUnderReview)
+	leg1 := p.newEntry(t, 1, financialDomain.AccountTypeAgency, cashType, string(t.Category),
+		t.Description, t.Amount, zero, now)
+	stampAgencyBucket(leg1, financialDomain.AgencyBucketCash)
+	return []*financialDomain.LedgerEntry{leg0, leg1}
 }

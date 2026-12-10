@@ -30,6 +30,26 @@ type GenerateDocumentResult struct {
 	DocumentNumber string
 	PDFPath        string
 	HTMLPreview    string
+	// Revision is the document's revision this render produces (0 when
+	// revisions aren't recorded).
+	Revision int
+	// Rendering: the PDF is still being prepared; the user is notified when
+	// it is ready.
+	Rendering bool
+}
+
+func resultOf(response *services.GenerateDocumentResponse) *GenerateDocumentResult {
+	result := &GenerateDocumentResult{
+		DocumentID:     response.Document.ID,
+		DocumentNumber: response.Document.DocumentNumber,
+		PDFPath:        response.PDFPath,
+		HTMLPreview:    response.HTMLPreview,
+		Rendering:      response.Rendering,
+	}
+	if response.Revision != nil {
+		result.Revision = response.Revision.Revision
+	}
+	return result
 }
 
 // GenerateDocumentHandler handles document generation commands
@@ -74,6 +94,8 @@ func (h *GenerateDocumentHandler) Handle(ctx context.Context, cmd GenerateDocume
 		RelatedEntity:  cmd.RelatedEntity,
 		GeneratedBy:    cmd.GeneratedBy,
 		CustomBranding: cmd.CustomBranding,
+		// A user waits on screen: render as a job, waiting a moment for it.
+		RenderInJob: true,
 	}
 
 	// Execute service
@@ -81,14 +103,7 @@ func (h *GenerateDocumentHandler) Handle(ctx context.Context, cmd GenerateDocume
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate document: %w", err)
 	}
-
-	// Return result
-	return &GenerateDocumentResult{
-		DocumentID:     response.Document.ID,
-		DocumentNumber: response.Document.DocumentNumber,
-		PDFPath:        response.PDFPath,
-		HTMLPreview:    response.HTMLPreview,
-	}, nil
+	return resultOf(response), nil
 }
 
 func (h *GenerateDocumentHandler) validateCommand(cmd GenerateDocumentCommand) error {
@@ -153,13 +168,7 @@ func (h *RegenerateDocumentHandler) Handle(ctx context.Context, cmd RegenerateDo
 	if err != nil {
 		return nil, fmt.Errorf("failed to regenerate document: %w", err)
 	}
-
-	return &GenerateDocumentResult{
-		DocumentID:     response.Document.ID,
-		DocumentNumber: response.Document.DocumentNumber,
-		PDFPath:        response.PDFPath,
-		HTMLPreview:    response.HTMLPreview,
-	}, nil
+	return resultOf(response), nil
 }
 
 // SendDocumentCommand represents a command to mark a document as sent

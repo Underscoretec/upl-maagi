@@ -1,0 +1,42 @@
+meta {
+  name: SCENARIO phone sign-in — a shared phone asks which account to open
+  type: http
+  seq: 13
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "session_id": "{{sc_ps_s2}}",
+    "code": "{{sc_ps_c2}}"
+  }
+}
+
+script:post-response {
+  const accounts = res.body?.details?.accounts ?? [];
+  const ids = accounts.map(a => a.user_id);
+  for (const u of ["sc_ps_u1", "sc_ps_u2"]) {
+    if (!ids.includes(bru.getVar(u))) throw new Error("ps: " + u + " is not offered: " + JSON.stringify(accounts));
+  }
+  for (const a of accounts) {
+    if (!a.tenant_name || !a.tenant_id) throw new Error("ps: an option does not name its agency: " + JSON.stringify(a));
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq account_selection_required
+}

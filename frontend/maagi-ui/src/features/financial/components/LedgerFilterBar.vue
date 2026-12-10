@@ -292,6 +292,7 @@ const CATEGORIES = [
   'owner_advance_disbursement',
   'owner_advance_recoupment',
   'agency_commission_earned',
+  'agency_fee',
   'vendor_payment',
   'sales_commission',
   'renter_refund',

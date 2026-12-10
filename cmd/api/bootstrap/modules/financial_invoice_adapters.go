@@ -3,6 +3,7 @@ package modules
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"maagi/cmd/api/bootstrap"
@@ -161,7 +162,7 @@ func (a invoiceArrearsReaderAdapter) ArrearsBefore(ctx context.Context, leaseID,
 }
 
 // renterCreditBalanceReaderAdapter bridges the rental assembler's
-// RenterCreditBalanceReader port to the financial renter-credit repo, so the avis
+// RenterCreditBalanceReader port to the financial renter-credit repo, so the rent notice
 // can render the renter's standing "Credit carried forward" balance (#494)
 // without a financial import into rental. Returns minor units.
 type renterCreditBalanceReaderAdapter struct {
@@ -218,22 +219,6 @@ func (a leaseInvoiceSummaryAdapter) SummaryForLease(ctx context.Context, leaseID
 	}, nil
 }
 
-// invoiceModeFinancialsAdapter bridges the rental InvoiceModeFinancialsReader
-// port to the financial invoice repo's tenant-wide invoice-mode-only totals
-// (IF-11 G3), so the agency financial summary includes invoice-mode leases
-// without a financial import into rental.
-type invoiceModeFinancialsAdapter struct {
-	repo *financialRepos.InvoiceRepository
-}
-
-func (a invoiceModeFinancialsAdapter) InvoiceModeTotals(ctx context.Context, tenantID sharedDomain.ID, from, to time.Time) (int64, int64, int64, error) {
-	t, err := a.repo.InvoiceModeTenantTotalsForPeriod(ctx, tenantID, from, to)
-	if err != nil {
-		return 0, 0, 0, err
-	}
-	return t.Collected, t.Billed, t.Outstanding, nil
-}
-
 // invoiceLeasePaymentsAdapter bridges the rental LeaseInvoicePaymentsReader port
 // (IF-11 G5) to the financial invoice repo, mapping an invoice-mode lease's
 // invoices to rent-payment rows for the agency per-lease payment ledger view.
@@ -249,12 +234,18 @@ type invoiceLeasePaymentsAdapter struct {
 	// payments on invoice-mode rows — the universal-clearance parity, so the
 	// "À l'encaissement" badge + clear action light up exactly as in schedule-mode.
 	pendingPayments pendingPaymentReader
+	// renterContacts (optional) names the lease's renter on rows for payments
+	// the renter made themselves (portal or payment link).
+	renterContacts financialServices.LeaseRenterContactReader
 }
 
 // pendingPaymentReader is the narrow read port for staged (pending-clearance)
-// payments against an invoice. Satisfied by the financial PaymentRepository.
+// payments against an invoice, and for the lease's advances (payments recorded
+// without an invoice). Satisfied by the financial PaymentRepository.
 type pendingPaymentReader interface {
 	FindPendingByInvoice(ctx context.Context, invoiceID, tenantID sharedDomain.ID) ([]*financialDomain.Payment, error)
+	FindLeaseAdvances(ctx context.Context, leaseID, tenantID sharedDomain.ID) ([]*financialDomain.Payment, error)
+	FindByIDs(ctx context.Context, ids []sharedDomain.ID, tenantID sharedDomain.ID) (map[sharedDomain.ID]*financialDomain.Payment, error)
 }
 
 func (a invoiceLeasePaymentsAdapter) PaymentsForLease(ctx context.Context, leaseID, tenantID sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
@@ -263,6 +254,10 @@ func (a invoiceLeasePaymentsAdapter) PaymentsForLease(ctx context.Context, lease
 		return nil, err
 	}
 	rows := make([]*rentalDomain.RentPayment, 0, len(invoices))
+	rec := &recorderNames{contacts: a.renterContacts, tenantID: tenantID, leaseID: leaseID}
+	// Recorded by on an invoice row is whoever entered the payment behind its
+	// latest allocation; those payments are read in one batch after the loop.
+	latestPaymentOf := map[*rentalDomain.RentPayment]sharedDomain.ID{}
 	for _, inv := range invoices {
 		if inv == nil {
 			continue
@@ -273,6 +268,9 @@ func (a invoiceLeasePaymentsAdapter) PaymentsForLease(ctx context.Context, lease
 			allocs, _ = a.allocRepo.FindByInvoice(ctx, inv.ID)
 		}
 		row := invoiceToRentPayment(inv, leaseID, allocs)
+		if id, ok := latestAllocationPayment(allocs); ok {
+			latestPaymentOf[row] = id
+		}
 		// Universal clearance: if an async cheque/bank payment is staged (pending)
 		// against this invoice, surface it as 'pending clearance' (badge + staged
 		// amount + the payment id the clear action targets), mirroring schedule-mode.
@@ -291,11 +289,135 @@ func (a invoiceLeasePaymentsAdapter) PaymentsForLease(ctx context.Context, lease
 				row.PendingAmount = staged
 				row.PendingPaymentMethod = method
 				row.PaymentID = &stagedPaymentID // the financial payment the clear action settles
+				// The staged payment is the row's live action: show who entered it.
+				delete(latestPaymentOf, row)
+				rec.set(ctx, row, pend[0])
 			}
 		}
 		rows = append(rows, row)
 	}
+	if a.pendingPayments != nil && len(latestPaymentOf) > 0 {
+		ids := make([]sharedDomain.ID, 0, len(latestPaymentOf))
+		for _, id := range latestPaymentOf {
+			ids = append(ids, id)
+		}
+		// Best-effort: without the payments the rows still render, unattributed.
+		if payments, perr := a.pendingPayments.FindByIDs(ctx, ids, tenantID); perr == nil {
+			for row, id := range latestPaymentOf {
+				if p := payments[id]; p != nil {
+					rec.set(ctx, row, p)
+				}
+			}
+		}
+	}
+	// Advances: payments recorded on the lease without an invoice. Without these
+	// rows a prepayment on a lease with no invoice yet is invisible, and a staged
+	// cheque advance has no row to clear it from.
+	if a.pendingPayments != nil {
+		advances, err := a.pendingPayments.FindLeaseAdvances(ctx, leaseID, tenantID)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range advances {
+			if p != nil {
+				row := advanceToRentPayment(p, leaseID)
+				rec.set(ctx, row, p)
+				rows = append(rows, row)
+			}
+		}
+	}
 	return rows, nil
+}
+
+// advanceToRentPayment maps a payment recorded without an invoice to a lease
+// payment row. Nothing is billed on it (AmountDue is zero). A staged cheque or
+// transfer shows as pending clearance, keyed by its payment id so the clear and
+// reverse actions target it; a completed one shows the amount received. What a
+// completed advance settled also appears under the invoices it was applied to.
+func advanceToRentPayment(p *financialDomain.Payment, leaseID sharedDomain.ID) *rentalDomain.RentPayment {
+	paymentID := p.ID
+	method := string(p.PaymentMethod)
+	rp := &rentalDomain.RentPayment{
+		AggregateRoot: sharedDomain.NewAggregateRoot(p.ID, sharedDomain.ID{}, sharedDomain.ID{}),
+		LeaseID:       leaseID,
+		AmountDue:     sharedDomain.Money{Amount: 0, Currency: p.Amount.Currency},
+		AmountPaid:    sharedDomain.Money{Amount: 0, Currency: p.Amount.Currency},
+		DueDate:       p.InitiatedAt,
+		PaymentType:   rentalDomain.PaymentTypeRent,
+		Source:        "advance",
+		PaymentID:     &paymentID,
+	}
+	rp.CreatedAt = p.CreatedAt
+	rp.UpdatedAt = p.UpdatedAt
+	if by, ok := p.RecordedBy(); ok {
+		rp.CreatedBy = by
+	}
+	if p.Status == financialDomain.PaymentStatusPending {
+		rp.Status = rentalDomain.PaymentStatusPending
+		rp.ClearanceStatus = rentalDomain.ClearanceStatusPending
+		rp.PendingAmount = p.Amount.Amount
+		rp.PendingPaymentMethod = method
+		return rp
+	}
+	rp.Status = rentalDomain.PaymentStatusPaid
+	rp.AmountPaid = p.Amount
+	rp.PaidDate = p.CompletedAt
+	if rp.PaidDate == nil {
+		at := p.InitiatedAt
+		rp.PaidDate = &at
+	}
+	if method != "" {
+		rp.PaymentMethod = &method
+	}
+	return rp
+}
+
+// recorderNames fills a row's Recorded by from the payment behind it: the user
+// who entered it, or the renter when they paid online themselves. An imported
+// payment, or one recorded before the recorder was kept, has none (a dash).
+// The lease's renter is looked up at most once per lease.
+type recorderNames struct {
+	contacts financialServices.LeaseRenterContactReader
+	tenantID sharedDomain.ID
+	leaseID  sharedDomain.ID
+	looked   bool
+	renter   *financialServices.LeaseRenterContact
+}
+
+func (r *recorderNames) set(ctx context.Context, row *rentalDomain.RentPayment, p *financialDomain.Payment) {
+	if renterID, ok := p.PaidByRenter(); ok {
+		row.CreatedBy = sharedDomain.ID{}
+		if c := r.leaseRenter(ctx); c != nil && c.RenterID == renterID {
+			row.RecordedByName = strings.TrimSpace(c.FirstName + " " + c.LastName)
+		}
+		return
+	}
+	if by, ok := p.RecordedBy(); ok {
+		row.CreatedBy = by
+	}
+}
+
+func (r *recorderNames) leaseRenter(ctx context.Context) *financialServices.LeaseRenterContact {
+	if !r.looked && r.contacts != nil {
+		r.looked = true
+		// Best-effort: without the contact the row simply shows no name.
+		r.renter, _ = r.contacts.LeaseRenterContact(ctx, r.tenantID, r.leaseID)
+	}
+	return r.renter
+}
+
+// latestAllocationPayment returns the payment behind the most recent allocation.
+func latestAllocationPayment(allocs []financialDomain.PaymentAllocation) (sharedDomain.ID, bool) {
+	var latest *financialDomain.PaymentAllocation
+	for i := range allocs {
+		if latest == nil || allocs[i].AppliedAt.After(latest.AppliedAt) {
+			latest = &allocs[i]
+		}
+	}
+	if latest == nil || latest.PaymentID.IsEmpty() {
+		return sharedDomain.ID{}, false
+	}
+	return latest.PaymentID, true
 }
 
 // invoiceToRentPayment maps a financial invoice (+ its allocations) to the
@@ -380,76 +502,6 @@ func invoiceToRentPayment(inv *financialDomain.Invoice, leaseID sharedDomain.ID,
 	}
 
 	return rp
-}
-
-// invoiceTenantPaymentsAdapter bridges the rental TenantInvoicePaymentsReader
-// port (IF-11 G5b) to the financial invoice repo's paginated agency payment
-// lists, mapping each invoice row to a rent-payment row. Only reached for an
-// all-invoice-mode tenant (the rental service gates on zero rent_payments).
-type invoiceTenantPaymentsAdapter struct {
-	repo *financialRepos.InvoiceRepository
-}
-
-func (a invoiceTenantPaymentsAdapter) list(ctx context.Context, tenantID sharedDomain.ID, filter string, from, to time.Time, offset, limit int) ([]*rentalDomain.RentPayment, int64, error) {
-	rows, total, err := a.repo.AgencyInvoicePayments(ctx, tenantID, filter, from, to, limit, offset)
-	if err != nil {
-		return nil, 0, err
-	}
-	out := make([]*rentalDomain.RentPayment, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, agencyRowToRentPayment(r))
-	}
-	return out, total, nil
-}
-
-func (a invoiceTenantPaymentsAdapter) AllForTenant(ctx context.Context, tenantID sharedDomain.ID, offset, limit int) ([]*rentalDomain.RentPayment, int64, error) {
-	return a.list(ctx, tenantID, "all", time.Time{}, time.Time{}, offset, limit)
-}
-
-func (a invoiceTenantPaymentsAdapter) OverdueForTenant(ctx context.Context, tenantID sharedDomain.ID, offset, limit int) ([]*rentalDomain.RentPayment, int64, error) {
-	return a.list(ctx, tenantID, "overdue", time.Time{}, time.Time{}, offset, limit)
-}
-
-func (a invoiceTenantPaymentsAdapter) PendingForTenant(ctx context.Context, tenantID sharedDomain.ID, offset, limit int) ([]*rentalDomain.RentPayment, int64, error) {
-	return a.list(ctx, tenantID, "pending", time.Time{}, time.Time{}, offset, limit)
-}
-
-func (a invoiceTenantPaymentsAdapter) DueInRangeForTenant(ctx context.Context, tenantID sharedDomain.ID, from, to time.Time, offset, limit int) ([]*rentalDomain.RentPayment, int64, error) {
-	return a.list(ctx, tenantID, "due_range", from, to, offset, limit)
-}
-
-// agencyRowToRentPayment maps a lightweight agency invoice-payment row to the
-// rent-payment DTO the agency list renders (mirrors invoiceToRentPayment, from
-// primitives). Paid = total − outstanding; status derived from the outstanding
-// balance and the invoice status.
-func agencyRowToRentPayment(r financialRepos.AgencyInvoicePaymentRow) *rentalDomain.RentPayment {
-	currency := r.Currency
-	if currency == "" {
-		currency = "XOF"
-	}
-	total := sharedDomain.NewMoneyFromMinorUnits(r.TotalAmount, currency)
-	paid := sharedDomain.NewMoneyFromMinorUnits(r.TotalAmount-r.Outstanding, currency)
-
-	status := rentalDomain.PaymentStatusPending
-	switch {
-	case r.Outstanding <= 0 && r.TotalAmount > 0:
-		status = rentalDomain.PaymentStatusPaid
-	case string(r.Status) == string(financialDomain.InvoiceStatusOverdue):
-		status = rentalDomain.PaymentStatusOverdue
-	case r.TotalAmount-r.Outstanding > 0:
-		status = rentalDomain.PaymentStatusPartial
-	}
-
-	return &rentalDomain.RentPayment{
-		AggregateRoot: sharedDomain.NewAggregateRoot(r.InvoiceID, sharedDomain.ID{}, sharedDomain.ID{}),
-		LeaseID:       r.LeaseID,
-		AmountDue:     total,
-		AmountPaid:    paid,
-		DueDate:       r.DueDate,
-		Status:        status,
-		PaymentType:   rentalDomain.PaymentTypeRent,
-		Source:        "invoice",
-	}
 }
 
 // renterInvoicePaymentsAdapter bridges the rental RenterInvoicePaymentsReader
@@ -738,7 +790,7 @@ func (a statementOpenInvoicesReaderAdapter) OpenInvoicesForLeaseBefore(ctx conte
 
 // statementNumberReaderAdapter bridges the documents assembler's
 // StatementNumberReader port to the financial renter-statement repo's
-// FindByLeasePeriod, so the avis d'échéance renders the official statement number
+// FindByLeasePeriod, so the rent notice renders the official statement number
 // (AV-…) as its N°. Returns found=false when no statement has been issued for the
 // period (the assembler then falls back to the invoice number).
 type statementNumberReaderAdapter struct {
@@ -811,23 +863,23 @@ func (a ownerStatementInvoiceReaderAdapter) OwnerStatementFiguresForLeaseMonths(
 	return out, nil
 }
 
-// latestAvisInvoicesReaderAdapter bridges the eager avis-generation batch's
-// LatestAvisInvoicesReader port to the invoice repo's
+// latestRentNoticeInvoicesReaderAdapter bridges the rent notice batch's
+// LatestRentNoticeInvoicesReader port to the invoice repo's
 // LatestRecurringInvoicesForTenant, mapping repositories.LatestRecurringInvoiceRef
 // → the service-layer LatestInvoiceRef so the batch service depends on the
 // application-layer port, not the infrastructure package.
-type latestAvisInvoicesReaderAdapter struct {
+type latestRentNoticeInvoicesReaderAdapter struct {
 	repo *financialRepos.InvoiceRepository
 }
 
-func (a latestAvisInvoicesReaderAdapter) LatestRecurringInvoicesForTenant(ctx context.Context, tenantID sharedDomain.ID) ([]financialServices.LatestInvoiceRef, error) {
+func (a latestRentNoticeInvoicesReaderAdapter) LatestRecurringInvoicesForTenant(ctx context.Context, tenantID sharedDomain.ID) ([]financialServices.LatestInvoiceRef, error) {
 	refs, err := a.repo.LatestRecurringInvoicesForTenant(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]financialServices.LatestInvoiceRef, 0, len(refs))
 	for _, r := range refs {
-		out = append(out, financialServices.LatestInvoiceRef{LeaseID: r.LeaseID, InvoiceID: r.InvoiceID})
+		out = append(out, financialServices.LatestInvoiceRef{LeaseID: r.LeaseID, InvoiceID: r.InvoiceID, Number: r.Number})
 	}
 	return out, nil
 }
@@ -842,7 +894,6 @@ func (a latestAvisInvoicesReaderAdapter) LatestRecurringInvoicesForTenant(ctx co
 func NewRentalLeaseArrearsResolver(app *bootstrap.Application) *rentalServices.LeaseArrearsResolver {
 	resolver := rentalServices.NewLeaseArrearsResolver(
 		rentalRepos.NewLeaseRepositoryWithStoreHydration(app.PilotPgxPool),
-		rentalRepos.NewRentPaymentRepository(app.PilotPgxPool),
 	)
 	if rawInv := app.RepositoryRegistry.Get("financial.invoice"); rawInv != nil {
 		if concreteInv, ok := rawInv.(*financialRepos.InvoiceRepository); ok {

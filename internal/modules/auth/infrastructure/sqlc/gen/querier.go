@@ -43,6 +43,7 @@ type Querier interface {
 	DeletePermissionCacheByTenant(ctx context.Context, tenantID pgtype.UUID) error
 	DeletePermissionCacheByUser(ctx context.Context, userID pgtype.UUID) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) (int64, error)
+	DeleteSessionsByTenant(ctx context.Context, tenantID pgtype.UUID) (int64, error)
 	DeleteSessionsByUser(ctx context.Context, userID pgtype.UUID) error
 	GetActivePasswordResetTokenByUser(ctx context.Context, arg GetActivePasswordResetTokenByUserParams) (GetActivePasswordResetTokenByUserRow, error)
 	GetLatestOtpByPhone(ctx context.Context, phoneNumber string) (GetLatestOtpByPhoneRow, error)

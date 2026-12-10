@@ -17,7 +17,6 @@ import (
 type RenterPortalRepo interface {
 	GetRenterDashboard(ctx context.Context, renterID, tenantID domain.ID) (*repositories.RenterDashboardData, error)
 	GetRenterLeases(ctx context.Context, renterID, tenantID domain.ID, filters repositories.LeaseFilters) (*repositories.PaginatedRenterLeases, error)
-	GetRenterPayments(ctx context.Context, renterID, tenantID domain.ID, filters repositories.PaymentFilters) (*repositories.PaginatedRenterPayments, error)
 	GetRenterMessages(ctx context.Context, renterUserID, tenantID domain.ID, filters repositories.MessageFilters) (*repositories.PaginatedRenterMessages, error)
 	GetAgencyAdminForTenant(ctx context.Context, tenantID domain.ID) (domain.ID, error)
 	CreateMessage(ctx context.Context, input repositories.CreateMessageInput) (string, error)
@@ -133,21 +132,11 @@ func (s *RenterPortalService) GetRenterDashboard(ctx context.Context, renterID, 
 		return nil, err
 	}
 
-	// IF-7 — re-point the dashboard's current outstanding onto the
-	// billing-mode-routed source: an invoice-mode lease's outstanding comes from
-	// the invoice ledger, a schedule-mode lease's from rent_payments. Summed
-	// over the renter's active leases (each read once, no double count). Only
-	// when the flag is ON and the resolver is wired — otherwise the legacy
-	// rent_payments figure is left exactly as the repository computed it.
+	// Money figures and payment cards come from the renter's invoices.
 	if s.invoiceOutstandingActive() && data.AccountSummary != nil {
 		s.repointOutstanding(ctx, tenantID, data)
 	}
-
-	// IF-11 G2c — an all-invoice renter has no rent_payments, so the schedule
-	// SQL leaves the next/recent payment cards empty. Populate them from invoices.
-	// A mixed renter (any schedule payment cards) keeps the schedule cards; the
-	// merge for mixed renters is a documented fast-follow.
-	if s.invoiceDashboard != nil && data.NextPayment == nil && len(data.RecentPayments) == 0 {
+	if s.invoiceDashboard != nil {
 		next, recent, derr := s.invoiceDashboard.DashboardPayments(ctx, renterID, tenantID)
 		if derr != nil {
 			s.logger.Error("RenterPortalService.GetRenterDashboard invoice cards failed",
@@ -161,6 +150,7 @@ func (s *RenterPortalService) GetRenterDashboard(ctx context.Context, renterID, 
 			}
 		}
 	}
+	data.UrgencyBanner = repositories.BuildUrgencyBanner(data.NextPayment, data.Leases, data.AccountSummary, data.BannerLanguage)
 	return data, nil
 }
 
@@ -170,10 +160,8 @@ func (s *RenterPortalService) GetRenterDashboard(ctx context.Context, renterID, 
 // rather than failing the whole dashboard.
 func (s *RenterPortalService) repointOutstanding(ctx context.Context, tenantID domain.ID, data *repositories.RenterDashboardData) {
 	var total int64
-	// IF-11 G2 — for invoice-mode leases the schedule SQL contributes 0 to the
-	// account-summary money fields (no rent_payments). Add their invoice-ledger
-	// figures for the current month so the renter sees real due/paid/arrears, not
-	// zero. Accumulated across the renter's active invoice-mode leases.
+	// The current month's due/paid/arrears come from the invoice ledger,
+	// accumulated across the renter's active leases.
 	now := time.Now().UTC()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 	monthEnd := monthStart.AddDate(0, 1, 0).Add(-time.Nanosecond)
@@ -196,7 +184,7 @@ func (s *RenterPortalService) repointOutstanding(ctx context.Context, tenantID d
 		}
 		total += m.Amount
 
-		if lease.BillingMode == string(rentalDomain.BillingModeInvoice) && s.invoiceFigures != nil {
+		if s.invoiceFigures != nil {
 			arrears, rentDue, recovered, _, ferr := s.invoiceFigures.FiguresForLease(ctx, leaseID, tenantID, monthStart, monthEnd)
 			if ferr != nil {
 				s.logger.Warn("RenterPortalService: invoice figures re-point skipped a lease",
@@ -213,7 +201,6 @@ func (s *RenterPortalService) repointOutstanding(ctx context.Context, tenantID d
 	if data.UrgencyBanner != nil {
 		data.UrgencyBanner.TotalOutstanding = float64(total)
 	}
-	// Add invoice-mode figures to the (schedule-only) summary scalars.
 	if invActive {
 		data.AccountSummary.CurrentMonthDue += float64(invDue)
 		data.AccountSummary.CurrentMonthPaid += float64(invPaid)
@@ -242,7 +229,11 @@ func (s *RenterPortalService) GetRenterPayments(ctx context.Context, renterID, t
 	if renterID.IsEmpty() || tenantID.IsEmpty() {
 		return nil, fmt.Errorf("renterID and tenantID are required")
 	}
-	result, err := s.portalRepo.GetRenterPayments(ctx, renterID, tenantID, filters)
+	// Payment history comes from the renter's invoices.
+	if s.invoicePayments == nil {
+		return nil, fmt.Errorf("renter payment history is not available")
+	}
+	result, err := s.invoicePayments.RenterPayments(ctx, renterID, tenantID, filters)
 	if err != nil {
 		s.logger.Error("RenterPortalService.GetRenterPayments failed",
 			field("renter_id", renterID.String()),
@@ -250,25 +241,6 @@ func (s *RenterPortalService) GetRenterPayments(ctx context.Context, renterID, t
 		)
 		return nil, err
 	}
-
-	// IF-11 G2b — an all-invoice renter has no rent_payments rows, so the
-	// schedule query returns empty. Serve the history from invoices instead.
-	// A mixed renter (any rent_payments rows) keeps the schedule-only list; the
-	// schedule+invoice merge for mixed renters is a documented fast-follow.
-	if result != nil && result.Total == 0 && s.invoicePayments != nil {
-		invResult, invErr := s.invoicePayments.RenterPayments(ctx, renterID, tenantID, filters)
-		if invErr != nil {
-			s.logger.Error("RenterPortalService.GetRenterPayments invoice source failed",
-				field("renter_id", renterID.String()),
-				field("error", invErr.Error()),
-			)
-			return result, nil // fall back to the (empty) schedule result
-		}
-		if invResult != nil {
-			return invResult, nil
-		}
-	}
-
 	return result, nil
 }
 

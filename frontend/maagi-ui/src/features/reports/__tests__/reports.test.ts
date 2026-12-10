@@ -307,7 +307,7 @@ describe('ReportsListView', () => {
     expect(wrapper.find('[data-testid="download-btn-job-1"]').exists()).toBe(true)
   })
 
-  it('hides download button when job was already downloaded', async () => {
+  it('keeps the download button available when job was already downloaded', async () => {
     const { default: ReportsListView } = await import('../views/ReportsListView.vue')
 
     const { reportsApi } = await import('@/services/reportsApi')
@@ -319,7 +319,7 @@ describe('ReportsListView', () => {
     const wrapper = mountWith(ReportsListView)
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="download-btn-job-1"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="download-btn-job-1"]').exists()).toBe(true)
   })
 })
 
@@ -413,7 +413,7 @@ describe('SubmitReportForm', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="param-bearer-type"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="param-category"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="param-category-maintenance"]').exists()).toBe(true)
   })
 
   it('shows page size input for detail + json combination (snapshot)', async () => {

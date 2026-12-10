@@ -141,8 +141,8 @@ func (m *mockFileRepository) HardDelete(_ context.Context, _ domain.ID) error {
 	return m.err
 }
 
-func (m *mockFileRepository) ListByTenant(_ context.Context, _ domain.ID, _, _ int) ([]*fileDomain.File, error) {
-	return m.files, m.err
+func (m *mockFileRepository) SearchByTenant(_ context.Context, _ domain.ID, _ fileDomain.FileSearch) ([]*fileDomain.File, int64, error) {
+	return m.files, int64(len(m.files)), m.err
 }
 
 func (m *mockFileRepository) GetExpiredFiles(_ context.Context) ([]*fileDomain.File, error) {

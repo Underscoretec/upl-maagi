@@ -1,5 +1,15 @@
 {
   "countryLabel": "Pays",
   "international": "International",
-  "numberPlaceholder": "+225 07 12 34 56 78"
+  "numberPlaceholder": "+225 07 12 34 56 78",
+  "preferred": "Fréquents",
+  "allCountries": "Tous les pays",
+  "internationalShort": "Intl",
+  "errors": {
+    "countryRequired": "Choisissez un pays, ou commencez le numéro par +",
+    "tooShort": "Ce numéro est trop court",
+    "tooLong": "Ce numéro est trop long",
+    "invalidForCountry": "Ce numéro n'est pas valide pour : {country}",
+    "invalid": "Ce numéro de téléphone n'est pas valide"
+  }
 }

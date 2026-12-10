@@ -129,6 +129,40 @@
     "linkedArtefact": "Pièce liée",
     "notes": "Notes",
     "actions": "Actions",
+    "payments": {
+      "title": "Paiements",
+      "paid": "Payé",
+      "remaining": "Reste à payer",
+      "empty": "Aucun paiement enregistré pour le moment",
+      "loading": "Chargement des paiements…",
+      "loadFailed": "Les paiements n'ont pas pu être chargés.",
+      "add": "Ajouter un paiement",
+      "save": "Enregistrer le paiement",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "amount": "Montant",
+      "channel": "Payé par",
+      "channelPlaceholder": "Choisir un moyen de paiement",
+      "channelDetail": "Détail du canal",
+      "channelDetailPlaceholder": "ex. Orange Money, Wave",
+      "recipientType": "Payé à",
+      "recipientName": "Nom du bénéficiaire",
+      "paidAt": "Date du paiement",
+      "reference": "Référence",
+      "recipient": "Bénéficiaire",
+      "added": "Paiement enregistré",
+      "validation": {
+        "amountRequired": "Saisissez un montant supérieur à zéro.",
+        "channelRequired": "Indiquez comment le paiement a été effectué."
+      },
+      "recipientTypes": {
+        "owner": "Propriétaire",
+        "third_party": "Tiers (désigné par le propriétaire)",
+        "vendor": "Prestataire",
+        "renter": "Locataire",
+        "other": "Autre"
+      }
+    },
     "events": {
       "created": "Créé",
       "signatureRequested": "Signature demandée",
@@ -278,6 +312,16 @@
     "BODY_MIXES_TRANSITION_AND_EDIT": "Impossible de combiner une action de transition avec des modifications de champs",
     "DISBURSEMENT_NOT_FOUND": "Versement introuvable",
     "INSUFFICIENT_CLEARED_FUNDS": "Fonds compensés insuffisants pour ce versement",
+    "DISBURSEMENT_NOT_PAYABLE": "Les paiements ne peuvent être ajoutés qu'une fois le versement signé et tant qu'il n'est pas entièrement payé.",
+    "DISBURSEMENT_HAS_PAYMENTS": "Ce versement a déjà des paiements : il ne peut plus être annulé ni marqué comme échoué.",
+    "PAYMENT_EXCEEDS_REMAINING": "Ce paiement dépasse le montant qui reste à payer.",
+    "INVALID_PAYMENT_AMOUNT": "Saisissez un montant supérieur à zéro.",
+    "PAYMENT_CURRENCY_MISMATCH": "La devise du paiement ne correspond pas à celle du versement.",
+    "PAYMENT_CHANNEL_REQUIRED": "Indiquez comment le paiement a été effectué.",
+    "INVALID_RECIPIENT_TYPE": "Le type de bénéficiaire sélectionné n'est pas valide.",
+    "INVALID_CHANNEL": "Le moyen de paiement sélectionné n'est pas disponible pour votre agence.",
+    "CHANNEL_VALIDATION_UNAVAILABLE": "Les moyens de paiement n'ont pas pu être vérifiés pour le moment. Veuillez réessayer.",
+    "INVALID_PAID_AT": "La date du paiement n'est pas valide.",
     "disbursement_cleared_funds_currency_mismatch": "La devise des fonds compensés ne correspond pas à la devise du versement",
     "unknown": "Une erreur est survenue. Réessayez."
   }

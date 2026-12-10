@@ -75,13 +75,13 @@ WHERE ($1::text IS NULL OR oa.status = $1)
     OR EXISTS (
         SELECT 1 FROM property.properties AS pp
         WHERE pp.owner_id = oa.owner_id
-          AND pp.property_code ILIKE '%' || $3 || '%'
+          AND app.search_key(pp.property_code) LIKE '%' || app.search_pattern($3) || '%'
     )
   )
   AND (
     $4::text IS NULL
-    OR oa.owner_name ILIKE '%' || $4 || '%'
-    OR oa.owner_email ILIKE '%' || $4 || '%'
+    OR app.search_key(oa.owner_name) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(oa.owner_email) LIKE '%' || app.search_pattern($4) || '%'
   )
   AND ($5::timestamptz IS NULL OR oa.updated_at >= $5)
   AND ($6::timestamptz IS NULL OR oa.updated_at <= $6)
@@ -523,13 +523,13 @@ WHERE ($1::text IS NULL OR oa.status = $1)
     OR EXISTS (
         SELECT 1 FROM property.properties AS pp
         WHERE pp.owner_id = oa.owner_id
-          AND pp.property_code ILIKE '%' || $3 || '%'
+          AND app.search_key(pp.property_code) LIKE '%' || app.search_pattern($3) || '%'
     )
   )
   AND (
     $4::text IS NULL
-    OR oa.owner_name ILIKE '%' || $4 || '%'
-    OR oa.owner_email ILIKE '%' || $4 || '%'
+    OR app.search_key(oa.owner_name) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(oa.owner_email) LIKE '%' || app.search_pattern($4) || '%'
   )
   AND ($5::timestamptz IS NULL OR oa.updated_at >= $5)
   AND ($6::timestamptz IS NULL OR oa.updated_at <= $6)
@@ -691,6 +691,44 @@ func (q *Queries) ListOwnerAccountsForTenant(ctx context.Context, arg ListOwnerA
 			&i.Version,
 			&i.AccountState,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOwnerNamesByOwnerIDs = `-- name: ListOwnerNamesByOwnerIDs :many
+SELECT owner_id, owner_name FROM financial.owner_accounts
+WHERE tenant_id = $1
+  AND owner_id = ANY($2::uuid[])
+`
+
+type ListOwnerNamesByOwnerIDsParams struct {
+	TenantID pgtype.UUID   `json:"tenant_id"`
+	OwnerIds []pgtype.UUID `json:"owner_ids"`
+}
+
+type ListOwnerNamesByOwnerIDsRow struct {
+	OwnerID   pgtype.UUID `json:"owner_id"`
+	OwnerName pgtype.Text `json:"owner_name"`
+}
+
+// Display names for a page of owners (advance and review lists). Owners without
+// an account are simply absent.
+func (q *Queries) ListOwnerNamesByOwnerIDs(ctx context.Context, arg ListOwnerNamesByOwnerIDsParams) ([]ListOwnerNamesByOwnerIDsRow, error) {
+	rows, err := q.db.Query(ctx, listOwnerNamesByOwnerIDs, arg.TenantID, arg.OwnerIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOwnerNamesByOwnerIDsRow{}
+	for rows.Next() {
+		var i ListOwnerNamesByOwnerIDsRow
+		if err := rows.Scan(&i.OwnerID, &i.OwnerName); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

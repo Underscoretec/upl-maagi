@@ -6,12 +6,10 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"time"
 
 	"maagi/cmd/api/bootstrap"
 	filesServices "maagi/internal/modules/files/application/services"
 	filesDomain "maagi/internal/modules/files/domain"
-	financialServices "maagi/internal/modules/financial/application/services"
 	financialDomain "maagi/internal/modules/financial/domain"
 	financialRepos "maagi/internal/modules/financial/infrastructure/repositories"
 	importApplication "maagi/internal/modules/import/application"
@@ -26,33 +24,13 @@ import (
 	realtimeHub "maagi/internal/modules/realtime/hub"
 	rentalServices "maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
-	rentalRepos "maagi/internal/modules/rental/infrastructure/repositories"
 	taxServices "maagi/internal/modules/tax/application/services"
-	tenantRepos "maagi/internal/modules/tenant/infrastructure/repositories"
-	"maagi/internal/shared/customizations"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/encryption"
 	sharedMiddleware "maagi/internal/shared/presentation/middleware"
 
 	"github.com/nats-io/nats.go"
 )
-
-// pendingDrainTickInterval controls how often the scheduled pending-payment
-// drain runs (#1-full). 15 minutes bounds the agency-visible inconsistency
-// window between rental.rent_payments and the financial ledger without
-// hammering the DB. The value is deliberately not exposed via env var to
-// keep the operational surface small; revisit if real-world traffic ever
-// demands a different cadence.
-const pendingDrainTickInterval = 15 * time.Minute
-
-// pendingDrainLister is a small functional adapter satisfying
-// importServices.PendingDrainTenantLister, so we don't have to wrap the
-// tenant repository in a separate type just to call its FindAll.
-type pendingDrainLister func(ctx context.Context) ([]domain.ID, error)
-
-func (f pendingDrainLister) ListTenantIDsForDrain(ctx context.Context) ([]domain.ID, error) {
-	return f(ctx)
-}
 
 // ImportModule handles bulk data import functionality with registry-based processor architecture
 // Following the Hybrid Modular Bootstrapping pattern (Alternative 1+)
@@ -278,6 +256,9 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 
 	// Create adapter to match import module's FileService interface
 	fileServiceAdapter := newFileServiceAdapter(fileService, importEncryptor)
+	// Import files are stored encrypted: downloads through the files module
+	// (the Documents Hub, entity tabs) decrypt them.
+	fileService.SetBlobDecryptor(fileServiceAdapter.decryptReader)
 
 	app.Logger.Info("File storage adapter created successfully")
 
@@ -394,9 +375,7 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	}
 	app.Logger.Info("✅ Registered Document import processor (ZIP archive with manifest.csv)")
 
-	// === Phase 4c: Register Renter Payment Import Processor ===
 	ledgerService := financialModule.GetLedgerService()
-	paymentRepo := rentalModule.GetRentalRepository().RentPayments()
 	leaseRepo := rentalModule.GetRentalRepository().Leases()
 	renterProfileRepo := rentalModule.GetRentalRepository().RenterProfiles()
 
@@ -416,76 +395,6 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		}
 		return t.Settings.RegulatoryProfile
 	}
-
-	// Phase 4 — build the matcher hook so the processor routes new-format
-	// CSV rows (those carrying payment_kind / coverage_periods / bundle_id /
-	// line_items) through the period-based matcher instead of the legacy
-	// "create one rent_payment row per CSV row" path. Without this wiring,
-	// hasMatcherColumns() returns true but the routing check
-	// `p.matcherHook != nil` fails and the import silently falls through to
-	// the legacy code path — producing duplicate rows when the imported
-	// receipt's due_date doesn't exactly match the scheduled row's due_date
-	// (e.g. import has 2025-07-01, schedule has 2025-07-05).
-	leaseSettingsResolver := rentalServices.NewLeaseSettingsResolver()
-	scheduleBootstrapper := rentalServices.NewScheduleGeneratorBootstrapper(
-		paymentRepo,
-		leaseSettingsResolver,
-	)
-	matcherHook := importServices.NewMatcherImportHook(
-		importServices.NewPaymentKindClassifier(paymentRepo),
-		importServices.NewFirstPaymentCompositionValidator(),
-		paymentRepo,
-		leaseRepo,
-		leaseSettingsResolver,
-		scheduleBootstrapper,
-	)
-	// CFG.1c: L0 payment-profile default from config.platform_configs else the Go
-	// constructor. Nil-safe — unset keeps import behaviour unchanged.
-	if p, err := bootstrap.GetService[*customizations.PlatformConfigProvider](app, PlatformConfigProviderName); err == nil && p != nil {
-		matcherHook.SetL0Provider(p)
-	}
-	// C3.5-safe full-ladder resolver (registered by Rental): the import's cadence derivation + the
-	// bootstrapper resolve through the whole L0→L1→L2→L3 ladder, so a default-matching lease still gets its
-	// tenant's L1/L2 default once leases.settings is dropped. Nil-safe (falls back to the legacy resolve).
-	if eff, ok := bootstrap.GetTyped[*rentalServices.LeaseEffectiveProfileResolver](app.ServiceRegistry, LeaseEffectiveProfileResolverName); ok && eff != nil {
-		matcherHook.SetEffectiveProfileResolver(eff)
-		scheduleBootstrapper = rentalServices.WireBootstrapperEffResolver(scheduleBootstrapper, eff)
-	}
-
-	// Phase D — inline invoice bridge: build from the legacy-invoice writer +
-	// correlation service so a payment row's invoice_* block upserts + settles.
-	var inlineInvoiceBridge *importProcessors.InvoicePaymentBridge
-	if w := financialModule.GetLegacyInvoiceImportService(); w != nil {
-		if c := financialModule.GetPaymentCorrelationService(); c != nil {
-			inlineInvoiceBridge = importProcessors.NewInvoicePaymentBridge(w, c)
-		}
-	}
-
-	renterPaymentProcessor := importProcessors.NewRenterPaymentImportProcessor(
-		paymentRepo,
-		leaseRepo,
-		ledgerService,
-		renterAccountService,
-		ownerAccountService,
-		fileServiceAdapter,
-		zipExtractor,
-	).
-		WithRenterRepo(renterProfileRepo).
-		WithPropertyRepo(propertyModule.GetPropertyRepository()).
-		WithUnitRepo(propertyModule.GetUnitRepository()).
-		WithCatalog(paymentCatalog, profileFetcher).
-		WithMatcherHook(matcherHook).
-		WithEventLog(rentalRepos.NewRentPaymentEventRepository(app.PilotPgxPool)).
-		// Bug C: self-heal missing cash agency account kind at job start.
-		WithAgencyAccountService(agencyAccountService).
-		// Phase D: inline invoice creation + correlation (nil-safe → payment-only).
-		WithInvoiceBridge(inlineInvoiceBridge).
-		// Server-side legacy-id resolution (no export/bundle round-trip).
-		WithLegacyResolver(legacyResolvers.NewPgxLegacyEntityResolver(app.PilotPgxPool))
-	if err := m.registry.Register(renterPaymentProcessor); err != nil {
-		return fmt.Errorf("failed to register renter_payments processor: %w", err)
-	}
-	app.Logger.Info("✅ Registered RenterPayment import processor (historical renter payments with selective ledger posting)")
 
 	// === Register Invoice Import Processor (standalone legacy invoices) ===
 	if writer := financialModule.GetLegacyInvoiceImportService(); writer != nil {
@@ -605,7 +514,9 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		WithInlineLedgerProjector(ledgerService).
 		// Mirror each imported transaction into financial.disbursement so the
 		// Payment Center surfaces historical payouts (status=validated).
-		WithDisbursementRepository(financialModule.GetDisbursementRepo())
+		WithDisbursementRepository(financialModule.GetDisbursementRepo()).
+		// Each mirrored payout gets its single payment row (paid in full on its date).
+		WithDisbursementPaymentRepository(financialRepos.NewDisbursementPaymentRepository(app.PilotPgxPool))
 	if financialModule.GetDisbursementRepo() == nil {
 		app.Logger.Warn("⚠️ DisbursementRepository is NIL when wiring OwnerDisbursementImportProcessor — Payment Center mirroring will be SKIPPED")
 	} else {
@@ -664,22 +575,10 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		return err
 	}
 
-	// === Phase 4e: Register Expense Import Processor ===
-	// Wires ExpenseService + VendorService from the Financial module, plus owner and
-	// property lookup closures. No direct dependency on FinancialModule internals —
-	// only the two service interfaces are used.
-	expenseService := financialModule.GetExpenseService()
-	vendorService := financialModule.GetVendorService()
-	expenseProcessor := importProcessors.NewExpenseImportProcessorWithServices(
-		expenseService,
-		vendorService,
-		ownerModule.GetOwnerService(),
-		propertyService,
-	).WithLegacyResolver(legacyResolvers.NewPgxLegacyEntityResolver(app.PilotPgxPool))
-	if err := m.registry.Register(expenseProcessor); err != nil {
-		return fmt.Errorf("failed to register expenses processor: %w", err)
+	// === Phase 4e: expense and statement-line import processors ===
+	if err := m.registerStatementLineProcessors(app, financialModule, ownerModule.GetOwnerService(), propertyService); err != nil {
+		return err
 	}
-	app.Logger.Info("✅ Registered Expense import processor (bulk historical expense import with vendor lookup/creation + lifecycle advancement)")
 
 	// === Phase 5: Create Import Orchestrator ===
 	app.Logger.Info("Creating import orchestrator...")
@@ -796,67 +695,7 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		app.Logger,
 	)
 
-	// Wire LedgerPostingService for Phase B selective posting
-	ledgerPostingService := importServices.NewLedgerPostingService(
-		paymentRepo,
-		ledgerService,
-		renterAccountService,
-		ownerAccountService,
-		app.Logger,
-	)
-
-	// P1 follow-up (P2 PR): wire the optional repos that enable commission-chain
-	// steps 3 and 4. Without these setter calls the chain steps silently no-op.
-	if engagementModule != nil {
-		ledgerPostingService.SetEngagementRepo(engagementModule.GetEngagementRepository())
-		app.Logger.Info("  - Engagement repo wired into LedgerPostingService (commission-chain step 3)")
-	}
-	ledgerPostingService.SetOwnerRepo(ownerModule.GetOwnerRepository())
-	app.Logger.Info("  - Owner repo wired into LedgerPostingService (commission-chain step 4)")
-
-	// §14 — authored commission_rules take precedence (chain step 0) over the
-	// owner/engagement defaults for imported payments. nil-safe.
-	if cr := financialModule.GetCommissionResolver(); cr != nil {
-		ledgerPostingService.SetCommissionResolver(cr)
-		app.Logger.Info("  - Commission resolver wired into LedgerPostingService (commission-chain step 0)")
-	}
-
-	// P6c: wire real CommissionLookupService (chain step 1) backed by the historical
-	// commission rate table populated by OwnerDisbursementImportProcessor (P6b).
-	// Phase B: historical_commission_rates is GORM-free — pgx pool only (no db param).
-	historicalCommissionRateRepo := financialRepos.NewHistoricalCommissionRateRepository(app.PilotPgxPool)
-	commissionLookup := financialServices.NewCommissionLookupService(historicalCommissionRateRepo, app.Logger)
-	ledgerPostingService.SetCommissionLookup(commissionLookup)
-	app.Logger.Info("  - CommissionLookupService wired into LedgerPostingService (commission-chain step 1, P6c)")
-
-	// P3 — i18n: wire tenant language resolver so ledger descriptions are localised.
-	if tenantRepo != nil {
-		ledgerPostingService.SetTenantLanguageResolver(newTenantLangResolverAdapter(tenantRepo))
-		app.Logger.Info("  - Tenant language resolver wired into LedgerPostingService (P3 i18n)")
-	}
-
-	// P4.18 Wave 4 — wire the import pipeline into LedgerPostingService.
-	// PostToLedger creates Transaction rows (with per-row idempotency keys); the
-	// LedgerProjector materialises ledger entries asynchronously via the
-	// outbox/NATS path. This is the only path.
-	ledgerPostingService.WithAltBPipeline(
-		financialModule.GetTransactionService(),
-	)
-	app.Logger.Info("  - LedgerPostingService import pipeline wired")
-
-	m.importHandler.SetLedgerPostingService(ledgerPostingService)
-	// Also wire into the orchestrator so it can auto-post at job completion
-	// when skip_ledger=false rows are detected.
-	m.orchestrator.SetLedgerPostingService(ledgerPostingService)
-
-	// Bug B Phase 2 — wire the per-installment poster into the renter-payment
-	// processor so each CSV row emits its own financial.transactions row with
-	// the installment's actual amount/date/method (audit trail preserved
-	// across installments of the same (lease, due_date)).
-	renterPaymentProcessor.WithInstallmentPoster(ledgerPostingService)
-	app.Logger.Info("  - Per-installment poster wired into RenterPaymentImportProcessor (Bug B Phase 2)")
-
-	app.Logger.Info("Import HTTP handler created successfully (with ledger posting service)")
+	app.Logger.Info("Import HTTP handler created successfully")
 
 	// === Phase 8: Register HTTP Routes ===
 	app.Logger.Info("Registering import routes...")
@@ -895,39 +734,7 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		imports.POST("/owners-renters", m.ownersPropertiesHandlerV2.ImportOwnersAndRenters)
 		imports.POST("/owners", m.ownersPropertiesHandlerV2.ImportOwnersOnly)
 		imports.POST("/migration", m.ownersPropertiesHandlerV2.ImportMigration)
-
-		// Ledger posting (Phase B - selective posting of imported records).
-		// Canonical: PATCH /jobs/:id { action: post-ledger | skip-ledger }.
-		imports.PATCH("/jobs/:id", m.importHandler.PatchLedger)
-		imports.GET("/jobs/:id/ledger-status", m.importHandler.GetLedgerStatus)
-		// Legacy ledger action-verbs (post-ledger/skip-ledger) removed — long past
-		// sunset (2026-10-01), zero live callers. Use PATCH /imports/jobs/:id { action }.
 	}
-
-	// === Platform-admin-only import administration ===
-	// Tenant-wide pending-payment drain — Follow-Up #1 in
-	// docs/proposals/architecture/ledger/event-driven-ledger-followups.md. Required
-	// because the per-job auto-post hook silently skips orphaned pending rows
-	// (failed posts, idempotent re-imports).
-	//
-	// Lives under /api/v1/imports (the domain namespace) rather than a
-	// generic /admin path — admin gating is via SystemAdminOnlyMiddleware,
-	// not URL. Mirrors the P5 pattern at /api/v1/outbox/replay-transactions-to-ledger.
-	importAdminHandler := importHandlers.NewAdminHandler(ledgerPostingService)
-	importsAdminGroup := v1.Group("/imports")
-	importsAdminGroup.Use(authMiddleware.RequireAuth())
-	importsAdminGroup.Use(sharedMiddleware.TenantContextMiddleware())
-	importsAdminGroup.Use(sharedMiddleware.SystemAdminOnlyMiddleware())
-	{
-		importsAdminGroup.POST("/post-pending-payments", importAdminHandler.PostPendingPayments)
-	}
-
-	// === Scheduled pending-payment drain (#1-full) ===
-	// Runs PostPendingForTenant for every tenant on a fixed cadence so the
-	// agency-visible inconsistency window between rental.rent_payments and
-	// the financial ledger is bounded to ≤ tickInterval. See proposal:
-	//   docs/proposals/architecture/ledger/event-driven-ledger-followups.md (§4).
-	go m.runPendingDrainLoop(app, ledgerPostingService, tenantRepo)
 
 	// Removed v2 legacy aliases; all synchronous CSV imports now under /api/v1/imports
 
@@ -943,9 +750,6 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	app.Logger.Info("  - POST /api/v1/imports/owners-renters (owners + renter prospects import)")
 	app.Logger.Info("  - POST /api/v1/imports/owners (owners-only import)")
 	app.Logger.Info("  - POST /api/v1/imports/migration (controlled migration import)")
-	app.Logger.Info("  - POST /api/v1/imports/jobs/:id/post-ledger (post imported records to ledger)")
-	app.Logger.Info("  - PATCH /api/v1/imports/jobs/:id/skip-ledger (skip ledger posting for records)")
-	app.Logger.Info("  - GET /api/v1/imports/jobs/:id/ledger-status (get ledger status summary)")
 
 	// === Summary ===
 	app.Logger.Info("Import module started successfully")
@@ -1045,15 +849,18 @@ func (a *fileServiceAdapter) SaveUploadedFile(ctx context.Context, file io.Reade
 
 	// Upload using the real FileService
 	uploadReq := filesServices.UploadFileRequest{
-		FileName:     fileName,
-		Content:      bytes.NewReader(content),
-		ContentType:  contentType,
-		FileSize:     fileSize,
-		Category:     filesDomain.FileCategoryOther, // Use other category for CSV imports
-		UploadedBy:   tenantID,                      // Use tenantID as uploader for now
-		TenantID:     tenantID,
-		IsPublic:     false,
-		ProcessImage: false,
+		FileName:    fileName,
+		Content:     bytes.NewReader(content),
+		ContentType: contentType,
+		FileSize:    fileSize,
+		Category:    filesDomain.FileCategoryOther, // Use other category for CSV imports
+		UploadedBy:  tenantID,                      // Use tenantID as uploader for now
+		// The import source file is data, not a document: hidden from the
+		// Documents Hub. Its content is the encrypted blob.
+		SelfDescribingEncryption: a.encryptor != nil,
+		TenantID:                 tenantID,
+		IsPublic:                 false,
+		ProcessImage:             false,
 	}
 
 	response, err := a.fileService.UploadFile(ctx, uploadReq)
@@ -1094,6 +901,10 @@ func (a *fileServiceAdapter) SaveUploadedFileWithEntity(ctx context.Context, fil
 		TenantID:     tenantID,
 		IsPublic:     false,
 		ProcessImage: false,
+		// Documents imported from a ZIP and disbursement attachments are
+		// documents: shown in the Documents Hub, served decrypted.
+		InDocumentsHub:           true,
+		SelfDescribingEncryption: a.encryptor != nil,
 	}
 
 	response, err := a.fileService.UploadFile(ctx, uploadReq)
@@ -1141,58 +952,4 @@ func (a *fileServiceAdapter) extractFileIDFromURL(fileURL string) (domain.ID, er
 	}
 
 	return domain.ID{}, fmt.Errorf("unable to extract file ID from URL: %s", fileURL)
-}
-
-// runPendingDrainLoop runs LedgerPostingService.RunPendingDrainOnce on a
-// fixed cadence (pendingDrainTickInterval), iterating every tenant and
-// draining payments stuck at ledger_status='pending'. Implements
-// Follow-Up #1-full from
-// docs/proposals/architecture/ledger/event-driven-ledger-followups.md.
-//
-// The loop runs until the process exits — there's no graceful-shutdown
-// channel today; the work is idempotent and short-lived per tick, so an
-// abrupt kill mid-tick simply means the next tick reprocesses the same
-// rows (the LedgerStatus guard skips already-posted ones).
-func (m *ImportModule) runPendingDrainLoop(app *bootstrap.Application,
-	svc *importServices.LedgerPostingService,
-	tenantRepo *tenantRepos.SqlcTenantRepository) {
-
-	// Skip the very first tick at startup so the loop doesn't compete with
-	// app initialization (migrations, event-bus warmup, etc.). The first
-	// drain runs after one full interval has elapsed.
-	ticker := time.NewTicker(pendingDrainTickInterval)
-	defer ticker.Stop()
-
-	sysUserID, err := domain.ParseID(domain.SystemUserID)
-	if err != nil {
-		app.Logger.Error("Pending-drain loop: failed to parse SystemUserID, loop will not start",
-			domain.Field{Key: "error", Value: err.Error()})
-		return
-	}
-
-	lister := pendingDrainLister(func(ctx context.Context) ([]domain.ID, error) {
-		// Cap at 1000 tenants per tick — sufficient for the foreseeable
-		// future; revisit if the platform ever scales beyond that.
-		tenants, _, listErr := tenantRepo.FindAll(ctx, 1000, 0)
-		if listErr != nil {
-			return nil, listErr
-		}
-		ids := make([]domain.ID, 0, len(tenants))
-		for _, t := range tenants {
-			ids = append(ids, t.ID)
-		}
-		return ids, nil
-	})
-
-	app.Logger.Info("Pending-payment drain loop started",
-		domain.Field{Key: "interval", Value: pendingDrainTickInterval.String()})
-
-	for range ticker.C {
-		// Each tick gets its own short-lived context so a hung tenant
-		// can't stall the loop indefinitely. 5 minutes is generous —
-		// a healthy tenant drain is sub-second.
-		tickCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		svc.RunPendingDrainOnce(tickCtx, lister, sysUserID, app.Logger)
-		cancel()
-	}
 }

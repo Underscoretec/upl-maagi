@@ -18,6 +18,7 @@ type tenantInfo struct {
 	ID         domain.ID
 	Name       string
 	AgencyType tenantDomain.AgencyType
+	Status     tenantDomain.TenantStatus
 }
 
 // TenantSwitchingService handles cross-tenant context switching for system admins and multi-tenant users
@@ -66,6 +67,7 @@ func (s *TenantSwitchingService) lookupTenantByID(ctx context.Context, id domain
 			ID:         id,
 			Name:       info.Name,
 			AgencyType: tenantDomain.AgencyType(info.AgencyType),
+			Status:     tenantDomain.TenantStatus(info.Status),
 		}, nil
 	}
 
@@ -81,6 +83,7 @@ func (s *TenantSwitchingService) lookupTenantByID(ctx context.Context, id domain
 		ID:         tenant.ID,
 		Name:       tenant.Name,
 		AgencyType: tenant.AgencyType,
+		Status:     tenant.Status,
 	}, nil
 }
 
@@ -464,6 +467,16 @@ func (s *TenantSwitchingService) generateSwitchResponse(
 	}
 	if tenant == nil {
 		return nil, fmt.Errorf("target tenant %s not found", currentTenantID)
+	}
+	// Only platform admins (home tenant = system) may enter a suspended or deactivated
+	// organization, to support it; everyone else is refused like at sign-in.
+	if user.TenantID.String() != SystemTenantID {
+		switch tenant.Status {
+		case tenantDomain.TenantStatusSuspended:
+			return nil, ErrTenantSuspended
+		case tenantDomain.TenantStatusInactive:
+			return nil, ErrTenantInactive
+		}
 	}
 
 	// Get all cross-tenant access grants for this user

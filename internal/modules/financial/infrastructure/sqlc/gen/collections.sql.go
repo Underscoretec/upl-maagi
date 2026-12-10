@@ -68,8 +68,8 @@ WHERE ($1::timestamptz IS NULL OR payment_date >= $1)
   AND ($3::text IS NULL OR channel = $3)
   AND (
         $4::text IS NULL
-        OR payer_name ILIKE '%' || $4 || '%'
-        OR reference ILIKE '%' || $4 || '%'
+        OR app.search_key(payer_name) LIKE '%' || app.search_pattern($4) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($4) || '%'
       )
   AND (
         $5::text IS NULL
@@ -291,8 +291,8 @@ WHERE ($1::timestamptz IS NULL OR payment_date >= $1)
   AND ($3::text IS NULL OR channel = $3)
   AND (
         $4::text IS NULL
-        OR payer_name ILIKE '%' || $4 || '%'
-        OR reference ILIKE '%' || $4 || '%'
+        OR app.search_key(payer_name) LIKE '%' || app.search_pattern($4) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($4) || '%'
       )
   AND (
         $5::text IS NULL

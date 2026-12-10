@@ -111,7 +111,8 @@ func TestPaymentStatsSQLCReadIntegration(t *testing.T) {
 		    failure_reason text,
 		    retry_count integer DEFAULT 0,
 		    next_retry_at timestamptz,
-		    amount_json jsonb DEFAULT '{}'::jsonb
+		    amount_json jsonb DEFAULT '{}'::jsonb,
+		    collection_account_id uuid
 		)`,
 		`ALTER TABLE financial.payments ENABLE ROW LEVEL SECURITY`,
 		`ALTER TABLE financial.payments FORCE ROW LEVEL SECURITY`,

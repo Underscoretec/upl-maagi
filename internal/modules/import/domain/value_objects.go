@@ -35,6 +35,12 @@ const (
 	// an owner-account credit. Authoritative alternative to the disbursement-derived
 	// opening balance. Run AFTER owner disbursements, in the opening-balance phase.
 	EntityTypeOwnerOpeningBalances EntityType = "owner_opening_balances"
+	// EntityTypeReviewItems holds paid statement lines the rules can't place
+	// in the review bucket (money out of trust, charged to no one until decided).
+	EntityTypeReviewItems EntityType = "review_items"
+	// EntityTypeOwnerAdvances records historical owner advances: loans paid
+	// outside a statement and the paybacks that recovered them.
+	EntityTypeOwnerAdvances EntityType = "owner_advances"
 )
 
 // String returns the string representation
@@ -45,7 +51,8 @@ func (e EntityType) String() string {
 // IsValid validates the entity type
 func (e EntityType) IsValid() bool {
 	switch e {
-	case EntityTypeProspect, EntityTypeOwner, EntityTypeProperty, EntityTypeRenter, EntityTypeLease, EntityTypePropertyWithUnits, EntityTypeLeaseOnboarding, EntityTypeTaxRecords, EntityTypeLegacyCombo, EntityTypeDocuments, EntityTypeRenterPayments, EntityTypeRenterPaymentsInvoice, EntityTypeOwnerDisbursements, EntityTypeExpenses, EntityTypeInvoices, EntityTypeRenterOpeningBalances, EntityTypeOwnerOpeningBalances:
+	case EntityTypeProspect, EntityTypeOwner, EntityTypeProperty, EntityTypeRenter, EntityTypeLease, EntityTypePropertyWithUnits, EntityTypeLeaseOnboarding, EntityTypeTaxRecords, EntityTypeLegacyCombo, EntityTypeDocuments, EntityTypeRenterPayments, EntityTypeRenterPaymentsInvoice, EntityTypeOwnerDisbursements, EntityTypeExpenses, EntityTypeInvoices, EntityTypeRenterOpeningBalances, EntityTypeOwnerOpeningBalances,
+		EntityTypeReviewItems, EntityTypeOwnerAdvances:
 		return true
 	default:
 		return false

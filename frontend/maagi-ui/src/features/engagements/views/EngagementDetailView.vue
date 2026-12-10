@@ -54,56 +54,63 @@
           <div>
             <div class="flex items-center gap-3">
               <h1 class="text-2xl font-bold text-gray-900">
-                {{ t('engagements.engagement') }} #{{ currentEngagement.id?.slice(-8).toUpperCase() }}
+                {{ t('engagements.engagement') }} {{ currentEngagement.reference || '#' + currentEngagement.id?.slice(-8).toUpperCase() }}
               </h1>
               <EngagementStatusBadge :status="currentEngagement.status" />
+              <span v-if="currentEngagement.status === 'scheduled' && currentEngagement.start_date" class="text-sm text-blue-700" data-testid="starts-on">
+                {{ t('engagements.detail.startsOn', { date: formatDate(currentEngagement.start_date) }) }}
+              </span>
               <EngagementTypeBadge :type="currentEngagement.engagement_type" />
             </div>
-            <p class="mt-1 text-sm text-gray-500">
-              {{ t('engagements.types.' + currentEngagement.engagement_type) }} engagement
+            <p class="mt-1 text-sm text-gray-500" data-testid="commission-summary">
+              {{ t('engagements.types.' + currentEngagement.engagement_type) }} · {{ commissionSummary(currentEngagement) }}
             </p>
           </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-if="canActivate"
+        <!-- Quick Actions (icon buttons; the label is the accessible name and the tooltip) -->
+        <div class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('engagements.detail.actions')">
+          <IconAction
+            v-if="canActivate && !flow.confirming.value"
+            :label="t(flow.primaryLabelKey.value)"
+            solid
+            :disabled="isUpdating"
+            data-testid="activate"
             @click="handleActivate"
-            class="btn-primary flex items-center gap-2"
+          >
+            <PlayIcon class="h-5 w-5" aria-hidden="true" />
+          </IconAction>
+          <IconAction
+            v-if="currentEngagement.status === 'scheduled'"
+            :label="t('engagements.actions.unschedule')"
             :disabled="isUpdating"
+            data-testid="unschedule"
+            @click="handleUnschedule"
           >
-            <PlayIcon class="h-5 w-5" />
-            {{ t('engagements.actions.activate') }}
-          </button>
-          <button
-            v-if="canPause"
-            @click="handlePause"
-            class="btn-outline flex items-center gap-2 text-yellow-600 border-yellow-300 hover:bg-yellow-50"
-            :disabled="isUpdating"
-          >
-            <PauseIcon class="h-5 w-5" />
-            {{ t('engagements.actions.pause') }}
-          </button>
-          <button
-            @click="handleEdit"
-            class="btn-outline flex items-center gap-2"
-            v-if="currentEngagement.status !== 'closed'"
-          >
-            <PencilIcon class="h-5 w-5" />
-            {{ t('common.edit') }}
-          </button>
-          <button
-            v-if="canClose"
-            @click="handleClose"
-            class="btn-outline flex items-center gap-2 text-red-600 border-red-300 hover:bg-red-50"
-            :disabled="isUpdating"
-          >
-            <XMarkIcon class="h-5 w-5" />
-            {{ t('engagements.actions.close') }}
-          </button>
+            <ClockIcon class="h-5 w-5" aria-hidden="true" />
+          </IconAction>
+          <IconAction v-if="canPause" :label="t('engagements.actions.pause')" tone="warning" :disabled="isUpdating" data-testid="pause" @click="handlePause">
+            <PauseIcon class="h-5 w-5" aria-hidden="true" />
+          </IconAction>
+          <IconAction v-if="currentEngagement.status !== 'closed'" :label="t('common.edit')" data-testid="edit" @click="handleEdit">
+            <PencilIcon class="h-5 w-5" aria-hidden="true" />
+          </IconAction>
+          <IconAction v-if="canClose" :label="t('engagements.actions.close')" tone="danger" :disabled="isUpdating" data-testid="close" @click="handleClose">
+            <XMarkIcon class="h-5 w-5" aria-hidden="true" />
+          </IconAction>
         </div>
       </div>
+
+      <!-- Handover notice (activate / schedule) -->
+      <ActivationNotice
+        v-if="canActivate"
+        class="mb-6 block"
+        :decision="flow.decision.value"
+        :confirming="flow.confirming.value"
+        :busy="isUpdating"
+        @confirm="handleActivate"
+        @cancel="flow.reset()"
+      />
 
       <!-- Quick Navigation Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -142,68 +149,49 @@
         </div>
       </div>
 
-      <!-- Detail Sections -->
-      <div class="bg-white rounded-lg border">
-        <div class="p-6">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Engagement Information -->
-            <div>
-              <h3 class="text-lg font-medium text-gray-900 mb-4">{{ t('engagements.detail.engagementInformation') }}</h3>
-              <dl class="space-y-4">
-                <div class="flex justify-between">
-                  <dt class="text-sm text-gray-500">{{ t('engagements.type') }}</dt>
-                  <dd class="text-sm font-medium text-gray-900">
-                    <EngagementTypeBadge :type="currentEngagement.engagement_type" />
-                  </dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-sm text-gray-500">{{ t('engagements.startDate') }}</dt>
-                  <dd class="text-sm font-medium text-gray-900">{{ formatDate(currentEngagement.start_date) }}</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-sm text-gray-500">{{ t('engagements.endDate') }}</dt>
-                  <dd class="text-sm font-medium text-gray-900">{{ formatDate(currentEngagement.end_date) }}</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-sm text-gray-500">{{ t('engagements.commissionRate') }}</dt>
-                  <dd class="text-sm font-medium text-gray-900">{{ formatCommission(currentEngagement.commission_rate) }}</dd>
-                </div>
-              </dl>
-            </div>
-
-            <!-- Additional Information -->
-            <div>
-              <h3 class="text-lg font-medium text-gray-900 mb-4">{{ t('engagements.detail.additionalInfo') }}</h3>
-              <dl class="space-y-4">
-                <div v-if="currentEngagement.notes">
-                  <dt class="text-sm text-gray-500 mb-1">{{ t('engagements.notes') }}</dt>
-                  <dd class="text-sm text-gray-900 bg-gray-50 rounded-md p-3">{{ currentEngagement.notes }}</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-sm text-gray-500">Created</dt>
-                  <dd class="text-sm font-medium text-gray-900">{{ formatDate(currentEngagement.created_at) }}</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-sm text-gray-500">Updated</dt>
-                  <dd class="text-sm font-medium text-gray-900">{{ formatDate(currentEngagement.updated_at) }}</dd>
-                </div>
-              </dl>
-
-              <!-- Metadata -->
-              <div v-if="currentEngagement.metadata && Object.keys(currentEngagement.metadata).length > 0" class="mt-6">
-                <h4 class="text-sm font-medium text-gray-500 mb-2">{{ t('engagements.metadata') }}</h4>
-                <pre class="text-xs bg-gray-50 rounded-md p-3 overflow-auto">{{ JSON.stringify(currentEngagement.metadata, null, 2) }}</pre>
-              </div>
-            </div>
+      <!-- Engagement information -->
+      <div class="bg-white rounded-lg border p-5 mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ t('engagements.detail.engagementInformation') }}</h2>
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 max-w-3xl">
+          <div v-if="currentEngagement.reference" class="flex justify-between gap-4">
+            <dt class="text-sm text-gray-500">{{ t('engagements.table.reference') }}</dt>
+            <dd class="text-sm font-mono font-medium text-gray-900">{{ currentEngagement.reference }}</dd>
           </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-sm text-gray-500">{{ t('engagements.type') }}</dt>
+            <dd><EngagementTypeBadge :type="currentEngagement.engagement_type" /></dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-sm text-gray-500">{{ t('engagements.startDate') }}</dt>
+            <dd class="text-sm font-medium text-gray-900">{{ currentEngagement.start_date ? formatDate(currentEngagement.start_date) : t('engagements.noStartDate') }}</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-sm text-gray-500">{{ t('engagements.endDate') }}</dt>
+            <dd class="text-sm font-medium text-gray-900">{{ currentEngagement.end_date ? formatDate(currentEngagement.end_date) : t('engagements.openEnded') }}</dd>
+          </div>
+        </dl>
+        <div v-if="currentEngagement.notes" class="mt-4">
+          <p class="text-sm text-gray-500 mb-1">{{ t('engagements.notes') }}</p>
+          <p class="text-sm text-gray-900 bg-gray-50 rounded-md p-3">{{ currentEngagement.notes }}</p>
         </div>
       </div>
+
+      <EngagementDetailSections
+        :engagement="currentEngagement"
+        :siblings="siblings"
+        :lease-overrides="leaseOverrides"
+        :rules="rules"
+        :leases="leases"
+        :own-rate-lease-ids="ownRateLeaseIds"
+        :today="today"
+      />
     </div>
+    <CloseEngagementDialog :engagement="closeDialogOpen ? currentEngagement : null" :busy="isUpdating" @confirm="runClose" @cancel="closeDialogOpen = false" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import {
@@ -215,15 +203,28 @@ import {
   UserIcon,
   PlayIcon,
   PauseIcon,
+  ClockIcon,
   XMarkIcon
 } from '@heroicons/vue/24/outline'
 import EngagementStatusBadge from '../components/EngagementStatusBadge.vue'
 import EngagementTypeBadge from '../components/EngagementTypeBadge.vue'
+import ActivationNotice from '../components/ActivationNotice.vue'
+import IconAction from '../components/IconAction.vue'
+import CloseEngagementDialog from '../components/CloseEngagementDialog.vue'
+import EngagementDetailSections, { type DetailLease } from '../components/EngagementDetailSections.vue'
+import { commissionRuleApi, type CommissionRule } from '@/services/commissionRuleApi'
+import { leaseApi } from '@/services/leaseApi'
+import { todayInputValue, isRuleInEffect } from '@/features/commissions/commissionDisplay'
+import { useActivationFlow } from '../composables/useActivationFlow'
+import { engagementApi } from '@/services/engagementApi'
+import { useEngagementStore } from '@/stores/engagementStore'
+import type { Engagement } from '@/types/engagement'
 import { useEngagement } from '../composables/useEngagement'
 import { useEngagementNavigation } from '../composables/useEngagementNavigation'
 
 const { t } = useI18n()
 const route = useRoute()
+const store = useEngagementStore()
 
 const {
   currentEngagement,
@@ -232,10 +233,11 @@ const {
   error,
   fetchEngagement,
   activateEngagement,
+  unscheduleEngagement,
   pauseEngagement,
   closeEngagement,
   formatDate,
-  formatCommission
+  commissionSummary
 } = useEngagement()
 
 const {
@@ -250,8 +252,78 @@ const breadcrumbs = computed(() => {
 })
 
 const canActivate = computed(() => {
-  return currentEngagement.value && ['draft', 'paused'].includes(currentEngagement.value.status)
+  return !!currentEngagement.value && ['draft', 'paused'].includes(currentEngagement.value.status)
 })
+
+// Other engagements of the property, to know whether activating hands over from an active one.
+const siblings = ref<Engagement[]>([])
+const flow = useActivationFlow({
+  id: computed(() => currentEngagement.value?.id),
+  engagementType: computed(() => currentEngagement.value?.engagement_type),
+  startDate: computed(() => currentEngagement.value?.start_date || ''),
+  siblings
+})
+
+const leaseOverrides = ref(0)
+const rules = ref<CommissionRule[]>([])
+const leases = ref<DetailLease[]>([])
+const ownRateLeaseIds = ref<string[]>([])
+const today = todayInputValue()
+
+/** Everything the detail sections show besides the engagement itself; each part degrades on its own. */
+async function loadSiblings() {
+  const current = currentEngagement.value
+  siblings.value = []
+  leaseOverrides.value = 0
+  rules.value = []
+  leases.value = []
+  ownRateLeaseIds.value = []
+  if (!current) return
+
+  const [byProperty, history, leaseList] = await Promise.allSettled([
+    engagementApi.getPropertiesWithEngagements({ property_id: current.property_id, page_size: 1 }),
+    commissionRuleApi.list({ scope: 'engagement', scopeId: current.id, includeExpired: true }),
+    current.engagement_type === 'rental'
+      ? leaseApi.getLeases({ propertyId: current.property_id, status: 'active', limit: 100 })
+      : Promise.resolve(null)
+  ])
+
+  if (byProperty.status === 'fulfilled') {
+    const item = byProperty.value.items.find(i => i.property_id === current.property_id) ?? byProperty.value.items[0]
+    siblings.value = item?.engagements ?? []
+    leaseOverrides.value = item?.lease_overrides ?? 0
+  } else {
+    try {
+      siblings.value = (await engagementApi.getEngagements({ property_id: current.property_id, limit: 100, page: 1 })).engagements
+    } catch {
+      siblings.value = []
+    }
+  }
+  if (history.status === 'fulfilled') rules.value = history.value
+  if (leaseList.status === 'fulfilled' && leaseList.value) {
+    leases.value = leaseList.value.leases
+      .filter(l => (l.rentAmount ?? 0) > 0)
+      .map(l => ({
+        id: l.id,
+        label: [l.unitNumber, l.renterName || l.tenantName].filter(Boolean).join(' · ') || l.leaseNumber || l.id,
+        rent: l.rentAmount
+      }))
+    if (leaseOverrides.value > 0 && leases.value.length > 0) await loadOwnRateLeases()
+  }
+}
+
+/** Which of the property's leases carry their own in-force rate, so the estimate can leave them out. */
+async function loadOwnRateLeases() {
+  try {
+    const ids = new Set(leases.value.map(l => l.id))
+    const leaseRules = await commissionRuleApi.list({ scope: 'lease' })
+    ownRateLeaseIds.value = leaseRules
+      .filter(r => r.kind === 'management' && r.scopeId && ids.has(r.scopeId) && isRuleInEffect(r))
+      .map(r => r.scopeId as string)
+  } catch {
+    ownRateLeaseIds.value = []
+  }
+}
 
 const canPause = computed(() => {
   return currentEngagement.value && currentEngagement.value.status === 'active'
@@ -263,19 +335,50 @@ const canClose = computed(() => {
 
 async function loadEngagement() {
   const id = route.params.id as string
-  if (id) await fetchEngagement(id)
+  if (!id) return
+  flow.reset()
+  try {
+    await fetchEngagement(id)
+  } catch {
+    return // the error state is shown by the template
+  }
+  await loadSiblings()
 }
 
 async function handleActivate() {
-  if (currentEngagement.value) await activateEngagement(currentEngagement.value.id)
+  const current = currentEngagement.value
+  if (!current || !flow.proceed()) return
+  try {
+    await activateEngagement(current.id, { replaceActive: flow.replaceActive.value, silentErrors: true })
+    flow.reset()
+    await loadSiblings()
+  } catch (err) {
+    flow.handleError(err)
+  }
+}
+
+async function handleUnschedule() {
+  if (currentEngagement.value) await unscheduleEngagement(currentEngagement.value.id).catch(() => undefined)
 }
 
 async function handlePause() {
-  if (currentEngagement.value) await pauseEngagement(currentEngagement.value.id)
+  if (currentEngagement.value) await pauseEngagement(currentEngagement.value.id).catch(() => undefined)
 }
 
-async function handleClose() {
-  if (currentEngagement.value) await closeEngagement(currentEngagement.value.id)
+const closeDialogOpen = ref(false)
+
+function handleClose() {
+  if (currentEngagement.value) closeDialogOpen.value = true
+}
+
+async function runClose(endDate: string | undefined) {
+  if (!currentEngagement.value) return
+  try {
+    await closeEngagement(currentEngagement.value.id, endDate)
+    closeDialogOpen.value = false
+  } catch {
+    /* a translated toast was already shown; the dialog stays open to pick another date */
+  }
 }
 
 function handleEdit() {
@@ -284,6 +387,11 @@ function handleEdit() {
 
 onMounted(async () => {
   await loadEngagement()
+})
+
+// Any mutation (here or elsewhere) refreshes the detail: the engagement, its siblings, leases and history.
+watch(() => store.mutationVersion, () => {
+  if (route.params.id) loadEngagement()
 })
 
 watch(() => route.params.id, (newId) => {

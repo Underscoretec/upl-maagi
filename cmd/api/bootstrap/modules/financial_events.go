@@ -1,6 +1,7 @@
 package modules
 
 import (
+	"context"
 	"fmt"
 
 	"maagi/cmd/api/bootstrap"
@@ -8,6 +9,7 @@ import (
 	financialEvents "maagi/internal/modules/financial/infrastructure/events"
 	"maagi/internal/modules/financial/infrastructure/repositories"
 	sharedConfig "maagi/internal/shared/config"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 )
@@ -27,22 +29,6 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 		app.PilotPgxPool,
 	); err != nil {
 		return fmt.Errorf("failed to register settlement event handlers: %w", err)
-	}
-
-	// Register payment received handler (handles rental.payment.received)
-	// Uses the extended variant that also wires the financial PaymentRepository
-	// so the event bridge can create financial.payments rows and link them back.
-	if err := financialEvents.RegisterPaymentReceivedEventHandlersWithRepo(
-		eventBus,
-		m.ledgerService,
-		m.renterAccountService,
-		m.ownerAccountService,
-		m.paymentRepo,
-		app.Logger,
-		app.InboxStore,
-		app.PilotPgxPool,
-	); err != nil {
-		return fmt.Errorf("failed to register payment received event handlers: %w", err)
 	}
 
 	// Settle-then-post (mobile-money Phase 0, P0-3): post the rent-collection ledger
@@ -85,11 +71,11 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 		}
 	}
 
-	// Renter statement issuance: mints the official numbered avis d'échéance per
+	// Renter statement issuance: mints the official numbered rent notice per
 	// go-forward period invoice. Registered BEFORE the PDF handler because the
 	// shared invoice.created consumer dispatches handlers in registration order
 	// (consumeMessagesForAllHandlers) — so the statement (and its AVIS- number) is
-	// persisted before the avis PDF renders, letting the assembler stamp the
+	// persisted before the rent notice PDF renders, letting the assembler stamp the
 	// statement number on the document. Flag-gated (IsInvoiceGenerationEnabled,
 	// default OFF), idempotent per (lease, period), excludes the importer.
 	if m.renterStatementIssuer != nil {
@@ -102,11 +88,12 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 			sharedDomain.Field{Key: "event_type", Value: statementIssuingHandler.GetEventType()})
 	}
 
-	// Invoice-module retirement: consume invoice.created and render the invoice
-	// PDF via the financial → Documents path (customizations-aware, idempotent).
-	// Replaces the retired invoice module's PDF subscriber; the invoice.created
-	// event contract is unchanged — the consumer is transitioned, not removed.
-	invoicePDFHandler := financialEvents.NewInvoicePDFEventHandler(m.baseInvoiceService, app.Logger)
+	// invoice.created queues the invoice PDF render; the render job runs
+	// InvoiceService.EnsureInvoicePDF (customizations-aware, idempotent).
+	documentRenderTasks(app).Register(documentrender.KindInvoiceNotice, func(ctx context.Context, req documentrender.Request) error {
+		return m.baseInvoiceService.EnsureInvoicePDF(ctx, req.EntityID, req.TenantID)
+	})
+	invoicePDFHandler := financialEvents.NewInvoicePDFEventHandler(documentRenderQueue(app), app.Logger)
 	if err := eventBus.Subscribe(invoicePDFHandler.GetEventType(), invoicePDFHandler); err != nil {
 		return fmt.Errorf("failed to subscribe financial invoice PDF handler: %w", err)
 	}
@@ -141,18 +128,18 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 		return fmt.Errorf("failed to register engagement closed financial handlers: %w", err)
 	}
 
-	// Eager avis d'échéance generation: after a legacy import completes,
-	// render the avis PDF for the latest period invoice of every invoice-mode
+	// Rent notice batch: after a legacy import completes,
+	// render the rent notice PDF for the latest period invoice of every invoice-mode
 	// lease in the tenant (docs/proposals/customizations gap closure). Flag-
-	// gated and idempotent inside AvisEagerGenerationService; best-effort —
+	// gated and idempotent inside RentNoticeBatchService; best-effort —
 	// never fails or retries the import completion.
-	if err := financialEvents.RegisterImportCompletedAvisHandler(
+	if err := financialEvents.RegisterImportCompletedRentNoticeHandler(
 		eventBus,
-		m.avisEagerGenerationService,
+		m.rentNoticeBatchService,
 		app.Logger,
 		app.InboxStore,
 	); err != nil {
-		return fmt.Errorf("failed to register import completed avis handler: %w", err)
+		return fmt.Errorf("failed to register import completed rent notice handler: %w", err)
 	}
 
 	// P4: Register engagement-termination handler that finalises OwnerAccount status
@@ -310,6 +297,15 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 	// P4 Wave 4 (P4.5–P4.9) + Wave 6 (P4.14-P4.16) — wire the Alt-B pipeline into
 	// LedgerService for all UI-exposed ledger writers. The Alt-B path is the only path.
 	m.ledgerService.WithAltBPipeline(m.transactionService, m.ledgerProjector)
+
+	// Owner advances and the review bucket post inline through the projector.
+	// Both services are built in RegisterRoutes, which runs before this.
+	if m.ownerAdvanceService != nil {
+		m.ownerAdvanceService.WithLedgerProjector(m.ledgerProjector)
+	}
+	if m.reviewService != nil {
+		m.reviewService.SetLedgerProjector(m.ledgerProjector)
+	}
 
 	// Wire the ctx-only write ports LedgerService's Alt-B writers use. Every write
 	// method runs its unit-of-work via the TxManager (wired above) and persists

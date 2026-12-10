@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"maagi/internal/modules/rental/application/services"
 	"maagi/internal/shared/presentation"
 )
 
@@ -31,7 +32,7 @@ func (h *RenterPortalHandler) GetMyAccountStatement(c *gin.Context) {
 		return
 	}
 
-	view, err := h.statementService.GetStatement(c.Request.Context(), tenantID, renterID, leaseID, from, to)
+	view, err := h.statementService.GetStatement(services.WithLocale(c.Request.Context(), c.GetHeader("Accept-Language")), tenantID, renterID, leaseID, from, to)
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to compute account statement", err)
 		return

@@ -540,6 +540,8 @@
                           >
                             {{ t('leases.firstInvoice.chip') }}
                           </span>
+                          <!-- An advance covers no billing period. -->
+                          <span v-else-if="isAdvance(payment)" class="text-gray-400">—</span>
                           <span v-else-if="formatBillingPeriod(payment)" class="font-medium text-gray-900">
                             {{ formatBillingPeriod(payment) }}
                           </span>
@@ -581,7 +583,8 @@
                       </td>
                       <!-- Amount -->
                       <td class="px-4 py-3 text-sm text-gray-900 text-right whitespace-nowrap">
-                        {{ formatCurrency(payment.amount_due?.amount || 0) }}
+                        <span v-if="isAdvance(payment)" class="text-gray-400">—</span>
+                        <template v-else>{{ formatCurrency(payment.amount_due?.amount || 0) }}</template>
                       </td>
                       <!-- Paid — for pending-clearance cheques, show the
                            pending amount as a sub-line (amber) so the operator
@@ -632,7 +635,7 @@
                            badge cell stays uncluttered. -->
                       <td class="px-4 py-3 text-right whitespace-nowrap" @click.stop>
                         <button
-                          v-if="canRecordPayment(payment.status)"
+                          v-if="canRecordPayment(payment)"
                           type="button"
                           class="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded text-indigo-700 bg-indigo-50 hover:bg-indigo-100"
                           @click="openRecordPayment(payment)"
@@ -693,7 +696,8 @@
                   <div class="grid grid-cols-2 gap-2 text-sm">
                     <div>
                       <p class="text-gray-500">{{ t('leases.detail.amountDue') }}</p>
-                      <p class="font-medium text-gray-900">{{ formatCurrency(payment.amount_due?.amount || 0) }}</p>
+                      <p v-if="isAdvance(payment)" class="text-gray-400">—</p>
+                      <p v-else class="font-medium text-gray-900">{{ formatCurrency(payment.amount_due?.amount || 0) }}</p>
                     </div>
                     <div>
                       <p class="text-gray-500">{{ t('leases.detail.amountPaid') }}</p>
@@ -713,7 +717,7 @@
                   <div v-if="payment.paid_date && payment.updated_by_name" class="mt-1 text-xs text-gray-500">
                     {{ t('leases.detail.recordedBy') }}: {{ payment.updated_by_name }}
                   </div>
-                  <div v-if="canRecordPayment(payment.status)" class="mt-3">
+                  <div v-if="canRecordPayment(payment)" class="mt-3">
                     <button
                       @click="openRecordPayment(payment)"
                       class="w-full inline-flex justify-center items-center px-3 py-1.5 text-xs font-medium rounded text-indigo-700 bg-indigo-50 hover:bg-indigo-100"
@@ -789,7 +793,7 @@
                 entity-type="lease"
                 :entity-id="currentLease.id"
                 :title="t('leases.documents.invoices')"
-                :name-filter="'INV-'"
+                :document-types="['rent_notices', 'invoices']"
                 :empty-message="t('leases.documents.noInvoices')"
                 :show-delete="true"
                 :show-bulk-select="true"
@@ -802,7 +806,7 @@
                 entity-type="lease"
                 :entity-id="currentLease.id"
                 :title="t('leases.documents.receipts')"
-                :name-filter="'REC-'"
+                :document-types="['receipts']"
                 :empty-message="t('leases.documents.noReceipts')"
                 :show-delete="true"
                 :show-bulk-select="true"
@@ -815,7 +819,7 @@
                 entity-type="lease"
                 :entity-id="currentLease.id"
                 :title="t('leases.documents.otherDocuments')"
-                :exclude-name-prefixes="['INV-', 'REC-']"
+                :exclude-document-types="['rent_notices', 'invoices', 'receipts']"
                 :empty-message="t('leases.documents.noOtherDocuments')"
                 :show-delete="true"
                 :show-bulk-select="true"
@@ -928,7 +932,6 @@
       :payment="selectedPayment"
       :lease-id="currentLease?.id ?? ''"
       :client-id="currentLease?.renterId"
-      :has-next-period="hasNextPeriodAfterSelected"
       @close="closeRecordPayment"
       @recorded="onPaymentRecorded"
     />
@@ -941,14 +944,12 @@
       :refresh-key="timelineRefreshKey"
       @clear="onTimelineClear"
       @reverse="onTimelineReverse"
-      @clear-event="onTimelineClearEvent"
     />
 
     <!-- Clear / Reverse dialogs -->
     <ClearPaymentDialog
       v-model="showClearDialog"
       :payment="actionPayment"
-      :event-id="clearEventId"
       @cleared="onPaymentCleared"
     />
     <ReversePaymentDialog
@@ -1134,11 +1135,6 @@ const timelineDrawerRef = ref<{ refresh: () => void } | null>(null)
 const showClearDialog = ref(false)
 const showReverseDialog = ref(false)
 const actionPayment = ref<RentPayment | null>(null)
-// When set, the clear dialog targets a single pending_recorded event
-// (per-cheque selective clearance). Nil → bulk clear of the row's full
-// pending amount.
-const clearEventId = ref<string | null>(null)
-
 function openTimelineDrawer(payment: RentPayment) {
   timelineDrawerPayment.value = payment
   showTimelineDrawer.value = true
@@ -1146,14 +1142,6 @@ function openTimelineDrawer(payment: RentPayment) {
 
 function onTimelineClear(payment: RentPayment) {
   actionPayment.value = payment
-  clearEventId.value = null // bulk clear
-  showTimelineDrawer.value = false
-  showClearDialog.value = true
-}
-
-function onTimelineClearEvent(payment: RentPayment, eventId: string) {
-  actionPayment.value = payment
-  clearEventId.value = eventId // selective clearance for this one pending event
   showTimelineDrawer.value = false
   showClearDialog.value = true
 }
@@ -1184,7 +1172,6 @@ function rebindTimelinePayment(paymentId: string | undefined) {
 async function onPaymentCleared(p: RentPayment) {
   showClearDialog.value = false
   actionPayment.value = null
-  clearEventId.value = null
   // Refresh the payments list so the row's new state (cleared, AmountPaid
   // updated, badge flips to green) is reflected.
   await loadPayments()
@@ -1520,7 +1507,7 @@ const timelineEvents = computed<TimelineEvent[]>(() => {
         icon: ExclamationTriangleIcon,
         iconClass: 'bg-red-100 text-red-600'
       })
-    } else if (payment.status === 'pending') {
+    } else if (payment.status === 'pending' && !isAdvance(payment)) {
       events.push({
         type: 'payment_due',
         title: t('leases.detail.timelineEvents.paymentDue'),
@@ -1566,8 +1553,7 @@ async function loadPayments() {
   paymentsLoading.value = true
   paymentsError.value = false
   try {
-    const result = await paymentApi.getRentPaymentHistory(currentLease.value.id)
-    rentPayments.value = result.payments
+    rentPayments.value = await paymentApi.getLeaseObligations(currentLease.value.id)
     paymentsLoaded.value = true
   } catch {
     paymentsError.value = true
@@ -1624,8 +1610,17 @@ function rowOutstanding(payment: RentPayment): number {
 const formatDateTime = (dateString: string) => _formatDateTime(dateString, locale.value)
 
 // Record payment helpers
-function canRecordPayment(status: string): boolean {
-  return ['pending', 'partial', 'overdue'].includes(status)
+// A payment recorded on the lease without an invoice: it covers no billing
+// period and bills nothing, so Period and Amount due read as not applicable.
+function isAdvance(payment: RentPayment): boolean {
+  return payment.source === 'advance'
+}
+
+// An advance bills nothing, so there is nothing to record against it; a staged
+// advance is cleared or reversed from its row instead.
+function canRecordPayment(payment: RentPayment): boolean {
+  if (isAdvance(payment)) return false
+  return ['pending', 'partial', 'overdue'].includes(payment.status)
 }
 
 function openRecordPayment(payment: RentPayment | null) {
@@ -1718,32 +1713,10 @@ async function onActivate() {
   }
 }
 
-async function onPaymentRecorded(split?: import('@/features/renters/services/paymentApi').ProcessPaymentSplitResponse) {
+async function onPaymentRecorded() {
   const recordedId = selectedPayment.value?.id
   closeRecordPayment()
-  // Phase 5.3 — when the backend ran the overpayment-policy path, render
-  // the split-success toast instead of the generic confirmation. `split.policy`
-  // is the policy actually applied (apply-to-next may fall back server-side).
-  if (split && split.overflow_amount?.amount) {
-    const boundLabel = split.bound_payment?.period?.label
-      || formatDate(split.bound_payment?.due_date ?? '')
-      || ''
-    const amountText = formatCurrency(split.overflow_amount.amount, split.overflow_amount.currency)
-    if (split.policy === 'apply-to-next' && split.overflow_payment) {
-      const overflowLabel = split.overflow_payment.period?.label
-        || formatDate(split.overflow_payment.due_date)
-        || ''
-      toast.success(
-        t('leases.detail.splitSuccessApplyToNext', { bound: boundLabel, overflow: overflowLabel, amount: amountText }),
-      )
-    } else {
-      toast.success(
-        t('leases.detail.splitSuccessHoldAsCredit', { bound: boundLabel, amount: amountText }),
-      )
-    }
-  } else {
-    toast.success(t('leases.detail.paymentRecorded'))
-  }
+  toast.success(t('leases.detail.paymentRecorded'))
   await loadPayments()
   // Refresh the lease too so the computed sub_status advances (e.g. first payment
   // collected → ready_to_activate) and the activation panel updates.
@@ -1752,15 +1725,6 @@ async function onPaymentRecorded(split?: import('@/features/renters/services/pay
   // loaded payment object so its `updated_at` watcher refetches the events.
   rebindTimelinePayment(recordedId)
 }
-
-// Phase 5.3 — does the lease have a scheduled period AFTER the one selected
-// for record-payment? Drives the apply-to-next radio's enabled state in the
-// modal. Period index is the lease-anchored, 1-based ordinal (Phase 1).
-const hasNextPeriodAfterSelected = computed(() => {
-  const sel = selectedPayment.value
-  if (!sel?.period?.index) return false
-  return rentPayments.value.some(p => (p.period?.index ?? 0) > sel.period!.index)
-})
 
 function onInvoiceCreated() {
   showInvoicePreview.value = false

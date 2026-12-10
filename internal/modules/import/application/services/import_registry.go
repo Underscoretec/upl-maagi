@@ -57,13 +57,28 @@ func (r *ImportProcessorRegistry) Unregister(entityType importDomain.EntityType)
 	return nil
 }
 
+// entityTypeAliases maps retired entity types to the processor that now
+// imports the same file. renter_payments wrote rental.rent_payments (retired);
+// the same CSV is imported against invoices by renter_payments_invoice.
+var entityTypeAliases = map[importDomain.EntityType]importDomain.EntityType{
+	importDomain.EntityTypeRenterPayments: importDomain.EntityTypeRenterPaymentsInvoice,
+}
+
+// canonicalEntityType resolves an alias to the entity type it imports as.
+func canonicalEntityType(t importDomain.EntityType) importDomain.EntityType {
+	if c, ok := entityTypeAliases[t]; ok {
+		return c
+	}
+	return t
+}
+
 // GetProcessor retrieves a processor for a specific entity type
 // Returns an error if no processor is registered for that type
 func (r *ImportProcessorRegistry) GetProcessor(entityType importDomain.EntityType) (importDomain.ImportProcessor, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	processor, exists := r.processors[entityType]
+	processor, exists := r.processors[canonicalEntityType(entityType)]
 	if !exists {
 		return nil, fmt.Errorf("no processor registered for entity type: %s", entityType)
 	}
@@ -76,7 +91,7 @@ func (r *ImportProcessorRegistry) HasProcessor(entityType importDomain.EntityTyp
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	_, exists := r.processors[entityType]
+	_, exists := r.processors[canonicalEntityType(entityType)]
 	return exists
 }
 

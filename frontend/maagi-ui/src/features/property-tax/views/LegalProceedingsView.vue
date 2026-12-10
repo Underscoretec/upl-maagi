@@ -266,6 +266,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCalendarDate } from '@/utils/date'
@@ -346,8 +347,8 @@ const filteredProceedings = computed(() => {
   if (filters.value.search) {
     const search = filters.value.search.toLowerCase()
     result = result.filter(p =>
-      p.ownerName?.toLowerCase().includes(search) ||
-      p.propertyName?.toLowerCase().includes(search)
+      matchesSearch(p.ownerName, search) ||
+      matchesSearch(p.propertyName, search)
     )
   }
 

@@ -265,7 +265,8 @@
     "uploadStamp": "Télécharger le cachet",
     "tabs": {
       "company": "Infos entreprise",
-      "visual": "Identité visuelle"
+      "visual": "Identité visuelle",
+      "legal": "Informations légales"
     },
     "fields": {
       "companyName": "Nom de l'entreprise",
@@ -283,7 +284,8 @@
       "primary": "Primaire",
       "secondary": "Secondaire",
       "accent": "Accent"
-    }
+    },
+    "saveFailed": "Le profil n’a pas pu être enregistré. Réessayez."
   },
   "rail": {
     "overview": "Aperçu",
@@ -334,11 +336,14 @@
   },
   "numbering": {
     "title": "Numérotation des documents",
-    "subtitle": "Formats de numérotation des baux, factures et relevés locataires.",
+    "subtitle": "Formats de numérotation des baux, factures, avis d'échéance, reçus, relevés propriétaires et mandats.",
     "lease": "Baux",
     "invoice": "Factures",
     "statement": "Relevés locataires",
     "rentNotice": "Avis d'échéance",
+    "receipt": "Reçus",
+    "ownerStatement": "Relevés propriétaires",
+    "engagement": "Mandats",
     "colDocument": "Document",
     "colPattern": "Modèle",
     "colPreview": "Aperçu",
@@ -347,7 +352,27 @@
     "gateTitle": "Action requise avant les imports dépendants",
     "gateBody": "Confirmez la numérotation des baux et factures avant de créer des enregistrements numérotés.",
     "confirmLabel": "J'ai vérifié et confirmé les règles de numérotation.",
-    "confirmCta": "Confirmer et activer les imports"
+    "confirmCta": "Confirmer et activer les imports",
+    "appliesTo": "Utilisé dans :",
+    "docTypes": {
+      "invoice": "Factures",
+      "renter_statement": "Avis d'échéance",
+      "receipt": "Reçus",
+      "lease": "Baux",
+      "owner_statement": "Relevés propriétaires",
+      "engagement": "Mandats"
+    },
+    "agencyCode": {
+      "label": "Code de l'agence",
+      "help": "Remplace {'{'}TENANT_CODE{'}'} dans vos numéros. De 2 à 10 lettres, chiffres ou tirets.",
+      "save": "Enregistrer le code",
+      "saved": "Code de l'agence enregistré"
+    },
+    "errors": {
+      "tokenNotAvailable": "Le jeton {token} ne peut pas être utilisé pour ce document. Consultez la liste des jetons disponibles.",
+      "agencyCodeInvalid": "Le code de l'agence doit comporter de 2 à 10 caractères : lettres, chiffres ou tirets.",
+      "saveFailed": "La numérotation n'a pas pu être enregistrée."
+    }
   },
   "docSubtabs": {
     "numbering": "Numérotation",
@@ -636,5 +661,91 @@
     "hours": "{n} heures",
     "days": "{n} jours",
     "saveError": "Les paramètres n'ont pas pu être enregistrés. Réessayez."
+  },
+  "legalDetails": {
+    "intro": "L’identité juridique de votre agence, imprimée sur les contrats et les autres documents. Les champs suivent les règles de votre pays.",
+    "adminOnly": "Seuls les administrateurs de l’agence peuvent modifier les informations légales.",
+    "saveFailed": "Les informations légales n’ont pas pu être enregistrées. Réessayez."
+  },
+  "collectionAccounts": {
+    "title": "Comptes d’encaissement",
+    "subtitle": "Les comptes bancaires et numéros Mobile Money sur lesquels les locataires paient",
+    "add": "Ajouter un compte",
+    "loading": "Chargement des comptes…",
+    "loadFailed": "Les comptes n’ont pas pu être chargés. Actualisez la page pour réessayer.",
+    "adminOnly": "Seuls les administrateurs de l’agence peuvent modifier les comptes de paiement des locataires.",
+    "empty": "Aucun compte d’encaissement. Ajoutez le compte bancaire ou le numéro Mobile Money sur lequel les locataires paient, pour l’afficher sur les contrats, avis d’échéance et quittances.",
+    "kind": "Type de compte",
+    "kinds": {
+      "bank_transfer": "Compte bancaire",
+      "mobile_money": "Mobile Money",
+      "cash_pickup": "Espèces",
+      "check_to_payee": "Chèque",
+      "wire_swift": "Virement international",
+      "other": "Autre"
+    },
+    "default": "Par défaut",
+    "onDocuments": "Affiché sur les documents",
+    "label": "Nom",
+    "labelPlaceholder": {
+      "bank_transfer": "ex. Compte bancaire principal",
+      "mobile_money": "ex. Numéro Mobile Money principal"
+    },
+    "bank": "Banque",
+    "provider": "Opérateur",
+    "phone": "Numéro Mobile Money",
+    "makeDefault": {
+      "bank_transfer": "Compte bancaire par défaut",
+      "mobile_money": "Numéro Mobile Money par défaut"
+    },
+    "showOnDocuments": "Afficher sur les contrats, avis d’échéance et quittances",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "confirmRemove": "Supprimer le compte",
+    "cancel": "Annuler",
+    "save": "Enregistrer le compte",
+    "saving": "Enregistrement…",
+    "duplicate": "Ce compte est déjà enregistré.",
+    "saveFailed": "Le compte n’a pas pu être enregistré. Vérifiez les informations et réessayez.",
+    "about": {
+      "title": "À quoi servent les comptes d’encaissement",
+      "body": "Ce sont les comptes sur lesquels les locataires paient. MAAGI ne s’y connecte pas : ils sont imprimés pour que les locataires sachent où payer, et votre équipe enregistre chaque paiement comme aujourd’hui.",
+      "b1": "Imprimés sur les avis d’échéance, factures et proformas avec le RIB, l’IBAN et le BIC ou le numéro Mobile Money, et la référence que le locataire doit indiquer (le numéro de l’avis)",
+      "b2": "Seuls les comptes « affichés sur les documents » sont imprimés ; le compte par défaut en premier",
+      "b3": "Les paiements en ligne passent par les passerelles de paiement (Intégrations), pas par ces comptes",
+      "b4": "En enregistrant un virement ou un paiement Mobile Money, choisissez le compte sur lequel il est arrivé ; « Paiements reçus » liste alors les paiements de chaque compte à pointer sur son relevé"
+    },
+    "payments": {
+      "show": "Paiements reçus",
+      "hide": "Masquer les paiements",
+      "month": "Mois",
+      "totalReceived": "Reçu",
+      "pending": "{count} en attente d’encaissement",
+      "loading": "Chargement des paiements…",
+      "loadFailed": "Les paiements n’ont pas pu être chargés. Réessayez.",
+      "empty": "Aucun paiement enregistré sur ce compte ce mois-ci. En enregistrant un virement ou un paiement Mobile Money, choisissez le compte sur lequel il est arrivé.",
+      "date": "Date",
+      "payer": "Payeur",
+      "reference": "Référence",
+      "amount": "Montant",
+      "awaitingClearance": "En attente d’encaissement"
+    },
+    "confirmRemoveQuestion": "Supprimer ?",
+    "showNumbers": "Afficher les numéros complets",
+    "hideNumbers": "Masquer les numéros"
+  },
+  "paymentSubtabs": {
+    "collection": "Comptes d’encaissement",
+    "methods": "Modes de paiement"
+  },
+  "saved": "Modifications enregistrées.",
+  "documentPrint": {
+    "title": "Mentions sur les documents",
+    "subtitle": "Ce que vos documents indiquent sur l'agence. S'applique aux documents créés à partir de maintenant.",
+    "legalLine": "Mentions légales",
+    "legalLineHelp": "Forme juridique, capital, numéros d'immatriculation et fiscaux et agrément, en pied de page. À renseigner dans Modifier le profil → Informations légales.",
+    "paymentDetails": "Modalités de règlement",
+    "paymentDetailsHelp": "Vos comptes d'encaissement affichés sur les documents, avec la référence à indiquer, sur les avis d'échéance, factures et pro formas.",
+    "saveError": "Les réglages n'ont pas pu être enregistrés. Réessayez."
   }
 }

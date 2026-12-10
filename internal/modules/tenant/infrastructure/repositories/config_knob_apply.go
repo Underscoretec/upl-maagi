@@ -328,7 +328,8 @@ func (r *SqlcTenantRepository) GetConfigLayerSnapshot(ctx context.Context, tenan
 	if len(s.LeaseDefaults.FeeCatalog) > 0 {
 		ov["billing.fee_catalog"] = s.LeaseDefaults.FeeCatalog
 	}
-	// billing.renewal.* are generic registry knobs not mirrored on TenantSettings, so pass them through
+	// billing.renewal.* and the other generic registry knobs are not mirrored on
+	// TenantSettings, so pass them through
 	// from the raw L2 overrides (typed) — otherwise a tenant's saved renewal config never resolves.
 	if r.l2Reader != nil {
 		if raw, oerr := r.l2Reader.GetTenantOverrides(ctx, tenantID); oerr == nil {
@@ -348,6 +349,21 @@ func (r *SqlcTenantRepository) GetConfigLayerSnapshot(ctx context.Context, tenan
 				var ss []string
 				if json.Unmarshal(rm, &ss) == nil {
 					ov["billing.renewal.fee_codes"] = ss
+				}
+			}
+			// Every other agency-level registry knob the agency saved (e.g.
+			// approvals.lease_terms.mode, leasing.proforma_validity_days,
+			// leasing.deposit_custody_default) — without this a saved override is
+			// stored but never resolves. Typed passthroughs above win.
+			for _, d := range customizations.Registry() {
+				if _, done := ov[d.Key]; done || d.Secret || !d.AllowsLayer(customizations.LayerTenant) {
+					continue
+				}
+				if rm, ok := raw.Get(d.Key); ok {
+					var v any
+					if json.Unmarshal(rm, &v) == nil && v != nil {
+						ov[d.Key] = v
+					}
 				}
 			}
 		}

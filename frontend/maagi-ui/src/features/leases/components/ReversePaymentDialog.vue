@@ -150,15 +150,12 @@ async function submit() {
   submitting.value = true
   errorMessage.value = ''
   try {
-    // Invoice-mode rows (source='invoice') reverse the staged financial payment
-    // (carried on payment_id) via the invoice-settlement endpoint — currently a
-    // clean cancel of a still-pending cheque. Schedule-mode reverses its
-    // rent_payments row by id.
-    if (props.payment.source === 'invoice' && props.payment.payment_id) {
-      await paymentApi.reverseInvoiceSettlement(props.payment.payment_id, reason.value.trim())
-    } else {
-      await paymentApi.reversePayment(props.payment.id, reason.value.trim(), notes.value.trim() || undefined)
+    // The staged cheque/transfer (a financial.payments row on the invoice row's
+    // payment_id) is cancelled through invoice settlement.
+    if (!props.payment.payment_id) {
+      throw new Error('missing staged payment')
     }
+    await paymentApi.reverseInvoiceSettlement(props.payment.payment_id, reason.value.trim())
     emit('reversed', props.payment)
     emit('update:modelValue', false)
   } catch (err: any) {

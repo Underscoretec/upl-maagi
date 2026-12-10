@@ -64,8 +64,8 @@ func (r *bulkDeleteMockRepo) Delete(ctx context.Context, id sharedDomain.ID) err
 
 func (r *bulkDeleteMockRepo) HardDelete(_ context.Context, _ sharedDomain.ID) error { return nil }
 
-func (r *bulkDeleteMockRepo) ListByTenant(_ context.Context, _ sharedDomain.ID, _, _ int) ([]*fileDomain.File, error) {
-	return nil, nil
+func (r *bulkDeleteMockRepo) SearchByTenant(_ context.Context, _ sharedDomain.ID, _ fileDomain.FileSearch) ([]*fileDomain.File, int64, error) {
+	return nil, 0, nil
 }
 
 func (r *bulkDeleteMockRepo) GetExpiredFiles(_ context.Context) ([]*fileDomain.File, error) {

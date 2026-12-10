@@ -187,53 +187,9 @@ func SetupRentalRoutes(
 	}
 	registerLeaseRoutes(authAPI.Group("/leases"))
 
-	// Payment routes (rent payments).
-	// Canonical path is /api/v1/rent-payments — NOT /payments, which the financial
-	// module owns (invoice/gateway payments); a bare /payments would collide.
-	// /api/v1/rental/payments stays a deprecated alias (Sunset) for one grace period.
-	registerRentPaymentRoutes := func(payments *gin.RouterGroup) {
-		payments.POST("", paymentHandler.CreatePayment)
-		payments.GET("", paymentHandler.ListPayments)
-		payments.GET("/:id", paymentHandler.GetPayment)
-		payments.GET("/:id/events", paymentHandler.GetPaymentEvents)
-		payments.PATCH("/:id", paymentHandler.PatchPayment)
-
-		// Payment processing: superseded by PATCH /rent-payments/:id {"action":...}
-		// (see PatchPayment). These handlers already emit RFC 8594 deprecation
-		// headers + a Prometheus counter via the module-local deprecation helper
-		// (handlers/deprecation.go), so no route-level Deprecated middleware is
-		// added here — that would double-emit conflicting headers. (Migrating that
-		// local helper to the shared presentation.Deprecated utility is tracked
-		// separately.)
-		payments.POST("/:id/process", paymentHandler.ProcessPayment)
-		payments.POST("/:id/late-fee", paymentHandler.ApplyLateFee)
-		payments.POST("/:id/refund", paymentHandler.RefundPayment)
-
-		// Payment queries
-		payments.GET("/overdue", paymentHandler.GetOverduePayments)
-		payments.GET("/pending", paymentHandler.GetPendingPayments)
-		payments.GET("/due-in-range", paymentHandler.GetPaymentsDueInRange)
-		// Deprecated: superseded by GET /rent-payments (+ the dedicated query
-		// endpoints above) — API item 9. No client uses this POST. A fuller
-		// generic-query GET for payments is deferred until the payment repo gains
-		// a pilot pool + broader filter support (the list handler is bespoke:
-		// lease_id + clearance_status branches).
-		payments.POST("/search",
-			presentation.Deprecated(presentation.DeprecationInfo{
-				Successor: "/api/v1/rent-payments",
-				Sunset:    leaseSearchSunset,
-				Message:   "Use GET /api/v1/rent-payments (filters: lease_id, clearance_status) or the /overdue, /pending, /due-in-range query endpoints.",
-			}),
-			paymentHandler.SearchPayments)
-
-		// Financial reporting
-		payments.GET("/financial-summary", paymentHandler.GetFinancialSummary)
-
-		// Batch operations
-		payments.POST("/process-overdue", paymentHandler.ProcessOverduePayments)
-	}
-	// Canonical (flattened, distinct-from-financial) path.
-	registerRentPaymentRoutes(authAPI.Group("/rent-payments"))
+	// The /rent-payments routes (rental.rent_payments) are retired: payments are
+	// recorded through /api/v1/payments/invoice-settlement and a lease's payment
+	// rows are served by GET /leases/:id/payments (from its invoices).
 
 	// Reminder routes (manual trigger for testing / admin use).
 	// Canonical /api/v1/reminders; /api/v1/rental/reminders deprecated alias.

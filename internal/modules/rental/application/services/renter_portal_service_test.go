@@ -215,75 +215,53 @@ func (s *RenterPortalServiceTestSuite) TestGetRenterLeases_EmptyIDs() {
 
 // ─── GetRenterPayments ────────────────────────────────────────────────────────
 
-func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_Success() {
-	leaseID := domain.NewID()
-	filters := repositories.PaymentFilters{
-		Year:    2025,
-		LeaseID: &leaseID,
-		Status:  "paid",
-		Page:    1,
-		Limit:   20,
-	}
-	expected := &repositories.PaginatedRenterPayments{
-		Payments: []repositories.RenterPaymentDetail{
-			{PaymentID: "pay-1", Amount: 500000, Status: "paid"},
-		},
-		Page:  1,
-		Limit: 20,
-		Total: 1,
-	}
-	s.portalRepo.On("GetRenterPayments", s.ctx, s.renterID, s.tenantID, filters).Return(expected, nil)
+// A renter's payment history comes from their invoices.
+func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_SourcesFromInvoices() {
+	filters := repositories.PaymentFilters{Page: 1, Limit: 20}
+	stub := &stubRenterInvoicePayments{result: &repositories.PaginatedRenterPayments{
+		Payments: []repositories.RenterPaymentDetail{{PaymentID: "inv-1", Status: "paid", Amount: 500000}},
+		Total:    1, Page: 1, Limit: 20,
+	}}
+	s.service.SetInvoicePaymentsReader(stub)
 
 	result, err := s.service.GetRenterPayments(s.ctx, s.renterID, s.tenantID, filters)
 
 	assert.NoError(s.T(), err)
-	assert.NotNil(s.T(), result)
-	assert.Len(s.T(), result.Payments, 1)
-	assert.Equal(s.T(), "paid", result.Payments[0].Status)
-	s.portalRepo.AssertExpectations(s.T())
+	assert.Equal(s.T(), int64(1), result.Total)
+	assert.Equal(s.T(), "inv-1", result.Payments[0].PaymentID)
+	assert.True(s.T(), stub.called)
 }
 
-func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_MinimalFilters() {
-	filters := repositories.PaymentFilters{Page: 2, Limit: 5}
-	expected := &repositories.PaginatedRenterPayments{
-		Payments: []repositories.RenterPaymentDetail{},
-		Page:     2,
-		Limit:    5,
-		Total:    0,
-	}
-	s.portalRepo.On("GetRenterPayments", s.ctx, s.renterID, s.tenantID, filters).Return(expected, nil)
-
-	result, err := s.service.GetRenterPayments(s.ctx, s.renterID, s.tenantID, filters)
-
-	assert.NoError(s.T(), err)
-	assert.NotNil(s.T(), result)
-	assert.Equal(s.T(), 2, result.Page)
-	s.portalRepo.AssertExpectations(s.T())
-}
-
-func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_RepoError() {
-	filters := repositories.PaymentFilters{}
-	repoErr := errors.New("query failed")
-	s.portalRepo.On("GetRenterPayments", s.ctx, s.renterID, s.tenantID, filters).Return(nil, repoErr)
+// A reader error is returned, never answered with an empty history.
+func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_ReaderError() {
 	s.logger.On("Error", mock.AnythingOfType("string"), mock.Anything).Maybe()
+	s.service.SetInvoicePaymentsReader(&stubRenterInvoicePayments{err: errors.New("query failed")})
 
-	result, err := s.service.GetRenterPayments(s.ctx, s.renterID, s.tenantID, filters)
+	result, err := s.service.GetRenterPayments(s.ctx, s.renterID, s.tenantID, repositories.PaymentFilters{})
 
 	assert.Error(s.T(), err)
 	assert.Nil(s.T(), result)
-	s.portalRepo.AssertExpectations(s.T())
+}
+
+// Without an invoice reader there is no history to serve.
+func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_NoReader() {
+	result, err := s.service.GetRenterPayments(s.ctx, s.renterID, s.tenantID, repositories.PaymentFilters{})
+
+	assert.Error(s.T(), err)
+	assert.Nil(s.T(), result)
 }
 
 // stubRenterInvoicePayments is a test double for the IF-11 G2b invoice-native
 // renter payment-history reader.
 type stubRenterInvoicePayments struct {
 	result *repositories.PaginatedRenterPayments
+	err    error
 	called bool
 }
 
 func (s *stubRenterInvoicePayments) RenterPayments(_ context.Context, _, _ domain.ID, _ repositories.PaymentFilters) (*repositories.PaginatedRenterPayments, error) {
 	s.called = true
-	return s.result, nil
+	return s.result, s.err
 }
 
 // stubRenterInvoiceDashboard is a test double for the IF-11 G2c invoice-native
@@ -319,70 +297,6 @@ func (s *RenterPortalServiceTestSuite) TestGetRenterDashboard_NoRentPayments_Pop
 	assert.NotNil(s.T(), result.NextPayment)
 	assert.Equal(s.T(), "inv-next", result.NextPayment.PaymentID)
 	assert.Len(s.T(), result.RecentPayments, 1)
-	s.portalRepo.AssertExpectations(s.T())
-}
-
-// IF-11 G2c — a renter with schedule payment cards keeps them (invoice reader
-// not consulted).
-func (s *RenterPortalServiceTestSuite) TestGetRenterDashboard_HasScheduleCards_KeepsThem() {
-	s.portalRepo.On("GetRenterDashboard", s.ctx, s.renterID, s.tenantID).
-		Return(&repositories.RenterDashboardData{
-			NextPayment:    &repositories.NextPaymentInfo{PaymentID: "sched-next"},
-			RecentPayments: []repositories.RecentPaymentInfo{{PaymentID: "sched-1"}},
-		}, nil)
-
-	stub := &stubRenterInvoiceDashboard{}
-	s.service.SetInvoiceDashboardReader(stub)
-
-	result, err := s.service.GetRenterDashboard(s.ctx, s.renterID, s.tenantID)
-
-	assert.NoError(s.T(), err)
-	assert.False(s.T(), stub.called, "invoice reader must not be used when schedule cards exist")
-	assert.Equal(s.T(), "sched-next", result.NextPayment.PaymentID)
-	s.portalRepo.AssertExpectations(s.T())
-}
-
-// IF-11 G2b — a renter with zero rent_payments (all invoice-mode) serves the
-// payment history from invoices instead of the empty schedule result.
-func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_NoRentPayments_SourcesFromInvoices() {
-	filters := repositories.PaymentFilters{Page: 1, Limit: 20}
-	// schedule repo returns empty (no rent_payments rows)
-	s.portalRepo.On("GetRenterPayments", s.ctx, s.renterID, s.tenantID, filters).
-		Return(&repositories.PaginatedRenterPayments{Payments: []repositories.RenterPaymentDetail{}, Total: 0, Page: 1, Limit: 20}, nil)
-
-	stub := &stubRenterInvoicePayments{result: &repositories.PaginatedRenterPayments{
-		Payments: []repositories.RenterPaymentDetail{{PaymentID: "inv-1", Status: "paid", Amount: 500000}},
-		Total:    1, Page: 1, Limit: 20,
-	}}
-	s.service.SetInvoicePaymentsReader(stub)
-
-	result, err := s.service.GetRenterPayments(s.ctx, s.renterID, s.tenantID, filters)
-
-	assert.NoError(s.T(), err)
-	assert.Equal(s.T(), int64(1), result.Total)
-	assert.Len(s.T(), result.Payments, 1)
-	assert.True(s.T(), stub.called, "invoice reader should be used when there are no rent_payments")
-	s.portalRepo.AssertExpectations(s.T())
-}
-
-// IF-11 G2b — a renter with rent_payments (mixed / schedule) keeps the schedule
-// history even when the invoice reader is wired.
-func (s *RenterPortalServiceTestSuite) TestGetRenterPayments_HasRentPayments_KeepsSchedule() {
-	filters := repositories.PaymentFilters{Page: 1, Limit: 20}
-	s.portalRepo.On("GetRenterPayments", s.ctx, s.renterID, s.tenantID, filters).
-		Return(&repositories.PaginatedRenterPayments{
-			Payments: []repositories.RenterPaymentDetail{{PaymentID: "sched-1", Status: "paid"}},
-			Total:    1, Page: 1, Limit: 20,
-		}, nil)
-
-	stub := &stubRenterInvoicePayments{}
-	s.service.SetInvoicePaymentsReader(stub)
-
-	result, err := s.service.GetRenterPayments(s.ctx, s.renterID, s.tenantID, filters)
-
-	assert.NoError(s.T(), err)
-	assert.Equal(s.T(), "sched-1", result.Payments[0].PaymentID)
-	assert.False(s.T(), stub.called, "invoice reader must not be used when rent_payments exist")
 	s.portalRepo.AssertExpectations(s.T())
 }
 
@@ -718,11 +632,10 @@ func (s *RenterPortalServiceTestSuite) TestGetRenterDashboard_RepointsOutstandin
 	s.portalRepo.On("GetRenterDashboard", s.ctx, s.renterID, s.tenantID).Return(dashboard, nil)
 
 	leaseRepo := new(MockLeaseRepository)
-	payRepo := new(MockRentPaymentRepository)
 	leaseRepo.On("GetByIDWithTenant", mock.Anything, leaseID, s.tenantID).
 		Return(&rentalDomain.Lease{BillingMode: rentalDomain.BillingModeInvoice}, nil)
 	reader := &fakeInvoiceOutstandingReader{amount: domain.Money{Amount: 500_000, Currency: "XOF"}}
-	resolver := NewLeaseArrearsResolver(leaseRepo, payRepo).WithInvoiceReader(reader)
+	resolver := NewLeaseArrearsResolver(leaseRepo).WithInvoiceReader(reader)
 
 	s.service.SetArrearsResolver(resolver)
 	s.service.SetFeatureFlags(&config.FeatureFlags{InvoiceGenerationEnabled: true})
@@ -742,7 +655,7 @@ func (s *RenterPortalServiceTestSuite) TestGetRenterDashboard_FlagOffLeavesOutst
 	}
 	s.portalRepo.On("GetRenterDashboard", s.ctx, s.renterID, s.tenantID).Return(dashboard, nil)
 
-	s.service.SetArrearsResolver(NewLeaseArrearsResolver(new(MockLeaseRepository), new(MockRentPaymentRepository)))
+	s.service.SetArrearsResolver(NewLeaseArrearsResolver(new(MockLeaseRepository)))
 	s.service.SetFeatureFlags(&config.FeatureFlags{InvoiceGenerationEnabled: false})
 
 	result, err := s.service.GetRenterDashboard(s.ctx, s.renterID, s.tenantID)
@@ -779,7 +692,7 @@ func (s *RenterPortalServiceTestSuite) TestGetRenterDashboard_RepointsSummaryMon
 	leaseRepo := new(MockLeaseRepository)
 	leaseRepo.On("GetByIDWithTenant", mock.Anything, leaseID, s.tenantID).
 		Return(&rentalDomain.Lease{BillingMode: rentalDomain.BillingModeInvoice}, nil)
-	resolver := NewLeaseArrearsResolver(leaseRepo, new(MockRentPaymentRepository)).
+	resolver := NewLeaseArrearsResolver(leaseRepo).
 		WithInvoiceReader(&fakeInvoiceOutstandingReader{amount: domain.Money{Amount: 350_000, Currency: "XOF"}})
 	figs := &portalFakeFigures{arrears: 300_000, rentDue: 200_000, recovered: 150_000, unpaid: 50_000}
 
@@ -800,4 +713,22 @@ func (s *RenterPortalServiceTestSuite) TestGetRenterDashboard_RepointsSummaryMon
 
 func TestRenterPortalServiceTestSuite(t *testing.T) {
 	suite.Run(t, new(RenterPortalServiceTestSuite))
+}
+
+// The urgency banner follows the invoice-sourced next payment.
+func (s *RenterPortalServiceTestSuite) TestGetRenterDashboard_OverdueInvoice_ShowsOverdueBanner() {
+	s.portalRepo.On("GetRenterDashboard", s.ctx, s.renterID, s.tenantID).
+		Return(&repositories.RenterDashboardData{RecentPayments: []repositories.RecentPaymentInfo{}, BannerLanguage: "en"}, nil)
+	due := time.Now().UTC().AddDate(0, 0, -3).Format("2006-01-02")
+	s.service.SetInvoiceDashboardReader(&stubRenterInvoiceDashboard{
+		next: &repositories.NextPaymentInfo{PaymentID: "inv-late", Status: "overdue", Amount: 500000, Currency: "XOF", DueDate: due},
+	})
+
+	result, err := s.service.GetRenterDashboard(s.ctx, s.renterID, s.tenantID)
+
+	assert.NoError(s.T(), err)
+	if assert.NotNil(s.T(), result.UrgencyBanner) {
+		assert.Equal(s.T(), "overdue", result.UrgencyBanner.Type)
+		assert.Equal(s.T(), due, result.UrgencyBanner.DueDate)
+	}
 }

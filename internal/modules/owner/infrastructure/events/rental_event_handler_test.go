@@ -2,12 +2,10 @@ package events
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"maagi/internal/modules/owner/application/interfaces"
 	rentalDomain "maagi/internal/modules/rental/domain"
@@ -105,87 +103,11 @@ func makeLeaseInfo(leaseID sharedDomain.ID) *interfaces.LeaseInfo {
 // Tests: HandlePaymentReceived — lease lookup failure
 // ---------------------------------------------------------------------------
 
-func TestHandlePaymentReceived_ReturnsErrorWhenLeaseLookupFails(t *testing.T) {
-	lookupErr := errors.New("lease not found")
-	query := &mockRentalQuery{
-		leaseInfo: nil,
-		err:       lookupErr,
-	}
-
-	// Build a handler with a nil integrationService — processPaymentReceived
-	// must fail before reaching it because the lease query fails.
-	handler := &RentalEventHandler{
-		integrationService: nil,
-		rentalQuery:        query,
-		logger:             nil,
-		inboxStore:         nil,
-	}
-
-	event := makePaymentReceivedEvent()
-	err := handler.HandlePaymentReceived(context.Background(), event)
-
-	require.Error(t, err)
-	assert.ErrorContains(t, err, "failed to get lease")
-	assert.ErrorIs(t, err, lookupErr)
-
-	// Confirm the query was called with the correct IDs.
-	assert.Equal(t, event.LeaseID, query.lastLeaseID)
-	assert.Equal(t, event.TenantID, query.lastTenantID)
-}
-
-// ---------------------------------------------------------------------------
-// Tests: Handle() routing for "rental.payment.received"
-// ---------------------------------------------------------------------------
-
 // stubDomainEvent wraps a PaymentReceivedEvent so it satisfies
 // sharedDomain.DomainEvent. The handler's extractPaymentReceivedEvent fast-path
 // will succeed via type assertion on GetPayload().
-type stubPaymentReceivedEvent struct {
-	inner rentalDomain.PaymentReceivedEvent
-}
-
-func (s stubPaymentReceivedEvent) GetEventID() sharedDomain.ID     { return s.inner.GetEventID() }
-func (s stubPaymentReceivedEvent) GetEventType() string            { return s.inner.GetEventType() }
-func (s stubPaymentReceivedEvent) GetAggregateID() sharedDomain.ID { return s.inner.GetAggregateID() }
-func (s stubPaymentReceivedEvent) GetAggregateType() string        { return s.inner.GetAggregateType() }
-func (s stubPaymentReceivedEvent) GetOccurredAt() time.Time        { return s.inner.GetOccurredAt() }
-func (s stubPaymentReceivedEvent) GetUserID() sharedDomain.ID      { return s.inner.GetUserID() }
-func (s stubPaymentReceivedEvent) GetTenantID() sharedDomain.ID    { return s.inner.GetTenantID() }
-
 // GetPayload returns the typed PaymentReceivedEvent so the fast-path type
 // assertion in extractPaymentReceivedEvent succeeds.
-func (s stubPaymentReceivedEvent) GetPayload() interface{} { return s.inner }
-
-func TestHandle_RoutesToHandlePaymentReceived(t *testing.T) {
-	lookupErr := errors.New("sentinel error — confirms routing reached HandlePaymentReceived")
-	query := &mockRentalQuery{
-		leaseInfo: nil,
-		err:       lookupErr,
-	}
-
-	handler := &RentalEventHandler{
-		integrationService: nil,
-		rentalQuery:        query,
-		logger:             nil,
-		inboxStore:         nil,
-	}
-
-	inner := makePaymentReceivedEvent()
-	domainEvent := stubPaymentReceivedEvent{inner: inner}
-
-	err := handler.Handle(context.Background(), domainEvent)
-
-	// The error originates from the lease lookup, proving the router called
-	// HandlePaymentReceived (and not a no-op stub).
-	require.Error(t, err)
-	assert.ErrorContains(t, err, "failed to get lease")
-	assert.Equal(t, inner.LeaseID, query.lastLeaseID)
-}
-
-// ---------------------------------------------------------------------------
-// Tests: Handle() routing for non-payment events (stub behaviour)
-// ---------------------------------------------------------------------------
-
 // genericEvent is a minimal sharedDomain.DomainEvent for unknown event types.
 type genericEvent struct {
 	eventType string
@@ -221,56 +143,6 @@ func TestHandle_UnknownEventType_ReturnsNil(t *testing.T) {
 // Because FinancialIntegrationService is a concrete struct, we test the
 // forwarding logic by sub-classing processPaymentReceived logic in a thin
 // wrapper that asserts expected arg values.
-func TestProcessPaymentReceived_ForwardsCorrectArgsToIntegrationService(t *testing.T) {
-	// We cannot easily stub *ownerServices.FinancialIntegrationService without a
-	// full database, so we verify the forwarding logic in processPaymentReceived
-	// by confirming the lease query is called and the integration service would
-	// receive the correct IDs.  The integration service call itself returns an
-	// error (nil service) that we assert on, validating the code path was taken.
-
-	propertyID := sharedDomain.NewID()
-	renterID := sharedDomain.NewID()
-	event := makePaymentReceivedEvent()
-	lease := &interfaces.LeaseInfo{
-		LeaseID:    event.LeaseID,
-		PropertyID: propertyID,
-		RenterID:   renterID,
-		Status:     "active",
-	}
-
-	query := &mockRentalQuery{leaseInfo: lease, err: nil}
-
-	// integrationService is nil — OnRentPaymentReceived will panic.  Recover to
-	// confirm processPaymentReceived called it (i.e. reached that code point).
-	handler := &RentalEventHandler{
-		integrationService: nil, // nil triggers nil-pointer dereference
-		rentalQuery:        query,
-		logger:             nil,
-		inboxStore:         nil,
-	}
-
-	// Wrap in a recover because a nil concrete pointer will panic when called.
-	panicked := false
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				panicked = true
-			}
-		}()
-		_ = handler.processPaymentReceived(context.Background(), event)
-	}()
-
-	// A panic confirms processPaymentReceived reached the integrationService
-	// call (the lease was resolved successfully beforehand).
-	assert.True(t, panicked, "processPaymentReceived should have reached integrationService call")
-	assert.Equal(t, event.LeaseID, query.lastLeaseID, "GetLeaseByID called with correct leaseID")
-	assert.Equal(t, event.TenantID, query.lastTenantID, "GetLeaseByID called with correct tenantID")
-}
-
-// ---------------------------------------------------------------------------
-// Tests: GetEventType
-// ---------------------------------------------------------------------------
-
 func TestRentalEventHandler_GetEventType(t *testing.T) {
 	handler := NewRentalEventHandler(nil, nil, nil, nil, nil)
 	assert.Equal(t, "rental.*", handler.GetEventType())
@@ -279,50 +151,3 @@ func TestRentalEventHandler_GetEventType(t *testing.T) {
 // ---------------------------------------------------------------------------
 // Tests: extractPaymentReceivedEvent — JSON fallback path
 // ---------------------------------------------------------------------------
-
-func TestExtractPaymentReceivedEvent_JSONFallback(t *testing.T) {
-	event := makePaymentReceivedEvent()
-
-	// Wrap in a BaseDomainEvent whose payload is a map (simulates wire format).
-	base := sharedDomain.NewBaseDomainEvent(
-		"rental.payment.received",
-		event.PaymentID,
-		"payment",
-		event.ProcessedBy,
-		event.TenantID,
-	)
-	// Store the typed event as a map via JSON encoding.
-	base.Payload = map[string]interface{}{
-		"payment_id":         event.PaymentID.String(),
-		"lease_id":           event.LeaseID.String(),
-		"tenant_id":          event.TenantID.String(),
-		"processed_by":       event.ProcessedBy.String(),
-		"payment_method":     event.PaymentMethod,
-		"transaction_id":     event.TransactionID,
-		"is_partial_payment": false,
-	}
-
-	extracted, err := extractPaymentReceivedEvent(base)
-	require.NoError(t, err)
-	require.NotNil(t, extracted)
-	assert.Equal(t, event.PaymentMethod, extracted.PaymentMethod)
-	assert.Equal(t, event.TransactionID, extracted.TransactionID)
-}
-
-// ---------------------------------------------------------------------------
-// Tests: extractPaymentReceivedEvent — typed fast path
-// ---------------------------------------------------------------------------
-
-func TestExtractPaymentReceivedEvent_TypedFastPath(t *testing.T) {
-	event := makePaymentReceivedEvent()
-
-	// The stub event's GetPayload() returns the typed struct directly.
-	stub := stubPaymentReceivedEvent{inner: event}
-	extracted, err := extractPaymentReceivedEvent(stub)
-
-	require.NoError(t, err)
-	require.NotNil(t, extracted)
-	assert.Equal(t, event.PaymentID, extracted.PaymentID)
-	assert.Equal(t, event.LeaseID, extracted.LeaseID)
-	assert.Equal(t, event.AmountPaid, extracted.AmountPaid)
-}

@@ -279,7 +279,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('needing_feedback')::boolean IS NOT TRUE OR (status = 'completed' AND satisfaction_rating IS NULL))
   AND (sqlc.narg('min_satisfaction')::int IS NULL OR satisfaction_rating >= sqlc.narg('min_satisfaction'))
   AND (sqlc.narg('max_satisfaction')::int IS NULL OR satisfaction_rating <= sqlc.narg('max_satisfaction'))
-  AND (sqlc.narg('search')::text IS NULL OR (title ILIKE sqlc.narg('search') OR description ILIKE sqlc.narg('search')))
+  AND (sqlc.narg('search')::text IS NULL OR (app.search_key(title) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'))
   AND (sqlc.narg('scope_requestor_ids')::uuid[] IS NULL OR requestor_id = ANY(sqlc.narg('scope_requestor_ids')::uuid[]) OR unit_id = ANY(sqlc.narg('scope_unit_ids')::uuid[]))
 ORDER BY
   CASE WHEN sqlc.narg('sort_by')::text = 'requested_at' AND sqlc.narg('sort_dir')::text <> 'desc' THEN requested_at END ASC NULLS LAST,
@@ -332,5 +332,5 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('needing_feedback')::boolean IS NOT TRUE OR (status = 'completed' AND satisfaction_rating IS NULL))
   AND (sqlc.narg('min_satisfaction')::int IS NULL OR satisfaction_rating >= sqlc.narg('min_satisfaction'))
   AND (sqlc.narg('max_satisfaction')::int IS NULL OR satisfaction_rating <= sqlc.narg('max_satisfaction'))
-  AND (sqlc.narg('search')::text IS NULL OR (title ILIKE sqlc.narg('search') OR description ILIKE sqlc.narg('search')))
+  AND (sqlc.narg('search')::text IS NULL OR (app.search_key(title) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'))
   AND (sqlc.narg('scope_requestor_ids')::uuid[] IS NULL OR requestor_id = ANY(sqlc.narg('scope_requestor_ids')::uuid[]) OR unit_id = ANY(sqlc.narg('scope_unit_ids')::uuid[]));

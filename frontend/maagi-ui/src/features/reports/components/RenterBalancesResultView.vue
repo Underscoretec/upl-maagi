@@ -354,6 +354,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -454,9 +455,9 @@ const filteredRows = computed(() => {
   const arr = props.result.renters.filter((r) => {
     if (filterOutstandingOnly.value && r.total_outstanding <= 0) return false
     if (!q) return true
-    if (r.renter_name?.toLowerCase().includes(q)) return true
-    if (r.renter_code?.toLowerCase().includes(q)) return true
-    return r.leases?.some((l) => l.lease_number?.toLowerCase().includes(q))
+    if (matchesSearch(r.renter_name, q)) return true
+    if (matchesSearch(r.renter_code, q)) return true
+    return r.leases?.some((l) => matchesSearch(l.lease_number, q))
   })
 
   // Stable sort with selected column

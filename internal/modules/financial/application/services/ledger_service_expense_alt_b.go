@@ -112,6 +112,8 @@ func (s *LedgerService) postExpenseAccrualAltB(
 		// Stamp bearer-routing hints on transient fields before projection.
 		createdTx.BearerType = string(req.BearerType)
 		createdTx.HasVendor = hasVendor
+		createdTx.BearerID = req.BearerID
+		createdTx.VendorID = req.VendorID
 
 		if err := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); err != nil {
 			return fmt.Errorf("failed to project expense accrual to ledger: %w", err)

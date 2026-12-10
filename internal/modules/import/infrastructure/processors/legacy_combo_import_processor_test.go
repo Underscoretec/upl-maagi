@@ -120,6 +120,31 @@ func (suite *LegacyComboImportProcessorTestSuite) TestDetectRowType_FullLease() 
 	assert.Equal(suite.T(), RowTypeFullLease, rowType)
 }
 
+// A current lease missing its end date is still a lease row, so validation
+// reports the missing date instead of importing only the property.
+func (suite *LegacyComboImportProcessorTestSuite) TestDetectRowType_LeaseMissingEndDateIsLease() {
+	record := map[string]string{
+		"legacy_owner_id":    "OWN-001",
+		"legacy_property_id": "PROP-001",
+		"property_title":     "Test Property",
+		"renter_phone":       "+221771234567",
+		"renter_first_name":  "Jane",
+		"renter_last_name":   "Smith",
+		"lease_start_date":   "2026-07-13",
+		"lease_monthly_rent": "180000",
+		"lease_status":       "active",
+	}
+
+	assert.Equal(suite.T(), RowTypeFullLease, suite.processor.DetectRowType(record))
+	var endDateErr bool
+	for _, e := range suite.processor.ValidateRecord(context.Background(), record) {
+		if e.Column == "lease_end_date" {
+			endDateErr = true
+		}
+	}
+	assert.True(suite.T(), endDateErr, "the missing end date is reported")
+}
+
 func (suite *LegacyComboImportProcessorTestSuite) TestDetectRowType_HistoricalLease() {
 	record := map[string]string{
 		"legacy_owner_id":    "OWN-001",
@@ -915,9 +940,6 @@ func TestWithPool_ReturnsProcessor(t *testing.T) {
 // assert that flags were propagated correctly.
 type mockLeaseCreator struct {
 	lastReq rentalServices.CreateLeaseRequest
-	// scheduleStatus is returned as PaymentScheduleStatus so callers can
-	// exercise the schedule-failure surfacing path.
-	scheduleStatus string
 	// existingLeases is returned by GetLeasesByUnit so tests can exercise the
 	// import-only dup-guard path.
 	existingLeases []*rentalDomain.Lease
@@ -932,24 +954,8 @@ func (m *mockLeaseCreator) CreateLease(
 	lease := &rentalDomain.Lease{}
 	lease.ID = domain.NewID()
 	return &rentalServices.LeaseResponse{
-		Lease:                 lease,
-		PaymentScheduleStatus: m.scheduleStatus,
+		Lease: lease,
 	}, nil
-}
-
-// PreviewPaymentSchedule implements leaseCreatorService for dry-run tests.
-// Returns a predictable non-zero preview so assertions have something to check.
-func (m *mockLeaseCreator) PreviewPaymentSchedule(
-	lease *rentalDomain.Lease,
-	fromDate *time.Time,
-	suppressed bool,
-) rentalServices.PaymentSchedulePreview {
-	if suppressed {
-		return rentalServices.PaymentSchedulePreview{Suppressed: true}
-	}
-	return rentalServices.PaymentSchedulePreview{
-		Count: 12,
-	}
 }
 
 // GetLeasesByUnit implements leaseCreatorService for the import dup-guard.
@@ -978,7 +984,7 @@ func minimalLeaseRecord() map[string]string {
 // ProcessOptions.SkipPaymentSchedule=true is forwarded to the lease service
 // as SuppressPaymentGeneration=true.
 func TestProcessRecord_SkipPaymentSchedule_PropagatesFlag(t *testing.T) {
-	mock := &mockLeaseCreator{scheduleStatus: "skipped"}
+	mock := &mockLeaseCreator{}
 	p := &LegacyComboImportProcessor{
 		leaseService:         mock,
 		ownerCache:           make(map[string]domain.ID),
@@ -1013,7 +1019,7 @@ func TestProcessRecord_SkipPaymentSchedule_PropagatesFlag(t *testing.T) {
 // TestProcessRecord_GenerateScheduleFromDate_Propagates verifies that
 // ProcessOptions.GenerateScheduleFromDate is forwarded to the lease service.
 func TestProcessRecord_GenerateScheduleFromDate_Propagates(t *testing.T) {
-	mock := &mockLeaseCreator{scheduleStatus: "ok"}
+	mock := &mockLeaseCreator{}
 	p := &LegacyComboImportProcessor{
 		leaseService:         mock,
 		ownerCache:           make(map[string]domain.ID),
@@ -1052,7 +1058,7 @@ func TestProcessRecord_GenerateScheduleFromDate_Propagates(t *testing.T) {
 // malformed lease_recurring_fees value results in a warning key in the returned
 // warnings map and does NOT abort the lease creation.
 func TestProcessRecord_RecurringFeeParseFails_WarningInMetadata(t *testing.T) {
-	mock := &mockLeaseCreator{scheduleStatus: "ok"}
+	mock := &mockLeaseCreator{}
 	p := &LegacyComboImportProcessor{
 		leaseService:         mock,
 		ownerCache:           make(map[string]domain.ID),
@@ -1084,7 +1090,7 @@ func TestProcessRecord_RecurringFeeParseFails_WarningInMetadata(t *testing.T) {
 // malformed lease_one_time_fees value results in a warning key in the returned
 // warnings map and does NOT abort the lease creation.
 func TestProcessRecord_OneTimeFeeParseFails_WarningInMetadata(t *testing.T) {
-	mock := &mockLeaseCreator{scheduleStatus: "ok"}
+	mock := &mockLeaseCreator{}
 	p := &LegacyComboImportProcessor{
 		leaseService:         mock,
 		ownerCache:           make(map[string]domain.ID),
@@ -1116,7 +1122,7 @@ func TestProcessRecord_OneTimeFeeParseFails_WarningInMetadata(t *testing.T) {
 // ProcessOptions (zero value) must leave SuppressPaymentGeneration=false and
 // GenerateScheduleFromDate=nil in the forwarded CreateLeaseRequest.
 func TestProcessRecord_NoSuppress_NoFlagPropagated(t *testing.T) {
-	mock := &mockLeaseCreator{scheduleStatus: "ok"}
+	mock := &mockLeaseCreator{}
 	p := &LegacyComboImportProcessor{
 		leaseService:         mock,
 		ownerCache:           make(map[string]domain.ID),
@@ -1183,7 +1189,7 @@ func minimalFullLeaseRecord() map[string]string {
 // TestProcessRecord_DryRun_NoEntitiesCreated verifies that when DryRun=true,
 // createLease is NOT called (no CreateLease method invoked on the service).
 func TestProcessRecord_DryRun_NoEntitiesCreated(t *testing.T) {
-	leaseMock := &mockLeaseCreator{scheduleStatus: "ok"}
+	leaseMock := &mockLeaseCreator{}
 
 	result := &importDomain.ProcessResult{}
 	tenantID := domain.NewID()
@@ -1229,7 +1235,7 @@ func TestProcessRecord_DryRun_NoEntitiesCreated(t *testing.T) {
 // createLease in dry-run mode, result.WouldCreate has a "lease" entry with
 // the expected fields.
 func TestProcessRecord_DryRun_WouldCreateMetadataPopulated(t *testing.T) {
-	leaseMock := &mockLeaseCreator{scheduleStatus: "ok"}
+	leaseMock := &mockLeaseCreator{}
 
 	result := &importDomain.ProcessResult{}
 	tenantID := domain.NewID()
@@ -1265,7 +1271,6 @@ func TestProcessRecord_DryRun_WouldCreateMetadataPopulated(t *testing.T) {
 	require.True(t, ok, "WouldCreate['lease'] must be a map")
 	assert.Equal(t, "would_create", leaseEntry["action"])
 	assert.NotEmpty(t, leaseEntry["id"], "lease entry must have an ID")
-	assert.NotNil(t, leaseEntry["payment_schedule"], "lease entry must include payment_schedule")
 }
 
 // TestProcessRecord_DryRun_ExistingOwnerReused verifies that when the owner
@@ -1306,75 +1311,10 @@ func TestProcessRecord_DryRun_ExistingOwnerReused(t *testing.T) {
 	assert.Equal(t, existingOwnerID.String(), ownerEntry["id"])
 }
 
-// TestProcessRecord_DryRun_PaymentSchedulePreviewIncluded verifies that for a
-// full lease dry-run, WouldCreate["lease"]["payment_schedule"] is a populated
-// PaymentSchedulePreview with non-zero count (via the mock).
-func TestProcessRecord_DryRun_PaymentSchedulePreviewIncluded(t *testing.T) {
-	leaseMock := &mockLeaseCreator{scheduleStatus: "ok"}
-
-	result := &importDomain.ProcessResult{}
-	tenantID := domain.NewID()
-	userID := domain.NewID()
-	propertyID := domain.NewID()
-	renterID := domain.NewID()
-	ownerID := domain.NewID()
-
-	p := &LegacyComboImportProcessor{
-		leaseService:         leaseMock,
-		ownerCache:           make(map[string]domain.ID),
-		propertyCache:        make(map[string]domain.ID),
-		unitCache:            make(map[string]domain.ID),
-		renterCache:          make(map[string]domain.ID),
-		renterHasActiveLease: make(map[domain.ID]bool),
-		syntheticEmailDomain: "noemail.maagi.io",
-	}
-
-	opts := importDomain.ProcessOptions{DryRun: true}
-	_, _, err := p.createLease(
-		context.Background(),
-		minimalLeaseRecord(),
-		propertyID, nil, renterID, ownerID,
-		tenantID, userID,
-		false, nil,
-		opts,
-		result,
-	)
-	require.NoError(t, err)
-	require.NotNil(t, result.WouldCreate)
-
-	leaseEntry, ok := result.WouldCreate["lease"].(map[string]interface{})
-	require.True(t, ok)
-
-	preview, hasPreview := leaseEntry["payment_schedule"]
-	assert.True(t, hasPreview, "lease entry must include payment_schedule key")
-	assert.NotNil(t, preview, "payment_schedule must not be nil")
-
-	// REGRESSION: payment_schedule must be a map[string]interface{}, NOT a
-	// PaymentSchedulePreview struct. The orchestrator's aggregator does
-	// `psRaw.(map[string]interface{})` — if a struct lands here the
-	// assertion fails silently and the entire payment-schedule section is
-	// dropped from the preview report (bug observed 2026-05-16).
-	previewMap, ok := preview.(map[string]interface{})
-	require.True(t, ok, "payment_schedule must be a map[string]interface{}, got %T", preview)
-
-	// The mock returns Count=12 for non-suppressed calls.
-	count, _ := previewMap["count"].(int)
-	assert.Equal(t, 12, count, "payment_schedule.count must be 12 (from mock)")
-
-	suppressed, _ := previewMap["suppressed"].(bool)
-	assert.False(t, suppressed, "payment_schedule.suppressed must be false")
-
-	// total_amount_due must also be a map (currency + amount), not a domain.Money struct.
-	amtMap, amtOk := previewMap["total_amount_due"].(map[string]interface{})
-	require.True(t, amtOk, "total_amount_due must be a map[string]interface{}, got %T", previewMap["total_amount_due"])
-	assert.Contains(t, amtMap, "amount")
-	assert.Contains(t, amtMap, "currency")
-}
-
 // TestProcessRecord_NonDryRun_WouldCreateNil verifies that with default
 // (non-dry-run) options, result.WouldCreate remains nil after createLease.
 func TestProcessRecord_NonDryRun_WouldCreateNil(t *testing.T) {
-	leaseMock := &mockLeaseCreator{scheduleStatus: "ok"}
+	leaseMock := &mockLeaseCreator{}
 
 	result := &importDomain.ProcessResult{}
 	tenantID := domain.NewID()
@@ -1481,7 +1421,7 @@ func phase5WarningRecord() map[string]string {
 // result.Metadata["warning_renter_account"] and does NOT fail the overall row
 // (result.Success must be true — Phase 5 is non-blocking).
 func TestProcessRecord_RenterAccountCreateFails_WarningInMetadata(t *testing.T) {
-	leaseMock := &mockLeaseCreator{scheduleStatus: "ok"}
+	leaseMock := &mockLeaseCreator{}
 	renterAcctMock := &errRenterAccountService{
 		err: fmt.Errorf("duplicate key value violates unique constraint"),
 	}
@@ -1498,7 +1438,7 @@ func TestProcessRecord_RenterAccountCreateFails_WarningInMetadata(t *testing.T) 
 		ownerCache:           map[string]domain.ID{"OWN-WARN-001": ownerID},
 		propertyCache:        map[string]domain.ID{"PROP-WARN-001": propertyID},
 		unitCache:            make(map[string]domain.ID),
-		renterCache:          map[string]domain.ID{"+221771234567": renterID},
+		renterCache:          map[string]domain.ID{"+221771234567|jean": renterID}, // phone|name key
 		renterHasActiveLease: make(map[domain.ID]bool),
 		ownerAccountCache:    make(map[domain.ID]domain.ID),
 		engagementCache:      make(map[string]domain.ID),
@@ -1540,7 +1480,7 @@ func TestProcessRecord_RenterAccountCreateFails_WarningInMetadata(t *testing.T) 
 //
 // A companion integration test should cover the full fresh-creation path.
 func TestProcessRecord_OwnerAccountCreateFails_WarningInMetadata(t *testing.T) {
-	leaseMock := &mockLeaseCreator{scheduleStatus: "ok"}
+	leaseMock := &mockLeaseCreator{}
 	ownerAcctMock := &errOwnerAccountService{
 		err: fmt.Errorf("owner account service unavailable"),
 	}
@@ -1575,7 +1515,7 @@ func TestProcessRecord_OwnerAccountCreateFails_WarningInMetadata(t *testing.T) {
 		ownerCache:           map[string]domain.ID{"OWN-WARN-001": ownerID},
 		propertyCache:        map[string]domain.ID{"PROP-WARN-001": propertyID},
 		unitCache:            make(map[string]domain.ID),
-		renterCache:          map[string]domain.ID{"+221771234567": renterID},
+		renterCache:          map[string]domain.ID{"+221771234567|jean": renterID}, // phone|name key
 		renterHasActiveLease: make(map[domain.ID]bool),
 		ownerAccountCache:    make(map[domain.ID]domain.ID),
 		engagementCache:      make(map[string]domain.ID),
@@ -2402,7 +2342,6 @@ func TestCreateLease_DupGuard_OverlappingTerminatedLeaseRejected(t *testing.T) {
 	existing.ID = domain.NewID()
 
 	mock := &mockLeaseCreator{
-		scheduleStatus: "ok",
 		existingLeases: []*rentalDomain.Lease{existing},
 	}
 	p := newDupGuardProcessor(mock)
@@ -2448,7 +2387,6 @@ func TestCreateLease_DupGuard_NonOverlappingLeaseAllowed(t *testing.T) {
 	existing.ID = domain.NewID()
 
 	mock := &mockLeaseCreator{
-		scheduleStatus: "ok",
 		existingLeases: []*rentalDomain.Lease{existing},
 	}
 	p := newDupGuardProcessor(mock)
@@ -2492,7 +2430,6 @@ func TestCreateLease_DupGuard_DifferentRenterAllowed(t *testing.T) {
 	existing.ID = domain.NewID()
 
 	mock := &mockLeaseCreator{
-		scheduleStatus: "ok",
 		existingLeases: []*rentalDomain.Lease{existing},
 	}
 	p := newDupGuardProcessor(mock)
@@ -2521,7 +2458,7 @@ func TestCreateLease_DupGuard_DifferentRenterAllowed(t *testing.T) {
 // TestCreateLease_DupGuard_NilUnitSkipped verifies the dup guard is a no-op
 // when the lease has no unit (the (renter, unit) tuple is undefined).
 func TestCreateLease_DupGuard_NilUnitSkipped(t *testing.T) {
-	mock := &mockLeaseCreator{scheduleStatus: "ok"}
+	mock := &mockLeaseCreator{}
 	p := newDupGuardProcessor(mock)
 
 	_, _, err := p.createLease(

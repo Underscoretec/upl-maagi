@@ -327,6 +327,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSchedules } from '@/composables/scheduling'
@@ -391,9 +392,9 @@ const filteredSchedules = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     result = result.filter(s =>
-      s.name.toLowerCase().includes(query) ||
-      s.description?.toLowerCase().includes(query) ||
-      s.schedule_type?.toLowerCase().includes(query)
+      matchesSearch(s.name, query) ||
+      matchesSearch(s.description, query) ||
+      matchesSearch(s.schedule_type, query)
     )
   }
 

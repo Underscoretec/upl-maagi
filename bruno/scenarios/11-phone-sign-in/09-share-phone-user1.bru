@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO phone sign-in — the first user takes a phone they will share
+  type: http
+  seq: 9
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/users/{{sc_ps_u1}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "phone": "{{sc_ps_p2}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

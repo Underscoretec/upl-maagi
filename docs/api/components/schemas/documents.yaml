@@ -163,3 +163,80 @@ OCRJob:
     finished_at:
       type: [string, "null"]
       format: date-time
+DocumentRevision:
+  type: object
+  description: One render of a document. The render input is not returned.
+  required: [revision, status, reason, template_version, engine, created_at, updated_at]
+  properties:
+    revision:
+      type: integer
+      example: 2
+    status:
+      type: string
+      enum: [rendering, ready, failed]
+    reason:
+      type: string
+      description: '`first_issue`, `regenerate`, or `existing` (a PDF that predates revisions)'
+      enum: [first_issue, regenerate, existing]
+    template_version:
+      type: integer
+      example: 3
+    engine:
+      type: string
+      enum: [html, typst]
+    renderer:
+      type: string
+      description: The PDF engine that rendered it
+      example: weasyprint
+    pdf_sha256:
+      type: string
+    pdf_size:
+      type: integer
+      format: int64
+      example: 20480
+    failure_code:
+      type: string
+      description: When failed
+      example: render_timeout
+    created_by:
+      type: string
+      format: uuid
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+RenderFailure:
+  type: object
+  description: A document whose render job failed its last attempt.
+  required: [id, kind, entity_id, label, error_code, attempts, failed_at]
+  properties:
+    id:
+      type: string
+      format: uuid
+    kind:
+      type: string
+      description: What failed to render, e.g. `document`, an invoice or a statement
+      example: document
+    entity_id:
+      type: string
+      format: uuid
+    variant:
+      type: string
+    label:
+      type: string
+      description: What the user recognizes, usually the document number
+      example: AVIS-2026-12-0042
+    error_code:
+      type: string
+      enum: [render_timeout, render_failed, render_template_error, render_unknown_kind]
+    attempts:
+      type: integer
+      example: 4
+    failed_at:
+      type: string
+      format: date-time
+    retried_at:
+      type: string
+      format: date-time

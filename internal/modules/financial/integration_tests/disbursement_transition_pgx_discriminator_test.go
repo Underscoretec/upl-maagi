@@ -50,7 +50,7 @@ func TestDisbursementTransition_NilGormDb_ProvesPgxPath(t *testing.T) {
 	// The TransactionService is built with a NIL GORM db so any regression of the
 	// transaction leg onto GORM fails. The inbox runs on the pgx pilot pool.
 	disbursementRepo := financialRepos.NewDisbursementRepository(sharedPilotPool)
-	destinationRepo := financialRepos.NewPaymentDestinationRepository(sharedPilotPool)
+	destinationRepo := financialRepos.NewPartyAccountRepository(sharedPilotPool, nil)
 	ledgerRepo := financialRepos.NewLedgerRepository(sharedPilotPool)
 	ownerAcctRepo := financialRepos.NewOwnerAccountRepository(sharedPilotPool)
 	renterAcctRepo := financialRepos.NewRenterAccountRepository(sharedPilotPool)
@@ -72,7 +72,9 @@ func TestDisbursementTransition_NilGormDb_ProvesPgxPath(t *testing.T) {
 		&noopLogger{}, &integrationStubPayeeResolver{},
 	)
 	pgxSvc.WithDisbursementPgxWriter(disbursementRepo.(*financialRepos.DisbursementRepository)).
-		WithTxManager(database.NewPgxTxManager(sharedPilotPool))
+		WithTxManager(database.NewPgxTxManager(sharedPilotPool)).
+		WithPaymentRepository(financialRepos.NewDisbursementPaymentRepository(sharedPilotPool)).
+		WithChannelValidator(func(_ context.Context, _ sharedDomain.ID, code string) bool { return code != "carrier_pigeon" })
 
 	depositDocID := sharedDomain.NewID()
 	_, err = pgxSvc.Transition(ctx, disb.ID, financialSvc.ActionMarkDeposited,

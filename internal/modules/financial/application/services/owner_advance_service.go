@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"maagi/internal/modules/financial/domain"
@@ -53,13 +54,12 @@ type OwnerAdvanceServiceInterface interface {
 	GetByOwner(ctx context.Context, ownerID, tenantID sharedDomain.ID, page, limit int) ([]*domain.OwnerAdvance, int64, error)
 	GetAgingReport(ctx context.Context, tenantID sharedDomain.ID, asOf time.Time) (*domain.AdvanceAgingReport, error)
 	GetRecoupmentHistory(ctx context.Context, advanceID, tenantID sharedDomain.ID) ([]*domain.AdvanceRecoupmentEntry, error)
-	// RecoupFromPayment is called by PaymentService.RecordRentPayment to drain open advances.
-	// It returns the total amount recouped across all open advances for this owner.
-	// The caller must subtract this from the owner-credit leg before posting the ledger entry.
-	RecoupFromPayment(ctx context.Context, ownerID, paymentID sharedDomain.ID, netRentAmount sharedDomain.Money, tenantID sharedDomain.ID) (sharedDomain.Money, error)
+	// RecoverFromCollection recovers open advances from rent credited to an owner.
+	RecoverFromCollection(ctx context.Context, ownerID sharedDomain.ID, credited sharedDomain.Money, sourceID sharedDomain.ID, collectedAt time.Time, tenantID, actorID sharedDomain.ID) (sharedDomain.Money, error)
 	// GetExposureSummary composes the aging report with the top-owner breakdown.
 	// Phase 11 — dashboard read-model.
 	GetExposureSummary(ctx context.Context, tenantID sharedDomain.ID, asOf time.Time) (*AdvanceExposureSummary, error)
+	CheckFunds(ctx context.Context, ownerID sharedDomain.ID, requested sharedDomain.Money, tenantID sharedDomain.ID) (domain.FundsCheck, error)
 }
 
 // AdvanceExposureSummary is the Phase 11 dashboard read-model for advance exposure.
@@ -82,6 +82,9 @@ type CreateOwnerAdvanceRequest struct {
 	Reason            string
 	Notes             string
 	AttachmentFileIDs []sharedDomain.ID
+	// Terms: funding source (default: the agency policy's), recovery start
+	// month (nil = next settlement) and a note of what was agreed.
+	Terms domain.AdvanceTerms
 }
 
 // RejectOwnerAdvanceRequest carries the mandatory rejection reason.
@@ -126,7 +129,7 @@ type OwnerAdvanceService struct {
 	ledgerRepo        domain.LedgerRepository
 	eventBus          sharedDomain.EventBus
 	logger            sharedDomain.Logger
-	outboxStore outbox.Writer
+	outboxStore       outbox.Writer
 
 	// tx is the unit-of-work boundary all write methods run on
 	// (TxManager.WithinTenantTx opens a tenant-scoped tx and stashes it in ctx;
@@ -146,6 +149,74 @@ type OwnerAdvanceService struct {
 	agencyPgxWriter   advanceAgencyAccountPgxWriter
 	writeOffLedger    advanceWriteOffLedger
 	writeOffOwnerAcct advanceOwnerAccountWriter
+
+	// Register (increment 4). policy resolves the agency's advance policy
+	// (DefaultAdvancePolicy until the settings screen exists); reserve reads an
+	// owner's funds in reserve for the funds check; ledgerProjector projects
+	// the payout's ledger legs inline, in the same unit of work. Whether the
+	// actor may approve above the threshold arrives on the context
+	// (WithAdvanceApprover), decided by the HTTP layer's permission check.
+	policy          func(ctx context.Context, tenantID sharedDomain.ID) domain.AdvancePolicy
+	reserve         OwnerReserveReader
+	ledgerProjector disbursementLedgerProjector
+}
+
+// OwnerReserveReader returns an owner's funds in reserve: what has been
+// collected and settled for them and not yet paid out or committed.
+type OwnerReserveReader func(ctx context.Context, ownerID, tenantID sharedDomain.ID, currency string) (sharedDomain.Money, error)
+
+// WithAdvancePolicy wires the agency advance-policy resolver.
+func (s *OwnerAdvanceService) WithAdvancePolicy(p func(ctx context.Context, tenantID sharedDomain.ID) domain.AdvancePolicy) *OwnerAdvanceService {
+	s.policy = p
+	return s
+}
+
+// WithReserveReader wires the owner reserve reader used by the funds check.
+func (s *OwnerAdvanceService) WithReserveReader(r OwnerReserveReader) *OwnerAdvanceService {
+	s.reserve = r
+	return s
+}
+
+type advanceApproverKey struct{}
+
+// WithAdvanceApprover records on ctx whether the caller holds
+// financial:advance_approve. Without it, advances above the threshold are refused.
+func WithAdvanceApprover(ctx context.Context, canApprove bool) context.Context {
+	return context.WithValue(ctx, advanceApproverKey{}, canApprove)
+}
+
+func canApproveAdvances(ctx context.Context) bool {
+	v, _ := ctx.Value(advanceApproverKey{}).(bool)
+	return v
+}
+
+// WithLedgerProjector wires inline projection of the advance payout.
+func (s *OwnerAdvanceService) WithLedgerProjector(p disbursementLedgerProjector) *OwnerAdvanceService {
+	s.ledgerProjector = p
+	return s
+}
+
+func (s *OwnerAdvanceService) policyFor(ctx context.Context, tenantID sharedDomain.ID) domain.AdvancePolicy {
+	if s.policy != nil {
+		return s.policy(ctx, tenantID)
+	}
+	return domain.DefaultAdvancePolicy()
+}
+
+// CheckFunds splits a request between the owner's reserve and an advance: an
+// advance is only for what the reserve can't cover.
+func (s *OwnerAdvanceService) CheckFunds(ctx context.Context, ownerID sharedDomain.ID, requested sharedDomain.Money, tenantID sharedDomain.ID) (domain.FundsCheck, error) {
+	if s.reserve == nil {
+		return domain.FundsCheck{}, sharedDomain.NewDomainError("funds_check_unavailable", "the owner's funds cannot be checked right now")
+	}
+	if requested.Amount <= 0 {
+		return domain.FundsCheck{}, sharedDomain.NewDomainError("invalid_principal", "requested amount must be greater than zero")
+	}
+	reserve, err := s.reserve(ctx, ownerID, tenantID, requested.Currency)
+	if err != nil {
+		return domain.FundsCheck{}, fmt.Errorf("failed to read owner reserve: %w", err)
+	}
+	return domain.NewFundsCheck(requested, reserve), nil
 }
 
 // WithTxManager wires the unit-of-work boundary the write methods run on.
@@ -240,6 +311,19 @@ func (s *OwnerAdvanceService) Request(
 		actorID,
 	)
 	if err != nil {
+		return nil, err
+	}
+
+	policy := s.policyFor(ctx, tenantID)
+	terms := req.Terms
+	if terms.FundingSource == "" {
+		terms.FundingSource = policy.DefaultFundingSource
+	}
+	if terms.FundingSource == domain.FundingTrust && !policy.TrustFundingAllowed {
+		return nil, sharedDomain.NewDomainError("trust_funding_not_allowed",
+			"this agency does not pay advances from trust cash")
+	}
+	if err := advance.SetTerms(terms); err != nil {
 		return nil, err
 	}
 
@@ -366,6 +450,16 @@ func (s *OwnerAdvanceService) approveAndDisburseAltB(
 			return err
 		}
 
+		policy := s.policyFor(txCtx, tenantID)
+		if policy.NeedsApprover(advance.PrincipalAmount) && !canApproveAdvances(ctx) {
+			return sharedDomain.NewDomainError("advance_approval_required",
+				"this advance needs approval from someone allowed to approve advances")
+		}
+		if advance.FundingSource == domain.FundingTrust && !policy.TrustFundingAllowed {
+			return sharedDomain.NewDomainError("trust_funding_not_allowed",
+				"this agency does not pay advances from trust cash")
+		}
+
 		if err := advance.Approve(actorID); err != nil {
 			return err
 		}
@@ -387,6 +481,25 @@ func (s *OwnerAdvanceService) approveAndDisburseAltB(
 			return fmt.Errorf("failed to load agency account for advance disbursement: %w", err)
 		}
 
+		// Paid from the agency's own money: trust cash does not move, so nothing
+		// posts now; recovery from rent is what posts (and repays the agency).
+		if advance.FundingSource == domain.FundingAgencyFunds {
+			if err := advance.DisburseFromAgencyFunds(time.Now().UTC()); err != nil {
+				return err
+			}
+			advance.UpdatedBy = actorID
+			if err := s.pgxWriter.UpdateCtx(txCtx, advance); err != nil {
+				return fmt.Errorf("failed to update advance after agency-funded disbursement: %w", err)
+			}
+			for _, event := range advance.GetEvents() {
+				if err := s.outboxStore.SaveEventCtx(txCtx, event); err != nil {
+					return fmt.Errorf("failed to save advance event to outbox: %w", err)
+				}
+			}
+			result = advance
+			return nil
+		}
+
 		description := fmt.Sprintf("Owner advance disbursement — %s", advance.Reason[:min(len(advance.Reason), 60)])
 
 		req := CreateTransactionRequest{
@@ -403,6 +516,9 @@ func (s *OwnerAdvanceService) approveAndDisburseAltB(
 			SourceType:      "owner_advance",
 			SourceID:        &advance.ID,
 			Notes:           description,
+			// Trust-funded: cash moves into the owner_advances bucket; the
+			// owner's balance is untouched until rent recovers the advance.
+			Metadata: map[string]interface{}{"funding_source": string(advance.FundingSource)},
 		}
 		if advance.PropertyID != nil {
 			req.PropertyID = *advance.PropertyID
@@ -411,6 +527,13 @@ func (s *OwnerAdvanceService) approveAndDisburseAltB(
 		createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, req, tenantID, actorID)
 		if err != nil {
 			return fmt.Errorf("failed to create transaction for advance disbursement: %w", err)
+		}
+		// Project inline so the payout reaches the ledger with the advance; the
+		// async path drops events while its consumer is down.
+		if s.ledgerProjector != nil {
+			if err := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); err != nil {
+				return fmt.Errorf("failed to project advance disbursement: %w", err)
+			}
 		}
 
 		now := time.Now().UTC()
@@ -530,105 +653,6 @@ func (s *OwnerAdvanceService) WriteOff(
 	return result, nil
 }
 
-// --- RecoupFromPayment ---
-
-// RecoupFromPayment drains open advances for the given owner against a net rent receipt.
-// IMPORTANT: This method is designed to be called INSIDE an existing transaction managed
-// by PaymentService.RecordRentPayment. It does NOT start its own transaction.
-//
-// Returns the total amount recouped across all open advances so the caller can
-// subtract it from the owner-credit ledger leg.
-func (s *OwnerAdvanceService) RecoupFromPayment(
-	ctx context.Context,
-	ownerID, paymentID sharedDomain.ID,
-	netRentAmount sharedDomain.Money,
-	tenantID sharedDomain.ID,
-) (sharedDomain.Money, error) {
-	zero := sharedDomain.NewMoneyFromMinorUnits(0, netRentAmount.Currency)
-
-	// Load all open advances for this owner (FIFO — oldest first)
-	advances, err := s.advanceRepo.GetOpenByOwner(ctx, ownerID, tenantID)
-	if err != nil {
-		return zero, fmt.Errorf("failed to load open advances for owner %s: %w", ownerID, err)
-	}
-	if len(advances) == 0 {
-		return zero, nil
-	}
-
-	totalRecouped := zero
-	remainingRent := netRentAmount
-
-	for _, advance := range advances {
-		if remainingRent.IsZero() || remainingRent.IsNegative() {
-			break
-		}
-
-		// Currency guard
-		if advance.Currency != netRentAmount.Currency {
-			s.logger.Info("Skipping advance due to currency mismatch",
-				sharedDomain.Field{Key: "advance_id", Value: advance.ID},
-				sharedDomain.Field{Key: "advance_currency", Value: advance.Currency},
-				sharedDomain.Field{Key: "rent_currency", Value: netRentAmount.Currency},
-			)
-			continue
-		}
-
-		// Compute how much to recoup from this advance given the remaining rent
-		recoupAmount := advance.ComputeRecoupmentForRent(remainingRent)
-		if recoupAmount.IsZero() {
-			continue
-		}
-
-		// Apply recoupment to the advance aggregate (updates status + outstanding)
-		applied, err := advance.ApplyRecoupment(recoupAmount)
-		if err != nil {
-			// already_fully_recouped or currency mismatch — skip
-			s.logger.Info("Skipping advance recoupment",
-				sharedDomain.Field{Key: "advance_id", Value: advance.ID},
-				sharedDomain.Field{Key: "error", Value: err.Error()},
-			)
-			continue
-		}
-		if applied.IsZero() {
-			continue
-		}
-
-		// Persist the updated advance
-		advance.UpdatedBy = ownerID
-		if err := s.advanceRepo.Update(ctx, advance); err != nil {
-			return zero, fmt.Errorf("failed to update advance %s after recoupment: %w", advance.ID, err)
-		}
-
-		// Record recoupment entry (linked to a placeholder transaction ID —
-		// the caller's PaymentService will use the actual payment transaction ID)
-		placeholderTxID := sharedDomain.NewID()
-		entry := domain.NewAdvanceRecoupmentEntry(
-			advance.ID,
-			paymentID,
-			placeholderTxID,
-			applied,
-			advance.OutstandingAmount,
-			time.Now().UTC(),
-			tenantID,
-			ownerID,
-		)
-		if err := s.recoupmentRepo.Create(ctx, entry); err != nil {
-			return zero, fmt.Errorf("failed to create recoupment entry for advance %s: %w", advance.ID, err)
-		}
-
-		// Accumulate and reduce remaining rent
-		totalRecouped, _ = totalRecouped.Add(applied)
-		remainingRent, _ = remainingRent.Subtract(applied)
-	}
-
-	s.logger.Info("Recoupment from rent payment complete",
-		sharedDomain.Field{Key: "owner_id", Value: ownerID},
-		sharedDomain.Field{Key: "payment_id", Value: paymentID},
-		sharedDomain.Field{Key: "total_recouped", Value: totalRecouped},
-	)
-	return totalRecouped, nil
-}
-
 // --- Query methods ---
 
 // GetByID retrieves a single advance by primary key within the tenant.
@@ -724,4 +748,339 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// CostAdvanceInput describes an owner cost the agency paid on the owner's
+// behalf because their funds could not cover it.
+type CostAdvanceInput struct {
+	OwnerID           sharedDomain.ID
+	PropertyID        *sharedDomain.ID
+	Amount            sharedDomain.Money
+	ExpenseID         sharedDomain.ID
+	Description       string
+	CostTransactionID sharedDomain.ID
+}
+
+// RecordCostAdvance records the advance behind an owner cost funded by the
+// agency. It posts nothing: the cost's own posting already moved the money.
+func (s *OwnerAdvanceService) RecordCostAdvance(ctx context.Context, in CostAdvanceInput, tenantID, actorID sharedDomain.ID) (*domain.OwnerAdvance, error) {
+	a, err := domain.NewCostAdvance(in.OwnerID, in.PropertyID, in.Amount, in.ExpenseID, in.Description,
+		in.CostTransactionID, tenantID, actorID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		if err := s.pgxWriter.CreateCtx(txCtx, a); err != nil {
+			return err
+		}
+		for _, event := range a.GetEvents() {
+			if err := s.outboxStore.SaveEventCtx(txCtx, event); err != nil {
+				return fmt.Errorf("failed to save advance event to outbox: %w", err)
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("failed to record cost advance: %w", err)
+	}
+	return a, nil
+}
+
+// ─── Recovery from rent ───────────────────────────────────────────────────────
+
+// RecoverFromCollection recovers open advances from rent just credited to an
+// owner. credited is the owner's share of this collection (after commission);
+// what is actually recoverable is capped by the owner's balance, so the
+// period's owner costs come first and whatever is not covered carries over to
+// the next collection. Advances are taken oldest first, each from its agreed
+// start month and following its plan (all of it, a percentage or a fixed
+// amount of the share). Each recovery posts an owner_advance_recoupment
+// transaction (owner −r; trust receivable −r, or agency repaid +r for
+// agency-funded advances) and a recoupment entry, in one unit of work.
+// sourceID identifies the collection (e.g. the payment allocation) and makes
+// the call idempotent: an advance already recovered from it is skipped.
+func (s *OwnerAdvanceService) RecoverFromCollection(
+	ctx context.Context,
+	ownerID sharedDomain.ID,
+	credited sharedDomain.Money,
+	sourceID sharedDomain.ID,
+	collectedAt time.Time,
+	tenantID, actorID sharedDomain.ID,
+) (sharedDomain.Money, error) {
+	total := sharedDomain.NewMoneyFromMinorUnits(0, credited.Currency)
+	if credited.Amount <= 0 {
+		return total, nil
+	}
+	if s.transactionService == nil {
+		return total, sharedDomain.NewDomainError("ledger_pipeline_unwired", "advance recovery needs the transaction service")
+	}
+
+	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		advances, err := s.advanceRepo.GetOpenByOwner(txCtx, ownerID, tenantID)
+		if err != nil {
+			return fmt.Errorf("failed to load open advances: %w", err)
+		}
+		if len(advances) == 0 {
+			return nil
+		}
+		available := credited.Amount
+		if acct, aErr := s.ownerAccountRepo.GetByOwnerID(txCtx, ownerID, tenantID); aErr == nil && acct.Balance.Amount < available {
+			available = acct.Balance.Amount
+		}
+		share := credited
+
+		for _, advance := range advances {
+			if available <= 0 || share.Amount <= 0 {
+				break
+			}
+			if advance.Currency != credited.Currency || !advance.RecoveryDueOn(collectedAt) {
+				continue
+			}
+			done, err := s.alreadyRecoveredFrom(txCtx, advance.ID, sourceID, tenantID)
+			if err != nil {
+				return err
+			}
+			if done {
+				continue
+			}
+			planned := advance.ComputeRecoupmentForRent(share)
+			amount := planned.Amount
+			if amount > available {
+				amount = available
+			}
+			if amount <= 0 {
+				continue
+			}
+			applied, err := s.recoverAdvanceInTx(ctx, txCtx, advance, amount, sourceID, collectedAt, tenantID, actorID)
+			if err != nil {
+				return err
+			}
+			if applied.Amount <= 0 {
+				continue
+			}
+
+			available -= applied.Amount
+			share = sharedDomain.NewMoneyFromMinorUnits(share.Amount-applied.Amount, share.Currency)
+			total = sharedDomain.NewMoneyFromMinorUnits(total.Amount+applied.Amount, total.Currency)
+		}
+		return nil
+	})
+	if err != nil {
+		return sharedDomain.NewMoneyFromMinorUnits(0, credited.Currency), err
+	}
+	return total, nil
+}
+
+func (s *OwnerAdvanceService) alreadyRecoveredFrom(ctx context.Context, advanceID, sourceID, tenantID sharedDomain.ID) (bool, error) {
+	entries, err := s.recoupmentRepo.ListByAdvance(ctx, advanceID, tenantID)
+	if err != nil {
+		return false, fmt.Errorf("failed to read advance recoveries: %w", err)
+	}
+	for _, e := range entries {
+		if e.PaymentID == sourceID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// PaidAdvanceInput describes an advance that was already paid from trust cash
+// and is only now being recorded (a reviewed line decided as an advance).
+type PaidAdvanceInput struct {
+	OwnerID     sharedDomain.ID
+	PropertyID  *sharedDomain.ID
+	Amount      sharedDomain.Money
+	Description string
+	PaidOn      time.Time
+	SourceRef   string
+}
+
+// RecordPaidAdvance records an advance the trust already paid: approved and
+// disbursed on its date, posting the trust payout (cash into owner_advances)
+// dated as it, and recovered from later rent like any other. The money already
+// left trust, so the agency's trust-funding setting does not apply.
+func (s *OwnerAdvanceService) RecordPaidAdvance(ctx context.Context, in PaidAdvanceInput, tenantID, actorID sharedDomain.ID) (*domain.OwnerAdvance, error) {
+	if s.transactionService == nil {
+		return nil, sharedDomain.NewDomainError("ledger_pipeline_unwired", "recording an advance needs the transaction service")
+	}
+	reason := "Advance recorded from review: " + strings.TrimSpace(in.Description)
+	a, err := domain.NewOwnerAdvance(in.OwnerID, in.PropertyID, in.Amount, nil, domain.RecoupmentFull, nil, nil,
+		reason, "", nil, tenantID, actorID)
+	if err != nil {
+		return nil, err
+	}
+	a.FundingSource = domain.FundingTrust
+	if in.SourceRef != "" {
+		a.Metadata["source_ref"] = in.SourceRef
+	}
+	if err := a.Approve(actorID); err != nil {
+		return nil, err
+	}
+	paidOn := in.PaidOn.UTC()
+	err = s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		req := CreateTransactionRequest{
+			TransactionType: "owner_advance",
+			Category:        domain.CategoryOwnerAdvanceDisburse,
+			Description:     fmt.Sprintf("Owner advance disbursement — %s", reason[:min(len(reason), 60)]),
+			Amount:          a.PrincipalAmount,
+			ClientID:        a.OwnerID,
+			ClientName:      a.OwnerID.String(),
+			AgentID:         actorID,
+			AgentName:       actorID.String(),
+			PropertyID:      tenantID,
+			PropertyTitle:   "owner_advance",
+			SourceType:      "owner_advance",
+			SourceID:        &a.ID,
+			TransactionDate: &paidOn,
+			Metadata:        map[string]interface{}{"funding_source": string(domain.FundingTrust)},
+		}
+		if a.PropertyID != nil {
+			req.PropertyID = *a.PropertyID
+		}
+		createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, req, tenantID, actorID)
+		if err != nil {
+			return fmt.Errorf("failed to post the advance payout: %w", err)
+		}
+		if s.ledgerProjector != nil {
+			if err := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); err != nil {
+				return fmt.Errorf("failed to project the advance payout: %w", err)
+			}
+		}
+		if err := a.Disburse(createdTx.ID, paidOn); err != nil {
+			return err
+		}
+		if err := s.pgxWriter.CreateCtx(txCtx, a); err != nil {
+			return err
+		}
+		for _, event := range a.GetEvents() {
+			if err := s.outboxStore.SaveEventCtx(txCtx, event); err != nil {
+				return fmt.Errorf("failed to save advance event to outbox: %w", err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return a, nil
+}
+
+// recoverAdvanceInTx applies a recovery of amount (minor units) to one advance
+// and posts it on the caller's unit of work: the advance update, an
+// owner_advance_recoupment transaction dated at, and the recoupment entry.
+// Returns the amount actually applied (capped by what is outstanding).
+func (s *OwnerAdvanceService) recoverAdvanceInTx(
+	ctx, txCtx context.Context,
+	advance *domain.OwnerAdvance,
+	amount int64,
+	sourceID sharedDomain.ID,
+	at time.Time,
+	tenantID, actorID sharedDomain.ID,
+) (sharedDomain.Money, error) {
+	zero := sharedDomain.NewMoneyFromMinorUnits(0, advance.Currency)
+	applied, err := advance.ApplyRecoupment(sharedDomain.NewMoneyFromMinorUnits(amount, advance.Currency))
+	if err != nil || applied.Amount <= 0 {
+		return zero, nil
+	}
+	advance.UpdatedBy = actorID
+	if err := s.pgxWriter.UpdateCtx(txCtx, advance); err != nil {
+		return zero, fmt.Errorf("failed to update advance %s after recovery: %w", advance.ID, err)
+	}
+	when := at.UTC()
+	req := CreateTransactionRequest{
+		TransactionType: "owner_advance",
+		Category:        domain.CategoryOwnerAdvanceRecoup,
+		Description:     fmt.Sprintf("Advance recovered — %s", advance.Reason[:min(len(advance.Reason), 60)]),
+		Amount:          applied,
+		ClientID:        advance.OwnerID,
+		ClientName:      advance.OwnerID.String(),
+		AgentID:         actorID,
+		AgentName:       actorID.String(),
+		PropertyID:      tenantID,
+		PropertyTitle:   "owner_advance",
+		SourceType:      "owner_advance",
+		SourceID:        &advance.ID,
+		TransactionDate: &when,
+		IdempotencyKey:  fmt.Sprintf("advance_recovery:%s:%s:%s", tenantID, advance.ID, sourceID),
+		Metadata: map[string]interface{}{
+			"funding_source":  string(advance.FundingSource),
+			"recovery_source": sourceID.String(),
+			"advance_id":      advance.ID.String(),
+		},
+	}
+	if advance.PropertyID != nil {
+		req.PropertyID = *advance.PropertyID
+	}
+	createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, req, tenantID, actorID)
+	if err != nil {
+		return zero, fmt.Errorf("failed to post advance recovery: %w", err)
+	}
+	if s.ledgerProjector != nil {
+		if err := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); err != nil {
+			return zero, fmt.Errorf("failed to project advance recovery: %w", err)
+		}
+	}
+	entry := domain.NewAdvanceRecoupmentEntry(advance.ID, sourceID, createdTx.ID, applied,
+		advance.OutstandingAmount, when, tenantID, actorID)
+	if err := s.recoupmentRepo.Create(txCtx, entry); err != nil {
+		return zero, fmt.Errorf("failed to record advance recovery: %w", err)
+	}
+	for _, event := range advance.GetEvents() {
+		if err := s.outboxStore.SaveEventCtx(txCtx, event); err != nil {
+			return zero, fmt.Errorf("failed to save advance event to outbox: %w", err)
+		}
+	}
+	return applied, nil
+}
+
+// LoanPaybackInput describes a historical loan paid outside any statement and
+// the statement line that paid it back.
+type LoanPaybackInput struct {
+	OwnerID     sharedDomain.ID
+	Amount      sharedDomain.Money
+	PaidOn      *time.Time // the loan's date when known (often named in the line)
+	RecoveredOn time.Time  // the statement that paid it back
+	Description string
+	SourceRef   string // the legacy line; a re-import of the same line is a no-op
+}
+
+// ImportLoanPayback records a historical loan and its payback: the loan as an
+// advance paid from trust on its date (or the payback's date when the line
+// doesn't say), then recovered in full on the payback's statement. Returns
+// created=false when the line was already imported.
+func (s *OwnerAdvanceService) ImportLoanPayback(ctx context.Context, in LoanPaybackInput, tenantID, actorID sharedDomain.ID) (*domain.OwnerAdvance, bool, error) {
+	if in.SourceRef == "" {
+		return nil, false, sharedDomain.NewDomainError("source_ref_required", "a historical loan needs its source line")
+	}
+	existing, _, err := s.advanceRepo.List(ctx, tenantID, domain.OwnerAdvanceFilter{OwnerID: &in.OwnerID}, 1, 500)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, a := range existing {
+		if ref, _ := a.Metadata["source_ref"].(string); ref == in.SourceRef {
+			return a, false, nil
+		}
+	}
+	paidOn := in.RecoveredOn
+	if in.PaidOn != nil {
+		paidOn = *in.PaidOn
+	}
+	desc := in.Description
+	if in.PaidOn == nil {
+		desc += " (loan date not given; recorded on the payback date)"
+	}
+	a, err := s.RecordPaidAdvance(ctx, PaidAdvanceInput{
+		OwnerID: in.OwnerID, Amount: in.Amount, Description: desc, PaidOn: paidOn, SourceRef: in.SourceRef,
+	}, tenantID, actorID)
+	if err != nil {
+		return nil, false, err
+	}
+	sourceID := sharedDomain.IDFromName("maagi:legacy-line:" + in.SourceRef)
+	err = s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		_, err := s.recoverAdvanceInTx(ctx, txCtx, a, a.OutstandingAmount.Amount, sourceID, in.RecoveredOn, tenantID, actorID)
+		return err
+	})
+	if err != nil {
+		return nil, false, fmt.Errorf("the loan was recorded but its payback was not: %w", err)
+	}
+	return a, true, nil
 }

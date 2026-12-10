@@ -556,7 +556,137 @@
     "documents": "Documents",
     "statements": "Relevés",
     "communications": "Communications",
-    "bankAccounts": "Comptes bancaires"
+    "bankAccounts": "Comptes bancaires",
+    "advances": "Avances"
+  },
+  "advances": {
+    "title": "Avances",
+    "page": {
+      "title": "Avances aux propriétaires",
+      "subtitle": "Sommes avancées aux propriétaires et ce qu'il reste à récupérer sur leurs loyers.",
+      "totalOutstanding": "Total restant à récupérer",
+      "allStatuses": "Tous les statuts",
+      "buckets": {
+        "bucket_0_30": "0 à 30 jours",
+        "bucket_31_60": "31 à 60 jours",
+        "bucket_61_90": "61 à 90 jours",
+        "bucket_90_plus": "Plus de 90 jours"
+      },
+      "tabs": {
+        "advances": "Avances",
+        "review": "À revoir",
+        "awaitingDecision": "Avances en attente de décision",
+        "openLines": "Lignes encore à classer"
+      },
+      "clearFilters": "Effacer les filtres",
+      "emptyTitle": "Aucune avance ne correspond",
+      "emptyHint": "Enregistrez une avance depuis la fiche du propriétaire. Modifiez les filtres pour en voir d'autres."
+    },
+    "empty": {
+      "title": "Aucune avance",
+      "description": "Les avances accordées à ce propriétaire apparaîtront ici."
+    },
+    "table": {
+      "date": "Date",
+      "owner": "Propriétaire",
+      "viewOwner": "Voir le propriétaire",
+      "reason": "Motif",
+      "amount": "Montant",
+      "outstanding": "Reste à récupérer",
+      "status": "Statut",
+      "fundingSource": "Origine des fonds",
+      "recoveryStart": "Remboursement",
+      "unknownOwner": "Propriétaire sans compte"
+    },
+    "status": {
+      "requested": "Demandée",
+      "approved": "Approuvée",
+      "rejected": "Rejetée",
+      "disbursed": "Versée",
+      "partially_recouped": "Partiellement remboursée",
+      "fully_recouped": "Entièrement remboursée",
+      "written_off": "Passée en perte"
+    },
+    "fundingSource": {
+      "agency_funds": "Fonds de l'agence",
+      "trust": "Fonds de séquestre (trust)"
+    },
+    "recovery": {
+      "nextSettlement": "Au prochain règlement",
+      "from": "À partir de {month}"
+    },
+    "recoupmentModes": {
+      "full": "Tout ce qui reste après les charges",
+      "percentage": "Pourcentage",
+      "fixed_amount": "Montant fixe"
+    },
+    "actions": {
+      "approve": "Approuver et verser",
+      "reject": "Rejeter",
+      "writeOff": "Passer en perte",
+      "review": "Examiner"
+    },
+    "reject": {
+      "title": "Rejeter cette avance",
+      "reason": "Motif du rejet",
+      "reasonRequired": "Veuillez indiquer un motif (au moins 5 caractères)."
+    },
+    "record": {
+      "title": "Enregistrer une avance",
+      "requestedAmount": "Montant demandé par le propriétaire",
+      "checking": "Vérification des fonds du propriétaire...",
+      "fundsInReserve": "Fonds en réserve",
+      "paidFromReserve": "Payé depuis la réserve",
+      "toAdvance": "À avancer",
+      "noAdvanceNeeded": "Les fonds en réserve couvrent la totalité du montant. Aucune avance n'est nécessaire : un paiement normal suffit.",
+      "partialNote": "Seule la part que la réserve ne couvre pas est avancée. Le reste est un paiement ordinaire.",
+      "advanceAmount": "Montant à avancer",
+      "reason": "Motif",
+      "reasonPlaceholder": "Pourquoi cette avance est-elle nécessaire ? (au moins 20 caractères)",
+      "fundingSource": "Origine des fonds",
+      "recoveryStart": "Commencer le remboursement",
+      "fromMonth": "À partir du mois",
+      "agreementNote": "Accord avec le propriétaire",
+      "agreementNotePlaceholder": "Ce qui a été convenu avec le propriétaire, même à l'oral",
+      "recoupmentMode": "Comment la récupérer sur les loyers",
+      "rate": "Part du loyer à récupérer (%)",
+      "fixedAmount": "Montant fixe à récupérer à chaque fois",
+      "submit": "Enregistrer l'avance"
+    },
+    "errors": {
+      "generic": "Une erreur est survenue. Veuillez réessayer.",
+      "advance_approval_required": "Cette avance dépasse le montant que l'agence autorise sans accord particulier. Une personne autorisée à approuver les avances doit l'approuver.",
+      "trust_funding_not_allowed": "Cette agence n'autorise pas le paiement des avances depuis les fonds de séquestre. Choisissez les fonds de l'agence.",
+      "invalid_funding_source": "L'origine des fonds n'est pas valide.",
+      "invalid_recovery_start": "Choisissez un mois valide pour commencer le remboursement, ou le prochain règlement.",
+      "reason_too_short": "Le motif doit contenir au moins 20 caractères.",
+      "invalid_principal": "Saisissez un montant à avancer supérieur à zéro.",
+      "invalid_amount": "Saisissez un montant supérieur à zéro.",
+      "funds_check_unavailable": "Les fonds du propriétaire n'ont pas pu être vérifiés pour le moment. Veuillez réessayer.",
+      "advance_terms_locked": "Les conditions de cette avance ne peuvent plus être modifiées.",
+      "invalid_rate": "Saisissez un pourcentage entre 1 et 100.",
+      "invalid_fixed": "Saisissez un montant fixe supérieur à zéro."
+    },
+    "kind": {
+      "advance": "Avance",
+      "loan": "Prêt"
+    },
+    "writeOff": {
+      "reason": "Pourquoi cette avance est-elle passée en perte ?",
+      "hint": "Ce qui reste à récupérer ne sera plus prélevé sur les loyers du propriétaire."
+    },
+    "detail": {
+      "ariaLabel": "Détails de l'avance",
+      "terms": "Conditions",
+      "recoveries": "Récupéré sur les loyers",
+      "noRecoveries": "Rien n'a encore été récupéré.",
+      "recovered": "Récupéré",
+      "remainingAfter": "Reste à récupérer après",
+      "fee": "Frais",
+      "paidOut": "Versée le",
+      "fullyRecovered": "Entièrement récupérée le",
+      "openOwner": "Ouvrir le propriétaire"
+    }
   },
   "bankAccounts": {
     "title": "Comptes bancaires",

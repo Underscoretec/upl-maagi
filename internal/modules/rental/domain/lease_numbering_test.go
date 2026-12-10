@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/numbering"
 )
 
 // --- Validation Tests ---
@@ -305,4 +306,55 @@ func TestTemplateGenerator_EmptyPrefix(t *testing.T) {
 
 	now := time.Now()
 	assert.Equal(t, fmt.Sprintf("%s-0001", now.Format("2006")), result)
+}
+
+func TestTemplateGenerator_ContextTokens(t *testing.T) {
+	tid := domain.NewID()
+	gen := NewTemplateLeaseNumberGenerator(&mockSequenceRepo{nextVal: 7})
+	scheme := &LeaseNumberingScheme{
+		Template: "{TENANT_CODE}/{PROP_CODE}/{PROP}/{UNIT}/{OWNER_CODE}-{SEQ:3}", Prefix: "LSE",
+		SeqResetMode: SeqResetNever, SeqPadding: 4,
+	}
+	got, err := gen.GenerateWithContext(context.Background(), scheme, tid, LeaseNumberContext{
+		PropertyCode: "Y5CW4-2PR5N-J", UnitCode: "A12", TenantCode: "Y5CW4", OwnerCode: "P-36RGB",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "Y5CW4/Y5CW4-2PR5N-J/Y5CW4-2PR5N-J/A12/P-36RGB-007", got)
+
+	// The legacy Generate signature still fills {PROP} and {UNIT}.
+	got, err = NewTemplateLeaseNumberGenerator(&mockSequenceRepo{nextVal: 1}).Generate(context.Background(), &LeaseNumberingScheme{
+		Template: "{PROP}-{UNIT}-{SEQ}", SeqResetMode: SeqResetNever, SeqPadding: 2,
+	}, tid, "PC", "U1")
+	require.NoError(t, err)
+	assert.Equal(t, "PC-U1-01", got)
+}
+
+func TestTemplateGenerator_TenantCodeFallsBackToDerivedAndNoLiteralTokens(t *testing.T) {
+	tid := domain.NewID()
+	gen := NewTemplateLeaseNumberGenerator(&mockSequenceRepo{nextVal: 1})
+	got, err := gen.GenerateWithContext(context.Background(), &LeaseNumberingScheme{
+		Template: "{TENANT_CODE}-{OWNER_CODE}-{SEQ}", SeqResetMode: SeqResetNever, SeqPadding: 2,
+	}, tid, LeaseNumberContext{})
+	require.NoError(t, err)
+	assert.Equal(t, numbering.DefaultAgencyCode(tid)+"--01", got)
+	assert.NotContains(t, got, "{")
+}
+
+func TestLeaseNumberingScheme_Validate_RejectsUnavailableToken(t *testing.T) {
+	s := &LeaseNumberingScheme{Template: "LSE-{RENTER_CODE}-{SEQ}", SeqResetMode: SeqResetYearly, SeqPadding: 4}
+	assert.Error(t, s.Validate())
+	s.Template = "LSE-{PROP_CODE}-{UNIT}-{TENANT_CODE}-{SEQ}"
+	assert.NoError(t, s.Validate())
+}
+
+func TestNewLease_UsesContextualGenerator(t *testing.T) {
+	gen := NewTemplateLeaseNumberGenerator(&mockSequenceRepo{nextVal: 3})
+	scheme := &LeaseNumberingScheme{Template: "{PROP_CODE}-{UNIT}-{SEQ}", SeqResetMode: SeqResetNever, SeqPadding: 3}
+	start := time.Now()
+	l, err := NewLease(context.Background(), domain.NewID(), nil, domain.NewID(), domain.NewID(),
+		domain.Money{Amount: 1000, Currency: "XOF"}, domain.Money{Amount: 0, Currency: "XOF"},
+		start, start.AddDate(1, 0, 0), nil, gen, scheme,
+		LeaseNumberContext{PropertyCode: "Y5CW4-AAAAA-1", UnitCode: "B2"})
+	require.NoError(t, err)
+	assert.Equal(t, "Y5CW4-AAAAA-1-B2-003", l.LeaseNumber)
 }

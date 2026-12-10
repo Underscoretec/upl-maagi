@@ -103,6 +103,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 		BearerType:   domain.ExpenseBearerType(req.BearerType),
 		IncurredDate: incurredDate,
 		Metadata:     req.Metadata,
+		Line:         req.ExpenseLineDTO.ToDomain(),
 	}
 	if req.TaxAmount != nil {
 		m := mustNewMoney(req.TaxAmount.Amount, req.TaxAmount.Currency)
@@ -350,6 +351,10 @@ func (h *ExpenseHandler) UpdateExpense(c *gin.Context) {
 		Subcategory: req.Subcategory,
 		Metadata:    req.Metadata,
 	}
+	if req.ExpenseLineDTO != nil {
+		line := req.ExpenseLineDTO.ToDomain()
+		svcReq.Line = &line
+	}
 	if req.Amount != nil {
 		m := mustNewMoney(req.Amount.Amount, req.Amount.Currency)
 		svcReq.Amount = &m
@@ -592,7 +597,12 @@ func (h *ExpenseHandler) MarkExpensePaid(c *gin.Context) {
 	if !ok {
 		return
 	}
-	svcReq := services.MarkExpensePaidRequest{PaidAt: paidAt.UTC()}
+	svcReq := services.MarkExpensePaidRequest{
+		PaidAt:           paidAt.UTC(),
+		Channel:          req.Channel,
+		ChannelDetail:    req.ChannelDetail,
+		PaymentReference: req.PaymentReference,
+	}
 	expense, err := h.expenseService.MarkPaid(c.Request.Context(), expenseID, svcReq, tenantID, userID)
 	if err != nil {
 		if !handleExpenseDomainError(c, err, "Expense not found") {

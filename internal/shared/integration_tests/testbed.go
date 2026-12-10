@@ -288,27 +288,29 @@ func (tb *Testbed) Close() {
 // template in it, then returns its host/port WITHOUT terminating the container.
 // The make target calls this once per suite run (via cmd/ittemplate), exports the
 // host/port as MAAGI_IT_SHARED_HOST / MAAGI_IT_SHARED_PORT, runs every integration
-// package against it, and reaps the container afterwards (testcontainers label).
+// package against it, and removes that one container afterwards by its ID — never
+// by the shared testcontainers label, which would also kill the shared container
+// of another run in progress (another terminal, worktree or session).
 // Requires TESTCONTAINERS_RYUK_DISABLED=true so the container outlives the builder
 // process.
-func BuildSharedTemplate(ctx context.Context) (host, port string, err error) {
+func BuildSharedTemplate(ctx context.Context) (host, port, containerID string, err error) {
 	pgC, host, port, err := startPostgresContainer(ctx)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	tb := &Testbed{container: pgC, host: host, port: port}
 	if err := tb.connectAdmin(ctx); err != nil {
 		_ = testcontainers.TerminateContainer(pgC)
-		return "", "", err
+		return "", "", "", err
 	}
 	defer func() { _ = tb.adminDB.Close() }()
 	if err := tb.buildTemplate(ctx); err != nil {
 		_ = testcontainers.TerminateContainer(pgC)
-		return "", "", err
+		return "", "", "", err
 	}
 	// Intentionally do NOT terminate pgC: it must outlive this process so the test
-	// packages can connect. The make target reaps it (label=org.testcontainers=true).
-	return host, port, nil
+	// packages can connect. The make target removes it by ID when the run ends.
+	return host, port, pgC.GetContainerID(), nil
 }
 
 // DSN returns a superuser connection string for the given database on the shared

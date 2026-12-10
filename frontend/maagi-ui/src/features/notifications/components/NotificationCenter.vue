@@ -211,9 +211,9 @@
 
     <!-- Notification Preferences Modal -->
     <NotificationPreferencesModal
-      :isOpen="showPreferencesModal"
+      :show="showPreferencesModal"
       @close="showPreferencesModal = false"
-      @updated="onPreferencesUpdated"
+      @save="onPreferencesUpdated"
     />
   </div>
 </template>

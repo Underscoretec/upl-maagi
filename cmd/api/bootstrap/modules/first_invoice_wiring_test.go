@@ -25,7 +25,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	financialServices "maagi/internal/modules/financial/application/services"
 	propertyDomain "maagi/internal/modules/property/domain"
 	rentalServices "maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
@@ -130,25 +129,6 @@ func newAdapter(leases *rentalServices.MockLeaseRepository, renters *rentalServi
 // ---------------------------------------------------------------------------
 // IF-9 gate: schedule-mode leases must see zero activity from this path
 // ---------------------------------------------------------------------------
-
-func TestResolveFirstInvoice_ScheduleModeLease_SkipsEntirely(t *testing.T) {
-	tenantID, renterID, propertyID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
-	lease := newTestLease(t, tenantID, renterID, propertyID, rentalDomain.BillingModeSchedule, nil)
-
-	leases := &rentalServices.MockLeaseRepository{}
-	leases.On("GetByIDWithTenant", mock.Anything, lease.ID, tenantID).Return(lease, nil)
-	renters := &rentalServices.MockRenterProfileRepository{}
-	countryPack := &fakeCountryPackReader{snapshot: civPaymentProfileSnapshot()}
-
-	a := newAdapter(leases, renters, countryPack, nil)
-	in, ok, err := a.ResolveFirstInvoice(context.Background(), lease.ID, tenantID, actorID)
-
-	require.NoError(t, err)
-	assert.False(t, ok, "schedule-mode lease must never resolve to a billable First Invoice")
-	assert.Equal(t, financialServices.GenerateFirstInvoiceInput{}, in)
-	renters.AssertNotCalled(t, "GetByIDWithTenant", mock.Anything, mock.Anything, mock.Anything)
-	assert.Zero(t, countryPack.calls, "country-pack must not even be consulted for a schedule-mode lease")
-}
 
 // ---------------------------------------------------------------------------
 // A user-less renter is still billed — the renter-profile id is a valid client

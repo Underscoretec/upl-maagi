@@ -6,7 +6,6 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { useDashboardRealtimeKPIs } from '../useDashboardRealtimeKPIs'
 import type {
   OwnerCountUpdate,
   PropertyCountUpdate,
@@ -14,6 +13,9 @@ import type {
   MaintenanceCountUpdate,
   RevenueUpdate
 } from '../useDashboardRealtimeKPIs'
+
+// Re-imported fresh for every test: the composable keeps module-level singleton state
+let useDashboardRealtimeKPIs: typeof import('../useDashboardRealtimeKPIs').useDashboardRealtimeKPIs
 
 // Store reference to current mock WebSocket instance
 let currentMockWs: MockWebSocket | null = null
@@ -80,7 +82,8 @@ describe('useDashboardRealtimeKPIs', () => {
     currentMockWs = null
 
     // Reset the module to clear singleton state between tests
-    await vi.resetModules()
+    vi.resetModules()
+    ;({ useDashboardRealtimeKPIs } = await import('../useDashboardRealtimeKPIs'))
   })
 
   afterEach(() => {
@@ -105,7 +108,7 @@ describe('useDashboardRealtimeKPIs', () => {
       expect(propertyCount.value).toBe(0)
       expect(renterCount.value).toBe(0)
       expect(maintenanceCounts.value).toEqual({
-        pending: 0,
+        submitted: 0,
         in_progress: 0,
         completed: 0
       })
@@ -253,7 +256,7 @@ describe('useDashboardRealtimeKPIs', () => {
   })
 
   describe('Maintenance Count Updates', () => {
-    it('should update maintenance pending count', async () => {
+    it('should update maintenance submitted count', async () => {
       const { maintenanceCounts } = useDashboardRealtimeKPIs()
 
       await vi.waitFor(() => {
@@ -264,7 +267,7 @@ describe('useDashboardRealtimeKPIs', () => {
         tenant_id: '550e8400-e29b-41d4-a716-446655440001',
         old_count: 3,
         new_count: 4,
-        status: 'pending',
+        status: 'submitted',
         change_reason: 'work_order_created',
         created_at: new Date().toISOString()
       }
@@ -279,7 +282,7 @@ describe('useDashboardRealtimeKPIs', () => {
       })
 
       await vi.waitFor(() => {
-        expect(maintenanceCounts.value.pending).toBe(4)
+        expect(maintenanceCounts.value.submitted).toBe(4)
       })
     })
 
@@ -564,6 +567,7 @@ describe('useDashboardRealtimeKPIs', () => {
     })
 
     it('should handle unknown KPI topics', async () => {
+      useDashboardRealtimeKPIs()
       const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
       await vi.waitFor(() => {

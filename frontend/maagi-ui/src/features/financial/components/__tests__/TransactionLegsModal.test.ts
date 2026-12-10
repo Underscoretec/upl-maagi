@@ -33,7 +33,7 @@ vi.mock('@/utils/currency', () => ({
 }))
 
 vi.mock('@/utils/date', () => ({
-  formatTimestamp: (iso: string) => iso.substring(0, 10),
+  formatDateTime: (iso: string) => iso.substring(0, 10),
 }))
 
 // ── i18n setup ───────────────────────────────────────────────────────────────

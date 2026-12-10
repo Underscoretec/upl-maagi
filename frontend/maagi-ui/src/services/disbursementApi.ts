@@ -165,6 +165,55 @@ export interface DraftEditInput {
   destinationId?: string | null
 }
 
+// ─── Payments (partial / instalment payments of a disbursement) ──────────────
+
+export type DisbursementPaymentRecipientType =
+  | 'owner'
+  | 'third_party'
+  | 'vendor'
+  | 'renter'
+  | 'other'
+
+/** Money as displayed: `amount` is in major units (derived from amount_major when present). */
+export interface PaymentMoney {
+  amount: number
+  currency: string
+}
+
+export interface DisbursementPayment {
+  id: string
+  disbursementId: string
+  amount: PaymentMoney
+  channel: string
+  channelDetail: string | null
+  recipientType: DisbursementPaymentRecipientType | null
+  recipientName: string | null
+  paidAt: string
+  reference: string | null
+  documentId: string | null
+  transactionId: string | null
+  createdAt: string
+}
+
+export interface DisbursementPaymentsSummary {
+  payments: DisbursementPayment[]
+  paid: PaymentMoney
+  remaining: PaymentMoney
+}
+
+export interface AddDisbursementPaymentInput {
+  /** Major units. */
+  amount: PaymentMoney
+  channel: string
+  channelDetail?: string
+  recipientType?: DisbursementPaymentRecipientType
+  recipientName?: string
+  /** YYYY-MM-DD or RFC3339. */
+  paidAt?: string
+  reference?: string
+  documentId?: string
+}
+
 // ─── Wire-shape helpers ───────────────────────────────────────────────────────
 
 /**
@@ -206,6 +255,30 @@ function toDisbursement(raw: Record<string, unknown>): Disbursement {
     failureReason: (raw.failure_reason as string | null) ?? null,
     createdAt: (raw.created_at as string) ?? '',
     updatedAt: (raw.updated_at as string) ?? '',
+  }
+}
+
+/** Money wire shape: `amount` minor units, `amount_major` major units. Prefer major. */
+function toPaymentMoney(raw: unknown): PaymentMoney {
+  const m = (raw ?? {}) as Record<string, unknown>
+  const major = typeof m.amount_major === 'number' ? m.amount_major : (m.amount as number) ?? 0
+  return { amount: major, currency: (m.currency as string) ?? '' }
+}
+
+function toPayment(raw: Record<string, unknown>): DisbursementPayment {
+  return {
+    id: raw.id as string,
+    disbursementId: (raw.disbursement_id as string) ?? '',
+    amount: toPaymentMoney(raw.amount),
+    channel: (raw.channel as string) ?? '',
+    channelDetail: (raw.channel_detail as string | null) ?? null,
+    recipientType: (raw.recipient_type as DisbursementPaymentRecipientType | null) ?? null,
+    recipientName: (raw.recipient_name as string | null) ?? null,
+    paidAt: (raw.paid_at as string) ?? '',
+    reference: (raw.reference as string | null) ?? null,
+    documentId: (raw.document_id as string | null) ?? null,
+    transactionId: (raw.transaction_id as string | null) ?? null,
+    createdAt: (raw.created_at as string) ?? '',
   }
 }
 
@@ -351,6 +424,52 @@ class DisbursementApi {
     )
     const raw = handleApiResponse(response)
     return toDisbursement(raw)
+  }
+
+  /**
+   * GET /disbursements/:id/payments — payments recorded so far + paid / remaining totals.
+   */
+  async listPayments(id: string): Promise<DisbursementPaymentsSummary> {
+    const response = await apiClient.get<ApiResponse<Record<string, unknown>>>(
+      `${this.baseUrl}/${id}/payments`,
+    )
+    const raw = handleApiResponse(response)
+    const rawPayments = (raw.payments as Record<string, unknown>[] | null) ?? []
+    return {
+      payments: rawPayments.map(toPayment),
+      paid: toPaymentMoney(raw.paid),
+      remaining: toPaymentMoney(raw.remaining),
+    }
+  }
+
+  /**
+   * POST /disbursements/:id/payments — record one payment (amount in major units).
+   * The disbursement becomes `deposited` automatically once payments cover the amount.
+   */
+  async addPayment(
+    id: string,
+    input: AddDisbursementPaymentInput,
+  ): Promise<{ payment: DisbursementPayment; disbursement: Disbursement }> {
+    const wireBody: Record<string, unknown> = {
+      amount: { amount: input.amount.amount, currency: input.amount.currency },
+      channel: input.channel,
+    }
+    if (input.channelDetail) wireBody.channel_detail = input.channelDetail
+    if (input.recipientType) wireBody.recipient_type = input.recipientType
+    if (input.recipientName) wireBody.recipient_name = input.recipientName
+    if (input.paidAt) wireBody.paid_at = input.paidAt
+    if (input.reference) wireBody.reference = input.reference
+    if (input.documentId) wireBody.document_id = input.documentId
+
+    const response = await apiClient.post<ApiResponse<Record<string, unknown>>>(
+      `${this.baseUrl}/${id}/payments`,
+      wireBody,
+    )
+    const raw = handleApiResponse(response)
+    return {
+      payment: toPayment(raw.payment as Record<string, unknown>),
+      disbursement: toDisbursement(raw.disbursement as Record<string, unknown>),
+    }
   }
 
   /**

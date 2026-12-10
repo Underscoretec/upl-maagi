@@ -376,16 +376,25 @@ type Integrations []Integration
 
 // CompanyInfo represents company information for a tenant
 type CompanyInfo struct {
-	LegalName       string         `json:"legal_name"`
-	BusinessLicense string         `json:"business_license,omitempty"`
-	TaxID           string         `json:"tax_id,omitempty"`
-	RegistrationNum string         `json:"registration_num,omitempty"`
-	Address         domain.Address `json:"address"`
-	Phone           domain.Phone   `json:"phone,omitempty"`
-	Email           domain.Email   `json:"email,omitempty"`
-	Website         string         `json:"website,omitempty"`
-	Description     string         `json:"description,omitempty"`
-	BusinessHours   BusinessHours  `json:"business_hours,omitempty"`
+	LegalName       string `json:"legal_name"`
+	BusinessLicense string `json:"business_license,omitempty"`
+	TaxID           string `json:"tax_id,omitempty"`
+	RegistrationNum string `json:"registration_num,omitempty"`
+	// ShortCode is the agency's short code (2-10 chars, A-Z 0-9 and "-"), used as
+	// the {TENANT_CODE} numbering token. Empty = a deterministic code derived
+	// from the tenant id applies (numbering.DefaultAgencyCode).
+	ShortCode     string         `json:"short_code,omitempty"`
+	Address       domain.Address `json:"address"`
+	Phone         domain.Phone   `json:"phone,omitempty"`
+	Email         domain.Email   `json:"email,omitempty"`
+	Website       string         `json:"website,omitempty"`
+	Description   string         `json:"description,omitempty"`
+	BusinessHours BusinessHours  `json:"business_hours,omitempty"`
+	// Legal holds the agency's legal details (legal form, registration and
+	// tax numbers, representative), keyed by the field keys of its country's
+	// business_registration form and validated against it on save. Saved
+	// through PUT /tenants/current/legal-details only.
+	Legal map[string]any `json:"legal,omitempty"`
 }
 
 // BusinessHours represents business hours for each day
@@ -484,10 +493,10 @@ func NewTenant(name, tenantDomain string, companyInfo CompanyInfo) (*Tenant, err
 			AllowSelfRegistration: false,
 			DefaultUserRole:       "agent",
 			SupportedLanguages:    []string{"fr", "en"},
-			Timezone:              "UTC",
-			Currency:              "XOF",
-			MaxUsers:              10,
-			Features:              map[string]bool{"property_management": true, "basic_reporting": true},
+			// No Timezone or Currency here: set, they would override the
+			// country's (Localization).
+			MaxUsers: 10,
+			Features: map[string]bool{"property_management": true, "basic_reporting": true},
 		},
 		Subscription: Subscription{
 			PlanID:        string(SubscriptionPlanStarter),
@@ -498,10 +507,9 @@ func NewTenant(name, tenantDomain string, companyInfo CompanyInfo) (*Tenant, err
 			MaxUsers:      10,
 			MaxProperties: 50,
 		},
+		// Language, time zone and currency come from the country (SetCountry),
+		// then ApplyLocalizationFallbacks.
 		Localization: Localization{
-			PrimaryLanguage: "fr",
-			Timezone:        "Africa/Dakar",
-			Currency:        "XOF",
 			NumberFormat: NumberFormat{
 				DecimalSeparator:   ",",
 				ThousandsSeparator: " ",
@@ -632,7 +640,8 @@ func (t *Tenant) Suspend(reason string) error {
 // SetCountry records the agency's country (ISO 3166-1 alpha-2, e.g. "CI"). It
 // selects the country's settings (payment methods, documents, regulatory
 // defaults), so it is set once: at creation, or later on an agency that has
-// none. Changing an existing country is refused.
+// none. Changing an existing country is refused. The agency's language,
+// currency and time zone, where not set yet, take the country's values.
 func (t *Tenant) SetCountry(code string) error {
 	code = strings.ToUpper(strings.TrimSpace(code))
 	if len(code) != 2 || code[0] < 'A' || code[0] > 'Z' || code[1] < 'A' || code[1] > 'Z' {
@@ -645,8 +654,33 @@ func (t *Tenant) SetCountry(code string) error {
 		return domain.NewBusinessLogicError("country_immutable", "the agency's country is already set and cannot be changed")
 	}
 	t.Country = &code
+	if l, ok := domain.LocalizationForCountry(code); ok {
+		fillEmpty(&t.Localization.PrimaryLanguage, l.Language)
+		fillEmpty(&t.Localization.Currency, l.Currency)
+		fillEmpty(&t.Localization.Timezone, l.Timezone)
+	}
 	t.UpdatedAt = time.Now()
 	return nil
+}
+
+// Platform fallbacks for an agency whose country gives no value.
+const (
+	FallbackLanguage = "fr"
+	FallbackCurrency = "XOF"
+)
+
+// ApplyLocalizationFallbacks sets the platform's language and currency where
+// neither the request nor the country gave one. The time zone has no fallback:
+// it stays empty until the country or the agency sets it.
+func (t *Tenant) ApplyLocalizationFallbacks() {
+	fillEmpty(&t.Localization.PrimaryLanguage, FallbackLanguage)
+	fillEmpty(&t.Localization.Currency, FallbackCurrency)
+}
+
+func fillEmpty(field *string, value string) {
+	if strings.TrimSpace(*field) == "" && value != "" {
+		*field = value
+	}
 }
 
 // Activate activates the tenant

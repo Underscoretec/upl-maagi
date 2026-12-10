@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"maagi/internal/modules/financial/application/services"
 	financialDomain "maagi/internal/modules/financial/domain"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
@@ -118,4 +119,36 @@ func (r *ReconciliationRunRepository) MarkFailed(ctx context.Context, tenantID, 
 				id.String(), tenantID.String(), errMsg)
 			return err
 		})
+}
+
+// GoLiveForTenant returns the go-live the tenant's latest completed import
+// reconciliation recorded: its billing_starts ("YYYY-MM"), or a hold when it
+// had none (billing_hold). The zero GoLive when no reconciliation recorded one.
+func (r *ReconciliationRunRepository) GoLiveForTenant(ctx context.Context, tenantID sharedDomain.ID) (services.GoLive, error) {
+	var month string
+	var hold bool
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.RoleAppUser,
+		func(ctx context.Context, tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `
+				SELECT COALESCE(report->>'billing_starts', ''), COALESCE((report->>'billing_hold')::boolean, false)
+				FROM financial.reconciliation_runs
+				WHERE tenant_id = $1 AND status = 'completed'
+				  AND (COALESCE(report->>'billing_starts', '') <> '' OR COALESCE((report->>'billing_hold')::boolean, false))
+				ORDER BY completed_at DESC
+				LIMIT 1`, tenantID.String()).Scan(&month, &hold)
+		})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return services.GoLive{}, nil
+	}
+	if err != nil {
+		return services.GoLive{}, err
+	}
+	if hold {
+		return services.GoLive{Hold: true}, nil
+	}
+	t, perr := time.Parse("2006-01", month)
+	if perr != nil {
+		return services.GoLive{}, nil
+	}
+	return services.GoLive{Month: t}, nil
 }

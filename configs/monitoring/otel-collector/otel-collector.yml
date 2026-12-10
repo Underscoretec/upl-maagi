@@ -16,7 +16,7 @@
 # container provides read-only host filesystem visibility.
 
 receivers:
-  hostmetrics:
+  host_metrics:
     collection_interval: 30s
     root_path: /hostfs
     scrapers:
@@ -56,7 +56,7 @@ processors:
     spike_limit_mib: 32
 
 exporters:
-  otlp:
+  otlp_grpc:
     endpoint: observability:4317
     tls:
       insecure: true
@@ -64,9 +64,9 @@ exporters:
 service:
   pipelines:
     metrics:
-      receivers: [hostmetrics]
+      receivers: [host_metrics]
       processors: [memory_limiter, resource, batch]
-      exporters: [otlp]
+      exporters: [otlp_grpc]
   telemetry:
     logs:
       level: info

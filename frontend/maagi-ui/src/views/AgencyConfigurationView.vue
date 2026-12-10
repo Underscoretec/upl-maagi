@@ -134,15 +134,51 @@
           </button>
         </div>
         <ConfigTermsPanel v-if="billSubTab === 'terms'" />
-        <ConfigFirstInvoicePanel v-else-if="billSubTab === 'firstInvoice'" />
+        <div v-else-if="billSubTab === 'firstInvoice'" class="space-y-6">
+          <ConfigFirstInvoicePanel />
+          <ConfigDepositCustodyPanel @saved="flashSuccess" />
+        </div>
         <ConfigRenewalPanel v-else-if="billSubTab === 'renewal'" />
         <AgencyDefaultCommissionCard v-else-if="billSubTab === 'commissions'" />
         <FeeCatalogEditor v-else :initial="leaseDefaults.feeCatalog ?? []" @saved="onFeeCatalogSaved" />
       </div>
 
-      <!-- PAYMENTS: methods + collection policy -->
-      <div v-else-if="activeTab === 'payments'" class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6" data-testid="cfg-section-payments">
-        <PaymentMethodCatalogEditor @saved="flashSuccess" @configure="setTab('integrations')" />
+      <!-- PAYMENTS: collection accounts | payment methods (+ renter payment policy) -->
+      <div v-else-if="activeTab === 'payments'" class="space-y-6" data-testid="cfg-section-payments">
+        <div class="flex flex-wrap gap-3">
+          <button
+            v-for="sub in paySubTabs"
+            :key="sub.key"
+            type="button"
+            :data-testid="`cfg-pay-subtab-${sub.key}`"
+            class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold focus:outline-none"
+            :class="paySubTab === sub.key ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
+            @click="paySubTab = sub.key"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" v-html="sub.icon"></svg>
+            {{ t(sub.labelKey) }}
+          </button>
+        </div>
+
+        <div v-if="paySubTab === 'collection'" class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6">
+          <CollectionAccountsPanel class="min-w-0 self-start" @saved="flashSuccess" />
+          <aside class="self-start bg-[#EEF4FF] border border-[#DCE8FF] rounded-2xl p-4" data-testid="cfg-collection-about">
+            <div class="flex items-center gap-2 mb-1.5">
+              <svg class="w-4 h-4 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+              <span class="text-[15px] font-semibold text-gray-900">{{ t('configuration.collectionAccounts.about.title') }}</span>
+            </div>
+            <p class="text-xs text-gray-600 leading-relaxed mb-3">{{ t('configuration.collectionAccounts.about.body') }}</p>
+            <ul class="space-y-1.5">
+              <li v-for="b in ['b1', 'b2', 'b4', 'b3']" :key="b" class="flex items-start gap-2 text-xs text-gray-600">
+                <svg class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M8 12l2.5 2.5L16 9" /></svg>
+                {{ t(`configuration.collectionAccounts.about.${b}`) }}
+              </li>
+            </ul>
+          </aside>
+        </div>
+
+        <div v-else class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6">
+          <PaymentMethodCatalogEditor class="min-w-0 self-start" @saved="flashSuccess" @configure="setTab('integrations')" />
         <aside class="space-y-4 self-start">
           <!-- About payment methods -->
           <div class="bg-[#EEF4FF] border border-[#DCE8FF] rounded-2xl p-4">
@@ -160,32 +196,38 @@
           </div>
           <ConfigRenterPolicyPanel @saved="flashSuccess" />
         </aside>
+        </div>
       </div>
 
       <!-- PAYOUTS & STATEMENTS: attribution + generation schedule + month-end close -->
       <div v-else-if="activeTab === 'payouts'" class="space-y-6" data-testid="cfg-section-payouts">
         <ConfigPayoutAttributionPanel @saved="flashSuccess" />
         <GenerationScheduleEditor @saved="flashSuccess" />
+        <ConfigOwnerReviewRulesPanel @saved="flashSuccess" />
         <ConfigCloseChecklistPanel />
       </div>
 
       <!-- DOCUMENTS & NUMBERING: Numbering | Templates sub-tabs (keeps each list short). -->
       <div v-else-if="activeTab === 'documents'" class="space-y-6" data-testid="cfg-section-documents">
-        <div class="flex gap-6 border-b border-gray-200">
+        <div class="flex flex-wrap gap-3">
           <button
             v-for="sub in docSubTabs"
             :key="sub.key"
             type="button"
             :data-testid="`cfg-doc-subtab-${sub.key}`"
-            class="whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium -mb-px focus:outline-none"
-            :class="docSubTab === sub.key ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+            class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold focus:outline-none"
+            :class="docSubTab === sub.key ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
             @click="docSubTab = sub.key"
           >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" v-html="sub.icon"></svg>
             {{ t(sub.labelKey) }}
           </button>
         </div>
         <ConfigNumberingPanel v-if="docSubTab === 'numbering'" />
-        <ConfigTemplatesPanel v-else />
+        <template v-else>
+          <DocumentPrintSettingsPanel />
+          <ConfigTemplatesPanel />
+        </template>
       </div>
 
       <!-- WORKFLOWS — mockup-style cards: optional stage toggles + flow preview. -->
@@ -218,7 +260,7 @@
 
     <!-- Success / error toasts (for the inline attribution + renter-policy panels) -->
     <div v-if="showSuccess" class="fixed bottom-4 right-4 z-50 rounded-md bg-green-50 border border-green-200 p-4 shadow-lg" role="alert">
-      <p class="text-sm text-green-800">{{ t('accountingSettings.saveSuccess') }}</p>
+      <p class="text-sm text-green-800">{{ t('configuration.saved') }}</p>
     </div>
     <div v-if="saveError" class="fixed bottom-4 right-4 z-50 rounded-md bg-red-50 border border-red-200 p-4 shadow-lg" role="alert">
       <p class="text-sm text-red-800">{{ errorMessage }}</p>
@@ -239,10 +281,13 @@ import { countryFlag, countryName } from '@/features/admin/utils/country'
 // Reused editors (unchanged) — recomposed into the new tabbed IA.
 import ConfigTermsPanel from '@/features/settings/components/ConfigTermsPanel.vue'
 import ConfigFirstInvoicePanel from '@/features/settings/components/ConfigFirstInvoicePanel.vue'
+import ConfigDepositCustodyPanel from '@/features/settings/components/ConfigDepositCustodyPanel.vue'
 import FeeCatalogEditor from '@/features/settings/components/FeeCatalogEditor.vue'
 import AgencyDefaultCommissionCard from '@/features/settings/components/AgencyDefaultCommissionCard.vue'
 import PaymentMethodCatalogEditor from '@/features/settings/components/PaymentMethodCatalogEditor.vue'
+import CollectionAccountsPanel from '@/features/settings/components/CollectionAccountsPanel.vue'
 import GenerationScheduleEditor from '@/features/settings/components/GenerationScheduleEditor.vue'
+import ConfigOwnerReviewRulesPanel from '@/features/settings/components/ConfigOwnerReviewRulesPanel.vue'
 import ConfigRenterPolicyPanel from '@/features/settings/components/ConfigRenterPolicyPanel.vue'
 import ConfigPayoutAttributionPanel from '@/features/settings/components/ConfigPayoutAttributionPanel.vue'
 import ConfigNumberingPanel from '@/features/settings/components/ConfigNumberingPanel.vue'
@@ -254,6 +299,7 @@ import ConfigWorkflowsPanel from '@/features/settings/components/ConfigWorkflows
 import ConfigTemplatesPanel from '@/features/settings/components/ConfigTemplatesPanel.vue'
 import MessagingChannelsPanel from '@/features/settings/components/MessagingChannelsPanel.vue'
 import PaymentLinksSettingsPanel from '@/features/settings/components/PaymentLinksSettingsPanel.vue'
+import DocumentPrintSettingsPanel from '@/features/settings/components/DocumentPrintSettingsPanel.vue'
 import BrandingCard from '@/components/configuration/BrandingCard.vue'
 
 const { t, locale } = useI18n()
@@ -314,7 +360,16 @@ const billSubTabs = [
   { key: 'feeCatalog', labelKey: 'configuration.billingSubtabs.feeCatalog', icon: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1"/>' },
   { key: 'commissions', labelKey: 'configuration.billingSubtabs.commissions', icon: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
 ] as const
-const billSubTab = ref<string>('terms')
+// A deep link can open a sub-tab directly (?section=billing&sub=commissions).
+const initialSub = Array.isArray(route.query.sub) ? route.query.sub[0] : route.query.sub
+const billSubTab = ref<string>(billSubTabs.some((b) => b.key === initialSub) ? (initialSub as string) : 'terms')
+
+// Payments sub-tabs — where renters pay (collection accounts) and which methods are accepted.
+const paySubTabs = [
+  { key: 'collection', labelKey: 'configuration.paymentSubtabs.collection', icon: '<path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/>' },
+  { key: 'methods', labelKey: 'configuration.paymentSubtabs.methods', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>' },
+] as const
+const paySubTab = ref<string>(paySubTabs.some((p) => p.key === initialSub) ? (initialSub as string) : 'collection')
 
 // Integrations sub-tabs — payment gateways, payment links and message channels, same style as Billing.
 const intSubTabs = [
@@ -324,10 +379,10 @@ const intSubTabs = [
 ] as const
 const intSubTab = ref<string>('gateways')
 
-// Documents sub-tabs — keep numbering and templates separate (each list is long).
+// Documents sub-tabs — numbering and templates kept separate (each list is long), same style as Billing.
 const docSubTabs = [
-  { key: 'numbering', labelKey: 'configuration.docSubtabs.numbering' },
-  { key: 'templates', labelKey: 'configuration.docSubtabs.templates' },
+  { key: 'numbering', labelKey: 'configuration.docSubtabs.numbering', icon: '<path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/>' },
+  { key: 'templates', labelKey: 'configuration.docSubtabs.templates', icon: '<path d="M7 2.5h7l4 4v15H7z"/><path d="M14 2.5v4h4M10 12h5M10 16h5"/>' },
 ] as const
 const docSubTab = ref<string>('numbering')
 

@@ -3,9 +3,7 @@ package aggregator
 import (
 	"context"
 	"testing"
-	"time"
 
-	rentalDomain "maagi/internal/modules/rental/domain"
 	sharedDomain "maagi/internal/shared/domain"
 
 	"github.com/stretchr/testify/assert"
@@ -29,13 +27,10 @@ func (f fakeEngagementCommissionReader) ActiveRentalCommission(_ context.Context
 func TestAggregate_CommissionByType(t *testing.T) {
 	commission := func(reader EngagementCommissionReader) int64 {
 		f := newAggFixture()
-		due := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
-		payments := []*rentalDomain.RentPayment{
-			newAggPayment(t, f, due, 400_000, 400_000, rentalDomain.PaymentStatusPaid),
-			newAggPayment(t, f, due.AddDate(0, 0, 14), 400_000, 150_000, rentalDomain.PaymentStatusPartial),
-			newAggPayment(t, f, due.AddDate(0, 0, 19), 400_000, 600_000, rentalDomain.PaymentStatusOverpaid),
-		}
-		agg := f.buildAggregator(payments)
+		agg := f.buildAggregator()
+		// No commission posted for the period, so the statement computes it on
+		// the recovered amount.
+		agg.(OwnerStatementInvoiceReaderSetter).WithInvoiceReader(&fakeOwnerStatementInvoiceReader{recovered: 1_150_000})
 		if reader != nil {
 			setter, ok := agg.(EngagementCommissionReaderSetter)
 			require.True(t, ok, "aggregator must implement EngagementCommissionReaderSetter")

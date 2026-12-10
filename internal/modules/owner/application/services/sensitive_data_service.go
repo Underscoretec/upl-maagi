@@ -7,7 +7,7 @@ import (
 	ownerDomain "maagi/internal/modules/owner/domain"
 	"maagi/internal/modules/owner/infrastructure/audit"
 	ownerEncryption "maagi/internal/modules/owner/infrastructure/encryption"
-	"maagi/internal/modules/owner/infrastructure/repositories"
+	"maagi/internal/modules/owner/application/interfaces"
 	"maagi/internal/shared/domain"
 	sharedDomain "maagi/internal/shared/domain"
 )
@@ -25,7 +25,7 @@ const (
 // SensitiveDataService handles access to sensitive owner data with proper
 // role-based filtering and audit logging
 type SensitiveDataService struct {
-	financialAccountRepo *repositories.OwnerFinancialAccountRepository
+	financialAccountRepo interfaces.BankAccountRepository
 	encryptionService    *ownerEncryption.OwnerEncryptionService
 	auditor              *audit.SensitiveDataAuditor
 	logger               domain.Logger
@@ -33,7 +33,7 @@ type SensitiveDataService struct {
 
 // NewSensitiveDataService creates a new sensitive data service
 func NewSensitiveDataService(
-	financialAccountRepo *repositories.OwnerFinancialAccountRepository,
+	financialAccountRepo interfaces.BankAccountRepository,
 	encryptionService *ownerEncryption.OwnerEncryptionService,
 	auditor *audit.SensitiveDataAuditor,
 	logger domain.Logger,
@@ -92,14 +92,13 @@ func (s *SensitiveDataService) GetFinancialAccountsMasked(
 	accessCtx SensitiveDataAccessContext,
 	ownerID domain.ID,
 ) ([]*OwnerFinancialAccountResponse, error) {
-	maskedData, err := s.financialAccountRepo.FindByOwnerMasked(
-		ctx,
-		accessCtx.TenantID,
-		accessCtx.UserID,
-		ownerID,
-	)
+	accounts, err := s.financialAccountRepo.FindByOwner(ctx, ownerID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get masked financial accounts: %w", err)
+	}
+	maskedData := make([]*ownerEncryption.MaskedFinancialAccountData, len(accounts))
+	for i, account := range accounts {
+		maskedData[i] = s.encryptionService.GetMaskedFinancialAccount(ctx, accessCtx.TenantID, accessCtx.UserID, account)
 	}
 
 	// Convert to response DTOs
@@ -199,338 +198,6 @@ func (s *SensitiveDataService) GetFinancialAccountsFull(
 	return responses, nil
 }
 
-// GetSingleFinancialAccountMasked returns a single masked financial account
-func (s *SensitiveDataService) GetSingleFinancialAccountMasked(
-	ctx context.Context,
-	accessCtx SensitiveDataAccessContext,
-	accountID domain.ID,
-) (*OwnerFinancialAccountResponse, error) {
-	account, err := s.financialAccountRepo.FindByID(ctx, accountID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get financial account: %w", err)
-	}
-	if account == nil {
-		return nil, nil
-	}
-
-	masked := s.encryptionService.GetMaskedFinancialAccount(
-		ctx,
-		accessCtx.TenantID,
-		accessCtx.UserID,
-		account,
-	)
-
-	return &OwnerFinancialAccountResponse{
-		ID:                  masked.ID,
-		OwnerID:             masked.OwnerID,
-		AccountName:         masked.AccountName,
-		AccountType:         masked.AccountType,
-		BankName:            masked.BankName,
-		AccountNumberLast4:  masked.AccountNumberLast4,
-		IBANLast4:           masked.IBANLast4,
-		SwiftCodePartial:    masked.SwiftCodeFirst4,
-		RoutingNumberLast4:  masked.RoutingNumberLast4,
-		IsPrimary:           masked.IsPrimary,
-		IsActive:            masked.IsActive,
-		Currency:            masked.Currency,
-		IsEncrypted:         masked.IsEncrypted,
-	}, nil
-}
-
-// GetSingleFinancialAccountFull returns a single financial account with full data
-func (s *SensitiveDataService) GetSingleFinancialAccountFull(
-	ctx context.Context,
-	accessCtx SensitiveDataAccessContext,
-	accountID domain.ID,
-) (*FullBankAccountResponse, error) {
-	// Check permission
-	if !s.HasFullAccessPermission(ctx, accessCtx) {
-		if s.auditor != nil {
-			_ = s.auditor.LogBankAccountAccess(
-				ctx,
-				accessCtx.TenantID,
-				accessCtx.UserID,
-				accountID.String(),
-				[]string{"account_number", "iban", "swift_code", "routing_number"},
-				audit.AccessLevelFull,
-				audit.AccessActionView,
-				false,
-				"insufficient_permissions",
-			)
-		}
-		return nil, sharedDomain.NewDomainError("ACCESS_DENIED", "insufficient permissions to view full financial data")
-	}
-
-	account, err := s.financialAccountRepo.FindByID(ctx, accountID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get financial account: %w", err)
-	}
-	if account == nil {
-		return nil, nil
-	}
-
-	// Log the access
-	if s.auditor != nil {
-		fieldsAccessed := []string{}
-		if account.AccountNumber != "" {
-			fieldsAccessed = append(fieldsAccessed, "account_number")
-		}
-		if account.IBAN != "" {
-			fieldsAccessed = append(fieldsAccessed, "iban")
-		}
-		if account.SwiftCode != "" {
-			fieldsAccessed = append(fieldsAccessed, "swift_code")
-		}
-		if account.RoutingNumber != "" {
-			fieldsAccessed = append(fieldsAccessed, "routing_number")
-		}
-
-		if len(fieldsAccessed) > 0 {
-			_ = s.auditor.LogBankAccountAccess(
-				ctx,
-				accessCtx.TenantID,
-				accessCtx.UserID,
-				account.ID.String(),
-				fieldsAccessed,
-				audit.AccessLevelFull,
-				audit.AccessActionView,
-				true,
-				"",
-			)
-		}
-	}
-
-	return convertToFullBankAccountResponse(account), nil
-}
-
-// convertToFullBankAccountResponse converts a domain entity to a full response DTO
-func convertToFullBankAccountResponse(account *ownerDomain.OwnerFinancialAccount) *FullBankAccountResponse {
-	return &FullBankAccountResponse{
-		ID:                account.ID,
-		OwnerID:           account.OwnerID,
-		BankName:          account.BankName,
-		AccountNumber:     account.AccountNumber,
-		AccountHolderName: account.AccountName,
-		AccountType:       account.AccountType,
-		IBAN:              account.IBAN,
-		SwiftCode:         account.SwiftCode,
-		RoutingNumber:     account.RoutingNumber,
-		IsActive:          account.IsActive,
-		IsPrimary:         account.IsPrimary,
-		Currency:          account.Currency,
-		Notes:             account.Notes,
-		CreatedAt:         account.CreatedAt,
-		UpdatedAt:         account.UpdatedAt,
-	}
-}
-
-// CreateFinancialAccount creates a new financial account with encryption
-func (s *SensitiveDataService) CreateFinancialAccount(
-	ctx context.Context,
-	accessCtx SensitiveDataAccessContext,
-	ownerID domain.ID,
-	request *CreateBankAccountRequest,
-) (*OwnerFinancialAccountResponse, error) {
-	// Create the domain entity
-	account := ownerDomain.NewOwnerFinancialAccount(
-		ownerID,
-		request.AccountHolderName,
-		request.AccountType,
-		request.BankName,
-	)
-
-	// Set sensitive fields (will be encrypted by repository)
-	account.AccountNumber = request.AccountNumber
-	account.IBAN = request.IBAN
-	account.SwiftCode = request.SWIFT
-	account.IsPrimary = request.IsPrimary
-	account.Notes = request.Notes
-
-	if request.Currency != "" {
-		account.Currency = request.Currency
-	}
-
-	// Save with encryption
-	if err := s.financialAccountRepo.Create(ctx, account); err != nil {
-		return nil, fmt.Errorf("failed to create financial account: %w", err)
-	}
-
-	// Log the creation
-	if s.auditor != nil {
-		fieldsCreated := []string{"account_number"}
-		if request.IBAN != "" {
-			fieldsCreated = append(fieldsCreated, "iban")
-		}
-		if request.SWIFT != "" {
-			fieldsCreated = append(fieldsCreated, "swift_code")
-		}
-
-		_ = s.auditor.LogBankAccountAccess(
-			ctx,
-			accessCtx.TenantID,
-			accessCtx.UserID,
-			account.ID.String(),
-			fieldsCreated,
-			audit.AccessLevelFull,
-			audit.AccessActionModify,
-			true,
-			"",
-		)
-	}
-
-	// Return masked response
-	masked := s.encryptionService.GetMaskedFinancialAccount(
-		ctx,
-		accessCtx.TenantID,
-		accessCtx.UserID,
-		account,
-	)
-
-	return &OwnerFinancialAccountResponse{
-		ID:                  masked.ID,
-		OwnerID:             masked.OwnerID,
-		AccountName:         masked.AccountName,
-		AccountType:         masked.AccountType,
-		BankName:            masked.BankName,
-		AccountNumberLast4:  masked.AccountNumberLast4,
-		IBANLast4:           masked.IBANLast4,
-		SwiftCodePartial:    masked.SwiftCodeFirst4,
-		RoutingNumberLast4:  masked.RoutingNumberLast4,
-		IsPrimary:           masked.IsPrimary,
-		IsActive:            masked.IsActive,
-		Currency:            masked.Currency,
-		IsEncrypted:         masked.IsEncrypted,
-		CreatedAt:           account.CreatedAt,
-		UpdatedAt:           account.UpdatedAt,
-	}, nil
-}
-
-// UpdateFinancialAccount updates an existing financial account
-func (s *SensitiveDataService) UpdateFinancialAccount(
-	ctx context.Context,
-	accessCtx SensitiveDataAccessContext,
-	accountID domain.ID,
-	request *UpdateBankAccountRequest,
-) (*OwnerFinancialAccountResponse, error) {
-	// Get existing account
-	account, err := s.financialAccountRepo.FindByID(ctx, accountID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get financial account: %w", err)
-	}
-	if account == nil {
-		return nil, sharedDomain.NewDomainError("NOT_FOUND", "financial account not found")
-	}
-
-	// Track modified fields for audit
-	modifiedFields := []string{}
-
-	// Apply updates
-	if request.AccountHolderName != nil {
-		account.AccountName = *request.AccountHolderName
-	}
-	if request.BankName != nil {
-		account.BankName = *request.BankName
-	}
-	if request.AccountNumber != nil {
-		account.AccountNumber = *request.AccountNumber
-		modifiedFields = append(modifiedFields, "account_number")
-	}
-	if request.IBAN != nil {
-		account.IBAN = *request.IBAN
-		modifiedFields = append(modifiedFields, "iban")
-	}
-	if request.SWIFT != nil {
-		account.SwiftCode = *request.SWIFT
-		modifiedFields = append(modifiedFields, "swift_code")
-	}
-	if request.AccountType != nil {
-		account.AccountType = *request.AccountType
-	}
-	if request.Currency != nil {
-		account.Currency = *request.Currency
-	}
-	if request.IsPrimary != nil {
-		account.IsPrimary = *request.IsPrimary
-	}
-	if request.Notes != nil {
-		account.Notes = *request.Notes
-	}
-
-	// Save with encryption
-	if err := s.financialAccountRepo.Update(ctx, account); err != nil {
-		return nil, fmt.Errorf("failed to update financial account: %w", err)
-	}
-
-	// Log the modification
-	if s.auditor != nil && len(modifiedFields) > 0 {
-		_ = s.auditor.LogBankAccountAccess(
-			ctx,
-			accessCtx.TenantID,
-			accessCtx.UserID,
-			account.ID.String(),
-			modifiedFields,
-			audit.AccessLevelFull,
-			audit.AccessActionModify,
-			true,
-			"",
-		)
-	}
-
-	// Return masked response
-	masked := s.encryptionService.GetMaskedFinancialAccount(
-		ctx,
-		accessCtx.TenantID,
-		accessCtx.UserID,
-		account,
-	)
-
-	return &OwnerFinancialAccountResponse{
-		ID:                  masked.ID,
-		OwnerID:             masked.OwnerID,
-		AccountName:         masked.AccountName,
-		AccountType:         masked.AccountType,
-		BankName:            masked.BankName,
-		AccountNumberLast4:  masked.AccountNumberLast4,
-		IBANLast4:           masked.IBANLast4,
-		SwiftCodePartial:    masked.SwiftCodeFirst4,
-		RoutingNumberLast4:  masked.RoutingNumberLast4,
-		IsPrimary:           masked.IsPrimary,
-		IsActive:            masked.IsActive,
-		Currency:            masked.Currency,
-		IsEncrypted:         masked.IsEncrypted,
-		CreatedAt:           account.CreatedAt,
-		UpdatedAt:           account.UpdatedAt,
-	}, nil
-}
-
-// DeleteFinancialAccount soft deletes a financial account
-func (s *SensitiveDataService) DeleteFinancialAccount(
-	ctx context.Context,
-	accessCtx SensitiveDataAccessContext,
-	accountID domain.ID,
-) error {
-	if err := s.financialAccountRepo.Delete(ctx, accountID); err != nil {
-		return fmt.Errorf("failed to delete financial account: %w", err)
-	}
-
-	// Log the deletion
-	if s.auditor != nil {
-		_ = s.auditor.LogBankAccountAccess(
-			ctx,
-			accessCtx.TenantID,
-			accessCtx.UserID,
-			accountID.String(),
-			[]string{},
-			audit.AccessLevelFull,
-			audit.AccessActionDelete,
-			true,
-			"",
-		)
-	}
-
-	return nil
-}
-
 // MaskOwnerResponse converts an OwnerResponse to a RedactedOwnerResponse with masked sensitive data
 func (s *SensitiveDataService) MaskOwnerResponse(owner *OwnerResponse) *RedactedOwnerResponse {
 	if owner == nil {
@@ -549,6 +216,8 @@ func (s *SensitiveDataService) MaskOwnerResponse(owner *OwnerResponse) *Redacted
 		LastName:           owner.LastName,
 		CompanyName:        owner.CompanyName,
 		ManagerName:        owner.ManagerName,
+		Salutation:         owner.Salutation,
+		ManagerSalutation:  owner.ManagerSalutation,
 		Email:              owner.Email,
 		Phone:              owner.Phone,
 		SecondaryPhone:     owner.SecondaryPhone,
@@ -652,4 +321,25 @@ func maskLast4(value string) string {
 		masked += "*"
 	}
 	return masked + value[len(value)-4:]
+}
+
+// convertToFullBankAccountResponse converts a domain entity to a full response DTO
+func convertToFullBankAccountResponse(account *ownerDomain.OwnerFinancialAccount) *FullBankAccountResponse {
+	return &FullBankAccountResponse{
+		ID:                account.ID,
+		OwnerID:           account.OwnerID,
+		BankName:          account.BankName,
+		AccountNumber:     account.AccountNumber,
+		AccountHolderName: account.AccountName,
+		AccountType:       account.AccountType,
+		IBAN:              account.IBAN,
+		SwiftCode:         account.SwiftCode,
+		RoutingNumber:     account.RoutingNumber,
+		IsActive:          account.IsActive,
+		IsPrimary:         account.IsPrimary,
+		Currency:          account.Currency,
+		Notes:             account.Notes,
+		CreatedAt:         account.CreatedAt,
+		UpdatedAt:         account.UpdatedAt,
+	}
 }

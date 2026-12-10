@@ -339,3 +339,19 @@ func TestBuildPreviewReport_EmptyResults(t *testing.T) {
 		t.Errorf("expected nil RejectionReasons for empty results, got %+v", report.RejectionReasons)
 	}
 }
+
+func TestBuildPreviewReport_MissingPropertyTitleWarningCarriesParams(t *testing.T) {
+	r := makeSuccessResult(map[string]string{"property": "would_create"})
+	r.Metadata = map[string]interface{}{
+		"warning_property_title_missing":        "legacy_property_id=248 has no property_title",
+		"warning_property_title_missing_params": map[string]string{"legacy_property_id": "248", "title": "Property 248"},
+	}
+	report := buildPreviewReport([]*importDomain.ProcessResult{r}, true)
+	if len(report.Warnings) != 1 {
+		t.Fatalf("warnings = %d, want 1", len(report.Warnings))
+	}
+	w := report.Warnings[0]
+	if w.Type != "warning_property_title_missing" || w.Params["legacy_property_id"] != "248" || w.Params["title"] != "Property 248" {
+		t.Fatalf("unexpected warning %+v", w)
+	}
+}

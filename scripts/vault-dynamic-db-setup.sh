@@ -6,6 +6,7 @@
 #
 # Usage:
 #   ./vault-dynamic-db-setup.sh setup          # Full setup (5.1-5.4)
+#   ./vault-dynamic-db-setup.sh backup-role    # Re-write only the backup role (5.3.2)
 #   ./vault-dynamic-db-setup.sh test           # Smoke test: request creds, connect, verify
 #   ./vault-dynamic-db-setup.sh status         # Show current configuration
 #   ./vault-dynamic-db-setup.sh teardown       # Remove dynamic DB config (for re-setup)
@@ -161,6 +162,7 @@ setup_api_role() {
     " \
     revocation_statements="
       REASSIGN OWNED BY \"{{name}}\" TO maagi_user;
+      DROP OWNED BY \"{{name}}\";
       DROP ROLE IF EXISTS \"{{name}}\";
     " \
     renew_statements="
@@ -178,17 +180,25 @@ setup_api_role() {
 setup_backup_role() {
   log_step "5.3.2: Creating dynamic role for backup (maagi-backup-dynamic)..."
 
+  # Backups must read every row of every table: BYPASSRLS (tenant tables
+  # FORCE row-level security; the attribute isn't inherited through role
+  # membership, so it is set on the login role itself) and the built-in
+  # pg_read_all_data (SELECT on all tables and sequences, USAGE on all
+  # schemas, including ones added later). Read-only: no write grants.
+  # Revocation: a bare DROP ROLE fails while the user still holds a grant
+  # ("privileges for schema app"), so expired users piled up (587 found on
+  # 2026-11-28). DROP OWNED removes its grants first.
+  # (No comments inside the continued command below: a comment line ends it.)
   vault_exec write database/roles/maagi-backup-dynamic \
     db_name="maagi-postgres" \
     creation_statements="
       CREATE ROLE \"{{name}}\" LOGIN PASSWORD '{{password}}'
         VALID UNTIL '{{expiration}}'
-        NOINHERIT
-        IN ROLE maagi_app;
-      GRANT app_readonly TO \"{{name}}\" WITH INHERIT FALSE, SET TRUE;
-      GRANT USAGE ON SCHEMA app TO \"{{name}}\";
+        BYPASSRLS;
+      GRANT pg_read_all_data TO \"{{name}}\";
     " \
     revocation_statements="
+      DROP OWNED BY \"{{name}}\";
       DROP ROLE IF EXISTS \"{{name}}\";
     " \
     renew_statements="
@@ -459,6 +469,14 @@ main() {
       echo ""
       log_info "Setup complete! Run './vault-dynamic-db-setup.sh test' to verify."
       ;;
+    backup-role)
+      # Re-write only the backup role definition (e.g. after changing its
+      # creation statements); existing leases keep their old grants until they
+      # expire (max 4h). Needs only a Vault token allowed to write
+      # database/roles/*: the database connection is already configured.
+      check_prerequisites
+      setup_backup_role
+      ;;
     test)
       check_prerequisites
       smoke_test
@@ -470,9 +488,10 @@ main() {
       teardown
       ;;
     help|*)
-      echo "Usage: $0 {setup|test|status|teardown}"
+      echo "Usage: $0 {setup|backup-role|test|status|teardown}"
       echo ""
       echo "  setup     Full setup (5.1-5.4): enable engine, configure PG, create roles, update policies"
+      echo "  backup-role  Re-write only the backup role definition (5.3.2)"
       echo "  test      Smoke test: request credentials, verify connection, revoke"
       echo "  status    Show current dynamic DB configuration"
       echo "  teardown  Remove dynamic DB config from Vault (interactive)"

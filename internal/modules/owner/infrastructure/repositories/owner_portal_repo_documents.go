@@ -197,9 +197,9 @@ func (r *OwnerPortalRepository) SearchLegalDocuments(ctx context.Context, tenant
 	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
 		func(ctx context.Context, tx pgx.Tx) error {
 			rows, e := ownerdb.New(tx).SearchLegalDocuments(ctx, ownerdb.SearchLegalDocumentsParams{
-				TenantID:       pgconv.IDToPgUUID(tenantID),
-				OwnerID:        pgconv.IDToPgUUID(ownerID),
-				PlaintoTsquery: searchQuery,
+				TenantID: pgconv.IDToPgUUID(tenantID),
+				OwnerID:  pgconv.IDToPgUUID(ownerID),
+				Query:    searchQuery,
 			})
 			if e != nil {
 				return e

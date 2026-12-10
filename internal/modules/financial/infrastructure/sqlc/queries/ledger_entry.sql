@@ -86,6 +86,8 @@ WHERE tenant_id = $1
   AND (
         (source_type = 'expense_accrual' AND entry_type = 'debit')
      OR (source_type = 'expense_void'    AND entry_type = 'credit')
+     -- agency fees charged to the owner (e.g. the yearly tax management fee)
+     OR (category = 'agency_fee'         AND entry_type = 'debit')
       )
   AND occurred_at >= sqlc.arg(period_start)::timestamptz
   AND occurred_at <= sqlc.arg(period_end)::timestamptz;
@@ -263,8 +265,8 @@ WHERE le.account_id = sqlc.arg('account_id')
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR le.occurred_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR le.occurred_at <= sqlc.narg('date_to'))
   AND (sqlc.narg('property_id')::uuid IS NULL OR le.property_id = sqlc.narg('property_id'))
-  AND (sqlc.narg('property_code')::text IS NULL OR pp.property_code ILIKE '%' || sqlc.narg('property_code')::text || '%')
-  AND (sqlc.narg('renter_code')::text IS NULL OR rr.renter_code ILIKE '%' || sqlc.narg('renter_code')::text || '%')
+  AND (sqlc.narg('property_code')::text IS NULL OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')::text) || '%')
+  AND (sqlc.narg('renter_code')::text IS NULL OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern(sqlc.narg('renter_code')::text) || '%')
   AND (sqlc.narg('category')::text IS NULL OR le.category = sqlc.narg('category'))
   AND (sqlc.narg('entry_type')::text IS NULL OR le.entry_type = sqlc.narg('entry_type'))
   AND (sqlc.narg('source_type')::text IS NULL OR le.source_type = sqlc.narg('source_type'))
@@ -274,9 +276,9 @@ WHERE le.account_id = sqlc.arg('account_id')
         SELECT id FROM financial.owner_accounts WHERE owner_id = sqlc.narg('counterparty_owner_id') AND tenant_id = sqlc.arg('tenant_id')
       ))
   AND (sqlc.narg('q')::text IS NULL OR (
-        le.description ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.notes ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.metadata::text ILIKE '%' || sqlc.narg('q')::text || '%'
+        app.search_key(le.description) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.notes) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.metadata::text) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
       ))
   AND (sqlc.narg('amount_min')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) >= sqlc.narg('amount_min'))
   AND (sqlc.narg('amount_max')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) <= sqlc.narg('amount_max'))
@@ -299,8 +301,8 @@ WHERE le.account_id = sqlc.arg('account_id')
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR le.occurred_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR le.occurred_at <= sqlc.narg('date_to'))
   AND (sqlc.narg('property_id')::uuid IS NULL OR le.property_id = sqlc.narg('property_id'))
-  AND (sqlc.narg('property_code')::text IS NULL OR pp.property_code ILIKE '%' || sqlc.narg('property_code')::text || '%')
-  AND (sqlc.narg('renter_code')::text IS NULL OR rr.renter_code ILIKE '%' || sqlc.narg('renter_code')::text || '%')
+  AND (sqlc.narg('property_code')::text IS NULL OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')::text) || '%')
+  AND (sqlc.narg('renter_code')::text IS NULL OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern(sqlc.narg('renter_code')::text) || '%')
   AND (sqlc.narg('category')::text IS NULL OR le.category = sqlc.narg('category'))
   AND (sqlc.narg('entry_type')::text IS NULL OR le.entry_type = sqlc.narg('entry_type'))
   AND (sqlc.narg('source_type')::text IS NULL OR le.source_type = sqlc.narg('source_type'))
@@ -310,9 +312,9 @@ WHERE le.account_id = sqlc.arg('account_id')
         SELECT id FROM financial.owner_accounts WHERE owner_id = sqlc.narg('counterparty_owner_id') AND tenant_id = sqlc.arg('tenant_id')
       ))
   AND (sqlc.narg('q')::text IS NULL OR (
-        le.description ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.notes ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.metadata::text ILIKE '%' || sqlc.narg('q')::text || '%'
+        app.search_key(le.description) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.notes) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.metadata::text) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
       ))
   AND (sqlc.narg('amount_min')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) >= sqlc.narg('amount_min'))
   AND (sqlc.narg('amount_max')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) <= sqlc.narg('amount_max'))

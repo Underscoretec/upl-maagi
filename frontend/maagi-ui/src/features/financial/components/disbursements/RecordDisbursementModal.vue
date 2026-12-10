@@ -125,6 +125,7 @@
                     <input
                       ref="payeeNameInput"
                       v-model="form.freeTextPayeeName"
+                      data-testid="free-text-payee-name"
                       type="text"
                       class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                       @keydown.enter.prevent="nextStep"
@@ -144,6 +145,7 @@
                     <input
                       ref="payeeSearchInput"
                       v-model="payeeSearchQuery"
+                      data-testid="payee-search"
                       type="text"
                       :placeholder="t('disbursement.modal.payeeSearchPlaceholder')"
                       class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
@@ -191,6 +193,7 @@
                         min="0"
                         step="1"
                         v-model.number="form.amount"
+                        data-testid="disbursement-amount"
                         class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                         @keydown.enter.prevent="nextStep"
                       />
@@ -254,6 +257,7 @@
                         :key="dest.id"
                         class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-gray-50"
                         :class="form.destinationId === dest.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'"
+                        :data-testid="`destination-option-${dest.id}`"
                       >
                         <input
                           type="radio"
@@ -296,6 +300,7 @@
                     <button
                       type="button"
                       class="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                      data-testid="add-destination-toggle"
                       @click="showNewDestForm = !showNewDestForm"
                     >
                       <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -307,14 +312,19 @@
                     <div v-if="showNewDestForm" class="mt-3 p-4 rounded-lg border border-dashed border-gray-300 bg-gray-50">
                       <DestinationKindForm
                         v-model="newDestForm"
-                        :default-payee-name="form.payeeName"
+                        :default-payee-name="destinationPayeeName"
                         data-testid="new-destination-form"
+                        @update:valid="newDestValid = $event"
                       />
+                      <p v-if="newDestError" class="mt-3 text-sm text-red-600" role="alert" data-testid="new-destination-error">
+                        {{ newDestErrorMessage }}
+                      </p>
                       <div class="mt-3 flex justify-end">
                         <button
                           type="button"
                           class="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-                          :disabled="isCreatingDestination"
+                          :disabled="isCreatingDestination || !newDestValid"
+                          data-testid="create-destination-btn"
                           @click="createNewDestination"
                         >
                           {{ t('disbursement.destinations.add') }}
@@ -463,6 +473,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisbursementsStore } from '@/stores/disbursements'
@@ -473,12 +484,12 @@ import { useMobileMoneyGateways } from '@/features/renters/composables/useMobile
 import { isMobileMoneyMethodCode } from '@/utils/mobileMoneyMethod'
 import { formatMoney } from '@/utils/currency'
 import DestinationKindForm from './DestinationKindForm.vue'
-import type { DestinationFormValue } from './destinationKind'
+import { defaultDestinationForm, type DestinationFormValue } from './destinationKind'
 import type { DisbursementPayeeType, DisbursementMethod } from '@/services/disbursementApi'
 import type { PaymentDestination } from '@/services/paymentDestinationApi'
 import type { Disbursement } from '@/stores/disbursements'
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const disbursementStore = useDisbursementsStore()
 const destinationStore = usePaymentDestinationsStore()
 const ownerStore = useOwnerStore()
@@ -629,18 +640,17 @@ function selectMethodCode(code: string): void {
   form.value.method = catalogCodeToDisbursementMethod(code)
 }
 
-const newDestForm = ref<DestinationFormValue>({
-  destinationKind: 'bank_account',
-  displayLabel: '',
-  isPrimary: false,
-  details: {
-    bank_name: '',
-    account_holder: '',
-    account_number: '',
-    swift: '',
-    iban: '',
-  },
+const newDestForm = ref<DestinationFormValue>(defaultDestinationForm())
+const newDestValid = ref(false)
+const newDestError = ref<string | null>(null)
+// Known error codes get their own sentence; anything else a plain one. The
+// code and the backend's English text never reach the screen.
+const newDestErrorMessage = computed(() => {
+  if (!newDestError.value) return ''
+  const key = `disbursement.destinations.errors.${newDestError.value.toLowerCase()}`
+  return te(key) ? t(key) : t('disbursement.destinations.saveFailed')
 })
+const destinationPayeeName = computed(() => (form.value.payeeName || form.value.freeTextPayeeName).trim())
 
 // ─── Computed ─────────────────────────────────────────────────────────────────
 
@@ -667,7 +677,7 @@ const availablePayees = computed<{ id: string; displayName: string }[]>(() => {
 const filteredPayees = computed(() => {
   if (!payeeSearchQuery.value) return availablePayees.value.slice(0, 15)
   const q = payeeSearchQuery.value.toLowerCase()
-  return availablePayees.value.filter(p => p.displayName.toLowerCase().includes(q)).slice(0, 15)
+  return availablePayees.value.filter(p => matchesSearch(p.displayName, q)).slice(0, 15)
 })
 
 /** Existing destinations for the selected payee */
@@ -732,7 +742,7 @@ watch(() => form.value.destinationId, (destId) => {
   const dest = existingDestinations.value.find(d => d.id === destId)
   if (!dest) return
   const kindCodeMap: Record<string, string> = {
-    bank_account:   'bank_transfer',
+    bank_transfer:  'bank_transfer',
     mobile_money:   'mobile_money',
     cash_pickup:    'cash',
     check_to_payee: 'check',
@@ -821,22 +831,36 @@ function prevStep(): void {
   submitError.value = null
 }
 
+// A new destination starts from the payee's name (account holder, name on the cheque).
+watch(showNewDestForm, (open) => {
+  if (!open) return
+  newDestForm.value = defaultDestinationForm(destinationPayeeName.value)
+  newDestError.value = null
+})
+
 async function createNewDestination(): Promise<void> {
   if (!form.value.payeeId && form.value.payeeType !== 'tax_authority' && form.value.payeeType !== 'other') return
+  if (!newDestValid.value) return
   isCreatingDestination.value = true
+  newDestError.value = null
   try {
-    const payeeId = form.value.payeeId || `synthetic-${Date.now()}`
+    // The API binds payee_id as a UUID; synthetic payees have no record to point at.
+    const payeeId = form.value.payeeId || crypto.randomUUID()
     const created = await destinationStore.create({
       payeeType: form.value.payeeType,
       payeeId,
+      payeeName: destinationPayeeName.value,
       destinationKind: newDestForm.value.destinationKind,
-      displayLabel: newDestForm.value.displayLabel,
+      displayLabel: newDestForm.value.displayLabel.trim(),
       isPrimary: newDestForm.value.isPrimary,
       details: newDestForm.value.details,
     })
     if (created) {
       form.value.destinationId = created.id
       showNewDestForm.value = false
+      newDestForm.value = defaultDestinationForm(destinationPayeeName.value)
+    } else {
+      newDestError.value = destinationStore.error ?? 'UNKNOWN_ERROR'
     }
   } finally {
     isCreatingDestination.value = false

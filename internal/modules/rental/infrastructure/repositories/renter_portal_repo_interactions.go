@@ -216,8 +216,7 @@ func (r *RenterPortalRepository) GetRenterDocuments(ctx context.Context, renterI
 
 	baseArgs := []interface{}{
 		renterID, tenantID, tenantID, // UNION 1: docs via lease entity_ref
-		renterID, tenantID, tenantID, // UNION 2: docs via payment entity_ref
-		renterID, tenantID, tenantID, // UNION 3: lease agreement fallback + NOT EXISTS
+		renterID, tenantID, tenantID, // UNION 2: lease agreement fallback + NOT EXISTS
 	}
 
 	unionSQL := `
@@ -241,28 +240,6 @@ func (r *RenterPortalRepository) GetRenterDocuments(ctx context.Context, renterI
 			FROM documents.documents d
 			JOIN rental.leases l ON d.related_entity LIKE 'lease:%'
 			  AND l.id::text = REPLACE(d.related_entity, 'lease:', '')
-			WHERE l.renter_id = ? AND l.tenant_id = ?
-			  AND d.tenant_id = ?
-			  AND d.pdf_path IS NOT NULL AND d.pdf_path != ''
-			  AND d.status != 'deleted'
-			  AND l.deleted_at IS NULL
-
-			UNION ALL
-
-			-- Generated documents linked via payment entity ref
-			SELECT
-				d.id::text,
-				'receipt',
-				COALESCE(d.document_number, d.title),
-				NULL::numeric,
-				NULL::text,
-				d.status::text,
-				d.created_at::timestamptz,
-				rp.lease_id::text,
-				l.lease_number
-			FROM documents.documents d
-			JOIN rental.rent_payments rp ON d.related_entity = CONCAT('payment:', rp.id::text)
-			JOIN rental.leases l ON l.id = rp.lease_id
 			WHERE l.renter_id = ? AND l.tenant_id = ?
 			  AND d.tenant_id = ?
 			  AND d.pdf_path IS NOT NULL AND d.pdf_path != ''
@@ -372,11 +349,7 @@ func (r *RenterPortalRepository) GetDocumentDownloadURL(ctx context.Context, ren
 			  AND d.status != 'deleted'
 			  AND EXISTS (
 				SELECT 1 FROM rental.leases l
-				WHERE (d.related_entity = CONCAT('lease:', l.id::text)
-				   OR d.related_entity IN (
-					 SELECT CONCAT('payment:', rp.id::text)
-					 FROM rental.rent_payments rp WHERE rp.lease_id = l.id
-				   ))
+				WHERE d.related_entity = CONCAT('lease:', l.id::text)
 				  AND l.renter_id = ? AND l.tenant_id = ?
 			  )
 			LIMIT 1
@@ -400,26 +373,6 @@ func (r *RenterPortalRepository) GetDocumentDownloadURL(ctx context.Context, ren
 			`
 			if v, ok, _ := portalOne[string](ctx, tx, sqlText, documentID, tenantID); ok {
 				url = v
-			}
-		case "receipt":
-			sqlText := `
-				SELECT COALESCE(
-					rp.receipt_url,
-					(SELECT d.pdf_path FROM documents.documents d
-					 WHERE d.related_entity = CONCAT('payment:', rp.id::text)
-					   AND d.tenant_id = ?
-					   AND d.document_type = 'receipt'
-					   AND d.pdf_path IS NOT NULL AND d.pdf_path != ''
-					 ORDER BY d.created_at DESC LIMIT 1)
-				) AS url
-				FROM rental.rent_payments rp
-				JOIN rental.leases l ON l.id = rp.lease_id
-				WHERE rp.id::text = ?
-				  AND l.renter_id = ?
-				  AND l.tenant_id = ?
-			`
-			if v, ok, _ := portalOne[*string](ctx, tx, sqlText, tenantID, documentID, renterID, tenantID); ok && v != nil {
-				url = *v
 			}
 		case "lease_agreement":
 			sqlText := `

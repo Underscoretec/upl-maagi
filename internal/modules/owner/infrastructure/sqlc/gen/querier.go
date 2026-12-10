@@ -18,8 +18,6 @@ type Querier interface {
 	BalancePaidAggregate(ctx context.Context, arg BalancePaidAggregateParams) (BalancePaidAggregateRow, error)
 	BalancePendingExpenses(ctx context.Context, arg BalancePendingExpensesParams) (int64, error)
 	BalancePendingIncome(ctx context.Context, arg BalancePendingIncomeParams) (int64, error)
-	CountActiveFinancialAccountsByNumber(ctx context.Context, arg CountActiveFinancialAccountsByNumberParams) (int64, error)
-	CountActiveFinancialAccountsByOwner(ctx context.Context, ownerID pgtype.UUID) (int64, error)
 	CountActiveOwnerships(ctx context.Context, ownerID pgtype.UUID) (int64, error)
 	CountActivitiesByOwner(ctx context.Context, arg CountActivitiesByOwnerParams) (int64, error)
 	CountLegalDocumentsByOwner(ctx context.Context, arg CountLegalDocumentsByOwnerParams) (int64, error)
@@ -42,7 +40,6 @@ type Querier interface {
 	CreateActivity(ctx context.Context, arg CreateActivityParams) error
 	CreateAdjustment(ctx context.Context, arg CreateAdjustmentParams) error
 	CreateExpense(ctx context.Context, arg CreateExpenseParams) error
-	CreateFinancialAccount(ctx context.Context, arg CreateFinancialAccountParams) error
 	CreateLegalDocument(ctx context.Context, arg CreateLegalDocumentParams) error
 	CreateMessage(ctx context.Context, arg CreateMessageParams) error
 	CreateOwner(ctx context.Context, arg CreateOwnerParams) error
@@ -81,11 +78,6 @@ type Querier interface {
 	// table) — CreateExpense derives them (owner from the statement, date from
 	// invoice_date/created_at), so the reads project only the struct's columns.
 	GetExpensesByStatement(ctx context.Context, arg GetExpensesByStatementParams) ([]GetExpensesByStatementRow, error)
-	// owner.owner_financial_accounts — static CRUD (sqlc). No tenant_id/RLS; isolation
-	// is application-level via owner_id. Shared by bank_account + owner_financial_account
-	// repos. Nullable text columns are COALESCEd on read so sqlc emits plain strings.
-	// Encrypted columns are bytea → []byte. Bound via database.InTenantTx (SET ROLE).
-	GetFinancialAccountByID(ctx context.Context, id pgtype.UUID) (GetFinancialAccountByIDRow, error)
 	// owner.legal_documents — portal legal-document CRUD + full-text search (sqlc).
 	// RLS-forced; bound via RunInTenantTx/InTenantTx. metadata/tags jsonb →
 	// json.RawMessage. The table has no created_by/updated_by columns (the domain
@@ -117,7 +109,6 @@ type Querier interface {
 	// a whitelisted CASE sort.
 	GetPaymentStatusByID(ctx context.Context, arg GetPaymentStatusByIDParams) (GetPaymentStatusByIDRow, error)
 	GetPendingStatements(ctx context.Context, tenantID pgtype.UUID) ([]GetPendingStatementsRow, error)
-	GetPrimaryFinancialAccountByOwner(ctx context.Context, ownerID pgtype.UUID) (GetPrimaryFinancialAccountByOwnerRow, error)
 	// Owner property_owners — static CRUD (sqlc). owner.property_owners is RLS-forced;
 	// the querier is bound to database.RunInTenantTx. ownership_percentage is numeric
 	// (mapped to/from float64 in Go via pgconv). Soft-delete = is_active=false.
@@ -151,7 +142,6 @@ type Querier interface {
 	InsertOwnerPayment(ctx context.Context, arg InsertOwnerPaymentParams) error
 	LinkOwnerUserByEmail(ctx context.Context, arg LinkOwnerUserByEmailParams) (int64, error)
 	ListActivitiesByOwner(ctx context.Context, arg ListActivitiesByOwnerParams) ([]ListActivitiesByOwnerRow, error)
-	ListFinancialAccountsByOwner(ctx context.Context, ownerID pgtype.UUID) ([]ListFinancialAccountsByOwnerRow, error)
 	ListLegalDocumentsByOwner(ctx context.Context, arg ListLegalDocumentsByOwnerParams) ([]ListLegalDocumentsByOwnerRow, error)
 	ListMessagesByOwner(ctx context.Context, arg ListMessagesByOwnerParams) ([]ListMessagesByOwnerRow, error)
 	ListOwnerGroupMembers(ctx context.Context, groupID pgtype.UUID) ([]ListOwnerGroupMembersRow, error)
@@ -178,8 +168,6 @@ type Querier interface {
 	OwnerCodeExists(ctx context.Context, arg OwnerCodeExistsParams) (int64, error)
 	RemoveOwnerGroupMember(ctx context.Context, arg RemoveOwnerGroupMemberParams) error
 	SearchLegalDocuments(ctx context.Context, arg SearchLegalDocumentsParams) ([]SearchLegalDocumentsRow, error)
-	SetPrimaryFinancialAccount(ctx context.Context, arg SetPrimaryFinancialAccountParams) error
-	SoftDeleteFinancialAccount(ctx context.Context, id pgtype.UUID) error
 	SoftDeleteOwner(ctx context.Context, arg SoftDeleteOwnerParams) (int64, error)
 	SoftDeletePropertyOwner(ctx context.Context, id pgtype.UUID) error
 	SoftDeleteStatement(ctx context.Context, arg SoftDeleteStatementParams) (int64, error)
@@ -188,8 +176,6 @@ type Querier interface {
 	// RLS-forced; rental.leases is read cross-module (tenant-scoped in the predicate).
 	StatementExistsForBatchAndOwner(ctx context.Context, arg StatementExistsForBatchAndOwnerParams) (int64, error)
 	SumActiveOwnershipPercentage(ctx context.Context, propertyID pgtype.UUID) (pgtype.Numeric, error)
-	UnsetPrimaryFinancialAccountsByOwner(ctx context.Context, ownerID pgtype.UUID) error
-	UpdateFinancialAccount(ctx context.Context, arg UpdateFinancialAccountParams) error
 	UpdateLegalDocument(ctx context.Context, arg UpdateLegalDocumentParams) (int64, error)
 	UpdateMessage(ctx context.Context, arg UpdateMessageParams) (int64, error)
 	UpdateOwner(ctx context.Context, arg UpdateOwnerParams) (int64, error)

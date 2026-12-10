@@ -75,6 +75,9 @@ func (h *TenantSwitchingHandler) SwitchTenant(c *gin.Context) {
 			domain.Field{Key: "target_tenant", Value: req.TargetTenantID},
 			domain.Field{Key: "error", Value: err.Error()})
 
+		if sendTenantNotActive(c, err) {
+			return
+		}
 		errMsg := err.Error()
 		if strings.Contains(errMsg, "do not have") || strings.Contains(errMsg, "not valid") || strings.Contains(errMsg, "not available") {
 			presentation.SendErrorResponse(c, http.StatusForbidden, errMsg, nil)

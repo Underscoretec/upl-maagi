@@ -117,8 +117,8 @@
     "ownerPaymentsDesc": "Manage bi-monthly owner payments (11th & 20th)",
     "financialStatements": "Financial Statements",
     "financialStatementsDesc": "Generate and manage owner financial statements",
-    "commissionCalculator": "Commission Calculator",
-    "commissionCalculatorDesc": "Calculate commissions for properties and leases",
+    "commissionRules": "Commission Rules",
+    "commissionRulesDesc": "Set the agency's default commission rate",
     "transferOrders": "Transfer Orders",
     "transferOrdersDesc": "Create and manage bank transfer orders"
   },
@@ -151,10 +151,98 @@
       "generateSuccess": "Avis d'échéance generated.",
       "generateFailed": "Failed to generate the avis d'échéance.",
       "downloadFailed": "Failed to download the avis d'échéance.",
-      "previewFailed": "Failed to load the avis d'échéance preview.",
+      "previewFailed": "Failed to load the rent notice preview.",
       "loadFailed": "Failed to load renter statements.",
       "sendSuccess": "Avis d'échéance sent to {email}.",
       "sendFailed": "Failed to send the avis d'échéance."
     }
+  },
+  "underReview": {
+    "title": "Under review",
+    "subtitle": "Paid lines that cannot be placed yet. The money has left trust but is not charged to anyone until you decide.",
+    "confirm": "Confirm",
+    "viewOwner": "View owner",
+    "summary": {
+      "total": "Total under review",
+      "lines": "Lines to review",
+      "lineCount": "{count} line | {count} lines"
+    },
+    "filters": {
+      "status": "Status",
+      "reason": "Reason",
+      "allReasons": "All reasons"
+    },
+    "status": {
+      "open": "Open",
+      "pending": "Waiting for a decision",
+      "asked": "Question asked",
+      "decided": "Decided"
+    },
+    "columns": {
+      "date": "Date",
+      "description": "Description",
+      "amount": "Amount",
+      "reason": "Reason",
+      "owner": "Suggested owner",
+      "status": "Status"
+    },
+    "reason": {
+      "no_rule": "No rule matches",
+      "purpose_conflict": "Rules disagree",
+      "outside_period": "Outside the import period",
+      "statement_total_mismatch": "Statement doesn't add up",
+      "party_mismatch": "Owner or property doesn't match",
+      "manual": "Held by staff"
+    },
+    "outcome": {
+      "owner_cost": "Owner cost",
+      "agency_cost": "Agency cost",
+      "owner_advance": "Advance to the owner"
+    },
+    "actions": {
+      "decide": "Decide",
+      "move": "Move to another owner",
+      "ask": "Ask a question",
+      "hold": "Hold a line"
+    },
+    "decide": {
+      "outcome": "Who bears this cost?",
+      "owner": "Owner",
+      "category": "Expense category",
+      "noCategory": "No category",
+      "note": "Note (optional)"
+    },
+    "ask": {
+      "question": "Your question"
+    },
+    "hold": {
+      "amount": "Amount",
+      "date": "Date",
+      "description": "Description",
+      "detail": "Why it is held (optional)",
+      "owner": "Owner (optional)"
+    },
+    "owner": {
+      "searchPlaceholder": "Search owners by name, email, or phone...",
+      "none": "No owners found",
+      "change": "Change"
+    },
+    "empty": {
+      "title": "Nothing under review",
+      "description": "Every paid line has been placed."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "loadFailed": "Could not load the lines under review.",
+      "review_item_not_found": "This line no longer exists.",
+      "review_item_decided": "This line has already been decided.",
+      "review_item_exists": "This line is already under review.",
+      "review_owner_required": "Choose an owner for this decision.",
+      "invalid_review_outcome": "Choose who bears this cost.",
+      "question_required": "Write your question first.",
+      "invalid_amount": "Enter an amount greater than zero.",
+      "invalid_occurred_on": "Choose a valid date."
+    },
+    "noOwner": "No owner yet"
   }
 }

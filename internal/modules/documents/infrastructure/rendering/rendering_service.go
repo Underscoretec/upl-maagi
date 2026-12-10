@@ -16,19 +16,24 @@ type RenderingService struct {
 	sanitizer         *TemplateSanitizer
 	strictSanitizer   *StrictSanitizer
 	securityValidator *SecurityValidator
-	pdfConverter      *ChromeDPPDFConverter
+	pdfConverter      PDFEngine
 	logger            sharedDomain.Logger
 }
 
-// NewRenderingService creates a new rendering service
+// NewRenderingService creates a rendering service with the PDF engine set by
+// the environment (PDF_RENDERER, default Chromium). A misconfigured engine is
+// an error.
 func NewRenderingService(logger sharedDomain.Logger) (*RenderingService, error) {
-	pdfConverter, err := NewChromeDPPDFConverter(logger)
+	engine, err := NewPDFEngine(PDFRendererConfigFromEnv(), logger)
 	if err != nil {
-		logger.Warn("PDF converter initialization failed, PDF generation will be unavailable",
-			sharedDomain.Field{Key: "error", Value: err.Error()},
-		)
+		return nil, err
 	}
+	return NewRenderingServiceWithEngine(engine, logger), nil
+}
 
+// NewRenderingServiceWithEngine creates a rendering service with the given PDF
+// engine (nil: rendering to HTML only).
+func NewRenderingServiceWithEngine(pdfConverter PDFEngine, logger sharedDomain.Logger) *RenderingService {
 	return &RenderingService{
 		handlebarsEngine:  NewHandlebarsEngine(logger),
 		sanitizer:         NewTemplateSanitizer(),
@@ -36,7 +41,7 @@ func NewRenderingService(logger sharedDomain.Logger) (*RenderingService, error) 
 		securityValidator: NewSecurityValidator(logger),
 		pdfConverter:      pdfConverter,
 		logger:            logger,
-	}, nil
+	}
 }
 
 // RenderTemplateToHTML renders a template to HTML
@@ -132,6 +137,24 @@ func (s *RenderingService) RenderTemplateToPDF(
 		return nil, fmt.Errorf("PDF validation failed: %w", err)
 	}
 
+	return pdfBytes, nil
+}
+
+// RenderHTMLToPDF converts already-rendered HTML to a PDF (for a caller that
+// adjusts the HTML first, such as a preview that adds a mark). A page size the
+// HTML sets with @page takes precedence over options.
+func (s *RenderingService) RenderHTMLToPDF(ctx context.Context, html string, options PDFGenerationOptions) ([]byte, error) {
+	if s.pdfConverter == nil {
+		return nil, fmt.Errorf("PDF converter not available")
+	}
+	options = overrideFromPageCSS(html, options)
+	pdfBytes, err := s.pdfConverter.GeneratePDF(ctx, html, options)
+	if err != nil {
+		return nil, fmt.Errorf("PDF generation failed: %w", err)
+	}
+	if err := s.pdfConverter.ValidatePDF(pdfBytes); err != nil {
+		return nil, fmt.Errorf("PDF validation failed: %w", err)
+	}
 	return pdfBytes, nil
 }
 
@@ -329,13 +352,13 @@ func (s *RenderingService) ExtractFieldKinds(template string) map[string]string 
 		// If dotted (e.g., Client.Name) treat first token as object
 		if idx := strings.Index(p, "."); idx >= 0 {
 			root := p[:idx]
-			if root != "branding" && root != "language" && root != "data" {
+			if root != "branding" && root != "language" && root != "data" && root != "agency" {
 				setKind(root, "object")
 			}
 			continue
 		}
 		// Otherwise unknown; leave to default string outside this function
-		if p != "branding" && p != "language" && p != "data" {
+		if p != "branding" && p != "language" && p != "data" && p != "agency" {
 			if _, ok := kinds[p]; !ok {
 				kinds[p] = "string"
 			}
@@ -454,4 +477,16 @@ func overrideFromPageCSS(html string, options PDFGenerationOptions) PDFGeneratio
 	}
 
 	return options
+}
+
+// RendererName names the HTML-to-PDF engine in use (a PDF_RENDERER value),
+// recorded on each document revision.
+func (s *RenderingService) RendererName() string {
+	switch s.pdfConverter.(type) {
+	case *ChromeDPPDFConverter:
+		return PDFRendererChromium
+	case *WeasyPrintPDFConverter:
+		return PDFRendererWeasyPrint
+	}
+	return ""
 }

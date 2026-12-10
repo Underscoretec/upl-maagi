@@ -1,0 +1,91 @@
+{
+    "_comment": "Banks per country (ISO 3166-1 alpha-2), offered when a cheque payment is recorded. Seeded into financial.bank_catalog: a bank is added when missing, an existing row is never changed.",
+    "countries": {
+        "CI": [
+            {
+                "short_name": "BNI",
+                "full_name": "Banque Nationale d'Investissement",
+                "swift_code": "ABORCIAB"
+            },
+            {
+                "short_name": "SIB",
+                "full_name": "Société Ivoirienne de Banque",
+                "swift_code": "SIBICIAB"
+            },
+            {
+                "short_name": "SGBCI",
+                "full_name": "Société Générale Côte d'Ivoire",
+                "swift_code": "SGABCIAB"
+            },
+            {
+                "short_name": "BICICI",
+                "full_name": "Banque Internationale pour le Commerce et l'Industrie de Côte d'Ivoire",
+                "swift_code": "BICICIAS"
+            },
+            {
+                "short_name": "Ecobank",
+                "full_name": "Ecobank Côte d'Ivoire",
+                "swift_code": "EABORCIA"
+            },
+            {
+                "short_name": "Orabank",
+                "full_name": "Orabank Côte d'Ivoire",
+                "swift_code": "OABORCIA"
+            },
+            {
+                "short_name": "BOA",
+                "full_name": "Bank of Africa Côte d'Ivoire",
+                "swift_code": "AFRICIAS"
+            },
+            {
+                "short_name": "NSIA",
+                "full_name": "NSIA Banque",
+                "swift_code": "NSIACIAB"
+            },
+            {
+                "short_name": "Coris",
+                "full_name": "Coris Bank International Côte d'Ivoire"
+            },
+            {
+                "short_name": "Bridge",
+                "full_name": "Bridge Bank Group"
+            },
+            {
+                "short_name": "UBA",
+                "full_name": "United Bank for Africa Côte d'Ivoire",
+                "swift_code": "UNABCIAS"
+            },
+            {
+                "short_name": "Versus",
+                "full_name": "Versus Bank"
+            },
+            {
+                "short_name": "BACI",
+                "full_name": "Banque Atlantique Côte d'Ivoire",
+                "swift_code": "ATLACIAM"
+            },
+            {
+                "short_name": "GTBank",
+                "full_name": "Guaranty Trust Bank Côte d'Ivoire"
+            },
+            {
+                "short_name": "Access",
+                "full_name": "Access Bank Côte d'Ivoire"
+            },
+            {
+                "short_name": "BHCI",
+                "full_name": "Banque de l'Habitat de Côte d'Ivoire",
+                "swift_code": "BHAOCIAB"
+            },
+            {
+                "short_name": "BIAO",
+                "full_name": "BIAO Côte d'Ivoire",
+                "swift_code": "BIAOCIAB"
+            },
+            {
+                "short_name": "SCB",
+                "full_name": "Standard Chartered Bank CI"
+            }
+        ]
+    }
+}

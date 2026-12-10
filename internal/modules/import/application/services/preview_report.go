@@ -42,7 +42,7 @@ type PreviewReport struct {
 	// Warnings aggregates per-row warning entries sourced from
 	// result.Metadata["warning_recurring_fees"], ["warning_one_time_fees"],
 	// ["warning_payment_schedule"], ["warning_renter_account"],
-	// and ["warning_owner_account"].
+	// ["warning_owner_account"] and ["warning_property_title_missing"].
 	Warnings []PreviewWarning `json:"warnings,omitempty"`
 }
 
@@ -62,6 +62,9 @@ type PreviewWarning struct {
 	Row     int    `json:"row"`
 	Type    string `json:"type"`    // e.g. "recurring_fee_parse"
 	Message string `json:"message"` // human-readable description
+	// Params carries the values a client needs to show a translated message for
+	// the warning Type (omitted for types that have none).
+	Params map[string]string `json:"params,omitempty"`
 }
 
 // buildPreviewReport iterates over the ProcessResult slice collected during a
@@ -209,14 +212,21 @@ func buildPreviewReport(results []*importDomain.ProcessResult, dryRun bool) *Pre
 			"warning_payment_schedule",
 			"warning_renter_account",
 			"warning_owner_account",
+			"warning_property_title_missing",
+			"warning_owner_salutation_unknown",
+			"warning_owner_salutation_ignored",
+			"warning_owner_manager_salutation_unknown",
+			"warning_owner_manager_salutation_ignored",
+			"warning_renter_salutation_unknown",
+			"warning_prospect_salutation_unknown",
 		}
 		for _, wk := range warningKeys {
 			if warnMsg, ok := r.Metadata[wk].(string); ok && warnMsg != "" {
-				report.Warnings = append(report.Warnings, PreviewWarning{
-					Row:     rowNum,
-					Type:    wk,
-					Message: warnMsg,
-				})
+				w := PreviewWarning{Row: rowNum, Type: wk, Message: warnMsg}
+				if params, ok := r.Metadata[wk+"_params"].(map[string]string); ok {
+					w.Params = params
+				}
+				report.Warnings = append(report.Warnings, w)
 			}
 		}
 	}

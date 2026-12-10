@@ -43,7 +43,7 @@ This starts the containers (all named `maagi-*-dev`) on the `maagi-network-dev` 
 | NATS (monitoring: http://localhost:8222) | 4222 |
 | Redis | 6379 |
 | MailHog (all outgoing email, SMS and WhatsApp in dev): http://localhost:8025 | 1025 |
-| Garage (S3 storage) | 3900–3903 |
+| Garage (S3 storage); web admin: http://localhost:3900/ui/ (sign in with the admin token, `admin_token_change_me_in_production` unless `GARAGE_ADMIN_TOKEN` is set) | 3900–3903 (S3 API on 3902) |
 | Vault | 8200 |
 | Grafana / observability: http://localhost:3001 | 3001 |
 | Temporal (UI: http://localhost:8088) | 7233 |

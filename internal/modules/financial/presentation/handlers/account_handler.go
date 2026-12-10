@@ -357,7 +357,10 @@ var validCategories = map[string]struct{}{
 	"owner_period_payout":        {},
 	"owner_advance_disbursement": {},
 	"owner_advance_recoupment":   {},
+	"review_hold":                {},
+	"review_release":             {},
 	"agency_commission_earned":   {},
+	"agency_fee":                 {},
 	"vendor_payment":             {},
 	"sales_commission":           {},
 	"renter_refund":              {},
@@ -875,7 +878,7 @@ func parseLedgerFiltersP10(c *gin.Context, tabType string) (domain.LedgerEntryFi
 			err := fmt.Errorf("invalid category: %q", v)
 			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest,
 				"invalid_category",
-				"Invalid category. Allowed: rent_collection, owner_period_payout, owner_advance_disbursement, owner_advance_recoupment, agency_commission_earned, vendor_payment, sales_commission, renter_refund, manual_adjustment, unknown",
+				"Invalid category. Allowed: rent_collection, owner_period_payout, owner_advance_disbursement, owner_advance_recoupment, agency_commission_earned, agency_fee, vendor_payment, sales_commission, renter_refund, manual_adjustment, unknown",
 				nil)
 			return f, false, err
 		}

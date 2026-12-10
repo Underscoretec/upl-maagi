@@ -2,7 +2,11 @@ package events
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	financialDomain "maagi/internal/modules/financial/domain"
 	sharedDomain "maagi/internal/shared/domain"
@@ -131,4 +135,42 @@ func TestResolveRentCollection_StampsCommissionBucketOnAgencyLeg(t *testing.T) {
 		}
 	}
 	require.True(t, sawAgency, "expected an agency commission leg on rent_collection")
+}
+
+// An owner credit (e.g. an imported opening balance) posts as a manual adjustment:
+// its legs land on the owner's and the agency's real accounts, and the projector
+// leaves the balance to the posting service.
+func TestResolveManualAdjustment_StampsOwnerAndAgencyAccounts(t *testing.T) {
+	tenantID, by, ownerUserID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	ownerAcct, err := financialDomain.NewOwnerAccount(ownerUserID, tenantID, by, "XOF", "percentage", 10, "Owner", "o@x.com", "")
+	require.NoError(t, err)
+	agencyAcct, err := financialDomain.NewAgencyAccount(tenantID, by, "XOF")
+	require.NoError(t, err)
+
+	p := buildProjector()
+	p.WithAccountRepositories(fakeOwnerRepoForPayout{acct: ownerAcct}, fakeRenterRepoForPayout{}, fakeAgencyRepoForPayout{commission: agencyAcct})
+
+	ev := makeEvent(financialDomain.CategoryManualAdjustment, 611_700, "XOF")
+	ev.ClientID = ownerUserID
+	ev.DebitAccount = string(financialDomain.AccountTypeOwner)
+	ev.CreditAccount = "agency_cash"
+
+	entries := p.deriveLedgerEntries(ev)
+	require.NotEmpty(t, entries)
+	assert.False(t, p.resolveAccountIDs(context.Background(), ev, entries), "the posting service keeps the balance")
+	for _, e := range entries {
+		switch e.AccountType {
+		case financialDomain.AccountTypeOwner:
+			assert.Equal(t, ownerAcct.GetID(), e.AccountID)
+			assert.Equal(t, ownerAcct.Balance.Amount+balanceDelta(e), e.Balance.Amount, "the balance the posting leaves the owner at")
+		case financialDomain.AccountTypeAgency:
+			assert.Equal(t, agencyAcct.GetID(), e.AccountID)
+		}
+	}
+}
+
+func TestIsLockTimeout(t *testing.T) {
+	assert.True(t, isLockTimeout(fmt.Errorf("project credit: %w", &pgconn.PgError{Code: "55P03"})))
+	assert.False(t, isLockTimeout(fmt.Errorf("other: %w", &pgconn.PgError{Code: "23505"})))
+	assert.False(t, isLockTimeout(errors.New("plain")))
 }

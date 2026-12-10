@@ -49,7 +49,6 @@ type LeaseReceiptAssembler struct {
 	leaseRepo            rentalDomain.LeaseRepository
 	renterRepo           rentalDomain.RenterProfileRepository
 	propertyRepo         propertyDomain.PropertyRepository
-	rentPaymentRepo      rentalDomain.RentPaymentRepository
 	userNameLookup       UserNameLookup
 	paymentMethodCatalog *financialServices.PaymentMethodCatalog
 	invoiceReceipt       InvoiceReceiptReader
@@ -62,7 +61,6 @@ func NewLeaseReceiptAssembler(
 	leaseRepo rentalDomain.LeaseRepository,
 	renterRepo rentalDomain.RenterProfileRepository,
 	propertyRepo propertyDomain.PropertyRepository,
-	rentPaymentRepo rentalDomain.RentPaymentRepository,
 	logger sharedDomain.Logger,
 	catalog *financialServices.PaymentMethodCatalog,
 ) *LeaseReceiptAssembler {
@@ -70,7 +68,6 @@ func NewLeaseReceiptAssembler(
 		leaseRepo:            leaseRepo,
 		renterRepo:           renterRepo,
 		propertyRepo:         propertyRepo,
-		rentPaymentRepo:      rentPaymentRepo,
 		paymentMethodCatalog: catalog,
 		logger:               logger,
 	}
@@ -136,19 +133,18 @@ func (a *LeaseReceiptAssembler) AssembleData(
 			return nil, fmt.Errorf("invalid payment ID: %w", err)
 		}
 
-		payment, err = a.rentPaymentRepo.GetByIDWithTenant(ctx, paymentID, tenantID)
+		// The id is an invoice, or a completed payment with no invoice (an
+		// advance, a payment-link payment): the receipt is built from the
+		// invoice and its allocations, or from the payment.
+		if a.invoiceReceipt == nil {
+			return nil, fmt.Errorf("receipt source is not configured")
+		}
+		payment, err = a.invoiceReceipt.SyntheticPaymentByInvoiceID(ctx, paymentID, tenantID)
 		if err != nil {
-			// IF-11 G9 — an invoice-mode lease has no rent_payments; the id may be
-			// an invoice id (the invoice-native payment lists surface invoice ids).
-			// Build the receipt from the invoice + its allocations instead.
-			if a.invoiceReceipt != nil {
-				if synth, ierr := a.invoiceReceipt.SyntheticPaymentByInvoiceID(ctx, paymentID, tenantID); ierr == nil && synth != nil {
-					payment = synth
-				}
-			}
-			if payment == nil {
-				return nil, fmt.Errorf("failed to fetch payment: %w", err)
-			}
+			return nil, fmt.Errorf("failed to fetch payment: %w", err)
+		}
+		if payment == nil {
+			return nil, fmt.Errorf("payment %s not found", paymentID)
 		}
 
 		// Load the associated lease
@@ -175,35 +171,13 @@ func (a *LeaseReceiptAssembler) AssembleData(
 			return nil, fmt.Errorf("invalid billingMonth format (expected YYYY-MM): %w", err)
 		}
 
-		// IF-11 G9 — an invoice-mode lease has no rent_payments; source the
-		// receipt from the lease's invoice for that month (real billed/paid
-		// figures) instead of the rent_payments scan (which is always empty and
-		// would fall through to lease-template data below).
-		if lease.BillingMode == rentalDomain.BillingModeInvoice && a.invoiceReceipt != nil {
+		// The receipt for a month is built from the lease's invoice for it.
+		if a.invoiceReceipt != nil {
 			synth, ierr := a.invoiceReceipt.SyntheticPaymentByLeaseMonth(ctx, lease.ID, tenantID, monthStart)
 			if ierr != nil {
 				return nil, fmt.Errorf("failed to fetch invoice for lease month: %w", ierr)
 			}
-			if synth != nil {
-				payment = synth
-			}
-		}
-
-		// Find all payments for this lease (schedule-mode; empty for invoice-mode)
-		if payment == nil {
-			payments, err := a.rentPaymentRepo.FindByLease(ctx, lease.ID, tenantID)
-			if err != nil {
-				return nil, fmt.Errorf("failed to fetch payments for lease: %w", err)
-			}
-
-			// Filter payments by due date matching the billing month
-			monthEnd := monthStart.AddDate(0, 1, 0)
-			for _, p := range payments {
-				if !p.DueDate.Before(monthStart) && p.DueDate.Before(monthEnd) {
-					payment = p
-					break
-				}
-			}
+			payment = synth
 		}
 
 		// If no payment found for the specific month, generate receipt from lease data
@@ -304,6 +278,8 @@ func (a *LeaseReceiptAssembler) buildTemplateData(
 	} else if lease.RenterName != nil {
 		renterName = *lease.RenterName
 	}
+
+	customerCiv, customerRepCiv := renterCivility(renter, documentLanguage(options))
 
 	// Property location
 	propertyLocation := formatPropertyLocation(property)
@@ -450,7 +426,9 @@ func (a *LeaseReceiptAssembler) buildTemplateData(
 
 		// Template uses {{data.customer.name}} for backward compat
 		"customer": map[string]interface{}{
-			"name": renterName,
+			"name":                    renterName,
+			"civility":                customerCiv,
+			"representative_civility": customerRepCiv,
 		},
 
 		// Template uses {{data.amountPaid}} — what was actually paid
@@ -519,6 +497,8 @@ func (a *LeaseReceiptAssembler) buildTemplateDataFromLease(
 		renterName = *lease.RenterName
 	}
 
+	customerCiv, customerRepCiv := renterCivility(renter, "fr")
+
 	receiptDate := time.Now().Format("2006-01-02")
 	billingPeriod := formatBillingPeriod(billingDate)
 	propertyLocation := formatPropertyLocation(property)
@@ -574,7 +554,9 @@ func (a *LeaseReceiptAssembler) buildTemplateDataFromLease(
 		"paymentMethod": "N/A",
 		"currency":      currency,
 		"customer": map[string]interface{}{
-			"name": renterName,
+			"name":                    renterName,
+			"civility":                customerCiv,
+			"representative_civility": customerRepCiv,
 		},
 		"amountPaid":        totalAmount,
 		"amountPaidDisplay": amountDisplay,

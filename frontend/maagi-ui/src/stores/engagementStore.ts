@@ -23,6 +23,15 @@ export const useEngagementStore = defineStore('engagement', () => {
     drafts_count: 0
   })
 
+  /**
+   * Bumped after every successful mutation (create, update, activate/schedule, unschedule, pause, close).
+   * Screens watch it to refresh their statistics, lists and open detail in one place.
+   */
+  const mutationVersion = ref(0)
+  function bumpMutation() {
+    mutationVersion.value++
+  }
+
   const isLoading = ref(false)
   const isLoadingStats = ref(false)
   const isCreating = ref(false)
@@ -62,6 +71,7 @@ export const useEngagementStore = defineStore('engagement', () => {
   const engagementsByStatus = computed(() => {
     const grouped: Record<string, Engagement[]> = {
       draft: [],
+      scheduled: [],
       active: [],
       paused: [],
       closed: []
@@ -93,6 +103,8 @@ export const useEngagementStore = defineStore('engagement', () => {
       if (filters.value.engagement_type) queryFilters.engagement_type = filters.value.engagement_type
       if (filters.value.property_id) queryFilters.property_id = filters.value.property_id
       if (filters.value.owner_id) queryFilters.owner_id = filters.value.owner_id
+      if (filters.value.expiring) queryFilters.expiring = true
+      if (filters.value.status) queryFilters.status = filters.value.status
       if (filters.value.sortBy) queryFilters.sortBy = filters.value.sortBy
       if (filters.value.sortOrder) queryFilters.sortOrder = filters.value.sortOrder
 
@@ -101,6 +113,8 @@ export const useEngagementStore = defineStore('engagement', () => {
         queryFilters.status = 'active'
       } else if (filters.value.preset === 'draft') {
         queryFilters.status = 'draft'
+      } else if (filters.value.preset === 'scheduled') {
+        queryFilters.status = 'scheduled'
       } else if (filters.value.preset === 'paused') {
         queryFilters.status = 'paused'
       } else if (filters.value.preset === 'closed') {
@@ -161,6 +175,7 @@ export const useEngagementStore = defineStore('engagement', () => {
 
     try {
       const engagement = await engagementApi.createEngagement(data)
+      bumpMutation()
       engagements.value.unshift(engagement)
       return engagement
     } catch (err) {
@@ -177,6 +192,7 @@ export const useEngagementStore = defineStore('engagement', () => {
 
     try {
       const updated = await engagementApi.updateEngagement(id, data)
+      bumpMutation()
       const index = engagements.value.findIndex(e => e.id === id)
       if (index !== -1) engagements.value[index] = updated
       if (currentEngagement.value?.id === id) currentEngagement.value = updated
@@ -189,12 +205,13 @@ export const useEngagementStore = defineStore('engagement', () => {
     }
   }
 
-  async function activateEngagement(id: string) {
+  async function activateEngagement(id: string, options?: { replaceActive?: boolean }) {
     isUpdating.value = true
     error.value = null
 
     try {
-      const updated = await engagementApi.activateEngagement(id)
+      const updated = await engagementApi.activateEngagement(id, options)
+      bumpMutation()
       const index = engagements.value.findIndex(e => e.id === id)
       if (index !== -1) engagements.value[index] = updated
       if (currentEngagement.value?.id === id) currentEngagement.value = updated
@@ -207,12 +224,32 @@ export const useEngagementStore = defineStore('engagement', () => {
     }
   }
 
+  async function unscheduleEngagement(id: string) {
+    isUpdating.value = true
+    error.value = null
+
+    try {
+      const updated = await engagementApi.unscheduleEngagement(id)
+      bumpMutation()
+      const index = engagements.value.findIndex(e => e.id === id)
+      if (index !== -1) engagements.value[index] = updated
+      if (currentEngagement.value?.id === id) currentEngagement.value = updated
+      return updated
+    } catch (err) {
+      error.value = (err instanceof Error ? err.message : null) || 'Failed to unschedule engagement'
+      throw err
+    } finally {
+      isUpdating.value = false
+    }
+  }
+
   async function pauseEngagement(id: string) {
     isUpdating.value = true
     error.value = null
 
     try {
       const updated = await engagementApi.pauseEngagement(id)
+      bumpMutation()
       const index = engagements.value.findIndex(e => e.id === id)
       if (index !== -1) engagements.value[index] = updated
       if (currentEngagement.value?.id === id) currentEngagement.value = updated
@@ -225,12 +262,13 @@ export const useEngagementStore = defineStore('engagement', () => {
     }
   }
 
-  async function closeEngagement(id: string) {
+  async function closeEngagement(id: string, endDate?: string) {
     isUpdating.value = true
     error.value = null
 
     try {
-      const updated = await engagementApi.closeEngagement(id)
+      const updated = await engagementApi.closeEngagement(id, endDate)
+      bumpMutation()
       const index = engagements.value.findIndex(e => e.id === id)
       if (index !== -1) engagements.value[index] = updated
       if (currentEngagement.value?.id === id) currentEngagement.value = updated
@@ -318,6 +356,7 @@ export const useEngagementStore = defineStore('engagement', () => {
     engagements,
     currentEngagement,
     statistics,
+    mutationVersion,
     isLoading,
     isLoadingStats,
     isCreating,
@@ -339,6 +378,7 @@ export const useEngagementStore = defineStore('engagement', () => {
     createEngagement,
     updateEngagement,
     activateEngagement,
+    unscheduleEngagement,
     pauseEngagement,
     closeEngagement,
     fetchByProperty,

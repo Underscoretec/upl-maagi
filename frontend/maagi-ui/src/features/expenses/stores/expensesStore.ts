@@ -8,6 +8,7 @@ import type {
   CreateExpenseRequest,
   UpdateExpenseRequest,
   ExpenseStatus,
+  MarkExpensePaidRequest,
 } from '../types/expense'
 
 export const useExpensesStore = defineStore('expenses', () => {
@@ -165,8 +166,12 @@ export const useExpensesStore = defineStore('expenses', () => {
     return performAction(id, () => expensesApiClient.rejectExpense(id, reason))
   }
 
-  async function markPaid(id: string, paidAt: string): Promise<Expense> {
-    return performAction(id, () => expensesApiClient.markExpensePaid(id, paidAt))
+  async function markPaid(
+    id: string,
+    paidAt: string,
+    details: Omit<MarkExpensePaidRequest, 'paid_at'> = {}
+  ): Promise<Expense> {
+    return performAction(id, () => expensesApiClient.markExpensePaid(id, paidAt, details))
   }
 
   async function voidExpense(id: string, reason: string): Promise<Expense> {

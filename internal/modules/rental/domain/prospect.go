@@ -297,6 +297,8 @@ type Prospect struct {
 	FirstName   string `json:"first_name"`
 	LastName    string `json:"last_name"`
 	PhoneNumber string `json:"phone_number"`
+	// Salutation is the title code (mr, mrs, miss, dr, me, pr). nil = none.
+	Salutation *string `json:"salutation"`
 
 	// Engagement dimension — what the prospect is being funneled toward
 	// (rental|sales|tax). Defaults to rental (the historical implicit behaviour).

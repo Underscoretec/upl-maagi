@@ -327,6 +327,11 @@
       '500':
         description: Internal Server Error
 /health:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Basic health check
     description: Liveness check returning service status, version and build info. No authentication required.
@@ -343,6 +348,11 @@
       '500':
         description: Internal Server Error
 /health/db:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Database health check
     description: Pings the database and reports connectivity. No authentication required.
@@ -359,6 +369,11 @@
       '500':
         description: Internal Server Error
 /health/ready:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Readiness check
     description: Verifies the application can serve traffic (database reachable). No authentication required.

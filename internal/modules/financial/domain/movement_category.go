@@ -72,6 +72,19 @@ const (
 	// and persists the renter/owner/agency balances for this category.
 	CategoryCreditApplication FinancialMovementCategory = "credit_application"
 
+	// CategoryReviewHold records a line that was paid but can't be placed yet:
+	// trust cash moves into the agency's under_review bucket, charged to no one.
+	CategoryReviewHold FinancialMovementCategory = "review_hold"
+
+	// CategoryReviewRelease reverses a review hold once the line is decided; the
+	// decided record (owner cost, agency cost, advance) posts through its own path.
+	CategoryReviewRelease FinancialMovementCategory = "review_release"
+
+	// CategoryAgencyFee is an agency fee charged to an owner outside rent
+	// collection (e.g. the yearly tax management fee): the owner's balance goes
+	// down, the agency's commission revenue goes up, and no cash moves — the fee
+	// is kept back from the owner's next payout.
+	CategoryAgencyFee FinancialMovementCategory = "agency_fee"
 	// CategoryTaxPayment is a quarterly (or periodic) remittance to a tax authority
 	// on behalf of the agency or a landlord.
 	CategoryTaxPayment FinancialMovementCategory = "tax_payment"
@@ -100,6 +113,9 @@ func ValidFinancialMovementCategories() []FinancialMovementCategory {
 		CategoryTaxPayment,
 		CategoryDepositApplication,
 		CategoryCreditApplication,
+		CategoryReviewHold,
+		CategoryReviewRelease,
+		CategoryAgencyFee,
 		CategoryUnknown,
 	}
 }

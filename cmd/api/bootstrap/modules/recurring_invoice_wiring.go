@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -92,9 +93,6 @@ func (a activeLeaseClientListerAdapter) ListActiveLeaseClientIDs(ctx context.Con
 			return lerr
 		}
 		for _, l := range leases {
-			if l.BillingMode != rentalDomain.BillingModeInvoice {
-				continue
-			}
 			if l.RenterID == nil || l.RenterID.IsEmpty() {
 				continue
 			}
@@ -200,21 +198,16 @@ func (a *recurringPlanAdapter) PlanForTenant(ctx context.Context, tenantID share
 	}
 
 	// Which unbilled periods this run may issue (the domain mirror of fill).
-	policy := rentalDomain.FillPolicy{Mode: rentalDomain.FillForward}
+	policy := rentalDomain.FillPolicy{Mode: rentalDomain.FillForward, BillingStarts: fill.BillingStarts, Hold: fill.Hold}
 	switch fill.Mode {
 	case financialServices.GenerationFillAll:
 		policy.Mode = rentalDomain.FillAll
 	case financialServices.GenerationFillRange:
-		policy = rentalDomain.FillPolicy{Mode: rentalDomain.FillRange, From: fill.From, To: fill.To, BillingStarts: fill.BillingStarts}
+		policy = rentalDomain.FillPolicy{Mode: rentalDomain.FillRange, From: fill.From, To: fill.To, BillingStarts: fill.BillingStarts, Hold: fill.Hold}
 	}
 
 	var out []financialServices.PlannedRecurringLease
 	for _, lease := range leases {
-		// IF-9 feeder exclusivity: only invoice-mode leases are billed by the
-		// invoice lifecycle. Schedule-mode leases are fed by the legacy 4-leg.
-		if lease.BillingMode != rentalDomain.BillingModeInvoice {
-			continue
-		}
 		if lease.RenterID == nil || lease.RenterID.IsEmpty() {
 			continue
 		}
@@ -415,6 +408,16 @@ func wireRecurringInvoiceGeneration(app *bootstrap.Application, m *FinancialModu
 	// Expose the sweeper for the admin force-run endpoint (RunForTenant). Registered
 	// here (not flag-gated beyond this wiring) so the HTTP handler can resolve it
 	// lazily at request time. Only present when the rolling generator is wired.
+	// Go-live floor: the daily run never bills a period starting before the
+	// billing_starts the agency's import reconciliation recorded.
+	goLive := goLiveAdapter{}
+	if snap, ok := bootstrap.GetTypedRepo[configSnapshotReader](app.RepositoryRegistry, "tenant.tenant"); ok {
+		goLive.settings = snap
+	}
+	if gl, ok := repositories.NewReconciliationRunRepository(app.PilotPgxPool).(financialServices.GoLiveReader); ok {
+		goLive.reconciled = gl
+	}
+	sweeper.SetGoLiveReader(goLive)
 	app.ServiceRegistry.MustRegister("financial.recurringSweeper", sweeper)
 
 	// Sweep cadence: hourly default; INVOICE_SWEEP_INTERVAL (a Go duration, e.g.
@@ -452,4 +455,46 @@ func wireRecurringInvoiceGeneration(app *bootstrap.Application, m *FinancialModu
 	m.invoiceJobsWired = true
 	app.Logger.Info("Wired rolling invoice generator (River hourly sweep; flag ON)")
 	return nil
+}
+
+var _ financialServices.GoLiveReader = (*repositories.ReconciliationRunRepository)(nil)
+
+// goLiveKey is the agency setting holding its go-live: a month (YYYY-MM), or
+// goLiveHold while an import is being validated.
+const goLiveKey = "billing.go_live_month"
+
+// goLiveHold is the go-live setting's value for an agency not billing in MAAGI
+// yet: nothing is billed automatically.
+const goLiveHold = "hold"
+
+// goLiveAdapter resolves an agency's go-live: its billing.go_live_month setting
+// (set by the import before any data, and kept when the tenant's data is
+// cleared), else its latest import reconciliation.
+type goLiveAdapter struct {
+	settings   configSnapshotReader
+	reconciled financialServices.GoLiveReader
+}
+
+var _ financialServices.GoLiveReader = goLiveAdapter{}
+
+func (a goLiveAdapter) GoLiveForTenant(ctx context.Context, tenantID sharedDomain.ID) (financialServices.GoLive, error) {
+	if a.settings != nil {
+		if snap, err := a.settings.GetConfigLayerSnapshot(ctx, tenantID); err == nil {
+			if v, ok := snap.Override(goLiveKey); ok {
+				if s, ok := v.(string); ok {
+					s = strings.TrimSpace(s)
+					if strings.EqualFold(s, goLiveHold) {
+						return financialServices.GoLive{Hold: true}, nil
+					}
+					if t, perr := time.Parse("2006-01", s); perr == nil {
+						return financialServices.GoLive{Month: t}, nil
+					}
+				}
+			}
+		}
+	}
+	if a.reconciled != nil {
+		return a.reconciled.GoLiveForTenant(ctx, tenantID)
+	}
+	return financialServices.GoLive{}, nil
 }

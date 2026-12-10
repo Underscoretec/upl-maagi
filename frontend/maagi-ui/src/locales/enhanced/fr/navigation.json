@@ -214,6 +214,8 @@
   "batchOperations": "Opérations Groupées",
   "financialReports": "Rapports Financiers",
   "paymentCenter": "Centre de Paiement",
+  "ownerAdvances": "Avances aux propriétaires",
+  "underReview": "À revoir",
   "transferManagement": "Gestion des Virements",
   "byOwner": "Par Propriétaire",
   "taxStatus": "Statut Fiscal",
@@ -227,7 +229,8 @@
     "operations": "Opérations",
     "settings": "Paramètres",
     "sales": "Vente",
-    "tax": "Fiscalité"
+    "tax": "Fiscalité",
+    "insights": "Pilotage"
   },
   "overview": "Aperçu",
   "myWork": "Mon travail",
@@ -292,5 +295,6 @@
   },
   "expenses": "Dépenses",
   "vendors": "Fournisseurs",
-  "comingSoon": "Bientôt"
+  "comingSoon": "Bientôt",
+  "insightsReports": "Rapports"
 }

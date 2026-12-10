@@ -123,6 +123,7 @@ type CreateProspectRequest struct {
 	FirstName            string                   `json:"first_name" binding:"required"`
 	LastName             string                   `json:"last_name" binding:"required"`
 	PhoneNumber          string                   `json:"phone_number" binding:"required"`
+	Salutation           string                   `json:"salutation,omitempty"`      // title code: mr, mrs, miss, dr, me, pr
 	EngagementType       string                   `json:"engagement_type,omitempty"` // rental (default) | sales | tax
 	InterestedProperties []domain.ID              `json:"interested_properties,omitempty"`
 	DesiredMoveDate      *time.Time               `json:"desired_move_date,omitempty"`
@@ -138,12 +139,23 @@ type UpdateProspectRequest struct {
 	FirstName            *string                  `json:"first_name,omitempty"`
 	LastName             *string                  `json:"last_name,omitempty"`
 	PhoneNumber          *string                  `json:"phone_number,omitempty"`
+	Salutation           *string                  `json:"salutation,omitempty"` // nil = unchanged; "" clears
 	InterestedProperties *[]domain.ID             `json:"interested_properties,omitempty"`
 	DesiredMoveDate      *time.Time               `json:"desired_move_date,omitempty"`
 	BudgetRange          *rentalDomain.MoneyRange `json:"budget_range,omitempty"`
 	Notes                *string                  `json:"notes,omitempty"`
 	Tags                 *[]string                `json:"tags,omitempty"`
 	EngagementType       *string                  `json:"engagement_type,omitempty"`
+}
+
+// SalutationValid reports whether the salutation code is valid (or empty).
+func (r CreateProspectRequest) SalutationValid() bool {
+	return domain.IsValidSalutationCode(r.Salutation)
+}
+
+// SalutationValid reports whether the provided salutation code is valid (or empty).
+func (r UpdateProspectRequest) SalutationValid() bool {
+	return r.Salutation == nil || domain.IsValidSalutationCode(*r.Salutation)
 }
 
 type SubmitApplicationRequest struct {
@@ -255,6 +267,10 @@ func NewProspectService(
 
 // CreateProspect creates a new prospect with initial status "prospect"
 func (s *ProspectService) CreateProspect(ctx context.Context, req CreateProspectRequest, tenantID, createdBy domain.ID) (*ProspectResponse, error) {
+	if !req.SalutationValid() {
+		return nil, fmt.Errorf("%w: salutation", ErrInvalidProspectData)
+	}
+
 	// Check for duplicate email
 	existingByEmail, err := s.prospectRepo.GetByEmail(ctx, req.Email, tenantID)
 	if err == nil && existingByEmail != nil {
@@ -281,6 +297,7 @@ func (s *ProspectService) CreateProspect(ctx context.Context, req CreateProspect
 	}
 
 	// Set optional fields
+	prospect.Salutation = domain.SalutationPtr(req.Salutation)
 	if req.EngagementType != "" {
 		prospect.SetEngagementType(rentalDomain.ProspectEngagementType(req.EngagementType))
 	}
@@ -335,7 +352,14 @@ func (s *ProspectService) UpdateProspect(ctx context.Context, id, tenantID, upda
 		return nil, ErrProspectNotFound
 	}
 
+	if !req.SalutationValid() {
+		return nil, fmt.Errorf("%w: salutation", ErrInvalidProspectData)
+	}
+
 	// Update fields if provided
+	if req.Salutation != nil {
+		prospect.Salutation = domain.SalutationPtr(*req.Salutation)
+	}
 	if req.FirstName != nil {
 		prospect.FirstName = *req.FirstName
 	}
@@ -998,6 +1022,14 @@ func (s *ProspectService) ensureRenterProfile(
 		if err != nil {
 			return nil, fmt.Errorf("failed to load existing renter profile %s: %w", prospect.RenterProfileID.String(), err)
 		}
+		// Carry the salutation over unless the renter already has one.
+		if prospect.Salutation != nil && *prospect.Salutation != "" && (existing.Salutation == nil || *existing.Salutation == "") {
+			existing.Salutation = domain.SalutationPtr(*prospect.Salutation)
+			existing.UpdatedBy = userID
+			if upErr := s.renterProfileRepo.Update(ctx, existing); upErr != nil {
+				log.Printf("WARN: failed to carry salutation to renter %s: %v", existing.ID.String(), upErr)
+			}
+		}
 		return existing, nil
 	}
 
@@ -1008,6 +1040,7 @@ func (s *ProspectService) ensureRenterProfile(
 		FirstName:  &firstName,
 		LastName:   &lastName,
 		Phone:      prospect.PhoneNumber,
+		Salutation: prospect.Salutation,
 		ProspectID: &prospect.ID,
 		RenterType: rentalDomain.RenterTypeIndividual,
 		Status:     rentalDomain.RenterStatusUpcoming,

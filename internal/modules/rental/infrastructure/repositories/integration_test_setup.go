@@ -41,7 +41,7 @@ type IntegrationTestSuite struct {
 // and rental supplies only its domain models.
 const rentalSchema = "rental"
 
-var rentalTables = []string{"lease_party_events", "lease_transfers", "lease_amendments", "rent_payment_events", "rent_payments", "leases", "renters", "prospects", "vetting_workflows", "renter_activations"} // reverse-FK order for TRUNCATE ... CASCADE
+var rentalTables = []string{"lease_party_events", "lease_transfers", "lease_amendments", "leases", "renters", "prospects", "vetting_workflows", "renter_activations"} // reverse-FK order for TRUNCATE ... CASCADE
 
 // execResult mirrors gorm's `.Exec(...).Error` shape over a database/sql handle so
 // the DDL patch sites below read unchanged after the testbed dropped its GORM
@@ -70,11 +70,9 @@ func (suite *IntegrationTestSuite) SetupSuite(t *testing.T) {
 		&rentalDomain.RenterProfile{},
 		&rentalDomain.Lease{},
 		&rentalDomain.LeaseParty{}, // required by LeaseRepository.Create
-		&rentalDomain.RentPayment{},
 		&rentalDomain.LeasePartyHistoryEvent{},
 		&rentalDomain.LeaseTransfer{},
 		&rentalDomain.LeaseAmendment{},
-		&rentalDomain.RentPaymentEvent{},
 		&rentalDomain.Prospect{},
 		&rentalDomain.VettingWorkflow{},
 		&rentalDomain.RenterActivation{},
@@ -135,32 +133,6 @@ func (suite *IntegrationTestSuite) SetupSuite(t *testing.T) {
 		`ALTER TABLE rental.lease_amendments ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1`,
 	).Error; err != nil {
 		t.Fatalf("Failed to add version column to lease_amendments: %v", err)
-	}
-
-	// rent_payments: the domain struct maps a subset of the 59 real columns, so
-	// AutoMigrate omits the legacy mirrors (rent_amount/total_amount/…) and the
-	// gorm:"-" version column. sqlc reads SELECT * (all columns from schema.sql),
-	// so add the missing columns to match the real Goose schema.
-	for _, ddl := range []string{
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS period_start date`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS period_end date`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS rent_amount numeric DEFAULT 0`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS late_fee numeric DEFAULT 0`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS other_charges numeric DEFAULT 0`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS total_amount numeric DEFAULT 0`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS paid_amount numeric DEFAULT 0`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS payment_date date`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS reference_number varchar(255)`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS days_late integer DEFAULT 0`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS late_notice_sent boolean DEFAULT false`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS late_notice_sent_at timestamptz`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS notes text`,
-		`ALTER TABLE rental.rent_payments ADD COLUMN IF NOT EXISTS receipt_url varchar(500)`,
-	} {
-		if err := dbExec(suite.TestDB.SQL, ddl).Error; err != nil {
-			t.Fatalf("Failed to add rent_payments legacy column: %v\n%s", err, ddl)
-		}
 	}
 
 	// leases: the domain struct doesn't map deleted_at (soft-delete) or the

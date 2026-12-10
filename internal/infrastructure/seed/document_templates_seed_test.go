@@ -73,15 +73,18 @@ func TestSeedDocumentTemplates_RealFile(t *testing.T) {
 	s := NewReferenceSeeder(db, filepath.Join(repoRoot(t), "configs", "reference"))
 	n, err := s.seedDocumentTemplates(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 17, n)
-	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
-	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 18, n)
+	assert.Equal(t, 18, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
+	// 8 templates carry a fix as version 2 (PDF PoC fixes, agency legal line and payment details),
+	// 3 of them a version 3 (payment reference); the lease, rent notice and receipt
+	// templates carry one more version printing the party's civility (salutation).
+	assert.Equal(t, 32, count(t, db, "SELECT count(*) FROM documents.template_versions"))
 	// Every template can render: each has a published version.
 	assert.Equal(t, 0, count(t, db, `SELECT count(*) FROM documents.templates t WHERE NOT EXISTS
 	    (SELECT 1 FROM documents.template_versions v WHERE v.template_id=t.id AND v.status='published')`))
 	assert.Equal(t, 2, count(t, db, "SELECT count(*) FROM documents.templates WHERE tenant_id IS NULL AND is_system_template"))
-	assert.Equal(t, 15, count(t, db, "SELECT count(*) FROM documents.templates WHERE tenant_id='"+systemSentinelID+"'"))
-	assert.Equal(t, 13, count(t, db, "SELECT count(*) FROM documents.templates WHERE current_version_id IS NOT NULL"))
+	assert.Equal(t, 16, count(t, db, "SELECT count(*) FROM documents.templates WHERE tenant_id='"+systemSentinelID+"'"))
+	assert.Equal(t, 15, count(t, db, "SELECT count(*) FROM documents.templates WHERE current_version_id IS NOT NULL"))
 
 	// current_version_id resolves to one of the template's own versions.
 	var mismatched int
@@ -96,8 +99,8 @@ func TestSeedDocumentTemplates_RealFile(t *testing.T) {
 	// Idempotent: reseed inserts nothing.
 	_, err = s.seedDocumentTemplates(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM documents.templates"))
-	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 18, count(t, db, "SELECT count(*) FROM documents.templates"))
+	assert.Equal(t, 32, count(t, db, "SELECT count(*) FROM documents.template_versions"))
 
 	// A template seeded without versions (older environments: the rent notice and
 	// renter account statement defaults) gets the file's versions on the next seed;
@@ -105,11 +108,11 @@ func TestSeedDocumentTemplates_RealFile(t *testing.T) {
 	_, err = db.ExecContext(ctx, `DELETE FROM documents.template_versions v USING documents.templates t
 	    WHERE v.template_id=t.id AND t.document_type='rent_notice' AND t.is_system_template`)
 	require.NoError(t, err)
-	assert.Equal(t, 16, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 28, count(t, db, "SELECT count(*) FROM documents.template_versions"))
 	_, err = s.seedDocumentTemplates(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM documents.template_versions"))
-	assert.Equal(t, 1, count(t, db, `SELECT count(*) FROM documents.template_versions v JOIN documents.templates t ON t.id=v.template_id
+	assert.Equal(t, 32, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 4, count(t, db, `SELECT count(*) FROM documents.template_versions v JOIN documents.templates t ON t.id=v.template_id
 	    WHERE t.document_type='rent_notice' AND v.status='published'`))
 }
 
@@ -165,4 +168,43 @@ func TestSeedDocumentTemplates_SeedOncePreservesEdit(t *testing.T) {
 	require.NoError(t, db.QueryRow("SELECT html_template FROM documents.templates").Scan(&html))
 	assert.Equal(t, "<h1>EDITED</h1>", html, "seed-once must preserve the edited template")
 	assert.Equal(t, 1, count(t, db, "SELECT count(*) FROM documents.templates"), "no duplicate inserted")
+}
+
+// TestSeedDocumentTemplates_ShipsNewerVersion proves a fix appended to the file
+// as a new version reaches an existing database, becomes current, and is not
+// added twice; the shipped version 1 is never rewritten.
+func TestSeedDocumentTemplates_ShipsNewerVersion(t *testing.T) {
+	ctx := context.Background()
+	db := freshDocumentTemplatesDB(t)
+	dir := t.TempDir()
+	write := func(json string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "document_templates.json"), []byte(json), 0o644))
+	}
+	const v1 = `{"version_number":1,"html_template":"<h1>v1</h1>","css_content":null,"changelog":"init","status":"published","published":true}`
+	write(`[{"tenant_scope":"system","name":"Default Receipt","document_type":"receipt","description":null,
+	   "html_template":"<h1>v1</h1>","css_content":null,"version_number":1,"is_default":true,"is_active":true,
+	   "category":"financial","variant":"default","supported_languages":["fr"],"current_version_number":1,"versions":[` + v1 + `]}]`)
+	s := NewReferenceSeeder(db, dir)
+	_, err := s.seedDocumentTemplates(ctx)
+	require.NoError(t, err)
+
+	write(`[{"tenant_scope":"system","name":"Default Receipt","document_type":"receipt","description":null,
+	   "html_template":"<h1>v2</h1>","css_content":null,"version_number":2,"is_default":true,"is_active":true,
+	   "category":"financial","variant":"default","supported_languages":["fr"],"current_version_number":2,"versions":[` + v1 + `,
+	   {"version_number":2,"html_template":"<h1>v2</h1>","css_content":null,"changelog":"agency legal details","status":"published","published":true}]}]`)
+	for i := 0; i < 2; i++ {
+		_, err = s.seedDocumentTemplates(ctx)
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, 2, count(t, db, "SELECT count(*) FROM documents.template_versions"), "v2 added once")
+	var curHTML, tplHTML string
+	var curNumber int
+	require.NoError(t, db.QueryRow(`SELECT v.html_template, v.version_number, t.html_template
+	    FROM documents.templates t JOIN documents.template_versions v ON t.current_version_id=v.id`).Scan(&curHTML, &curNumber, &tplHTML))
+	assert.Equal(t, "<h1>v2</h1>", curHTML)
+	assert.Equal(t, 2, curNumber)
+	assert.Equal(t, "<h1>v2</h1>", tplHTML)
+	assert.Equal(t, 1, count(t, db, "SELECT count(*) FROM documents.template_versions WHERE version_number=1 AND html_template='<h1>v1</h1>'"),
+		"the shipped v1 is never rewritten")
 }

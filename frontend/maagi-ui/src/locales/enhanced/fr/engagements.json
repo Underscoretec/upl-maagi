@@ -1,10 +1,10 @@
 {
-  "title": "Gestion des Engagements",
-  "subtitle": "Gérer les engagements et mandats immobiliers",
-  "engagement": "Engagement",
-  "engagements": "Engagements",
-  "createEngagement": "Nouvel Engagement",
-  "editEngagement": "Modifier l'Engagement",
+  "title": "Gestion des Mandats",
+  "subtitle": "Gérer les mandats immobiliers",
+  "engagement": "Mandat",
+  "engagements": "Mandats",
+  "createEngagement": "Nouveau mandat",
+  "editEngagement": "Modifier le mandat",
   "property": "Bien",
   "owner": "Propriétaire",
   "type": "Type",
@@ -18,16 +18,17 @@
   "propertySearchPlaceholder": "Rechercher par nom, code ou localisation...",
   "autoOwner": "Propriétaire (auto-détecté de la propriété)",
   "noProperties": "Aucune propriété trouvée",
-  "allTypesExist": "Tous les types d'engagement existent déjà pour cette propriété",
-  "loadingTypes": "Vérification des engagements existants...",
-  "selectType": "Sélectionner le type d'engagement",
+  "allTypesExist": "Tous les types de mandat existent déjà pour cette propriété",
+  "loadingTypes": "Vérification des mandats existants...",
+  "selectType": "Sélectionner le type de mandat",
   "commissionPlaceholder": "ex. 5,00",
-  "notesPlaceholder": "Ajoutez des notes sur cet engagement...",
+  "notesPlaceholder": "Ajoutez des notes sur ce mandat...",
   "status": {
     "draft": "Brouillon",
     "active": "Actif",
     "paused": "En pause",
-    "closed": "Clôturé"
+    "closed": "Clôturé",
+    "scheduled": "Planifié"
   },
   "types": {
     "rental": "Location",
@@ -40,9 +41,10 @@
     "draft": "Brouillons",
     "paused": "En pause",
     "closed": "Clôturés",
-    "searchPlaceholder": "Rechercher des engagements...",
+    "searchPlaceholder": "Rechercher des mandats...",
     "typeFilter": "Filtrer par type",
-    "allTypes": "Tous les types"
+    "allTypes": "Tous les types",
+    "scheduled": "Planifiés"
   },
   "actions": {
     "activate": "Activer",
@@ -51,15 +53,52 @@
     "edit": "Modifier",
     "view": "Voir les détails",
     "viewProperty": "Voir la propriété",
-    "viewOwner": "Voir le propriétaire"
+    "viewOwner": "Voir le propriétaire",
+    "schedule": "Planifier",
+    "unschedule": "Annuler la planification",
+    "actionsFor": "Actions pour {reference}",
+    "activateOrSchedule": "Activer / planifier"
   },
   "detail": {
-    "engagementInformation": "Informations de l'engagement",
+    "engagementInformation": "Informations du mandat",
     "propertyDetails": "Détails de la propriété",
     "ownerDetails": "Détails du propriétaire",
     "dates": "Dates",
     "commission": "Commission",
-    "additionalInfo": "Informations supplémentaires"
+    "additionalInfo": "Informations supplémentaires",
+    "created": "Créé le",
+    "updated": "Modifié le",
+    "actions": "Actions",
+    "startsOn": "Démarre le {date}",
+    "commissionTitle": "Commission",
+    "currentTerms": "Conditions actuelles",
+    "historyTitle": "Historique de la commission",
+    "noHistory": "Aucun changement enregistré.",
+    "sinceStart": "depuis le début",
+    "untilNow": "durée indéterminée",
+    "historyPeriod": "{from} → {to}",
+    "currentBadge": "En vigueur",
+    "leasesTitle": "Baux sous ce mandat",
+    "leasesCount": "{count} bail actif | {count} baux actifs",
+    "noLeases": "Aucun bail actif sur ce bien.",
+    "totalRent": "Loyer mensuel total",
+    "estimate": "Commission mensuelle estimée",
+    "ownRateNote": "{count} bail conserve son propre taux de commission et n'est pas inclus dans l'estimation. | {count} baux conservent leur propre taux de commission et ne sont pas inclus dans l'estimation.",
+    "openLease": "Ouvrir le bail {name}",
+    "yearlyFeeTitle": "Frais annuels",
+    "yearlyFeeFor": "{amount} pour {year}",
+    "yearlyFeeFull": "L'année complète est couverte.",
+    "yearlyFeeProrated": "Au prorata : {days} jours sur {daysInYear} couverts, du {from} au {to}.",
+    "yearlyFeeNone": "Ce mandat ne couvre aucun jour de cette année.",
+    "chargedOn": "Facturés le {date}.",
+    "taxPercentNote": "Aucuns frais annuels ne sont facturés tant que ce mandat est en pourcentage. Définissez un montant fixe pour en facturer.",
+    "editCommission": "Modifier la commission",
+    "otherTitle": "Autres mandats sur ce bien",
+    "noOthers": "Aucun autre mandat sur ce bien.",
+    "handoverLine": "Démarre le {startDate} ; {reference} prend fin le {endDate}.",
+    "thisEngagement": "ce mandat",
+    "footnote": "Créé le {created} · dernière modification le {updated}",
+    "estimateAllOwnRate": "Tous les baux gardent leur propre taux"
   },
   "dashboard": {
     "totalEngagements": "Total",
@@ -70,27 +109,32 @@
     "rentalEngagements": "Location",
     "salesEngagements": "Vente",
     "taxEngagements": "Fiscal",
-    "expiringSoon": "Expirent bientôt"
+    "expiringSoon": "Expirent bientôt",
+    "scheduledEngagements": "Planifiés"
   },
   "empty": {
-    "title": "Aucun Engagement",
-    "description": "Créez votre premier engagement pour commencer à gérer les mandats immobiliers."
+    "title": "Aucun mandat",
+    "description": "Créez votre premier mandat pour commencer à gérer les mandats immobiliers.",
+    "filtered": "Aucun mandat ne correspond à votre recherche ou à vos filtres."
   },
   "messages": {
-    "createSuccess": "Engagement créé avec succès",
-    "updateSuccess": "Engagement mis à jour avec succès",
-    "activateSuccess": "Engagement activé avec succès",
-    "pauseSuccess": "Engagement mis en pause avec succès",
-    "closeSuccess": "Engagement clôturé avec succès"
+    "createSuccess": "Mandat créé avec succès",
+    "updateSuccess": "Mandat mis à jour avec succès",
+    "activateSuccess": "Mandat activé avec succès",
+    "pauseSuccess": "Mandat mis en pause avec succès",
+    "closeSuccess": "Mandat clôturé avec succès",
+    "scheduleSuccess": "Mandat planifié",
+    "unscheduleSuccess": "Planification annulée",
+    "scheduledFor": "Planifié pour le {date}"
   },
   "errors": {
-    "fetchFailed": "Échec du chargement des engagements",
-    "fetchOneFailed": "Échec du chargement des détails de l'engagement",
-    "createFailed": "Échec de la création de l'engagement",
-    "updateFailed": "Échec de la mise à jour de l'engagement",
-    "activateFailed": "Échec de l'activation de l'engagement",
-    "pauseFailed": "Échec de la mise en pause de l'engagement",
-    "closeFailed": "Échec de la clôture de l'engagement",
+    "fetchFailed": "Échec du chargement des mandats",
+    "fetchOneFailed": "Échec du chargement des détails du mandat",
+    "createFailed": "Échec de la création du mandat",
+    "updateFailed": "Échec de la mise à jour du mandat",
+    "activateFailed": "Échec de l'activation du mandat",
+    "pauseFailed": "Échec de la mise en pause du mandat",
+    "closeFailed": "Échec de la clôture du mandat",
     "statsFailed": "Échec du chargement des statistiques"
   },
   "unitRents": {
@@ -106,9 +150,25 @@
   "form": {
     "requiredFields": "Champs obligatoires",
     "optionalFields": "Champs optionnels",
-    "submit": "Créer l'engagement",
+    "submit": "Créer le mandat",
     "save": "Enregistrer les modifications",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "closedReadOnly": "Ce mandat est clôturé et ne peut plus être modifié.",
+    "propertyAndService": "Bien et service",
+    "propertyRequired": "Sélectionnez un bien.",
+    "service": "Service",
+    "effectiveDate": "Date d'effet",
+    "endOnDate": "À une date",
+    "endBeforeStart": "La date de fin doit être égale ou postérieure à la date d'effet.",
+    "agencyCommission": "Commission de l'agence",
+    "applyFrom": "Appliquer à partir du",
+    "applyFromHint": "La nouvelle commission s'applique à partir de cette date. Les périodes antérieures conservent la commission précédente.",
+    "existingEngagements": "Mandats existants",
+    "pickPropertyFirst": "Sélectionnez un bien pour voir ses mandats.",
+    "noExisting": "Ce bien n'a pas encore de mandat.",
+    "leaseOverrides": "{count} bail de ce bien a son propre taux de commission et le conserve. | {count} baux de ce bien ont leur propre taux de commission et le conservent.",
+    "viewPropertyHistory": "Voir l'historique du bien",
+    "saveDraft": "Enregistrer le brouillon"
   },
   "table": {
     "type": "Type",
@@ -118,7 +178,8 @@
     "startDate": "Date de début",
     "commission": "Commission",
     "actions": "Actions",
-    "noData": "Aucun engagement trouvé"
+    "noData": "Aucun mandat trouvé",
+    "reference": "Référence"
   },
   "sales": {
     "listing": "Annonce",
@@ -234,5 +295,189 @@
       "rejectFailed": "Échec du rejet de l'offre",
       "counterFailed": "Échec de l'envoi de la contre-offre"
     }
-  }
+  },
+  "openEnded": "Durée indéterminée",
+  "unnamedProperty": "Bien sans nom",
+  "clearProperty": "Effacer le bien",
+  "list": {
+    "viewMode": "Affichage",
+    "mode": {
+      "property": "Par bien",
+      "all": "Tous les mandats"
+    },
+    "searchLabel": "Rechercher des mandats",
+    "searchPlaceholder": "Rechercher un bien, un propriétaire ou une référence...",
+    "serviceFilter": "Filtrer par service",
+    "allServices": "Service",
+    "statusFilter": "Filtrer par statut",
+    "allStatuses": "Statut",
+    "propertiesCount": "{count} bien | {count} biens",
+    "engagementsCount": "{count} mandat | {count} mandats",
+    "pagination": "Pagination",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "pageOf": "Page {page} sur {pages}",
+    "kpiLabel": "Chiffres des mandats",
+    "kpi": {
+      "active": "Mandats actifs",
+      "scheduled": "Planifiés à démarrer",
+      "expiring": "Expirent bientôt",
+      "draft": "Brouillons à terminer"
+    },
+    "ownerFilter": "Filtrer par propriétaire",
+    "ownerPlaceholder": "Propriétaire...",
+    "clearOwner": "Retirer le filtre propriétaire",
+    "noOwners": "Aucun propriétaire trouvé",
+    "matchingCount": "{count} mandat correspondant | {count} mandats correspondants",
+    "withoutActiveRental": "Sans mandat de location actif"
+  },
+  "byProperty": {
+    "engagementsColumn": "Mandats",
+    "expand": "Afficher les mandats de {property}",
+    "collapse": "Masquer les mandats de {property}",
+    "addEngagement": "Ajouter un mandat",
+    "subTableCaption": "Mandats de {property}",
+    "period": "Période d'effet",
+    "history": "Historique",
+    "count": {
+      "active": "{count} actif | {count} actifs",
+      "scheduled": "{count} planifié | {count} planifiés",
+      "paused": "{count} en pause",
+      "draft": "{count} brouillon | {count} brouillons",
+      "closed": "{count} clôturé | {count} clôturés"
+    },
+    "scheduledOn": "→ planifié le {date}"
+  },
+  "closeDialog": {
+    "title": "Clôturer {reference} ?",
+    "body": "La clôture est définitive. Le mandat prend fin à la date ci-dessous.",
+    "keep": "Le laisser ouvert",
+    "confirm": "Clôturer le mandat"
+  },
+  "handover": {
+    "currentEngagement": "Le mandat en cours",
+    "scheduleInfo": "{reference} prendra fin le {endDate} et ce mandat commencera le {startDate}. Les baux en cours lui seront transférés.",
+    "replaceTitle": "Remplacer {reference} dès maintenant ?",
+    "replaceBody": "Il prend fin le {endDate} ; les baux en cours sont transférés à ce mandat.",
+    "keepCurrent": "Conserver le mandat actuel",
+    "confirmReplace": "Remplacer maintenant"
+  },
+  "commission": {
+    "label": "Commission",
+    "typeLegend": "Type de commission",
+    "typeOptions": {
+      "rental": {
+        "percent": "Pourcentage des loyers encaissés",
+        "fixed": "Montant fixe par mois",
+        "tiered": "Par tranches selon le loyer mensuel"
+      },
+      "sales": {
+        "percent": "Pourcentage du prix de vente",
+        "fixed": "Frais fixes par vente",
+        "tiered": "Par tranches selon le prix de vente"
+      },
+      "tax": {
+        "percent": "Pourcentage (importé)",
+        "fixed": "Frais fixes par an",
+        "tiered": "Par tranches"
+      }
+    },
+    "rateLabel": {
+      "rental": "Pourcentage des loyers encaissés",
+      "sales": "Pourcentage du prix de vente",
+      "tax": "Pourcentage"
+    },
+    "amountLabel": {
+      "rental": "Montant fixe par mois",
+      "sales": "Frais fixes par vente",
+      "tax": "Frais fixes par an"
+    },
+    "taxHint": "Facturés à partir du 1er janvier (ou de la date de début) et calculés au prorata de la période de l'année couverte. Zéro est autorisé.",
+    "switchToFixed": "Passer à des frais fixes",
+    "tiersCaption": "Tranches de commission",
+    "tierColumn": {
+      "rental": "Loyer mensuel",
+      "sales": "Prix de vente",
+      "tax": "Montant"
+    },
+    "rate": "Taux",
+    "removeTier": "Supprimer la tranche",
+    "removeTierN": "Supprimer la tranche {n}",
+    "tierRateFor": "Taux pour : {band}",
+    "upTo": "Jusqu'à",
+    "upToFrom": "Jusqu'à (au-delà de {from})",
+    "addTier": "Ajouter une tranche",
+    "modeLegend": "Calcul par tranches",
+    "mode": {
+      "flat_by_band": {
+        "title": "Taux unique par tranche",
+        "help": "Le taux de la tranche s'applique à la totalité du montant."
+      },
+      "progressive": {
+        "title": "Progressif",
+        "help": "Chaque portion est facturée à son propre taux, comme les tranches d'un barème d'impôt."
+      }
+    },
+    "example": {
+      "on": {
+        "rental": "Sur un loyer mensuel de",
+        "sales": "Sur un prix de vente de",
+        "tax": "Sur"
+      },
+      "result": "{amount} de commission",
+      "incomplete": "Complétez la commission pour voir le résultat",
+      "leasesTitle": "Baux actifs de ce bien",
+      "commissionSr": "commission"
+    },
+    "tierLabel": {
+      "all": "Tous les montants",
+      "above": "Au-delà de {limit}",
+      "first": "Les premiers {limit}",
+      "between": "De {from} à {to}"
+    },
+    "summary": {
+      "notSet": "Aucune commission définie",
+      "percent": {
+        "rental": "{rate} % des loyers encaissés",
+        "sales": "{rate} % du prix de vente",
+        "tax": "{rate} % (importé) — aucuns frais annuels facturés"
+      },
+      "fixed": {
+        "rental": "Fixe : {amount} / mois",
+        "sales": "{amount} par vente",
+        "tax": "{amount} / an"
+      },
+      "tieredSingle": "{rate} % sur tous les montants",
+      "tieredFirst": "{rate} % jusqu'à {limit}",
+      "tieredNext": "{rate} % jusqu'à {limit}",
+      "tieredThen": "puis {rate} %",
+      "progressiveSuffix": "(progressif)",
+      "percentTaxNoRate": "Pourcentage importé — aucuns frais annuels facturés"
+    }
+  },
+  "apiErrors": {
+    "generic": "L'enregistrement n'a pas abouti. Veuillez réessayer.",
+    "engagement_already_active": "Un autre mandat de ce service est déjà actif sur ce bien. Rechargez la page et réessayez.",
+    "engagement_already_scheduled": "Un autre mandat de ce service est déjà planifié pour ce bien.",
+    "engagement_not_found": "Ce mandat est introuvable.",
+    "engagement_not_scheduled": "Ce mandat n'est pas planifié.",
+    "engagement_start_date_required": "Saisissez la date d'effet.",
+    "engagement_cannot_activate": "Ce mandat ne peut pas être activé dans son état actuel.",
+    "engagement_cannot_schedule": "Ce mandat ne peut pas être planifié dans son état actuel.",
+    "engagement_cannot_pause": "Ce mandat ne peut pas être mis en pause dans son état actuel.",
+    "engagement_cannot_close": "Ce mandat ne peut pas être clôturé dans son état actuel.",
+    "engagement_end_before_start": "La date de fin ne peut pas précéder la date de début.",
+    "engagement_close_date_in_future": "La date de fin ne peut pas être dans le futur. Pour terminer plus tard, définissez une date de fin sur le mandat.",
+    "engagement_end_date_invalid": "Saisissez une date de fin valide.",
+    "engagement_commission_type_invalid": "Choisissez un type de commission valide pour ce service.",
+    "engagement_commission_rate_invalid": "Saisissez un pourcentage compris entre 0 et 100.",
+    "engagement_commission_amount_invalid": "Saisissez un montant supérieur ou égal à zéro.",
+    "engagement_commission_tiers_required": "Ajoutez au moins une tranche.",
+    "engagement_commission_tiers_not_ascending": "Les limites des tranches doivent être croissantes.",
+    "engagement_commission_tier_open_not_last": "Seule la dernière tranche peut être sans limite.",
+    "engagement_commission_tier_open_required": "La dernière tranche doit être sans limite supérieure.",
+    "engagement_commission_tier_rate_invalid": "Le taux de chaque tranche doit être compris entre 0 et 100.",
+    "engagement_commission_tier_mode_invalid": "Choisissez le mode de calcul des tranches."
+  },
+  "noStartDate": "Sans date de début"
 }

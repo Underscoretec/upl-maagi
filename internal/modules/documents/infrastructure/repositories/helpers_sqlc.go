@@ -252,3 +252,8 @@ func inAmbientOrSystemTx(
 	}
 	return database.RunInSystemTx(ctx, pool, fn)
 }
+
+// pgRevision stores 0 (no revision yet) as NULL.
+func pgRevision(n int) pgtype.Int4 {
+	return pgtype.Int4{Int32: int32(n), Valid: n > 0}
+}

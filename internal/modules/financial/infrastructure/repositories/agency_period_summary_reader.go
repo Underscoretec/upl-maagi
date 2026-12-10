@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"errors"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -107,4 +108,78 @@ func (r *AgencyPeriodSummaryReader) AgencyPeriodTotals(
 		return 0, 0, 0, "", err
 	}
 	return commissionEarned, feesEarned, operatingOutflow, currency, nil
+}
+
+// cashBucketDelta is an agency leg's effect on its bucket, the same fold
+// AgencyBucketBalanceReader uses, so the cash flow ties to the trust cash card.
+const cashBucketDelta = `CASE
+	WHEN (amount->>'amount')::bigint < 0 THEN (amount->>'amount')::bigint
+	WHEN entry_type = 'credit'          THEN (amount->>'amount')::bigint
+	ELSE -(amount->>'amount')::bigint
+END`
+
+// AgencyCashFlow returns the movement of the agency's trust cash (the cash bucket)
+// over [from, to] by occurred_at: the cash held before from, the money in and out
+// per category, and the cash held at to.
+func (r *AgencyPeriodSummaryReader) AgencyCashFlow(
+	ctx context.Context,
+	tenantID sharedDomain.ID,
+	from, to time.Time,
+) (domain.AgencyCashFlow, error) {
+	flow := domain.AgencyCashFlow{MoneyIn: []domain.AgencyCashFlowLine{}, MoneyOut: []domain.AgencyCashFlowLine{}}
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			rows, qErr := tx.Query(ctx, `
+				WITH cash AS (
+				  SELECT category, occurred_at, `+cashBucketDelta+` AS delta
+				  FROM financial.ledger_entries
+				  WHERE tenant_id = $1
+				    AND account_type = 'agency'
+				    AND agency_bucket = 'cash'
+				    AND occurred_at <= $3
+				)
+				SELECT 'opening' AS side, '' AS category, COALESCE(SUM(delta), 0)::bigint
+				FROM cash WHERE occurred_at < $2
+				UNION ALL
+				SELECT CASE WHEN delta >= 0 THEN 'in' ELSE 'out' END, COALESCE(category, ''), SUM(delta)::bigint
+				FROM cash WHERE occurred_at >= $2
+				GROUP BY 1, 2`,
+				idToPgUUID(tenantID), from, to)
+			if qErr != nil {
+				return qErr
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var side, category string
+				var sum int64
+				if scanErr := rows.Scan(&side, &category, &sum); scanErr != nil {
+					return scanErr
+				}
+				switch side {
+				case "opening":
+					flow.OpeningCash = sum
+				case "in":
+					flow.MoneyIn = append(flow.MoneyIn, domain.AgencyCashFlowLine{Category: category, Amount: sum})
+				default:
+					flow.MoneyOut = append(flow.MoneyOut, domain.AgencyCashFlowLine{Category: category, Amount: -sum})
+				}
+			}
+			return rows.Err()
+		})
+	if err != nil {
+		return domain.AgencyCashFlow{}, err
+	}
+	byAmount := func(lines []domain.AgencyCashFlowLine) func(i, j int) bool {
+		return func(i, j int) bool { return lines[i].Amount > lines[j].Amount }
+	}
+	sort.Slice(flow.MoneyIn, byAmount(flow.MoneyIn))
+	sort.Slice(flow.MoneyOut, byAmount(flow.MoneyOut))
+	flow.ClosingCash = flow.OpeningCash
+	for _, l := range flow.MoneyIn {
+		flow.ClosingCash += l.Amount
+	}
+	for _, l := range flow.MoneyOut {
+		flow.ClosingCash -= l.Amount
+	}
+	return flow, nil
 }

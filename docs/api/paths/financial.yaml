@@ -73,12 +73,13 @@
     - Invoices
 /invoices/{id}:
   patch:
-    summary: Invoice action (send / mark-paid / cancel)
+    summary: Invoice action (send / mark-paid / cancel / generate)
     description: >-
       Single PATCH-with-action endpoint replacing the deprecated action-verb
       routes POST /invoices/{id}/send, /mark-paid, /cancel (which emit
       Deprecation/Sunset (2026-10-01) headers). The `action` field selects the
-      operation.
+      operation. `generate` issues the invoice's rent notice PDF, numbered from
+      the agency's scheme, if it has none (idempotent).
     operationId: patchInvoice
     tags:
     - Invoices
@@ -103,6 +104,7 @@
                 - send
                 - mark-paid
                 - cancel
+                - generate
               recipient_email:
                 type: string
                 description: send only — required
@@ -128,6 +130,19 @@
               metadata:
                 type: object
                 description: mark-paid only
+          examples:
+            generate:
+              summary: Issue the rent notice PDF
+              value: { action: generate }
+            send:
+              summary: Email the invoice
+              value: { action: send, recipient_email: renter@example.com, message: Votre avis d'échéance de décembre, send_copy: true }
+            mark-paid:
+              summary: Record the payment
+              value: { action: mark-paid, payment_method: mobile_money, payment_reference: OM-2026-12-0042, payment_date: '2026-12-05T10:00:00Z' }
+            cancel:
+              summary: Cancel the invoice
+              value: { action: cancel }
     responses:
       '200':
         description: Action completed
@@ -135,6 +150,14 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '202':
+        description: '`generate`: the PDF is still being prepared by a background job; the invoice is returned'
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '503':
+        description: '`document_preparing` (with `Retry-After: 3`) or `document_renderer_busy`: the PDF is not ready yet, try again in a moment'
       '400':
         description: Invalid action or request body
       '401':
@@ -618,9 +641,35 @@
               method:
                 type: string
                 example: cash
+              invoice_id:
+                type: string
+                format: uuid
+                description: Settle this invoice first. Omitted, the payment settles the renter's open invoices oldest first.
+              lease_id:
+                type: string
+                format: uuid
+                description: The lease the payment is for when it settles no specific invoice (an advance). Any amount left after the open invoices becomes the renter's credit.
               receipt_ref: { type: string }
               description: { type: string }
               paid_at: { type: string, format: date-time }
+              generate_receipt:
+                type: boolean
+                default: true
+                description: Render the receipt PDF as soon as the payment completes (the numbered receipt is issued either way).
+              cheque_bank:
+                type: string
+                description: Cheque payments only. Bank code from the tenant country's bank catalog.
+              cheque_number:
+                type: string
+                description: Cheque payments only.
+              cheque_scan_id:
+                type: string
+                format: uuid
+                description: Cheque payments only. Uploaded scan of the cheque.
+              collection_account_id:
+                type: string
+                format: uuid
+                description: The agency collection account the payment was received in (transfer, Mobile Money). Optional; must be one of the agency's active collection accounts (`invalid_collection_account` otherwise).
     responses:
       '201':
         description: Payment recorded and correlated to open invoices
@@ -1870,6 +1919,7 @@
         - owner_advance_disbursement
         - owner_advance_recoupment
         - agency_commission_earned
+        - agency_fee
         - vendor_payment
         - sales_commission
         - renter_refund
@@ -2557,6 +2607,7 @@
         - owner_advance_disbursement
         - owner_advance_recoupment
         - agency_commission_earned
+        - agency_fee
         - vendor_payment
         - sales_commission
         - renter_refund
@@ -3244,6 +3295,7 @@
         - owner_advance_disbursement
         - owner_advance_recoupment
         - agency_commission_earned
+        - agency_fee
         - vendor_payment
         - sales_commission
         - renter_refund
@@ -5693,8 +5745,11 @@
     tags: [Health]
 /payments/invoice-settlement/{paymentId}:
   patch:
-    summary: Update an invoice-settlement payment
-    description: Correct or adjust a previously recorded invoice-settlement payment.
+    summary: Clear or reverse a pending invoice-settlement payment
+    description: >-
+      PATCH-with-action on a staged (pending-clearance) cheque or bank payment.
+      `clear` settles the invoice once the funds clear; `reverse` cancels a
+      payment that will not clear.
     responses:
       '200':
         description: Success
@@ -5725,6 +5780,20 @@
         application/json:
           schema:
             type: object
+            required: [action]
+            properties:
+              action:
+                type: string
+                enum: [clear, reverse]
+              reason:
+                type: string
+                description: Why the payment is reversed (action=reverse).
+              reference:
+                type: string
+                description: The bank's clearance reference (action=clear), kept on the payment's status history.
+              notes:
+                type: string
+                description: Agent notes (action=clear), kept on the payment's status history.
     tags:
     - Payments
 /invoices/reconciliations:
@@ -5936,3 +6005,291 @@
         type: string
     tags:
     - Collections
+
+/financial/review-items:
+  get:
+    summary: List lines under review
+    description: "Paid lines that cannot be placed yet. `data`: `{items: ReviewItem[], total, summary: [{reason, count, total}]}` where summary is the open total per reason. Requires financial:read."
+    parameters:
+    - {name: status, in: query, required: false, schema: {type: string, enum: [pending, asked, decided, open]}, description: "open = pending and asked."}
+    - {name: reason, in: query, required: false, schema: {type: string, enum: [no_rule, purpose_conflict, outside_period, statement_total_mismatch, party_mismatch, manual]}}
+    - {name: owner_id, in: query, required: false, schema: {type: string, format: uuid}}
+    - {name: currency, in: query, required: false, schema: {type: string, default: XOF}, description: "Currency of the summary totals."}
+    - {name: page, in: query, required: false, schema: {type: integer, default: 1}}
+    - {name: limit, in: query, required: false, schema: {type: integer, default: 50}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "invalid_owner_id"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+    tags:
+    - Financial Review
+
+  post:
+    summary: Put a paid line into review
+    description: "Holds a line for manual review (reason defaults to `manual`). Requires financial:review_decide. `data` is a ReviewItem."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [amount, occurred_on, description]
+            properties:
+              reason: {type: string, enum: [no_rule, purpose_conflict, outside_period, statement_total_mismatch, party_mismatch, manual], default: manual}
+              reason_detail: {type: string}
+              owner_id: {type: [string, "null"], format: uuid}
+              property_id: {type: [string, "null"], format: uuid}
+              amount:
+                type: object
+                required: [amount, currency]
+                properties:
+                  amount: {type: number, description: "Major units."}
+                  currency: {type: string, minLength: 3, maxLength: 3}
+              occurred_on: {type: string, description: "YYYY-MM-DD"}
+              description: {type: string}
+              proposed: {type: object, additionalProperties: true}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "VALIDATION_ERROR / invalid_occurred_on / invalid_owner_id / invalid_property_id / invalid_review_reason / invalid_review_source"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '409': {description: "review_item_exists"}
+    tags:
+    - Financial Review
+
+/financial/review-items/{id}:
+  patch:
+    summary: Decide, move or ask about a line under review
+    description: |
+      `action` selects the transition: `decide` (needs `outcome`; owner_cost / owner_advance also use `owner_id`, cost outcomes use `category`),
+      `move` (needs `owner_id`: re-assign the line to another owner), `ask` (needs `question`). Requires financial:review_decide.
+      `data` is the updated ReviewItem.
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [decide, move, ask]}
+              outcome: {type: string, enum: [owner_cost, agency_cost, owner_advance]}
+              owner_id: {type: [string, "null"], format: uuid}
+              category: {type: string, description: "Expense category for cost outcomes."}
+              note: {type: string}
+              question: {type: string}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "VALIDATION_ERROR / INVALID_ID / invalid_action / invalid_owner_id / review_owner_required / invalid_review_outcome"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "review_item_not_found"}
+      '409': {description: "review_item_decided"}
+    tags:
+    - Financial Review
+
+/payment-links:
+  post:
+    summary: Issue a payment link for a lease
+    description: |
+      Issues a single-use link the renter can pay through without signing in, and optionally sends it. The full `url` is returned once.
+      Requires financial:create. `data`: `{id, url, expires_at, channel, sent_to}` (sent_to is masked).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [lease_id]
+            properties:
+              lease_id: {type: string, format: uuid}
+              channel: {type: string, enum: [email, sms, whatsapp, none], description: "Delivery channel; defaults to none, which only returns the link."}
+    responses:
+      '201':
+        description: Issued
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Validation error / Invalid lease ID / payment_link_channel_unavailable / payment_link_no_recipient / invalid_payment_link"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "payment_link_lease_not_found"}
+      '502': {description: "payment_link_delivery_failed"}
+      '503': {description: Payment links not available}
+    tags:
+    - Payment Links
+
+  get:
+    summary: List payment links of a lease
+    description: "Requires financial:read. `data: {items}`; the 10 most recent links; each item has id, state (active | used | revoked | expired), channel, sent_to (masked), created_at, expires_at, opened_at, used_at, payment_id and with_rent_notice."
+    parameters:
+    - {name: lease_id, in: query, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid or missing lease_id"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '503': {description: Payment links not available}
+    tags:
+    - Payment Links
+
+/payment-links/{id}:
+  patch:
+    summary: Revoke a payment link
+    description: "Only `action: revoke` is supported. Requires financial:update. `data: {id, state: revoked}`."
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [revoke]}
+    responses:
+      '200':
+        description: Revoked
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid payment link ID / action must be 'revoke'"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "payment_link_not_found"}
+      '503': {description: Payment links not available}
+    tags:
+    - Payment Links
+
+# ─── Payment links (renter pays a lease balance without signing in) ──────────
+# The token in the URL is the credential; unknown and malformed tokens return the
+# same 404 payment_link_not_found. Rate-limited per client IP (60/min). Issued
+# by the agency through POST /payment-links.
+
+/public/payment-links/{token}:
+  get:
+    summary: Open a payment link
+    description: |
+      What the payer needs to recognise and pay the bill. `data`: `status` (active | used | revoked | expired), `expires_at`,
+      `agency_name`, `renter_first_name`, `property_label`, `balance` (open amount, only while active), `allow_partial`,
+      `allow_overpay`, `providers` (enabled payment providers), `saved` (masked saved phone/alias, `provider`, `phone_masked`,
+      `alias_masked`), and `payment` (latest payment started through the link). Marks the link opened.
+    security: []
+    parameters:
+    - {name: token, in: path, required: true, schema: {type: string}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404': {description: "payment_link_not_found"}
+      '429': {description: Rate limited}
+      '503': {description: Payment links not available}
+    tags:
+    - Payment Links
+
+/public/payment-links/{token}/payments:
+  post:
+    summary: Start a payment through a link
+    description: |
+      Starts a mobile-money / PI-SPI payment for the link's lease. Provide `phone` (mobile-money providers) or `payer_alias` (PI-SPI),
+      or `use_saved: true` to reuse the renter's saved ones. `amount` is in minor units; omit for the full balance (partial
+      and overpayment follow the agency policy). `data`: `{id, status, provider, amount, currency, redirect_url, payment_data}`.
+    security: []
+    parameters:
+    - {name: token, in: path, required: true, schema: {type: string}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [provider]
+            properties:
+              provider: {type: string, description: "One of the providers returned by GET /public/payment-links/{token}."}
+              phone: {type: string}
+              payer_alias: {type: string}
+              use_saved: {type: boolean}
+              amount: {type: integer, format: int64, description: "Minor units; omit for the full balance."}
+    responses:
+      '201':
+        description: Payment started
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Validation error / PISPI_ALIAS_INVALID / provider not enabled / amount outside policy"}
+      '404': {description: "payment_link_not_found"}
+      '410': {description: "payment_link_used / payment_link_revoked / payment_link_expired"}
+      '429': {description: Rate limited}
+      '503': {description: Payment links or renter payments not available}
+    tags:
+    - Payment Links
+
+/public/payment-links/{token}/payments/{payment_id}:
+  get:
+    summary: Payment status through a link
+    description: "Only the link's own latest payment is readable. `data`: `{id, status, provider, amount, currency, redirect_url, payment_data, receipt_number}` (receipt_number once the receipt is issued)."
+    security: []
+    parameters:
+    - {name: token, in: path, required: true, schema: {type: string}}
+    - {name: payment_id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404': {description: "payment_link_not_found / payment_not_found"}
+      '429': {description: Rate limited}
+    tags:
+    - Payment Links
+
+/public/payment-links/{token}/payments/{payment_id}/receipt:
+  get:
+    summary: Download the receipt of a link payment
+    description: "PDF receipt of the link's own completed payment, downloadable for a limited window after completion."
+    security: []
+    parameters:
+    - {name: token, in: path, required: true, schema: {type: string}}
+    - {name: payment_id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: PDF receipt
+        content:
+          application/pdf:
+            schema: {type: string, format: binary}
+      '404': {description: "payment_link_not_found / payment_not_found / receipt_not_available"}
+      '429': {description: Rate limited}
+      '500': {description: Failed to load receipt document}
+    tags:
+    - Payment Links

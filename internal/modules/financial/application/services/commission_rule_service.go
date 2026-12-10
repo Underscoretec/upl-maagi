@@ -151,6 +151,8 @@ func (s *CommissionRuleService) Update(ctx context.Context, id, tenantID sharedD
 	existing.CalcType = updates.CalcType
 	existing.RateBP = updates.RateBP
 	existing.Amount = updates.Amount
+	existing.Tiers = updates.Tiers
+	existing.TierMode = updates.TierMode
 	existing.Basis = updates.Basis
 	existing.Trigger = updates.Trigger
 	existing.EffectiveFrom = updates.EffectiveFrom

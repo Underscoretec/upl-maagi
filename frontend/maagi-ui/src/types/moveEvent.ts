@@ -216,6 +216,8 @@ export interface LeaseSettlement {
   renter_id: string
   property_id: string
   security_deposit: Money
+  /** Who holds the deposit (from the lease). */
+  deposit_custody?: string
   lines: SettlementLine[]
   resources_total: Money
   expenses_total: Money

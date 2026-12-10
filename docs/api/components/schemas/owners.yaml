@@ -30,6 +30,15 @@ Owner:
     last_name:
       type: string
       example: Sow
+    salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Title of the owner when a person
+    manager_name:
+      type: string
+      description: Manager or representative of a company, trust, partnership or joint ownership
+    manager_salutation:
+      $ref: ./common.yaml#/Salutation
+      description: Title of the owner's manager or representative (`manager_name`)
     full_name:
       type: string
       example: Fatou Sow

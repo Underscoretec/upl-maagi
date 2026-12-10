@@ -12,3 +12,8 @@ export const AGENCY_ADMIN_ROLES: readonly string[] = [
   'Agency Admin',
   'Agency Owner',
 ]
+
+/** True when one of the user's roles (names or `{ name }` objects) is an agency administrator role. */
+export function hasAgencyAdminRole(roles: ReadonlyArray<string | { name?: string }> | undefined): boolean {
+  return (roles ?? []).some((role) => AGENCY_ADMIN_ROLES.includes(typeof role === 'string' ? role : role?.name ?? ''))
+}

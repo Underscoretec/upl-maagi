@@ -490,6 +490,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -567,11 +568,11 @@ const filteredDeclarations = computed(() => {
   if (filters.value.search) {
     const search = filters.value.search.toLowerCase()
     result = result.filter(d =>
-      d.ownerName?.toLowerCase().includes(search) ||
-      d.propertyName?.toLowerCase().includes(search) ||
-      d.propertyCode?.toLowerCase().includes(search) ||
-      d.taxCenter?.toLowerCase().includes(search) ||
-      d.accountNumber?.toLowerCase().includes(search)
+      matchesSearch(d.ownerName, search) ||
+      matchesSearch(d.propertyName, search) ||
+      matchesSearch(d.propertyCode, search) ||
+      matchesSearch(d.taxCenter, search) ||
+      matchesSearch(d.accountNumber, search)
     )
   }
 

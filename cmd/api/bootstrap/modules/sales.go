@@ -128,6 +128,8 @@ func (m *SalesModule) RegisterEventHandlers(app *bootstrap.Application) error {
 	// P4.2: Inject TransactionService into SalesOfferService — AcceptOffer routes
 	// its commission through it (the only path; fails loud if unwired).
 	m.offerService.WithTransactionService(financialModule.GetTransactionService())
+	// The sale is charged at its sales engagement's commission when it has one.
+	m.offerService.WithCommissionResolver(financialModule.GetCommissionResolver())
 	m.offerService.WithLogger(app.Logger)
 	app.Logger.Info("Sales offer service wired with financial TransactionService (P4.2 Alt-B)")
 

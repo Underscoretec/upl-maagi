@@ -17,7 +17,7 @@ import (
 // historical_commission_rate_sqlc_writer.go holds the sqlc/pgx WRITE
 // implementation for HistoricalCommissionRateRepository (Phase B — GORM-exit,
 // following the disbursement pilot template). Unlike Disbursement/
-// PaymentDestination/AdvanceRecoupmentEntry, HistoricalCommissionRate has NO
+// PartyAccount/AdvanceRecoupmentEntry, HistoricalCommissionRate has NO
 // constructor-time id/created_at/updated_at assignment — NewHistoricalCommissionRate
 // leaves them at their Go zero values and relies on GORM's per-field defaults:
 // - id has `` — GORM omits a zero PK from

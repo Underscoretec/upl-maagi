@@ -1,6 +1,8 @@
 {
   "_revision_history": [
-    "v1 (2026-10-30): Butler Dry-Run 02-paiements.csv. Same AE machine-header schema as KCRA payments-mapping-v5 (--skip-rows 2; row0 has a multi-line quoted cell, read_csv skips LOGICAL rows). ONLY change vs KCRA v5: amount_paid sources from `montantr` (KCRA's `montant_total_loyer_paye` is empty in Butler — montantr holds the paid rent). iddem/idbat/idpro present → server-side lease resolution via renter+unit triangulation."
+    "v1 (2026-10-30): Butler Dry-Run 02-paiements.csv. Same AE machine-header schema as KCRA payments-mapping-v5 (--skip-rows 2; row0 has a multi-line quoted cell, read_csv skips LOGICAL rows). ONLY change vs KCRA v5: amount_paid sources from `montantr` (KCRA's `montant_total_loyer_paye` is empty in Butler — montantr holds the paid rent). iddem/idbat/idpro present → server-side lease resolution via renter+unit triangulation.",
+    "v2 (2026-11-28): amount_paid back to `montant_total_loyer_paye`, as in KCRA v5 (rent + charges + penalty): the new Butler export fills it, and `montantr` is rent only so the charges paid were dropped. transaction_reference = idr + numero_appel, because Butler reuses idr 99315 across appels.",
+    "v3 (2026-11-29): also_emit_invoice_line_items = true. An invoice created from a payment row (appel missing from 01-factures, or a run without --invoice-first) gets separate rent and charges lines, so commission stays on rent only. Without it the invoice was one rent line for rent + charges."
   ],
   "customer": {
     "name": "Butler — Renter Payments (Dry-Run 02-paiements)",
@@ -23,7 +25,9 @@
       },
       "idr": [
         {
-          "target": "transaction_reference"
+          "target": "transaction_reference",
+          "append_columns": ["numero_appel"],
+          "_note": "Butler reuses a receipt number (idr 99315) for payments of different appels: idr + numero_appel is unique."
         },
         {
           "target": "legacy_payment_id"
@@ -77,13 +81,14 @@
           "value_map": "billing_roles"
         }
       ],
-      "montantr": {
+      "montant_total_loyer_paye": {
         "target": "amount_paid"
       }
     },
     "line_items_assembly": {
       "_comment": "Recurring rent + charges composition (Path B — commission on rent only). BILLED AMOUNT = the period's own rent/charges, NOT the mntdu running balance (Rule 1): rent = mntloyer x periode (commissionable), charges = mntcharge x periode (NON-commissionable fee), via multiply_by. The backend's commissionableBase keys on kind, so commission falls only on the 'rent' line. always=true; set_total_from_items drives amount_due/invoice_total from the sum. amount_paid stays = montant_total_loyer_paye (the ACTUAL collected per payment) so partial/overpayment is derived by the backend — do NOT set it from the composed total. A blank periode resolves to x1.",
       "always": true,
+      "also_emit_invoice_line_items": true,
       "set_total_from_items": [
         "amount_due",
         "invoice_total"

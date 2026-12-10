@@ -1,0 +1,36 @@
+meta {
+  name: SCENARIO invited renter — send a sign-in code to the renter's phone
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/send
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "phone_number": "{{sc_irp_phone}}",
+    "purpose": "login"
+  }
+}
+
+script:post-response {
+  const sid = res.body?.data?.session_id;
+  if (!sid) throw new Error("irp: no session_id");
+  bru.setVar("sc_irp_session", sid);
+}
+
+assert {
+  res.status: eq 200
+}

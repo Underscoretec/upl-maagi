@@ -917,6 +917,8 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '503':
+        description: '`document_preparing` (with `Retry-After: 3`) or `document_renderer_busy`: the PDF is not ready yet, try again in a moment'
       '401':
         description: Unauthorized
       '403':
@@ -944,6 +946,8 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '503':
+        description: '`document_preparing` (with `Retry-After: 3`) or `document_renderer_busy`: the PDF is not ready yet, try again in a moment'
       '401':
         description: Unauthorized
       '403':

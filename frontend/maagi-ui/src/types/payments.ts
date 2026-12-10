@@ -195,6 +195,11 @@ export interface RentPayment {
   // Present when this row is backed by a financial invoice (invoice-first mode,
   // surfaced via GET /payments). Settled via /payments/invoice-settlement.
   invoice_id?: string
+  // Where the row comes from: 'invoice' for an invoice, 'advance' for a payment
+  // recorded on the lease without an invoice.
+  source?: string
+  // The financial payment a pending row's clear / reverse actions target.
+  payment_id?: string
   line_items?: Array<{
     code: string
     label: string
@@ -313,30 +318,6 @@ export interface PaymentApplication {
   recorded_at: string
   late?: boolean
   applied_period_index_chosen_by?: 'matcher' | 'operator' | 'system' | 'import' | string
-}
-
-// Per-transition audit event captured for a rent payment. Returned by
-// GET /rent-payments/:id/events. Drives the timeline drawer.
-export interface RentPaymentEvent {
-  id: string
-  tenant_id: string
-  rent_payment_id: string
-  event_type: 'payment_recorded' | 'pending_recorded' | 'cleared' | 'reversed' | 'refunded' | 'late_fee_applied'
-  amount: number
-  currency: string
-  payment_method: string
-  transaction_id: string
-  cheque_bank: string
-  cheque_number: string
-  clearance_reference: string
-  reversal_reason: string
-  notes: string
-  actor_id: string
-  occurred_at: string
-  // Per-event selective clearance link. On pending_recorded events, populated
-  // when the operator clears the cheque this event represents.
-  cleared_at?: string | null
-  cleared_by_event_id?: string | null
 }
 
 export interface UpcomingPayment {

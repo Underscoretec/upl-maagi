@@ -18,5 +18,90 @@
     "hint_ci": "Format local ex. 07 12 34 56 78, ou +33… pour l'étranger",
     "label_fr": "Téléphone",
     "hint_fr": "Format local ex. 06 12 34 56 78, ou +225… pour l'étranger"
+  },
+  "business": {
+    "legal_form": "Forme juridique",
+    "legal_forms": {
+      "entreprise_individuelle": "Entreprise individuelle",
+      "sarl": "SARL",
+      "sarlu": "SARLU",
+      "sa_conseil_administration": "SA avec Conseil d'Administration",
+      "sa_administrateur_general": "SA avec Administrateur Général",
+      "sas": "SAS",
+      "sasu": "SASU",
+      "gie": "GIE",
+      "eurl": "EURL",
+      "sa": "SA",
+      "sci": "SCI",
+      "other": "Autre"
+    },
+    "share_capital": "Capital social",
+    "share_capital_hint_xof": "En FCFA",
+    "share_capital_hint_eur": "En euros",
+    "rccm_ci": "Numéro RCCM",
+    "rccm_ci_hint": "Registre du Commerce et du Crédit Mobilier, ex. CI-ABJ-2020-B-12345",
+    "siren_fr": "Numéro SIREN",
+    "rcs_city_fr": "Ville du RCS",
+    "rcs_city_fr_hint": "La ville du registre du commerce, ex. Paris",
+    "vat_number_fr": "Numéro de TVA",
+    "representative_name": "Représentant",
+    "representative_title": "Qualité du représentant",
+    "representative_title_hint_ohada": "ex. Gérant, Directeur Général, Président du Conseil d'Administration",
+    "representative_title_hint_fr": "ex. Gérant, Président, Directeur Général",
+    "groups": {
+      "representative": "Représentant légal",
+      "identification_ci": "Immatriculation et identifiants fiscaux",
+      "licence_ci": "Agrément d'agent immobilier (facultatif)"
+    },
+    "identification_ci": "Identification",
+    "identification_ci_hint": "L'Identifiant Unique remplace les numéros RCCM, DFE et NCC lorsque l'agence en dispose",
+    "identifications_ci": {
+      "idu": "Identifiant Unique (IDU)",
+      "separate": "Numéros RCCM, DFE et NCC"
+    },
+    "idu_ci": "Identifiant Unique (IDU)",
+    "idu_ci_hint": "14 caractères en 5 blocs, ex. CI-ABJ-2020-B-1234",
+    "dfe_ci": "Numéro DFE",
+    "dfe_ci_hint": "Déclaration Fiscale d'Existence",
+    "ncc_ci": "Numéro de compte contribuable (NCC)",
+    "ncc_ci_hint": "7 chiffres et une lettre, ex. 1234567A",
+    "cnps_ci": "Numéro d'immatriculation CNPS",
+    "postal_box_ci": "Boîte postale",
+    "postal_box_ci_hint": "ex. 01 BP 1234 Abidjan 01",
+    "licence_number_ci": "Numéro de l'arrêté d'agrément",
+    "licence_number_ci_hint": "Uniquement si l’agence est agréée : le numéro de l’arrêté ministériel, ex. N°0000000/MCLU/CAB",
+    "licence_date_ci": "Date de l'arrêté d'agrément"
+  },
+  "licence": {
+    "card_number_fr": "Numéro de carte professionnelle",
+    "card_number_fr_hint": "ex. CPI 7501 2018 000 012 345",
+    "card_issuer_fr": "Délivrée par",
+    "card_issuer_fr_hint": "La CCI qui a délivré la carte",
+    "guarantee_provider_fr": "Organisme de garantie financière",
+    "guarantee_amount_fr": "Montant de la garantie financière",
+    "liability_insurer_fr": "Assureur responsabilité civile professionnelle"
+  },
+  "bank": {
+    "account_holder": "Titulaire du compte",
+    "bank_code_uemoa": "Code banque",
+    "bank_code_uemoa_hint": "5 caractères : 2 lettres et 3 chiffres",
+    "branch_code": "Code guichet",
+    "account_number": "Numéro de compte",
+    "rib_key": "Clé RIB",
+    "iban": "IBAN",
+    "swift_code": "BIC / SWIFT",
+    "groups": {
+      "rib": "Relevé d'identité bancaire (RIB)"
+    },
+    "iban_ci_hint": "28 caractères commençant par CI, espaces acceptés",
+    "swift_code_ci_hint": "8 ou 11 caractères"
+  },
+  "choose": "Choisir…",
+  "errors": {
+    "required": "Obligatoire",
+    "invalid_format": "Le format attendu n’est pas respecté",
+    "invalid_option": "Choisissez une des options",
+    "out_of_range": "Cette valeur est hors limites",
+    "invalid_type": "Saisissez un nombre"
   }
 }

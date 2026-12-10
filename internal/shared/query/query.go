@@ -79,7 +79,8 @@ type FilterConfig struct {
 	Fields map[string]FieldConfig
 	// Sortable maps an API sort field to its DB column.
 	Sortable map[string]string
-	// SearchColumns are ILIKE'd (OR'd) for the free-text `q` param. Must be
+	// SearchColumns are searched (OR'd, accent- and case-insensitive contains,
+	// see searchsql) for the free-text `q` param. Must be
 	// trusted column identifiers (never user input).
 	SearchColumns []string
 	// DefaultSort is applied when no `sort` param is given, e.g. "created_at DESC".
@@ -87,7 +88,7 @@ type FilterConfig struct {
 }
 
 // Filter is one parsed, validated predicate. Column is always an allowlisted
-// identifier; Value is a scalar, a []any (for IN), or a "%v%" string (for LIKE).
+// identifier; Value is a scalar, a []any (for IN), or the search text (for LIKE).
 type Filter struct {
 	Column string
 	Op     Operator
@@ -123,7 +124,7 @@ var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[
 // Supported params:
 //
 //	page, page_size            — pagination
-//	q                          — free-text (ILIKE across cfg.SearchColumns)
+//	q                          — free-text (searchsql contains across cfg.SearchColumns)
 //	sort=field:asc,other:desc  — sorting (fields must be in cfg.Sortable)
 //	<field>=<value>            — filter, operator defaults to eq
 //	<field>=<op>:<value>       — filter with op in {eq,ne,gt,gte,lt,lte,like,in}
@@ -209,7 +210,9 @@ func Parse(c *gin.Context, cfg FilterConfig) (ListQuery, error) {
 				return q, fmt.Errorf("field %q: %w", field, err)
 			}
 			if op == OpLike {
-				f.Value = "%" + fmt.Sprintf("%v", pv) + "%"
+				// The search text as typed; BuildWhere escapes it and compares
+				// search forms (accent- and case-insensitive contains).
+				f.Value = fmt.Sprintf("%v", pv)
 			} else {
 				f.Value = pv
 			}

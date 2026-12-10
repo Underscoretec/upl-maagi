@@ -31,13 +31,17 @@ type Owner struct {
 	Version   int       `json:"version"`
 
 	// Identity Information - matching database schema
-	FirstName      string `json:"first_name"`
-	LastName       string `json:"last_name"`
-	CompanyName    string `json:"company_name,omitempty"`
-	ManagerName    string `json:"manager_name,omitempty"`
-	Email          string `json:"email"`
-	Phone          string `json:"phone"`
-	SecondaryPhone string `json:"secondary_phone,omitempty"`
+	FirstName   string `json:"first_name"`
+	LastName    string `json:"last_name"`
+	CompanyName string `json:"company_name,omitempty"`
+	ManagerName string `json:"manager_name,omitempty"`
+	// Salutation is the owner's title code when a person; ManagerSalutation is the
+	// manager / representative's (see shared domain.ParseSalutation). Empty = none.
+	Salutation        string `json:"salutation,omitempty"`
+	ManagerSalutation string `json:"manager_salutation,omitempty"`
+	Email             string `json:"email"`
+	Phone             string `json:"phone"`
+	SecondaryPhone    string `json:"secondary_phone,omitempty"`
 	// Email tracking for bulk imports
 	OriginalEmail    string `json:"original_email,omitempty"`
 	EmailIsSynthetic bool   `json:"email_is_synthetic"`

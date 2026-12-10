@@ -13,14 +13,14 @@ import (
 
 const countSearchTenants = `-- name: CountSearchTenants :one
 SELECT COUNT(*) FROM tenant.organizations
-WHERE (LOWER(name) LIKE $1
-    OR LOWER(domain) LIKE $1
-    OR LOWER(company_info->>'legal_name') LIKE $1)
+WHERE (app.search_key(name) LIKE '%' || app.search_pattern($1::text) || '%'
+    OR app.search_key(domain) LIKE '%' || app.search_pattern($1::text) || '%'
+    OR app.search_key(company_info->>'legal_name') LIKE '%' || app.search_pattern($1::text) || '%')
   AND deleted_at IS NULL
 `
 
-func (q *Queries) CountSearchTenants(ctx context.Context, name string) (int64, error) {
-	row := q.db.QueryRow(ctx, countSearchTenants, name)
+func (q *Queries) CountSearchTenants(ctx context.Context, query string) (int64, error) {
+	row := q.db.QueryRow(ctx, countSearchTenants, query)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -734,22 +734,22 @@ func (q *Queries) ListTenantsByStatusPaged(ctx context.Context, arg ListTenantsB
 
 const searchTenants = `-- name: SearchTenants :many
 SELECT id, tenant_id, name, slug, description, status, created_at, updated_at, created_by, updated_by, domain, version, agency_type, admin_user_id, subscription, onboarding_state, company_info, billing_info, payment_methods, localization, branding, integrations, tenant_type, is_system_tenant, cross_tenant_access_enabled, deleted_at, lease_numbering_confirmed, country, plan_code FROM tenant.organizations
-WHERE (LOWER(name) LIKE $1
-    OR LOWER(domain) LIKE $1
-    OR LOWER(company_info->>'legal_name') LIKE $1)
+WHERE (app.search_key(name) LIKE '%' || app.search_pattern($1::text) || '%'
+    OR app.search_key(domain) LIKE '%' || app.search_pattern($1::text) || '%'
+    OR app.search_key(company_info->>'legal_name') LIKE '%' || app.search_pattern($1::text) || '%')
   AND deleted_at IS NULL
 ORDER BY created_at DESC
-LIMIT $2 OFFSET $3
+LIMIT $3 OFFSET $2
 `
 
 type SearchTenantsParams struct {
-	Name   string `json:"name"`
-	Limit  int32  `json:"limit"`
+	Query  string `json:"query"`
 	Offset int32  `json:"offset"`
+	Limit  int32  `json:"limit"`
 }
 
 func (q *Queries) SearchTenants(ctx context.Context, arg SearchTenantsParams) ([]TenantOrganization, error) {
-	rows, err := q.db.Query(ctx, searchTenants, arg.Name, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, searchTenants, arg.Query, arg.Offset, arg.Limit)
 	if err != nil {
 		return nil, err
 	}

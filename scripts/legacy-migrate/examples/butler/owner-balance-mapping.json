@@ -11,7 +11,7 @@
       "idpro": { "target": "legacy_owner_id" },
       "solde": { "target": "balance", "scale": -1 },
       "Date": { "target": "as_of_date", "date_format": "YYYY-MM-DD" },
-      "Propriétaire": { "target": "notes" }
+      "nomp": { "target": "notes" }
     },
     "defaults": {
       "currency": "XOF"

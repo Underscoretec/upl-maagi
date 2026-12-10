@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -17,6 +16,7 @@ import (
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/database/pgconv"
+	"maagi/internal/shared/searchsql"
 )
 
 // owner_repository.go — pgx implementation of the owner repository (owner
@@ -53,7 +53,7 @@ func (r *ownerRepository) ctxTx(ctx context.Context, fn func(ctx context.Context
 // INSERT in owner_pgx_writer.go; nullable text is COALESCEd so pgx scans into string.
 const ownerColumns = `
 	o.id, o.tenant_id, o.created_by, o.updated_by, COALESCE(o.created_at,now()), COALESCE(o.updated_at,now()), COALESCE(o.version,0),
-	COALESCE(o.first_name,''), COALESCE(o.last_name,''), COALESCE(o.company_name,''), COALESCE(o.manager_name,''),
+	COALESCE(o.first_name,''), COALESCE(o.last_name,''), COALESCE(o.company_name,''), COALESCE(o.manager_name,''), COALESCE(o.salutation,''), COALESCE(o.manager_salutation,''),
 	o.email, COALESCE(o.phone,''), COALESCE(o.secondary_phone,''), COALESCE(o.original_email,''), COALESCE(o.email_is_synthetic,false),
 	o.owner_code, o.owner_code_version,
 	COALESCE(o.owner_type,''), COALESCE(o.status,'active'), COALESCE(o.verification_status,'pending'), COALESCE(o.id_verification_status,'pending'),
@@ -75,7 +75,7 @@ func scanOwner(row pgx.Row) (*ownerDomain.Owner, error) {
 	)
 	if err := row.Scan(
 		&o.ID, &o.TenantID, &o.CreatedBy, &updatedBy, &o.CreatedAt, &o.UpdatedAt, &o.Version,
-		&o.FirstName, &o.LastName, &o.CompanyName, &o.ManagerName,
+		&o.FirstName, &o.LastName, &o.CompanyName, &o.ManagerName, &o.Salutation, &o.ManagerSalutation,
 		&o.Email, &o.Phone, &o.SecondaryPhone, &o.OriginalEmail, &o.EmailIsSynthetic,
 		&ownerCode, &ownerCodeVersion,
 		&o.OwnerType, &o.Status, &o.VerificationStatus, &o.IDVerificationStatus,
@@ -114,6 +114,8 @@ func ownerFromRow(r ownerdb.GetOwnerByIDRow) *ownerDomain.Owner {
 		LastName:                r.LastName,
 		CompanyName:             r.CompanyName,
 		ManagerName:             r.ManagerName,
+		Salutation:              r.Salutation,
+		ManagerSalutation:       r.ManagerSalutation,
 		Email:                   r.Email,
 		Phone:                   r.Phone,
 		SecondaryPhone:          r.SecondaryPhone,
@@ -215,7 +217,7 @@ func (r *ownerRepository) oneOwner(ctx context.Context, tenantID domain.ID, notF
 		row, err := fetch(ctx, ownerdb.New(tx))
 		if errors.Is(err, pgx.ErrNoRows) {
 			if notFoundIsError {
-				return errors.New("owner not found")
+				return ownerDomain.ErrOwnerNotFound
 			}
 			return nil
 		}
@@ -404,13 +406,9 @@ func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters 
 	where := "o.tenant_id = $1 AND o.status <> 'deleted'"
 	args := []interface{}{tenantID.String()}
 	if filters.Search != "" {
-		args = append(args, "%"+strings.ToLower(filters.Search)+"%")
-		p := len(args)
-		where += fmt.Sprintf(` AND (
-			LOWER(o.first_name) LIKE $%d OR LOWER(o.last_name) LIKE $%d OR LOWER(o.company_name) LIKE $%d OR
-			LOWER(o.email) LIKE $%d OR LOWER(COALESCE(o.owner_code,'')) LIKE $%d OR
-			LOWER(CONCAT(o.first_name,' ',o.last_name)) LIKE $%d OR LOWER(CONCAT(o.last_name,' ',o.first_name)) LIKE $%d)`,
-			p, p, p, p, p, p, p)
+		args = append(args, filters.Search)
+		where += " AND " + searchsql.AnyContains([]string{"o.first_name", "o.last_name", "o.company_name", "o.email", "o.owner_code",
+			"CONCAT(o.first_name,' ',o.last_name)", "CONCAT(o.last_name,' ',o.first_name)"}, fmt.Sprintf("$%d", len(args)))
 	}
 	addEq := func(col, val string) {
 		if val == "" {
@@ -495,9 +493,9 @@ func (r *ownerRepository) Search(ctx context.Context, criteria interfaces.OwnerS
 	where := "o.tenant_id = $1 AND o.status <> 'deleted'"
 	args := []interface{}{criteria.TenantID.String()}
 	if criteria.Query != "" {
-		args = append(args, "%"+criteria.Query+"%")
-		p := len(args)
-		where += fmt.Sprintf(" AND (LOWER(o.first_name) LIKE $%d OR LOWER(o.last_name) LIKE $%d OR LOWER(o.company_name) LIKE $%d OR LOWER(o.email) LIKE $%d)", p, p, p, p)
+		args = append(args, criteria.Query)
+		where += " AND " + searchsql.AnyContains([]string{"o.first_name", "o.last_name", "CONCAT(o.first_name,' ',o.last_name)",
+			"o.company_name", "o.email"}, fmt.Sprintf("$%d", len(args)))
 	}
 	if criteria.OwnerType != nil {
 		args = append(args, string(*criteria.OwnerType))

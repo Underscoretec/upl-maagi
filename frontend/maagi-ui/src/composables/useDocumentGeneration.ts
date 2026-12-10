@@ -3,6 +3,7 @@ import { documentTemplatesApi } from '@/services/documentTemplatesApi'
 import type { GenerateDocumentPayload, GenerateDocumentResponse } from '@/services/documentTemplatesApi'
 import { useToast } from '@/composables/useToast'
 import { useRoleAwareI18n } from '@/composables/useRoleAwareI18n'
+import { DocumentStillPreparingError, documentErrorMessage } from '@/services/documentRender'
 
 export interface DocumentGenerationOptions {
   entityType: 'lease' | 'owner' | 'invoice'
@@ -29,6 +30,8 @@ export function useDocumentGeneration() {
     entityLabel: ''
   })
   const isGenerating = ref(false)
+  /** The PDF needs more than a moment: the screen shows "Preparing the PDF…". */
+  const isPreparing = ref(false)
   const lastResult = ref<GenerateDocumentResponse | null>(null)
   const error = ref<string | null>(null)
 
@@ -52,7 +55,12 @@ export function useDocumentGeneration() {
     error.value = null
 
     try {
-      const result = await documentTemplatesApi.generateDocument(payload)
+      const result = await documentTemplatesApi.generateDocument(payload, {
+        onPreparing: () => {
+          isPreparing.value = true
+          toast.info(t('documents.rendering.preparing'))
+        }
+      })
       lastResult.value = result
       toast.success(
         t('documents.templates.generate.success'),
@@ -68,13 +76,18 @@ export function useDocumentGeneration() {
       )
       return result
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: { message?: string } } }; message?: string }
-      const message = axiosErr?.response?.data?.error?.message || axiosErr?.message || t('documents.templates.generate.error')
+      if (err instanceof DocumentStillPreparingError) {
+        // Not an error: a toast tells the user when the PDF is ready.
+        toast.info(t('documents.rendering.stillPreparing'))
+        throw err
+      }
+      const message = documentErrorMessage(err, t, 'documents.templates.generate.error')
       error.value = message
       toast.error(message, t('documents.templates.generate.error'))
       throw err
     } finally {
       isGenerating.value = false
+      isPreparing.value = false
     }
   }
 
@@ -85,6 +98,7 @@ export function useDocumentGeneration() {
     closeModal,
     generateDocument,
     isGenerating,
+    isPreparing,
     lastResult,
     error
   }

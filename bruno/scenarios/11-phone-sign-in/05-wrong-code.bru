@@ -1,0 +1,37 @@
+meta {
+  name: SCENARIO phone sign-in — a wrong code is refused and counts an attempt
+  type: http
+  seq: 5
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "session_id": "{{sc_ps_s1}}",
+    "code": "{{sc_ps_wrong}}"
+  }
+}
+
+script:pre-request {
+  const c = bru.getVar("sc_ps_c1");
+  bru.setVar("sc_ps_wrong", c.slice(0, 5) + ((Number(c[5]) + 1) % 10));
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq VERIFICATION_FAILED
+  res.body.details.attempts_remaining: eq 4
+}

@@ -35,12 +35,12 @@ INSERT INTO documents.documents (
     id, tenant_id, document_number, document_type, template_id, template_version,
     title, description, language, html_content, pdf_path, file_size_bytes,
     status, generated_at, sent_at, archived_at, related_entity, generated_by,
-    created_at, updated_at, entity_context
+    created_at, updated_at, entity_context, current_revision
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12,
     $13, $14, $15, $16, $17, $18,
-    $19, $20, $21
+    $19, $20, $21, $22
 );
 
 -- name: UpdateDocument :execrows
@@ -68,7 +68,8 @@ SET
     related_entity = $17,
     generated_by = $18,
     updated_at = $19,
-    entity_context = $20
+    entity_context = $20,
+    current_revision = $21
 WHERE id = $1 AND tenant_id = $2;
 
 -- name: DeleteDocument :execrows

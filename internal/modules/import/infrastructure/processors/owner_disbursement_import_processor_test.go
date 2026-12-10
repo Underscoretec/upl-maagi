@@ -520,6 +520,29 @@ func TestValidateRecord_OpeningBalanceInvalid(t *testing.T) {
 	}
 }
 
+func TestValidateRecord_RejectsImplausibleDisbursementYear(t *testing.T) {
+	p := newDisbursementProcessor(&mockTransactionRepo{})
+
+	dateErrors := func(date string) []string {
+		rec := validDisbursementRecord()
+		rec["disbursement_date"] = date
+		var msgs []string
+		for _, e := range p.ValidateRecord(context.Background(), rec) {
+			if e.Column == "disbursement_date" {
+				msgs = append(msgs, e.Message)
+			}
+		}
+		return msgs
+	}
+
+	if msgs := dateErrors("0200-09-03"); len(msgs) != 1 || msgs[0] != "disbursement_date year is not plausible" {
+		t.Errorf("a year-0200 payout must be rejected, got %v", msgs)
+	}
+	if msgs := dateErrors("2026-09-03"); len(msgs) != 0 {
+		t.Errorf("a normal date must pass, got %v", msgs)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Test 9: PreProcess resets seenOwners between jobs
 // ---------------------------------------------------------------------------
@@ -1955,5 +1978,99 @@ func TestDisbursement_UnresolvedLegacyOwnerRejects(t *testing.T) {
 	}
 	if len(repo.created) != 0 {
 		t.Errorf("expected no transaction created, got %d", len(repo.created))
+	}
+}
+
+// A row whose net (solde à reverser) is zero or negative paid the owner nothing: it is
+// skipped, with no transaction (so no ledger payout of the gross) and no disbursement.
+func TestProcessRecord_NothingPaidOutIsSkipped(t *testing.T) {
+	for _, net := range []string{"0", "-289000"} {
+		t.Run("net "+net, func(t *testing.T) {
+			txRepo := &mockTransactionRepo{}
+			disbRepo := &mockDisbursementRepo{}
+			p := newDisbursementProcessor(txRepo).WithDisbursementRepository(disbRepo)
+
+			rec := validDisbursementRecord()
+			rec["net_amount"] = net
+
+			result, err := p.ProcessRecord(context.Background(), rec, domain.NewID(), domain.NewID(), disbursementOptions())
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !result.Success || result.Action != importDomain.ImportActionSkipped {
+				t.Fatalf("expected a skipped row, got success=%v action=%s", result.Success, result.Action)
+			}
+			if len(txRepo.created) != 0 || len(disbRepo.created) != 0 {
+				t.Errorf("expected no transaction and no disbursement, got %d and %d",
+					len(txRepo.created), len(disbRepo.created))
+			}
+		})
+	}
+}
+
+type mockDisbursementPaymentRepo struct {
+	created []*financialDomain.DisbursementPayment
+}
+
+func (m *mockDisbursementPaymentRepo) Create(_ context.Context, p *financialDomain.DisbursementPayment) error {
+	m.created = append(m.created, p)
+	return nil
+}
+
+func (m *mockDisbursementPaymentRepo) ListByDisbursement(_ context.Context, _, _ domain.ID) ([]*financialDomain.DisbursementPayment, error) {
+	return m.created, nil
+}
+
+// An imported payout was paid in full on its date: its mirror gets exactly one
+// payment, for the full amount, linked to the imported transaction.
+func TestProcessRecord_MirrorsDisbursementPayment(t *testing.T) {
+	txRepo := &mockTransactionRepo{}
+	disbRepo := &mockDisbursementRepo{}
+	payRepo := &mockDisbursementPaymentRepo{}
+	p := newDisbursementProcessor(txRepo).WithDisbursementRepository(disbRepo).WithDisbursementPaymentRepository(payRepo)
+
+	rec := validDisbursementRecord()
+	rec["transaction_reference"] = "TX-2024-0002"
+	result, err := p.ProcessRecord(context.Background(), rec, domain.NewID(), domain.NewID(), disbursementOptions())
+	if err != nil || !result.Success {
+		t.Fatalf("expected success; err=%v validation=%v processing=%v", err, result.ValidationErrors, result.ProcessingErrors)
+	}
+	if len(disbRepo.created) != 1 || len(payRepo.created) != 1 {
+		t.Fatalf("expected 1 disbursement and 1 payment, got %d and %d", len(disbRepo.created), len(payRepo.created))
+	}
+	d, pay := disbRepo.created[0], payRepo.created[0]
+	if pay.DisbursementID != d.ID || pay.Amount != d.Amount {
+		t.Errorf("payment must settle the whole mirrored payout: %+v vs %+v", pay.Amount, d.Amount)
+	}
+	if pay.TransactionID == nil || d.LedgerTransactionID == nil || *pay.TransactionID != *d.LedgerTransactionID {
+		t.Errorf("payment must link the imported transaction")
+	}
+	if pay.RecipientType != financialDomain.PaymentRecipientOwner || pay.Channel != string(d.Method) {
+		t.Errorf("unexpected recipient/channel %q/%q", pay.RecipientType, pay.Channel)
+	}
+	if pay.Reference != "TX-2024-0002" {
+		t.Errorf("expected the import reference on the payment, got %q", pay.Reference)
+	}
+}
+
+// A payout made on a statement line shares the owner and date of the
+// statement's main payout; it is matched by its line, so it is not skipped.
+func TestStatementLinePayoutIsNotAPropertyOwnerDateDuplicate(t *testing.T) {
+	mainPayout := financialDomain.NewTransaction(
+		"owner_disbursement", "statement payout", domain.Money{Amount: 973800, Currency: "XOF"},
+		domain.NewID(), domain.NewID(), domain.NewID(), domain.NewID(), domain.NewID(),
+		"owner@example.com", "Agent", "Property A",
+	)
+	repo := &mockTransactionRepo{findResult: mainPayout}
+	p := newDisbursementProcessor(repo)
+	rec := validDisbursementRecord()
+	rec["statement_line_ref"] = "legacy:18839"
+	rec["payment_method"] = "orange_money"
+	result, err := p.ProcessRecord(context.Background(), rec, domain.NewID(), domain.NewID(), disbursementOptions())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, dup := result.Metadata["duplicate_transaction_id"]; dup || result.Action == importDomain.ImportActionSkipped {
+		t.Errorf("a statement-line payout must not be skipped as the statement payout's duplicate: %+v", result)
 	}
 }

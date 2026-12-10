@@ -175,54 +175,70 @@
                   <thead class="bg-gray-50">
                     <tr>
                       <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.date') }}</th>
-                      <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.payer') }}</th>
-                      <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.propertyUnit') }}</th>
-                      <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.channel') }}</th>
-                      <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.reference') }}</th>
+                      <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.renter') }}</th>
                       <th scope="col" class="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.amount') }}</th>
-                      <th scope="col" class="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.allocation') }}</th>
                       <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('collections.table.status') }}</th>
-                      <th scope="col" class="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">{{ t('common.actionsTitle') }}</th>
+                      <th scope="col" class="w-10 px-2 py-3"><span class="sr-only">{{ t('common.viewDetails') }}</span></th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-200 bg-white">
                     <template v-for="item in items" :key="item.id">
-                      <tr class="hover:bg-gray-50">
-                        <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-900">{{ formatCalendarDate(item.date) }}</td>
-                        <td class="whitespace-nowrap px-4 py-4 text-sm font-medium text-gray-900">{{ item.payer_name || '—' }}</td>
-                        <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-900">{{ item.property_unit || '—' }}</td>
-                        <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-900">{{ channelLabel(item.channel) }}</td>
-                        <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-500">{{ item.reference || '—' }}</td>
-                        <td class="whitespace-nowrap px-4 py-4 text-right text-sm font-semibold text-gray-900">
-                          {{ formatMoney(fromMinorUnits(item.amount, item.currency), item.currency) }}
+                      <!-- The whole row opens its details (channel, reference, allocation, next step). -->
+                      <tr
+                        class="cursor-pointer hover:bg-gray-50"
+                        :class="{ 'bg-gray-50': expandedId === item.id }"
+                        :data-testid="`collection-row-${item.id}`"
+                        @click="toggleExpanded(item.id)"
+                      >
+                        <td class="whitespace-nowrap px-4 py-3 align-top text-sm text-gray-900">{{ formatCalendarDate(item.date) }}</td>
+                        <td class="px-4 py-3 align-top text-sm">
+                          <div class="font-medium text-gray-900">{{ item.payer_name || '—' }}</div>
+                          <div v-if="item.property_unit" class="text-gray-500">{{ item.property_unit }}</div>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-4 text-right text-xs text-gray-500">
-                          <div>{{ formatMoney(fromMinorUnits(item.allocated_amount, item.currency), item.currency) }}</div>
-                          <div v-if="item.unallocated_amount > 0" class="text-amber-600">
+                        <td class="whitespace-nowrap px-4 py-3 text-right align-top text-sm">
+                          <div class="font-semibold text-gray-900">{{ formatMoney(fromMinorUnits(item.amount, item.currency), item.currency) }}</div>
+                          <div v-if="item.unallocated_amount > 0" class="text-xs text-amber-600">
                             {{ t('collections.table.unallocatedOf', { amount: formatMoney(fromMinorUnits(item.unallocated_amount, item.currency), item.currency) }) }}
                           </div>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-4">
+                        <td class="whitespace-nowrap px-4 py-3 align-top">
                           <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium" :class="clearanceBadgeClass(item.clearance_state)">
                             {{ clearanceLabel(item.clearance_state) }}
                           </span>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-4 text-right text-sm font-medium">
+                        <td class="px-2 py-3 text-right align-top">
                           <button
                             type="button"
-                            class="text-primary-600 hover:text-primary-900"
+                            class="rounded text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500"
                             :title="t('common.viewDetails')"
+                            :aria-label="t('common.viewDetails')"
                             :aria-expanded="expandedId === item.id"
-                            @click="toggleExpanded(item.id)"
+                            @click.stop="toggleExpanded(item.id)"
                           >
-                            <EyeIcon class="inline h-5 w-5" />
+                            <ChevronDownIcon class="h-5 w-5 transition-transform" :class="{ 'rotate-180': expandedId === item.id }" />
                           </button>
                         </td>
                       </tr>
-                      <tr v-if="expandedId === item.id" class="bg-gray-50">
-                        <td colspan="9" class="px-4 py-3 text-sm text-gray-600">
-                          <span class="font-medium text-gray-900">{{ t('collections.nextStep.label') }}:</span>
-                          {{ nextStepHint(item.clearance_state) }}
+                      <tr v-if="expandedId === item.id" class="bg-gray-50" :data-testid="`collection-details-${item.id}`">
+                        <td colspan="5" class="px-4 pb-4 pt-1 text-sm">
+                          <dl class="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+                            <div>
+                              <dt class="text-xs uppercase tracking-wider text-gray-500">{{ t('collections.table.channel') }}</dt>
+                              <dd class="text-gray-900">{{ channelLabel(item.channel) }}</dd>
+                            </div>
+                            <div>
+                              <dt class="text-xs uppercase tracking-wider text-gray-500">{{ t('collections.table.reference') }}</dt>
+                              <dd class="break-all text-gray-900">{{ item.reference || '—' }}</dd>
+                            </div>
+                            <div>
+                              <dt class="text-xs uppercase tracking-wider text-gray-500">{{ t('collections.table.allocation') }}</dt>
+                              <dd class="text-gray-900">{{ formatMoney(fromMinorUnits(item.allocated_amount, item.currency), item.currency) }}</dd>
+                            </div>
+                            <div class="col-span-2 sm:col-span-4">
+                              <dt class="text-xs uppercase tracking-wider text-gray-500">{{ t('collections.nextStep.label') }}</dt>
+                              <dd class="text-gray-700">{{ nextStepHint(item.clearance_state) }}</dd>
+                            </div>
+                          </dl>
                         </td>
                       </tr>
                     </template>
@@ -330,7 +346,7 @@ import {
   ExclamationTriangleIcon,
   BanknotesIcon,
   ClockIcon,
-  EyeIcon,
+  ChevronDownIcon,
   MagnifyingGlassIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'

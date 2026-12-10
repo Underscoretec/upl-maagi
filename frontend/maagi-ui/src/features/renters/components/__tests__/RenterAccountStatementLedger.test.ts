@@ -78,6 +78,27 @@ describe('RenterAccountStatementLedger', () => {
     expect(wrapper.text()).toContain('LSE-2026-001')
   })
 
+  it('shows the display name with its salutation when the API supplies one', () => {
+    const wrapper = mountLedger(
+      makeView({
+        renter: {
+          name: 'John Renter',
+          display_name: 'Mr John Renter',
+          salutation: 'mr',
+          code: 'R-001',
+          phone: '',
+          email: '',
+        },
+      })
+    )
+    expect(wrapper.text()).toContain('Mr John Renter')
+  })
+
+  it('falls back to the plain name without a display name', () => {
+    const wrapper = mountLedger(makeView())
+    expect(wrapper.text()).toContain('John Renter')
+  })
+
   it('formats money amounts via fromMinorUnits (never raw minor units)', () => {
     const wrapper = mountLedger(makeView())
     // 150000 minor units of a zero-decimal currency (XOF) displays as 150 000, not 150000
