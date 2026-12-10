@@ -88,7 +88,7 @@ services:
   # Replaces separate Prometheus, Grafana, Jaeger, Loki, and Alloy containers
   # See: https://github.com/grafana/docker-otel-lgtm
   observability:
-    image: docker.io/grafana/otel-lgtm:0.41.2
+    image: docker.io/grafana/otel-lgtm:0.42.0
     container_name: maagi-observability-dev
     restart: unless-stopped
     ports:

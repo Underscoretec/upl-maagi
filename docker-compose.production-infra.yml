@@ -209,7 +209,7 @@ services:
   # -------------------------------------------------------------------------
   observability:
     logging: *default-logging
-    image: grafana/otel-lgtm:0.41.2
+    image: grafana/otel-lgtm:0.42.0
     container_name: maagi-observability
     restart: unless-stopped
     environment:
