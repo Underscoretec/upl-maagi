@@ -490,7 +490,7 @@ services:
 
   temporal-ui:
     logging: *default-logging
-    image: temporalio/ui:2.58.1
+    image: temporalio/ui:2.60.1
     container_name: maagi-temporal-ui
     restart: unless-stopped
     depends_on:
