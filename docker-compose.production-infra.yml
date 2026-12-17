@@ -17,7 +17,7 @@ services:
   # -------------------------------------------------------------------------
   traefik:
     logging: *default-logging
-    image: traefik:v3.8.0
+    image: traefik:v3.8.1
     container_name: maagi-traefik
     restart: unless-stopped
     security_opt:
