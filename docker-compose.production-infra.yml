@@ -290,7 +290,7 @@ services:
   # own components subcommand which exits cleanly when the binary is up.
   otel-collector:
     logging: *default-logging
-    image: otel/opentelemetry-collector-contrib:0.166.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     container_name: maagi-otel-collector
     restart: unless-stopped
     command: ['--config=/etc/otelcol/otel-collector.yml']

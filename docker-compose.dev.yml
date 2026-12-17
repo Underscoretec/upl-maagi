@@ -158,7 +158,7 @@ services:
   # Pushes laptop-level CPU/memory/disk/network as OTLP to LGTM. App
   # scraping lives in the bundled Prometheus override. ~30 MB RAM.
   otel-collector:
-    image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
+    image: docker.io/otel/opentelemetry-collector-contrib:0.167.0
     container_name: maagi-otel-collector-dev
     restart: unless-stopped
     command: ['--config=/etc/otelcol/otel-collector.yml']
