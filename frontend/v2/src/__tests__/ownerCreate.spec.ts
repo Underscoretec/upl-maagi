@@ -1,0 +1,347 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+
+import { REFRESH_TOKEN_KEY } from '../features/auth/store'
+import { ownerErrorTarget, toCreateOwnerPayload } from '../features/owners/payload'
+import { EMPTY_OWNER } from '../features/owners/schemas'
+import type { ApiOwner } from '../features/owners/types'
+import { applyBrand } from '../lib/brand'
+import {
+  authResponse,
+  fail,
+  lastCall,
+  mockApi,
+  mountAt,
+  ok,
+  router,
+  setBrowserLanguages,
+} from './helpers'
+
+beforeEach(() => {
+  localStorage.clear()
+  setBrowserLanguages(['en-US'])
+})
+
+afterEach(() => {
+  applyBrand(null)
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+// Invented people and organisations (docs/DEVELOPMENT_GUIDE.md §16).
+const CREATED: ApiOwner = {
+  id: 'owner-9',
+  created_at: '2026-12-01T09:00:00Z',
+  owner_type: 'company',
+  first_name: '',
+  last_name: '',
+  company_name: 'Baobab Immobilier',
+  email: 'contact@baobab.example',
+  phone: '',
+  status: 'active',
+  owner_code: 'P-00042',
+  verification_status: 'pending',
+  id_verification_status: 'pending',
+  properties_count: 0,
+}
+
+const emptyPage = ok({
+  items: [],
+  total: 0,
+  page: 1,
+  page_size: 20,
+  total_pages: 0,
+  has_next: false,
+  has_previous: false,
+})
+
+type Handlers = Parameters<typeof mockApi>[0]
+
+/** A returning agency user with the given permissions; GET /owners is an empty page. */
+function signedIn(extra: Handlers = {}, permissions = ['*:*']) {
+  localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh')
+  const role = {
+    name: 'Agency Administrator',
+    slug: 'agency_admin',
+    ui_profile: 'agency_dashboard',
+    permissions: permissions.map((slug) => ({ slug })),
+  }
+  return mockApi({
+    'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
+    'GET /owners': emptyPage,
+    ...extra,
+  })
+}
+
+const postCalls = (calls: ReturnType<typeof mockApi>) =>
+  calls.filter((c) => c.route === 'POST /owners')
+
+/** vee-validate validates on a short timer: let it run, then let the DOM catch up. */
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await flushPromises()
+}
+
+async function type(wrapper: VueWrapper, name: string, value: string) {
+  const input = wrapper.get(`input[name="${name}"]`)
+  await input.setValue(value)
+  await input.trigger('blur')
+  await settle()
+}
+
+async function chooseType(wrapper: VueWrapper, ownerType: string) {
+  await wrapper.get(`[data-testid="owner-type-${ownerType}"]`).trigger('click')
+  await settle()
+}
+
+/** Submit and wait until the form is no longer submitting. */
+async function submit(wrapper: VueWrapper) {
+  await wrapper.get('[data-testid="owner-form"]').trigger('submit')
+  await vi.waitFor(() => {
+    const button = wrapper.find('[data-testid="owner-form-submit"]')
+    if (button.exists() && button.attributes('disabled') !== undefined)
+      throw new Error('submitting')
+  })
+  await settle()
+}
+
+describe('owner payload', () => {
+  it('sends only the names for the type, active status, and no empty fields', () => {
+    expect(
+      toCreateOwnerPayload({
+        ...EMPTY_OWNER,
+        owner_type: 'individual',
+        first_name: 'Awa',
+        last_name: 'Koné',
+        company_name: 'left over',
+        email: 'awa@example.com',
+      }),
+    ).toEqual({
+      owner_type: 'individual',
+      status: 'active',
+      email: 'awa@example.com',
+      first_name: 'Awa',
+      last_name: 'Koné',
+      send_invitation: false,
+    })
+
+    const company = toCreateOwnerPayload({
+      ...EMPTY_OWNER,
+      owner_type: 'company',
+      first_name: 'left over',
+      company_name: 'Baobab Immobilier',
+      email: 'contact@baobab.example',
+      city: 'Abidjan',
+    })
+    expect(company).toMatchObject({ company_name: 'Baobab Immobilier', status: 'active' })
+    expect(company).not.toHaveProperty('first_name')
+    expect(company.address).toEqual({ street: '', city: 'Abidjan', postal_code: '', country: '' })
+  })
+
+  it('puts known backend errors on their field and the rest on the form', () => {
+    expect(
+      ownerErrorTarget(500, 'internal_error', 'owner with this email and name already exists'),
+    ).toEqual({ field: 'email', key: 'owners.form.errors.duplicate' })
+    expect(
+      ownerErrorTarget(
+        500,
+        'internal_error',
+        'manager name (primary contact) is required for joint tenancy',
+      ),
+    ).toEqual({ field: 'manager_name', key: 'owners.validation.representativeRequired' })
+    expect(ownerErrorTarget(409, 'entitlement.quota_exceeded', undefined)).toEqual({
+      key: 'owners.form.errors.quota',
+    })
+    expect(ownerErrorTarget(403, 'forbidden', undefined)).toEqual({
+      key: 'owners.form.errors.forbidden',
+    })
+    expect(
+      ownerErrorTarget(
+        500,
+        'internal_error',
+        'failed to encrypt passport number: encryption failed: encryption key not found: version 1',
+      ),
+    ).toEqual({ key: 'owners.form.errors.encryption' })
+    expect(ownerErrorTarget(500, 'internal_error', 'boom')).toEqual({
+      key: 'owners.form.errors.generic',
+    })
+  })
+})
+
+describe('new owner page', () => {
+  it('opens from the Add owner menu', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners')
+
+    await wrapper.get('[data-testid="add-owner"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const link = document.querySelector<HTMLAnchorElement>('[data-testid="new-owner"]')
+    expect(link?.textContent).toContain('New owner')
+    link!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners.new'), {
+      timeout: 5000, // first visit compiles the lazy page
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="owner-form"]').exists()).toBe(true)
+    // The Owners menu entry stays highlighted on the form.
+    expect(wrapper.get('[aria-current="page"]').text()).toContain('Owners')
+  })
+
+  it('hides New owner and refuses the page without owners:create', async () => {
+    signedIn({}, ['owners:read'])
+    const { wrapper } = await mountAt('/en/agency/owners')
+
+    await wrapper.get('[data-testid="add-owner"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(document.querySelector('[data-testid="new-owner"]')).toBeNull()
+
+    await router.push('/en/agency/owners/new')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="owner-form"]').exists()).toBe(false)
+  })
+
+  it('asks for the names and email of an individual before sending anything', async () => {
+    const calls = signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await submit(wrapper)
+
+    const text = wrapper.text()
+    expect(text).toContain('Enter the first name.')
+    expect(text).toContain('Enter the last name.')
+    expect(text).toContain('Enter an email address.')
+    expect(postCalls(calls)).toHaveLength(0)
+  })
+
+  it('asks a joint tenancy for its name and representative', async () => {
+    const calls = signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await chooseType(wrapper, 'joint_tenancy')
+    expect(wrapper.text()).toContain('Name of the joint tenancy')
+    expect(wrapper.find('input[name="first_name"]').exists()).toBe(false)
+    await type(wrapper, 'email', 'indivision@example.com')
+    await submit(wrapper)
+
+    expect(wrapper.text()).toContain('Enter the name.')
+    expect(wrapper.text()).toContain("Enter the representative's name.")
+    expect(postCalls(calls)).toHaveLength(0)
+  })
+
+  it('rejects a malformed email and phone number', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await type(wrapper, 'email', 'not-an-email')
+    await type(wrapper, 'phone', '12')
+
+    expect(wrapper.text()).toContain('Enter a valid email address.')
+    expect(wrapper.text()).toContain('Enter a valid phone number')
+  })
+
+  it('creates a company and confirms it on the list', async () => {
+    const calls = signedIn({ 'POST /owners': ok(CREATED) })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await chooseType(wrapper, 'company')
+    await type(wrapper, 'company_name', '  Baobab Immobilier ')
+    await type(wrapper, 'manager_name', 'Yao Kouadio')
+    await type(wrapper, 'email', 'contact@baobab.example')
+    await type(wrapper, 'phone', '+225 07 00 00 00 00')
+    await type(wrapper, 'city', 'Abidjan')
+    await submit(wrapper)
+
+    expect(lastCall(postCalls(calls))?.body).toEqual({
+      owner_type: 'company',
+      status: 'active',
+      email: 'contact@baobab.example',
+      company_name: 'Baobab Immobilier',
+      manager_name: 'Yao Kouadio',
+      phone: '+225 07 00 00 00 00',
+      address: { street: '', city: 'Abidjan', postal_code: '', country: '' },
+      send_invitation: false,
+    })
+    expect(router.currentRoute.value.name).toBe('agency.owners')
+    expect(wrapper.get('[data-testid="owner-notice"]').text()).toContain(
+      'Baobab Immobilier was added with ID P-00042.',
+    )
+    // The list is fetched again so the new owner shows up.
+    expect(calls.filter((c) => c.route === 'GET /owners').length).toBeGreaterThan(0)
+  })
+
+  it('shows a duplicate on the email field', async () => {
+    signedIn({
+      'POST /owners': fail(500, 'internal_error', 'owner with this email and name already exists'),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await type(wrapper, 'first_name', 'Awa')
+    await type(wrapper, 'last_name', 'Koné')
+    await type(wrapper, 'email', 'awa@example.com')
+    await submit(wrapper)
+
+    expect(wrapper.text()).toContain('An owner with this email and name already exists.')
+    expect(router.currentRoute.value.name).toBe('agency.owners.new')
+  })
+
+  it('explains a reached plan limit', async () => {
+    signedIn({ 'POST /owners': fail(409, 'entitlement.quota_exceeded') })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await type(wrapper, 'first_name', 'Awa')
+    await type(wrapper, 'last_name', 'Koné')
+    await type(wrapper, 'email', 'awa@example.com')
+    await submit(wrapper)
+
+    expect(wrapper.get('[data-testid="owner-form-error"]').text()).toContain(
+      "Your plan's owner limit is reached.",
+    )
+  })
+
+  it('asks before leaving with unsaved changes', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await type(wrapper, 'first_name', 'Awa')
+    await router.push({ name: 'agency.owners', params: { locale: 'en' } }).catch(() => {})
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('agency.owners.new')
+    const dialog = () => document.querySelector('[data-testid="confirm-leave"]')
+    expect(dialog()?.textContent).toContain('Leave without saving?')
+
+    document.querySelector<HTMLElement>('[data-testid="confirm-leave-stay"]')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('agency.owners.new')
+    expect(wrapper.get<HTMLInputElement>('input[name="first_name"]').element.value).toBe('Awa')
+
+    await router.push({ name: 'agency.owners', params: { locale: 'en' } }).catch(() => {})
+    await flushPromises()
+    document.querySelector<HTMLElement>('[data-testid="confirm-leave-leave"]')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('agency.owners')
+  })
+
+  it('leaves an untouched form without asking', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await router.push({ name: 'agency.owners', params: { locale: 'en' } })
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('agency.owners')
+    expect(document.querySelector('[data-testid="confirm-leave"]')).toBeNull()
+    expect(wrapper.find('[data-testid="owner-form"]').exists()).toBe(false)
+  })
+
+  it('speaks French', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/fr/agency/owners/new')
+
+    expect(wrapper.text()).toContain('Nouveau propriétaire')
+    expect(wrapper.text()).toContain('Particulier')
+    await submit(wrapper)
+    expect(wrapper.text()).toContain('Saisissez le prénom.')
+  })
+})

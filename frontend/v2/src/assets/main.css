@@ -1,3 +1,6 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+
 /* Geist, bundled with the app (no request to Google Fonts): every weight, Latin and more. */
 @import '@fontsource-variable/geist';
 
@@ -90,8 +93,8 @@
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
   --sidebar: oklch(1 0 0);
-  /* The workspace's content card: a touch darker than the sidebar and the page's own background. */
-  --workspace: oklch(0.98 0 0);
+  /* The workspace's content card: white, as in the designs. */
+  --workspace: oklch(1 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);

@@ -93,7 +93,7 @@ export function mockApi(handlers: Record<string, Handler | Reply>) {
   const fetchMock = vi.fn<typeof fetch>(async (input, init = {}) => {
     const url = new URL(String(input), 'http://localhost')
     const route = `${init.method ?? 'GET'} ${url.pathname.replace(/^\/api\/v1/, '')}`
-    const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body
     const query = Object.fromEntries(url.searchParams)
     calls.push({ route, body, headers: (init.headers ?? {}) as Record<string, string>, query })
 

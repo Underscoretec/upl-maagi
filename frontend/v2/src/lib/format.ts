@@ -53,3 +53,10 @@ export function formatRelativeTime(iso: string, locale: string, now = Date.now()
   if (abs < 365) return format.format(Math.round(days / 30), 'month')
   return format.format(Math.round(days / 365), 'year')
 }
+
+/** "Nov 4, 2026" / "4 nov. 2026": a date from the API (UTC) in the reader's language. */
+export function formatDate(iso: string, locale: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date)
+}

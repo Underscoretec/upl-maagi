@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAuthStore } from '@/features/auth/store'
 import { initials } from '@/features/owners/display'
 import { formatMoney, formatNumber, formatRelativeTime } from '@/lib/format'
 import {
@@ -41,6 +42,8 @@ const props = defineProps<{
 }>()
 
 const { t, te, locale } = useI18n()
+const auth = useAuthStore()
+const canEdit = computed(() => auth.can('properties:update'))
 
 /** A label for a known enum value, or the raw value for one the app does not know yet. */
 const label = (group: 'types' | 'statuses' | 'unitStatuses', value: string) =>
@@ -229,20 +232,26 @@ const inspected = computed(() =>
       </div>
     </dl>
 
-    <!-- PLACEHOLDER: the edit and detail pages and favourites are not built yet. -->
     <div
       class="flex items-start gap-1.5 lg:h-full lg:border-l lg:pl-4"
       role="group"
       :aria-label="t('properties.card.actions', { name: property.title })"
     >
       <Button
+        v-if="canEdit"
         variant="outline"
         size="icon-sm"
-        disabled
+        as-child
         :aria-label="t('properties.card.edit', { name: property.title })"
       >
-        <Pencil />
+        <RouterLink
+          :to="{ name: 'agency.properties.edit', params: { id: property.id } }"
+          data-testid="edit-property"
+        >
+          <Pencil />
+        </RouterLink>
       </Button>
+      <!-- PLACEHOLDER: the detail page and favourites are not built yet. -->
       <Button
         variant="outline"
         size="icon-sm"

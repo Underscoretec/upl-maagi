@@ -1,5 +1,5 @@
 import { api, toPaginated, type ApiPaginatedData } from '@/lib/api'
-import type { ApiOwner, OwnerListFilters } from './types'
+import type { ApiOwner, CreateOwnerPayload, OwnerListFilters, UpdateOwnerPayload } from './types'
 
 /** Rows per page of the owners list. The backend default is 20, its maximum 100. */
 export const OWNERS_PAGE_SIZE = 20
@@ -47,4 +47,24 @@ export async function listOwnerDirectory(signal?: AbortSignal) {
 /** GET /owners/{id}: one owner, sensitive fields masked. */
 export function getOwner(id: string, signal?: AbortSignal) {
   return api.get<ApiOwner>(`/owners/${encodeURIComponent(id)}`, { signal })
+}
+
+/**
+ * POST /owners (needs owners:create) → the new owner, with its generated code.
+ * Errors: 409 entitlement.quota_exceeded when the plan's owner limit is
+ * reached; a broken business rule (e.g. same email and name as an existing
+ * owner) comes back as a 500 whose `details` says which.
+ */
+export function createOwner(payload: CreateOwnerPayload) {
+  return api.post<ApiOwner>('/owners', payload)
+}
+
+/**
+ * PUT /owners/{id} → the updated owner. The route has no permission check of
+ * its own; the app offers it to users with owners:write. A broken business
+ * rule (e.g. same email and name as another owner) comes back as a 500 whose
+ * `details` says which; an unknown id as a 500 too ("owner not found").
+ */
+export function updateOwner(id: string, payload: UpdateOwnerPayload) {
+  return api.put<ApiOwner>(`/owners/${encodeURIComponent(id)}`, payload)
 }

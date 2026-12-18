@@ -19,14 +19,59 @@ export const agencyRoutes: RouteRecordRaw[] = [
     path: 'agency',
     component: () => import('./AgencyLayout.vue'),
     meta: { requiresAuth: true, profiles: AGENCY_PROFILES, agencyBrand: true },
-    children: allAgencyPages().map(({ page, permissions }) => ({
-      path: page.path,
-      name: agencyRouteName(page),
-      component: BUILT[page.id] ?? (() => import('./views/ComingSoonView.vue')),
-      meta: {
-        titleKey: `agency.nav.pages.${page.id}`,
-        ...(permissions.length > 0 ? { permissions } : {}),
+    children: [
+      ...allAgencyPages().map(({ page, permissions }) => ({
+        path: page.path,
+        name: agencyRouteName(page),
+        component: BUILT[page.id] ?? (() => import('./views/ComingSoonView.vue')),
+        meta: {
+          titleKey: `agency.nav.pages.${page.id}`,
+          ...(permissions.length > 0 ? { permissions } : {}),
+        },
+      })),
+      // Pages reached from a menu page, not in the menu themselves.
+      {
+        path: 'owners/new',
+        name: 'agency.owners.new',
+        component: () => import('@/features/owners/views/OwnerCreateView.vue'),
+        meta: {
+          titleKey: 'owners.create.title',
+          permissions: ['owners:create'],
+          navRoute: 'agency.owners',
+        },
       },
-    })),
+      {
+        path: 'properties/new',
+        name: 'agency.properties.new',
+        component: () => import('@/features/properties/views/PropertyCreateView.vue'),
+        meta: {
+          titleKey: 'properties.create.title',
+          permissions: ['properties:create'],
+          navRoute: 'agency.properties',
+        },
+      },
+      {
+        path: 'properties/:id/edit',
+        name: 'agency.properties.edit',
+        component: () => import('@/features/properties/views/PropertyEditView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'properties.edit.pageTitle',
+          permissions: ['properties:update'],
+          navRoute: 'agency.properties',
+        },
+      },
+      {
+        path: 'owners/:id/edit',
+        name: 'agency.owners.edit',
+        component: () => import('@/features/owners/views/OwnerEditView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'owners.edit.title',
+          permissions: ['owners:write'],
+          navRoute: 'agency.owners',
+        },
+      },
+    ],
   },
 ]

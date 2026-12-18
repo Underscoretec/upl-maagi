@@ -27,5 +27,11 @@
     "summary": "{from}–{to} sur {total}",
     "previous": "Précédent",
     "next": "Suivant"
+  },
+  "leaveGuard": {
+    "title": "Quitter sans enregistrer ?",
+    "description": "Ce que vous avez saisi sur cette page sera perdu.",
+    "stay": "Continuer la saisie",
+    "leave": "Quitter"
   }
 }

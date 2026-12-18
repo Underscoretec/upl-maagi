@@ -23,7 +23,7 @@ npm install
 npm run dev          # http://localhost:5174 (maagi-ui keeps 5173)
 ```
 
-`/api` is proxied to the hosted dev backend, `https://dev.api.maagi.utplco.com` (API reference at `/api-docs`), so no local backend or CORS setup is needed. To use a local Go API instead, set `VITE_API_PROXY_TARGET=http://localhost:8080` in `.env.local` and start it from the repo root with `make dev-services && make run-local`.
+The environment lives in `.env` (copy `.env.example` to `.env` if it is missing: git ignores `.env` files). By default `/api` is proxied to the hosted dev backend, `https://dev.api.maagi.utplco.com` (API reference at `/api-docs`), so no local backend or CORS setup is needed. To use a local Go API instead, set `VITE_API_PROXY_TARGET=http://localhost:8080` in `.env.local` and start it from the repo root with `make dev-services && make run-local`.
 
 | Script | What it does |
 |---|---|

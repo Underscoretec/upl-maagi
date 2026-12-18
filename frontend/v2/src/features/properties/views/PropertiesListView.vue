@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Building2, CircleAlert } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { Building2, CircleAlert, CircleCheck, TriangleAlert, X } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -14,12 +14,16 @@ import PropertyCard from '../components/PropertyCard.vue'
 import PropertyKpiCards from '../components/PropertyKpiCards.vue'
 import { useOwnerNames } from '../composables/useOwnerNames'
 import { usePropertyList } from '../composables/usePropertyList'
+import { takePropertyNotice } from '../created'
 
 /** Portfolio → Properties: KPIs, filters and the paginated list of the agency's properties. */
 const { t } = useI18n()
 const router = useRouter()
 const { filters, query, setStatus, setOwner, setPage } = usePropertyList()
 const { data, isPending, isFetching, isError, error, refetch } = query
+
+// Back from "New property": confirm it once (and say if some photos did not upload).
+const notice = ref(takePropertyNotice())
 
 const owners = useOwnerNames(() => (data.value?.items ?? []).map((p) => p.owner_id))
 
@@ -41,6 +45,27 @@ function clearFilters() {
   <!-- grid-cols-1 is minmax(0, 1fr): wide content stays in its box instead of widening the page. -->
   <div class="grid grid-cols-1 gap-5 py-2">
     <h1 class="sr-only">{{ t('agency.nav.pages.properties') }}</h1>
+
+    <Alert v-if="notice" role="status" data-testid="property-notice">
+      <TriangleAlert v-if="notice.failedPhotos" class="text-warning" />
+      <CircleCheck v-else class="text-success" />
+      <AlertDescription class="flex items-center justify-between gap-3">
+        <span>
+          {{ t(`properties.notice.${notice.action}`, { title: notice.property.title }) }}
+          <template v-if="notice.failedPhotos">
+            {{ t('properties.notice.failedPhotos', notice.failedPhotos) }}
+          </template>
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="t('properties.notice.dismiss')"
+          @click="notice = null"
+        >
+          <X />
+        </Button>
+      </AlertDescription>
+    </Alert>
 
     <PropertyKpiCards />
 

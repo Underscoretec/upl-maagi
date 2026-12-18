@@ -80,7 +80,8 @@
     "under_construction": "Under construction",
     "maintenance": "Maintenance",
     "terminated": "Terminated",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "draft": "Draft"
   },
   "unitStatuses": {
     "available": "Available",
@@ -101,5 +102,215 @@
   "errors": {
     "load": "The properties could not be loaded.",
     "forbidden": "You do not have access to the properties."
+  },
+  "create": {
+    "title": "New property",
+    "steps": {
+      "label": "Steps",
+      "progress": "Step {n} of {total}",
+      "description": "Property description",
+      "owner": "Owner & structure",
+      "features": "Features & photos",
+      "review": "Review & submit"
+    },
+    "basics": {
+      "title": "Property basics",
+      "description": "Enter the fundamental information about the property."
+    },
+    "details": {
+      "title": "Property details",
+      "description": "Its size and rooms."
+    },
+    "coordinates": {
+      "title": "Geographic coordinates",
+      "description": "Optional: add precise coordinates for the map."
+    },
+    "address": {
+      "title": "Address",
+      "description": "Provide at least one way to locate this property: street address, cadastral reference, GPS coordinates or a description.",
+      "addCadastral": "Cadastral description"
+    },
+    "fields": {
+      "type": "Property type",
+      "title": "Property title",
+      "unitConfiguration": "Unit configuration",
+      "description": "Property description",
+      "area": "Area (m²)",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "yearBuilt": "Year built",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "country": "Country",
+      "street": "Street",
+      "city": "City",
+      "landmark": "Landmark",
+      "commune": "Commune",
+      "locationDescription": "Location description",
+      "cadastralReference": "Cadastral reference",
+      "lot": "Lot #",
+      "block": "Block",
+      "parcel": "Parcel #",
+      "virtualTour": "Virtual tour URL"
+    },
+    "placeholders": {
+      "type": "Select property type…",
+      "title": "e.g. Modern 3-bedroom apartment",
+      "description": "Describe the property, its features and surroundings…",
+      "yearBuilt": "e.g. 2015",
+      "latitude": "e.g. 5.3600",
+      "longitude": "e.g. -4.0083",
+      "street": "e.g. Rue des Jardins",
+      "city": "e.g. Abidjan",
+      "landmark": "e.g. Opposite the pharmacy",
+      "commune": "e.g. Cocody",
+      "locationDescription": "e.g. Near the main market, opposite the school",
+      "cadastralReference": "e.g. TF 1234/DK",
+      "virtualTour": "https://…"
+    },
+    "unitConfiguration": {
+      "single": "Single unit",
+      "multiple": "Multiple units"
+    },
+    "hints": {
+      "unitConfiguration": "Choose multiple units if this property contains several rental units (apartments, offices, etc.).",
+      "alwaysMulti": "Buildings and concessions always contain several units.",
+      "countryLocked": "The country is set by your agency.",
+      "locate": "At least one is required: street address, cadastral reference, GPS coordinates or location description.",
+      "virtualTour": "A link to a virtual tour (e.g. Matterport, YouTube).",
+      "locked": "The type and the unit configuration cannot be changed after creation."
+    },
+    "owner": {
+      "title": "Owner",
+      "description": "Assign the owner of this property.",
+      "create": "New owner",
+      "search": "Search for owner",
+      "searchPlaceholder": "Search by name, email or ID",
+      "listLabel": "Owners",
+      "loadError": "The owners could not be loaded.",
+      "retry": "Try again",
+      "none": "No owner matches this search.",
+      "propertyCount": "No properties | 1 property | {n} properties",
+      "more": "{count} more: refine the search to find them.",
+      "pick": "Pick an owner to see their details here."
+    },
+    "features": {
+      "title": "Features",
+      "description": "The amenities this property offers.",
+      "groups": {
+        "interior": "Interior features",
+        "exterior": "Exterior & building",
+        "utilities": "Utilities"
+      },
+      "groupHints": {
+        "interior": "Comfort inside the property.",
+        "exterior": "Outdoor spaces and the building.",
+        "utilities": "Services connected to the property."
+      },
+      "items": {
+        "furnished": "Furnished",
+        "has_air_conditioning": "Air conditioning",
+        "has_central_heating": "Central heating",
+        "has_fireplace": "Fireplace",
+        "has_storage": "Storage",
+        "basement": "Basement",
+        "attic": "Attic",
+        "has_garden": "Garden",
+        "has_pool": "Pool",
+        "has_balcony": "Balcony",
+        "has_terrace": "Terrace",
+        "has_elevator": "Elevator",
+        "has_security": "Security",
+        "pet_friendly": "Pets allowed",
+        "accessible_design": "Accessible",
+        "electricity": "Electricity",
+        "water": "Water",
+        "gas": "Gas",
+        "internet": "Internet",
+        "cable_tv": "Cable TV",
+        "waste_collection": "Waste collection"
+      }
+    },
+    "photos": {
+      "title": "Property photos",
+      "description": "Upload up to {max} images. Drag them to reorder; the first one is the cover.",
+      "drop": "Choose a file or drag & drop it here.",
+      "limits": "JPEG, PNG, GIF or WebP, up to {mb} MB each, {max} at most.",
+      "browse": "Browse files",
+      "listLabel": "Selected photos",
+      "alt": "Photo {n}",
+      "cover": "Cover",
+      "moveEarlier": "Move photo {n} earlier",
+      "remove": "Remove photo {n}",
+      "noteTitle": "Photo upload note",
+      "note": "Photos are uploaded when you submit the property. You can reorder them by dragging.",
+      "rejected": {
+        "type": "{name} is not a JPEG, PNG, GIF or WebP image.",
+        "size": "{name} is larger than {mb} MB.",
+        "count": "{name} was not added: {max} photos at most."
+      }
+    },
+    "review": {
+      "edit": "Edit",
+      "editOwner": "Edit the owner",
+      "editBasics": "Edit the property basics",
+      "editFeatures": "Edit the features and photos",
+      "basics": "Property basics",
+      "area": "{value} m²",
+      "photoCount": "No photos | 1 photo | {n} photos",
+      "readyTitle": "Ready to submit",
+      "ready": "Please review all information carefully before submitting. You can change any part with its Edit button.",
+      "confirm": "I confirm all information is accurate",
+      "confirmHint": "By submitting, you confirm that the property information provided is accurate and complete."
+    },
+    "actions": {
+      "back": "Back",
+      "draft": "Save as draft",
+      "cancel": "Cancel",
+      "next": "Next",
+      "submit": "Submit",
+      "submitting": "Submitting…"
+    },
+    "validation": {
+      "typeRequired": "Choose a property type.",
+      "titleRequired": "Enter a title.",
+      "areaRequired": "Enter the area in m² (more than 0).",
+      "wholeNumber": "Enter a whole number in range.",
+      "latitude": "Enter a latitude between -90 and 90.",
+      "longitude": "Enter a longitude between -180 and 180.",
+      "coordinatesPair": "Enter both latitude and longitude, or neither.",
+      "cityRequired": "Enter the city.",
+      "locationRequired": "Give at least one: street, cadastral reference, GPS coordinates or location description.",
+      "multiUnitType": "Buildings and concessions have several units.",
+      "ownerRequired": "Choose the owner.",
+      "url": "Enter a full link starting with https://.",
+      "confirm": "Confirm the information is accurate to submit.",
+      "tooLong": "This is too long."
+    },
+    "errors": {
+      "quota": "Your plan's property limit is reached. Upgrade the plan to add more properties.",
+      "forbidden": "You do not have permission to add properties.",
+      "network": "The server could not be reached. Check your connection and try again.",
+      "generic": "The property could not be saved. Try again."
+    }
+  },
+  "notice": {
+    "created": "{title} was created.",
+    "drafted": "{title} was saved as a draft.",
+    "failedPhotos": "All photos were uploaded. | 1 photo could not be uploaded. | {n} photos could not be uploaded.",
+    "dismiss": "Dismiss",
+    "updated": "{title} was updated."
+  },
+  "edit": {
+    "pageTitle": "Edit property",
+    "title": "Edit {title}",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "loadError": "The property could not be loaded.",
+    "retry": "Try again",
+    "ownerLocked": "The owner cannot be changed here. Transferring a property to another owner is coming soon.",
+    "errors": {
+      "notFound": "This property no longer exists. It may have been deleted."
+    }
   }
 }

@@ -5,12 +5,17 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
 
-/** Hosted dev backend; override with VITE_API_PROXY_TARGET (e.g. http://localhost:8080). */
-const DEFAULT_API_TARGET = 'https://dev.api.maagi.utplco.com'
-
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
+  // .env, then .env.[mode], then their .local overrides (see .env.example).
   const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const apiTarget = env.VITE_API_PROXY_TARGET
+  // The dev server needs a backend to forward /api to; builds and tests do not.
+  if (command === 'serve' && !process.env.VITEST && !apiTarget) {
+    throw new Error(
+      'VITE_API_PROXY_TARGET is not set. Copy .env.example to .env (or set it in .env.local).',
+    )
+  }
 
   return {
     plugins: [vue(), vueDevTools(), tailwindcss()],
@@ -32,7 +37,7 @@ export default defineConfig(({ mode }) => {
         // The browser calls /api/v1/... on its own origin; Vite forwards to the
         // backend, so no CORS setup is needed in development.
         '/api': {
-          target: env.VITE_API_PROXY_TARGET || DEFAULT_API_TARGET,
+          target: apiTarget,
           changeOrigin: true,
           secure: true,
         },

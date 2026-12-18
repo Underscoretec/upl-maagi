@@ -22,6 +22,8 @@ declare module 'vue-router' {
     profiles?: readonly UIProfile[]
     /** Permissions ("resource:action") the user must all hold; others go to their workspace home. */
     permissions?: readonly string[]
+    /** The menu entry to highlight for a page that is not in the menu itself (e.g. a "new" form). */
+    navRoute?: string
     /** Pages in the signed-in agency's colour (the agency workspace); all others keep MAAGI's. */
     agencyBrand?: boolean
   }

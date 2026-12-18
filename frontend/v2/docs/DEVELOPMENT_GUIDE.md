@@ -60,7 +60,7 @@ The backend is a Go API at `/api/v1`. Its contract is [`docs/api/openapi.yaml`](
 | Lint/format | Oxlint + ESLint, Prettier |
 
 ```bash
-npm run dev          # http://localhost:5174, /api proxied to the hosted dev API (VITE_API_PROXY_TARGET to change)
+npm run dev          # http://localhost:5174, /api proxied to VITE_API_PROXY_TARGET (.env; copy .env.example)
 npm run type-check   # MUST pass
 npm run lint         # MUST pass (it also fixes what it can)
 npx vitest run       # MUST pass

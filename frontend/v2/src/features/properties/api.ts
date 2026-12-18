@@ -1,5 +1,10 @@
 import { api, toPaginated, type ApiPaginatedData } from '@/lib/api'
-import type { ApiProperty, PropertyListFilters } from './types'
+import type {
+  ApiProperty,
+  CreatePropertyPayload,
+  PropertyListFilters,
+  UpdatePropertyPayload,
+} from './types'
 
 /** Properties per page. The backend default is 20, its maximum 100. */
 export const PROPERTIES_PAGE_SIZE = 20
@@ -8,6 +13,7 @@ export const propertyKeys = {
   all: ['properties'] as const,
   lists: () => [...propertyKeys.all, 'list'] as const,
   list: (filters: PropertyListFilters) => [...propertyKeys.lists(), filters] as const,
+  detail: (id: string) => [...propertyKeys.all, 'detail', id] as const,
 }
 
 /**
@@ -33,4 +39,69 @@ export async function listProperties(filters: PropertyListFilters, signal?: Abor
     signal,
   })
   return toPaginated(data)
+}
+
+/**
+ * POST /properties → { property }. No permission check of its own; the app
+ * offers it to users with properties:create. Errors: 409
+ * entitlement.quota_exceeded when the plan's property limit is reached; a
+ * broken rule (e.g. "owner ID is required") comes back as a 500 whose
+ * `details` says which.
+ */
+export async function createProperty(payload: CreatePropertyPayload) {
+  const data = await api.post<{ property: ApiProperty }>('/properties', payload)
+  return data.property
+}
+
+/**
+ * POST /properties/{id}/images: one photo per request, multipart field
+ * "image"; `is_primary` makes it the cover.
+ */
+export function uploadPropertyImage(propertyId: string, file: File, isPrimary: boolean) {
+  const form = new FormData()
+  form.append('image', file)
+  form.append('is_primary', String(isPrimary))
+  return api.post<unknown>(`/properties/${encodeURIComponent(propertyId)}/images`, form)
+}
+
+/** GET /properties/{id} → { property }: 404 for an unknown one. */
+export async function getProperty(id: string, signal?: AbortSignal) {
+  const data = await api.get<{ property: ApiProperty }>(`/properties/${encodeURIComponent(id)}`, {
+    signal,
+  })
+  return data.property
+}
+
+/** PUT /properties/{id} → { property }. Broken rules come back as a 500 with `details`. */
+export async function updateProperty(id: string, payload: UpdatePropertyPayload) {
+  const data = await api.put<{ property: ApiProperty }>(
+    `/properties/${encodeURIComponent(id)}`,
+    payload,
+  )
+  return data.property
+}
+
+/** DELETE /properties/{id}/files/{image id}: removes a photo (image id from `images`). */
+export function deletePropertyImage(propertyId: string, imageId: string) {
+  return api.delete<unknown>(
+    `/properties/${encodeURIComponent(propertyId)}/files/${encodeURIComponent(imageId)}`,
+  )
+}
+
+/** PATCH /properties/{id}/images/{image id}/primary: makes a photo the cover. */
+export function setPrimaryPropertyImage(propertyId: string, imageId: string) {
+  return api.patch<unknown>(
+    `/properties/${encodeURIComponent(propertyId)}/images/${encodeURIComponent(imageId)}/primary`,
+  )
+}
+
+/**
+ * A photo's content as a Blob, for an object-URL preview. Its URL is an API
+ * path that needs the session's token, which goes in the header (never in an
+ * <img src>). Other URLs (public storage) are used as they are: null.
+ */
+export function fetchPropertyImage(url: string, signal?: AbortSignal): Promise<Blob> | null {
+  const path = url.replace(/^\/api\/v1(?=\/)/, '')
+  if (path === url) return null
+  return api.blob(path, { signal })
 }

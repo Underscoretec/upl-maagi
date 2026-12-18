@@ -66,5 +66,132 @@
   },
   "groups": {
     "comingSoon": "Les groupes de propriétaires apparaîtront ici."
+  },
+  "form": {
+    "sections": {
+      "type": "Type de propriétaire",
+      "person": "Nom",
+      "entity": "Organisation",
+      "contact": "Coordonnées",
+      "address": "Adresse (facultatif)",
+      "documents": "Pièces d'identité (facultatif)",
+      "portal": "Portail propriétaire",
+      "status": "Statut"
+    },
+    "fields": {
+      "type": "Type de propriétaire",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "representative": "Représentant",
+      "contactPerson": "Personne de contact (facultatif)",
+      "email": "E-mail",
+      "phone": "Téléphone (facultatif)",
+      "secondaryPhone": "Autre téléphone (facultatif)",
+      "street": "Rue",
+      "city": "Ville",
+      "postalCode": "Code postal",
+      "country": "Pays",
+      "nationalId": "Numéro d'identité nationale",
+      "passport": "Numéro de passeport",
+      "taxId": "Identifiant fiscal",
+      "invite": "Inviter ce propriétaire sur le portail propriétaire",
+      "status": "Statut"
+    },
+    "entityName": {
+      "company": "Nom de la société",
+      "trust": "Nom de la fiducie",
+      "partnership": "Nom de la société de personnes",
+      "joint_tenancy": "Nom de l'indivision"
+    },
+    "typeHints": {
+      "individual": "Une personne qui possède en son nom propre.",
+      "company": "Une entreprise immatriculée.",
+      "trust": "Des biens détenus par des fiduciaires.",
+      "partnership": "Des associés qui possèdent ensemble.",
+      "joint_tenancy": "Des co-indivisaires avec un seul représentant."
+    },
+    "hints": {
+      "representative": "Le co-indivisaire qui parle au nom des autres.",
+      "contactPerson": "Votre interlocuteur dans cette organisation.",
+      "documents": "Stockées chiffrées. Renseignez seulement ce dont vous disposez.",
+      "invite": "Il reçoit un e-mail pour définir un mot de passe et voir ses biens.",
+      "typeLocked": "Le type de propriétaire ne peut plus être modifié après la création.",
+      "status": "Les propriétaires inactifs restent dans vos dossiers mais n'apparaissent plus dans les listes courantes.",
+      "pending": "En attente : ce propriétaire n'a pas encore été activé."
+    },
+    "placeholders": {
+      "phone": "+225 07 00 00 00 00"
+    },
+    "errors": {
+      "quota": "La limite de propriétaires de votre forfait est atteinte. Passez à un forfait supérieur pour en ajouter.",
+      "forbidden": "Vous n'avez pas le droit de modifier les propriétaires.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "duplicate": "Un propriétaire avec cet e-mail et ce nom existe déjà.",
+      "generic": "Le propriétaire n'a pas pu être enregistré. Réessayez.",
+      "notFound": "Ce propriétaire n'existe plus. Il a peut-être été supprimé.",
+      "encryption": "Les pièces d'identité n'ont pas pu être enregistrées : le serveur ne peut pas les chiffrer pour l'instant. Retirez le numéro d'identité, le passeport et l'identifiant fiscal pour créer le propriétaire sans eux, et ajoutez-les plus tard."
+    }
+  },
+  "create": {
+    "title": "Nouveau propriétaire",
+    "description": "Ajoutez une personne ou une organisation propriétaire de biens que vous gérez.",
+    "cancel": "Annuler",
+    "submit": "Créer le propriétaire",
+    "submitting": "Création…"
+  },
+  "edit": {
+    "title": "Modifier le propriétaire",
+    "description": "Mettez à jour les informations de {name}.",
+    "cancel": "Annuler",
+    "submit": "Enregistrer",
+    "submitting": "Enregistrement…",
+    "loadError": "Impossible de charger le propriétaire.",
+    "retry": "Réessayer"
+  },
+  "validation": {
+    "typeRequired": "Choisissez un type de propriétaire.",
+    "tooLong": "Ce texte est trop long.",
+    "phoneInvalid": "Saisissez un numéro valide, par exemple +225 07 00 00 00 00.",
+    "emailRequired": "Saisissez une adresse e-mail.",
+    "emailInvalid": "Saisissez une adresse e-mail valide.",
+    "firstNameRequired": "Saisissez le prénom.",
+    "lastNameRequired": "Saisissez le nom.",
+    "entityNameRequired": "Saisissez le nom.",
+    "representativeRequired": "Saisissez le nom du représentant.",
+    "phoneRequired": "Saisissez un numéro de téléphone."
+  },
+  "created": {
+    "withCode": "{name} a été ajouté avec l'ID {code}.",
+    "plain": "{name} a été ajouté.",
+    "dismiss": "Fermer",
+    "updated": "{name} a été mis à jour."
+  },
+  "verification": {
+    "verified": "Vérifié",
+    "pending": "Vérification en attente",
+    "rejected": "Vérification refusée",
+    "unverified": "Non vérifié"
+  },
+  "summary": {
+    "title": "Résumé du propriétaire",
+    "type": "Type de propriétaire",
+    "status": "Statut",
+    "code": "ID propriétaire",
+    "updated": "Dernière mise à jour",
+    "contact": "Coordonnées",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "manager": "Gestionnaire",
+    "managerHint": "Personne de contact pour ce propriétaire"
+  },
+  "quickCreate": {
+    "title": "Créer un propriétaire",
+    "description": "Ajoutez le propriétaire sans quitter cette page.",
+    "companyPlaceholder": "ex. Société XYZ",
+    "emailPlaceholder": "ex. nom{'@'}exemple.com",
+    "phone": "Téléphone",
+    "invite": "Envoyer un e-mail d'invitation au propriétaire",
+    "cancel": "Annuler",
+    "submit": "Créer le propriétaire"
   }
 }

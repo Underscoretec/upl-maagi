@@ -1,0 +1,131 @@
+import { EMPTY_OWNER, type OwnerFormInput, type OwnerFormValues } from './schemas'
+import {
+  OWNER_STATUSES,
+  OWNER_TYPES,
+  type ApiOwner,
+  type CreateOwnerPayload,
+  type OwnerAddress,
+  type OwnerStatus,
+  type OwnerType,
+  type UpdateOwnerPayload,
+} from './types'
+
+const filled = (value: string) => value || undefined
+
+function addressOf(values: OwnerFormValues): OwnerAddress | undefined {
+  const { street, city, postal_code, country } = values
+  return street || city || postal_code || country
+    ? { street, city, postal_code, country }
+    : undefined
+}
+
+/** Only the names that apply to the owner type. */
+function namesOf(values: OwnerFormValues) {
+  return values.owner_type === 'individual'
+    ? { first_name: values.first_name, last_name: values.last_name }
+    : { company_name: values.company_name, manager_name: values.manager_name }
+}
+
+/**
+ * The POST /owners body for the form's values: only the names that apply to
+ * the owner type, the address only when part of it is filled, empty optional
+ * fields left out. New owners start active (their verification is separate).
+ */
+export function toCreateOwnerPayload(values: OwnerFormValues): CreateOwnerPayload {
+  const address = addressOf(values)
+  return {
+    owner_type: values.owner_type,
+    status: 'active',
+    email: values.email,
+    ...namesOf(values),
+    ...(values.owner_type === 'individual' ? {} : { manager_name: filled(values.manager_name) }),
+    phone: filled(values.phone),
+    secondary_phone: filled(values.secondary_phone),
+    ...(address ? { address } : {}),
+    national_id: filled(values.national_id),
+    passport_number: filled(values.passport_number),
+    tax_id: filled(values.tax_id),
+    send_invitation: values.send_invitation,
+  }
+}
+
+/** The edit form's starting values for an owner from GET /owners/{id}. */
+export function ownerToFormValues(owner: ApiOwner): OwnerFormInput {
+  const isOneOf = <T extends string>(list: readonly T[], value: string): value is T =>
+    (list as readonly string[]).includes(value)
+  return {
+    ...EMPTY_OWNER,
+    owner_type: isOneOf<OwnerType>(OWNER_TYPES, owner.owner_type) ? owner.owner_type : 'individual',
+    status: isOneOf<OwnerStatus>(OWNER_STATUSES, owner.status) ? owner.status : 'active',
+    first_name: owner.first_name ?? '',
+    last_name: owner.last_name ?? '',
+    company_name: owner.company_name ?? '',
+    manager_name: owner.manager_name ?? '',
+    email: owner.email ?? '',
+    phone: owner.phone ?? '',
+    secondary_phone: owner.secondary_phone ?? '',
+    street: owner.address?.street ?? '',
+    city: owner.address?.city ?? '',
+    postal_code: owner.address?.postal_code ?? '',
+    country: owner.address?.country ?? '',
+  }
+}
+
+/**
+ * The PUT /owners/{id} body: the names for the owner's type, the contact
+ * details (an emptied phone is cleared), the address when it has one or had
+ * one, and the status only when it changed to one the backend applies.
+ */
+export function toUpdateOwnerPayload(values: OwnerFormValues, owner: ApiOwner): UpdateOwnerPayload {
+  const address = addressOf(values)
+  const statusChanged =
+    values.status !== owner.status && (values.status === 'active' || values.status === 'inactive')
+  return {
+    ...namesOf(values),
+    email: values.email,
+    phone: values.phone,
+    secondary_phone: values.secondary_phone,
+    ...(address || owner.address
+      ? {
+          address: address ?? { street: '', city: '', postal_code: '', country: '' },
+        }
+      : {}),
+    ...(statusChanged ? { status: values.status as 'active' | 'inactive' } : {}),
+  }
+}
+
+/**
+ * Where a failed POST or PUT /owners belongs. The backend sends business-rule
+ * failures as a 500 whose `details` is the domain error text, so known texts
+ * are matched to fields; anything else is a message for the whole form.
+ */
+export function ownerErrorTarget(
+  status: number,
+  code: string,
+  details: unknown,
+): { field: string; key: string } | { key: string } {
+  if (code === 'entitlement.quota_exceeded') return { key: 'owners.form.errors.quota' }
+  if (status === 403) return { key: 'owners.form.errors.forbidden' }
+  if (code === 'network_error') return { key: 'owners.form.errors.network' }
+
+  const text = typeof details === 'string' ? details.toLowerCase() : ''
+  // The server cannot encrypt identity documents (its encryption key is missing).
+  if (text.includes('failed to encrypt') || text.includes('encryption key')) {
+    return { key: 'owners.form.errors.encryption' }
+  }
+  if (status === 404 || text.includes('owner not found')) {
+    return { key: 'owners.form.errors.notFound' }
+  }
+  const FIELD_ERRORS: [match: string, field: string, key: string][] = [
+    ['already exists', 'email', 'owners.form.errors.duplicate'],
+    ['first name is required', 'first_name', 'owners.validation.firstNameRequired'],
+    ['last name is required', 'last_name', 'owners.validation.lastNameRequired'],
+    ['company name is required', 'company_name', 'owners.validation.entityNameRequired'],
+    ['manager name', 'manager_name', 'owners.validation.representativeRequired'],
+    ['email is required', 'email', 'owners.validation.emailRequired'],
+  ]
+  for (const [match, field, key] of FIELD_ERRORS) {
+    if (text.includes(match)) return { field, key }
+  }
+  return { key: 'owners.form.errors.generic' }
+}

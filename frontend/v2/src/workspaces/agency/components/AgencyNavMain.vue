@@ -28,7 +28,8 @@ const { t } = useI18n()
 const route = useRoute()
 const { state, isMobile } = useSidebar()
 
-const isActive = (page: NavPage) => route.name === agencyRouteName(page)
+// A page outside the menu (owners/new) lights up the entry it belongs to.
+const isActive = (page: NavPage) => (route.meta.navRoute ?? route.name) === agencyRouteName(page)
 const sectionActive = (section: NavSection) => sectionPages(section).some(isActive)
 const label = (section: NavSection) => t(`agency.nav.sections.${section.id}`)
 </script>

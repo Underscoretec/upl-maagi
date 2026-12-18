@@ -12,6 +12,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useAuthStore } from '@/features/auth/store'
 import { FILTER_STATUSES, type FilterStatus } from '../types'
 
 /** Filters on the left; refresh, export and "Add property" on the right. */
@@ -25,6 +26,7 @@ const owner = defineModel<string | null>('owner', { default: null })
 const emit = defineEmits<{ refresh: [] }>()
 
 const { t } = useI18n()
+const auth = useAuthStore()
 
 const statusOptions = computed(() =>
   FILTER_STATUSES.map((value) => ({ value, label: t(`properties.statuses.${value}`) })),
@@ -67,7 +69,7 @@ const statusOptions = computed(() =>
         {{ t('properties.actions.refresh') }}
       </Button>
 
-      <!-- PLACEHOLDER: export (GET /properties/export) and the add-property flows are not built yet. -->
+      <!-- PLACEHOLDER: export (GET /properties/export) and importing are not built yet. -->
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="outline" size="lg" class="rounded-full px-3 font-light">
@@ -85,18 +87,22 @@ const statusOptions = computed(() =>
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button size="lg" class="rounded-full px-3">
+          <Button size="lg" class="rounded-full px-3" data-testid="add-property">
             <Plus />
             {{ t('properties.actions.add') }}
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="min-w-48">
-          <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
-            {{ t('common.comingSoon') }}
-          </DropdownMenuLabel>
-          <DropdownMenuItem disabled>{{ t('properties.actions.addOne') }}</DropdownMenuItem>
-          <DropdownMenuItem disabled>{{ t('properties.actions.import') }}</DropdownMenuItem>
+        <DropdownMenuContent align="end" class="w-auto min-w-56">
+          <DropdownMenuItem v-if="auth.can('properties:create')" as-child>
+            <RouterLink :to="{ name: 'agency.properties.new' }" data-testid="new-property">
+              {{ t('properties.actions.addOne') }}
+            </RouterLink>
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled class="justify-between gap-4 whitespace-nowrap">
+            {{ t('properties.actions.import') }}
+            <span class="text-xs text-muted-foreground">{{ t('common.comingSoon') }}</span>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

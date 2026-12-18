@@ -34,3 +34,11 @@ const TYPE_VARIANT: Record<string, BadgeVariants['variant']> = {
 }
 
 export const typeVariant = (ownerType: string) => TYPE_VARIANT[ownerType] ?? 'muted'
+
+const VERIFICATION_VARIANT: Record<string, BadgeVariants['variant']> = {
+  verified: 'success',
+  pending: 'warning',
+  rejected: 'destructive',
+}
+
+export const verificationVariant = (status: string) => VERIFICATION_VARIANT[status] ?? 'muted'

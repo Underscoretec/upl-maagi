@@ -66,5 +66,132 @@
   },
   "groups": {
     "comingSoon": "Owner groups will appear here."
+  },
+  "form": {
+    "sections": {
+      "type": "Owner type",
+      "person": "Name",
+      "entity": "Organisation",
+      "contact": "Contact",
+      "address": "Address (optional)",
+      "documents": "Identity documents (optional)",
+      "portal": "Owner portal",
+      "status": "Status"
+    },
+    "fields": {
+      "type": "Owner type",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "representative": "Representative",
+      "contactPerson": "Contact person (optional)",
+      "email": "Email",
+      "phone": "Phone (optional)",
+      "secondaryPhone": "Other phone (optional)",
+      "street": "Street",
+      "city": "City",
+      "postalCode": "Postal code",
+      "country": "Country",
+      "nationalId": "National ID number",
+      "passport": "Passport number",
+      "taxId": "Tax ID",
+      "invite": "Invite this owner to the owner portal",
+      "status": "Status"
+    },
+    "entityName": {
+      "company": "Company name",
+      "trust": "Trust name",
+      "partnership": "Partnership name",
+      "joint_tenancy": "Name of the joint tenancy"
+    },
+    "typeHints": {
+      "individual": "A person who owns in their own name.",
+      "company": "A registered business.",
+      "trust": "Property held by trustees.",
+      "partnership": "Partners who own together.",
+      "joint_tenancy": "Co-owners with a single representative."
+    },
+    "hints": {
+      "representative": "The co-owner who speaks for the others.",
+      "contactPerson": "Who you deal with at this organisation.",
+      "documents": "Stored encrypted. Fill in only what you have.",
+      "invite": "They get an email to set a password and see their properties.",
+      "typeLocked": "The owner type cannot be changed after creation.",
+      "status": "Inactive owners stay in your records but are hidden from day-to-day lists.",
+      "pending": "Pending: this owner has not been activated yet."
+    },
+    "placeholders": {
+      "phone": "+225 07 00 00 00 00"
+    },
+    "errors": {
+      "quota": "Your plan's owner limit is reached. Upgrade the plan to add more owners.",
+      "forbidden": "You do not have permission to change owners.",
+      "network": "The server could not be reached. Check your connection and try again.",
+      "duplicate": "An owner with this email and name already exists.",
+      "generic": "The owner could not be saved. Try again.",
+      "notFound": "This owner no longer exists. It may have been deleted.",
+      "encryption": "The identity documents could not be stored: the server cannot encrypt them right now. Remove the national ID, passport and tax ID to create the owner without them, and add them later."
+    }
+  },
+  "create": {
+    "title": "New owner",
+    "description": "Add a person or an organisation that owns properties you manage.",
+    "cancel": "Cancel",
+    "submit": "Create owner",
+    "submitting": "Creating…"
+  },
+  "edit": {
+    "title": "Edit owner",
+    "description": "Update {name}'s details.",
+    "cancel": "Cancel",
+    "submit": "Save changes",
+    "submitting": "Saving…",
+    "loadError": "The owner could not be loaded.",
+    "retry": "Try again"
+  },
+  "validation": {
+    "typeRequired": "Choose an owner type.",
+    "tooLong": "This is too long.",
+    "phoneInvalid": "Enter a valid phone number, for example +225 07 00 00 00 00.",
+    "emailRequired": "Enter an email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "firstNameRequired": "Enter the first name.",
+    "lastNameRequired": "Enter the last name.",
+    "entityNameRequired": "Enter the name.",
+    "representativeRequired": "Enter the representative's name.",
+    "phoneRequired": "Enter a phone number."
+  },
+  "created": {
+    "withCode": "{name} was added with ID {code}.",
+    "plain": "{name} was added.",
+    "dismiss": "Dismiss",
+    "updated": "{name} was updated."
+  },
+  "verification": {
+    "verified": "Verified",
+    "pending": "Verification pending",
+    "rejected": "Verification rejected",
+    "unverified": "Not verified"
+  },
+  "summary": {
+    "title": "Owner summary",
+    "type": "Owner type",
+    "status": "Status",
+    "code": "Owner ID",
+    "updated": "Last updated",
+    "contact": "Contact information",
+    "email": "Email",
+    "phone": "Phone",
+    "manager": "Manager",
+    "managerHint": "Contact person for this owner"
+  },
+  "quickCreate": {
+    "title": "Create owner",
+    "description": "Add the owner without leaving this page.",
+    "companyPlaceholder": "e.g. XYZ company",
+    "emailPlaceholder": "e.g. name{'@'}example.com",
+    "phone": "Phone",
+    "invite": "Send an invitation email to the owner",
+    "cancel": "Cancel",
+    "submit": "Create owner"
   }
 }

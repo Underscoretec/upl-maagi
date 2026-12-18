@@ -80,7 +80,8 @@
     "under_construction": "En construction",
     "maintenance": "En maintenance",
     "terminated": "Mandat terminé",
-    "inactive": "Inactif"
+    "inactive": "Inactif",
+    "draft": "Brouillon"
   },
   "unitStatuses": {
     "available": "Disponible",
@@ -101,5 +102,215 @@
   "errors": {
     "load": "Les biens n’ont pas pu être chargés.",
     "forbidden": "Vous n’avez pas accès aux biens."
+  },
+  "create": {
+    "title": "Nouveau bien",
+    "steps": {
+      "label": "Étapes",
+      "progress": "Étape {n} sur {total}",
+      "description": "Description du bien",
+      "owner": "Propriétaire et structure",
+      "features": "Équipements et photos",
+      "review": "Vérification et envoi"
+    },
+    "basics": {
+      "title": "Informations de base",
+      "description": "Saisissez les informations essentielles du bien."
+    },
+    "details": {
+      "title": "Caractéristiques",
+      "description": "Sa surface et ses pièces."
+    },
+    "coordinates": {
+      "title": "Coordonnées géographiques",
+      "description": "Facultatif : ajoutez des coordonnées précises pour la carte."
+    },
+    "address": {
+      "title": "Adresse",
+      "description": "Indiquez au moins un moyen de localiser ce bien : adresse, référence cadastrale, coordonnées GPS ou description.",
+      "addCadastral": "Description cadastrale"
+    },
+    "fields": {
+      "type": "Type de bien",
+      "title": "Titre du bien",
+      "unitConfiguration": "Configuration des lots",
+      "description": "Description du bien",
+      "area": "Surface (m²)",
+      "bedrooms": "Chambres",
+      "bathrooms": "Salles de bain",
+      "yearBuilt": "Année de construction",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "country": "Pays",
+      "street": "Rue",
+      "city": "Ville",
+      "landmark": "Point de repère",
+      "commune": "Commune",
+      "locationDescription": "Description de l'emplacement",
+      "cadastralReference": "Référence cadastrale",
+      "lot": "N° de lot",
+      "block": "Îlot",
+      "parcel": "N° de parcelle",
+      "virtualTour": "Lien de visite virtuelle"
+    },
+    "placeholders": {
+      "type": "Choisir le type de bien…",
+      "title": "ex. Appartement moderne de 3 chambres",
+      "description": "Décrivez le bien, ses atouts et son environnement…",
+      "yearBuilt": "ex. 2015",
+      "latitude": "ex. 5,3600",
+      "longitude": "ex. -4,0083",
+      "street": "ex. Rue des Jardins",
+      "city": "ex. Abidjan",
+      "landmark": "ex. En face de la pharmacie",
+      "commune": "ex. Cocody",
+      "locationDescription": "ex. Près du grand marché, en face de l'école",
+      "cadastralReference": "ex. TF 1234/DK",
+      "virtualTour": "https://…"
+    },
+    "unitConfiguration": {
+      "single": "Lot unique",
+      "multiple": "Plusieurs lots"
+    },
+    "hints": {
+      "unitConfiguration": "Choisissez plusieurs lots si ce bien comprend plusieurs unités locatives (appartements, bureaux, etc.).",
+      "alwaysMulti": "Les immeubles et les concessions comprennent toujours plusieurs lots.",
+      "countryLocked": "Le pays est défini par votre agence.",
+      "locate": "Au moins un est requis : adresse, référence cadastrale, coordonnées GPS ou description de l'emplacement.",
+      "virtualTour": "Un lien vers une visite virtuelle (ex. Matterport, YouTube).",
+      "locked": "Le type et la configuration des lots ne peuvent plus être modifiés après la création."
+    },
+    "owner": {
+      "title": "Propriétaire",
+      "description": "Associez le propriétaire de ce bien.",
+      "create": "Nouveau propriétaire",
+      "search": "Rechercher un propriétaire",
+      "searchPlaceholder": "Rechercher par nom, e-mail ou ID",
+      "listLabel": "Propriétaires",
+      "loadError": "Impossible de charger les propriétaires.",
+      "retry": "Réessayer",
+      "none": "Aucun propriétaire ne correspond à cette recherche.",
+      "propertyCount": "Aucun bien | 1 bien | {n} biens",
+      "more": "{count} de plus : affinez la recherche pour les trouver.",
+      "pick": "Choisissez un propriétaire pour voir ses informations ici."
+    },
+    "features": {
+      "title": "Équipements",
+      "description": "Les équipements dont dispose ce bien.",
+      "groups": {
+        "interior": "Équipements intérieurs",
+        "exterior": "Extérieur et immeuble",
+        "utilities": "Raccordements"
+      },
+      "groupHints": {
+        "interior": "Le confort à l'intérieur du bien.",
+        "exterior": "Les espaces extérieurs et l'immeuble.",
+        "utilities": "Les services raccordés au bien."
+      },
+      "items": {
+        "furnished": "Meublé",
+        "has_air_conditioning": "Climatisation",
+        "has_central_heating": "Chauffage central",
+        "has_fireplace": "Cheminée",
+        "has_storage": "Rangement",
+        "basement": "Sous-sol",
+        "attic": "Grenier",
+        "has_garden": "Jardin",
+        "has_pool": "Piscine",
+        "has_balcony": "Balcon",
+        "has_terrace": "Terrasse",
+        "has_elevator": "Ascenseur",
+        "has_security": "Sécurité",
+        "pet_friendly": "Animaux acceptés",
+        "accessible_design": "Accessible PMR",
+        "electricity": "Électricité",
+        "water": "Eau",
+        "gas": "Gaz",
+        "internet": "Internet",
+        "cable_tv": "Télévision par câble",
+        "waste_collection": "Ramassage des ordures"
+      }
+    },
+    "photos": {
+      "title": "Photos du bien",
+      "description": "Ajoutez jusqu'à {max} images. Faites-les glisser pour les réordonner ; la première est la photo de couverture.",
+      "drop": "Choisissez un fichier ou glissez-le ici.",
+      "limits": "JPEG, PNG, GIF ou WebP, {mb} Mo maximum chacune, {max} au plus.",
+      "browse": "Parcourir",
+      "listLabel": "Photos choisies",
+      "alt": "Photo {n}",
+      "cover": "Couverture",
+      "moveEarlier": "Avancer la photo {n}",
+      "remove": "Retirer la photo {n}",
+      "noteTitle": "À propos des photos",
+      "note": "Les photos sont envoyées lorsque vous validez le bien. Vous pouvez les réordonner en les faisant glisser.",
+      "rejected": {
+        "type": "{name} n'est pas une image JPEG, PNG, GIF ou WebP.",
+        "size": "{name} dépasse {mb} Mo.",
+        "count": "{name} n'a pas été ajoutée : {max} photos au plus."
+      }
+    },
+    "review": {
+      "edit": "Modifier",
+      "editOwner": "Modifier le propriétaire",
+      "editBasics": "Modifier les informations de base",
+      "editFeatures": "Modifier les équipements et les photos",
+      "basics": "Informations de base",
+      "area": "{value} m²",
+      "photoCount": "Aucune photo | 1 photo | {n} photos",
+      "readyTitle": "Prêt à envoyer",
+      "ready": "Vérifiez attentivement toutes les informations avant l'envoi. Vous pouvez modifier chaque partie avec son bouton Modifier.",
+      "confirm": "Je confirme que toutes les informations sont exactes",
+      "confirmHint": "En validant, vous confirmez que les informations fournies sur le bien sont exactes et complètes."
+    },
+    "actions": {
+      "back": "Retour",
+      "draft": "Enregistrer le brouillon",
+      "cancel": "Annuler",
+      "next": "Suivant",
+      "submit": "Valider",
+      "submitting": "Envoi…"
+    },
+    "validation": {
+      "typeRequired": "Choisissez un type de bien.",
+      "titleRequired": "Saisissez un titre.",
+      "areaRequired": "Saisissez la surface en m² (plus de 0).",
+      "wholeNumber": "Saisissez un nombre entier valide.",
+      "latitude": "Saisissez une latitude entre -90 et 90.",
+      "longitude": "Saisissez une longitude entre -180 et 180.",
+      "coordinatesPair": "Saisissez la latitude et la longitude, ou aucune des deux.",
+      "cityRequired": "Saisissez la ville.",
+      "locationRequired": "Indiquez au moins un élément : rue, référence cadastrale, coordonnées GPS ou description de l'emplacement.",
+      "multiUnitType": "Les immeubles et les concessions comprennent plusieurs lots.",
+      "ownerRequired": "Choisissez le propriétaire.",
+      "url": "Saisissez un lien complet commençant par https://.",
+      "confirm": "Confirmez l'exactitude des informations pour valider.",
+      "tooLong": "Ce texte est trop long."
+    },
+    "errors": {
+      "quota": "La limite de biens de votre forfait est atteinte. Passez à un forfait supérieur pour en ajouter.",
+      "forbidden": "Vous n'avez pas le droit d'ajouter des biens.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "generic": "Le bien n'a pas pu être enregistré. Réessayez."
+    }
+  },
+  "notice": {
+    "created": "{title} a été créé.",
+    "drafted": "{title} a été enregistré comme brouillon.",
+    "failedPhotos": "Toutes les photos ont été envoyées. | 1 photo n'a pas pu être envoyée. | {n} photos n'ont pas pu être envoyées.",
+    "dismiss": "Fermer",
+    "updated": "{title} a été mis à jour."
+  },
+  "edit": {
+    "pageTitle": "Modifier le bien",
+    "title": "Modifier {title}",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "loadError": "Impossible de charger le bien.",
+    "retry": "Réessayer",
+    "ownerLocked": "Le propriétaire ne peut pas être changé ici. Le transfert d'un bien à un autre propriétaire arrive bientôt.",
+    "errors": {
+      "notFound": "Ce bien n'existe plus. Il a peut-être été supprimé."
+    }
   }
 }

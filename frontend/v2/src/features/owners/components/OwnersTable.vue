@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useAuthStore } from '@/features/auth/store'
 import { formatNumber } from '@/lib/format'
 import { OWNER_COLUMNS } from '../columns'
 import { initials, ownerDisplayName, statusVariant, typeVariant } from '../display'
@@ -32,6 +33,8 @@ const props = defineProps<{
 const selected = defineModel<string[]>('selected', { default: () => [] })
 
 const { t, te, locale } = useI18n()
+const auth = useAuthStore()
+const canEdit = computed(() => auth.can('owners:write'))
 
 const rows = computed(() =>
   props.owners.map((owner) => ({
@@ -156,16 +159,22 @@ const label = (group: 'types' | 'statuses', value: string) =>
           </TableCell>
 
           <TableCell>
-            <!-- PLACEHOLDER: the edit and detail pages are not built yet. -->
             <div class="flex items-center justify-end gap-1.5 pr-2">
               <Button
+                v-if="canEdit"
                 variant="outline"
                 size="icon-sm"
-                disabled
+                as-child
                 :aria-label="t('owners.table.edit', { name: row.name })"
               >
-                <Pencil />
+                <RouterLink
+                  :to="{ name: 'agency.owners.edit', params: { id: row.owner.id } }"
+                  data-testid="edit-owner"
+                >
+                  <Pencil />
+                </RouterLink>
               </Button>
+              <!-- PLACEHOLDER: the owner detail page is not built yet. -->
               <Button
                 variant="outline"
                 size="icon-sm"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CircleAlert, UsersRound } from '@lucide/vue'
+import { CircleAlert, CircleCheck, UsersRound, X } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -13,6 +13,8 @@ import OwnerKpiCards from '../components/OwnerKpiCards.vue'
 import OwnersTable from '../components/OwnersTable.vue'
 import OwnersToolbar from '../components/OwnersToolbar.vue'
 import { useOwnerList } from '../composables/useOwnerList'
+import { takeOwnerNotice } from '../created'
+import { ownerDisplayName } from '../display'
 
 /** Portfolio → Owners: KPIs, filters and the paginated list of the agency's owners. */
 const { t } = useI18n()
@@ -28,6 +30,18 @@ const tab = computed({
     void router.replace({
       query: { ...route.query, tab: value === 'groups' ? 'groups' : undefined },
     }),
+})
+
+// Back from "New owner" or "Edit owner": confirm it once.
+const notice = ref(takeOwnerNotice())
+const noticeText = computed(() => {
+  if (!notice.value) return ''
+  const { action, owner } = notice.value
+  const name = ownerDisplayName(owner)
+  if (action === 'updated') return t('owners.created.updated', { name })
+  return owner.owner_code
+    ? t('owners.created.withCode', { name, code: owner.owner_code })
+    : t('owners.created.plain', { name })
 })
 
 const selected = ref<string[]>([])
@@ -57,6 +71,20 @@ function clearFilters() {
       </TabsList>
 
       <TabsContent value="owners" class="mt-4 grid min-w-0 grid-cols-1 gap-5">
+        <Alert v-if="notice" role="status" data-testid="owner-notice">
+          <CircleCheck class="text-success" />
+          <AlertDescription class="flex items-center justify-between gap-3">
+            <span>{{ noticeText }}</span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="t('owners.created.dismiss')"
+              @click="notice = null"
+            >
+              <X />
+            </Button>
+          </AlertDescription>
+        </Alert>
         <OwnerKpiCards />
 
         <OwnersToolbar :status="filters.status ?? null" @update:status="setStatus" />

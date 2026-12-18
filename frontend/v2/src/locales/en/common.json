@@ -27,5 +27,11 @@
     "summary": "Showing {from}–{to} of {total}",
     "previous": "Previous",
     "next": "Next"
+  },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "description": "What you entered on this page will be lost.",
+    "stay": "Keep editing",
+    "leave": "Leave"
   }
 }

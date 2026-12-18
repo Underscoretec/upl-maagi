@@ -4,6 +4,7 @@ import { networkError, toApiError } from './errors'
  * The only way the app talks to the MAAGI API (docs/DEVELOPMENT_GUIDE.md §7).
  *
  * - Unwraps the success envelope { success, message, data } and returns `data`.
+ * - Sends bodies as JSON, or a FormData body as it is (file uploads).
  * - Throws ApiError for every failure (HTTP error or network).
  * - Sends the access token, and on a 401 asks the auth layer to refresh once,
  *   then retries; if that fails the session is over.
@@ -19,6 +20,8 @@ export interface RequestOptions {
   signal?: AbortSignal
   /** false for public endpoints (login, refresh…): no token, no refresh on 401. */
   auth?: boolean
+  /** 'blob' for file content (images): the body comes back as a Blob, not JSON. */
+  responseType?: 'json' | 'blob'
 }
 
 /** Provided by the auth layer at startup; keeps this module free of store imports. */
@@ -76,8 +79,11 @@ async function send(method: string, path: string, options: RequestOptions, retri
     Accept: 'application/json',
     'Accept-Language': document.documentElement.lang || 'en',
   }
-  let body: string | undefined
-  if (options.body !== undefined) {
+  let body: BodyInit | undefined
+  if (options.body instanceof FormData) {
+    // Multipart upload: fetch sets the Content-Type with its boundary.
+    body = options.body
+  } else if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(options.body)
   }
@@ -103,6 +109,7 @@ async function send(method: string, path: string, options: RequestOptions, retri
     authHooks.onSessionExpired()
   }
 
+  if (response.ok && options.responseType === 'blob') return response.blob()
   const payload = await readBody(response)
   if (!response.ok) throw toApiError(response.status, payload, response.statusText)
   return unwrap(payload)
@@ -122,4 +129,7 @@ export const api = {
   patch: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>('PATCH', path, { ...options, body }),
   delete: <T>(path: string, options?: RequestOptions) => request<T>('DELETE', path, options),
+  /** GET a file's content with the session's token (in the header, never in the URL). */
+  blob: (path: string, options?: Omit<RequestOptions, 'body' | 'responseType'>) =>
+    request<Blob>('GET', path, { ...options, responseType: 'blob' }),
 }
