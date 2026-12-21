@@ -105,13 +105,25 @@ PropertyListResponse:
       type: string
     data:
       type: object
+      description: The standard paginated envelope; the properties are in `items`.
       properties:
-        properties:
+        items:
           type: array
           items:
             $ref: ./properties.yaml#/Property
-        pagination:
-          $ref: ./common.yaml#/Pagination
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_pages:
+          type: integer
+        has_next:
+          type: boolean
+        has_previous:
+          type: boolean
 CreatePropertyRequest:
   type: object
   required:

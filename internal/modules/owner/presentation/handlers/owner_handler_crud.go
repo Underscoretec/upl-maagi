@@ -186,7 +186,7 @@ func (h *OwnerHandler) GetOwner(c *gin.Context) {
 
 	response, err := h.ownerService.GetOwner(c.Request.Context(), ownerID, userIDParsed, tenantIDParsed)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusNotFound, "Owner not found", err)
+		sendOwnerLookupError(c, err)
 		return
 	}
 
@@ -260,7 +260,7 @@ func (h *OwnerHandler) GetOwnerFull(c *gin.Context) {
 	// Get owner first
 	response, err := h.ownerService.GetOwner(c.Request.Context(), ownerID, userIDParsed, tenantIDParsed)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusNotFound, "Owner not found", err)
+		sendOwnerLookupError(c, err)
 		return
 	}
 
@@ -327,6 +327,9 @@ func (h *OwnerHandler) CreateOwner(c *gin.Context) {
 		if errors.Is(err, ownerDomain.ErrQuotaExceeded) {
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict,
 				"entitlement.quota_exceeded", "Your plan's owner limit has been reached.", nil)
+			return
+		}
+		if sendOwnerRuleError(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to create owner", err)
@@ -424,6 +427,13 @@ func (h *OwnerHandler) UpdateOwner(c *gin.Context) {
 
 	response, err := h.ownerService.UpdateOwner(c.Request.Context(), ownerID, req, userIDParsed, tenantIDParsed)
 	if err != nil {
+		if errors.Is(err, ownerDomain.ErrOwnerNotFound) {
+			presentation.SendErrorResponse(c, http.StatusNotFound, "Owner not found", err)
+			return
+		}
+		if sendOwnerRuleError(c, err) {
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to update owner", err)
 		return
 	}
@@ -606,4 +616,26 @@ func (h *OwnerHandler) BulkUpdateStatus(c *gin.Context) {
 		"OWNER_BULK_ALL_FAILED",
 		response,
 	)
+}
+
+// sendOwnerLookupError answers 404 only when the owner does not exist; any other
+// failure (database down, timeout, ...) is a 500, not a "not found".
+func sendOwnerLookupError(c *gin.Context, err error) {
+	if errors.Is(err, ownerDomain.ErrOwnerNotFound) {
+		presentation.SendErrorResponse(c, http.StatusNotFound, "Owner not found", err)
+		return
+	}
+	presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve owner", err)
+}
+
+// sendOwnerRuleError answers 400 with the rule's own code (NAME_REQUIRED,
+// INVALID_OWNER_TYPE, ...) when err wraps a domain rule error. The services
+// wrap what the domain returns, so it is found with errors.As, not ==.
+func sendOwnerRuleError(c *gin.Context, err error) bool {
+	var de *domain.DomainError
+	if !errors.As(err, &de) {
+		return false
+	}
+	presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
+	return true
 }

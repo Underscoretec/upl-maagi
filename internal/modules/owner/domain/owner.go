@@ -171,10 +171,10 @@ func (o *Owner) Validate() error {
 	// For individuals, first_name and last_name are required
 	if o.OwnerType == "individual" {
 		if o.FirstName == "" {
-			return errors.New("first name is required for individuals")
+			return domain.NewDomainError("NAME_REQUIRED", "first name is required for individuals")
 		}
 		if o.LastName == "" {
-			return errors.New("last name is required for individuals")
+			return domain.NewDomainError("NAME_REQUIRED", "last name is required for individuals")
 		}
 	}
 
@@ -182,16 +182,16 @@ func (o *Owner) Validate() error {
 	// Note: "corporate" is normalized to "company" in the service layer
 	if o.OwnerType == "company" || o.OwnerType == "trust" || o.OwnerType == "partnership" || o.OwnerType == "joint_tenancy" {
 		if o.CompanyName == "" {
-			return errors.New("company name is required for non-individual owners")
+			return domain.NewDomainError("NAME_REQUIRED", "company name is required for non-individual owners")
 		}
 		// Manager name is required for joint_tenancy (primary contact/representative)
 		if o.OwnerType == "joint_tenancy" && o.ManagerName == "" {
-			return errors.New("manager name (primary contact) is required for joint tenancy")
+			return domain.NewDomainError("MANAGER_NAME_REQUIRED", "manager name (primary contact) is required for joint tenancy")
 		}
 	}
 
 	if o.Email == "" {
-		return errors.New("email is required")
+		return domain.NewDomainError("EMAIL_REQUIRED", "email is required")
 	}
 	// Validate owner type against allowed database values
 	// Note: "corporate" is mapped to "company" at the service layer
@@ -203,7 +203,7 @@ func (o *Owner) Validate() error {
 		"joint_tenancy": true,
 	}
 	if !validOwnerTypes[o.OwnerType] {
-		return errors.New("owner type must be one of: individual, company, trust, partnership, joint_tenancy")
+		return domain.NewDomainError("INVALID_OWNER_TYPE", "owner type must be one of: individual, company, trust, partnership, joint_tenancy")
 	}
 	return nil
 }

@@ -1,5 +1,25 @@
 # MAAGI API Changelog
 
+## 1.66.0 — 2026-12-22 — Error codes, tenant currency, spec corrections
+
+### Added
+
+- **Tenant currency** — `GET /tenants/current` (and `GET /tenants/{id}`) returns `currency` (ISO 4217, from the agency's settings, `XOF` by default) next to `country`.
+
+### Changed
+
+- **Validation errors are 400, not 500** — creating or updating an owner or a renter that breaks a rule now answers `400` with the rule's code: `NAME_REQUIRED`, `INVALID_PHONE`, `INVALID_EMAIL`, `INVALID_RENTER_TYPE` (renters), `NAME_REQUIRED`, `MANAGER_NAME_REQUIRED`, `EMAIL_REQUIRED`, `INVALID_OWNER_TYPE` (owners). The services wrap the domain errors, and the handlers compared them with `==`, so none matched.
+- **`GET /owners/{id}`** answers `404` only when the owner does not exist; a database failure is a `500`.
+- **`GET /properties`, owner without a linked profile** — the empty list now uses the same envelope as every other response (`items`, `total`, `page`, `page_size`, ...); before it was `properties`.
+
+### Fixed (documentation)
+
+- **`GET /properties`** — the pager is `page` and `page_size` (`limit` was never read), and `data` is `{items, total, page, page_size, total_pages, has_next, has_previous}`, not `{properties, pagination}`.
+- **`GET /engagements`** — `page` and `page_size` replace `offset` and `limit`; the list is in `data.items`, not `data.engagements`.
+- **`GET /renters`** — the list is `data.renter_profiles` with `total`, `page`, `page_size` and `summary` (there is no `total_pages`, `has_next` or `has_previous`); items carry `active_lease` and `outstanding_balance`; default `page_size` 20; the `q`, `status` and `type` filters are listed.
+- **Dates** — engagement `start_date` and `end_date`, and renter `date_of_birth`, are RFC 3339 date-times (`2026-03-01T00:00:00Z`). A plain `2026-03-01` is rejected, although the spec said `format: date`.
+- **`POST /renters`** — a phone number may be shared, so a `409` is for an email or a user already in use only.
+
 ## 1.65.0 — 2026-12-22 — Owner statistics, owner type filter, owner fixes
 
 ### Added

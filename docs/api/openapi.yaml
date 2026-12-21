@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.65.0
+  version: 1.66.0
   description: 'Comprehensive REST API for the MAAGI Real Estate Management System.
 
 

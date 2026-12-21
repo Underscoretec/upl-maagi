@@ -15,14 +15,17 @@
     parameters:
     - name: page
       in: query
+      description: Page number, from 1.
       schema:
         type: integer
         default: 1
-    - name: limit
+    - name: page_size
       in: query
+      description: Items per page (`limit` is not read on this endpoint).
       schema:
         type: integer
         default: 20
+        maximum: 100
     - name: type
       in: query
       description: Property type (`property_type` is accepted too).

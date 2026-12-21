@@ -9,6 +9,11 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: |
+          Invalid payload, or a rule the data breaks. The error `code` says which:
+          `NAME_REQUIRED`, `MANAGER_NAME_REQUIRED`, `EMAIL_REQUIRED`, `INVALID_OWNER_TYPE`,
+          `invalid_salutation`.
       '401':
         description: Unauthorized
       '403':
@@ -426,6 +431,7 @@
     description: |
       The owner with sensitive data masked. `id_verification_status` is included,
       as on the list, and `address` is present when any of its fields is set.
+      `404` only when the owner does not exist in the agency; any other failure is a `500`.
     responses:
       '200':
         description: Success

@@ -468,12 +468,8 @@ func (h *PropertyHandler) ListProperties(c *gin.Context) {
 			}
 			if owner == nil {
 				// No owner profile linked to this user
-				presentation.SendSuccessResponse(c, http.StatusOK, "Properties retrieved successfully", &services.PropertiesResponse{
-					Properties: []*propertyDomain.Property{},
-					Total:      0,
-					Page:       1,
-					PageSize:   pp.PageSize,
-				})
+				// Same envelope as every other path ({items, total, page, ...}).
+				presentation.SendPaginatedResponse(c, "Properties retrieved successfully", []*propertyDomain.Property{}, 0, pp.Page, pp.PageSize)
 				return
 			}
 			ownerID = owner.ID
