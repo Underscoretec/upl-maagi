@@ -34,15 +34,11 @@ const OWNER = {
 const STATEMENT = {
   id: 'st-1',
   statement_number: 'OS-2026-10',
-  party_type: 'owner',
-  party_id: 'owner-1',
-  party_name: 'AYANTS DROIT Bouaké Tiote',
-  period_start: '2026-10-01T00:00:00Z',
-  period_end: '2026-10-31T00:00:00Z',
+  owner_id: 'owner-1',
+  owner_name: 'AYANTS DROIT Bouaké Tiote',
+  period: { start_date: '2026-10-01T00:00:00Z', end_date: '2026-10-31T00:00:00Z' },
   status: 'sent',
-  amount_due: 150000,
-  currency: 'XOF',
-  has_pdf: true,
+  amount_due: { amount: 150000, currency: 'XOF' },
 }
 
 function signedIn(extra: Parameters<typeof mockApi>[0] = {}, permissions = ['*:*']) {
@@ -65,7 +61,7 @@ function signedIn(extra: Parameters<typeof mockApi>[0] = {}, permissions = ['*:*
       page_size: 20,
       total_pages: 0,
     }),
-    'GET /statements': ok({ statements: [STATEMENT], total_count: 1 }),
+    'GET /owners/owner-1/statements': ok({ statements: [STATEMENT], total: 1, total_pages: 1 }),
     ...extra,
   })
 }
@@ -84,22 +80,23 @@ async function open(path: string, testid: string) {
   return mounted
 }
 
-describe('owner statements page', () => {
-  it("opens from View statements and lists the owner's statements", async () => {
+describe('owner Statements tab', () => {
+  it("opens from View statements as the Statements tab and lists the owner's statements", async () => {
     const calls = signedIn()
     const { wrapper } = await open('/en/agency/owners/owner-1', 'owner-detail')
-    await wrapper.find('[data-testid="owner-statements"]').trigger('click')
+    const link = wrapper.find('[data-testid="owner-statements"]')
+    expect(link.attributes('href')).toContain('tab=statements')
+    await link.trigger('click')
     await vi.waitFor(() =>
-      expect(wrapper.find('[data-testid="owner-statements-page"]').exists()).toBe(true),
+      expect(wrapper.findAll('[data-testid="owner-statement-row"]')).toHaveLength(1),
     )
-    await settle()
     const text = wrapper.text()
     expect(text).toContain('OS-2026-10')
     expect(text).toContain('Sent')
     expect(text).toMatch(/150[\s\u202f,]?000/)
-    expect(text).toContain('AYANTS DROIT Bouaké Tiote')
-    const call = calls.find((c) => c.route === 'GET /statements')
-    expect(call?.query).toMatchObject({ party_type: 'owner', party_id: 'owner-1', limit: '20' })
+    expect(text).not.toContain('Coming soon')
+    const call = calls.find((c) => c.route === 'GET /owners/owner-1/statements')
+    expect(call?.query).toMatchObject({ page: '1', limit: '20' })
   })
 
   it('offers the button only with agency_financials:view', async () => {
@@ -108,28 +105,39 @@ describe('owner statements page', () => {
     expect(wrapper.find('[data-testid="owner-statements"]').exists()).toBe(false)
   })
 
-  it('refuses the page without the permission', async () => {
-    signedIn({}, ['owners:read'])
+  it('says so, and sends nothing, without the permission', async () => {
+    const calls = signedIn({}, ['owners:read'])
+    const { wrapper } = await open('/en/agency/owners/owner-1?tab=statements', 'owner-detail')
+    expect(wrapper.find('[data-testid="owner-statements-forbidden"]').exists()).toBe(true)
+    expect(calls.some((c) => c.route === 'GET /owners/owner-1/statements')).toBe(false)
+  })
+
+  it('sends the old statements address to the tab', async () => {
+    signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/owner-1/statements')
-    await settle()
-    expect(wrapper.find('[data-testid="owner-statements-page"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-detail"]').exists()).toBe(true))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('[data-testid="owner-statement-row"]')).toHaveLength(1),
+    )
   })
 
   it('shows the empty state', async () => {
-    signedIn({ 'GET /statements': ok({ statements: null, total_count: 0 }) })
-    const { wrapper } = await open('/en/agency/owners/owner-1/statements', 'owner-statements-page')
+    signedIn({ 'GET /owners/owner-1/statements': ok({ statements: null, total: 0 }) })
+    const { wrapper } = await open('/en/agency/owners/owner-1?tab=statements', 'owner-detail')
     await vi.waitFor(() =>
       expect(wrapper.find('[data-testid="owner-statements-empty"]').exists()).toBe(true),
     )
   })
 
   it('shows a readable error and can try again', async () => {
-    const calls = signedIn({ 'GET /statements': fail(403, 'forbidden') })
-    const { wrapper } = await open('/en/agency/owners/owner-1/statements', 'owner-statements-page')
+    const calls = signedIn({ 'GET /owners/owner-1/statements': fail(403, 'forbidden') })
+    const { wrapper } = await open('/en/agency/owners/owner-1?tab=statements', 'owner-detail')
     await vi.waitFor(() =>
       expect(wrapper.find('[data-testid="owner-statements-error"]').exists()).toBe(true),
     )
     expect(wrapper.text()).not.toContain('forbidden')
-    expect(calls.filter((c) => c.route === 'GET /statements').length).toBeGreaterThan(0)
+    expect(
+      calls.filter((c) => c.route === 'GET /owners/owner-1/statements').length,
+    ).toBeGreaterThan(0)
   })
 })

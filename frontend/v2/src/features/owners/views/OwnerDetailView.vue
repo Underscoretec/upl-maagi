@@ -17,7 +17,10 @@ import OwnerBankAccountsCard from '../components/OwnerBankAccountsCard.vue'
 import OwnerDeleteDialog from '../components/OwnerDeleteDialog.vue'
 import OwnerAdvanceDialog from '../components/OwnerAdvanceDialog.vue'
 import OwnerAdvancesPanel from '../components/OwnerAdvancesPanel.vue'
+import OwnerDisbursementsPanel from '../components/OwnerDisbursementsPanel.vue'
 import OwnerExpenseDialog from '../components/OwnerExpenseDialog.vue'
+import OwnerStatementsPanel from '../components/OwnerStatementsPanel.vue'
+import OwnerRecoveryPlanDialog from '../components/OwnerRecoveryPlanDialog.vue'
 import OwnerExpensesPanel from '../components/OwnerExpensesPanel.vue'
 import OwnerDetailActions from '../components/OwnerDetailActions.vue'
 import OwnerDocumentDialog from '../components/OwnerDocumentDialog.vue'
@@ -46,7 +49,18 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const page = useOwnerDetails(() => props.id)
-const { owner, access, actions, bankAccounts, documents, properties, expenses, advances } = page
+const {
+  owner,
+  access,
+  actions,
+  bankAccounts,
+  documents,
+  properties,
+  expenses,
+  advances,
+  disbursements,
+  statements,
+} = page
 
 /** The one confirmation / failure line under the header. */
 const feedback = ref<string | null>(null)
@@ -57,6 +71,7 @@ const showBank = ref(false)
 const showDocument = ref(false)
 const showExpense = ref(false)
 const showAdvance = ref(false)
+const showPlan = ref(false)
 /** The draft being edited; null when the dialog records a new expense. */
 const editedExpense = ref<ApiExpense | null>(null)
 const deletedExpense = ref<ApiExpense | null>(null)
@@ -82,9 +97,9 @@ const TAB_STATUS: Record<OwnerDetailTab, boolean> = {
   properties: true,
   expenses: true,
   'bank-accounts': true,
-  disbursements: false,
+  disbursements: true,
   advances: true,
-  statements: false,
+  statements: true,
 }
 
 async function run(task: () => Promise<unknown>, doneKey: string) {
@@ -115,6 +130,21 @@ async function addBank(payload: Parameters<typeof bankAccounts.create.mutateAsyn
     feedback.value = 'owners.detail.done.bankAdded'
   } catch {
     // Shown in the dialog through writeErrorKey.
+  }
+}
+
+function openPlan() {
+  disbursements.proposePlan.reset()
+  showPlan.value = true
+}
+
+async function proposePlan(payload: Parameters<typeof disbursements.proposePlan.mutateAsync>[0]) {
+  try {
+    await disbursements.proposePlan.mutateAsync(payload)
+    showPlan.value = false
+    feedback.value = 'owners.disbursements.plan.done'
+  } catch {
+    // Shown in the dialog through proposeErrorKey.
   }
 }
 
@@ -390,6 +420,51 @@ function selectTab(tab: OwnerDetailTab) {
         />
 
         <p
+          v-else-if="page.tab.value === 'statements' && !access.canViewStatements.value"
+          class="rounded-xl border p-6 text-center text-sm text-muted-foreground"
+          data-testid="owner-statements-forbidden"
+        >
+          {{ t('owners.statements.noAccess') }}
+        </p>
+
+        <OwnerStatementsPanel
+          v-else-if="page.tab.value === 'statements'"
+          :page="statements.list.data.value"
+          :loading="statements.list.isPending.value"
+          :error-key="statements.listErrorKey.value"
+          @update:page="statements.setPage"
+          @retry="statements.list.refetch()"
+        />
+
+        <p
+          v-else-if="page.tab.value === 'disbursements' && !access.canViewDisbursements.value"
+          class="rounded-xl border p-6 text-center text-sm text-muted-foreground"
+          data-testid="owner-disbursements-forbidden"
+        >
+          {{ t('owners.disbursements.noAccess') }}
+        </p>
+
+        <OwnerDisbursementsPanel
+          v-else-if="page.tab.value === 'disbursements'"
+          :funds="disbursements.funds.data.value?.summary"
+          :funds-error-key="disbursements.fundsErrorKey.value"
+          :paid="disbursements.cleared.data.value?.paid_out"
+          :paid-count="disbursements.paidCount.data.value?.total"
+          :exposure="disbursements.exposure.data.value"
+          :page="disbursements.list.data.value"
+          :loading="disbursements.list.isPending.value"
+          :error-key="disbursements.listErrorKey.value"
+          :plans="disbursements.plans.data.value"
+          :plans-error-key="disbursements.plansErrorKey.value"
+          :can-prepare="access.canPrepareDisbursement.value"
+          :owed="disbursements.owed.value"
+          :has-open-plan="disbursements.hasOpenPlan.value"
+          @update:page="disbursements.setPage"
+          @plan="openPlan"
+          @retry="disbursements.list.refetch()"
+        />
+
+        <p
           v-else-if="page.tab.value === 'advances' && !access.canViewAdvances.value"
           class="rounded-xl border p-6 text-center text-sm text-muted-foreground"
           data-testid="owner-advances-forbidden"
@@ -399,6 +474,7 @@ function selectTab(tab: OwnerDetailTab) {
 
         <OwnerAdvancesPanel
           v-else-if="page.tab.value === 'advances'"
+          :owner-id="id"
           :page="advances.list.data.value"
           :loading="advances.list.isPending.value"
           :error-key="advances.listErrorKey.value"
@@ -448,6 +524,14 @@ function selectTab(tab: OwnerDetailTab) {
       :pending="actions.action.isPending.value"
       @confirm="rejectIdentity"
       @cancel="showReject = false"
+    />
+    <OwnerRecoveryPlanDialog
+      v-model:open="showPlan"
+      :pending="disbursements.proposePlan.isPending.value"
+      :error-key="disbursements.proposeErrorKey.value"
+      :owed="disbursements.owed.value"
+      :currency="disbursements.funds.data.value?.summary.currency ?? 'XOF'"
+      @submit="proposePlan"
     />
     <OwnerAdvanceDialog
       v-model:open="showAdvance"

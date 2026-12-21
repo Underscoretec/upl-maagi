@@ -2,6 +2,7 @@ import {
   EMPTY_OWNER,
   type AdvanceFormValues,
   type BankAccountFormValues,
+  type RecoveryPlanFormValues,
   type ExpenseFormValues,
   type OwnerFormInput,
   type OwnerFormValues,
@@ -12,6 +13,7 @@ import {
   type ApiOwner,
   type CreateOwnerAdvancePayload,
   type CreateOwnerBankAccountPayload,
+  type CreateRecoveryPlanPayload,
   type CreateOwnerExpensePayload,
   type CreateOwnerPayload,
   type OwnerAddress,
@@ -184,5 +186,21 @@ export function toCreateAdvancePayload(values: AdvanceFormValues): CreateOwnerAd
     fundingSource: values.funding_source,
     recoveryStart: filled(values.recovery_start),
     agreementNote: filled(values.agreement_note),
+  }
+}
+
+/** The recovery plan form's values → what createRecoveryPlan sends (amounts still in major units). */
+export function toCreateRecoveryPlanPayload(
+  values: RecoveryPlanFormValues,
+  currency: string,
+): CreateRecoveryPlanPayload {
+  return {
+    agreementRef: filled(values.agreement_ref),
+    notes: filled(values.notes),
+    currency,
+    instalments: values.instalments.map((row) => ({
+      dueOn: row.due_on,
+      amount: major(row.amount),
+    })),
   }
 }

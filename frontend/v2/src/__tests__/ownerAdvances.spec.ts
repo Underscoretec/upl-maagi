@@ -335,13 +335,4 @@ describe('owner Advances tab', () => {
     expect(document.body.textContent).toContain('at least 20 characters')
     expect(calls.some((c) => c.route === 'POST /owners/owner-1/advances')).toBe(false)
   })
-
-  it('has a Disbursements tab before Advances that says coming soon', async () => {
-    signedIn({ 'GET /owners/advances': list([ADVANCE]) })
-    const { wrapper } = await open('/en/agency/owners/owner-1?tab=disbursements')
-    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
-    expect(tabs.indexOf('Disbursements')).toBe(tabs.indexOf('Advances') - 1)
-    await vi.waitFor(() => expect(byId(wrapper, 'owner-tab-soon').exists()).toBe(true))
-    expect(byId(wrapper, 'owner-tab-soon').text()).toContain('Coming soon')
-  })
 })

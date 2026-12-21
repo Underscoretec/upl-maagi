@@ -209,7 +209,13 @@
       "expense_locked": "Seule une dépense en brouillon peut être modifiée ou supprimée, et celle-ci ne l'est plus.",
       "expense_not_found": "Cette dépense est introuvable. Elle a peut-être été supprimée.",
       "advance_trust": "Cette agence ne verse pas d'avances sur les fonds en dépôt. Choisissez les fonds de l'agence.",
-      "advance_approval": "Vous n'avez pas le droit d'approuver cette avance."
+      "advance_approval": "Vous n'avez pas le droit d'approuver cette avance.",
+      "plan_exists": "Ce propriétaire a déjà un plan de remboursement en cours.",
+      "plan_nothing_owed": "Ce propriétaire ne doit rien : il n'y a pas de dette à étaler.",
+      "plan_exceeds_debt": "Les échéances dépassent ce que le propriétaire doit.",
+      "plan_approver": "Seul le propriétaire de l'agence peut approuver un plan.",
+      "advance_locked": "Cette avance ne peut plus recevoir cette décision : son statut a changé. Rechargez pour voir le statut actuel.",
+      "advance_not_found": "Cette avance est introuvable."
     }
   },
   "detail": {
@@ -381,11 +387,17 @@
     "noPeriod": "Aucune période",
     "status": {
       "draft": "Brouillon",
-      "issued": "Émis",
+      "pending_review": "À vérifier",
+      "finalized": "Finalisé",
       "sent": "Envoyé",
+      "discarded": "Abandonné",
+      "reopened": "Rouvert",
       "superseded": "Remplacé",
-      "void": "Annulé"
-    }
+      "issued": "Émis",
+      "paid": "Payé",
+      "cancelled": "Annulé"
+    },
+    "noAccess": "Vous n'avez pas accès aux relevés."
   },
   "expenses": {
     "figures": "Chiffres des dépenses",
@@ -559,7 +571,8 @@
       "outstanding": "Reste à récupérer",
       "status": "Statut",
       "source": "Source des fonds",
-      "recovery": "Récupération"
+      "recovery": "Récupération",
+      "actions": "Actions"
     },
     "statuses": {
       "requested": "Demandée",
@@ -609,6 +622,120 @@
       "rateInvalid": "Saisissez un entier de 1 à 100.",
       "fixedInvalid": "Saisissez un montant supérieur à 0.",
       "monthInvalid": "Choisissez un mois valide."
+    },
+    "view": "Voir l'avance",
+    "page": {
+      "title": "Avance",
+      "back": "Retour aux avances",
+      "details": "Détails",
+      "history": "Historique",
+      "owner": "Propriétaire",
+      "principal": "Montant",
+      "fee": "Frais",
+      "outstanding": "Reste à recouvrer",
+      "mode": "Mode de recouvrement",
+      "rate": "Part de chaque loyer",
+      "fixed": "Montant par loyer",
+      "source": "Source des fonds",
+      "recoveryStart": "Recouvrement à partir de",
+      "requested": "Demandée",
+      "approvedAt": "Approuvée",
+      "disbursedAt": "Versée",
+      "recoupedAt": "Entièrement recouvrée",
+      "reason": "Motif",
+      "notes": "Notes",
+      "agreement": "Accord avec le propriétaire"
+    },
+    "actions": {
+      "approve": "Approuver et verser",
+      "reject": "Rejeter",
+      "write-off": "Passer en perte",
+      "reason": "Motif",
+      "reasonHint": "De 5 à 500 caractères.",
+      "confirmApprove": "L'approbation verse {amount} au propriétaire maintenant. Continuer ?",
+      "confirm": "Confirmer",
+      "done": "L'avance a été mise à jour."
     }
+  },
+  "disbursements": {
+    "noAccess": "Vous n'avez pas accès aux décaissements.",
+    "figures": "Chiffres des décaissements",
+    "empty": "Aucun décaissement n'a encore été fait à ce propriétaire.",
+    "paidNone": "Versé à ce jour",
+    "cards": {
+      "available": "Disponible maintenant",
+      "inProgress": "En cours",
+      "paid": "Versé",
+      "advance": "Avance à récupérer"
+    },
+    "captions": {
+      "available": "Peut être décaissé aujourd'hui",
+      "inProgress": "Préparé, pas encore confirmé",
+      "advance": "Récupérée sur les prochains encaissements"
+    },
+    "columns": {
+      "date": "Date",
+      "amount": "Montant",
+      "advance": "Dont avance",
+      "method": "Mode",
+      "reference": "Référence de paiement",
+      "status": "Statut"
+    },
+    "statuses": {
+      "draft": "Brouillon",
+      "pending_signature": "À signer",
+      "deposited": "Envoyé",
+      "confirmed": "Payé",
+      "cancelled": "Annulé",
+      "failed": "Échoué"
+    },
+    "methods": {
+      "bank_transfer": "Virement bancaire",
+      "mobile_money": "Mobile money",
+      "cash": "Espèces",
+      "check": "Chèque",
+      "wire_swift": "Virement international",
+      "other": "Autre"
+    },
+    "plan": {
+      "title": "Plan de remboursement",
+      "description": "Dette remboursée sur plusieurs décaissements, selon des échéances fixées par un accord et approuvées par le propriétaire de l'agence.",
+      "create": "Créer un plan de remboursement",
+      "none": "Aucun plan de remboursement.",
+      "done": "Le plan a été proposé. Il attend l'approbation du propriétaire de l'agence.",
+      "progress": "{done} échéances sur {total} échues",
+      "next": "Prochaine le {date}",
+      "reference": "Accord : {ref}",
+      "statuses": {
+        "requested": "En attente d'approbation",
+        "approved": "Approuvé",
+        "completed": "Terminé",
+        "rejected": "Refusé",
+        "cancelled": "Annulé"
+      },
+      "form": {
+        "title": "Créer un plan de remboursement",
+        "description": "Ce propriétaire doit {owed} à l'agence. Fixez les échéances de l'accord ; le propriétaire de l'agence approuve le plan.",
+        "agreement": "Référence de l'accord (facultatif)",
+        "instalments": "Échéances",
+        "dueOn": "Date d'échéance",
+        "amount": "Montant",
+        "add": "Ajouter une échéance",
+        "remove": "Retirer cette échéance",
+        "total": "Total {total} sur {owed} dus",
+        "notes": "Notes (facultatif)",
+        "submit": "Proposer le plan"
+      },
+      "validation": {
+        "dateInvalid": "Choisissez une date valide.",
+        "datePast": "La date ne peut pas être passée.",
+        "dateOrder": "Chaque date doit suivre la précédente.",
+        "amountInvalid": "Saisissez un montant supérieur à 0 (2 décimales au plus).",
+        "instalmentsRequired": "Ajoutez au moins une échéance.",
+        "instalmentsMax": "60 échéances au plus.",
+        "exceedsDebt": "Les échéances dépassent ce que le propriétaire doit."
+      }
+    },
+    "paidCount": "{n} décaissement | {n} décaissements"
   }
 }

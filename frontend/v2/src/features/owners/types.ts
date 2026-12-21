@@ -343,35 +343,52 @@ export interface OwnerDocumentFilters {
 
 /* Statements (shared /statements endpoint) -------------------------- */
 
-/** Normalised status; the source-specific one is `raw_status` (internal/shared/statements). */
-export const OWNER_STATEMENT_STATUSES = ['draft', 'issued', 'sent', 'superseded', 'void'] as const
+/**
+ * Lifecycle of an owner statement (owner/domain/financial.go). The older
+ * issued/viewed/paid/disputed/cancelled values may still appear on old rows.
+ */
+export const OWNER_STATEMENT_STATUSES = [
+  'draft',
+  'pending_review',
+  'finalized',
+  'sent',
+  'discarded',
+  'reopened',
+  'superseded',
+] as const
 export type OwnerStatementStatus = (typeof OWNER_STATEMENT_STATUSES)[number]
 
-/** One row of GET /statements (the Go Statement read model). */
+/** Money as the backend sends it: minor units plus ISO currency. */
+export interface OwnerStatementMoney {
+  amount: number
+  currency: string
+}
+
+/** One statement of GET /owners/{id}/statements[/{statement_id}] (Go OwnerStatement). */
 export interface OwnerStatement {
   id: string
   statement_number: string
-  party_type: 'owner' | 'renter'
-  party_id: string
-  party_name: string
-  party_code?: string
-  /** ISO date-time, absent when unknown. */
-  period_start?: string | null
-  period_end?: string | null
+  statement_type?: string
+  owner_id: string
+  owner_name?: string
+  /** Absent or zero-dated when unknown. */
+  period?: { start_date?: string | null; end_date?: string | null } | null
   /** One of OWNER_STATEMENT_STATUSES (kept a string: show unknown values as they are). */
   status: string
-  raw_status?: string
-  /** Minor units (cents). */
-  amount_due: number
-  currency: string
-  document_id?: string
-  has_pdf: boolean
+  revision_number?: number
+  net_amount?: OwnerStatementMoney | null
+  amount_due?: OwnerStatementMoney | null
+  issued_date?: string | null
+  sent_date?: string | null
 }
 
-/** The `data` of GET /statements. */
+/** The `data` of GET /owners/{id}/statements (not the app's usual items/page_size shape). */
 export interface OwnerStatementsPage {
   statements: OwnerStatement[] | null
-  total_count: number
+  total: number
+  page?: number
+  limit?: number
+  total_pages?: number
 }
 
 /* Expenses tab (GET/POST/PATCH /expenses, bearer = this owner) ------- */

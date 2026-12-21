@@ -7,6 +7,13 @@ import { FILTER_STATUSES, PROPERTY_TYPES } from '@/features/properties/types'
 import { ApiError, isApiError } from '@/lib/api'
 import {
   createOwnerAdvance,
+  createRecoveryPlan,
+  getOwnerAdvance,
+  getOwnerAdvanceExposure,
+  getOwnerClearedFunds,
+  getOwnerFunds,
+  listOwnerDisbursements,
+  listOwnerRecoveryPlans,
   createOwnerBankAccount,
   createOwnerExpense,
   deleteOwner,
@@ -20,6 +27,7 @@ import {
   getOwnerPropertyStats,
   isOwnerId,
   listOwnerAdvances,
+  runAdvanceAction,
   listOwnerBankAccounts,
   listOwnerBankAccountsFull,
   listOwnerDocuments,
@@ -38,12 +46,16 @@ import {
 import { ownerDisplayName } from '../display'
 import {
   ADVANCE_STATUSES,
+  DISBURSEMENT_STATUSES,
   OWNER_DOCUMENT_TYPES,
   EXPENSE_BEARER_TYPES,
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
   OWNER_LISTING_TYPES,
+  type AdvanceActionInput,
   type CreateOwnerAdvancePayload,
+  type CreateRecoveryPlanPayload,
+  type OwnerDisbursementFilters,
   type CreateOwnerBankAccountPayload,
   type CreateOwnerExpensePayload,
   type ExpenseActionInput,
@@ -94,11 +106,17 @@ export type OwnerErrorKind =
   | 'expense_locked'
   | 'expense_not_found'
   | 'advance_trust'
+  | 'plan_exists'
+  | 'plan_nothing_owed'
+  | 'plan_exceeds_debt'
+  | 'plan_approver'
   | 'advance_approval'
+  | 'advance_locked'
+  | 'advance_not_found'
   | 'generic'
 
 /** Where an error comes from: the same status can mean different things. */
-type ErrorContext = 'default' | 'delete' | 'expense' | 'advance'
+type ErrorContext = 'default' | 'delete' | 'expense' | 'advance' | 'plan'
 
 /**
  * Sort any thrown value into a kind the screen can word. 401 is not handled
@@ -119,9 +137,17 @@ export function ownerErrorKind(error: unknown, context: ErrorContext = 'default'
     }
     if (status === 404 || code === 'expense_not_found') return 'expense_not_found'
   }
+  if (context === 'plan') {
+    if (code === 'recovery_plan_exists') return 'plan_exists'
+    if (code === 'recovery_plan_nothing_owed') return 'plan_nothing_owed'
+    if (code === 'recovery_plan_exceeds_debt') return 'plan_exceeds_debt'
+    if (code === 'recovery_plan_approver_required') return 'plan_approver'
+  }
   if (context === 'advance') {
     if (code === 'trust_funding_not_allowed') return 'advance_trust'
     if (code === 'advance_approval_required') return 'advance_approval'
+    if (code === 'invalid_transition') return 'advance_locked'
+    if (status === 404 || code === 'advance_not_found') return 'advance_not_found'
   }
   if (code === 'file_too_large' || status === 413) return 'file_too_large'
   if (code === 'file_empty') return 'file_empty'
@@ -210,7 +236,7 @@ export function useOwnerAccess() {
     canDelete: computed(() => auth.can('owners:delete')),
     /** Verify or reject the profile or identity (PATCH with an action). */
     canApprove: computed(() => auth.can('owners:approve')),
-    /** The statements page (shared /statements endpoint: agency_financials:view). */
+    /** The statements page (GET /owners/{id}/statements: agency_financials:view). */
     canViewStatements: computed(() => auth.can('agency_financials:view')),
     /** The Expenses tab reads /expenses (financial:read); recording needs financial:create. */
     canViewExpenses: computed(() => auth.can('financial:read')),
@@ -220,6 +246,14 @@ export function useOwnerAccess() {
     /** The Advances tab reads /owners/advances (financial:read); recording needs financial:create. */
     canViewAdvances: computed(() => auth.can('financial:read')),
     canRecordAdvance: computed(() => auth.can('financial:create')),
+    /** Approve, reject and write off (PATCH): financial:update; a large approval also needs financial:advance_approve (the backend checks). */
+    canDecideAdvance: computed(() => auth.can('financial:update')),
+    /** The Disbursements tab: funds, payouts and plans read with financial:read. */
+    canViewDisbursements: computed(() => auth.can('financial:read')),
+    /** The "Paid" figure comes from cleared-funds, gated by agency_financials:view. */
+    canViewPaidTotal: computed(() => auth.can('agency_financials:view')),
+    /** Proposing a recovery plan. */
+    canPrepareDisbursement: computed(() => auth.can('disbursements:prepare')),
     canDeleteExpense: computed(() => auth.can('financial:delete')),
     canReveal: computed(() => FULL_ACCESS_ROLES.includes(auth.user?.role?.slug ?? '')),
   }
@@ -542,7 +576,7 @@ export function useOwnerProperties(
 }
 
 /**
- * The owner's statements (GET /statements, paged through `?page=`), for the
+ * The owner's statements (GET /owners/{id}/statements, paged through `?page=`), for the
  * statements page. The route already needs agency_financials:view; a 403 from
  * the backend still comes back as the `forbidden` error key.
  */
@@ -636,6 +670,163 @@ export function useOwnerAdvances(
     listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
     recordErrorKey: computed(() =>
       record.isError.value ? ownerErrorKey(record.error.value, 'advance') : null,
+    ),
+  }
+}
+
+/**
+ * One advance of an owner (`owners/:id/advances/:advanceId`):
+ * GET /owners/{id}/advances/{advanceId}, and its decision (approve, reject or
+ * write off, PATCH). The answer is checked against the owner in the address (a
+ * different owner's advance reads as not found); a decision updates the page
+ * from the answer and refreshes the Advances table and the Disbursements figures.
+ */
+export function useOwnerAdvanceDetail(
+  ownerId: MaybeRefOrGetter<string>,
+  advanceId: MaybeRefOrGetter<string>,
+) {
+  const queryClient = useQueryClient()
+  const valid = computed(() => isOwnerId(toValue(ownerId)) && isOwnerId(toValue(advanceId)))
+
+  const query = useQuery({
+    queryKey: computed(() => ownerKeys.advance(toValue(ownerId), toValue(advanceId))),
+    queryFn: async ({ signal }) => {
+      const advance = await getOwnerAdvance(toValue(ownerId), toValue(advanceId), signal)
+      if (advance.owner_id !== toValue(ownerId)) {
+        throw new ApiError(404, 'advance_not_found', 'Advance not found')
+      }
+      return advance
+    },
+    enabled: valid,
+    staleTime: 0,
+    retry: false,
+  })
+
+  const decide = useMutation({
+    mutationFn: (input: AdvanceActionInput) =>
+      runAdvanceAction(toValue(ownerId), toValue(advanceId), input),
+    onSuccess: async (advance) => {
+      queryClient.setQueryData(ownerKeys.advance(toValue(ownerId), toValue(advanceId)), advance)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ownerKeys.advances(toValue(ownerId)) }),
+        queryClient.invalidateQueries({ queryKey: ownerKeys.disbursements(toValue(ownerId)) }),
+      ])
+    },
+  })
+
+  return {
+    query,
+    advance: computed(() => query.data.value ?? null),
+    decide,
+    errorKey: computed(() =>
+      !valid.value
+        ? 'owners.details.errors.advance_not_found'
+        : query.isError.value
+          ? ownerErrorKey(query.error.value, 'advance')
+          : null,
+    ),
+    decideErrorKey: computed(() =>
+      decide.isError.value ? ownerErrorKey(decide.error.value, 'advance') : null,
+    ),
+  }
+}
+
+/**
+ * The owner's Disbursements tab: the funds figures, the payouts table (paged;
+ * nothing is filtered in the browser) and the recovery plans. The "Paid" and
+ * "Advance to recover" figures come from their own calls and fail on their own,
+ * so one missing permission leaves "—" in one card, not an empty tab.
+ */
+export function useOwnerDisbursements(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+  canViewPaid: MaybeRefOrGetter<boolean> = true,
+) {
+  const queryClient = useQueryClient()
+  const { page, setPage } = usePageParam()
+  const active = computed(() => isOwnerId(toValue(id)) && toValue(enabled))
+  const filters = computed<OwnerDisbursementFilters>(() => ({ page: page.value }))
+
+  const funds = useQuery({
+    queryKey: computed(() => ownerKeys.funds(toValue(id))),
+    queryFn: ({ signal }) => getOwnerFunds(toValue(id), signal),
+    enabled: active,
+    retry: false,
+  })
+  const list = useQuery({
+    queryKey: computed(() => ownerKeys.disbursementList(toValue(id), filters.value)),
+    queryFn: ({ signal }) => listOwnerDisbursements(toValue(id), filters.value, signal),
+    enabled: active,
+    placeholderData: keepPreviousData,
+  })
+  const cleared = useQuery({
+    queryKey: computed(() => ownerKeys.cleared(toValue(id))),
+    queryFn: ({ signal }) => getOwnerClearedFunds(toValue(id), signal),
+    enabled: computed(() => active.value && toValue(canViewPaid)),
+    retry: false,
+  })
+  const paidCount = useQuery({
+    queryKey: computed(() => ownerKeys.paidCount(toValue(id))),
+    queryFn: ({ signal }) =>
+      listOwnerDisbursements(toValue(id), { page: 1, pageSize: 1, status: 'confirmed' }, signal),
+    enabled: active,
+    retry: false,
+  })
+  const exposure = useQuery({
+    queryKey: computed(() => ownerKeys.advanceExposure(toValue(id))),
+    queryFn: ({ signal }) => getOwnerAdvanceExposure(toValue(id), signal),
+    enabled: active,
+    retry: false,
+  })
+  const plans = useQuery({
+    queryKey: computed(() => ownerKeys.recoveryPlans(toValue(id))),
+    queryFn: ({ signal }) => listOwnerRecoveryPlans(toValue(id), signal),
+    enabled: active,
+  })
+
+  // A page past the end (the URL was edited): go to the last one.
+  watch(
+    () => list.data.value,
+    (data) => {
+      if (data && data.items.length === 0 && data.total > 0 && page.value > data.totalPages) {
+        setPage(data.totalPages)
+      }
+    },
+  )
+
+  const proposePlan = useMutation({
+    mutationFn: (payload: CreateRecoveryPlanPayload) => createRecoveryPlan(toValue(id), payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ownerKeys.disbursements(toValue(id)) }),
+  })
+
+  /** What the owner owes the agency, in minor units (0 when nothing is owed). */
+  const owed = computed(() => {
+    const s = funds.data.value?.summary
+    return s ? Math.max(0, -(s.balance + s.deferred)) : 0
+  })
+  /** A plan that is still open blocks a new one (409 recovery_plan_exists). */
+  const hasOpenPlan = computed(() =>
+    (plans.data.value ?? []).some((p) => p.status === 'requested' || p.status === 'approved'),
+  )
+
+  return {
+    funds,
+    list,
+    cleared,
+    paidCount,
+    exposure,
+    plans,
+    page,
+    setPage,
+    owed,
+    hasOpenPlan,
+    proposePlan,
+    fundsErrorKey: computed(() => (funds.isError.value ? ownerErrorKey(funds.error.value) : null)),
+    listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+    plansErrorKey: computed(() => (plans.isError.value ? ownerErrorKey(plans.error.value) : null)),
+    proposeErrorKey: computed(() =>
+      proposePlan.isError.value ? ownerErrorKey(proposePlan.error.value, 'plan') : null,
     ),
   }
 }
@@ -995,7 +1186,17 @@ export function useOwnerDetails(id: MaybeRefOrGetter<string>) {
       id,
       computed(() => open('expenses').value && access.canViewExpenses.value),
     ),
+    // Needs agency_financials:view (owner statements endpoint).
+    statements: useOwnerStatements(
+      id,
+      computed(() => open('statements').value && access.canViewStatements.value),
+    ),
     // Needs financial:read, like expenses.
+    disbursements: useOwnerDisbursements(
+      id,
+      computed(() => open('disbursements').value && access.canViewDisbursements.value),
+      access.canViewPaidTotal,
+    ),
     advances: useOwnerAdvances(
       id,
       computed(() => open('advances').value && access.canViewAdvances.value),

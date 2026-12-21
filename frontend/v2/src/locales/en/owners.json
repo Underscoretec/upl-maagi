@@ -209,7 +209,13 @@
       "expense_locked": "Only a draft expense can be changed or deleted, and this one is not a draft any more.",
       "expense_not_found": "This expense could not be found. It may have been deleted.",
       "advance_trust": "This agency does not pay advances from trust funds. Choose agency funds.",
-      "advance_approval": "You are not allowed to approve this advance."
+      "advance_approval": "You are not allowed to approve this advance.",
+      "plan_exists": "This owner already has a recovery plan in progress.",
+      "plan_nothing_owed": "This owner owes nothing, so there is no debt to plan.",
+      "plan_exceeds_debt": "The instalments add up to more than the owner owes.",
+      "plan_approver": "Only the agency owner can approve a recovery plan.",
+      "advance_locked": "This advance can no longer take this decision: its status has changed. Reload to see the current status.",
+      "advance_not_found": "This advance could not be found."
     }
   },
   "detail": {
@@ -381,11 +387,17 @@
     "noPeriod": "No period",
     "status": {
       "draft": "Draft",
-      "issued": "Issued",
+      "pending_review": "Needs review",
+      "finalized": "Finalized",
       "sent": "Sent",
+      "discarded": "Discarded",
+      "reopened": "Reopened",
       "superseded": "Superseded",
-      "void": "Void"
-    }
+      "issued": "Issued",
+      "paid": "Paid",
+      "cancelled": "Cancelled"
+    },
+    "noAccess": "You do not have access to statements."
   },
   "expenses": {
     "figures": "Expense figures",
@@ -559,7 +571,8 @@
       "outstanding": "Still to recover",
       "status": "Status",
       "source": "Source of fund",
-      "recovery": "Recovery"
+      "recovery": "Recovery",
+      "actions": "Actions"
     },
     "statuses": {
       "requested": "Requested",
@@ -609,6 +622,120 @@
       "rateInvalid": "Enter a whole number from 1 to 100.",
       "fixedInvalid": "Enter an amount above 0.",
       "monthInvalid": "Choose a valid month."
+    },
+    "view": "View advance",
+    "page": {
+      "title": "Advance",
+      "back": "Back to advances",
+      "details": "Details",
+      "history": "History",
+      "owner": "Owner",
+      "principal": "Amount",
+      "fee": "Fee",
+      "outstanding": "Still to recover",
+      "mode": "Recovery mode",
+      "rate": "Share of each rent",
+      "fixed": "Amount per rent",
+      "source": "Source of fund",
+      "recoveryStart": "Start recovering from",
+      "requested": "Requested",
+      "approvedAt": "Approved",
+      "disbursedAt": "Paid out",
+      "recoupedAt": "Fully recovered",
+      "reason": "Reason",
+      "notes": "Notes",
+      "agreement": "Agreement with the owner"
+    },
+    "actions": {
+      "approve": "Approve and pay out",
+      "reject": "Reject",
+      "write-off": "Write off",
+      "reason": "Reason",
+      "reasonHint": "5 to 500 characters.",
+      "confirmApprove": "Approving pays {amount} out to the owner now. Continue?",
+      "confirm": "Confirm",
+      "done": "The advance was updated."
     }
+  },
+  "disbursements": {
+    "noAccess": "You do not have access to disbursements.",
+    "figures": "Disbursement figures",
+    "empty": "No disbursement has been made to this owner yet.",
+    "paidNone": "Paid so far",
+    "cards": {
+      "available": "Available now",
+      "inProgress": "In progress",
+      "paid": "Paid",
+      "advance": "Advance to recover"
+    },
+    "captions": {
+      "available": "Can be disbursed today",
+      "inProgress": "Prepared, not yet confirmed",
+      "advance": "Recovered from the next collections"
+    },
+    "columns": {
+      "date": "Date",
+      "amount": "Amount",
+      "advance": "Of which advance",
+      "method": "Method",
+      "reference": "Payment reference",
+      "status": "Status"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "pending_signature": "To sign",
+      "deposited": "Sent",
+      "confirmed": "Paid",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "methods": {
+      "bank_transfer": "Bank transfer",
+      "mobile_money": "Mobile money",
+      "cash": "Cash",
+      "check": "Cheque",
+      "wire_swift": "International wire",
+      "other": "Other"
+    },
+    "plan": {
+      "title": "Recovery plan",
+      "description": "Debt repaid over several disbursements, on instalments set in an agreement and approved by the agency owner.",
+      "create": "Create recovery plan",
+      "none": "No recovery plan.",
+      "done": "The recovery plan was proposed. It now waits for the agency owner.",
+      "progress": "{done} of {total} instalments due",
+      "next": "Next on {date}",
+      "reference": "Agreement: {ref}",
+      "statuses": {
+        "requested": "Awaiting approval",
+        "approved": "Approved",
+        "completed": "Completed",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled"
+      },
+      "form": {
+        "title": "Create recovery plan",
+        "description": "This owner owes the agency {owed}. Set the instalments of the agreement; the agency owner approves the plan.",
+        "agreement": "Agreement reference (optional)",
+        "instalments": "Instalments",
+        "dueOn": "Due date",
+        "amount": "Amount",
+        "add": "Add instalment",
+        "remove": "Remove this instalment",
+        "total": "Total {total} of {owed} owed",
+        "notes": "Notes (optional)",
+        "submit": "Propose plan"
+      },
+      "validation": {
+        "dateInvalid": "Choose a valid date.",
+        "datePast": "The date cannot be in the past.",
+        "dateOrder": "Each date must come after the one before.",
+        "amountInvalid": "Enter an amount above 0 (at most 2 decimals).",
+        "instalmentsRequired": "Add at least one instalment.",
+        "instalmentsMax": "At most 60 instalments.",
+        "exceedsDebt": "The instalments add up to more than the owner owes."
+      }
+    },
+    "paidCount": "{n} disbursement | {n} disbursements"
   }
 }

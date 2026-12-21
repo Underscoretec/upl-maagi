@@ -103,35 +103,34 @@ describe('document upload', () => {
 })
 
 describe('statements', () => {
-  it("lists the owner's statements from the shared endpoint, paged and normalised", async () => {
-    request.mockResolvedValue({ statements: [{ id: 's1' }], total_count: 45 })
+  it("lists the owner's statements from the owner endpoint, paged and normalised", async () => {
+    request.mockResolvedValue({ statements: [{ id: 's1' }], total: 45, total_pages: 3 })
     const page = await listOwnerStatements(ID, 3)
     expect(request).toHaveBeenCalledWith(
-      '/statements',
-      expect.objectContaining({
-        query: { party_type: 'owner', party_id: ID, limit: 20, offset: 40 },
-      }),
+      `/owners/${ID}/statements`,
+      expect.objectContaining({ query: { page: 3, limit: 20 } }),
     )
     expect(page).toMatchObject({ total: 45, page: 3, pageSize: 20, totalPages: 3 })
     expect(page.items).toHaveLength(1)
   })
 
   it('treats a null list as empty and a bad page as page 1', async () => {
-    request.mockResolvedValue({ statements: null, total_count: 0 })
+    request.mockResolvedValue({ statements: null, total: 0 })
     const page = await listOwnerStatements(ID, -4)
     expect(page).toMatchObject({ items: [], page: 1, totalPages: 1 })
     expect(request).toHaveBeenCalledWith(
-      '/statements',
-      expect.objectContaining({ query: expect.objectContaining({ offset: 0 }) }),
+      `/owners/${ID}/statements`,
+      expect.objectContaining({ query: expect.objectContaining({ page: 1 }) }),
     )
   })
 
   it('refuses a bad owner or statement id without a request', async () => {
     await expect(listOwnerStatements('../x', 1)).rejects.toMatchObject({ code: 'invalid_id' })
-    expect(code(() => getOwnerStatement('a/b'))).toBe('invalid_id')
+    expect(code(() => getOwnerStatement('../x', 'st-1'))).toBe('invalid_id')
+    expect(code(() => getOwnerStatement(ID, 'a/b'))).toBe('invalid_id')
     expect(request).not.toHaveBeenCalled()
-    await getOwnerStatement('st-1')
-    expect(request).toHaveBeenCalledWith('/statements/owner/st-1', expect.anything())
+    await getOwnerStatement(ID, 'st-1')
+    expect(request).toHaveBeenCalledWith(`/owners/${ID}/statements/st-1`, expect.anything())
   })
 })
 

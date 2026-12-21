@@ -493,16 +493,11 @@ export function getOwnerPropertyStats(ownerId: string, signal?: AbortSignal) {
 export const OWNER_STATEMENTS_PAGE_SIZE = 20
 
 /**
- * GET /statements?party_type=owner&party_id={ownerId} (spec tag "Statements";
- * needs agency_financials:view, which the backend checks, so a user without it
- * gets a 403). The shared statements endpoint, not /owners/{id}/statements:
- * that one has no response schema in the docs.
- *
- * Paging is limit/offset (no cap on the backend: this guard keeps one page at
- * OWNER_STATEMENTS_PAGE_SIZE). The answer `{statements, total_count}` is
- * normalised into the app's Paginated<T>. `amount_due` is in minor units.
- * `party_type` can only be `owner` or `renter` on the backend (the spec's
- * `vendor` is a 400).
+ * GET /owners/{id}/statements (needs agency_financials:view, checked by the
+ * backend). Paged with page/limit; the answer `{statements, total, page,
+ * limit, total_pages}` is normalised into the app's Paginated<T>. Money fields
+ * are `{amount (minor units), currency}`. Filtering is left to the backend
+ * (statement_type, payment_status, period_start/end...), none is done here.
  */
 export async function listOwnerStatements(
   ownerId: string,
@@ -511,31 +506,27 @@ export async function listOwnerStatements(
 ): Promise<Paginated<OwnerStatement>> {
   if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
   const safePage = Math.max(1, Math.floor(page) || 1)
-  const data = await api.get<OwnerStatementsPage>('/statements', {
-    query: {
-      party_type: 'owner',
-      party_id: ownerId,
-      limit: OWNER_STATEMENTS_PAGE_SIZE,
-      offset: (safePage - 1) * OWNER_STATEMENTS_PAGE_SIZE,
-    },
+  const data = await api.get<OwnerStatementsPage>(ownerPath(ownerId, '/statements'), {
+    query: { page: safePage, limit: OWNER_STATEMENTS_PAGE_SIZE },
     signal,
   })
+  const total = data.total ?? 0
   return {
     items: data.statements ?? [],
-    total: data.total_count,
+    total,
     page: safePage,
     pageSize: OWNER_STATEMENTS_PAGE_SIZE,
-    totalPages: Math.max(1, Math.ceil(data.total_count / OWNER_STATEMENTS_PAGE_SIZE)),
+    totalPages: Math.max(1, data.total_pages || Math.ceil(total / OWNER_STATEMENTS_PAGE_SIZE)),
   }
 }
 
-/**
- * GET /statements/owner/{statementId}: ONE statement. Note the docs call this
- * "statements for a party" but the handler (GetStatement) reads `id` as the
- * STATEMENT id; a party id gives 404. Needs agency_financials:view.
- */
-export function getOwnerStatement(statementId: string, signal?: AbortSignal) {
-  return api.get<OwnerStatement>(`/statements/owner/${statementPathId(statementId)}`, { signal })
+/** GET /owners/{id}/statements/{statement_id}: ONE statement of this owner. */
+export function getOwnerStatement(ownerId: string, statementId: string, signal?: AbortSignal) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  return api.get<OwnerStatement>(
+    ownerPath(ownerId, `/statements/${statementPathId(statementId)}`),
+    { signal },
+  )
 }
 
 /** A statement id is one safe path segment (same rule as owner ids). */
@@ -905,8 +896,8 @@ export function createOwnerAdvance(ownerId: string, payload: CreateOwnerAdvanceP
  * `approve` (which also pays it out), `reject` or `write-off`, the last two with
  * a reason of at least 5 characters. Approving above the agency's threshold also
  * needs financial:advance_approve (403 advance_approval_required). The old
- * POST …/approve, …/reject and …/write-off are deprecated. Not offered by the
- * Advances tab yet (the design has no decision buttons).
+ * POST …/approve, …/reject and …/write-off are deprecated. Offered on the
+ * advance details page (OwnerAdvanceDetailView).
  */
 export function runAdvanceAction(ownerId: string, advanceId: string, input: AdvanceActionInput) {
   const path = advancePath(ownerId, advanceId)
@@ -1042,8 +1033,10 @@ export function listOwnerRecoveryPlans(ownerId: string, signal?: AbortSignal) {
 /** Digits after the decimal point of a currency (0 for XOF, 2 for EUR). */
 function currencyDigits(currency: string): number {
   try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-      .maximumFractionDigits ?? 2
+    return (
+      new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+        .maximumFractionDigits ?? 2
+    )
   } catch {
     return 2
   }
@@ -1069,7 +1062,8 @@ export function createRecoveryPlan(ownerId: string, payload: CreateRecoveryPlanP
   let last = ''
   const instalments = payload.instalments.map((i) => {
     const due = isoDay(i.dueOn)
-    if (!due || !Number.isFinite(i.amount) || i.amount <= 0) bad('recovery_plan_instalments_invalid')
+    if (!due || !Number.isFinite(i.amount) || i.amount <= 0)
+      bad('recovery_plan_instalments_invalid')
     if (due! <= last) bad('recovery_plan_instalments_order')
     last = due!
     return { due_on: due, amount: Math.round(i.amount * factor) }

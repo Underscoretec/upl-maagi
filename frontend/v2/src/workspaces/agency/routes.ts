@@ -122,15 +122,24 @@ export const agencyRoutes: RouteRecordRaw[] = [
         },
       },
       {
-        path: 'owners/:id/statements',
-        name: 'agency.owners.statements',
-        component: () => import('@/features/owners/views/OwnerStatementsView.vue'),
+        path: 'owners/:id/advances/:advanceId',
+        name: 'agency.owners.advance',
+        component: () => import('@/features/owners/views/OwnerAdvanceDetailView.vue'),
         props: true,
         meta: {
-          titleKey: 'owners.statements.title',
-          permissions: ['agency_financials:view'],
+          titleKey: 'owners.advances.page.title',
+          permissions: ['financial:read'],
           navRoute: 'agency.owners',
         },
+      },
+      {
+        // The statements live in the owner's Statements tab; the old address still works.
+        path: 'owners/:id/statements',
+        redirect: (to) => ({
+          name: 'agency.owners.detail',
+          params: { locale: to.params.locale, id: to.params.id },
+          query: { tab: 'statements' },
+        }),
       },
       {
         path: 'owners/:id/edit',

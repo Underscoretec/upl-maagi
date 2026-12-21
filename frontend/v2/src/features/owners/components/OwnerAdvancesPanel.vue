@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Plus, Search } from '@lucide/vue'
+import { Eye, Plus, Search } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import FilterPill from '@/components/FilterPill.vue'
@@ -33,6 +33,7 @@ import type { Paginated } from '@/lib/api'
  * parameter) and the row checkboxes (no bulk action).
  */
 defineProps<{
+  ownerId: string
   page: Paginated<ApiAdvance> | undefined
   loading: boolean
   errorKey: string | null
@@ -164,9 +165,14 @@ function recovery(advance: ApiAdvance): string {
                 <TableHead class="hidden text-muted-foreground md:table-cell">{{
                   t('owners.advances.columns.source')
                 }}</TableHead>
-                <TableHead class="pr-4 text-muted-foreground">{{
+                <TableHead class="text-muted-foreground">{{
                   t('owners.advances.columns.recovery')
                 }}</TableHead>
+                <TableHead class="w-12 pr-4"
+                  ><span class="sr-only">{{
+                    t('owners.advances.columns.actions')
+                  }}</span></TableHead
+                >
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -202,7 +208,27 @@ function recovery(advance: ApiAdvance): string {
                 <TableCell class="hidden md:table-cell">
                   {{ label('sources', advance.funding_source) }}
                 </TableCell>
-                <TableCell class="pr-4 whitespace-nowrap">{{ recovery(advance) }}</TableCell>
+                <TableCell class="whitespace-nowrap">{{ recovery(advance) }}</TableCell>
+                <TableCell class="pr-4">
+                  <div class="flex justify-end">
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      as-child
+                      :aria-label="t('owners.advances.view')"
+                    >
+                      <RouterLink
+                        :to="{
+                          name: 'agency.owners.advance',
+                          params: { id: ownerId, advanceId: advance.id },
+                        }"
+                        data-testid="owner-advance-view"
+                      >
+                        <Eye />
+                      </RouterLink>
+                    </Button>
+                  </div>
+                </TableCell>
               </TableRow>
             </TableBody>
           </Table>

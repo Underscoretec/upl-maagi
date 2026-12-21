@@ -275,3 +275,63 @@ export const emptyAdvance = (currency = 'XOF'): AdvanceFormInput => ({
   recovery_start: '',
   agreement_note: '',
 })
+
+/* ------------------------------------------------------------------ */
+/* Recovery plan form (owner details page, Disbursements tab)          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * POST /owner-recovery-plans: the instalments of an agreement with an owner who
+ * owes the agency. Each is due on a real day, later than the one before (the
+ * backend refuses a date in the past or out of order), for a positive amount
+ * typed in major units. The page checks that they add up to at most the debt.
+ */
+export const recoveryPlanFormSchema = z
+  .object({
+    agreement_ref: text(100),
+    notes: text(1000),
+    instalments: z
+      .array(
+        z.object({
+          due_on: z
+            .string()
+            .trim()
+            .refine(isRealDay, { error: 'owners.disbursements.plan.validation.dateInvalid' }),
+          amount: z
+            .string()
+            .trim()
+            .refine(isMajor, { error: 'owners.disbursements.plan.validation.amountInvalid' }),
+        }),
+      )
+      .min(1, { error: 'owners.disbursements.plan.validation.instalmentsRequired' })
+      .max(60, { error: 'owners.disbursements.plan.validation.instalmentsMax' }),
+  })
+  .superRefine((value, ctx) => {
+    const today = new Date().toISOString().slice(0, 10)
+    let previous = ''
+    value.instalments.forEach((row, index) => {
+      if (!isRealDay(row.due_on)) return
+      if (row.due_on < today) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['instalments', index, 'due_on'],
+          message: 'owners.disbursements.plan.validation.datePast',
+        })
+      } else if (previous && row.due_on <= previous) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['instalments', index, 'due_on'],
+          message: 'owners.disbursements.plan.validation.dateOrder',
+        })
+      }
+      previous = row.due_on
+    })
+  })
+export type RecoveryPlanFormInput = z.input<typeof recoveryPlanFormSchema>
+export type RecoveryPlanFormValues = z.output<typeof recoveryPlanFormSchema>
+
+export const emptyRecoveryPlan = (): RecoveryPlanFormInput => ({
+  agreement_ref: '',
+  notes: '',
+  instalments: [{ due_on: '', amount: '' }],
+})

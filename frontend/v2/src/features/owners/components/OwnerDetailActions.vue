@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 
 /**
  * The page's actions, as in the design. Deactivate has no working API yet
- * (disabled); View statements opens the statements page (agency_financials:view); Edit and Delete are live and shown only
+ * (disabled); View statements opens the Statements tab (agency_financials:view); Edit and Delete are live and shown only
  * to users with the permission (the backend checks again).
  */
 defineProps<{
@@ -26,7 +26,11 @@ const { t } = useI18n()
   <div class="flex flex-wrap items-center gap-2" data-testid="owner-actions">
     <Button v-if="canViewStatements" variant="outline" size="sm" shape="pill" as-child>
       <RouterLink
-        :to="{ name: 'agency.owners.statements', params: { id: ownerId } }"
+        :to="{
+          name: 'agency.owners.detail',
+          params: { id: ownerId },
+          query: { tab: 'statements' },
+        }"
         data-testid="owner-statements"
       >
         <FileText aria-hidden="true" />{{ t('owners.detail.actions.statements') }}

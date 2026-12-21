@@ -171,10 +171,8 @@ describe('owner details page', () => {
     for (const label of ['Deactivate', 'Request documents', 'Validate full paperwork']) {
       expect(disabled.some((text) => text.includes(label))).toBe(true)
     }
-    // View statements is a real link now (the statements page).
-    expect(byId(wrapper, 'owner-statements').attributes('href')).toContain(
-      '/owners/owner-1/statements',
-    )
+    // View statements links to the Statements tab.
+    expect(byId(wrapper, 'owner-statements').attributes('href')).toContain('tab=statements')
     // The bank row and the document row each have a disabled Approve / Reject.
     expect(disabled.filter((text) => text === 'Approve').length).toBeGreaterThanOrEqual(2)
   })

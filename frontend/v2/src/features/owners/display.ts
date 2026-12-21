@@ -58,10 +58,16 @@ export const detailVerificationVariant = (status: string): BadgeVariants['varian
 export function statementStatusVariant(status: string) {
   switch (status) {
     case 'sent':
+    case 'paid':
       return 'success' as const
+    case 'finalized':
     case 'issued':
       return 'info' as const
-    case 'void':
+    case 'pending_review':
+    case 'reopened':
+      return 'warning' as const
+    case 'discarded':
+    case 'cancelled':
       return 'destructive' as const
     default:
       return 'muted' as const // draft, superseded, anything new
@@ -99,5 +105,37 @@ export function advanceStatusVariant(status: string) {
       return 'tag-danger' as const
     default:
       return 'muted' as const // written_off, anything new
+  }
+}
+
+/** Badge colour of a disbursement's status: paid green, on its way blue, waiting yellow, stopped red. */
+export function disbursementStatusVariant(status: string) {
+  switch (status) {
+    case 'confirmed':
+      return 'tag-success' as const
+    case 'deposited':
+      return 'tag-info' as const
+    case 'pending_signature':
+      return 'tag-warning' as const
+    case 'failed':
+      return 'tag-danger' as const
+    default:
+      return 'muted' as const // draft, cancelled, anything new
+  }
+}
+
+/** Badge colour of a recovery plan's status. */
+export function recoveryPlanStatusVariant(status: string) {
+  switch (status) {
+    case 'completed':
+      return 'tag-success' as const
+    case 'approved':
+      return 'tag-info' as const
+    case 'requested':
+      return 'tag-warning' as const
+    case 'rejected':
+      return 'tag-danger' as const
+    default:
+      return 'muted' as const // cancelled
   }
 }
