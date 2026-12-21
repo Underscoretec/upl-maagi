@@ -62,6 +62,8 @@ Unit:
       type: string
       format: uuid
       description: Unit-level owner ID (for condo ownership model)
+    current_lease:
+      $ref: '#/UnitLeaseSummary'
     furnishing:
       type: string
       enum:
@@ -95,6 +97,25 @@ Unit:
     created_by:
       type: string
       format: uuid
+UnitLeaseSummary:
+  type: object
+  description: |
+    The lease occupying the unit (present when `current_lease_id` is set): what a
+    units table shows without a call per lease. Amounts are minor units of `currency`.
+  properties:
+    lease_id: {type: string, format: uuid}
+    lease_number: {type: string}
+    status: {type: string}
+    renter_id: {type: string, format: uuid}
+    renter_name: {type: string}
+    start_date: {type: string, format: date-time}
+    end_date: {type: string, format: date-time}
+    move_in_date: {type: string, format: date-time}
+    monthly_rent: {type: integer}
+    balance:
+      type: integer
+      description: What the renter owes now (invoices due and unpaid).
+    currency: {type: string, example: XOF}
 CreateUnitRequest:
   type: object
   required:

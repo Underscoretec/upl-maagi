@@ -70,6 +70,16 @@ Property:
     updated_at:
       type: string
       format: date-time
+    landmark:
+      type: string
+      description: Nearby landmark that helps find the property
+    virtual_tour_url:
+      type: string
+      description: Link to a virtual tour
+    manager_id:
+      type: string
+      format: uuid
+      description: The property manager (a user of the agency)
     is_multi_unit:
       type: boolean
       description: Whether this property contains multiple rentable units
@@ -166,10 +176,47 @@ CreatePropertyRequest:
     owner_id:
       type: string
       format: uuid
+      description: Required unless status is `draft`
+    manager_id:
+      type: string
+      format: uuid
+      description: The property manager (a user of the agency)
+    landmark:
+      type: string
+    virtual_tour_url:
+      type: string
     is_multi_unit:
       type: boolean
       description: Set to true for multi-unit properties (apartments, condos)
       default: false
+UpdatePropertyRequest:
+  type: object
+  description: Only the fields sent change.
+  properties:
+    title: {type: string}
+    description: {type: string}
+    address:
+      $ref: '#/AddressPatch'
+    city: {type: string}
+    neighborhood: {type: string}
+    region: {type: string}
+    country: {type: string}
+    manager_id:
+      type: string
+      format: uuid
+    landmark: {type: string}
+    virtual_tour_url: {type: string}
+AddressPatch:
+  type: object
+  description: Address fields to change; the ones left out keep their value.
+  properties:
+    street: {type: string}
+    city: {type: string}
+    district: {type: string}
+    postal_code: {type: string}
+    country: {type: string}
+    latitude: {type: number}
+    longitude: {type: number}
 PropertyUpdate:
   type: object
   properties:

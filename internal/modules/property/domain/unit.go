@@ -131,6 +131,23 @@ const (
 // UnitWithProperty is a read model: a unit plus its property's display label,
 // used by tenant-wide unit lists (the dashboard portfolio drill-down) so a row
 // shows which property it belongs to without a second lookup.
+// UnitLeaseSummary is what a units table shows about the lease occupying a unit.
+// Balance is the amount the renter owes now (invoices due and unpaid), in minor
+// units of Currency.
+type UnitLeaseSummary struct {
+	LeaseID     domain.ID  `json:"lease_id"`
+	LeaseNumber string     `json:"lease_number,omitempty"`
+	Status      string     `json:"status,omitempty"`
+	RenterID    *domain.ID `json:"renter_id,omitempty"`
+	RenterName  string     `json:"renter_name,omitempty"`
+	StartDate   time.Time  `json:"start_date"`
+	EndDate     time.Time  `json:"end_date"`
+	MoveInDate  *time.Time `json:"move_in_date,omitempty"`
+	MonthlyRent int64      `json:"monthly_rent"`
+	Balance     int64      `json:"balance"`
+	Currency    string     `json:"currency,omitempty"`
+}
+
 type UnitWithProperty struct {
 	Unit
 	PropertyName string `json:"property_name"`
@@ -205,6 +222,10 @@ type Unit struct {
 	// Lets MarkOccupied tell "same lease re-claiming" (idempotent) from
 	// "different lease conflicting" (real error).
 	CurrentLeaseID *domain.ID `json:"current_lease_id,omitempty"`
+
+	// CurrentLease summarises the lease in CurrentLeaseID (renter, dates, amount
+	// due). Filled on read by the unit service when a reader is wired; never stored.
+	CurrentLease *UnitLeaseSummary `json:"current_lease,omitempty"`
 
 	// For condo unit-level ownership (optional)
 	OwnerID *domain.ID `json:"owner_id,omitempty"`

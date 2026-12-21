@@ -1,5 +1,21 @@
 # MAAGI API Changelog
 
+## 1.64.0 — 2026-12-22 — Property list filters, drafts, address merge, unit lease summary
+
+### Added
+
+- **List filters** — `GET /properties` reads `type`, `min_price`/`max_price` (minor units), `min_bedrooms`/`max_bedrooms`, `min_bathrooms`/`max_bathrooms`, `min_area`/`max_area`, `city`, `neighborhood` and `sortBy`/`sortOrder` (they combine with `search`, `owner_id`, `status`, `has_active_engagement` and `has_available_unit`). A value that is not a number is refused with 400.
+- **Draft** — `draft` is accepted as a `status` on `POST /properties`, filtered with `GET /properties?status=draft`, and counted by `GET /properties/stats`. A draft can be saved without `owner_id` and `city`; both are needed to leave draft (400 `property_draft_incomplete`). Creating a property that is not a draft still requires `city` (400 `validation.city`).
+- **Landmark, virtual tour, manager** — `landmark`, `virtual_tour_url` and `manager_id` on `POST /properties` and `PUT /properties/{id}`, and on the property in responses.
+- **Unit lease summary** — a unit with a `current_lease_id` carries `current_lease`: lease number and status, renter name, start, end, move-in date, monthly rent, `balance` (what the renter owes now) and currency. On `GET /units/{id}`, `GET /units` and `GET /properties/{id}/units`.
+
+### Changed
+
+- **Address merge** — `PUT /properties/{id}` changes only the `address` fields sent; district, postal code, latitude and longitude are no longer wiped when left out.
+- **Same exclusions everywhere** — `search` and the owner filter on `GET /properties` leave out `inactive`, `sold` and `terminated` properties like the plain list, unless `status` is given.
+- **Errors** — a validation or business-rule failure on property create, update and status change answers 400 with its code instead of a 500.
+
+
 ## 1.63.0 — 2026-12-22 — Engagement date rules, leases by engagement, property status counts
 
 ### Added

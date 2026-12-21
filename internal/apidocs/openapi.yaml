@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.63.0
+  version: 1.64.0
   description: |
     Comprehensive REST API for the MAAGI Real Estate Management System.
 
@@ -19779,7 +19779,15 @@ paths:
   /properties:
     get:
       summary: List all properties
-      description: Retrieve a paginated list of properties with optional filtering
+      description: |
+        Retrieve a paginated list of properties with optional filtering. Every
+        filter combines with the others, including `search` and `owner_id`.
+
+        Unless `status` is given, deleted (`inactive`), `sold` and `terminated`
+        properties are left out, for the plain list, for `search` and for the owner
+        filter alike. A property owner only ever sees their own properties.
+
+        The same filters are read by the deprecated `POST /properties/search`.
       tags:
         - Property Management
       parameters:
@@ -19793,18 +19801,115 @@ paths:
           schema:
             type: integer
             default: 20
-        - name: property_type
+        - name: type
           in: query
+          description: Property type (`property_type` is accepted too).
           schema:
             type: string
         - name: status
           in: query
+          description: One status. `draft` lists the properties still being filled in.
           schema:
             type: string
+            enum:
+              - draft
+              - available
+              - partially_rented
+              - fully_rented
+              - rented
+              - sold
+              - under_construction
+              - maintenance
+              - terminated
+              - inactive
+        - name: search
+          in: query
+          description: Text in the title, description, code, city, neighborhood or owner name.
+          schema:
+            type: string
+        - name: owner_id
+          in: query
+          description: Only this owner's properties (`ownerId` is accepted too).
+          schema:
+            type: string
+            format: uuid
         - name: city
           in: query
           schema:
             type: string
+        - name: neighborhood
+          in: query
+          schema:
+            type: string
+        - name: min_price
+          in: query
+          description: Lowest current value, in minor units.
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_price
+          in: query
+          description: Highest current value, in minor units.
+          schema:
+            type: integer
+            minimum: 0
+        - name: min_bedrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_bedrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: min_bathrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_bathrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: min_area
+          in: query
+          description: Smallest total area, in m².
+          schema:
+            type: number
+            minimum: 0
+        - name: max_area
+          in: query
+          description: Largest total area, in m².
+          schema:
+            type: number
+            minimum: 0
+        - name: sortBy
+          in: query
+          description: Column to sort by (`sort_by` is accepted too). Default `created_at`.
+          schema:
+            type: string
+            enum:
+              - created_at
+              - updated_at
+              - title
+              - city
+              - property_code
+              - bedrooms
+              - bathrooms
+              - total_area
+              - current_value
+              - property_type
+              - property_status
+        - name: sortOrder
+          in: query
+          description: '`asc` or `desc` (`sort_order` is accepted too). Default `desc`.'
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
         - name: has_active_engagement
           in: query
           description: |
@@ -19836,7 +19941,11 @@ paths:
                 $ref: '#/components/schemas/PropertyListResponse'
     post:
       summary: Create a new property
-      description: Create a new property record
+      description: |
+        Create a new property record. `city` and an owner (`owner_id`) are required,
+        except when `status` is `draft`: a draft can be saved without them. Both are
+        needed to move it out of draft (400 `property_draft_incomplete`).
+        `landmark`, `virtual_tour_url` and `manager_id` are saved with the property.
       tags:
         - Property Management
       requestBody:
@@ -20023,7 +20132,7 @@ paths:
         Tenant-wide property totals and per-status counts. Independent of list
         pagination and filters, so it is suitable for dashboard/stat cards.
         `total` is the sum of all statuses except `inactive` (soft-deleted), matching
-        `GET /properties`.
+        `GET /properties`. `draft` properties are counted in `by_status` and in `total`.
       tags:
         - Property Management
       responses:
@@ -20103,7 +20212,10 @@ paths:
                     $ref: '#/components/schemas/Property'
     put:
       summary: Update property
-      description: Update an existing property's information
+      description: |
+        Update an existing property. Only the fields sent change, including inside
+        `address`: sending `{"address": {"street": "2 New St"}}` leaves the district,
+        postal code, latitude and longitude as they were.
       tags:
         - Property Management
       parameters:
@@ -20118,7 +20230,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreatePropertyRequest'
+              $ref: '#/components/schemas/UpdatePropertyRequest'
       responses:
         '200':
           description: Property updated successfully
@@ -46068,6 +46180,15 @@ components:
         owner_id:
           type: string
           format: uuid
+          description: Required unless status is `draft`
+        manager_id:
+          type: string
+          format: uuid
+          description: The property manager (a user of the agency)
+        landmark:
+          type: string
+        virtual_tour_url:
+          type: string
         is_multi_unit:
           type: boolean
           description: Set to true for multi-unit properties (apartments, condos)
@@ -46144,6 +46265,16 @@ components:
         updated_at:
           type: string
           format: date-time
+        landmark:
+          type: string
+          description: Nearby landmark that helps find the property
+        virtual_tour_url:
+          type: string
+          description: Link to a virtual tour
+        manager_id:
+          type: string
+          format: uuid
+          description: The property manager (a user of the agency)
         is_multi_unit:
           type: boolean
           description: Whether this property contains multiple rentable units
@@ -49488,6 +49619,8 @@ components:
           type: string
           format: uuid
           description: Unit-level owner ID (for condo ownership model)
+        current_lease:
+          $ref: '#/components/schemas/UnitLeaseSummary'
         furnishing:
           type: string
           enum:
@@ -51427,6 +51560,84 @@ components:
           format: uuid
           description: |
             UUID of the payment batch that triggered this statement (set automatically by P7 auto-statement on batch completion). Null for manually generated statements.
+    AddressPatch:
+      type: object
+      description: Address fields to change; the ones left out keep their value.
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+        district:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+    UpdatePropertyRequest:
+      type: object
+      description: Only the fields sent change.
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        address:
+          $ref: '#/components/schemas/AddressPatch'
+        city:
+          type: string
+        neighborhood:
+          type: string
+        region:
+          type: string
+        country:
+          type: string
+        manager_id:
+          type: string
+          format: uuid
+        landmark:
+          type: string
+        virtual_tour_url:
+          type: string
+    UnitLeaseSummary:
+      type: object
+      description: |
+        The lease occupying the unit (present when `current_lease_id` is set): what a
+        units table shows without a call per lease. Amounts are minor units of `currency`.
+      properties:
+        lease_id:
+          type: string
+          format: uuid
+        lease_number:
+          type: string
+        status:
+          type: string
+        renter_id:
+          type: string
+          format: uuid
+        renter_name:
+          type: string
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        move_in_date:
+          type: string
+          format: date-time
+        monthly_rent:
+          type: integer
+        balance:
+          type: integer
+          description: What the renter owes now (invoices due and unpaid).
+        currency:
+          type: string
+          example: XOF
     RentWithholding:
       type: object
       description: Period during which the renter withholds the owner's tax instalment from the rent and pays the tax authority itself (renter withholding at source). Absent when the renter pays the full rent.

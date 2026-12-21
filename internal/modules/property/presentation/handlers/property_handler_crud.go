@@ -38,6 +38,12 @@ func (h *PropertyHandler) CreateProperty(c *gin.Context) {
 		return
 	}
 
+	// The city is required, except for a draft that is still being filled in.
+	if req.Status != propertyDomain.PropertyStatusDraft && strings.TrimSpace(req.City) == "" {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "validation.city", "city is required", nil)
+		return
+	}
+
 	// Get user context
 	userID, exists := c.Get("user_id")
 	if !exists {
@@ -68,6 +74,9 @@ func (h *PropertyHandler) CreateProperty(c *gin.Context) {
 		if errors.Is(err, propertyDomain.ErrQuotaExceeded) {
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict,
 				"entitlement.quota_exceeded", "Your plan's property limit has been reached.", nil)
+			return
+		}
+		if sendPropertyRuleError(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to create property", err)
@@ -202,6 +211,9 @@ func (h *PropertyHandler) UpdateProperty(c *gin.Context) {
 			presentation.SendErrorResponse(c, http.StatusForbidden, "Access denied", err)
 			return
 		}
+		if sendPropertyRuleError(c, err) {
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to update property", err)
 		return
 	}
@@ -276,6 +288,9 @@ func (h *PropertyHandler) ChangePropertyStatus(c *gin.Context) {
 		}
 		if err == services.ErrUnauthorizedAccess {
 			presentation.SendErrorResponse(c, http.StatusForbidden, "Access denied", err)
+			return
+		}
+		if sendPropertyRuleError(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to change property status", err)
@@ -367,6 +382,12 @@ func (h *PropertyHandler) ListProperties(c *gin.Context) {
 		}
 	}
 
+	criteria, filterErr := parsePropertyListFilters(c)
+	if filterErr != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, filterErr.Error(), nil)
+		return
+	}
+
 	// Get user context
 	userID, exists := c.Get("user_id")
 	if !exists {
@@ -420,7 +441,20 @@ func (h *PropertyHandler) ListProperties(c *gin.Context) {
 		}
 	}
 
-	// Route to appropriate service method based on user role and filters
+	// One path for every list: the criteria carry the filters, so search, the
+	// owner filter and the plain list all exclude the same statuses.
+	criteria.TenantID = tenantIDParsed
+	criteria.Status = statusFilter
+	criteria.OwnerID = ownerIDFilter
+	criteria.HasActiveEngagementType = hasActiveEngagementType
+	criteria.HasAvailableUnit = hasAvailableUnit
+	criteria.IncludeUnits = includeUnits
+	criteria.Limit = pp.PageSize
+	criteria.Offset = pp.Offset()
+	if searchQuery != "" {
+		criteria.Keywords = &searchQuery
+	}
+
 	var response *services.PropertiesResponse
 	if isPropertyOwner {
 		// Property owners can only see their own properties
@@ -447,36 +481,9 @@ func (h *PropertyHandler) ListProperties(c *gin.Context) {
 			// Fallback: assume user_id == owner_id (legacy behavior)
 			ownerID = userIDParsed
 		}
-		if searchQuery != "" {
-			// Owner searching their own properties
-			response, err = h.propertyService.SearchProperties(c.Request.Context(), propertyDomain.PropertySearchCriteria{
-				TenantID: tenantIDParsed,
-				OwnerID:  &ownerID,
-				Keywords: &searchQuery,
-				Status:   statusFilter,
-				Limit:    pp.PageSize,
-				Offset:   pp.Offset(),
-			})
-		} else {
-			response, err = h.propertyService.ListPropertiesByOwnerWithUnits(c.Request.Context(), ownerID, tenantIDParsed, pp.PageSize, pp.Offset(), includeUnits)
-		}
-	} else if searchQuery != "" {
-		// Use search when a search query is provided
-		response, err = h.propertyService.SearchProperties(c.Request.Context(), propertyDomain.PropertySearchCriteria{
-			TenantID: tenantIDParsed,
-			OwnerID:  ownerIDFilter,
-			Keywords: &searchQuery,
-			Status:   statusFilter,
-			Limit:    pp.PageSize,
-			Offset:   pp.Offset(),
-		})
-	} else if ownerIDFilter != nil {
-		// If owner ID filter is specified, use the owner-specific endpoint
-		response, err = h.propertyService.ListPropertiesByOwnerWithUnits(c.Request.Context(), *ownerIDFilter, tenantIDParsed, pp.PageSize, pp.Offset(), includeUnits)
-	} else {
-		// Admins, managers, and agents can see all properties in their tenant
-		response, err = h.propertyService.ListPropertiesWithUnits(c.Request.Context(), tenantIDParsed, pp.PageSize, pp.Offset(), statusFilter, includeUnits, hasActiveEngagementType, hasAvailableUnit)
+		criteria.OwnerID = &ownerID
 	}
+	response, err = h.propertyService.SearchProperties(c.Request.Context(), criteria)
 
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list properties", err)
@@ -843,4 +850,110 @@ func (h *PropertyHandler) ExportPropertiesCSV(c *gin.Context) {
 	c.Header("Content-Type", "text/csv")
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=properties_export_%s.csv", time.Now().Format("2006-01-02")))
 	c.String(http.StatusOK, csvContent)
+}
+
+// parsePropertyListFilters reads the list filters GET /properties shares with
+// POST /properties/search: type, min_price/max_price (minor units),
+// min_bedrooms/max_bedrooms, min_bathrooms/max_bathrooms, min_area/max_area,
+// city, neighborhood, and sortBy/sortOrder (sort_by/sort_order also accepted).
+// A value that does not parse is refused.
+func parsePropertyListFilters(c *gin.Context) (propertyDomain.PropertySearchCriteria, error) {
+	var cr propertyDomain.PropertySearchCriteria
+	q := func(names ...string) string {
+		for _, n := range names {
+			if v := strings.TrimSpace(c.Query(n)); v != "" {
+				return v
+			}
+		}
+		return ""
+	}
+	intParam := func(name string) (*int, error) {
+		v := q(name)
+		if v == "" {
+			return nil, nil
+		}
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return nil, fmt.Errorf("Invalid %s '%s': expected a non-negative integer", name, v)
+		}
+		return &n, nil
+	}
+	floatParam := func(name string) (*float64, error) {
+		v := q(name)
+		if v == "" {
+			return nil, nil
+		}
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil || f < 0 {
+			return nil, fmt.Errorf("Invalid %s '%s': expected a non-negative number", name, v)
+		}
+		return &f, nil
+	}
+	moneyParam := func(name string) (*domain.Money, error) {
+		v := q(name)
+		if v == "" {
+			return nil, nil
+		}
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 0 {
+			return nil, fmt.Errorf("Invalid %s '%s': expected an amount in minor units", name, v)
+		}
+		return &domain.Money{Amount: n}, nil
+	}
+
+	if t := q("type", "property_type"); t != "" {
+		pt := propertyDomain.PropertyType(strings.ToLower(t))
+		cr.PropertyType = &pt
+	}
+	var err error
+	if cr.MinPrice, err = moneyParam("min_price"); err != nil {
+		return cr, err
+	}
+	if cr.MaxPrice, err = moneyParam("max_price"); err != nil {
+		return cr, err
+	}
+	if cr.MinBedrooms, err = intParam("min_bedrooms"); err != nil {
+		return cr, err
+	}
+	if cr.MaxBedrooms, err = intParam("max_bedrooms"); err != nil {
+		return cr, err
+	}
+	if cr.MinBathrooms, err = intParam("min_bathrooms"); err != nil {
+		return cr, err
+	}
+	if cr.MaxBathrooms, err = intParam("max_bathrooms"); err != nil {
+		return cr, err
+	}
+	if cr.MinArea, err = floatParam("min_area"); err != nil {
+		return cr, err
+	}
+	if cr.MaxArea, err = floatParam("max_area"); err != nil {
+		return cr, err
+	}
+	if v := q("city"); v != "" {
+		cr.City = &v
+	}
+	if v := q("neighborhood"); v != "" {
+		cr.Neighborhood = &v
+	}
+	cr.SortBy = q("sortBy", "sort_by")
+	cr.SortOrder = q("sortOrder", "sort_order")
+	return cr, nil
+}
+
+// sendPropertyRuleError answers a validation or business-rule error from the
+// domain with 400 and its code (e.g. ENGAGEMENT-style codes such as
+// property_draft_incomplete); it reports whether it handled err.
+func sendPropertyRuleError(c *gin.Context, err error) bool {
+	var ve *domain.ValidationError
+	var de *domain.DomainError
+	switch {
+	case errors.As(err, &ve):
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "validation."+ve.Field, ve.Message, nil)
+		return true
+	case errors.As(err, &de):
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
+		return true
+	}
+	return false
 }

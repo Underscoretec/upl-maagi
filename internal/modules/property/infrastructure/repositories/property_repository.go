@@ -59,6 +59,19 @@ var (
 )
 
 func preloadAssoc(ctx context.Context, tx pgx.Tx, p *propertyDomain.Property, opts preloadOpts) error {
+	// landmark and virtual_tour_url are read beside the wide row (the generated
+	// model predates them).
+	var landmark, tour *string
+	if err := tx.QueryRow(ctx, `SELECT landmark, virtual_tour_url FROM property.properties WHERE id = $1`,
+		p.ID.String()).Scan(&landmark, &tour); err != nil {
+		return err
+	}
+	if landmark != nil {
+		p.Landmark = *landmark
+	}
+	if tour != nil {
+		p.VirtualTourURL = *tour
+	}
 	if opts.documents {
 		docs, err := loadDocuments(ctx, tx, p.ID)
 		if err != nil {
@@ -244,8 +257,12 @@ func (r *PropertyRepository) Create(ctx context.Context, property *propertyDomai
 func (r *PropertyRepository) Update(ctx context.Context, property *propertyDomain.Property) error {
 	return database.InTenantTx(ctx, r.pilotPool, property.TenantID.String(), database.UserRoleFromContext(ctx),
 		func(ctx context.Context, tx pgx.Tx) error {
-			var currentOwner string
-			err := tx.QueryRow(ctx, "SELECT owner_id::text FROM property.properties WHERE id = $1", property.ID.String()).Scan(&currentOwner)
+			var currentOwnerPtr *string // NULL for a draft saved without an owner
+			err := tx.QueryRow(ctx, "SELECT owner_id::text FROM property.properties WHERE id = $1", property.ID.String()).Scan(&currentOwnerPtr)
+			currentOwner := ""
+			if currentOwnerPtr != nil {
+				currentOwner = *currentOwnerPtr
+			}
 			if errors.Is(err, pgx.ErrNoRows) {
 				// GORM Save inserted when the row was absent.
 				if e := r.CreateOnTx(ctx, tx, property); e != nil {
@@ -573,6 +590,18 @@ func (r *PropertyRepository) SearchProperties(ctx context.Context, criteria prop
 	}
 	if criteria.Status != nil {
 		where = append(where, "property_status::text = "+next(string(*criteria.Status)))
+	} else {
+		// Same default as the plain list: deleted, sold and terminated
+		// properties only show when asked for by status.
+		where = append(where, "property_status::text <> ALL("+next(excludedPropertyStatusStrings())+"::text[])")
+	}
+	if criteria.HasActiveEngagementType != nil && *criteria.HasActiveEngagementType != "" {
+		ph := next(*criteria.HasActiveEngagementType)
+		where = append(where, "EXISTS (SELECT 1 FROM engagement.engagements e WHERE e.property_id = p.id AND e.tenant_id = p.tenant_id AND e.engagement_type = "+ph+" AND e.status = 'active')")
+	}
+	if criteria.HasAvailableUnit != nil && *criteria.HasAvailableUnit {
+		ph := next(string(propertyDomain.UnitStatusAvailable))
+		where = append(where, "EXISTS (SELECT 1 FROM property.units u WHERE u.property_id = p.id AND u.tenant_id = p.tenant_id AND u.status::text = "+ph+")")
 	}
 	if criteria.MinPrice != nil {
 		where = append(where, "(current_value->>'amount')::bigint >= "+next(criteria.MinPrice.Amount))
@@ -615,7 +644,11 @@ func (r *PropertyRepository) SearchProperties(ctx context.Context, criteria prop
 	}
 
 	orderBy := searchOrderBy(criteria.SortBy, criteria.SortOrder)
-	return r.searchWithWhere(ctx, criteria.TenantID.String(), plDocsImages, where, args, orderBy, criteria.Limit, criteria.Offset)
+	opts := plDocsImages
+	if criteria.IncludeUnits {
+		opts = plDocsImagesUnits
+	}
+	return r.searchWithWhere(ctx, criteria.TenantID.String(), opts, where, args, orderBy, criteria.Limit, criteria.Offset)
 }
 
 // searchWithWhere runs a dynamic WHERE against property.properties (aliased p),

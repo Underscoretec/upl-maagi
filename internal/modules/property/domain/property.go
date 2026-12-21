@@ -4,6 +4,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"maagi/internal/shared/domain"
@@ -44,6 +45,10 @@ type Property struct {
 	AddressDescription string `json:"address_description,omitempty"`
 	PlusCode           string `json:"plus_code,omitempty"`
 	What3Words         string `json:"what3words,omitempty"`
+	Landmark           string `json:"landmark,omitempty"`
+
+	// VirtualTourURL links to a virtual tour of the property.
+	VirtualTourURL string `json:"virtual_tour_url,omitempty"`
 
 	// Location - Extensible data
 	LocationData   json.RawMessage `json:"location_data,omitempty"`
@@ -138,6 +143,10 @@ const (
 	// Deprecated: Use PropertyStatusFullyRented instead
 	PropertyStatusRented PropertyStatus = "rented"
 
+	// PropertyStatusDraft is a property saved before it is complete: the owner and
+	// the city may still be missing. Both are required to leave draft.
+	PropertyStatusDraft PropertyStatus = "draft"
+
 	// Non-rental statuses (manually set)
 	PropertyStatusSold              PropertyStatus = "sold"               // Property sold, no longer managed
 	PropertyStatusUnderConstruction PropertyStatus = "under_construction" // Being built or major renovation
@@ -145,6 +154,17 @@ const (
 	PropertyStatusTerminated        PropertyStatus = "terminated"         // Management contract terminated, no longer managed by agency
 	PropertyStatusInactive          PropertyStatus = "inactive"           // Soft deleted, hidden from queries
 )
+
+// IsValid returns true if the status is one the API accepts.
+func (s PropertyStatus) IsValid() bool {
+	switch s {
+	case PropertyStatusDraft, PropertyStatusAvailable, PropertyStatusPartiallyRented, PropertyStatusFullyRented,
+		PropertyStatusRented, PropertyStatusSold, PropertyStatusUnderConstruction, PropertyStatusMaintenance,
+		PropertyStatusTerminated, PropertyStatusInactive:
+		return true
+	}
+	return false
+}
 
 // IsRentalStatus returns true if the status is a rental-related status
 // (available, partially_rented, fully_rented, or legacy rented)
@@ -478,6 +498,21 @@ func NewProperty(title, description string, propertyType PropertyType, address d
 // NewPropertyWithOwnershipModel creates a new property with ownership model support
 // For unit_ownership model, ownerID is optional (each unit has its own owner)
 func NewPropertyWithOwnershipModel(title, description string, propertyType PropertyType, address domain.Address, ownerID, createdBy domain.ID, tenantID domain.ID, isMultiUnit bool, ownershipModel OwnershipModel) (*Property, error) {
+	return newProperty(title, description, propertyType, address, ownerID, createdBy, tenantID, isMultiUnit, ownershipModel, false)
+}
+
+// NewDraftProperty creates a property in draft status: unlike the other
+// constructors it accepts a missing owner.
+func NewDraftProperty(title, description string, propertyType PropertyType, address domain.Address, ownerID, createdBy domain.ID, tenantID domain.ID, isMultiUnit bool, ownershipModel OwnershipModel) (*Property, error) {
+	p, err := newProperty(title, description, propertyType, address, ownerID, createdBy, tenantID, isMultiUnit, ownershipModel, true)
+	if err != nil {
+		return nil, err
+	}
+	p.PropertyStatus = PropertyStatusDraft
+	return p, nil
+}
+
+func newProperty(title, description string, propertyType PropertyType, address domain.Address, ownerID, createdBy domain.ID, tenantID domain.ID, isMultiUnit bool, ownershipModel OwnershipModel, allowNoOwner bool) (*Property, error) {
 	if title == "" {
 		return nil, domain.NewValidationError("title", "property title is required")
 	}
@@ -487,7 +522,7 @@ func NewPropertyWithOwnershipModel(title, description string, propertyType Prope
 	}
 
 	// Owner is required EXCEPT for unit_ownership model (condo-style where each unit has its own owner)
-	if ownerID.IsEmpty() && ownershipModel != OwnershipModelUnitOwnership {
+	if ownerID.IsEmpty() && ownershipModel != OwnershipModelUnitOwnership && !allowNoOwner {
 		return nil, domain.NewValidationError("owner_id", "owner ID is required")
 	}
 
@@ -581,6 +616,17 @@ func (p *Property) ChangeStatus(status PropertyStatus, reason string) error {
 // validateStatusTransition checks if the status transition is valid
 func (p *Property) validateStatusTransition(newStatus PropertyStatus) error {
 	currentStatus := p.PropertyStatus
+
+	// A draft needs its owner and city before it can be anything else (it can
+	// still be made inactive, i.e. discarded).
+	if currentStatus == PropertyStatusDraft && newStatus != PropertyStatusInactive {
+		if p.OwnerID.IsEmpty() && p.OwnershipModel != OwnershipModelUnitOwnership {
+			return domain.NewDomainError("property_draft_incomplete", "a draft property needs an owner before it can leave draft")
+		}
+		if strings.TrimSpace(p.City) == "" {
+			return domain.NewDomainError("property_draft_incomplete", "a draft property needs a city before it can leave draft")
+		}
+	}
 
 	// Sold properties cannot transition to rental statuses
 	if currentStatus == PropertyStatusSold && newStatus.IsRentalStatus() {

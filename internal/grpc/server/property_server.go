@@ -535,7 +535,7 @@ func (s *PropertyServiceServer) UpdateProperty(ctx context.Context, req *propert
 	}
 	if req.Address != nil {
 		addr := convertAddressFromProto(req.Address)
-		serviceReq.Address = &addr
+		serviceReq.Address = services.FullAddressPatch(addr)
 	}
 	if req.City != nil {
 		serviceReq.City = &req.City.Value
