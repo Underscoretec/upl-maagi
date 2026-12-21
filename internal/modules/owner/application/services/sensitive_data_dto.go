@@ -109,6 +109,8 @@ type RedactedOwnerResponse struct {
 	OwnerCode          *string                  `json:"owner_code,omitempty"`
 	Status             string                   `json:"status"`
 	VerificationStatus string                   `json:"verification_status"`
+	// IDVerificationStatus is the state of the owner's identity check, as on the list.
+	IDVerificationStatus string `json:"id_verification_status"`
 	InvitationStatus   string                   `json:"invitation_status"`
 	HasLinkedUser      bool                     `json:"has_linked_user"`
 	PropertiesCount    int64                    `json:"properties_count"`

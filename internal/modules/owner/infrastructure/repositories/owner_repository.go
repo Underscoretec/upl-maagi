@@ -402,6 +402,32 @@ func collectOwners(ctx context.Context, tx pgx.Tx, rows pgx.Rows) ([]*ownerDomai
 	return out, nil
 }
 
+// OwnerStatsRows counts owners by status and owner type, for the list's summary cards.
+func (r *ownerRepository) OwnerStatsRows(ctx context.Context, tenantID domain.ID, cutoff time.Time) ([]ownerDomain.OwnerStatsRow, error) {
+	var out []ownerDomain.OwnerStatsRow
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT COALESCE(o.status,'active'), COALESCE(o.owner_type,''),
+			       COUNT(*), COUNT(*) FILTER (WHERE o.created_at < $2)
+			FROM owner.owners o
+			WHERE o.tenant_id = $1 AND o.status <> 'deleted'
+			GROUP BY 1, 2`, tenantID.String(), cutoff)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r ownerDomain.OwnerStatsRow
+			if err := rows.Scan(&r.Status, &r.OwnerType, &r.Current, &r.Previous); err != nil {
+				return err
+			}
+			out = append(out, r)
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
 func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters ownerDomain.OwnerFilters) (*ownerDomain.PaginatedOwners, error) {
 	where := "o.tenant_id = $1 AND o.status <> 'deleted'"
 	args := []interface{}{tenantID.String()}

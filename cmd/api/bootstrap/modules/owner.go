@@ -321,6 +321,7 @@ func (m *OwnerModule) RegisterRoutes(app *bootstrap.Application, propertyHandler
 	// Wire analytics provider and file service to owner handler
 	if oh, ok := m.ownerHandler.(*ownerHandlers.OwnerHandler); ok {
 		oh.SetAnalyticsProvider(m.portalService)
+		oh.SetStatsProvider(m.ownerService)
 		oh.SetDocumentService(m.ownerService)
 		oh.SetPilotPool(app.PilotPgxPool)
 		// Wire file service for document uploads (non-fatal if not available)

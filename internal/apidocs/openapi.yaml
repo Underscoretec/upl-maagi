@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.64.0
+  version: 1.65.0
   description: |
     Comprehensive REST API for the MAAGI Real Estate Management System.
 
@@ -16046,6 +16046,18 @@ paths:
     get:
       summary: List owners
       parameters:
+        - name: owner_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - individual
+              - company
+              - trust
+              - partnership
+              - joint_tenancy
+          description: Only owners of this type (400 for any other value). Also applies to `format=csv`.
         - name: verification_status
           in: query
           required: false
@@ -16084,6 +16096,38 @@ paths:
           description: Internal Server Error
       tags:
         - Owner Management
+  /owners/stats:
+    get:
+      summary: Owner statistics
+      description: |
+        The counts behind the owner list's summary cards: all owners (deleted ones
+        left out) and the count per `status` and per `owner_type`. Each count comes
+        with the number of owners that already existed before the start of the
+        current month (UTC) and the change since: `change`, and `change_percent`
+        (absent when there was nothing last month). A status or type is the owner's
+        current one, since no history is kept.
+      tags:
+        - Owner Management
+      responses:
+        '200':
+          description: Owner statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/OwnerStatistics'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal Server Error
+        '501':
+          description: Statistics are not available
   /owners/adjustments/{adjustment_id}/approve:
     put:
       summary: Approve adjustment
@@ -17377,6 +17421,9 @@ paths:
   /owners/{id}:
     get:
       summary: Get owner details
+      description: |
+        The owner with sensitive data masked. `id_verification_status` is included,
+        as on the list, and `address` is present when any of its fields is set.
       responses:
         '200':
           description: Success
@@ -45860,6 +45907,22 @@ components:
             - rejected
             - expired
           description: Government ID document verification status set by the agency
+        invitation_status:
+          type: string
+          description: |
+            Owner portal invitation. Stored values are `none`, `pending`, `accepted`
+            and `expired`. On `POST /owners` with `send_invitation`, `failed` is returned
+            when the invitation could not be sent (never stored: the owner stays `none`
+            and the invitation can be sent again).
+          enum:
+            - none
+            - pending
+            - accepted
+            - expired
+            - failed
+        invitation_error:
+          type: string
+          description: Why the invitation failed. Only on the `POST /owners` response, with `invitation_status` `failed`.
         verified_at:
           type:
             - string
@@ -51388,6 +51451,32 @@ components:
         Title (civilité) as a language-neutral code, printed per document language:
         French M., Mme, Mlle, Dr, Me, Pr; English Mr, Mrs, Miss, Dr, (none for `me`), Prof.
         `null` when none. An unknown code is refused with `400` and `code: invalid_salutation`.
+    OwnerStatCount:
+      type: object
+      properties:
+        count:
+          type: integer
+        previous_month:
+          type: integer
+          description: Owners that already existed before the start of this month.
+        change:
+          type: integer
+        change_percent:
+          type: number
+          description: Change relative to previous_month; absent when previous_month is 0.
+    OwnerStatistics:
+      type: object
+      properties:
+        total:
+          $ref: '#/components/schemas/OwnerStatCount'
+        by_status:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/OwnerStatCount'
+        by_owner_type:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/OwnerStatCount'
     TaxFundingPlanVersion:
       type: object
       description: One version of an owner-approved tax funding plan. A version is never edited once proposed.

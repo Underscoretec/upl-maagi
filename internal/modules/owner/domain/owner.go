@@ -19,6 +19,15 @@ const (
 	OwnerTypeJointTenancy OwnerType = "joint_tenancy" // For succession/co-ownership (French: "Indivision")
 )
 
+// IsValid reports whether t is one of the owner types.
+func (t OwnerType) IsValid() bool {
+	switch t {
+	case OwnerTypeIndividual, OwnerTypeCompany, OwnerTypeTrust, OwnerTypePartnership, OwnerTypeJointTenancy:
+		return true
+	}
+	return false
+}
+
 // Owner represents a property owner - matches existing database schema with version
 type Owner struct {
 	// Core domain fields - matching AggregateRoot structure with version

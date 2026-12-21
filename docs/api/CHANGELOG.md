@@ -1,5 +1,18 @@
 # MAAGI API Changelog
 
+## 1.65.0 — 2026-12-22 — Owner statistics, owner type filter, owner fixes
+
+### Added
+
+- **Owner statistics** — `GET /owners/stats` returns the total and the count per `status` and per `owner_type`, each with `previous_month` (owners that existed before the start of the month), `change` and `change_percent`.
+- **Owner type filter** — `GET /owners?owner_type=` (individual, company, trust, partnership, joint_tenancy; 400 otherwise), also for `format=csv`.
+- **Invitation outcome** — `POST /owners` with `send_invitation` returns `invitation_status` `pending` when the invitation was sent, or `failed` with `invitation_error` when it was not (the owner is still created and stays `none` in storage).
+
+### Changed
+
+- **Single owner** — `GET /owners/{id}` includes `id_verification_status`, like the list.
+- **Address** — an owner's `address` is returned when any of its fields is set (a postal code or country alone included); before, it needed a street or a city, and the next update erased the others.
+
 ## 1.64.0 — 2026-12-22 — Property list filters, drafts, address merge, unit lease summary
 
 ### Added

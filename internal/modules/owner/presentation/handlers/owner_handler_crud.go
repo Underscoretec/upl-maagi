@@ -59,6 +59,39 @@ func (h *OwnerHandler) GetOwnerAnalytics(c *gin.Context) {
 	presentation.SendSuccessResponse(c, http.StatusOK, "Owner analytics retrieved successfully", analytics)
 }
 
+// GetOwnerStats returns the owner counts behind the list's summary cards
+// @Summary Owner statistics
+// @Description Counts of owners by status and by owner_type, each with the change since the start of the month
+// @Tags Owners
+// @Produce json
+// @Success 200 {object} presentation.APIResponse{data=services.OwnerStatistics}
+// @Failure 401 {object} presentation.APIResponse
+// @Failure 501 {object} presentation.APIResponse
+// @Security BearerAuth
+// @Router /owners/stats [get]
+func (h *OwnerHandler) GetOwnerStats(c *gin.Context) {
+	tenantID, exists := c.Get("tenant_id")
+	if !exists {
+		presentation.SendErrorResponse(c, http.StatusUnauthorized, "Tenant not found", nil)
+		return
+	}
+	tenantIDParsed, err := presentation.ParseIDFromContext(tenantID)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid tenant ID format", err)
+		return
+	}
+	if h.statsProvider == nil {
+		presentation.SendErrorResponse(c, http.StatusNotImplemented, "Owner statistics are not available", nil)
+		return
+	}
+	stats, err := h.statsProvider.GetOwnerStatistics(c.Request.Context(), tenantIDParsed)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve owner statistics", err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Owner statistics retrieved successfully", stats)
+}
+
 // ListOwners lists owners. Default response is paginated JSON.
 // Pass `?format=csv` to stream all matching owners as a CSV bundle —
 // designed for the legacy-migration transform script, but any operator
@@ -82,10 +115,16 @@ func (h *OwnerHandler) ListOwners(c *gin.Context) {
 	status := c.Query("status")
 	verificationStatus := c.Query("verification_status")
 	idVerificationStatus := c.Query("id_verification_status")
+	ownerType := strings.TrimSpace(c.Query("owner_type"))
+	if ownerType != "" && !ownerDomain.OwnerType(ownerType).IsValid() {
+		presentation.SendErrorResponse(c, http.StatusBadRequest,
+			"Invalid owner_type '"+ownerType+"'. Valid values are: individual, company, trust, partnership, joint_tenancy", nil)
+		return
+	}
 
 	// CSV branch — bypass JSON pagination, walk the full filtered set.
 	if strings.EqualFold(c.Query("format"), "csv") {
-		h.writeOwnersCSV(c, tenantIDParsed, search, status, verificationStatus, idVerificationStatus)
+		h.writeOwnersCSV(c, tenantIDParsed, search, status, verificationStatus, idVerificationStatus, ownerType)
 		return
 	}
 
@@ -93,7 +132,7 @@ func (h *OwnerHandler) ListOwners(c *gin.Context) {
 	_ = c.ShouldBindQuery(&pp)
 	pp.Defaults()
 
-	response, err := h.ownerService.ListOwners(c.Request.Context(), tenantIDParsed, pp.PageSize, pp.Offset(), search, status, verificationStatus, idVerificationStatus)
+	response, err := h.ownerService.ListOwnersByType(c.Request.Context(), tenantIDParsed, pp.PageSize, pp.Offset(), search, status, verificationStatus, idVerificationStatus, ownerType)
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list owners", err)
 		return

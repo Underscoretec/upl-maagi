@@ -35,6 +35,13 @@
   get:
     summary: List owners
     parameters:
+    - name: owner_type
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [individual, company, trust, partnership, joint_tenancy]
+      description: Only owners of this type (400 for any other value). Also applies to `format=csv`.
     - name: verification_status
       in: query
       required: false
@@ -73,6 +80,36 @@
         description: Internal Server Error
     tags:
     - Owner Management
+/owners/stats:
+  get:
+    summary: Owner statistics
+    description: |
+      The counts behind the owner list's summary cards: all owners (deleted ones
+      left out) and the count per `status` and per `owner_type`. Each count comes
+      with the number of owners that already existed before the start of the
+      current month (UTC) and the change since: `change`, and `change_percent`
+      (absent when there was nothing last month). A status or type is the owner's
+      current one, since no history is kept.
+    tags:
+    - Owner Management
+    responses:
+      '200':
+        description: Owner statistics retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: {type: boolean}
+                message: {type: string}
+                data:
+                  $ref: ../components/schemas/owners.yaml#/OwnerStatistics
+      '401':
+        description: Unauthorized
+      '501':
+        description: Statistics are not available
+      '500':
+        description: Internal Server Error
 /owners/groups:
   post:
     summary: Create owner group
@@ -386,6 +423,9 @@
 /owners/{id}:
   get:
     summary: Get owner details
+    description: |
+      The owner with sensitive data masked. `id_verification_status` is included,
+      as on the list, and `address` is present when any of its fields is set.
     responses:
       '200':
         description: Success
