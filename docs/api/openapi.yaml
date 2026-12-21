@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.62.0
+  version: 1.63.0
   description: 'Comprehensive REST API for the MAAGI Real Estate Management System.
 
 
@@ -1368,6 +1368,8 @@ paths:
     $ref: ./paths/properties.yaml#/~1properties~1owner~1{owner_id}~1stats
   /properties/search:
     $ref: ./paths/properties.yaml#/~1properties~1search
+  /properties/stats:
+    $ref: ./paths/properties.yaml#/~1properties~1stats
   /properties/{id}:
     $ref: ./paths/properties.yaml#/~1properties~1{id}
   /properties/{id}/codes/generate:

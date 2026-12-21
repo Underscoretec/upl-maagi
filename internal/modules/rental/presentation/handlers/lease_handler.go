@@ -351,9 +351,10 @@ var leaseFilterConfig = query.FilterConfig{
 			Column: "status", Type: query.TypeEnum, Ops: []query.Operator{query.OpEq},
 			EnumValues: []string{"draft", "pending", "active", "terminated", "expired", "renewed"},
 		},
-		"property_id": {Column: "property_id", Type: query.TypeUUID, Ops: []query.Operator{query.OpEq}},
-		"renter_id":   {Column: "renter_id", Type: query.TypeUUID, Ops: []query.Operator{query.OpEq}},
-		"renter_code": {Column: "renter_code", Type: query.TypeString, Ops: []query.Operator{query.OpEq}},
+		"property_id":   {Column: "property_id", Type: query.TypeUUID, Ops: []query.Operator{query.OpEq}},
+		"renter_id":     {Column: "renter_id", Type: query.TypeUUID, Ops: []query.Operator{query.OpEq}},
+		"engagement_id": {Column: "engagement_id", Type: query.TypeUUID, Ops: []query.Operator{query.OpEq}},
+		"renter_code":   {Column: "renter_code", Type: query.TypeString, Ops: []query.Operator{query.OpEq}},
 		// expiring_in_days / needs_attention are dedicated int/bool params rather
 		// than extending "status" (which is single-value OpEq/enum-only — it
 		// can't express a date-bounded OR-with-draft predicate, and stuffing a
@@ -415,6 +416,10 @@ func leaseFiltersFromQuery(q query.ListQuery) *rentalDomain.LeaseListFilters {
 		case "renter_id":
 			if id, err := domain.ParseID(fmt.Sprintf("%v", f.Value)); err == nil {
 				filters.RenterID = &id
+			}
+		case "engagement_id":
+			if id, err := domain.ParseID(fmt.Sprintf("%v", f.Value)); err == nil {
+				filters.EngagementID = &id
 			}
 		case "renter_code":
 			v := fmt.Sprintf("%v", f.Value)

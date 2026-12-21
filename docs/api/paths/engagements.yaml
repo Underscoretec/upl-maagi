@@ -84,6 +84,14 @@
 
           - An active engagement of the same type already exists for this property
 
+          - ENGAGEMENT_END_BEFORE_START: `end_date` is before `start_date`
+
+          - ENGAGEMENT_PROPERTY_NOT_FOUND: the property does not exist
+
+          - ENGAGEMENT_PROPERTY_HAS_NO_OWNER: `owner_id` was omitted and the property has no owner
+
+          - A commission rule that cannot be saved fails the whole create; nothing is kept
+
           '
         content:
           application/json:
@@ -144,7 +152,7 @@
         - closed
     - name: expiring
       in: query
-      description: "true: only active engagements ending within 30 days."
+      description: "true: only active engagements ending from today to 30 days ahead (UTC calendar days; one ending today is included)."
       schema:
         type: boolean
     - name: q
@@ -236,7 +244,7 @@
     parameters:
     - {name: q, in: query, description: "Search the property title, the owner's name or an engagement reference.", schema: {type: string}}
     - {name: property_id, in: query, description: "Only this property.", schema: {type: string, format: uuid}}
-    - {name: expiring, in: query, description: "true: only active engagements ending within 30 days.", schema: {type: boolean}}
+    - {name: expiring, in: query, description: "true: only active engagements ending from today to 30 days ahead (UTC calendar days; one ending today is included).", schema: {type: boolean}}
     - {name: without_active_rental, in: query, description: "true: only properties with no active rental engagement.", schema: {type: boolean}}
     - {name: type, in: query, schema: {type: string, enum: [rental, sales, tax]}}
     - {name: status, in: query, schema: {type: string, enum: [draft, scheduled, active, paused, closed]}}
@@ -420,12 +428,19 @@
       item 6 — supersedes the POST /engagements/{id}/{activate,pause,close} verbs).
       Omit `action` for a partial field update.
 
+      **Dates**: `start_date` cannot be changed once the engagement is `active` or
+      `paused` (400 ENGAGEMENT_START_DATE_LOCKED; sending the same date is
+      accepted). `end_date` must not be before `start_date`, on create or update
+      (400 ENGAGEMENT_END_BEFORE_START).
+
       **activate**: an engagement whose start date is still to come becomes
       `scheduled`; the daily handover activates it on that date, ending the
       engagement of the service active on the property the day before and moving
       the property's current leases to it. Starting now while another engagement
       of the service is active is refused (409 ENGAGEMENT_ALREADY_ACTIVE) unless
-      the body has `"replace_active": true`, which runs that handover now. Only one
+      the body has `"replace_active": true`, which runs that handover now. The
+      replaced engagement ends the day before this one starts, but never before its
+      own start date. Only one
       engagement per property and service can be scheduled (409
       ENGAGEMENT_ALREADY_SCHEDULED). **unschedule** returns a scheduled engagement
       to draft.
@@ -490,7 +505,7 @@
                 created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
                 updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
       '400':
-        description: "Invalid request payload or engagement ID, or a commission refused with its code: ENGAGEMENT_COMMISSION_TYPE_INVALID, ENGAGEMENT_COMMISSION_RATE_INVALID, ENGAGEMENT_COMMISSION_AMOUNT_INVALID, ENGAGEMENT_COMMISSION_TIERS_REQUIRED, ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING, ENGAGEMENT_COMMISSION_TIER_OPEN_NOT_LAST, ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED, ENGAGEMENT_COMMISSION_TIER_RATE_INVALID, ENGAGEMENT_COMMISSION_TIER_MODE_INVALID; or a transition the status doesn't allow (ENGAGEMENT_CANNOT_ACTIVATE, ENGAGEMENT_CANNOT_SCHEDULE, ENGAGEMENT_NOT_SCHEDULED, ENGAGEMENT_CANNOT_PAUSE, ENGAGEMENT_CANNOT_CLOSE, ENGAGEMENT_START_DATE_REQUIRED); or a close end date refused (ENGAGEMENT_END_BEFORE_START, ENGAGEMENT_CLOSE_DATE_IN_FUTURE, ENGAGEMENT_END_DATE_INVALID)"
+        description: "Invalid request payload or engagement ID, or a commission refused with its code: ENGAGEMENT_COMMISSION_TYPE_INVALID, ENGAGEMENT_COMMISSION_RATE_INVALID, ENGAGEMENT_COMMISSION_AMOUNT_INVALID, ENGAGEMENT_COMMISSION_TIERS_REQUIRED, ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING, ENGAGEMENT_COMMISSION_TIER_OPEN_NOT_LAST, ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED, ENGAGEMENT_COMMISSION_TIER_RATE_INVALID, ENGAGEMENT_COMMISSION_TIER_MODE_INVALID; or a transition the status doesn't allow (ENGAGEMENT_CANNOT_ACTIVATE, ENGAGEMENT_CANNOT_SCHEDULE, ENGAGEMENT_NOT_SCHEDULED, ENGAGEMENT_CANNOT_PAUSE, ENGAGEMENT_CANNOT_CLOSE, ENGAGEMENT_START_DATE_REQUIRED); or a start date change on an active or paused engagement (ENGAGEMENT_START_DATE_LOCKED); or an end date before the start date (ENGAGEMENT_END_BEFORE_START); or a close end date refused (ENGAGEMENT_END_BEFORE_START, ENGAGEMENT_CLOSE_DATE_IN_FUTURE, ENGAGEMENT_END_DATE_INVALID)"
       '401':
         description: Unauthorized
       '404':
