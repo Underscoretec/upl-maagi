@@ -11,6 +11,7 @@ import {
   OWNER_ACTIONS,
   OWNER_DOCUMENT_TYPES,
   ADVANCE_ACTIONS,
+  DISBURSEMENT_STATUSES,
   ADVANCE_FUNDING_SOURCES,
   ADVANCE_RECOUPMENT_MODES,
   ADVANCE_STATUSES,
@@ -20,6 +21,12 @@ import {
   EXPENSE_STATUSES,
   OWNER_LISTING_TYPES,
   type AdvanceActionInput,
+  type ApiDisbursement,
+  type ApiRecoveryPlan,
+  type CreateRecoveryPlanPayload,
+  type OwnerClearedFunds,
+  type OwnerDisbursementFilters,
+  type OwnerFundsSheet,
   type AdvanceFundsCheck,
   type AdvanceRecoupment,
   type ApiAdvance,
@@ -85,10 +92,19 @@ export const ownerKeys = {
   expenseFigures: (id: string) => [...ownerKeys.expenses(id), 'figures'] as const,
   expense: (id: string, expenseId: string) =>
     [...ownerKeys.expenses(id), 'one', expenseId] as const,
+  disbursements: (id: string) => [...ownerKeys.all, 'disbursements', id] as const,
+  disbursementList: (id: string, filters: OwnerDisbursementFilters) =>
+    [...ownerKeys.disbursements(id), 'list', filters] as const,
+  funds: (id: string) => [...ownerKeys.disbursements(id), 'funds'] as const,
+  cleared: (id: string) => [...ownerKeys.disbursements(id), 'cleared'] as const,
+  paidCount: (id: string) => [...ownerKeys.disbursements(id), 'paid-count'] as const,
+  advanceExposure: (id: string) => [...ownerKeys.disbursements(id), 'advance-exposure'] as const,
+  recoveryPlans: (id: string) => [...ownerKeys.disbursements(id), 'plans'] as const,
   advances: (id: string) => [...ownerKeys.all, 'advances', id] as const,
   advanceList: (id: string, filters: OwnerAdvanceFilters) =>
     [...ownerKeys.advances(id), 'list', filters] as const,
-  advance: (id: string, advanceId: string) => [...ownerKeys.advances(id), 'one', advanceId] as const,
+  advance: (id: string, advanceId: string) =>
+    [...ownerKeys.advances(id), 'one', advanceId] as const,
   statements: (id: string) => [...ownerKeys.all, 'statements', id] as const,
   statementList: (id: string, page: number) => [...ownerKeys.statements(id), 'list', page] as const,
   statement: (id: string, statementId: string) =>
@@ -848,7 +864,8 @@ export function createOwnerAdvance(ownerId: string, payload: CreateOwnerAdvanceP
   }
   if (payload.recoupmentMode === 'fixed_amount') {
     const fixed = payload.recoupmentFixed
-    if (fixed === undefined || !Number.isFinite(fixed) || fixed <= 0) bad('invalid_recoupment_fixed')
+    if (fixed === undefined || !Number.isFinite(fixed) || fixed <= 0)
+      bad('invalid_recoupment_fixed')
   }
   if (
     payload.fundingSource !== undefined &&
@@ -856,7 +873,10 @@ export function createOwnerAdvance(ownerId: string, payload: CreateOwnerAdvanceP
   ) {
     bad('invalid_funding_source')
   }
-  if (payload.recoveryStart !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(payload.recoveryStart)) {
+  if (
+    payload.recoveryStart !== undefined &&
+    !/^\d{4}-(0[1-9]|1[0-2])$/.test(payload.recoveryStart)
+  ) {
     bad('invalid_recovery_start')
   }
   if (payload.propertyId !== undefined && !SAFE_ID.test(payload.propertyId)) bad('invalid_id')
@@ -930,5 +950,134 @@ export function checkAdvanceFunds(
   return api.get<AdvanceFundsCheck>(`${advancePath(ownerId)}/funds-check`, {
     query: { amount, currency: code },
     signal,
+  })
+}
+
+/* ---------------- disbursements ---------------- */
+
+/** Rows per page of the owner's disbursements table. */
+export const OWNER_DISBURSEMENTS_PAGE_SIZE = 20
+
+/**
+ * GET /accounts/owners/funds/{owner_id} (financial:read): the owner's funds
+ * today, of which the tab reads `summary` (available, in progress, owed).
+ * Amounts are integers in minor units. 404 when the owner has no open account.
+ */
+export function getOwnerFunds(ownerId: string, signal?: AbortSignal) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  return api.get<OwnerFundsSheet>(`/accounts/owners/funds/${ownerId}`, { signal })
+}
+
+/**
+ * The payouts to ONE owner: `GET /disbursements?payee_type=owner&payee_id=…`
+ * (financial:read), newest first, with the status filter applied by the SERVER.
+ * Each row's `funding.advance` is the part of it that was an agency advance.
+ */
+export async function listOwnerDisbursements(
+  ownerId: string,
+  filters: OwnerDisbursementFilters,
+  signal?: AbortSignal,
+) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  const page = Math.max(1, Math.floor(filters.page) || 1)
+  const size = Math.floor(filters.pageSize ?? OWNER_DISBURSEMENTS_PAGE_SIZE)
+  const data = await api.get<ApiPaginatedData<ApiDisbursement>>('/disbursements', {
+    query: {
+      payee_type: 'owner',
+      payee_id: ownerId,
+      page,
+      page_size: size >= 1 && size <= 100 ? size : OWNER_DISBURSEMENTS_PAGE_SIZE,
+      status:
+        filters.status && (DISBURSEMENT_STATUSES as readonly string[]).includes(filters.status)
+          ? filters.status
+          : undefined,
+    },
+    signal,
+  })
+  return toPaginated(data)
+}
+
+/**
+ * GET /disbursements/cleared-funds?owner_id= (needs agency_financials:view, not
+ * financial:read): `paid_out` is what the owner has been paid so far.
+ */
+export function getOwnerClearedFunds(ownerId: string, signal?: AbortSignal) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  return api.get<OwnerClearedFunds>('/disbursements/cleared-funds', {
+    query: { owner_id: ownerId },
+    signal,
+  })
+}
+
+/**
+ * What the owner still owes on advances (the "Advance to recover" card): the
+ * outstanding amount of the advances paid out and not fully recovered. No
+ * endpoint sums it, so this adds up the `outstanding_amount` of that owner's
+ * `disbursed` and `partially_recouped` advances (one page of 100 each). More
+ * than that and it answers null (shown as "—"), never a wrong total.
+ */
+export async function getOwnerAdvanceExposure(ownerId: string, signal?: AbortSignal) {
+  const pages = await Promise.all(
+    (['disbursed', 'partially_recouped'] as const).map((status) =>
+      listOwnerAdvances(ownerId, { page: 1, pageSize: 100, status }, signal),
+    ),
+  )
+  if (pages.some((p) => p.total > p.items.length)) return null
+  const rows = pages.flatMap((p) => p.items)
+  return {
+    amount: rows.reduce((sum, a) => sum + a.outstanding_amount.amount, 0),
+    currency: rows[0]?.currency ?? 'XOF',
+  }
+}
+
+/** GET /owner-recovery-plans?owner_id= (financial:read): the owner's plans, newest first. */
+export function listOwnerRecoveryPlans(ownerId: string, signal?: AbortSignal) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  return api.get<ApiRecoveryPlan[]>('/owner-recovery-plans', {
+    query: { owner_id: ownerId },
+    signal,
+  })
+}
+
+/** Digits after the decimal point of a currency (0 for XOF, 2 for EUR). */
+function currencyDigits(currency: string): number {
+  try {
+    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  } catch {
+    return 2
+  }
+}
+
+/**
+ * POST /owner-recovery-plans (disbursements:prepare) → the plan, waiting for the
+ * agency owner. For an owner who owes the agency: instalments, each due on a
+ * date (not in the past, in order), adding up to at most what is owed. The
+ * form's amounts are MAJOR units; the API wants minor units, converted here by
+ * the currency's own digits. 409: recovery_plan_exists, recovery_plan_nothing_owed,
+ * recovery_plan_exceeds_debt.
+ */
+export function createRecoveryPlan(ownerId: string, payload: CreateRecoveryPlanPayload) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  const bad = (code: string): never => {
+    throw new ApiError(400, code, 'Invalid recovery plan')
+  }
+  if (payload.instalments.length < 1 || payload.instalments.length > 60) {
+    bad('recovery_plan_instalments_invalid')
+  }
+  const factor = 10 ** currencyDigits(payload.currency.toUpperCase())
+  let last = ''
+  const instalments = payload.instalments.map((i) => {
+    const due = isoDay(i.dueOn)
+    if (!due || !Number.isFinite(i.amount) || i.amount <= 0) bad('recovery_plan_instalments_invalid')
+    if (due! <= last) bad('recovery_plan_instalments_order')
+    last = due!
+    return { due_on: due, amount: Math.round(i.amount * factor) }
+  })
+  return api.post<ApiRecoveryPlan>('/owner-recovery-plans', {
+    owner_id: ownerId,
+    agreement_ref: payload.agreementRef?.trim() || undefined,
+    notes: payload.notes?.trim() || undefined,
+    instalments,
   })
 }

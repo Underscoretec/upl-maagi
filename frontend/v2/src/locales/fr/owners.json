@@ -207,7 +207,9 @@
       "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
       "generic": "Une erreur est survenue. Veuillez réessayer.",
       "expense_locked": "Seule une dépense en brouillon peut être modifiée ou supprimée, et celle-ci ne l'est plus.",
-      "expense_not_found": "Cette dépense est introuvable. Elle a peut-être été supprimée."
+      "expense_not_found": "Cette dépense est introuvable. Elle a peut-être été supprimée.",
+      "advance_trust": "Cette agence ne verse pas d'avances sur les fonds en dépôt. Choisissez les fonds de l'agence.",
+      "advance_approval": "Vous n'avez pas le droit d'approuver cette avance."
     }
   },
   "detail": {
@@ -221,6 +223,7 @@
       "properties": "Biens",
       "expenses": "Dépenses",
       "bank-accounts": "Comptes bancaires",
+      "disbursements": "Décaissements",
       "advances": "Avances",
       "statements": "Relevés"
     },
@@ -536,6 +539,76 @@
       "updated": "Modifiée le",
       "approvedAt": "Approuvée le",
       "rejectedAt": "Rejetée le"
+    }
+  },
+  "advances": {
+    "noAccess": "Vous n'avez pas accès aux avances.",
+    "searchPlaceholder": "Rechercher par nom, e-mail ou téléphone…",
+    "record": "Enregistrer une avance",
+    "done": "L'avance a été enregistrée comme demande.",
+    "empty": "Aucune avance n'a encore été enregistrée pour ce propriétaire.",
+    "emptyFiltered": "Aucune avance ne correspond à ces filtres.",
+    "filters": {
+      "status": "Statut",
+      "allStatuses": "Tous les statuts"
+    },
+    "columns": {
+      "date": "Date",
+      "reason": "Motif",
+      "amount": "Montant",
+      "outstanding": "Reste à récupérer",
+      "status": "Statut",
+      "source": "Source des fonds",
+      "recovery": "Récupération"
+    },
+    "statuses": {
+      "requested": "Demandée",
+      "approved": "Approuvée",
+      "rejected": "Refusée",
+      "disbursed": "Versée",
+      "partially_recouped": "Partiellement récupérée",
+      "fully_recouped": "Totalement récupérée",
+      "written_off": "Passée en perte"
+    },
+    "sources": {
+      "agency_funds": "Fonds de l'agence",
+      "trust": "Fonds en dépôt"
+    },
+    "modes": {
+      "full": "Totale (tout le loyer net)",
+      "percentage": "Pourcentage de chaque loyer",
+      "fixed_amount": "Montant fixe par loyer"
+    },
+    "recovery": {
+      "nextSettlement": "Prochain règlement",
+      "from": "À partir de {month}",
+      "done": "Récupérée"
+    },
+    "form": {
+      "title": "Enregistrer une avance",
+      "description": "Somme que l'agence verse au propriétaire avant l'encaissement des loyers. Elle commence comme une demande ; son versement est une décision distincte.",
+      "amount": "Montant",
+      "currency": "Devise",
+      "reason": "Motif",
+      "reasonHint": "20 caractères au moins.",
+      "mode": "Mode de récupération",
+      "rate": "Part de chaque loyer (%)",
+      "fixed": "Montant par loyer",
+      "source": "Source des fonds",
+      "recoveryStart": "Récupérer à partir de",
+      "recoveryStartHint": "Laissez vide pour le prochain règlement.",
+      "fee": "Frais (facultatif)",
+      "agreement": "Accord avec le propriétaire (facultatif)",
+      "notes": "Notes (facultatif)",
+      "submit": "Enregistrer l'avance"
+    },
+    "validation": {
+      "amountInvalid": "Saisissez un montant supérieur à 0 (2 décimales au plus).",
+      "feeInvalid": "Saisissez des frais valides (2 décimales au plus).",
+      "reasonShort": "Indiquez un motif d'au moins 20 caractères.",
+      "rateInvalid": "Saisissez un entier de 1 à 100.",
+      "fixedInvalid": "Saisissez un montant supérieur à 0.",
+      "monthInvalid": "Choisissez un mois valide."
     }
   }
 }

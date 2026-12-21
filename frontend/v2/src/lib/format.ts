@@ -61,6 +61,27 @@ export function formatDate(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date)
 }
 
+/** "Nov 29, 2026, 11:59 PM": a moment from the API in the reader's language, in UTC like formatDate. */
+export function formatDateTime(iso: string, locale: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
+/** "December 2026": a YYYY-MM month, or '' when it is not one. */
+export function formatMonth(yearMonth: string, locale: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(yearMonth)) return ''
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${yearMonth}-01T00:00:00Z`))
+}
+
 /** 75 % / 75 %: a share in percent (75, not 0.75), whole numbers. */
 export function formatPercent(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(

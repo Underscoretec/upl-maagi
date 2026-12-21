@@ -203,7 +203,6 @@ export const emptyExpense = (currency = 'XOF'): ExpenseFormInput => ({
   reference: '',
 })
 
-
 /* ------------------------------------------------------------------ */
 /* Advance form (owner details page, "Record an advance")              */
 /* ------------------------------------------------------------------ */

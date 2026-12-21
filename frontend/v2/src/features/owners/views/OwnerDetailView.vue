@@ -15,6 +15,8 @@ import { isApiError } from '@/lib/api'
 import OwnerBankAccountDialog from '../components/OwnerBankAccountDialog.vue'
 import OwnerBankAccountsCard from '../components/OwnerBankAccountsCard.vue'
 import OwnerDeleteDialog from '../components/OwnerDeleteDialog.vue'
+import OwnerAdvanceDialog from '../components/OwnerAdvanceDialog.vue'
+import OwnerAdvancesPanel from '../components/OwnerAdvancesPanel.vue'
 import OwnerExpenseDialog from '../components/OwnerExpenseDialog.vue'
 import OwnerExpensesPanel from '../components/OwnerExpensesPanel.vue'
 import OwnerDetailActions from '../components/OwnerDetailActions.vue'
@@ -44,7 +46,7 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const page = useOwnerDetails(() => props.id)
-const { owner, access, actions, bankAccounts, documents, properties, expenses } = page
+const { owner, access, actions, bankAccounts, documents, properties, expenses, advances } = page
 
 /** The one confirmation / failure line under the header. */
 const feedback = ref<string | null>(null)
@@ -54,6 +56,7 @@ const showReject = ref(false)
 const showBank = ref(false)
 const showDocument = ref(false)
 const showExpense = ref(false)
+const showAdvance = ref(false)
 /** The draft being edited; null when the dialog records a new expense. */
 const editedExpense = ref<ApiExpense | null>(null)
 const deletedExpense = ref<ApiExpense | null>(null)
@@ -79,7 +82,8 @@ const TAB_STATUS: Record<OwnerDetailTab, boolean> = {
   properties: true,
   expenses: true,
   'bank-accounts': true,
-  advances: false,
+  disbursements: false,
+  advances: true,
   statements: false,
 }
 
@@ -111,6 +115,21 @@ async function addBank(payload: Parameters<typeof bankAccounts.create.mutateAsyn
     feedback.value = 'owners.detail.done.bankAdded'
   } catch {
     // Shown in the dialog through writeErrorKey.
+  }
+}
+
+function openAdvance() {
+  advances.record.reset()
+  showAdvance.value = true
+}
+
+async function recordAdvance(payload: Parameters<typeof advances.record.mutateAsync>[0]) {
+  try {
+    await advances.record.mutateAsync(payload)
+    showAdvance.value = false
+    feedback.value = 'owners.advances.done'
+  } catch {
+    // Shown in the dialog through recordErrorKey.
   }
 }
 
@@ -370,6 +389,28 @@ function selectTab(tab: OwnerDetailTab) {
           @retry="expenses.list.refetch()"
         />
 
+        <p
+          v-else-if="page.tab.value === 'advances' && !access.canViewAdvances.value"
+          class="rounded-xl border p-6 text-center text-sm text-muted-foreground"
+          data-testid="owner-advances-forbidden"
+        >
+          {{ t('owners.advances.noAccess') }}
+        </p>
+
+        <OwnerAdvancesPanel
+          v-else-if="page.tab.value === 'advances'"
+          :page="advances.list.data.value"
+          :loading="advances.list.isPending.value"
+          :error-key="advances.listErrorKey.value"
+          :filters="advances.filters.value"
+          :has-filters="advances.hasFilters.value"
+          :can-record="access.canRecordAdvance.value"
+          @update:page="advances.setPage"
+          @update:filter="advances.setFilter"
+          @record="openAdvance"
+          @retry="advances.list.refetch()"
+        />
+
         <OwnerBankAccountsCard
           v-else-if="page.tab.value === 'bank-accounts'"
           :accounts="bankAccounts.accounts.value"
@@ -407,6 +448,12 @@ function selectTab(tab: OwnerDetailTab) {
       :pending="actions.action.isPending.value"
       @confirm="rejectIdentity"
       @cancel="showReject = false"
+    />
+    <OwnerAdvanceDialog
+      v-model:open="showAdvance"
+      :pending="advances.record.isPending.value"
+      :error-key="advances.recordErrorKey.value"
+      @submit="recordAdvance"
     />
     <OwnerExpenseDialog
       v-model:open="showExpense"

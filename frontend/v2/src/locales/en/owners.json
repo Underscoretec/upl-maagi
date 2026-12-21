@@ -207,7 +207,9 @@
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "generic": "Something went wrong. Please try again.",
       "expense_locked": "Only a draft expense can be changed or deleted, and this one is not a draft any more.",
-      "expense_not_found": "This expense could not be found. It may have been deleted."
+      "expense_not_found": "This expense could not be found. It may have been deleted.",
+      "advance_trust": "This agency does not pay advances from trust funds. Choose agency funds.",
+      "advance_approval": "You are not allowed to approve this advance."
     }
   },
   "detail": {
@@ -221,6 +223,7 @@
       "properties": "Properties",
       "expenses": "Expenses",
       "bank-accounts": "Bank accounts",
+      "disbursements": "Disbursements",
       "advances": "Advances",
       "statements": "Statements"
     },
@@ -536,6 +539,76 @@
       "updated": "Last updated",
       "approvedAt": "Approved on",
       "rejectedAt": "Rejected on"
+    }
+  },
+  "advances": {
+    "noAccess": "You do not have access to advances.",
+    "searchPlaceholder": "Search owners by name, email or phone…",
+    "record": "Record an advance",
+    "done": "The advance was recorded as a request.",
+    "empty": "No advance has been recorded for this owner yet.",
+    "emptyFiltered": "No advance matches these filters.",
+    "filters": {
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "columns": {
+      "date": "Date",
+      "reason": "Reason",
+      "amount": "Amount",
+      "outstanding": "Still to recover",
+      "status": "Status",
+      "source": "Source of fund",
+      "recovery": "Recovery"
+    },
+    "statuses": {
+      "requested": "Requested",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "disbursed": "Paid out",
+      "partially_recouped": "Partly recovered",
+      "fully_recouped": "Fully recovered",
+      "written_off": "Written off"
+    },
+    "sources": {
+      "agency_funds": "Agency funds",
+      "trust": "Trust funds"
+    },
+    "modes": {
+      "full": "Full (all net rent)",
+      "percentage": "Percentage of each rent",
+      "fixed_amount": "Fixed amount per rent"
+    },
+    "recovery": {
+      "nextSettlement": "Next settlement",
+      "from": "From {month}",
+      "done": "Recovered"
+    },
+    "form": {
+      "title": "Record an advance",
+      "description": "Money the agency pays this owner before rent is collected. It starts as a request; paying it out is a separate decision.",
+      "amount": "Amount",
+      "currency": "Currency",
+      "reason": "Reason",
+      "reasonHint": "At least 20 characters.",
+      "mode": "Recovery mode",
+      "rate": "Share of each rent (%)",
+      "fixed": "Amount per rent",
+      "source": "Source of fund",
+      "recoveryStart": "Start recovering from",
+      "recoveryStartHint": "Leave empty for the next settlement.",
+      "fee": "Fee (optional)",
+      "agreement": "Agreement with the owner (optional)",
+      "notes": "Notes (optional)",
+      "submit": "Record advance"
+    },
+    "validation": {
+      "amountInvalid": "Enter an amount above 0 (at most 2 decimals).",
+      "feeInvalid": "Enter a valid fee (at most 2 decimals).",
+      "reasonShort": "Give a reason of at least 20 characters.",
+      "rateInvalid": "Enter a whole number from 1 to 100.",
+      "fixedInvalid": "Enter an amount above 0.",
+      "monthInvalid": "Choose a valid month."
     }
   }
 }

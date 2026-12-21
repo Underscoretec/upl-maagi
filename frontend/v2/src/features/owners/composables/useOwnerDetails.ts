@@ -6,6 +6,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { FILTER_STATUSES, PROPERTY_TYPES } from '@/features/properties/types'
 import { ApiError, isApiError } from '@/lib/api'
 import {
+  createOwnerAdvance,
   createOwnerBankAccount,
   createOwnerExpense,
   deleteOwner,
@@ -18,6 +19,7 @@ import {
   getOwnerFull,
   getOwnerPropertyStats,
   isOwnerId,
+  listOwnerAdvances,
   listOwnerBankAccounts,
   listOwnerBankAccountsFull,
   listOwnerDocuments,
@@ -35,15 +37,18 @@ import {
 } from '../api'
 import { ownerDisplayName } from '../display'
 import {
+  ADVANCE_STATUSES,
   OWNER_DOCUMENT_TYPES,
   EXPENSE_BEARER_TYPES,
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
   OWNER_LISTING_TYPES,
+  type CreateOwnerAdvancePayload,
   type CreateOwnerBankAccountPayload,
   type CreateOwnerExpensePayload,
   type ExpenseActionInput,
   type OwnerAction,
+  type OwnerAdvanceFilters,
   type OwnerDocumentType,
   type OwnerExpenseFilters,
   type OwnerPropertyFilters,
@@ -212,6 +217,9 @@ export function useOwnerAccess() {
     canRecordExpense: computed(() => auth.can('financial:create')),
     /** Submit, approve, reject, mark paid, void (PATCH /expenses/{id}). */
     canUpdateExpense: computed(() => auth.can('financial:update')),
+    /** The Advances tab reads /owners/advances (financial:read); recording needs financial:create. */
+    canViewAdvances: computed(() => auth.can('financial:read')),
+    canRecordAdvance: computed(() => auth.can('financial:create')),
     canDeleteExpense: computed(() => auth.can('financial:delete')),
     canReveal: computed(() => FULL_ACCESS_ROLES.includes(auth.user?.role?.slug ?? '')),
   }
@@ -221,12 +229,13 @@ export function useOwnerAccess() {
 /* Tabs                                                                */
 /* ------------------------------------------------------------------ */
 
-/** The tabs of the design. Expenses, advances and statements are filled in later (D5). */
+/** The tabs of the design. Disbursements and statements are filled in later. */
 export const OWNER_DETAIL_TABS = [
   'overview',
   'properties',
   'expenses',
   'bank-accounts',
+  'disbursements',
   'advances',
   'statements',
 ] as const
@@ -564,6 +573,70 @@ export function useOwnerStatements(
     page,
     setPage,
     listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+  }
+}
+
+/**
+ * The owner's advances: the table (paged, the status filter applied by the
+ * SERVER through `?status=`) and "Record an advance". Nothing is filtered in
+ * the browser. Recording refreshes the table.
+ */
+export function useOwnerAdvances(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const route = useRoute()
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const { page, setPage } = usePageParam()
+  const active = computed(() => isOwnerId(toValue(id)) && toValue(enabled))
+
+  const filters = computed<OwnerAdvanceFilters>(() => ({
+    page: page.value,
+    status: oneOf(route.query.status, ADVANCE_STATUSES),
+  }))
+  const hasFilters = computed(() => !!filters.value.status)
+
+  function setFilter(name: 'status', value: string | null) {
+    void router.replace({
+      query: { ...route.query, [name]: value || undefined, page: undefined },
+    })
+  }
+
+  const list = useQuery({
+    queryKey: computed(() => ownerKeys.advanceList(toValue(id), filters.value)),
+    queryFn: ({ signal }) => listOwnerAdvances(toValue(id), filters.value, signal),
+    enabled: active,
+    placeholderData: keepPreviousData,
+  })
+
+  // A page past the end (the URL was edited): go to the last one.
+  watch(
+    () => list.data.value,
+    (data) => {
+      if (data && data.items.length === 0 && data.total > 0 && page.value > data.totalPages) {
+        setPage(data.totalPages)
+      }
+    },
+  )
+
+  const record = useMutation({
+    mutationFn: (payload: CreateOwnerAdvancePayload) => createOwnerAdvance(toValue(id), payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ownerKeys.advances(toValue(id)) }),
+  })
+
+  return {
+    list,
+    page,
+    setPage,
+    filters,
+    hasFilters,
+    setFilter,
+    record,
+    listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+    recordErrorKey: computed(() =>
+      record.isError.value ? ownerErrorKey(record.error.value, 'advance') : null,
+    ),
   }
 }
 
@@ -921,6 +994,11 @@ export function useOwnerDetails(id: MaybeRefOrGetter<string>) {
     expenses: useOwnerExpenses(
       id,
       computed(() => open('expenses').value && access.canViewExpenses.value),
+    ),
+    // Needs financial:read, like expenses.
+    advances: useOwnerAdvances(
+      id,
+      computed(() => open('advances').value && access.canViewAdvances.value),
     ),
     // The overview shows the accounts and the identity documents too.
     bankAccounts: useOwnerBankAccounts(id, either(open('overview'), open('bank-accounts'))),

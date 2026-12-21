@@ -619,7 +619,8 @@ export interface CreateOwnerAdvancePayload {
   agreementNote?: string
 }
 
-export type AdvanceActionInput = { action: 'approve' } | { action: 'reject' | 'write-off'; reason: string }
+export type AdvanceActionInput =
+  { action: 'approve' } | { action: 'reject' | 'write-off'; reason: string }
 
 /** GET …/advances/funds-check: how a request splits between the owner's reserve and an advance. */
 export interface AdvanceFundsCheck {
@@ -631,3 +632,118 @@ export interface AdvanceFundsCheck {
 
 /** One recoupment (rent receipt applied to the advance): the shape is the backend's, read loosely. */
 export type AdvanceRecoupment = Record<string, unknown>
+
+/* Disbursements tab (owner funds, /disbursements, /owner-recovery-plans) */
+
+/** DisbursementStatus (financial/domain/disbursement.go). `confirmed` is "Paid". */
+export const DISBURSEMENT_STATUSES = [
+  'draft',
+  'pending_signature',
+  'deposited',
+  'confirmed',
+  'cancelled',
+  'failed',
+] as const
+export type DisbursementStatus = (typeof DISBURSEMENT_STATUSES)[number]
+
+/** DisbursementMethod. */
+export const DISBURSEMENT_METHODS = [
+  'bank_transfer',
+  'mobile_money',
+  'cash',
+  'check',
+  'wire_swift',
+  'other',
+] as const
+
+/**
+ * GET /accounts/owners/funds/{owner_id} → `summary` (OwnerFundsSummary).
+ * Every amount is an integer in minor units of `currency`.
+ */
+export interface OwnerFundsSummary {
+  owner_id: string
+  currency: string
+  has_primary_bank: boolean
+  balance: number
+  /** Disbursements created, not yet sent. */
+  in_progress: number
+  /** Renter payments waiting to clear (not in the balance). */
+  not_cleared: number
+  /** Owed under an approved recovery plan, instalments not yet due. */
+  deferred: number
+  tax_reserved: number
+  /** balance + deferred − in_progress − tax_reserved. Negative when the owner owes the agency. */
+  available: number
+  /** ready, in_progress, waiting_clearance, owes_agency or nothing_to_pay. */
+  status: string
+}
+export interface OwnerFundsSheet {
+  as_of: string
+  summary: OwnerFundsSummary
+}
+
+/** DisbursementResponse, the fields the tab reads. */
+export interface ApiDisbursement {
+  id: string
+  payee_type: string
+  payee_id: string
+  amount: ExpenseMoney
+  method: string
+  status: DisbursementStatus | string
+  created_at: string
+  confirmed_at?: string
+  deposit_reference?: string
+  confirmation_reference?: string
+  reference?: string
+  /** On list reads: where the money comes from and the advance paid with it (minor units). */
+  funding?: { source: string; advance: number; advance_status?: string } | null
+}
+
+export interface OwnerDisbursementFilters {
+  page: number
+  pageSize?: number
+  status?: DisbursementStatus
+}
+
+/** GET /disbursements/cleared-funds?owner_id= (needs agency_financials:view). */
+export interface OwnerClearedFunds {
+  available: ExpenseMoney
+  collected: ExpenseMoney
+  paid_out: ExpenseMoney
+}
+
+/** RecoveryPlan (owner_recovery_plan_service.go). Amounts in minor units. */
+export const RECOVERY_PLAN_STATUSES = [
+  'requested',
+  'approved',
+  'completed',
+  'rejected',
+  'cancelled',
+] as const
+export interface ApiRecoveryPlan {
+  id: string
+  owner_id: string
+  currency: string
+  total: number
+  /** Owed when the plan was set up. */
+  debt: number
+  agreement_ref: string
+  notes: string
+  status: (typeof RECOVERY_PLAN_STATUSES)[number] | string
+  created_at: string
+  due_so_far: number
+  remaining: number
+  instalments_due: number
+  instalments_total: number
+  next_due_on?: string
+  instalments: { seq: number; due_on: string; amount: number; due: boolean }[]
+}
+
+/** POST /owner-recovery-plans as the form builds it: amounts in MAJOR units. */
+export interface CreateRecoveryPlanPayload {
+  agreementRef?: string
+  notes?: string
+  instalments: { dueOn: string; amount: number }[]
+  /** For the minor-unit conversion. */
+  currency: string
+}
