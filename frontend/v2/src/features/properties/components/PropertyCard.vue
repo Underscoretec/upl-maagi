@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useId } from 'vue'
 import {
   Bath,
   BedDouble,
@@ -17,7 +17,6 @@ import { useI18n } from 'vue-i18n'
 import CopyChip from '@/components/CopyChip.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthStore } from '@/features/auth/store'
 import { initials } from '@/features/owners/display'
@@ -26,12 +25,12 @@ import {
   propertyAddress,
   statusVariant,
   typeVariant,
-  unitStatusVariant,
   unitSummary,
   type UnitSummary,
 } from '../display'
 import { placeholderActivity } from '../placeholders'
 import type { ApiProperty } from '../types'
+import PropertyUnitsTable from './PropertyUnitsTable.vue'
 
 /** One property on the list: identity, characteristics, activity and actions. */
 const props = defineProps<{
@@ -46,11 +45,13 @@ const auth = useAuthStore()
 const canEdit = computed(() => auth.can('properties:update'))
 
 /** A label for a known enum value, or the raw value for one the app does not know yet. */
-const label = (group: 'types' | 'statuses' | 'unitStatuses', value: string) =>
+const label = (group: 'types' | 'statuses', value: string) =>
   te(`properties.${group}.${value}`) ? t(`properties.${group}.${value}`) : value
 
 const address = computed(() => propertyAddress(props.property))
 const units = computed(() => props.property.units ?? null)
+const open = ref(false)
+const unitsId = useId()
 const summary = computed(() => (units.value ? unitSummary(units.value) : null))
 
 /** "5 units · 4 occupied · 1 under renovation": the total, then every non-zero group. */
@@ -118,7 +119,11 @@ const inspected = computed(() =>
       <div class="grid min-w-0 gap-1.5">
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="truncate text-base font-medium" :title="property.title">
-            {{ property.title }}
+            <RouterLink
+              :to="{ name: 'agency.properties.view', params: { id: property.id } }"
+              class="rounded-sm hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >{{ property.title }}</RouterLink
+            >
           </h2>
           <CopyChip v-if="property.property_code" :value="property.property_code" />
           <Badge :variant="typeVariant(property.property_type)">
@@ -149,49 +154,26 @@ const inspected = computed(() =>
         </div>
 
         <!-- Units: expandable when the response carried them (not with a search). -->
-        <Collapsible v-if="units && units.length > 0" v-slot="{ open }" class="mt-1">
-          <CollapsibleTrigger
-            class="flex items-start gap-1.5 rounded-md text-left text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            data-testid="property-units-toggle"
-          >
-            <ChevronDown
-              class="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform"
-              :class="open && 'rotate-180'"
-              aria-hidden="true"
-            />
-            <span>
-              <span class="font-medium">{{ t('properties.card.units') }}</span>
-              <span class="text-muted-foreground"> – {{ summaryText }}</span>
-            </span>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul class="mt-3 grid gap-2 border-l pl-4" data-testid="property-units">
-              <li
-                v-for="unit in units"
-                :key="unit.id"
-                class="grid grid-cols-[minmax(4.5rem,auto)_minmax(0,1fr)_auto] items-center gap-3 text-sm"
-              >
-                <span class="font-medium">{{
-                  t('properties.card.unit', { number: unit.unit_number })
-                }}</span>
-                <span class="truncate text-muted-foreground">
-                  {{
-                    [
-                      unit.bedrooms > 0 && t('properties.card.bedrooms', unit.bedrooms),
-                      unit.market_rent && formatMoney(unit.market_rent, locale),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')
-                  }}
-                </span>
-                <Badge :variant="unitStatusVariant(unit.status)">
-                  {{ label('unitStatuses', unit.status) }}
-                </Badge>
-              </li>
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
-        <p v-else-if="summaryText" class="mt-1 text-sm">
+        <button
+          v-if="units && units.length > 0"
+          type="button"
+          class="mt-1 flex items-start gap-1.5 justify-self-start rounded-md text-left text-[0.9375rem] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          :aria-expanded="open"
+          :aria-controls="unitsId"
+          data-testid="property-units-toggle"
+          @click="open = !open"
+        >
+          <ChevronDown
+            class="mt-1 size-4 shrink-0 transition-transform"
+            :class="open && 'rotate-180'"
+            aria-hidden="true"
+          />
+          <span>
+            <span class="font-medium">{{ t('properties.card.units') }}</span>
+            <span class="text-muted-foreground"> – {{ summaryText }}</span>
+          </span>
+        </button>
+        <p v-else-if="summaryText" class="mt-1 text-[0.9375rem]">
           <span class="font-medium">{{ t('properties.card.units') }}</span>
           <span class="text-muted-foreground"> – {{ summaryText }}</span>
         </p>
@@ -251,15 +233,20 @@ const inspected = computed(() =>
           <Pencil />
         </RouterLink>
       </Button>
-      <!-- PLACEHOLDER: the detail page and favourites are not built yet. -->
       <Button
         variant="outline"
         size="icon-sm"
-        disabled
+        as-child
         :aria-label="t('properties.card.view', { name: property.title })"
       >
-        <Eye />
+        <RouterLink
+          :to="{ name: 'agency.properties.view', params: { id: property.id } }"
+          data-testid="view-property"
+        >
+          <Eye />
+        </RouterLink>
       </Button>
+      <!-- PLACEHOLDER: favourites are not built yet. -->
       <Button
         variant="outline"
         size="icon-sm"
@@ -268,6 +255,10 @@ const inspected = computed(() =>
       >
         <Star />
       </Button>
+    </div>
+
+    <div v-if="open && units" :id="unitsId" class="lg:col-span-4" data-testid="property-units">
+      <PropertyUnitsTable :property-id="property.id" :units="units" />
     </div>
   </article>
 </template>

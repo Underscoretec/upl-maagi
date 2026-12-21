@@ -16,15 +16,18 @@ import { isApiError } from '@/lib/api'
 import { toTypedSchema } from '@/lib/zodSchema'
 import {
   createProperty,
+  createUnitsBulk,
   deletePropertyImage,
+  deleteUnit,
   fetchPropertyImage,
   propertyKeys,
   setPrimaryPropertyImage,
   updateProperty,
+  updateUnit,
   uploadPropertyImage,
 } from '../../api'
 import { propertyNotice, type PropertyNotice } from '../../created'
-import type { ApiProperty } from '../../types'
+import type { ApiProperty, ApiUnit } from '../../types'
 import {
   propertyErrorTarget,
   propertyToFormValues,
@@ -37,33 +40,47 @@ import {
   EMPTY_PROPERTY,
   propertyFormSchema,
   STEP_FIELDS,
-  STEPS,
   stepOf,
+  stepsFor,
   type PropertyFormField,
   type Step,
 } from '../schema'
+import {
+  chunk,
+  DEFAULT_CURRENCY,
+  defaultUnitType,
+  rowChanges,
+  rowToPayload,
+  unitToRow,
+  validateUnits,
+  type RowErrors,
+  type UnitRow,
+} from '../units'
 import CreateStepper from './CreateStepper.vue'
 import DescriptionStep from './DescriptionStep.vue'
 import FeaturesStep from './FeaturesStep.vue'
 import OwnerStep from './OwnerStep.vue'
 import ReviewStep from './ReviewStep.vue'
+import UnitsStep from './UnitsStep.vue'
 
 /**
- * The property wizard, in four steps (description, owner, features and
- * photos, review).
- * - New (no `property`): POST /properties, then one POST per photo. "Save as
- *   draft" sends what is there with status "draft" (not in the API yet).
- * - Edit: PUT /properties/{id}, then the photo changes (removed ones deleted,
- *   new ones uploaded, the cover set). The type, the units and the owner cannot
- *   change through PUT, so they are shown locked.
- * Either way, back to the list with a confirmation.
+ * The property wizard: description, owner, features and photos, units (only
+ * for a multi-unit property), review.
+ * - New (no `property`): POST /properties, then the photos (one POST each)
+ *   and the units (POST .../units/bulk, 100 at a time). "Save as draft" sends
+ *   what is there with status "draft" (not in the API yet).
+ * - Edit: PUT /properties/{id}, then the photo changes and the unit changes
+ *   (PUT or DELETE /units/{id} for saved units, bulk for new ones). The type,
+ *   the units setting and the owner cannot change through PUT: shown locked.
+ * When some units fail, the property is kept and the form stays open on the
+ * units, now editing the saved property, so they can be fixed and sent again.
+ * Otherwise, back to the list with a confirmation.
  */
-const props = defineProps<{ property?: ApiProperty }>()
+const props = defineProps<{ property?: ApiProperty; units?: ApiUnit[] }>()
 
 const { t } = useI18n()
 const router = useRouter()
 const queryClient = useQueryClient()
-const editing = computed(() => !!props.property)
 
 const { handleSubmit, isSubmitting, meta, values, validateField, setFieldError } = useForm({
   validationSchema: toTypedSchema(propertyFormSchema),
@@ -72,13 +89,18 @@ const { handleSubmit, isSubmitting, meta, values, validateField, setFieldError }
   keepValuesOnUnmount: true,
 })
 
+/** The property as saved: given when editing, set once a new one is created. */
+const saved = ref<ApiProperty | null>(props.property ?? null)
+const editing = computed(() => !!saved.value)
+
+const steps = computed(() => stepsFor(values.unit_configuration))
 const current = ref(0)
-const step = computed<Step>(() => STEPS[current.value]!)
-const last = computed(() => current.value === STEPS.length - 1)
+const step = computed<Step>(() => steps.value[current.value] ?? 'description')
+const last = computed(() => current.value === steps.value.length - 1)
 const owner = ref<ApiOwner | null>(null)
 const drafting = ref(false)
 const busy = computed(() => isSubmitting.value || drafting.value)
-const errorKey = ref<string | null>(null)
+const error = ref<{ key: string; params?: Record<string, unknown> } | null>(null)
 
 // Edit: the current owner, for the summary (GET /owners/{id}).
 const ownerQuery = useQuery({
@@ -88,6 +110,7 @@ const ownerQuery = useQuery({
 })
 const shownOwner = computed(() => owner.value ?? ownerQuery.data.value ?? null)
 
+// --- Photos ----------------------------------------------------------------
 // Edit: the property's photos, cover first, previewed from authenticated downloads.
 const existing: PickedPhoto[] = (props.property?.images ?? [])
   .filter((image) => image.is_active !== false)
@@ -97,7 +120,8 @@ const existing: PickedPhoto[] = (props.property?.images ?? [])
   )
   .map((image) => ({ id: `image-${image.id}`, url: '', imageId: image.id }))
 const photos = ref<PickedPhoto[]>(existing.map((photo) => ({ ...photo })))
-const originalCover = props.property?.images?.find((image) => image.is_primary)?.id
+const deletedImages = new Set<string>()
+let cover = props.property?.images?.find((image) => image.is_primary)?.id
 const previewAbort = new AbortController()
 for (const image of props.property?.images ?? []) {
   const download = fetchPropertyImage(image.thumbnail_url || image.image_url, previewAbort.signal)
@@ -115,13 +139,35 @@ const photosChanged = computed(
     photos.value.some((photo, index) => photo.imageId !== existing[index]?.imageId),
 )
 
+// --- Units -----------------------------------------------------------------
+// The agency's currency is not in the API yet: the saved units' one, else the default.
+const currency =
+  props.units?.find((unit) => unit.market_rent)?.market_rent?.currency ?? DEFAULT_CURRENCY
+const unitRows = ref<UnitRow[]>((props.units ?? []).map(unitToRow))
+/** The saved units as last sent, by id: to find what changed or was removed. */
+const savedUnits = new Map(unitRows.value.map((row) => [row.id!, { ...row }]))
+const unitErrors = ref<Record<string, RowErrors>>({})
+const multiUnit = computed(() => values.unit_configuration === 'multiple')
+/** The rows' content, without their local keys: to tell whether anything changed. */
+const unitsSnapshot = () =>
+  JSON.stringify(unitRows.value.map((row) => ({ ...row, key: undefined, error: undefined })))
+const initialUnits = unitsSnapshot()
+const unitsChanged = computed(() => unitsSnapshot() !== initialUnits)
+const unitDefaultType = computed(() => defaultUnitType(values.property_type))
+
+function checkUnits() {
+  unitErrors.value = multiUnit.value ? validateUnits(unitRows.value, currency) : {}
+  return Object.keys(unitErrors.value).length === 0
+}
+
+// ---------------------------------------------------------------------------
 const guard = useLeaveGuard(
-  computed(() => (meta.value.dirty || photosChanged.value) && !busy.value),
+  computed(() => (meta.value.dirty || photosChanged.value || unitsChanged.value) && !busy.value),
 )
 
 const top = ref<HTMLElement | null>(null)
-async function goTo(index: number) {
-  current.value = index
+async function goTo(target: number | Step) {
+  current.value = typeof target === 'number' ? target : Math.max(0, steps.value.indexOf(target))
   await nextTick()
   top.value?.scrollIntoView?.({ block: 'start' })
 }
@@ -132,8 +178,16 @@ async function validateFields(fields: readonly PropertyFormField[]) {
 }
 
 async function next() {
-  errorKey.value = null
-  if (await validateFields(STEP_FIELDS[step.value])) await goTo(current.value + 1)
+  error.value = null
+  if (step.value === 'units') {
+    if (!checkUnits()) {
+      error.value = { key: 'properties.units.errors.fixRows' }
+      return
+    }
+  } else if (!(await validateFields(STEP_FIELDS[step.value]))) {
+    return
+  }
+  await goTo(current.value + 1)
 }
 
 function back() {
@@ -150,50 +204,140 @@ async function syncPhotos(propertyId: string): Promise<number> {
   let failed = 0
   const kept = new Set(photos.value.map((photo) => photo.imageId).filter(Boolean))
   for (const photo of existing) {
-    if (photo.imageId && !kept.has(photo.imageId)) {
-      await deletePropertyImage(propertyId, photo.imageId).catch(() => (failed += 1))
-    }
+    const id = photo.imageId!
+    if (kept.has(id) || deletedImages.has(id)) continue
+    await deletePropertyImage(propertyId, id).then(
+      () => deletedImages.add(id),
+      () => (failed += 1),
+    )
   }
   for (const [index, photo] of photos.value.entries()) {
-    if (!photo.file) continue
-    await uploadPropertyImage(propertyId, photo.file, index === 0).catch(() => (failed += 1))
+    if (!photo.file || photo.uploaded) continue
+    await uploadPropertyImage(propertyId, photo.file, index === 0).then(
+      () => (photo.uploaded = true),
+      () => (failed += 1),
+    )
   }
-  const cover = photos.value[0]
-  if (cover?.imageId && cover.imageId !== originalCover) {
-    await setPrimaryPropertyImage(propertyId, cover.imageId).catch(() => (failed += 1))
+  const first = photos.value[0]
+  if (first?.imageId && first.imageId !== cover) {
+    await setPrimaryPropertyImage(propertyId, first.imageId).then(
+      () => (cover = first.imageId),
+      () => (failed += 1),
+    )
+  }
+  return failed
+}
+
+const reason = (err: unknown) =>
+  isApiError(err) && typeof err.details === 'string'
+    ? err.details
+    : t('properties.units.errors.unknown')
+
+/**
+ * Apply the unit changes to a saved property: delete the removed units, update
+ * the changed ones, create the new ones in batches. Each failure is put on its
+ * row (a removed unit that could not be deleted comes back). Returns how many failed.
+ */
+async function syncUnits(propertyId: string): Promise<number> {
+  if (!multiUnit.value) return 0
+  let failed = 0
+  const kept = new Set(unitRows.value.map((row) => row.id).filter(Boolean))
+  for (const [id, before] of savedUnits) {
+    if (kept.has(id)) continue
+    try {
+      await deleteUnit(id)
+      savedUnits.delete(id)
+    } catch (err) {
+      unitRows.value.push({ ...before, error: reason(err) })
+      failed += 1
+    }
+  }
+  for (const row of unitRows.value) {
+    const before = row.id ? savedUnits.get(row.id) : undefined
+    const changes = before && rowChanges(row, before, currency)
+    if (!row.id || !changes) continue
+    try {
+      await updateUnit(row.id, changes)
+      savedUnits.set(row.id, { ...row, error: undefined })
+      row.error = undefined
+    } catch (err) {
+      row.error = reason(err)
+      failed += 1
+    }
+  }
+  for (const batch of chunk(unitRows.value.filter((row) => !row.id))) {
+    try {
+      const result = await createUnitsBulk(
+        propertyId,
+        batch.map((row) => rowToPayload(row, currency)),
+      )
+      const failures = new Map((result.failed ?? []).map((item) => [item.index, item.error]))
+      batch.forEach((row, index) => {
+        if (failures.has(index)) {
+          row.error = failures.get(index)
+          failed += 1
+          return
+        }
+        const unit = result.created?.find((item) => item.unit_number === row.unit_number.trim())
+        row.id = unit?.id
+        row.status = unit?.status
+        row.error = undefined
+        if (row.id) savedUnits.set(row.id, { ...row })
+      })
+    } catch (err) {
+      for (const row of batch) row.error = reason(err)
+      failed += batch.length
+    }
   }
   return failed
 }
 
 async function save(draft: boolean) {
-  errorKey.value = null
+  error.value = null
+  if (!checkUnits()) {
+    await goTo('units')
+    error.value = { key: 'properties.units.errors.fixRows' }
+    return
+  }
   try {
-    const property = props.property
-      ? await updateProperty(props.property.id, toUpdatePropertyPayload(values, props.property))
+    const wasNew = !saved.value
+    const property = saved.value
+      ? await updateProperty(saved.value.id, toUpdatePropertyPayload(values, saved.value))
       : await createProperty(toCreatePropertyPayload(values, { draft }))
-    guard.release()
+    saved.value = property
     const failedPhotos = await syncPhotos(property.id)
-    const action: PropertyNotice['action'] = editing.value
-      ? 'updated'
-      : draft
-        ? 'drafted'
-        : 'created'
-    propertyNotice.value = { action, property, failedPhotos }
+    const failedUnits = await syncUnits(property.id)
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: propertyKeys.all }),
       // A new property changes its owner's count.
       queryClient.invalidateQueries({ queryKey: ownerKeys.all }),
     ])
+    if (failedUnits) {
+      // Keep the form open on the units: the next save updates this property and retries them.
+      await goTo('units')
+      error.value = {
+        key: wasNew ? 'properties.units.errors.partialNew' : 'properties.units.errors.partial',
+        params: { count: failedUnits, title: property.title },
+      }
+      return
+    }
+    guard.release()
+    const action: PropertyNotice['action'] = props.property
+      ? 'updated'
+      : draft
+        ? 'drafted'
+        : 'created'
+    propertyNotice.value = { action, property, failedPhotos }
     await router.push({ name: 'agency.properties' })
-  } catch (error) {
-    const target: PropertyErrorTarget = isApiError(error)
-      ? propertyErrorTarget(error.status, error.code, error.details)
+  } catch (err) {
+    const target: PropertyErrorTarget = isApiError(err)
+      ? propertyErrorTarget(err.status, err.code, err.details)
       : { key: 'properties.create.errors.generic' }
     if (target.field && target.step) {
-      await goTo(STEPS.indexOf(target.step))
+      await goTo(target.step)
       setFieldError(target.field as PropertyFormField, target.key)
     } else {
-      errorKey.value = target.key
+      error.value = { key: target.key }
     }
   }
 }
@@ -203,7 +347,7 @@ const onSubmit = handleSubmit(
   async ({ errors }) => {
     // A field on an earlier step is wrong (e.g. changed after review): show it there.
     const first = Object.keys(errors).find((field) => errors[field as PropertyFormField])
-    if (first && stepOf(first) !== step.value) await goTo(STEPS.indexOf(stepOf(first)))
+    if (first && stepOf(first) !== step.value) await goTo(stepOf(first))
   },
 )
 
@@ -247,21 +391,21 @@ const submitKey = computed(() => {
           : t('properties.create.title')
       }}
     </h1>
-    <CreateStepper :current="current" @go="goTo" />
+    <CreateStepper :current="current" :steps="steps" @go="goTo" />
 
-    <Alert v-if="errorKey" variant="destructive" role="alert" data-testid="property-form-error">
+    <Alert v-if="error" variant="destructive" role="alert" data-testid="property-form-error">
       <CircleAlert />
-      <AlertDescription>{{ t(errorKey) }}</AlertDescription>
+      <AlertDescription>{{ t(error.key, error.params ?? {}) }}</AlertDescription>
     </Alert>
 
     <form
-      class="grid gap-5"
+      class="grid grid-cols-1 gap-5"
       novalidate
       data-testid="property-form"
       @submit.prevent="last ? onSubmit() : next()"
     >
       <h2 class="sr-only" aria-live="polite">
-        {{ t('properties.create.steps.progress', { n: current + 1, total: STEPS.length }) }}:
+        {{ t('properties.create.steps.progress', { n: current + 1, total: steps.length }) }}:
         {{ t(`properties.create.steps.${step}`) }}
       </h2>
 
@@ -272,12 +416,21 @@ const submitKey = computed(() => {
         :locked-owner="editing ? shownOwner : undefined"
       />
       <FeaturesStep v-else-if="step === 'features'" v-model:photos="photos" />
+      <UnitsStep
+        v-else-if="step === 'units'"
+        v-model="unitRows"
+        :errors="unitErrors"
+        :default-type="unitDefaultType"
+        :currency="currency"
+      />
       <ReviewStep
         v-else
         :owner="shownOwner"
         :photos="photos"
+        :units="multiUnit ? unitRows : null"
+        :currency="currency"
         :editing="editing"
-        @edit="(target) => goTo(STEPS.indexOf(target))"
+        @edit="goTo"
       />
 
       <div class="flex flex-wrap items-center gap-2">

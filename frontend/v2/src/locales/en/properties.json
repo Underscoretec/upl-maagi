@@ -39,7 +39,6 @@
     "reserved": "{count} reserved",
     "renovation": "{count} under renovation",
     "maintenance": "{count} in maintenance",
-    "unit": "Unit {number}",
     "noUnits": "No units recorded for this property.",
     "facts": "Characteristics",
     "area": "{value} m²",
@@ -85,7 +84,7 @@
   },
   "unitStatuses": {
     "available": "Available",
-    "rented": "Rented",
+    "rented": "Occupied",
     "owner_occupied": "Owner occupied",
     "maintenance": "Maintenance",
     "renovation": "Renovation",
@@ -111,7 +110,8 @@
       "description": "Property description",
       "owner": "Owner & structure",
       "features": "Features & photos",
-      "review": "Review & submit"
+      "review": "Review & submit",
+      "units": "Units"
     },
     "basics": {
       "title": "Property basics",
@@ -312,5 +312,305 @@
     "errors": {
       "notFound": "This property no longer exists. It may have been deleted."
     }
+  },
+  "unitTypes": {
+    "apartment": "Apartment",
+    "studio": "Studio",
+    "penthouse": "Penthouse",
+    "loft": "Loft",
+    "duplex": "Duplex",
+    "retail": "Retail",
+    "office": "Office",
+    "warehouse": "Warehouse",
+    "commercial": "Commercial",
+    "parking": "Parking",
+    "storage": "Storage",
+    "whole_property": "Whole property",
+    "land": "Land",
+    "land_parcel": "Land parcel",
+    "parking_space": "Parking space",
+    "storage_unit": "Storage unit",
+    "agricultural": "Agricultural"
+  },
+  "units": {
+    "fields": {
+      "number": "Unit number",
+      "type": "Unit type",
+      "floor": "Floor",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "area": "Area (m²)",
+      "rent": "Rent ({currency})"
+    },
+    "cell": "{field}, unit {n}",
+    "list": {
+      "title": "Units",
+      "count": "No units | 1 unit | {n} units",
+      "types": "no type | 1 type | {n} types",
+      "totalRent": "total rent {amount}",
+      "add": "Add unit",
+      "empty": "No units yet. Add them one by one.",
+      "actions": "Actions",
+      "duplicate": "Duplicate unit {number}",
+      "remove": "Remove unit {number}",
+      "rentedHint": "A rented unit cannot be removed.",
+      "serverError": "Not saved: {error}"
+    },
+    "validation": {
+      "numberRequired": "Enter a unit number.",
+      "tooLong": "This is too long.",
+      "duplicate": "This number is used twice.",
+      "typeRequired": "Choose a unit type.",
+      "wholeNumber": "Enter a whole number.",
+      "area": "Enter an area above 0.",
+      "rent": "Enter an amount, with no more decimals than the currency has."
+    },
+    "errors": {
+      "fixRows": "Some units need fixing: see the highlighted rows.",
+      "partialNew": "{title} was created, but some units could not be saved ({count}). Fix them below and save again.",
+      "partial": "{title} was saved, but some units could not be saved ({count}). Fix them below and save again.",
+      "unknown": "unknown error"
+    },
+    "review": {
+      "edit": "Edit the units",
+      "none": "No units yet: they can be added later."
+    }
+  },
+  "detail": {
+    "pageTitle": "Property",
+    "back": "Back to properties",
+    "edit": "Edit Property",
+    "errors": {
+      "notFound": "This property does not exist or was removed.",
+      "forbidden": "You do not have access to this property.",
+      "load": "The property could not be loaded."
+    },
+    "header": {
+      "seeOnMap": "See on map",
+      "mapLabel": "See {name} on a map (opens in a new tab)",
+      "bedrooms": "{count} BHK",
+      "active": "Active"
+    },
+    "tabs": {
+      "label": "Property sections",
+      "overview": "Overview",
+      "units": "Units",
+      "rental": "Rental",
+      "expenses": "Expenses",
+      "documents": "Documents"
+    },
+    "kpi": {
+      "label": "Key figures",
+      "rentCollected": "Total Rent Collected",
+      "occupancy": "Occupancy Rate",
+      "lastInspection": "Last Inspection",
+      "never": "Never",
+      "maintenance": "Maintenance"
+    },
+    "engagement": {
+      "title": "Add Another Engagement",
+      "description": "This property can have additional engagement types. You can add engagements later from this page.",
+      "add": "Add a {type} engagement"
+    },
+    "engagementTypes": {
+      "rental": "Rental",
+      "sales": "Sales",
+      "tax": "Tax"
+    },
+    "owner": {
+      "label": "Owner and manager",
+      "role": "Owner",
+      "since": "Joined",
+      "manager": "Manager:"
+    },
+    "stats": {
+      "label": "Characteristics",
+      "more": "Show more characteristics",
+      "bedrooms": "Bed",
+      "bathrooms": "Bath",
+      "area": "Area",
+      "livingArea": "Living area",
+      "landArea": "Lot area",
+      "yearBuilt": "Built",
+      "floors": "Floors",
+      "parking": "Parking",
+      "units": "Units",
+      "furnishing": "Furnishing",
+      "condition": "Condition",
+      "pool": "Pool",
+      "squareMetres": "{value} m²",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "furnishing": {
+      "unfurnished": "Unfurnished",
+      "semi_furnished": "Semi-furnished",
+      "fully_furnished": "Furnished"
+    },
+    "condition": {
+      "excellent": "Excellent",
+      "good": "Good",
+      "fair": "Fair",
+      "poor": "Poor",
+      "renovation_needed": "Needs renovation"
+    },
+    "about": {
+      "title": "About The {type}",
+      "empty": "No description yet.",
+      "more": "Read more",
+      "less": "Read less"
+    },
+    "gallery": {
+      "label": "Photos",
+      "photo": "{name}, photo {n} of {total}",
+      "show": "Show photo {n} of {total}",
+      "viewAll": "View All",
+      "empty": "No photos yet"
+    },
+    "features": {
+      "title": "Features",
+      "other": "Other",
+      "empty": "No features recorded for this property."
+    },
+    "units": {
+      "title": "Units",
+      "empty": "No units recorded for this property.",
+      "error": "The units could not be loaded."
+    },
+    "rental": {
+      "engagementsTitle": "Engagements",
+      "leasesTitle": "Leases",
+      "noEngagements": "No engagements for this property yet.",
+      "noLeases": "No leases for this property yet.",
+      "engagementsError": "The engagements could not be loaded.",
+      "leasesError": "The leases could not be loaded.",
+      "commission": "Commission {rate} %",
+      "lease": "Lease",
+      "renter": "Renter",
+      "rent": "Monthly rent",
+      "period": "Period",
+      "status": "Status",
+      "engagementStatuses": {
+        "draft": "Draft",
+        "active": "Active",
+        "paused": "Paused",
+        "closed": "Closed"
+      },
+      "leaseStatuses": {
+        "draft": "Draft",
+        "pending": "Pending",
+        "active": "Active",
+        "expired": "Expired",
+        "terminated": "Terminated",
+        "renewed": "Renewed",
+        "cancelled": "Cancelled"
+      }
+    },
+    "expenses": {
+      "title": "Expenses",
+      "empty": "No expenses recorded for this property.",
+      "error": "The expenses could not be loaded.",
+      "date": "Date",
+      "description": "Description",
+      "vendor": "Vendor",
+      "amount": "Amount",
+      "status": "Status",
+      "statuses": {
+        "draft": "Draft",
+        "pending_approval": "Awaiting approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "paid": "Paid",
+        "voided": "Voided"
+      }
+    },
+    "documents": {
+      "title": "Documents",
+      "upload": "Upload document",
+      "uploaded": "{title} was uploaded.",
+      "download": "Download {title}",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "empty": "No documents yet.",
+      "types": {
+        "title_deed": "Title deed",
+        "land_certificate": "Land certificate",
+        "building_permit": "Building permit",
+        "tax_document": "Tax document",
+        "inspection_report": "Inspection report",
+        "insurance": "Insurance",
+        "other": "Other"
+      },
+      "dialog": {
+        "title": "Upload a document",
+        "description": "Add a deed, permit, report or any other file to this property.",
+        "file": "File",
+        "fileHint": "PDF, Word, Excel, text or a scan (JPG, PNG, WebP), up to 32 MB.",
+        "type": "Document type",
+        "typePlaceholder": "Choose a type",
+        "titleField": "Title",
+        "titlePlaceholder": "The file name if left empty",
+        "submit": "Upload",
+        "cancel": "Cancel"
+      },
+      "validation": {
+        "fileRequired": "Choose a file.",
+        "fileTooBig": "This file is too large: 32 MB at most.",
+        "typeRequired": "Choose a document type.",
+        "tooLong": "This is too long."
+      },
+      "errors": {
+        "forbidden": "You are not allowed to add documents to this property.",
+        "network": "No connection. Check your network and try again.",
+        "rejected": "The server refused this file. Check its type and size.",
+        "generic": "The document could not be uploaded. Try again.",
+        "download": "The document could not be downloaded. Try again."
+      }
+    },
+    "photos": {
+      "title": "Photos of {name}",
+      "count": "No photos | 1 photo | {n} photos",
+      "manage": "Manage photos",
+      "cover": "Cover"
+    }
+  },
+  "unitTable": {
+    "caption": "Units of this property",
+    "columns": {
+      "number": "Unit number",
+      "status": "Status",
+      "rent": "Rent",
+      "tenant": "Tenant",
+      "moveIn": "Move in",
+      "due": "Due",
+      "leaseStart": "Lease Start",
+      "leaseEnd": "Lease End",
+      "actions": "Actions"
+    },
+    "notice": "Notice",
+    "selectRow": "Select Row",
+    "shiftClick": "Shift + Click",
+    "selected": "0 Selected | 1 Selected | {n} Selected",
+    "selectAll": "Select All",
+    "clear": "Clear selection",
+    "select": "Select unit {number}",
+    "rowActions": "Actions for unit {number}",
+    "archive": "Archive",
+    "delete": "Delete",
+    "archiveSelected": "Archive selected units | Archive 1 unit | Archive {n} units",
+    "deleteSelected": "Delete selected units | Delete 1 unit | Delete {n} units",
+    "confirm": {
+      "title": "Delete units? | Delete 1 unit? | Delete {n} units?",
+      "description": "Deleted units cannot be recovered. To keep their history, archive them instead.",
+      "cancel": "Cancel",
+      "submit": "Delete | Delete 1 unit | Delete {n} units"
+    },
+    "done": {
+      "archive": "No unit archived. | 1 unit archived. | {n} units archived.",
+      "delete": "No unit deleted. | 1 unit deleted. | {n} units deleted.",
+      "failed": "1 unit could not be changed. | {n} units could not be changed.",
+      "rentedKept": "1 rented unit was kept. | {n} rented units were kept."
+    },
+    "leasesError": "The leases could not be loaded: tenants and lease dates are missing."
   }
 }

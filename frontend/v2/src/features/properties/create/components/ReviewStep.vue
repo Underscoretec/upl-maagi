@@ -17,19 +17,43 @@ import {
 } from '@/components/ui/form'
 import OwnerSummaryCard from '@/features/owners/components/OwnerSummaryCard.vue'
 import type { ApiOwner } from '@/features/owners/types'
-import { formatNumber } from '@/lib/format'
+import { formatMoney, formatNumber } from '@/lib/format'
 import type { PickedPhoto } from '../photos'
 import { usePropertyFormValues, type Step } from '../schema'
+import { toMinorUnits, type UnitRow } from '../units'
 
 /** Step 4: everything entered, each part with a way back to its step, then confirm. */
 /** `editing`: a saved property, whose owner cannot change here (no Edit on it). */
-defineProps<{ owner: ApiOwner | null; photos: PickedPhoto[]; editing?: boolean }>()
+const props = defineProps<{
+  owner: ApiOwner | null
+  photos: PickedPhoto[]
+  /** The units to create or keep; null for a single-unit property. */
+  units?: UnitRow[] | null
+  currency?: string
+  editing?: boolean
+}>()
 const emit = defineEmits<{ edit: [step: Step] }>()
 
 const { t, locale } = useI18n()
 const values = usePropertyFormValues()
 
 const dash = (value: string) => value.trim() || '—'
+
+/** "Apartment × 16, Retail × 4" and the total rent, for the units card. */
+const unitTypes = computed(() => {
+  const counts = new Map<string, number>()
+  for (const unit of props.units ?? [])
+    counts.set(unit.unit_type, (counts.get(unit.unit_type) ?? 0) + 1)
+  return [...counts].map(([type, count]) => ({ type, count }))
+})
+const unitRent = computed(() => {
+  const currency = props.currency ?? 'XOF'
+  const total = (props.units ?? []).reduce(
+    (sum, unit) => sum + (toMinorUnits(unit.rent, currency) || 0),
+    0,
+  )
+  return total ? formatMoney({ amount: total, currency }, locale.value) : null
+})
 const area = computed(() => {
   const value = Number(values.value.total_area.replace(',', '.'))
   return Number.isFinite(value) && value > 0
@@ -137,6 +161,39 @@ const address = computed(() =>
             <dd>{{ address || '—' }}</dd>
           </div>
         </dl>
+      </section>
+
+      <section
+        v-if="units"
+        class="grid gap-3 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10"
+        data-testid="review-units"
+      >
+        <header class="flex items-center justify-between gap-3">
+          <h2 class="text-base font-medium">{{ t('properties.units.list.title') }}</h2>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="rounded-full"
+            :aria-label="t('properties.units.review.edit')"
+            @click="emit('edit', 'units')"
+          >
+            <SquarePen />
+            {{ t('properties.create.review.edit') }}
+          </Button>
+        </header>
+        <p class="text-sm">
+          {{ t('properties.units.list.count', units.length) }}
+          <template v-if="unitRent">
+            · {{ t('properties.units.list.totalRent', { amount: unitRent }) }}
+          </template>
+        </p>
+        <div v-if="unitTypes.length" class="flex flex-wrap gap-1.5">
+          <Badge v-for="item in unitTypes" :key="item.type" variant="muted">
+            {{ t(`properties.unitTypes.${item.type}`) }} × {{ formatNumber(item.count, locale) }}
+          </Badge>
+        </div>
+        <p v-else class="text-sm text-muted-foreground">{{ t('properties.units.review.none') }}</p>
       </section>
     </div>
 

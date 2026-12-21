@@ -1,9 +1,14 @@
 import { api, toPaginated, type ApiPaginatedData } from '@/lib/api'
 import type {
   ApiProperty,
+  ApiUnit,
+  BulkUnitsResult,
   CreatePropertyPayload,
+  CreateUnitPayload,
   PropertyListFilters,
   UpdatePropertyPayload,
+  UnitStatus,
+  UpdateUnitPayload,
 } from './types'
 
 /** Properties per page. The backend default is 20, its maximum 100. */
@@ -14,6 +19,7 @@ export const propertyKeys = {
   lists: () => [...propertyKeys.all, 'list'] as const,
   list: (filters: PropertyListFilters) => [...propertyKeys.lists(), filters] as const,
   detail: (id: string) => [...propertyKeys.all, 'detail', id] as const,
+  units: (id: string) => [...propertyKeys.all, 'units', id] as const,
 }
 
 /**
@@ -104,4 +110,42 @@ export function fetchPropertyImage(url: string, signal?: AbortSignal): Promise<B
   const path = url.replace(/^\/api\/v1(?=\/)/, '')
   if (path === url) return null
   return api.blob(path, { signal })
+}
+
+/** GET /properties/{id}/units → { units }. */
+export async function listPropertyUnits(propertyId: string, signal?: AbortSignal) {
+  const data = await api.get<{ units: ApiUnit[] | null }>(
+    `/properties/${encodeURIComponent(propertyId)}/units`,
+    { signal },
+  )
+  return data.units ?? []
+}
+
+/**
+ * POST /properties/{id}/units/bulk: 1 to 100 units. Each is checked on its
+ * own (a duplicate number fails only that unit): 207 lists the failures.
+ * Creating units makes the property multi-unit.
+ */
+export function createUnitsBulk(propertyId: string, units: CreateUnitPayload[]) {
+  return api.post<BulkUnitsResult>(`/properties/${encodeURIComponent(propertyId)}/units/bulk`, {
+    units,
+  })
+}
+
+/** PUT /units/{id}. */
+export function updateUnit(unitId: string, payload: UpdateUnitPayload) {
+  return api.put<ApiUnit>(`/units/${encodeURIComponent(unitId)}`, payload)
+}
+
+/**
+ * PATCH /units/{id}/status: any UnitStatus; the app uses it to archive a unit
+ * (inactive), which keeps its history, unlike DELETE.
+ */
+export function setUnitStatus(unitId: string, status: UnitStatus) {
+  return api.patch<unknown>(`/units/${encodeURIComponent(unitId)}/status`, { status })
+}
+
+/** DELETE /units/{id}: refused for a rented unit. */
+export function deleteUnit(unitId: string) {
+  return api.delete<unknown>(`/units/${encodeURIComponent(unitId)}`)
 }

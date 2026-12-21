@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import type { ApiOwner } from '../features/owners/types'
@@ -222,21 +221,48 @@ describe('properties list', () => {
     expect(card.get('[data-testid="property-inspection"]').text()).toBe('last month')
   })
 
-  it('expands the units of a property', async () => {
-    signedIn(page([property(1)]))
+  it('expands the units of a property into a table with their tenants', async () => {
+    const calls = signedIn(page([property(1)]), {
+      'GET /leases': page([
+        {
+          id: 'lease-1',
+          lease_number: 'BAIL-0001',
+          unit_id: 'unit-1',
+          renter_name: 'Aya Traoré',
+          monthly_rent: { amount: 250_000, currency: 'XOF' },
+          start_date: '2026-01-01T00:00:00Z',
+          end_date: '2026-12-31T00:00:00Z',
+          move_in_date: '2025-12-20T00:00:00Z',
+          // Notice given: the tenant is leaving early.
+          termination_date: '2026-06-30T00:00:00Z',
+          status: 'active',
+        },
+      ]),
+    })
     const { wrapper } = await mountAt('/en/agency/properties')
     await vi.waitFor(() =>
       expect(wrapper.find('[data-testid="property-units-toggle"]').exists()).toBe(true),
     )
     expect(wrapper.find('[data-testid="property-units"]').exists()).toBe(false)
+    expect(calls.some((call) => call.route === 'GET /leases')).toBe(false)
 
     await wrapper.get('[data-testid="property-units-toggle"]').trigger('click')
-    await flushPromises()
-    const units = wrapper.get('[data-testid="property-units"]')
-    expect(units.findAll('li')).toHaveLength(5)
-    expect(units.text()).toContain('Unit A5')
-    expect(units.text()).toContain('Renovation')
-    expect(units.text()).toContain('150,000')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="property-units"]').text()).toContain('Aya Traoré'),
+    )
+    const rows = wrapper.findAll('[data-testid="unit-row"]')
+    expect(rows).toHaveLength(5)
+    expect(rows[0]!.text()).toContain('A1')
+    expect(rows[0]!.text()).toContain('Notice')
+    expect(rows[0]!.text()).toContain('250,000')
+    expect(rows[0]!.text()).toContain('Dec 20, 2025')
+    expect(rows[0]!.text()).toContain('Dec 31, 2026')
+    expect(rows[1]!.text()).toContain('Occupied')
+    expect(rows[3]!.text()).toContain('150,000')
+    expect(rows[4]!.text()).toContain('Renovation')
+    expect(lastCall(calls.filter((call) => call.route === 'GET /leases'))?.query).toMatchObject({
+      property_id: 'property-1',
+    })
   })
 
   it('shows the unit count without breakdown when the backend sends no units (search)', async () => {

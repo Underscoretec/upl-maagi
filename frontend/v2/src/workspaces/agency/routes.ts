@@ -51,6 +51,13 @@ export const agencyRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'properties/:id',
+        name: 'agency.properties.view',
+        component: () => import('@/features/properties/views/PropertyDetailView.vue'),
+        props: true,
+        meta: { titleKey: 'properties.detail.pageTitle', navRoute: 'agency.properties' },
+      },
+      {
         path: 'properties/:id/edit',
         name: 'agency.properties.edit',
         component: () => import('@/features/properties/views/PropertyEditView.vue'),

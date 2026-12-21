@@ -179,7 +179,8 @@ export const EMPTY_PROPERTY: PropertyFormInput = {
   confirmed: false,
 }
 
-export const STEPS = ['description', 'owner', 'features', 'review'] as const
+/** Every step; "units" only shows for a multi-unit property (see stepsFor). */
+export const STEPS = ['description', 'owner', 'features', 'units', 'review'] as const
 export type Step = (typeof STEPS)[number]
 
 /** The fields each step checks before moving on. */
@@ -207,8 +208,14 @@ export const STEP_FIELDS: Record<Step, PropertyFormField[]> = {
   ],
   owner: ['owner_id'],
   features: ['virtual_tour_url'],
+  // The units are rows outside the form, checked by validateUnits (units.ts).
+  units: [],
   review: ['confirmed'],
 }
+
+/** The steps a property goes through: the units step only when it has several. */
+export const stepsFor = (unitConfiguration: string): Step[] =>
+  STEPS.filter((step) => step !== 'units' || unitConfiguration === 'multiple')
 
 /** The step a field is on (to show a server error where it belongs). */
 export function stepOf(field: string): Step {

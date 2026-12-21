@@ -1,0 +1,51 @@
+import type { Component } from 'vue'
+import {
+  Accessibility,
+  Archive,
+  ArrowDownToLine,
+  ArrowUpDown,
+  Droplet,
+  Fence,
+  Flame,
+  Fuel,
+  PawPrint,
+  ShieldCheck,
+  Snowflake,
+  Sofa,
+  Sun,
+  Thermometer,
+  Trash2,
+  Trees,
+  Triangle,
+  Tv,
+  Waves,
+  Wifi,
+  Zap,
+} from '@lucide/vue'
+
+import type { FeatureKey } from './schema'
+
+/** One icon per feature: the form's checkboxes and the detail page's list share them. */
+export const FEATURE_ICONS: Record<FeatureKey, Component> = {
+  furnished: Sofa,
+  has_air_conditioning: Snowflake,
+  has_central_heating: Thermometer,
+  has_fireplace: Flame,
+  has_storage: Archive,
+  basement: ArrowDownToLine,
+  attic: Triangle,
+  has_garden: Trees,
+  has_pool: Waves,
+  has_balcony: Fence,
+  has_terrace: Sun,
+  has_elevator: ArrowUpDown,
+  has_security: ShieldCheck,
+  pet_friendly: PawPrint,
+  accessible_design: Accessibility,
+  electricity: Zap,
+  water: Droplet,
+  gas: Fuel,
+  internet: Wifi,
+  cable_tv: Tv,
+  waste_collection: Trash2,
+}

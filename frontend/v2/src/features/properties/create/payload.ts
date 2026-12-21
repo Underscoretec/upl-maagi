@@ -11,6 +11,7 @@ import {
   EMPTY_PROPERTY,
   stepOf,
   toNumber,
+  type FeatureKey,
   type PropertyFormInput,
   type Step,
 } from './schema'
@@ -103,16 +104,31 @@ export function toCreatePropertyPayload(
   }
 }
 
-/** The form's starting values for a property from GET /properties/{id}. */
-export function propertyToFormValues(property: ApiProperty): PropertyFormInput {
-  const c = property.characteristics ?? { total_area: 0, bedrooms: 0, bathrooms: 0 }
-  const text = (value: unknown) => (value === null || value === undefined ? '' : String(value))
-  const features: string[] = [
-    ...(c.furnishing && c.furnishing !== 'unfurnished' ? ['furnished'] : []),
+/** The form's feature keys (FEATURE_GROUPS) a saved property has. */
+export function propertyFeatureKeys(property: ApiProperty): FeatureKey[] {
+  const c = property.characteristics
+  if (!c) return []
+  return [
+    ...(c.furnishing && c.furnishing !== 'unfurnished' ? (['furnished'] as const) : []),
     ...FEATURE_FLAGS.filter((key) => c.features?.[key]),
     ...ADDITIONAL.filter((key) => c.features?.additional_features?.includes(key)),
     ...UTILITIES.filter((key) => c.utilities?.[key]),
   ]
+}
+
+/** Extra features typed as free text (not one the form offers), e.g. "rooftop". */
+export function otherFeatures(property: ApiProperty): string[] {
+  const known: readonly string[] = ADDITIONAL
+  return (property.characteristics?.features?.additional_features ?? []).filter(
+    (feature) => !!feature.trim() && !known.includes(feature),
+  )
+}
+
+/** The form's starting values for a property from GET /properties/{id}. */
+export function propertyToFormValues(property: ApiProperty): PropertyFormInput {
+  const c = property.characteristics ?? { total_area: 0, bedrooms: 0, bathrooms: 0 }
+  const text = (value: unknown) => (value === null || value === undefined ? '' : String(value))
+  const features: string[] = propertyFeatureKeys(property)
   return {
     ...EMPTY_PROPERTY,
     property_type: property.property_type,

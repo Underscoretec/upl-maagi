@@ -71,6 +71,7 @@ export interface ApiUnit {
   bathrooms: number
   /** m². */
   total_area?: number | null
+  floor_number?: number | null
   status: UnitStatus | string
   market_rent?: Money | null
 }
@@ -90,6 +91,13 @@ export interface ApiProperty {
     bathrooms: number
     year_built?: number | null
     furnishing?: Furnishing | string
+    /** m², optional. */
+    living_area?: number | null
+    /** m², optional. */
+    land_area?: number | null
+    floors?: number
+    parking_spaces?: number
+    condition?: PropertyCondition | string
     features?: Partial<PropertyFeaturesPayload> | null
     utilities?: Partial<PropertyUtilitiesPayload> | null
     /** Other characteristics the app does not edit; sent back unchanged. */
@@ -98,6 +106,8 @@ export interface ApiProperty {
   /** Human-readable id, e.g. VF3W4-7VLKA-E. */
   property_code?: string | null
   owner_id: string
+  /** The agency employee who manages the property (GET /users/{id}). */
+  manager_id?: string | null
   is_multi_unit: boolean
   total_units?: number | null
   last_inspection_at?: string | null
@@ -117,6 +127,36 @@ export interface ApiProperty {
   /** Not in the API yet. */
   virtual_tour_url?: string
   images?: ApiPropertyImage[] | null
+  /** Uploaded documents (POST /properties/{id}/documents); GET /properties/{id} sends them. */
+  documents?: ApiPropertyDocument[] | null
+}
+
+/** DocumentType in property/domain/property.go. */
+export const PROPERTY_DOCUMENT_TYPES = [
+  'title_deed',
+  'land_certificate',
+  'building_permit',
+  'tax_document',
+  'inspection_report',
+  'insurance',
+  'other',
+] as const
+export type PropertyDocumentType = (typeof PROPERTY_DOCUMENT_TYPES)[number]
+
+/** PropertyDocument in property.go. There is no endpoint to delete one. */
+export interface ApiPropertyDocument {
+  id: string
+  document_type: PropertyDocumentType | string
+  title: string
+  file_name: string
+  file_size?: number
+  mime_type?: string
+  /** An API path, e.g. /api/v1/files/{file id}/inline: needs the session's token. */
+  file_url: string
+  uploaded_at?: string
+  created_at?: string
+  expires_at?: string | null
+  is_verified?: boolean
 }
 
 /** PropertyImage in property.go. Its `id` is what delete and set-cover take. */
@@ -137,6 +177,9 @@ export interface PropertyListFilters {
   ownerId?: string
   search?: string
 }
+
+/** PropertyCondition in property.go. */
+export type PropertyCondition = 'excellent' | 'good' | 'fair' | 'poor' | 'renovation_needed'
 
 /** Furnishing levels the backend knows (FurnishingType in property.go). */
 export type Furnishing = 'unfurnished' | 'semi_furnished' | 'fully_furnished'
@@ -239,4 +282,33 @@ export interface UpdatePropertyPayload {
   landmark?: string
   /** Not in the API yet. */
   virtual_tour_url?: string
+}
+
+/** One unit for POST /properties/{id}/units/bulk (CreateUnitRequest in unit_service.go). */
+export interface CreateUnitPayload {
+  unit_number: string
+  unit_type: string
+  floor_number?: number
+  /** m². */
+  total_area?: number
+  bedrooms: number
+  bathrooms: number
+  /** Integer minor units (XOF has none). */
+  market_rent?: Money
+}
+
+/**
+ * PUT /units/{id} body (UpdateUnitRequest): only the fields sent change, so
+ * the floor, area and rent can be changed but not cleared.
+ */
+export type UpdateUnitPayload = Partial<CreateUnitPayload>
+
+/** POST /properties/{id}/units/bulk → 201 when all were created, 207 when some failed. */
+export interface BulkUnitsResult {
+  created: ApiUnit[]
+  /** `index` is the unit's position in the request. */
+  failed?: { index: number; unit_number: string; error: string }[] | null
+  total_count: number
+  success_count: number
+  failed_count: number
 }

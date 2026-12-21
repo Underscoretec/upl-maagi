@@ -12,6 +12,8 @@ export interface PickedPhoto {
   file?: File
   /** A photo the property has: its image id (for delete and set-cover). */
   imageId?: string
+  /** A new photo already sent (the form stays open when some units fail): not sent twice. */
+  uploaded?: boolean
 }
 
 /** Revoke a preview URL if it is one of ours. */

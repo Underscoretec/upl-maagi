@@ -1,29 +1,6 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
-import {
-  Accessibility,
-  Archive,
-  ArrowDownToLine,
-  ArrowUpDown,
-  Droplet,
-  Fence,
-  Flame,
-  Fuel,
-  Info,
-  PawPrint,
-  ShieldCheck,
-  Snowflake,
-  Sofa,
-  Sun,
-  Thermometer,
-  Trash2,
-  Trees,
-  Triangle,
-  Tv,
-  Waves,
-  Wifi,
-  Zap,
-} from '@lucide/vue'
+import { computed } from 'vue'
+import { Info } from '@lucide/vue'
 import { useSubmitCount } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
@@ -38,6 +15,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { MAX_PHOTOS, type PickedPhoto } from '../photos'
+import { FEATURE_ICONS as ICONS } from '../featureIcons'
 import { FEATURE_GROUPS, type FeatureKey } from '../schema'
 import PhotoPicker from './PhotoPicker.vue'
 
@@ -47,30 +25,6 @@ const photos = defineModel<PickedPhoto[]>('photos', { required: true })
 const { t } = useI18n()
 const submitCount = useSubmitCount()
 const live = computed(() => submitCount.value > 0)
-
-const ICONS: Record<FeatureKey, Component> = {
-  furnished: Sofa,
-  has_air_conditioning: Snowflake,
-  has_central_heating: Thermometer,
-  has_fireplace: Flame,
-  has_storage: Archive,
-  basement: ArrowDownToLine,
-  attic: Triangle,
-  has_garden: Trees,
-  has_pool: Waves,
-  has_balcony: Fence,
-  has_terrace: Sun,
-  has_elevator: ArrowUpDown,
-  has_security: ShieldCheck,
-  pet_friendly: PawPrint,
-  accessible_design: Accessibility,
-  electricity: Zap,
-  water: Droplet,
-  gas: Fuel,
-  internet: Wifi,
-  cable_tv: Tv,
-  waste_collection: Trash2,
-}
 
 const groups = Object.entries(FEATURE_GROUPS) as [string, readonly FeatureKey[]][]
 

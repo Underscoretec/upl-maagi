@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isApiError } from '@/lib/api'
-import { getProperty, propertyKeys } from '../api'
+import { getProperty, listPropertyUnits, propertyKeys } from '../api'
 import PropertyForm from '../create/components/PropertyForm.vue'
 
 /** Portfolio → Properties → Edit property: GET /properties/{id}, then the wizard (PropertyForm). */
@@ -30,8 +30,18 @@ const {
   staleTime: 0,
 })
 
+// A multi-unit property's units, for the units step (GET /properties/{id}/units).
+const unitsQuery = useQuery({
+  queryKey: computed(() => propertyKeys.units(props.id)),
+  queryFn: ({ signal }) => listPropertyUnits(props.id, signal),
+  enabled: computed(() => !!property.value?.is_multi_unit),
+  staleTime: 0,
+})
+const unitsReady = computed(() => !property.value?.is_multi_unit || unitsQuery.isSuccess.value)
+
 /** 404 for an unknown property, 400 for an id that is not one. */
 const errorKey = computed(() => {
+  if (unitsQuery.isError.value) return 'properties.edit.loadError'
   if (!isError.value) return null
   const err = error.value
   if (isApiError(err) && (err.status === 404 || err.status === 400)) {
@@ -59,8 +69,8 @@ const canRetry = computed(() => errorKey.value === 'properties.edit.loadError')
           v-if="canRetry"
           variant="outline"
           size="sm"
-          :disabled="isFetching"
-          @click="refetch()"
+          :disabled="isFetching || unitsQuery.isFetching.value"
+          @click="isError ? refetch() : unitsQuery.refetch()"
         >
           {{ t('properties.edit.retry') }}
         </Button>
@@ -68,7 +78,11 @@ const canRetry = computed(() => errorKey.value === 'properties.edit.loadError')
     </Alert>
   </div>
 
-  <div v-else-if="isPending" class="grid gap-5 py-2" data-testid="property-edit-loading">
+  <div
+    v-else-if="isPending || !unitsReady"
+    class="grid gap-5 py-2"
+    data-testid="property-edit-loading"
+  >
     <div class="grid grid-cols-4 gap-2">
       <Skeleton v-for="n in 4" :key="n" class="h-6" />
     </div>
@@ -78,5 +92,10 @@ const canRetry = computed(() => errorKey.value === 'properties.edit.loadError')
     </div>
   </div>
 
-  <PropertyForm v-else-if="property" :key="property.id" :property="property" />
+  <PropertyForm
+    v-else-if="property"
+    :key="property.id"
+    :property="property"
+    :units="unitsQuery.data.value"
+  />
 </template>

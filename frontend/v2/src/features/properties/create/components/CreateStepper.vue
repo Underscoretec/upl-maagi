@@ -2,10 +2,10 @@
 import { useI18n } from 'vue-i18n'
 
 import { cn } from 'cn'
-import { STEPS, type Step } from '../schema'
+import type { Step } from '../schema'
 
-/** The four steps as bars; earlier steps can be revisited by clicking them. */
-const props = defineProps<{ current: number }>()
+/** The steps as bars; earlier steps can be revisited by clicking them. */
+const props = defineProps<{ current: number; steps: readonly Step[] }>()
 const emit = defineEmits<{ go: [step: number] }>()
 
 const { t } = useI18n()
@@ -15,8 +15,11 @@ const label = (step: Step) => t(`properties.create.steps.${step}`)
 
 <template>
   <nav :aria-label="t('properties.create.steps.label')">
-    <ol class="grid grid-cols-4 gap-2">
-      <li v-for="(step, index) in STEPS" :key="step">
+    <ol
+      class="grid gap-2"
+      :style="{ gridTemplateColumns: `repeat(${props.steps.length}, minmax(0, 1fr))` }"
+    >
+      <li v-for="(step, index) in props.steps" :key="step">
         <button
           type="button"
           class="group grid w-full gap-2 text-left disabled:cursor-default"

@@ -39,7 +39,6 @@
     "reserved": "{count} réservé(s)",
     "renovation": "{count} en rénovation",
     "maintenance": "{count} en maintenance",
-    "unit": "Lot {number}",
     "noUnits": "Aucun lot enregistré pour ce bien.",
     "facts": "Caractéristiques",
     "area": "{value} m²",
@@ -85,7 +84,7 @@
   },
   "unitStatuses": {
     "available": "Disponible",
-    "rented": "Loué",
+    "rented": "Occupé",
     "owner_occupied": "Occupé par le propriétaire",
     "maintenance": "Maintenance",
     "renovation": "Rénovation",
@@ -111,7 +110,8 @@
       "description": "Description du bien",
       "owner": "Propriétaire et structure",
       "features": "Équipements et photos",
-      "review": "Vérification et envoi"
+      "review": "Vérification et envoi",
+      "units": "Lots"
     },
     "basics": {
       "title": "Informations de base",
@@ -312,5 +312,305 @@
     "errors": {
       "notFound": "Ce bien n'existe plus. Il a peut-être été supprimé."
     }
+  },
+  "unitTypes": {
+    "apartment": "Appartement",
+    "studio": "Studio",
+    "penthouse": "Penthouse",
+    "loft": "Loft",
+    "duplex": "Duplex",
+    "retail": "Commerce",
+    "office": "Bureau",
+    "warehouse": "Entrepôt",
+    "commercial": "Local commercial",
+    "parking": "Parking",
+    "storage": "Stockage",
+    "whole_property": "Bien entier",
+    "land": "Terrain",
+    "land_parcel": "Parcelle",
+    "parking_space": "Place de parking",
+    "storage_unit": "Box de stockage",
+    "agricultural": "Agricole"
+  },
+  "units": {
+    "fields": {
+      "number": "N° de lot",
+      "type": "Type de lot",
+      "floor": "Étage",
+      "bedrooms": "Chambres",
+      "bathrooms": "Salles de bain",
+      "area": "Surface (m²)",
+      "rent": "Loyer ({currency})"
+    },
+    "cell": "{field}, lot {n}",
+    "list": {
+      "title": "Lots",
+      "count": "Aucun lot | 1 lot | {n} lots",
+      "types": "aucun type | 1 type | {n} types",
+      "totalRent": "loyer total {amount}",
+      "add": "Ajouter un lot",
+      "empty": "Aucun lot pour l'instant. Ajoutez-les un par un.",
+      "actions": "Actions",
+      "duplicate": "Dupliquer le lot {number}",
+      "remove": "Retirer le lot {number}",
+      "rentedHint": "Un lot loué ne peut pas être retiré.",
+      "serverError": "Non enregistré : {error}"
+    },
+    "validation": {
+      "numberRequired": "Saisissez un numéro de lot.",
+      "tooLong": "Ce texte est trop long.",
+      "duplicate": "Ce numéro est utilisé deux fois.",
+      "typeRequired": "Choisissez un type de lot.",
+      "wholeNumber": "Saisissez un nombre entier.",
+      "area": "Saisissez une surface supérieure à 0.",
+      "rent": "Saisissez un montant, sans plus de décimales que la devise n'en a."
+    },
+    "errors": {
+      "fixRows": "Certains lots sont à corriger : voir les lignes signalées.",
+      "partialNew": "{title} a été créé, mais certains lots n'ont pas pu être enregistrés ({count}). Corrigez-les ci-dessous et enregistrez à nouveau.",
+      "partial": "{title} a été enregistré, mais certains lots n'ont pas pu être enregistrés ({count}). Corrigez-les ci-dessous et enregistrez à nouveau.",
+      "unknown": "erreur inconnue"
+    },
+    "review": {
+      "edit": "Modifier les lots",
+      "none": "Aucun lot pour l'instant : ils pourront être ajoutés plus tard."
+    }
+  },
+  "detail": {
+    "pageTitle": "Bien",
+    "back": "Retour aux biens",
+    "edit": "Modifier le bien",
+    "errors": {
+      "notFound": "Ce bien n’existe pas ou a été supprimé.",
+      "forbidden": "Vous n’avez pas accès à ce bien.",
+      "load": "Le bien n’a pas pu être chargé."
+    },
+    "header": {
+      "seeOnMap": "Voir sur la carte",
+      "mapLabel": "Voir {name} sur une carte (s’ouvre dans un nouvel onglet)",
+      "bedrooms": "{count} ch.",
+      "active": "Actif"
+    },
+    "tabs": {
+      "label": "Sections du bien",
+      "overview": "Aperçu",
+      "units": "Lots",
+      "rental": "Location",
+      "expenses": "Dépenses",
+      "documents": "Documents"
+    },
+    "kpi": {
+      "label": "Chiffres clés",
+      "rentCollected": "Loyers encaissés",
+      "occupancy": "Taux d’occupation",
+      "lastInspection": "Dernière inspection",
+      "never": "Jamais",
+      "maintenance": "Maintenance"
+    },
+    "engagement": {
+      "title": "Ajouter un autre mandat",
+      "description": "Ce bien peut avoir d’autres types de mandat. Vous pourrez les ajouter plus tard depuis cette page.",
+      "add": "Ajouter un mandat : {type}"
+    },
+    "engagementTypes": {
+      "rental": "Location",
+      "sales": "Vente",
+      "tax": "Fiscalité"
+    },
+    "owner": {
+      "label": "Propriétaire et gestionnaire",
+      "role": "Propriétaire",
+      "since": "Depuis le",
+      "manager": "Gestionnaire :"
+    },
+    "stats": {
+      "label": "Caractéristiques",
+      "more": "Voir plus de caractéristiques",
+      "bedrooms": "Ch.",
+      "bathrooms": "SdB",
+      "area": "Surface",
+      "livingArea": "Habitable",
+      "landArea": "Terrain",
+      "yearBuilt": "Construit",
+      "floors": "Niveaux",
+      "parking": "Parkings",
+      "units": "Lots",
+      "furnishing": "Ameublement",
+      "condition": "État",
+      "pool": "Piscine",
+      "squareMetres": "{value} m²",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "furnishing": {
+      "unfurnished": "Non meublé",
+      "semi_furnished": "Semi-meublé",
+      "fully_furnished": "Meublé"
+    },
+    "condition": {
+      "excellent": "Excellent",
+      "good": "Bon",
+      "fair": "Correct",
+      "poor": "Mauvais",
+      "renovation_needed": "À rénover"
+    },
+    "about": {
+      "title": "À propos du bien",
+      "empty": "Pas encore de description.",
+      "more": "Lire la suite",
+      "less": "Réduire"
+    },
+    "gallery": {
+      "label": "Photos",
+      "photo": "{name}, photo {n} sur {total}",
+      "show": "Afficher la photo {n} sur {total}",
+      "viewAll": "Tout voir",
+      "empty": "Pas encore de photos"
+    },
+    "features": {
+      "title": "Équipements",
+      "other": "Autres",
+      "empty": "Aucun équipement renseigné pour ce bien."
+    },
+    "units": {
+      "title": "Lots",
+      "empty": "Aucun lot enregistré pour ce bien.",
+      "error": "Les lots n’ont pas pu être chargés."
+    },
+    "rental": {
+      "engagementsTitle": "Mandats",
+      "leasesTitle": "Baux",
+      "noEngagements": "Pas encore de mandat pour ce bien.",
+      "noLeases": "Pas encore de bail pour ce bien.",
+      "engagementsError": "Les mandats n’ont pas pu être chargés.",
+      "leasesError": "Les baux n’ont pas pu être chargés.",
+      "commission": "Commission {rate} %",
+      "lease": "Bail",
+      "renter": "Locataire",
+      "rent": "Loyer mensuel",
+      "period": "Période",
+      "status": "Statut",
+      "engagementStatuses": {
+        "draft": "Brouillon",
+        "active": "Actif",
+        "paused": "En pause",
+        "closed": "Clôturé"
+      },
+      "leaseStatuses": {
+        "draft": "Brouillon",
+        "pending": "En attente",
+        "active": "Actif",
+        "expired": "Expiré",
+        "terminated": "Résilié",
+        "renewed": "Renouvelé",
+        "cancelled": "Annulé"
+      }
+    },
+    "expenses": {
+      "title": "Dépenses",
+      "empty": "Aucune dépense enregistrée pour ce bien.",
+      "error": "Les dépenses n’ont pas pu être chargées.",
+      "date": "Date",
+      "description": "Description",
+      "vendor": "Prestataire",
+      "amount": "Montant",
+      "status": "Statut",
+      "statuses": {
+        "draft": "Brouillon",
+        "pending_approval": "À approuver",
+        "approved": "Approuvée",
+        "rejected": "Rejetée",
+        "paid": "Payée",
+        "voided": "Annulée"
+      }
+    },
+    "documents": {
+      "title": "Documents",
+      "upload": "Ajouter un document",
+      "uploaded": "{title} a été ajouté.",
+      "download": "Télécharger {title}",
+      "verified": "Vérifié",
+      "unverified": "Non vérifié",
+      "empty": "Pas encore de documents.",
+      "types": {
+        "title_deed": "Titre foncier",
+        "land_certificate": "Certificat foncier",
+        "building_permit": "Permis de construire",
+        "tax_document": "Document fiscal",
+        "inspection_report": "Rapport d’inspection",
+        "insurance": "Assurance",
+        "other": "Autre"
+      },
+      "dialog": {
+        "title": "Ajouter un document",
+        "description": "Ajoutez un titre, un permis, un rapport ou tout autre fichier à ce bien.",
+        "file": "Fichier",
+        "fileHint": "PDF, Word, Excel, texte ou un scan (JPG, PNG, WebP), 32 Mo au maximum.",
+        "type": "Type de document",
+        "typePlaceholder": "Choisissez un type",
+        "titleField": "Titre",
+        "titlePlaceholder": "Le nom du fichier si vide",
+        "submit": "Ajouter",
+        "cancel": "Annuler"
+      },
+      "validation": {
+        "fileRequired": "Choisissez un fichier.",
+        "fileTooBig": "Ce fichier est trop lourd : 32 Mo au maximum.",
+        "typeRequired": "Choisissez un type de document.",
+        "tooLong": "Ce texte est trop long."
+      },
+      "errors": {
+        "forbidden": "Vous n’êtes pas autorisé à ajouter des documents à ce bien.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "rejected": "Le serveur a refusé ce fichier. Vérifiez son type et sa taille.",
+        "generic": "Le document n’a pas pu être ajouté. Réessayez.",
+        "download": "Le document n’a pas pu être téléchargé. Réessayez."
+      }
+    },
+    "photos": {
+      "title": "Photos de {name}",
+      "count": "Aucune photo | 1 photo | {n} photos",
+      "manage": "Gérer les photos",
+      "cover": "Couverture"
+    }
+  },
+  "unitTable": {
+    "caption": "Lots de ce bien",
+    "columns": {
+      "number": "N° de lot",
+      "status": "Statut",
+      "rent": "Loyer",
+      "tenant": "Locataire",
+      "moveIn": "Entrée",
+      "due": "Dû",
+      "leaseStart": "Début du bail",
+      "leaseEnd": "Fin du bail",
+      "actions": "Actions"
+    },
+    "notice": "Préavis",
+    "selectRow": "Sélectionner",
+    "shiftClick": "Maj + clic",
+    "selected": "0 sélectionné | 1 sélectionné | {n} sélectionnés",
+    "selectAll": "Tout sélectionner",
+    "clear": "Effacer la sélection",
+    "select": "Sélectionner le lot {number}",
+    "rowActions": "Actions pour le lot {number}",
+    "archive": "Archiver",
+    "delete": "Supprimer",
+    "archiveSelected": "Archiver les lots sélectionnés | Archiver 1 lot | Archiver {n} lots",
+    "deleteSelected": "Supprimer les lots sélectionnés | Supprimer 1 lot | Supprimer {n} lots",
+    "confirm": {
+      "title": "Supprimer des lots ? | Supprimer 1 lot ? | Supprimer {n} lots ?",
+      "description": "Les lots supprimés ne peuvent pas être récupérés. Pour garder leur historique, archivez-les plutôt.",
+      "cancel": "Annuler",
+      "submit": "Supprimer | Supprimer 1 lot | Supprimer {n} lots"
+    },
+    "done": {
+      "archive": "Aucun lot archivé. | 1 lot archivé. | {n} lots archivés.",
+      "delete": "Aucun lot supprimé. | 1 lot supprimé. | {n} lots supprimés.",
+      "failed": "1 lot n'a pas pu être modifié. | {n} lots n'ont pas pu être modifiés.",
+      "rentedKept": "1 lot loué a été conservé. | {n} lots loués ont été conservés."
+    },
+    "leasesError": "Les baux n'ont pas pu être chargés : locataires et dates de bail manquants."
   }
 }
