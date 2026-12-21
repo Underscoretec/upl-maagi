@@ -450,6 +450,10 @@ func (s *AuditedPropertyService) SearchProperties(ctx context.Context, criteria 
 	return s.base.SearchProperties(ctx, criteria)
 }
 
+func (s *AuditedPropertyService) GetPropertyStatusCounts(ctx context.Context, tenantID domain.ID) (*PropertyStatusCounts, error) {
+	return s.base.GetPropertyStatusCounts(ctx, tenantID)
+}
+
 func (s *AuditedPropertyService) GetPropertyOwnerStats(ctx context.Context, ownerID, tenantID domain.ID) (map[string]interface{}, error) {
 	return s.base.GetPropertyOwnerStats(ctx, ownerID, tenantID)
 }
