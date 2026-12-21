@@ -251,6 +251,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { messagingApi } from '@/services/messagingApi'
@@ -379,8 +380,8 @@ const filteredRecipients = computed(() => {
   if (!recipientSearch.value) return availableRecipients.value
   const search = recipientSearch.value.toLowerCase()
   return availableRecipients.value.filter(r =>
-    r.name.toLowerCase().includes(search) ||
-    r.role.toLowerCase().includes(search)
+    matchesSearch(r.name, search) ||
+    matchesSearch(r.role, search)
   ).filter(r => !form.value.participants.some(p => p.id === r.id))
 })
 

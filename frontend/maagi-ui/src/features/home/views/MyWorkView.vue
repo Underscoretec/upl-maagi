@@ -221,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -347,7 +348,7 @@ const filteredItems = computed(() => {
   return items.value.filter((it) => {
     if (filterWorkType.value && workGroup(it.work_type) !== filterWorkType.value) return false
     if (filterPriority.value && it.priority !== filterPriority.value) return false
-    if (q && !`${it.title} ${it.subtitle ?? ''} ${it.unit_label ?? ''}`.toLowerCase().includes(q)) return false
+    if (q && !matchesSearch(`${it.title} ${it.subtitle ?? ''} ${it.unit_label ?? ''}`, q)) return false
     return true
   })
 })

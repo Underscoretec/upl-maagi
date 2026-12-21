@@ -3,7 +3,6 @@ package repositories
 import (
 	"context"
 	"encoding/json"
-	"math/big"
 	"time"
 
 	"github.com/google/uuid"
@@ -181,21 +180,6 @@ func moneyFromJSON(b []byte) (*sharedDomain.Money, error) {
 }
 
 // --- numeric (integer-valued NUMERIC columns carried as int64 in the domain) ---
-
-func pgNumericFromInt64(v int64) pgtype.Numeric {
-	return pgtype.Numeric{Int: big.NewInt(v), Exp: 0, Valid: true}
-}
-
-func int64FromNumeric(n pgtype.Numeric) int64 {
-	if !n.Valid {
-		return 0
-	}
-	iv, err := n.Int64Value()
-	if err != nil || !iv.Valid {
-		return 0
-	}
-	return iv.Int64
-}
 
 // --- jsonb ---
 

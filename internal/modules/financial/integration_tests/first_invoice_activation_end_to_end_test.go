@@ -292,7 +292,6 @@ func buildE2EOnActivation(t *testing.T, db *sql.DB, enabled bool) (
 	renterAcctSvc.
 		WithRenterAccountPgxWriter(renterWriter.(*financialRepos.RenterAccountRepository)).
 		WithTxManager(database.NewPgxTxManager(sharedPilotPool)).
-		WithLeaseBillingModeReader(financialRepos.NewLeaseBillingModeReader(sharedPilotPool)).
 		WithRenterLanguageReader(financialRepos.NewRenterLanguageReader(sharedPilotPool))
 
 	onActivation := financialSvc.NewFirstInvoiceOnActivation(
@@ -443,39 +442,6 @@ func TestFirstInvoiceActivationEndToEnd_FlagOff_NoActivityAtAll(t *testing.T) {
 	var invoiceCount int64
 	require.NoError(t, dbQueryRow(db, `SELECT COUNT(*) FROM financial.invoices WHERE lease_id = ?`, lease.ID).Scan(&invoiceCount))
 	assert.Zero(t, invoiceCount, "flag OFF: no invoice must be generated")
-}
-
-// TestFirstInvoiceActivationEndToEnd_ScheduleModeLease_NoActivityEvenWithFlagOn
-// proves IF-9 exclusivity holds even with the flag ON: a schedule-mode lease
-// (e.g. created before the tenant flipped IsInvoiceGenerationEnabled) must see
-// zero activity — no account, no invoice, no country-pack-driven profile
-// resolution side effects — from this activation path.
-func TestFirstInvoiceActivationEndToEnd_ScheduleModeLease_NoActivityEvenWithFlagOn(t *testing.T) {
-	db := openTransactionTestDB(t)
-	tenantID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
-
-	ensureTenantOrg(t, tenantID)
-	ensureUser(t, tenantID, actorID)
-	seedCountryPack(t, db, "test_pack_"+tenantID.String(), "ZZ", 2, 2)
-	setTenantCountry(t, db, tenantID, "ZZ")
-
-	onActivation, leases, renters, properties := buildE2EOnActivation(t, db, true /* flag ON */)
-
-	property := seedProperty(t, db, properties, tenantID, ownerID, actorID)
-	renter := seedRenterWithPortalUser(t, db, renters, tenantID, actorID)
-	// The critical difference from the primary test: BillingModeSchedule.
-	lease := seedLease(t, db, leases, tenantID, property.ID, renter.ID, actorID, rentalDomain.BillingModeSchedule)
-	cleanupE2EFixtures(t, db, tenantID, lease.ID)
-
-	require.NoError(t, onActivation.OnLeaseActivated(context.Background(), lease.ID, tenantID, actorID))
-
-	renterAcctRepo := financialRepos.NewRenterAccountRepository(sharedPilotPool)
-	_, err := renterAcctRepo.GetByLeaseID(context.Background(), lease.ID, tenantID)
-	assert.True(t, sharedDomain.IsNotFoundError(err), "schedule-mode lease: no renter_account must be created even with the flag ON")
-
-	var invoiceCount int64
-	require.NoError(t, dbQueryRow(db, `SELECT COUNT(*) FROM financial.invoices WHERE lease_id = ?`, lease.ID).Scan(&invoiceCount))
-	assert.Zero(t, invoiceCount, "schedule-mode lease: no invoice must be generated even with the flag ON")
 }
 
 // ---------------------------------------------------------------------------

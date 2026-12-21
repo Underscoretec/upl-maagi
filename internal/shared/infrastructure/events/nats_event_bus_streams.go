@@ -81,6 +81,9 @@ func (bus *NATSEventBus) setupDefaultStreams() error {
 			// maintenance_update, rent_reminder, …). Bind them all so publishes
 			// get a stream ack instead of "no response from stream".
 			"schedule.*.triggered",
+			"owner_advance.*",
+			// disbursement.paid → the owner's payout notice.
+			"disbursement.*",
 		},
 		"rental-events": {
 			"rental.prospect.created",

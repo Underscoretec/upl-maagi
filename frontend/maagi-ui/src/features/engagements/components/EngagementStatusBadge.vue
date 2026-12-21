@@ -21,9 +21,11 @@ import {
   DocumentTextIcon,
   CheckCircleIcon,
   PauseCircleIcon,
-  XCircleIcon
+  XCircleIcon,
+  ClockIcon
 } from '@heroicons/vue/24/outline'
 import type { EngagementStatus } from '@/types/engagement'
+import { STATUS_STYLES } from '../engagementStatusStyles'
 
 const props = withDefaults(defineProps<{
   status: EngagementStatus
@@ -44,6 +46,10 @@ const statusConfig: Record<EngagementStatus, {
     classes: 'bg-gray-100 text-gray-700',
     icon: DocumentTextIcon
   },
+  scheduled: {
+    classes: 'bg-blue-100 text-blue-800',
+    icon: ClockIcon
+  },
   active: {
     classes: 'bg-green-100 text-green-800',
     icon: CheckCircleIcon
@@ -58,10 +64,7 @@ const statusConfig: Record<EngagementStatus, {
   }
 }
 
-const statusClasses = computed(() => {
-  const config = statusConfig[props.status]
-  return config?.classes || 'bg-gray-100 text-gray-700'
-})
+const statusClasses = computed(() => STATUS_STYLES[props.status]?.badge || 'bg-gray-100 text-gray-700')
 
 const statusIcon = computed(() => {
   const config = statusConfig[props.status]

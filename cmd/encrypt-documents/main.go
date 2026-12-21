@@ -55,7 +55,7 @@ func main() {
 	// Command line flags
 	var (
 		databaseURL = flag.String("database-url", "", "PostgreSQL connection string")
-		storageURL  = flag.String("storage-url", "", "S3/MinIO storage endpoint URL")
+		storageURL  = flag.String("storage-url", "", "S3 (Garage) storage endpoint URL")
 		bucket      = flag.String("bucket", "", "Storage bucket name")
 		batchSize   = flag.Int("batch-size", 100, "Number of files to process per batch")
 		dryRun      = flag.Bool("dry-run", false, "Show what would be done without making changes")
@@ -164,7 +164,7 @@ func main() {
 	printMigrationStats(stats)
 
 	fmt.Println()
-	fmt.Println("Note: Full storage integration requires configuring S3/MinIO access.")
+	fmt.Println("Note: Full storage integration requires configuring S3 (Garage) access.")
 	fmt.Println("      Use -storage-url and -bucket flags when ready.")
 }
 

@@ -23,13 +23,13 @@ func TestNewPropertyTaxAccount(t *testing.T) {
 		errMsg           string
 	}{
 		{
-			name:             "valid account with default jurisdiction",
+			name:             "no jurisdiction: refused, never defaulted to a country",
 			tenantID:         tenantID,
 			ownerID:          ownerID,
 			createdBy:        createdBy,
 			jurisdictionCode: "",
 			ownerCode:        nil,
-			wantErr:          false,
+			wantErr:          true,
 		},
 		{
 			name:             "valid account with CI jurisdiction",

@@ -85,7 +85,7 @@ export async function submitCsvFromActiveJob(
     // Slow path or no download URL: queue the job and send the user to its
     // detail page so they can hit Download when the worker finishes.
     toast.success(t('reports.action.export_csv_submit_toast'))
-    await router.push({ name: 'analytics-reports-detail', params: { id: csvJob.job_id } })
+    await router.push({ name: 'insights-reports-detail', params: { id: csvJob.job_id } })
   } catch (err: unknown) {
     const anyErr = err as { status?: number; response?: { headers?: Record<string, string> } }
     if (anyErr?.status === 429) {

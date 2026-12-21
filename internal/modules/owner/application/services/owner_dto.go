@@ -11,6 +11,9 @@ type CreateOwnerRequest struct {
 	LastName       string                 `json:"last_name"`
 	CompanyName    string                 `json:"company_name"`
 	ManagerName    string                 `json:"manager_name"`
+	// Salutation / ManagerSalutation are title codes (mr, mrs, miss, dr, me, pr); empty = none.
+	Salutation        string `json:"salutation,omitempty"`
+	ManagerSalutation string `json:"manager_salutation,omitempty"`
 	Email          string                 `json:"email" validate:"required,email"`
 	Phone          string                 `json:"phone"`
 	SecondaryPhone string                 `json:"secondary_phone"`
@@ -39,6 +42,9 @@ type UpdateOwnerRequest struct {
 	LastName       *string                `json:"last_name,omitempty"`
 	CompanyName    *string                `json:"company_name,omitempty"`
 	ManagerName    *string                `json:"manager_name,omitempty"`
+	// nil leaves the value unchanged; "" clears it.
+	Salutation        *string `json:"salutation,omitempty"`
+	ManagerSalutation *string `json:"manager_salutation,omitempty"`
 	Email          *string                `json:"email,omitempty"`
 	Phone          *string                `json:"phone,omitempty"`
 	SecondaryPhone *string                `json:"secondary_phone,omitempty"`
@@ -46,6 +52,17 @@ type UpdateOwnerRequest struct {
 	Address        *AddressRequest        `json:"address,omitempty"`
 	TaxInfo        *TaxInfoRequest        `json:"tax_info,omitempty"`
 	Metadata       map[string]interface{} `json:"metadata,omitempty"`
+}
+
+// SalutationsValid reports whether the salutation codes are valid (or empty).
+func (r CreateOwnerRequest) SalutationsValid() bool {
+	return domain.IsValidSalutationCode(r.Salutation) && domain.IsValidSalutationCode(r.ManagerSalutation)
+}
+
+// SalutationsValid reports whether the provided salutation codes are valid (or empty).
+func (r UpdateOwnerRequest) SalutationsValid() bool {
+	return (r.Salutation == nil || domain.IsValidSalutationCode(*r.Salutation)) &&
+		(r.ManagerSalutation == nil || domain.IsValidSalutationCode(*r.ManagerSalutation))
 }
 
 // AddressRequest represents address information
@@ -78,6 +95,8 @@ type OwnerResponse struct {
 	LastName           string                 `json:"last_name"`
 	CompanyName        string                 `json:"company_name,omitempty"`
 	ManagerName        string                 `json:"manager_name,omitempty"`
+	Salutation         *string                `json:"salutation"`
+	ManagerSalutation  *string                `json:"manager_salutation"`
 	Email              string                 `json:"email"`
 	Phone              string                 `json:"phone"`
 	SecondaryPhone     string                 `json:"secondary_phone,omitempty"`

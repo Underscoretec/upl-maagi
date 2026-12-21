@@ -80,9 +80,9 @@ INSERT INTO owner.owners
      passport_number_encrypted, national_id_encrypted, tax_id_encrypted, identity_key_version,
      address_street, address_city, address_postal_code, address_country,
      tax_management_preference, default_commission_type, default_commission_value,
-     metadata)
+     metadata, salutation, manager_salutation)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-     $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40)
+     $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42)
 `
 
 type CreateOwnerParams struct {
@@ -126,6 +126,8 @@ type CreateOwnerParams struct {
 	DefaultCommissionType   pgtype.Text        `json:"default_commission_type"`
 	DefaultCommissionValue  pgtype.Numeric     `json:"default_commission_value"`
 	Metadata                domain.JSONMap     `json:"metadata"`
+	Salutation              pgtype.Text        `json:"salutation"`
+	ManagerSalutation       pgtype.Text        `json:"manager_salutation"`
 }
 
 func (q *Queries) CreateOwner(ctx context.Context, arg CreateOwnerParams) error {
@@ -170,6 +172,8 @@ func (q *Queries) CreateOwner(ctx context.Context, arg CreateOwnerParams) error 
 		arg.DefaultCommissionType,
 		arg.DefaultCommissionValue,
 		arg.Metadata,
+		arg.Salutation,
+		arg.ManagerSalutation,
 	)
 	return err
 }
@@ -180,6 +184,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -217,6 +222,8 @@ type GetOwnerByEmailRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -263,6 +270,8 @@ func (q *Queries) GetOwnerByEmail(ctx context.Context, arg GetOwnerByEmailParams
 		&i.LastName,
 		&i.CompanyName,
 		&i.ManagerName,
+		&i.Salutation,
+		&i.ManagerSalutation,
 		&i.Email,
 		&i.Phone,
 		&i.SecondaryPhone,
@@ -302,6 +311,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -339,6 +349,8 @@ type GetOwnerByEmailOrOriginalEmailRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -385,6 +397,8 @@ func (q *Queries) GetOwnerByEmailOrOriginalEmail(ctx context.Context, arg GetOwn
 		&i.LastName,
 		&i.CompanyName,
 		&i.ManagerName,
+		&i.Salutation,
+		&i.ManagerSalutation,
 		&i.Email,
 		&i.Phone,
 		&i.SecondaryPhone,
@@ -425,6 +439,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -462,6 +477,8 @@ type GetOwnerByIDRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -512,6 +529,8 @@ func (q *Queries) GetOwnerByID(ctx context.Context, arg GetOwnerByIDParams) (Get
 		&i.LastName,
 		&i.CompanyName,
 		&i.ManagerName,
+		&i.Salutation,
+		&i.ManagerSalutation,
 		&i.Email,
 		&i.Phone,
 		&i.SecondaryPhone,
@@ -551,6 +570,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -588,6 +608,8 @@ type GetOwnerByOwnerCodeRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -634,6 +656,8 @@ func (q *Queries) GetOwnerByOwnerCode(ctx context.Context, arg GetOwnerByOwnerCo
 		&i.LastName,
 		&i.CompanyName,
 		&i.ManagerName,
+		&i.Salutation,
+		&i.ManagerSalutation,
 		&i.Email,
 		&i.Phone,
 		&i.SecondaryPhone,
@@ -673,6 +697,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -710,6 +735,8 @@ type GetOwnerByPhoneRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -756,6 +783,8 @@ func (q *Queries) GetOwnerByPhone(ctx context.Context, arg GetOwnerByPhoneParams
 		&i.LastName,
 		&i.CompanyName,
 		&i.ManagerName,
+		&i.Salutation,
+		&i.ManagerSalutation,
 		&i.Email,
 		&i.Phone,
 		&i.SecondaryPhone,
@@ -795,6 +824,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -832,6 +862,8 @@ type GetOwnerByUserIDRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -878,6 +910,8 @@ func (q *Queries) GetOwnerByUserID(ctx context.Context, arg GetOwnerByUserIDPara
 		&i.LastName,
 		&i.CompanyName,
 		&i.ManagerName,
+		&i.Salutation,
+		&i.ManagerSalutation,
 		&i.Email,
 		&i.Phone,
 		&i.SecondaryPhone,
@@ -936,6 +970,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -974,6 +1009,8 @@ type ListOwnersByPropertyRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -1026,6 +1063,8 @@ func (q *Queries) ListOwnersByProperty(ctx context.Context, arg ListOwnersByProp
 			&i.LastName,
 			&i.CompanyName,
 			&i.ManagerName,
+			&i.Salutation,
+			&i.ManagerSalutation,
 			&i.Email,
 			&i.Phone,
 			&i.SecondaryPhone,
@@ -1072,6 +1111,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -1105,6 +1145,8 @@ type ListOwnersByPropertyCtxRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -1157,6 +1199,8 @@ func (q *Queries) ListOwnersByPropertyCtx(ctx context.Context, propertyID pgtype
 			&i.LastName,
 			&i.CompanyName,
 			&i.ManagerName,
+			&i.Salutation,
+			&i.ManagerSalutation,
 			&i.Email,
 			&i.Phone,
 			&i.SecondaryPhone,
@@ -1203,6 +1247,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -1244,6 +1289,8 @@ type ListOwnersByStatusRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -1301,6 +1348,8 @@ func (q *Queries) ListOwnersByStatus(ctx context.Context, arg ListOwnersByStatus
 			&i.LastName,
 			&i.CompanyName,
 			&i.ManagerName,
+			&i.Salutation,
+			&i.ManagerSalutation,
 			&i.Email,
 			&i.Phone,
 			&i.SecondaryPhone,
@@ -1347,6 +1396,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -1387,6 +1437,8 @@ type ListOwnersByTenantRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -1439,6 +1491,8 @@ func (q *Queries) ListOwnersByTenant(ctx context.Context, arg ListOwnersByTenant
 			&i.LastName,
 			&i.CompanyName,
 			&i.ManagerName,
+			&i.Salutation,
+			&i.ManagerSalutation,
 			&i.Email,
 			&i.Phone,
 			&i.SecondaryPhone,
@@ -1485,6 +1539,7 @@ SELECT o.id, o.tenant_id, o.created_by, o.updated_by,
        COALESCE(o.version,0) AS version,
        COALESCE(o.first_name,'') AS first_name, COALESCE(o.last_name,'') AS last_name,
        COALESCE(o.company_name,'') AS company_name, COALESCE(o.manager_name,'') AS manager_name,
+       COALESCE(o.salutation,'') AS salutation, COALESCE(o.manager_salutation,'') AS manager_salutation,
        o.email, COALESCE(o.phone,'') AS phone, COALESCE(o.secondary_phone,'') AS secondary_phone,
        COALESCE(o.original_email,'') AS original_email, COALESCE(o.email_is_synthetic,false) AS email_is_synthetic,
        o.owner_code, o.owner_code_version,
@@ -1526,6 +1581,8 @@ type ListOwnersByVerificationStatusRow struct {
 	LastName                string             `json:"last_name"`
 	CompanyName             string             `json:"company_name"`
 	ManagerName             string             `json:"manager_name"`
+	Salutation              string             `json:"salutation"`
+	ManagerSalutation       string             `json:"manager_salutation"`
 	Email                   string             `json:"email"`
 	Phone                   string             `json:"phone"`
 	SecondaryPhone          string             `json:"secondary_phone"`
@@ -1583,6 +1640,8 @@ func (q *Queries) ListOwnersByVerificationStatus(ctx context.Context, arg ListOw
 			&i.LastName,
 			&i.CompanyName,
 			&i.ManagerName,
+			&i.Salutation,
+			&i.ManagerSalutation,
 			&i.Email,
 			&i.Phone,
 			&i.SecondaryPhone,
@@ -1670,7 +1729,8 @@ UPDATE owner.owners SET
     identity_key_version = $29,
     address_street = $30, address_city = $31, address_postal_code = $32, address_country = $33,
     tax_management_preference = $34, default_commission_type = $35, default_commission_value = $36,
-    metadata = $37
+    metadata = $37,
+    salutation = $39, manager_salutation = $40
 WHERE id = $1 AND tenant_id = $38
 `
 
@@ -1713,6 +1773,8 @@ type UpdateOwnerParams struct {
 	DefaultCommissionValue  pgtype.Numeric     `json:"default_commission_value"`
 	Metadata                domain.JSONMap     `json:"metadata"`
 	TenantID                pgtype.UUID        `json:"tenant_id"`
+	Salutation              pgtype.Text        `json:"salutation"`
+	ManagerSalutation       pgtype.Text        `json:"manager_salutation"`
 }
 
 func (q *Queries) UpdateOwner(ctx context.Context, arg UpdateOwnerParams) (int64, error) {
@@ -1755,6 +1817,8 @@ func (q *Queries) UpdateOwner(ctx context.Context, arg UpdateOwnerParams) (int64
 		arg.DefaultCommissionValue,
 		arg.Metadata,
 		arg.TenantID,
+		arg.Salutation,
+		arg.ManagerSalutation,
 	)
 	if err != nil {
 		return 0, err

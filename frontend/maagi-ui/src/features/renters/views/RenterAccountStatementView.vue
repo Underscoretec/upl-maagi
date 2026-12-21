@@ -26,7 +26,7 @@
                 <h1 class="text-3xl font-bold text-gray-900">
                   {{ t('statements.accountStatement.title') }}
                 </h1>
-                <p v-if="view" class="mt-2 text-gray-600">{{ view.renter.name }}</p>
+                <p v-if="view" class="mt-2 text-gray-600">{{ view.renter.display_name || view.renter.name }}</p>
               </div>
             </div>
 
@@ -205,12 +205,12 @@ async function viewPdf() {
   if (!view.value) return
   preparingPdf.value = true
   try {
-    const { documentId } = await renterAccountStatementService.generatePdf(renterId.value, view.value.renter.name, {
+    const { documentId } = await renterAccountStatementService.generatePdf(renterId.value, view.value.renter.display_name || view.value.renter.name, {
       lease_id: leaseId || undefined,
       from: filters.value.from || undefined,
       to: filters.value.to || undefined,
     })
-    previewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.name })
+    previewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.display_name || view.value.renter.name })
     previewLoader.value = () => renterAccountStatementService.getContentBlob(documentId)
     previewVisible.value = true
   } catch (err: unknown) {
@@ -227,7 +227,7 @@ async function viewPdf() {
  */
 function openPreview() {
   if (!view.value) return
-  htmlPreviewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.name })
+  htmlPreviewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.display_name || view.value.renter.name })
   htmlPreviewLoader.value = () =>
     renterAccountStatementService.getPreviewHtml(renterId.value, {
       lease_id: leaseId || undefined,

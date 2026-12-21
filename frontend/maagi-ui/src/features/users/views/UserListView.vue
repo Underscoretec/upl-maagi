@@ -330,6 +330,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTimestamp } from '@/utils/date'
@@ -505,7 +506,7 @@ const executeBulkAction = async () => {
 }
 
 const deleteUser = async (userId: string) => {
-  if (confirm('Are you sure you want to delete this user?')) {
+  if (await confirmDialog({ message: t('common.confirmDialog.deleteUser'), tone: 'danger' })) {
     try {
       await UserService.deleteUser(userId)
       await loadUsers()

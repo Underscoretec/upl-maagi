@@ -28,6 +28,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	realtimeSignals "maagi/internal/modules/realtime/signals"
 	"net/http"
 	nethttppprof "net/http/pprof"
 	"os"
@@ -41,8 +42,8 @@ import (
 	financialDomain "maagi/internal/modules/financial/domain"
 	"maagi/internal/modules/health/infrastructure/population"
 	healthMiddleware "maagi/internal/modules/health/interfaces/http/middleware"
-	ownerServices "maagi/internal/modules/owner/application/services"
 	reportingServices "maagi/internal/modules/reporting/application/services"
+	tenantInfra "maagi/internal/modules/tenant/infrastructure"
 	"maagi/internal/shared/config"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
@@ -138,6 +139,15 @@ func main() {
 			log.Fatalf("Reference data seeding failed: %v", err)
 		}
 		refSeedCancel()
+
+		// Agencies whose localization predates the country filling it.
+		locCtx, locCancel := context.WithTimeout(context.Background(), time.Minute)
+		if n, err := tenantInfra.RepairLocalizationFromCountry(locCtx, migrationDB); err != nil {
+			log.Printf("⚠️ Agency localization repair failed: %v", err)
+		} else if n > 0 {
+			log.Printf("🌍 Agency localization filled from the country for %d agencies", n)
+		}
+		locCancel()
 	}
 
 	// (The former gorm-tag-reflection schema-vs-model boot check was retired with
@@ -224,6 +234,12 @@ func main() {
 	// the auth middleware deeper in the chain.
 	router.Use(healthMiddleware.HealthTelemetry(app.ApiCallLogWriter, app.SecurityEventRecorder))
 	log.Println("Started health telemetry (api_call_logs writer + security_events recorder)")
+	// Payment Center screens refetch when a payment write succeeds (financial SSE stream).
+	if nc, ncErr := eventSystem.GetNATSConnection(); ncErr == nil {
+		router.Use(realtimeSignals.PaymentCenterChanged(nc))
+	} else {
+		log.Printf("Warning: Payment Center live updates off (no NATS connection): %v", ncErr)
+	}
 
 	// Initialize OpenTelemetry observability (early, before other services)
 	if err := app.InitializeTelemetry(); err != nil {
@@ -470,32 +486,11 @@ func (h *tenantStatusCacheInvalidator) GetEventType() string {
 	return h.eventType
 }
 
-// ownerStatementSupersederAdapter bridges *ownerServices.OwnerStatementService
-// to the rental package's OwnerStatementSuperseder interface. The rental
-// interface declares Supersede returning (interface{}, error) to avoid
-// importing the owner SupersedeResult type — this adapter discards the result
-// (rental's Reverse only checks for error).
-type ownerStatementSupersederAdapter struct {
-	svc *ownerServices.OwnerStatementService
-}
-
-func (a *ownerStatementSupersederAdapter) FindIssuedStatementForPayment(
-	ctx context.Context, paidDate time.Time, leaseID, tenantID domain.ID,
-) (*domain.ID, error) {
-	return a.svc.FindIssuedStatementForPayment(ctx, paidDate, leaseID, tenantID)
-}
-
-func (a *ownerStatementSupersederAdapter) Supersede(
-	ctx context.Context, originalStatementID, actorID, tenantID domain.ID, reason string,
-) (interface{}, error) {
-	return a.svc.Supersede(ctx, originalStatementID, actorID, tenantID, reason)
-}
-
 // ─── Financial Control Center (Build 2) adapters ───────────────────────────
 //
 // Both wrap financial services built inside FinancialModule.RegisterRoutes
 // (financial_routes.go), which runs AFTER every module's Startup — so, like
-// ownerStatementSupersederAdapter above and the FinancialReportsProvider/
+// the FinancialReportsProvider/
 // PayeeResolver wiring, these are defined here (not in
 // cmd/api/bootstrap/modules/kpi_adapters.go) and wired in init_modules.go
 // AFTER registerModuleRoutes(app). See control_center_ports.go's header
@@ -632,8 +627,6 @@ func (a *disbursementKPIReaderAdapter) GetDisbursementKPIs(
 		PendingDepositTotal:      agg.PendingDepositTotal,
 		PendingConfirmationCount: agg.PendingConfirmationCount,
 		PendingConfirmationTotal: agg.PendingConfirmationTotal,
-		PendingValidationCount:   agg.PendingValidationCount,
-		PendingValidationTotal:   agg.PendingValidationTotal,
 		BlockedCount:             agg.BlockedCount,
 		BlockedTotal:             agg.BlockedTotal,
 		Currency:                 agg.Currency,

@@ -21,3 +21,7 @@
 # columns as `timestamp without time zone`, which is history, not a new migration).
 # The ratchet now guards only NEW post-baseline migrations. The live-DB naive
 # columns remain the authoritative conversion target — see the audit doc.
+# Down-only: its Down recreates the retired rental.rent_payments tables exactly as
+# the baseline declared them (so a rollback matches the previous release); Up adds
+# no column.
+20261129173750_drop_rent_payments.sql

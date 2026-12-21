@@ -9,7 +9,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict dLXL3MkxwTSZy5vgtrzgX1QhbriFMgJ4S25mZuIz7T0mdcJ3TGZtTdvJI4f4XWx
+\restrict ycVGuzMNl6OKfLhTIxdeXsPvLSSm7AfaYzuAtoKxDu98vslhgyphI3AyiR5opmY
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.6
@@ -579,6 +579,36 @@ $$;
 
 
 --
+-- Name: search_key(text); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.search_key(input text) RETURNS text
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    SET search_path TO 'pg_catalog'
+    AS $$
+    SELECT btrim(regexp_replace(regexp_replace(
+        lower(replace(replace(replace(replace(replace(replace(
+            translate(regexp_replace(normalize(input, NFD), '[\u0300-\u036f]', '', 'g'),
+                'øØđĐłŁħĦı', 'ooddllhhi'),
+            'Œ', 'oe'), 'œ', 'oe'), 'Æ', 'ae'), 'æ', 'ae'), 'ß', 'ss'), 'ẞ', 'ss')),
+        '[''’‘ʼ`´]', '', 'g'),
+        '[-‐‑‒–—[:space:]\u00a0\u202f]+', ' ', 'g'))
+$$;
+
+
+--
+-- Name: search_pattern(text); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.search_pattern(input text) RETURNS text
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    SET search_path TO 'pg_catalog'
+    AS $$
+    SELECT replace(replace(replace(app.search_key(input), '\', '\\'), '%', '\%'), '_', '\_')
+$$;
+
+
+--
 -- Name: cleanup_old_partitions(integer); Type: FUNCTION; Schema: audit; Owner: -
 --
 
@@ -745,6 +775,52 @@ BEGIN
     NEW.updated_at = CURRENT_TIMESTAMP;
     RETURN NEW;
 END;
+$$;
+
+
+--
+-- Name: find_due_scheduled_engagements(date, integer); Type: FUNCTION; Schema: engagement; Owner: -
+--
+
+CREATE FUNCTION engagement.find_due_scheduled_engagements(p_as_of date, p_limit integer) RETURNS TABLE(id uuid, tenant_id uuid)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'engagement'
+    AS $$
+    SELECT e.id, e.tenant_id
+    FROM engagement.engagements e
+    WHERE e.status = 'scheduled'
+      AND e.start_date IS NOT NULL
+      AND e.start_date::date <= p_as_of
+    ORDER BY e.start_date ASC, e.id
+    LIMIT p_limit;
+$$;
+
+
+--
+-- Name: find_due_tax_fees(date, integer); Type: FUNCTION; Schema: engagement; Owner: -
+--
+
+CREATE FUNCTION engagement.find_due_tax_fees(p_as_of date, p_limit integer) RETURNS TABLE(id uuid, tenant_id uuid)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'engagement', 'financial'
+    AS $$
+    SELECT e.id, e.tenant_id
+    FROM engagement.engagements e
+    WHERE e.engagement_type = 'tax'
+      AND e.status = 'active'
+      AND e.commission_type = 'fixed'
+      AND e.commission_amount > 0
+      AND (e.start_date IS NULL OR e.start_date::date <= p_as_of)
+      AND (e.end_date IS NULL OR e.end_date::date >= date_trunc('year', p_as_of)::date)
+      AND NOT EXISTS (
+          SELECT 1 FROM financial.transactions t
+          WHERE t.tenant_id = e.tenant_id
+            AND t.category = 'agency_fee'
+            AND t.metadata->>'engagement_id' = e.id::text
+            AND t.metadata->>'fee_year' = extract(year FROM p_as_of)::int::text
+      )
+    ORDER BY e.tenant_id, e.id
+    LIMIT p_limit;
 $$;
 
 
@@ -1654,6 +1730,26 @@ $$;
 
 
 --
+-- Name: find_expired_report_results(timestamp with time zone, integer); Type: FUNCTION; Schema: reporting; Owner: -
+--
+
+CREATE FUNCTION reporting.find_expired_report_results(p_now timestamp with time zone, p_limit integer) RETURNS TABLE(id uuid, tenant_id uuid, output_path text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'reporting'
+    AS $$
+    SELECT e.id, e.tenant_id, e.output_path
+    FROM reporting.report_executions e
+    WHERE e.result_expires_at IS NOT NULL
+      AND e.result_expires_at < p_now
+      AND e.output_path IS NOT NULL
+      AND e.output_path <> ''
+      AND e.tenant_id IS NOT NULL
+    ORDER BY e.result_expires_at ASC
+    LIMIT p_limit;
+$$;
+
+
+--
 -- Name: update_tenant_usage_analytics_updated_at(); Type: FUNCTION; Schema: reporting; Owner: -
 --
 
@@ -1767,8 +1863,12 @@ CREATE TABLE tax.tax_installments (
     amount jsonb DEFAULT '{"amount": 0, "currency": "XOF"}'::jsonb,
     paid_amount jsonb DEFAULT '{"amount": 0, "currency": "XOF"}'::jsonb,
     penalty_amount jsonb DEFAULT '{"amount": 0, "currency": "XOF"}'::jsonb,
+    dossier_id uuid,
+    assessment_id uuid,
+    source text,
     CONSTRAINT chk_tax_installments_payment_status CHECK (((payment_status)::text = ANY (ARRAY[('pending'::character varying)::text, ('due'::character varying)::text, ('paid'::character varying)::text, ('partial'::character varying)::text, ('overdue'::character varying)::text, ('waived'::character varying)::text, ('cancelled'::character varying)::text]))),
-    CONSTRAINT tax_installments_quarter_check CHECK (((quarter >= 1) AND (quarter <= 4)))
+    CONSTRAINT tax_installments_quarter_check CHECK (((quarter >= 1) AND (quarter <= 4))),
+    CONSTRAINT tax_installments_source_check CHECK (((source IS NULL) OR (source = ANY (ARRAY['assessment'::text, 'import'::text, 'manual'::text]))))
 );
 
 ALTER TABLE ONLY tax.tax_installments FORCE ROW LEVEL SECURITY;
@@ -1803,6 +1903,7 @@ CREATE FUNCTION tax.list_pending_installments_due_within(p_cutoff timestamp with
     FROM tax.tax_installments
     WHERE payment_status = 'pending'
       AND due_date <= p_cutoff
+      AND dossier_id IS NULL
     ORDER BY due_date ASC;
 $$;
 
@@ -1828,6 +1929,15 @@ CREATE TABLE tax.property_tax_accounts (
     updated_by uuid,
     version integer DEFAULT 1,
     current_management_type character varying(20) DEFAULT 'self'::character varying,
+    taxpayer_type character varying(40),
+    tax_regime text,
+    taxpayer_subcategory character varying(40),
+    origin character varying(20) DEFAULT 'manual'::character varying NOT NULL,
+    declaration_fee_policy character varying(20),
+    declaration_fee_discount_percent smallint,
+    CONSTRAINT property_tax_accounts_declaration_fee_discount_check CHECK (((declaration_fee_discount_percent IS NULL) OR ((declaration_fee_discount_percent >= 0) AND (declaration_fee_discount_percent <= 100)))),
+    CONSTRAINT property_tax_accounts_declaration_fee_policy_check CHECK (((declaration_fee_policy IS NULL) OR ((declaration_fee_policy)::text = ANY ((ARRAY['scale'::character varying, 'discount'::character varying, 'waived'::character varying])::text[])))),
+    CONSTRAINT property_tax_accounts_origin_check CHECK (((origin)::text = ANY ((ARRAY['manual'::character varying, 'import'::character varying])::text[]))),
     CONSTRAINT property_tax_accounts_status_check CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('suspended'::character varying)::text, ('closed'::character varying)::text])))
 );
 
@@ -2735,6 +2845,38 @@ ALTER TABLE ONLY documents.document_automation_settings FORCE ROW LEVEL SECURITY
 
 
 --
+-- Name: document_revisions; Type: TABLE; Schema: documents; Owner: -
+--
+
+CREATE TABLE documents.document_revisions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    document_id uuid NOT NULL,
+    revision integer NOT NULL,
+    status text DEFAULT 'ready'::text NOT NULL,
+    reason text NOT NULL,
+    template_id uuid,
+    template_version_id uuid,
+    template_version integer DEFAULT 0 NOT NULL,
+    engine text DEFAULT 'html'::text NOT NULL,
+    renderer text DEFAULT ''::text NOT NULL,
+    branding_hash text DEFAULT ''::text NOT NULL,
+    render_input jsonb,
+    pdf_path text DEFAULT ''::text NOT NULL,
+    pdf_sha256 text DEFAULT ''::text NOT NULL,
+    pdf_size bigint DEFAULT 0 NOT NULL,
+    failure_code text DEFAULT ''::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT document_revisions_reason_check CHECK ((reason = ANY (ARRAY['first_issue'::text, 'regenerate'::text, 'existing'::text]))),
+    CONSTRAINT document_revisions_status_check CHECK ((status = ANY (ARRAY['rendering'::text, 'ready'::text, 'failed'::text])))
+);
+
+ALTER TABLE ONLY documents.document_revisions FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: document_sequences; Type: TABLE; Schema: documents; Owner: -
 --
 
@@ -2781,10 +2923,31 @@ CREATE TABLE documents.documents (
     generated_by uuid NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    entity_context jsonb
+    entity_context jsonb,
+    current_revision integer
 );
 
 ALTER TABLE ONLY documents.documents FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: render_failures; Type: TABLE; Schema: documents; Owner: -
+--
+
+CREATE TABLE documents.render_failures (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    kind text NOT NULL,
+    entity_id uuid NOT NULL,
+    variant text DEFAULT ''::text NOT NULL,
+    label text DEFAULT ''::text NOT NULL,
+    error_code text NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    failed_at timestamp with time zone DEFAULT now() NOT NULL,
+    retried_at timestamp with time zone
+);
+
+ALTER TABLE ONLY documents.render_failures FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -2819,7 +2982,9 @@ CREATE TABLE documents.template_versions (
     published_at timestamp without time zone,
     deprecated_at timestamp without time zone,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    created_by uuid NOT NULL
+    created_by uuid NOT NULL,
+    engine text DEFAULT 'html'::text NOT NULL,
+    CONSTRAINT template_versions_engine_check CHECK ((engine = ANY (ARRAY['html'::text, 'typst'::text])))
 );
 
 
@@ -2876,8 +3041,11 @@ CREATE TABLE engagement.engagements (
     version integer DEFAULT 1,
     commission_type text DEFAULT 'percent'::text NOT NULL,
     commission_amount numeric,
+    commission_tiers jsonb,
+    commission_tier_mode text,
+    reference text,
     CONSTRAINT engagements_engagement_type_check CHECK (((engagement_type)::text = ANY (ARRAY[('rental'::character varying)::text, ('sales'::character varying)::text, ('tax'::character varying)::text]))),
-    CONSTRAINT engagements_status_check CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('active'::character varying)::text, ('paused'::character varying)::text, ('closed'::character varying)::text])))
+    CONSTRAINT engagements_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'scheduled'::character varying, 'active'::character varying, 'paused'::character varying, 'closed'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY engagement.engagements FORCE ROW LEVEL SECURITY;
@@ -2909,35 +3077,6 @@ CREATE TABLE financial.agency_accounts (
 );
 
 ALTER TABLE ONLY financial.agency_accounts FORCE ROW LEVEL SECURITY;
-
-
---
--- Name: bank_accounts; Type: TABLE; Schema: financial; Owner: -
---
-
-CREATE TABLE financial.bank_accounts (
-    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    tenant_id uuid NOT NULL,
-    account_name character varying(255) NOT NULL,
-    account_type character varying(50) NOT NULL,
-    bank_name character varying(255) NOT NULL,
-    account_number character varying(255),
-    iban character varying(50),
-    swift_code character varying(20),
-    routing_number character varying(20),
-    currency character varying(3) DEFAULT 'XOF'::character varying,
-    current_balance numeric(15,2) DEFAULT 0,
-    is_active boolean DEFAULT true,
-    is_default boolean DEFAULT false,
-    notes text,
-    metadata jsonb DEFAULT '{}'::jsonb,
-    created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now(),
-    created_by uuid NOT NULL,
-    CONSTRAINT bank_accounts_account_type_check CHECK (((account_type)::text = ANY (ARRAY[('checking'::character varying)::text, ('savings'::character varying)::text, ('investment'::character varying)::text, ('credit'::character varying)::text, ('other'::character varying)::text])))
-);
-
-ALTER TABLE ONLY financial.bank_accounts FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -3026,12 +3165,14 @@ CREATE TABLE financial.commission_rules (
     created_by uuid,
     updated_by uuid,
     version integer DEFAULT 0 NOT NULL,
+    tier_mode text DEFAULT 'flat_by_band'::text NOT NULL,
     CONSTRAINT commission_rules_basis_check CHECK ((basis = ANY (ARRAY['monthly_rent'::text, 'annual_rent'::text, 'per_period'::text, 'flat'::text]))),
     CONSTRAINT commission_rules_calc_type_check CHECK ((calc_type = ANY (ARRAY['percentage'::text, 'fixed'::text, 'tiered'::text]))),
     CONSTRAINT commission_rules_calc_value_chk CHECK ((((calc_type = 'percentage'::text) AND (rate_bp IS NOT NULL)) OR ((calc_type = 'fixed'::text) AND (amount_json IS NOT NULL)) OR ((calc_type = 'tiered'::text) AND (tiers_json IS NOT NULL)))),
     CONSTRAINT commission_rules_kind_check CHECK ((kind = ANY (ARRAY['management'::text, 'renewal'::text]))),
     CONSTRAINT commission_rules_scope_check CHECK ((scope = ANY (ARRAY['tenant'::text, 'engagement'::text, 'property'::text, 'unit'::text, 'lease'::text]))),
     CONSTRAINT commission_rules_tenant_scope_chk CHECK ((((scope = 'tenant'::text) AND (scope_id IS NULL)) OR ((scope <> 'tenant'::text) AND (scope_id IS NOT NULL)))),
+    CONSTRAINT commission_rules_tier_mode_check CHECK ((tier_mode = ANY (ARRAY['flat_by_band'::text, 'progressive'::text]))),
     CONSTRAINT commission_rules_trigger_check CHECK ((trigger = ANY (ARRAY['per_period'::text, 'on_renewal'::text])))
 );
 
@@ -3118,10 +3259,53 @@ CREATE TABLE financial.disbursement (
     confirmation_reference text DEFAULT ''::text NOT NULL,
     CONSTRAINT disbursement_method_check CHECK ((method = ANY (ARRAY['bank_transfer'::text, 'mobile_money'::text, 'cash'::text, 'check'::text, 'wire_swift'::text, 'other'::text]))),
     CONSTRAINT disbursement_payee_type_check CHECK ((payee_type = ANY (ARRAY['owner'::text, 'vendor'::text, 'renter'::text, 'tax_authority'::text, 'other'::text]))),
-    CONSTRAINT disbursement_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'pending_signature'::text, 'deposited'::text, 'confirmed'::text, 'validated'::text, 'cancelled'::text, 'failed'::text])))
+    CONSTRAINT disbursement_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'pending_signature'::text, 'deposited'::text, 'confirmed'::text, 'cancelled'::text, 'failed'::text])))
 );
 
 ALTER TABLE ONLY financial.disbursement FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: disbursement_bills; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.disbursement_bills (
+    tenant_id uuid NOT NULL,
+    disbursement_id uuid NOT NULL,
+    expense_id uuid NOT NULL,
+    amount bigint NOT NULL,
+    currency text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    released_at timestamp with time zone,
+    CONSTRAINT disbursement_bills_amount_check CHECK ((amount > 0))
+);
+
+ALTER TABLE ONLY financial.disbursement_bills FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: disbursement_payments; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.disbursement_payments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    disbursement_id uuid NOT NULL,
+    amount jsonb NOT NULL,
+    channel text NOT NULL,
+    channel_detail text DEFAULT ''::text NOT NULL,
+    recipient_type text DEFAULT 'owner'::text NOT NULL,
+    recipient_name text DEFAULT ''::text NOT NULL,
+    paid_at timestamp with time zone NOT NULL,
+    reference text DEFAULT ''::text NOT NULL,
+    document_id uuid,
+    transaction_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid NOT NULL,
+    CONSTRAINT disbursement_payments_recipient_type_check CHECK ((recipient_type = ANY (ARRAY['owner'::text, 'third_party'::text, 'vendor'::text, 'renter'::text, 'other'::text])))
+);
+
+ALTER TABLE ONLY financial.disbursement_payments FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -3187,8 +3371,18 @@ CREATE TABLE financial.expenses (
     created_by uuid NOT NULL,
     updated_by uuid,
     version integer DEFAULT 1 NOT NULL,
+    purpose character varying(30) DEFAULT 'owner_cost'::character varying NOT NULL,
+    funded_by character varying(20),
+    channel character varying(50),
+    channel_detail character varying(100),
+    payment_reference character varying(255),
+    recipient_type character varying(20),
+    recipient_name character varying(255),
     CONSTRAINT chk_expenses_bearer_type CHECK (((bearer_type)::text = ANY (ARRAY[('owner'::character varying)::text, ('renter'::character varying)::text, ('agency'::character varying)::text, ('passthrough'::character varying)::text]))),
     CONSTRAINT chk_expenses_category CHECK (((category)::text = ANY (ARRAY[('maintenance'::character varying)::text, ('repair'::character varying)::text, ('insurance'::character varying)::text, ('utilities'::character varying)::text, ('hoa_fees'::character varying)::text, ('property_tax'::character varying)::text, ('land_tax'::character varying)::text, ('cleaning'::character varying)::text, ('security'::character varying)::text, ('gardening'::character varying)::text, ('office_rent'::character varying)::text, ('software_subscription'::character varying)::text, ('marketing'::character varying)::text, ('professional_legal'::character varying)::text, ('professional_accounting'::character varying)::text, ('bank_fees'::character varying)::text, ('office_supplies'::character varying)::text, ('travel'::character varying)::text, ('damage'::character varying)::text, ('late_penalty'::character varying)::text, ('other'::character varying)::text]))),
+    CONSTRAINT chk_expenses_funded_by CHECK (((funded_by IS NULL) OR ((funded_by)::text = ANY ((ARRAY['owner_funds'::character varying, 'agency_advance'::character varying, 'agency_loan'::character varying])::text[])))),
+    CONSTRAINT chk_expenses_purpose CHECK (((purpose)::text = ANY ((ARRAY['owner_cost'::character varying, 'paid_on_owner_behalf'::character varying, 'renter_refund'::character varying, 'reserve_held'::character varying, 'rent_received_by_owner'::character varying, 'agency_cost'::character varying, 'renter_charge'::character varying])::text[]))),
+    CONSTRAINT chk_expenses_recipient_type CHECK (((recipient_type IS NULL) OR ((recipient_type)::text = ANY ((ARRAY['owner'::character varying, 'third_party'::character varying, 'vendor'::character varying, 'renter'::character varying])::text[])))),
     CONSTRAINT chk_expenses_source_type CHECK (((source_type)::text = ANY (ARRAY[('manual'::character varying)::text, ('work_order'::character varying)::text, ('recurring'::character varying)::text, ('tax'::character varying)::text, ('import'::character varying)::text]))),
     CONSTRAINT chk_expenses_status CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('pending_approval'::character varying)::text, ('approved'::character varying)::text, ('rejected'::character varying)::text, ('paid'::character varying)::text, ('voided'::character varying)::text])))
 );
@@ -3216,6 +3410,8 @@ CREATE TABLE financial.historical_commission_rates (
     CONSTRAINT chk_hcr_period_order CHECK ((period_end >= period_start)),
     CONSTRAINT chk_hcr_rate_range CHECK (((rate >= (0)::numeric) AND (rate <= (100)::numeric)))
 );
+
+ALTER TABLE ONLY financial.historical_commission_rates FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -3461,8 +3657,10 @@ CREATE TABLE financial.ledger_entries (
     leg_index smallint,
     metadata jsonb,
     agency_bucket character varying(32),
+    owner_bucket character varying(32),
     CONSTRAINT chk_ledger_account_type CHECK (((account_type)::text = ANY (ARRAY[('renter'::character varying)::text, ('owner'::character varying)::text, ('agency'::character varying)::text, ('vendor'::character varying)::text]))),
-    CONSTRAINT chk_ledger_entries_agency_bucket CHECK (((agency_bucket IS NULL) OR ((agency_bucket)::text = ANY (ARRAY[('cash'::character varying)::text, ('commission'::character varying)::text, ('deposit_liability'::character varying)::text, ('other'::character varying)::text, ('renter_credit'::character varying)::text])))),
+    CONSTRAINT chk_ledger_entries_agency_bucket CHECK (((agency_bucket IS NULL) OR ((agency_bucket)::text = ANY ((ARRAY['cash'::character varying, 'commission'::character varying, 'deposit_liability'::character varying, 'other'::character varying, 'renter_credit'::character varying, 'owner_advances'::character varying, 'under_review'::character varying])::text[])))),
+    CONSTRAINT chk_ledger_entries_owner_bucket CHECK (((owner_bucket IS NULL) OR (((owner_bucket)::text = 'tax_reserve'::text) AND ((account_type)::text = 'owner'::text)))),
     CONSTRAINT chk_ledger_entry_type CHECK (((entry_type)::text = ANY (ARRAY[('charge'::character varying)::text, ('payment'::character varying)::text, ('credit'::character varying)::text, ('debit'::character varying)::text, ('refund'::character varying)::text, ('write_off'::character varying)::text])))
 );
 
@@ -3561,12 +3759,122 @@ CREATE TABLE financial.owner_advances (
     created_by uuid NOT NULL,
     updated_by uuid NOT NULL,
     version integer DEFAULT 1 NOT NULL,
+    kind character varying(20) DEFAULT 'advance'::character varying NOT NULL,
+    funding_source character varying(20) DEFAULT 'agency_funds'::character varying NOT NULL,
+    recovery_start date,
+    agreement_note text DEFAULT ''::text NOT NULL,
+    CONSTRAINT chk_owner_advance_funding_source CHECK (((funding_source)::text = ANY ((ARRAY['agency_funds'::character varying, 'trust'::character varying])::text[]))),
+    CONSTRAINT chk_owner_advance_kind CHECK (((kind)::text = ANY ((ARRAY['advance'::character varying, 'loan'::character varying])::text[]))),
     CONSTRAINT chk_owner_advance_rate_requires_percentage CHECK (((recoupment_rate IS NULL) OR (((recoupment_mode)::text = 'percentage'::text) AND ((recoupment_rate >= 1) AND (recoupment_rate <= 100))))),
     CONSTRAINT chk_owner_advance_recoupment_mode CHECK (((recoupment_mode)::text = ANY (ARRAY[('full'::character varying)::text, ('percentage'::character varying)::text, ('fixed_amount'::character varying)::text]))),
     CONSTRAINT chk_owner_advance_status CHECK (((status)::text = ANY (ARRAY[('requested'::character varying)::text, ('approved'::character varying)::text, ('rejected'::character varying)::text, ('disbursed'::character varying)::text, ('partially_recouped'::character varying)::text, ('fully_recouped'::character varying)::text, ('written_off'::character varying)::text])))
 );
 
 ALTER TABLE ONLY financial.owner_advances FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: owner_recovery_plan_instalments; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.owner_recovery_plan_instalments (
+    tenant_id uuid NOT NULL,
+    plan_id uuid NOT NULL,
+    seq integer NOT NULL,
+    due_on date NOT NULL,
+    amount bigint NOT NULL,
+    CONSTRAINT owner_recovery_plan_instalments_amount_check CHECK ((amount > 0))
+);
+
+ALTER TABLE ONLY financial.owner_recovery_plan_instalments FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: owner_recovery_plans; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.owner_recovery_plans (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    owner_id uuid NOT NULL,
+    currency text NOT NULL,
+    total_amount bigint NOT NULL,
+    debt_amount bigint NOT NULL,
+    agreement_ref text DEFAULT ''::text NOT NULL,
+    notes text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'requested'::text NOT NULL,
+    created_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    decided_by uuid,
+    decided_at timestamp with time zone,
+    decision_reason text DEFAULT ''::text NOT NULL,
+    cancelled_by uuid,
+    cancelled_at timestamp with time zone,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT owner_recovery_plans_status_check CHECK ((status = ANY (ARRAY['requested'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text]))),
+    CONSTRAINT owner_recovery_plans_total_amount_check CHECK ((total_amount > 0))
+);
+
+ALTER TABLE ONLY financial.owner_recovery_plans FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: party_account_changes; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.party_account_changes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    party_account_id uuid NOT NULL,
+    action text NOT NULL,
+    changed_by uuid,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL,
+    changes jsonb DEFAULT '{}'::jsonb NOT NULL,
+    CONSTRAINT party_account_changes_action_check CHECK ((action = ANY (ARRAY['created'::text, 'updated'::text, 'verified'::text, 'removed'::text, 'viewed'::text])))
+);
+
+ALTER TABLE ONLY financial.party_account_changes FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: party_accounts; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.party_accounts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid NOT NULL,
+    updated_by uuid NOT NULL,
+    holder_type text NOT NULL,
+    holder_id uuid NOT NULL,
+    holder_name text DEFAULT ''::text NOT NULL,
+    kind text NOT NULL,
+    details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    is_primary boolean DEFAULT false NOT NULL,
+    label text DEFAULT ''::text NOT NULL,
+    currency text DEFAULT 'XOF'::text NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    verified boolean DEFAULT false NOT NULL,
+    verified_at timestamp with time zone,
+    verified_by uuid,
+    verification_method text,
+    deleted_by uuid,
+    deleted_at timestamp with time zone,
+    purposes text[] DEFAULT ARRAY['payout'::text] NOT NULL,
+    bank_id uuid,
+    sensitive_details bytea,
+    encryption_key_version integer,
+    show_on_documents boolean DEFAULT false NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    notes text DEFAULT ''::text NOT NULL,
+    CONSTRAINT party_accounts_holder_type_check CHECK ((holder_type = ANY (ARRAY['agency'::text, 'owner'::text, 'vendor'::text, 'renter'::text, 'tax_authority'::text, 'other'::text]))),
+    CONSTRAINT party_accounts_kind_check CHECK ((kind = ANY (ARRAY['bank_transfer'::text, 'mobile_money'::text, 'cash_pickup'::text, 'check_to_payee'::text, 'wire_swift'::text, 'other'::text]))),
+    CONSTRAINT party_accounts_purposes_check CHECK (((cardinality(purposes) > 0) AND (purposes <@ ARRAY['collection'::text, 'payout'::text])))
+);
+
+ALTER TABLE ONLY financial.party_accounts FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -3607,8 +3915,15 @@ CREATE TABLE financial.payment_batch_rows (
     error_code text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    from_funds_amount bigint DEFAULT 0 NOT NULL,
+    advance_amount bigint DEFAULT 0 NOT NULL,
+    method text DEFAULT ''::text NOT NULL,
+    disbursement_id uuid,
+    advance_id uuid,
     CONSTRAINT payment_batch_rows_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'succeeded'::text, 'failed'::text])))
 );
+
+ALTER TABLE ONLY financial.payment_batch_rows FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -3631,41 +3946,37 @@ CREATE TABLE financial.payment_batches (
     external_reference text,
     statements_generated integer DEFAULT 0 NOT NULL,
     statements_delivered integer DEFAULT 0 NOT NULL,
+    kind text DEFAULT 'payout_run'::text NOT NULL,
+    reference text DEFAULT ''::text NOT NULL,
+    notes text DEFAULT ''::text NOT NULL,
+    CONSTRAINT payment_batches_kind_check CHECK ((kind = ANY (ARRAY['payout_run'::text, 'funding_plan'::text]))),
     CONSTRAINT payment_batches_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'completed'::text, 'failed'::text])))
 );
 
+ALTER TABLE ONLY financial.payment_batches FORCE ROW LEVEL SECURITY;
+
 
 --
--- Name: payment_destination; Type: TABLE; Schema: financial; Owner: -
+-- Name: payment_exception_assignments; Type: TABLE; Schema: financial; Owner: -
 --
 
-CREATE TABLE financial.payment_destination (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE financial.payment_exception_assignments (
     tenant_id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    created_by uuid NOT NULL,
-    updated_by uuid NOT NULL,
-    payee_type text NOT NULL,
-    payee_id uuid NOT NULL,
-    payee_name text DEFAULT ''::text NOT NULL,
-    kind text NOT NULL,
-    details jsonb DEFAULT '{}'::jsonb NOT NULL,
-    is_primary boolean DEFAULT false NOT NULL,
-    label text DEFAULT ''::text NOT NULL,
-    currency text DEFAULT 'XOF'::text NOT NULL,
-    active boolean DEFAULT true NOT NULL,
-    verified boolean DEFAULT false NOT NULL,
-    verified_at timestamp with time zone,
-    verified_by uuid,
-    verification_method text,
-    deleted_by uuid,
-    deleted_at timestamp with time zone,
-    CONSTRAINT payment_destination_kind_check CHECK ((kind = ANY (ARRAY['bank_transfer'::text, 'mobile_money'::text, 'cash_pickup'::text, 'check_to_payee'::text, 'wire_swift'::text, 'other'::text]))),
-    CONSTRAINT payment_destination_payee_type_check CHECK ((payee_type = ANY (ARRAY['owner'::text, 'vendor'::text, 'renter'::text, 'tax_authority'::text, 'other'::text])))
+    item_key text NOT NULL,
+    assignee_id uuid,
+    assigned_by uuid,
+    assigned_at timestamp with time zone DEFAULT now() NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    note_by uuid,
+    note_at timestamp with time zone,
+    resolution text,
+    resolved_amount bigint,
+    resolved_by uuid,
+    resolved_at timestamp with time zone,
+    CONSTRAINT chk_payment_exception_resolution CHECK (((resolution IS NULL) OR (resolution = ANY (ARRAY['resolved'::text, 'dismissed'::text]))))
 );
 
-ALTER TABLE ONLY financial.payment_destination FORCE ROW LEVEL SECURITY;
+ALTER TABLE ONLY financial.payment_exception_assignments FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -3806,11 +4117,34 @@ CREATE TABLE financial.payments (
     retry_count integer DEFAULT 0,
     next_retry_at timestamp with time zone,
     amount_json jsonb DEFAULT '{}'::jsonb,
+    collection_account_id uuid,
     CONSTRAINT payments_payment_type_check CHECK (((payment_type)::text = ANY (ARRAY[('cash'::character varying)::text, ('check'::character varying)::text, ('bank_transfer'::character varying)::text, ('credit_card'::character varying)::text, ('mobile_money'::character varying)::text, ('other'::character varying)::text, ('rent'::character varying)::text, ('sale'::character varying)::text, ('deposit'::character varying)::text, ('commission'::character varying)::text, ('fee'::character varying)::text, ('refund'::character varying)::text, ('maintenance'::character varying)::text, ('utility'::character varying)::text, ('insurance'::character varying)::text, ('document'::character varying)::text]))),
     CONSTRAINT payments_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('processing'::character varying)::text, ('completed'::character varying)::text, ('failed'::character varying)::text, ('cancelled'::character varying)::text, ('refunded'::character varying)::text, ('disputed'::character varying)::text, ('expired'::character varying)::text, ('on_hold'::character varying)::text])))
 );
 
 ALTER TABLE ONLY financial.payments FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: payout_notices; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.payout_notices (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    disbursement_id uuid NOT NULL,
+    owner_id uuid NOT NULL,
+    channel text NOT NULL,
+    sent_to text NOT NULL,
+    text text NOT NULL,
+    status text NOT NULL,
+    error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT payout_notices_channel_check CHECK ((channel = ANY (ARRAY['email'::text, 'sms'::text, 'whatsapp'::text]))),
+    CONSTRAINT payout_notices_status_check CHECK ((status = ANY (ARRAY['sent'::text, 'failed'::text])))
+);
+
+ALTER TABLE ONLY financial.payout_notices FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -3950,7 +4284,7 @@ CREATE TABLE financial.renter_accounts (
     metadata jsonb DEFAULT '{}'::jsonb,
     version integer DEFAULT 1 NOT NULL,
     engagement_id uuid,
-    billing_mode character varying(20) DEFAULT 'schedule'::character varying NOT NULL,
+    billing_mode character varying(20) DEFAULT 'invoice'::character varying NOT NULL,
     CONSTRAINT chk_renter_account_status CHECK (((status)::text = ANY (ARRAY[('current'::character varying)::text, ('in_arrears'::character varying)::text, ('settling'::character varying)::text, ('awaiting_payment'::character varying)::text, ('awaiting_refund'::character varying)::text, ('in_collections'::character varying)::text, ('settled'::character varying)::text, ('written_off'::character varying)::text])))
 );
 
@@ -4056,6 +4390,40 @@ CREATE TABLE financial.revenues (
 );
 
 ALTER TABLE ONLY financial.revenues FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: review_items; Type: TABLE; Schema: financial; Owner: -
+--
+
+CREATE TABLE financial.review_items (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    reason character varying(40) NOT NULL,
+    status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
+    source_type character varying(20) DEFAULT 'manual'::character varying NOT NULL,
+    source_ref text DEFAULT ''::text NOT NULL,
+    owner_id uuid,
+    property_id uuid,
+    amount jsonb NOT NULL,
+    occurred_on date NOT NULL,
+    description text NOT NULL,
+    reason_detail text DEFAULT ''::text NOT NULL,
+    proposed jsonb DEFAULT '{}'::jsonb NOT NULL,
+    decision jsonb DEFAULT '{}'::jsonb NOT NULL,
+    decided_by uuid,
+    decided_at timestamp with time zone,
+    hold_transaction_id uuid,
+    release_transaction_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT review_items_reason_check CHECK (((reason)::text = ANY ((ARRAY['no_rule'::character varying, 'purpose_conflict'::character varying, 'outside_period'::character varying, 'statement_total_mismatch'::character varying, 'party_mismatch'::character varying, 'manual'::character varying])::text[]))),
+    CONSTRAINT review_items_source_type_check CHECK (((source_type)::text = ANY ((ARRAY['import'::character varying, 'manual'::character varying])::text[]))),
+    CONSTRAINT review_items_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'asked'::character varying, 'decided'::character varying])::text[])))
+);
+
+ALTER TABLE ONLY financial.review_items FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -4178,7 +4546,6 @@ CREATE TABLE financial.vendors (
     email character varying(255),
     phone character varying(50),
     address jsonb,
-    bank_details jsonb,
     payment_terms character varying(255),
     status character varying(20) DEFAULT 'active'::character varying NOT NULL,
     notes text,
@@ -5214,7 +5581,7 @@ CREATE TABLE import.import_jobs (
     skipped_records integer DEFAULT 0 NOT NULL,
     CONSTRAINT chk_import_jobs_records CHECK (((total_records >= 0) AND (processed_records >= 0) AND (successful_records >= 0) AND (failed_records >= 0))),
     CONSTRAINT chk_import_jobs_status CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('validating'::character varying)::text, ('processing'::character varying)::text, ('completed'::character varying)::text, ('failed'::character varying)::text]))),
-    CONSTRAINT chk_import_jobs_type CHECK (((type)::text = ANY (ARRAY[('owners'::character varying)::text, ('properties'::character varying)::text, ('prospects'::character varying)::text, ('renters'::character varying)::text, ('leases'::character varying)::text, ('lease_onboarding'::character varying)::text, ('properties_with_units'::character varying)::text, ('tax_records'::character varying)::text, ('legacy_combo'::character varying)::text, ('documents'::character varying)::text, ('renter_payments'::character varying)::text, ('renter_payments_invoice'::character varying)::text, ('owner_disbursements'::character varying)::text, ('expenses'::character varying)::text, ('invoices'::character varying)::text, ('renter_opening_balances'::character varying)::text, ('owner_opening_balances'::character varying)::text])))
+    CONSTRAINT chk_import_jobs_type CHECK (((type)::text = ANY ((ARRAY['owners'::character varying, 'properties'::character varying, 'prospects'::character varying, 'renters'::character varying, 'leases'::character varying, 'lease_onboarding'::character varying, 'properties_with_units'::character varying, 'tax_records'::character varying, 'legacy_combo'::character varying, 'documents'::character varying, 'renter_payments'::character varying, 'renter_payments_invoice'::character varying, 'owner_disbursements'::character varying, 'expenses'::character varying, 'invoices'::character varying, 'renter_opening_balances'::character varying, 'owner_opening_balances'::character varying, 'review_items'::character varying, 'owner_advances'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY import.import_jobs FORCE ROW LEVEL SECURITY;
@@ -6438,36 +6805,6 @@ ALTER TABLE ONLY owner.owner_expenses FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: owner_financial_accounts; Type: TABLE; Schema: owner; Owner: -
---
-
-CREATE TABLE owner.owner_financial_accounts (
-    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    owner_id uuid NOT NULL,
-    account_name character varying(255) NOT NULL,
-    account_type character varying(50) NOT NULL,
-    bank_name character varying(255),
-    account_number character varying(255),
-    iban character varying(50),
-    swift_code character varying(20),
-    routing_number character varying(20),
-    is_primary boolean DEFAULT false,
-    is_active boolean DEFAULT true,
-    currency character varying(3) DEFAULT 'XOF'::character varying,
-    notes text,
-    created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now(),
-    account_number_encrypted bytea,
-    iban_encrypted bytea,
-    swift_code_encrypted bytea,
-    routing_number_encrypted bytea,
-    encryption_key_version integer,
-    data_encryption_status character varying(20) DEFAULT 'plaintext'::character varying,
-    CONSTRAINT owner_financial_accounts_account_type_check CHECK (((account_type)::text = ANY (ARRAY[('bank'::character varying)::text, ('mobile_money'::character varying)::text, ('cash'::character varying)::text, ('other'::character varying)::text])))
-);
-
-
---
 -- Name: owner_group_members; Type: TABLE; Schema: owner; Owner: -
 --
 
@@ -6741,7 +7078,11 @@ CREATE TABLE owner.owners (
     owner_code character varying(20),
     owner_code_version integer DEFAULT 1,
     id_verification_status character varying(20) DEFAULT 'pending'::character varying,
+    salutation character varying(8),
+    manager_salutation character varying(8),
     CONSTRAINT chk_owner_name CHECK (((((owner_type)::text = 'individual'::text) AND (first_name IS NOT NULL) AND (last_name IS NOT NULL)) OR (((owner_type)::text <> 'individual'::text) AND (company_name IS NOT NULL)))),
+    CONSTRAINT chk_owners_manager_salutation CHECK (((manager_salutation)::text = ANY ((ARRAY['mr'::character varying, 'mrs'::character varying, 'miss'::character varying, 'dr'::character varying, 'me'::character varying, 'pr'::character varying])::text[]))),
+    CONSTRAINT chk_owners_salutation CHECK (((salutation)::text = ANY ((ARRAY['mr'::character varying, 'mrs'::character varying, 'miss'::character varying, 'dr'::character varying, 'me'::character varying, 'pr'::character varying])::text[]))),
     CONSTRAINT owners_default_commission_type_check CHECK (((default_commission_type)::text = ANY (ARRAY[('percentage'::character varying)::text, ('fixed'::character varying)::text, ('tiered'::character varying)::text]))),
     CONSTRAINT owners_invitation_status_check CHECK (((invitation_status)::text = ANY (ARRAY[('none'::character varying)::text, ('pending'::character varying)::text, ('accepted'::character varying)::text, ('expired'::character varying)::text]))),
     CONSTRAINT owners_owner_type_check CHECK (((owner_type)::text = ANY (ARRAY[('individual'::character varying)::text, ('company'::character varying)::text, ('trust'::character varying)::text, ('partnership'::character varying)::text, ('joint_tenancy'::character varying)::text]))),
@@ -6841,6 +7182,8 @@ CREATE TABLE owner.renter_payment_status (
     updated_by uuid NOT NULL,
     CONSTRAINT tenant_payment_status_payment_status_check CHECK (((payment_status)::text = ANY (ARRAY[('paid'::character varying)::text, ('pending'::character varying)::text, ('overdue'::character varying)::text])))
 );
+
+ALTER TABLE ONLY owner.renter_payment_status FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -7760,12 +8103,15 @@ CREATE TABLE rental.leases (
     engagement_id uuid,
     credit_balance jsonb,
     import_grandfathered_at timestamp with time zone,
-    billing_mode character varying(20) DEFAULT 'schedule'::character varying NOT NULL,
+    billing_mode character varying(20) DEFAULT 'invoice'::character varying NOT NULL,
     first_payment_composition_choice character varying(20) DEFAULT 'enregistrement'::character varying NOT NULL,
     billing_anchor_date timestamp with time zone,
     deposit_custody character varying(30) DEFAULT 'held_by_agency'::character varying NOT NULL,
+    withholding_from date,
+    withholding_to date,
     CONSTRAINT leases_lease_type_check CHECK (((lease_type)::text = ANY (ARRAY[('residential'::character varying)::text, ('commercial'::character varying)::text, ('short_term'::character varying)::text, ('vacation'::character varying)::text]))),
-    CONSTRAINT leases_payment_day_check CHECK (((payment_day >= 1) AND (payment_day <= 31)))
+    CONSTRAINT leases_payment_day_check CHECK (((payment_day >= 1) AND (payment_day <= 31))),
+    CONSTRAINT leases_withholding_period_check CHECK (((withholding_to IS NULL) OR ((withholding_from IS NOT NULL) AND (withholding_to >= withholding_from))))
 );
 
 ALTER TABLE ONLY rental.leases FORCE ROW LEVEL SECURITY;
@@ -7923,113 +8269,13 @@ CREATE TABLE rental.prospects (
     keys_handed_over_at timestamp with time zone,
     lease_id uuid,
     engagement_type character varying(20) DEFAULT 'rental'::character varying NOT NULL,
+    salutation character varying(8),
+    CONSTRAINT chk_prospects_salutation CHECK (((salutation)::text = ANY ((ARRAY['mr'::character varying, 'mrs'::character varying, 'miss'::character varying, 'dr'::character varying, 'me'::character varying, 'pr'::character varying])::text[]))),
     CONSTRAINT prospects_check CHECK (((budget_min IS NULL) OR (budget_max IS NULL) OR (budget_min <= budget_max))),
     CONSTRAINT prospects_engagement_type_check CHECK (((engagement_type)::text = ANY (ARRAY[('rental'::character varying)::text, ('sales'::character varying)::text, ('tax'::character varying)::text])))
 );
 
 ALTER TABLE ONLY rental.prospects FORCE ROW LEVEL SECURITY;
-
-
---
--- Name: rent_payment_events; Type: TABLE; Schema: rental; Owner: -
---
-
-CREATE TABLE rental.rent_payment_events (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
-    rent_payment_id uuid NOT NULL,
-    event_type text NOT NULL,
-    amount numeric DEFAULT 0 NOT NULL,
-    currency text DEFAULT ''::text NOT NULL,
-    payment_method text DEFAULT ''::text NOT NULL,
-    transaction_id text DEFAULT ''::text NOT NULL,
-    cheque_bank text DEFAULT ''::text NOT NULL,
-    cheque_number text DEFAULT ''::text NOT NULL,
-    clearance_reference text DEFAULT ''::text NOT NULL,
-    reversal_reason text DEFAULT ''::text NOT NULL,
-    notes text DEFAULT ''::text NOT NULL,
-    actor_id uuid NOT NULL,
-    occurred_at timestamp with time zone DEFAULT now() NOT NULL,
-    cleared_at timestamp with time zone,
-    cleared_by_event_id uuid,
-    CONSTRAINT rent_payment_events_event_type_check CHECK ((event_type = ANY (ARRAY['payment_recorded'::text, 'pending_recorded'::text, 'cleared'::text, 'reversed'::text, 'refunded'::text, 'late_fee_applied'::text])))
-);
-
-ALTER TABLE ONLY rental.rent_payment_events FORCE ROW LEVEL SECURITY;
-
-
---
--- Name: rent_payments; Type: TABLE; Schema: rental; Owner: -
---
-
-CREATE TABLE rental.rent_payments (
-    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    lease_id uuid NOT NULL,
-    payment_id uuid,
-    period_start date,
-    period_end date,
-    due_date date NOT NULL,
-    rent_amount numeric(15,2) DEFAULT 0,
-    late_fee numeric(15,2) DEFAULT 0,
-    other_charges numeric(15,2) DEFAULT 0,
-    total_amount numeric(15,2) DEFAULT 0,
-    paid_amount numeric(15,2) DEFAULT 0,
-    payment_date date,
-    payment_method character varying(50),
-    reference_number character varying(255),
-    status character varying(50) DEFAULT 'pending'::character varying,
-    days_late integer DEFAULT 0,
-    late_notice_sent boolean DEFAULT false,
-    late_notice_sent_at timestamp with time zone,
-    metadata jsonb DEFAULT '{}'::jsonb,
-    created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now(),
-    created_by uuid NOT NULL,
-    version integer DEFAULT 0 NOT NULL,
-    tenant_id uuid NOT NULL,
-    updated_by uuid NOT NULL,
-    amount_due jsonb DEFAULT '{"amount": 0, "currency": "XOF"}'::jsonb,
-    amount_paid jsonb DEFAULT '{"amount": 0, "currency": "XOF"}'::jsonb,
-    late_fee_amount jsonb DEFAULT '{"amount": 0, "currency": "XOF"}'::jsonb,
-    paid_date timestamp with time zone,
-    late_fee_applied boolean DEFAULT false,
-    financial_transaction_id uuid,
-    external_transaction_id character varying(255),
-    processor_response text,
-    failure_reason text,
-    notes text,
-    receipt_url character varying(500),
-    payment_notes text,
-    source character varying(20) DEFAULT 'manual'::character varying NOT NULL,
-    ledger_status character varying(20) DEFAULT 'posted'::character varying NOT NULL,
-    import_job_id uuid,
-    refund_amount jsonb DEFAULT '{"amount": 0, "currency": "XOF"}'::jsonb,
-    refund_reason text DEFAULT ''::text,
-    refunded_at timestamp with time zone,
-    payment_type character varying(50) DEFAULT 'rent'::character varying NOT NULL,
-    clearance_status text DEFAULT 'cleared'::text NOT NULL,
-    cleared_at timestamp with time zone,
-    cleared_by uuid,
-    clearance_reference text DEFAULT ''::text NOT NULL,
-    reversed_at timestamp with time zone,
-    reversed_by uuid,
-    reversal_reason text DEFAULT ''::text NOT NULL,
-    unapplied_amount numeric DEFAULT 0 NOT NULL,
-    pending_amount numeric DEFAULT 0 NOT NULL,
-    pending_payment_method text DEFAULT ''::text NOT NULL,
-    pending_transaction_id text DEFAULT ''::text NOT NULL,
-    payment_kind character varying(32) DEFAULT 'recurring'::character varying NOT NULL,
-    line_items jsonb,
-    period_index integer,
-    applications jsonb DEFAULT '[]'::jsonb NOT NULL,
-    CONSTRAINT rent_payments_clearance_status_check CHECK ((clearance_status = ANY (ARRAY['pending'::text, 'cleared'::text, 'reversed'::text]))),
-    CONSTRAINT rent_payments_payment_kind_chk CHECK (((payment_kind)::text = ANY (ARRAY[('recurring'::character varying)::text, ('first_payment'::character varying)::text]))),
-    CONSTRAINT rent_payments_pending_amount_check CHECK ((pending_amount >= (0)::numeric)),
-    CONSTRAINT rent_payments_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('partial'::character varying)::text, ('paid'::character varying)::text, ('overpaid'::character varying)::text, ('overdue'::character varying)::text, ('waived'::character varying)::text, ('cancelled'::character varying)::text, ('refunded'::character varying)::text, ('failed'::character varying)::text]))),
-    CONSTRAINT rent_payments_unapplied_amount_check CHECK ((unapplied_amount >= (0)::numeric))
-);
-
-ALTER TABLE ONLY rental.rent_payments FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -8215,9 +8461,11 @@ CREATE TABLE rental.renters (
     renter_code character varying(20),
     renter_code_version integer DEFAULT 1,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    salutation character varying(8),
     CONSTRAINT chk_renter_invitation_status CHECK (((invitation_status)::text = ANY (ARRAY[('none'::character varying)::text, ('pending'::character varying)::text, ('accepted'::character varying)::text, ('expired'::character varying)::text, ('cancelled'::character varying)::text]))),
     CONSTRAINT chk_renter_profiles_data_encryption_status CHECK (((data_encryption_status IS NULL) OR ((data_encryption_status)::text = ANY (ARRAY[('plaintext'::character varying)::text, ('migrating'::character varying)::text, ('encrypted'::character varying)::text])))),
     CONSTRAINT chk_renter_profiles_id_verification_status CHECK (((id_verification_status IS NULL) OR ((id_verification_status)::text = ANY (ARRAY[('pending'::character varying)::text, ('verified'::character varying)::text, ('rejected'::character varying)::text, ('expired'::character varying)::text])))),
+    CONSTRAINT chk_renters_salutation CHECK (((salutation)::text = ANY ((ARRAY['mr'::character varying, 'mrs'::character varying, 'miss'::character varying, 'dr'::character varying, 'me'::character varying, 'pr'::character varying])::text[]))),
     CONSTRAINT renter_profiles_status_check CHECK (((status)::text = ANY (ARRAY[('upcoming'::character varying)::text, ('active'::character varying)::text, ('inactive'::character varying)::text, ('suspended'::character varying)::text, ('blacklisted'::character varying)::text, ('former'::character varying)::text]))),
     CONSTRAINT renter_profiles_verification_status_check CHECK (((verification_status)::text = ANY (ARRAY[('pending'::character varying)::text, ('verified'::character varying)::text, ('rejected'::character varying)::text])))
 );
@@ -8408,6 +8656,8 @@ CREATE TABLE reporting.report_executions (
     download_count integer DEFAULT 0 NOT NULL,
     result_expires_at timestamp with time zone
 );
+
+ALTER TABLE ONLY reporting.report_executions FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -8671,7 +8921,7 @@ CREATE TABLE storage.files (
     file_size bigint NOT NULL,
     mime_type character varying(100) NOT NULL,
     content_type character varying(100) NOT NULL,
-    storage_provider storage.storage_provider DEFAULT 'minio'::storage.storage_provider NOT NULL,
+    storage_provider storage.storage_provider DEFAULT 's3'::storage.storage_provider NOT NULL,
     storage_path text NOT NULL,
     storage_url text NOT NULL,
     storage_bucket character varying(255),
@@ -8711,6 +8961,7 @@ CREATE TABLE storage.files (
     classification_set_by uuid,
     classification_set_at timestamp with time zone,
     metadata jsonb,
+    in_documents_hub boolean DEFAULT false NOT NULL,
     CONSTRAINT chk_files_security_classification CHECK (((security_classification IS NULL) OR ((security_classification)::text = ANY (ARRAY[('auto'::character varying)::text, ('standard'::character varying)::text, ('sensitive'::character varying)::text, ('highly_sensitive'::character varying)::text])))),
     CONSTRAINT files_file_size_check CHECK ((file_size >= 0)),
     CONSTRAINT files_height_check CHECK ((height > 0)),
@@ -8766,6 +9017,140 @@ CREATE TABLE task.tasks (
 );
 
 ALTER TABLE ONLY task.tasks FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: annual_dossiers; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.annual_dossiers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    fiscal_year_id uuid NOT NULL,
+    taxable_asset_id uuid NOT NULL,
+    taxpayer_profile_id uuid,
+    taxpayer_owner_id uuid NOT NULL,
+    current_owner_id uuid,
+    registered_taxpayer_owner_id uuid,
+    funding_party_owner_id uuid,
+    mutation_status text DEFAULT 'not_started'::text NOT NULL,
+    engagement_id uuid,
+    status text DEFAULT 'open'::text NOT NULL,
+    currency text DEFAULT ''::text NOT NULL,
+    carried_forward_arrears bigint DEFAULT 0 NOT NULL,
+    origin text DEFAULT 'manual'::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT annual_dossiers_carried_forward_arrears_check CHECK ((carried_forward_arrears >= 0)),
+    CONSTRAINT annual_dossiers_mutation_status_check CHECK ((mutation_status = ANY (ARRAY['not_started'::text, 'filed'::text, 'completed'::text]))),
+    CONSTRAINT annual_dossiers_origin_check CHECK ((origin = ANY (ARRAY['fiscal_year_open'::text, 'manual'::text, 'import'::text]))),
+    CONSTRAINT annual_dossiers_status_check CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text])))
+);
+
+ALTER TABLE ONLY tax.annual_dossiers FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: fiscal_years; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.fiscal_years (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    country_code text NOT NULL,
+    fiscal_year integer NOT NULL,
+    rule_set_id text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    opened_by uuid,
+    opened_at timestamp with time zone DEFAULT now() NOT NULL,
+    closed_by uuid,
+    closed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT fiscal_years_fiscal_year_check CHECK (((fiscal_year >= 2000) AND (fiscal_year <= 2200))),
+    CONSTRAINT fiscal_years_status_check CHECK ((status = ANY (ARRAY['open'::text, 'closing'::text, 'closed'::text])))
+);
+
+ALTER TABLE ONLY tax.fiscal_years FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: funding_plan_versions; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.funding_plan_versions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    plan_id uuid NOT NULL,
+    version_number integer NOT NULL,
+    status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
+    frequency character varying(20) NOT NULL,
+    amount_method character varying(30) NOT NULL,
+    fixed_amount bigint,
+    percent_bps integer,
+    covers_all_properties boolean DEFAULT true NOT NULL,
+    property_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    effective_from date NOT NULL,
+    effective_to date,
+    cap_per_period bigint,
+    cap_per_fiscal_year bigint,
+    reserve_ceiling bigint,
+    shortfall_rule character varying(20) NOT NULL,
+    termination_handling character varying(30) DEFAULT 'release_to_owner'::character varying NOT NULL,
+    notes text DEFAULT ''::text NOT NULL,
+    created_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    proposed_by uuid,
+    proposed_at timestamp with time zone,
+    withdrawn_by uuid,
+    withdrawn_at timestamp with time zone,
+    decided_by uuid,
+    decided_at timestamp with time zone,
+    decided_ip text,
+    decision_reason text DEFAULT ''::text NOT NULL,
+    activated_at timestamp with time zone,
+    superseded_at timestamp with time zone,
+    terminated_by uuid,
+    terminated_at timestamp with time zone,
+    termination_reason text DEFAULT ''::text NOT NULL,
+    CONSTRAINT funding_plan_versions_amount_method_check CHECK (((amount_method)::text = ANY ((ARRAY['fixed'::character varying, 'percent_of_rent'::character varying, 'spread_estimate'::character varying, 'spread_assessment'::character varying])::text[]))),
+    CONSTRAINT funding_plan_versions_cap_per_fiscal_year_check CHECK (((cap_per_fiscal_year IS NULL) OR (cap_per_fiscal_year > 0))),
+    CONSTRAINT funding_plan_versions_cap_per_period_check CHECK (((cap_per_period IS NULL) OR (cap_per_period > 0))),
+    CONSTRAINT funding_plan_versions_fixed_amount_check CHECK (((fixed_amount IS NULL) OR (fixed_amount > 0))),
+    CONSTRAINT funding_plan_versions_fixed_check CHECK ((((amount_method)::text <> 'fixed'::text) OR ((frequency)::text = 'none'::text) OR (fixed_amount IS NOT NULL))),
+    CONSTRAINT funding_plan_versions_frequency_check CHECK (((frequency)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'per_installment'::character varying, 'annual'::character varying, 'none'::character varying])::text[]))),
+    CONSTRAINT funding_plan_versions_percent_bps_check CHECK (((percent_bps IS NULL) OR ((percent_bps > 0) AND (percent_bps <= 10000)))),
+    CONSTRAINT funding_plan_versions_percent_check CHECK ((((amount_method)::text <> 'percent_of_rent'::text) OR ((frequency)::text = 'none'::text) OR (percent_bps IS NOT NULL))),
+    CONSTRAINT funding_plan_versions_period_check CHECK (((effective_to IS NULL) OR (effective_to >= effective_from))),
+    CONSTRAINT funding_plan_versions_properties_check CHECK ((covers_all_properties OR (cardinality(property_ids) > 0))),
+    CONSTRAINT funding_plan_versions_reserve_ceiling_check CHECK (((reserve_ceiling IS NULL) OR (reserve_ceiling > 0))),
+    CONSTRAINT funding_plan_versions_shortfall_rule_check CHECK (((shortfall_rule)::text = ANY ((ARRAY['request_funds'::character varying, 'carry_forward'::character varying, 'advance'::character varying, 'owner_pays'::character varying])::text[]))),
+    CONSTRAINT funding_plan_versions_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'proposed'::character varying, 'approved'::character varying, 'active'::character varying, 'superseded'::character varying, 'terminated'::character varying, 'rejected'::character varying, 'withdrawn'::character varying])::text[]))),
+    CONSTRAINT funding_plan_versions_termination_handling_check CHECK (((termination_handling)::text = ANY ((ARRAY['release_to_owner'::character varying, 'apply_to_obligations'::character varying])::text[]))),
+    CONSTRAINT funding_plan_versions_version_number_check CHECK ((version_number >= 1))
+);
+
+ALTER TABLE ONLY tax.funding_plan_versions FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: funding_plans; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.funding_plans (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    owner_id uuid NOT NULL,
+    mandate_id uuid NOT NULL,
+    currency character varying(3) NOT NULL,
+    created_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE ONLY tax.funding_plans FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -8841,6 +9226,43 @@ ALTER TABLE ONLY tax.property_assessments FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: property_fiscal_profiles; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.property_fiscal_profiles (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    property_id uuid NOT NULL,
+    unit_id uuid,
+    effective_from date NOT NULL,
+    effective_to date,
+    authority_fiscal_reference text DEFAULT ''::text NOT NULL,
+    land_title_number text DEFAULT ''::text NOT NULL,
+    cadastral_reference text DEFAULT ''::text NOT NULL,
+    land_area_sqm double precision,
+    built_area_sqm double precision,
+    completion_date date,
+    development_status text NOT NULL,
+    property_use text NOT NULL,
+    exemption_notes text DEFAULT ''::text NOT NULL,
+    asset_holding text,
+    change_reason text DEFAULT ''::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    closed_by uuid,
+    closed_at timestamp with time zone,
+    CONSTRAINT property_fiscal_profiles_asset_holding_check CHECK (((asset_holding IS NULL) OR (asset_holding = ANY (ARRAY['personal'::text, 'enterprise'::text])))),
+    CONSTRAINT property_fiscal_profiles_built_area_sqm_check CHECK (((built_area_sqm IS NULL) OR (built_area_sqm >= (0)::double precision))),
+    CONSTRAINT property_fiscal_profiles_development_status_check CHECK ((development_status = ANY (ARRAY['built'::text, 'undeveloped'::text]))),
+    CONSTRAINT property_fiscal_profiles_land_area_sqm_check CHECK (((land_area_sqm IS NULL) OR (land_area_sqm >= (0)::double precision))),
+    CONSTRAINT property_fiscal_profiles_period_check CHECK (((effective_to IS NULL) OR (effective_to >= effective_from))),
+    CONSTRAINT property_fiscal_profiles_property_use_check CHECK ((property_use = ANY (ARRAY['residential'::text, 'commercial'::text, 'mixed'::text])))
+);
+
+ALTER TABLE ONLY tax.property_fiscal_profiles FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: tax_account_management_periods; Type: TABLE; Schema: tax; Owner: -
 --
 
@@ -8861,6 +9283,32 @@ CREATE TABLE tax.tax_account_management_periods (
 );
 
 ALTER TABLE ONLY tax.tax_account_management_periods FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: tax_credits; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.tax_credits (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    owner_id uuid NOT NULL,
+    property_id uuid NOT NULL,
+    fiscal_year integer NOT NULL,
+    source text NOT NULL,
+    source_id uuid NOT NULL,
+    amount bigint NOT NULL,
+    currency text NOT NULL,
+    components text[] DEFAULT '{}'::text[] NOT NULL,
+    description text DEFAULT ''::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT tax_credits_amount_check CHECK ((amount > 0)),
+    CONSTRAINT tax_credits_fiscal_year_check CHECK (((fiscal_year >= 2000) AND (fiscal_year <= 2200))),
+    CONSTRAINT tax_credits_source_check CHECK ((source = 'renter_withholding'::text))
+);
+
+ALTER TABLE ONLY tax.tax_credits FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -8933,6 +9381,7 @@ CREATE TABLE tax.tax_declarations (
     submitted_by uuid,
     reviewed_by uuid,
     reviewed_at timestamp with time zone,
+    dossier_id uuid,
     CONSTRAINT tax_declarations_declaration_type_check CHECK (((declaration_type)::text = ANY (ARRAY[('property'::character varying)::text, ('rental_income'::character varying)::text, ('capital_gains'::character varying)::text, ('annual'::character varying)::text, ('quarterly'::character varying)::text]))),
     CONSTRAINT tax_declarations_status_check CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('submitted'::character varying)::text, ('accepted'::character varying)::text, ('rejected'::character varying)::text, ('amended'::character varying)::text, ('paid'::character varying)::text])))
 );
@@ -9077,6 +9526,24 @@ ALTER TABLE ONLY tax.tax_legal_proceedings FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: tax_notice_lines; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.tax_notice_lines (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    notice_id uuid NOT NULL,
+    component_code text NOT NULL,
+    amount bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT tax_notice_lines_amount_check CHECK ((amount >= 0)),
+    CONSTRAINT tax_notice_lines_component_code_check CHECK ((component_code ~ '^[a-z][a-z0-9_]{0,39}$'::text))
+);
+
+ALTER TABLE ONLY tax.tax_notice_lines FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: tax_notices; Type: TABLE; Schema: tax; Owner: -
 --
 
@@ -9101,7 +9568,13 @@ CREATE TABLE tax.tax_notices (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     created_by uuid NOT NULL,
-    updated_by uuid
+    updated_by uuid,
+    dossier_id uuid,
+    currency text DEFAULT ''::text NOT NULL,
+    source text DEFAULT 'manual'::text NOT NULL,
+    verification text DEFAULT 'recorded'::text NOT NULL,
+    CONSTRAINT tax_notices_source_check CHECK ((source = ANY (ARRAY['manual'::text, 'import'::text]))),
+    CONSTRAINT tax_notices_verification_check CHECK ((verification = ANY (ARRAY['recorded'::text, 'imported_unverified'::text])))
 );
 
 ALTER TABLE ONLY tax.tax_notices FORCE ROW LEVEL SECURITY;
@@ -9251,6 +9724,123 @@ CREATE TABLE tax.tax_reminders (
 );
 
 ALTER TABLE ONLY tax.tax_reminders FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: taxable_asset_properties; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.taxable_asset_properties (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    asset_id uuid NOT NULL,
+    property_id uuid NOT NULL,
+    unit_id uuid,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE ONLY tax.taxable_asset_properties FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: taxable_assets; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.taxable_assets (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    kind text NOT NULL,
+    label text NOT NULL,
+    authority_reference text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'active'::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT taxable_assets_kind_check CHECK ((kind = ANY (ARRAY['parcel'::text, 'building'::text, 'unit'::text]))),
+    CONSTRAINT taxable_assets_status_check CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])))
+);
+
+ALTER TABLE ONLY tax.taxable_assets FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: withholding_proof_documents; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.withholding_proof_documents (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    proof_id uuid NOT NULL,
+    proof_code text NOT NULL,
+    file_id uuid NOT NULL,
+    reference text DEFAULT ''::text NOT NULL,
+    amount bigint,
+    document_date date,
+    uploaded_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT withholding_proof_documents_amount_check CHECK (((amount IS NULL) OR (amount >= 0))),
+    CONSTRAINT withholding_proof_documents_proof_code_check CHECK ((proof_code ~ '^[a-z][a-z0-9_]{0,39}$'::text))
+);
+
+ALTER TABLE ONLY tax.withholding_proof_documents FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: withholding_proof_requests; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.withholding_proof_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    proof_id uuid NOT NULL,
+    channel text NOT NULL,
+    sent_to text DEFAULT ''::text NOT NULL,
+    text text DEFAULT ''::text NOT NULL,
+    status text NOT NULL,
+    error text DEFAULT ''::text NOT NULL,
+    manual boolean DEFAULT false NOT NULL,
+    sent_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT withholding_proof_requests_channel_check CHECK ((channel = ANY (ARRAY['email'::text, 'sms'::text, 'whatsapp'::text]))),
+    CONSTRAINT withholding_proof_requests_status_check CHECK ((status = ANY (ARRAY['sent'::text, 'failed'::text])))
+);
+
+ALTER TABLE ONLY tax.withholding_proof_requests FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: withholding_proofs; Type: TABLE; Schema: tax; Owner: -
+--
+
+CREATE TABLE tax.withholding_proofs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    lease_id uuid NOT NULL,
+    owner_id uuid NOT NULL,
+    renter_id uuid,
+    property_id uuid,
+    due_date date NOT NULL,
+    period_from date NOT NULL,
+    period_to date NOT NULL,
+    amount bigint DEFAULT 0 NOT NULL,
+    currency text NOT NULL,
+    invoice_count integer DEFAULT 0 NOT NULL,
+    status text DEFAULT 'expected'::text NOT NULL,
+    verified_at timestamp with time zone,
+    verified_by uuid,
+    requested_at timestamp with time zone,
+    notes text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT withholding_proofs_amount_check CHECK ((amount >= 0)),
+    CONSTRAINT withholding_proofs_check CHECK ((period_to >= period_from)),
+    CONSTRAINT withholding_proofs_invoice_count_check CHECK ((invoice_count >= 0)),
+    CONSTRAINT withholding_proofs_status_check CHECK ((status = ANY (ARRAY['expected'::text, 'partial'::text, 'received'::text, 'verified'::text, 'requested'::text, 'credited'::text])))
+);
+
+ALTER TABLE ONLY tax.withholding_proofs FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -9845,6 +10435,14 @@ ALTER TABLE ONLY documents.document_automation_settings
 
 
 --
+-- Name: document_revisions document_revisions_pkey; Type: CONSTRAINT; Schema: documents; Owner: -
+--
+
+ALTER TABLE ONLY documents.document_revisions
+    ADD CONSTRAINT document_revisions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: document_sequences document_sequences_pkey; Type: CONSTRAINT; Schema: documents; Owner: -
 --
 
@@ -9866,6 +10464,14 @@ ALTER TABLE ONLY documents.documents
 
 ALTER TABLE ONLY documents.documents
     ADD CONSTRAINT documents_tenant_id_document_number_key UNIQUE (tenant_id, document_number);
+
+
+--
+-- Name: render_failures render_failures_pkey; Type: CONSTRAINT; Schema: documents; Owner: -
+--
+
+ALTER TABLE ONLY documents.render_failures
+    ADD CONSTRAINT render_failures_pkey PRIMARY KEY (id);
 
 
 --
@@ -9917,6 +10523,22 @@ ALTER TABLE ONLY documents.templates
 
 
 --
+-- Name: document_revisions uq_document_revisions_revision; Type: CONSTRAINT; Schema: documents; Owner: -
+--
+
+ALTER TABLE ONLY documents.document_revisions
+    ADD CONSTRAINT uq_document_revisions_revision UNIQUE (document_id, revision);
+
+
+--
+-- Name: render_failures uq_render_failures_document; Type: CONSTRAINT; Schema: documents; Owner: -
+--
+
+ALTER TABLE ONLY documents.render_failures
+    ADD CONSTRAINT uq_render_failures_document UNIQUE (tenant_id, kind, entity_id, variant);
+
+
+--
 -- Name: engagements engagements_pkey; Type: CONSTRAINT; Schema: engagement; Owner: -
 --
 
@@ -9930,22 +10552,6 @@ ALTER TABLE ONLY engagement.engagements
 
 ALTER TABLE ONLY financial.agency_accounts
     ADD CONSTRAINT agency_accounts_pkey PRIMARY KEY (id);
-
-
---
--- Name: bank_accounts bank_accounts_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
---
-
-ALTER TABLE ONLY financial.bank_accounts
-    ADD CONSTRAINT bank_accounts_pkey PRIMARY KEY (id);
-
-
---
--- Name: bank_accounts bank_accounts_tenant_id_account_number_bank_name_key; Type: CONSTRAINT; Schema: financial; Owner: -
---
-
-ALTER TABLE ONLY financial.bank_accounts
-    ADD CONSTRAINT bank_accounts_tenant_id_account_number_bank_name_key UNIQUE (tenant_id, account_number, bank_name);
 
 
 --
@@ -10010,6 +10616,22 @@ ALTER TABLE ONLY financial.commissions
 
 ALTER TABLE ONLY financial.commissions
     ADD CONSTRAINT commissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: disbursement_bills disbursement_bills_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.disbursement_bills
+    ADD CONSTRAINT disbursement_bills_pkey PRIMARY KEY (disbursement_id, expense_id);
+
+
+--
+-- Name: disbursement_payments disbursement_payments_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.disbursement_payments
+    ADD CONSTRAINT disbursement_payments_pkey PRIMARY KEY (id);
 
 
 --
@@ -10125,6 +10747,38 @@ ALTER TABLE ONLY financial.owner_advances
 
 
 --
+-- Name: owner_recovery_plan_instalments owner_recovery_plan_instalments_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.owner_recovery_plan_instalments
+    ADD CONSTRAINT owner_recovery_plan_instalments_pkey PRIMARY KEY (plan_id, seq);
+
+
+--
+-- Name: owner_recovery_plans owner_recovery_plans_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.owner_recovery_plans
+    ADD CONSTRAINT owner_recovery_plans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: party_account_changes party_account_changes_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.party_account_changes
+    ADD CONSTRAINT party_account_changes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: party_accounts party_accounts_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.party_accounts
+    ADD CONSTRAINT party_accounts_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: payment_allocations payment_allocations_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
 --
 
@@ -10149,11 +10803,11 @@ ALTER TABLE ONLY financial.payment_batches
 
 
 --
--- Name: payment_destination payment_destination_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+-- Name: payment_exception_assignments payment_exception_assignments_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
 --
 
-ALTER TABLE ONLY financial.payment_destination
-    ADD CONSTRAINT payment_destination_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY financial.payment_exception_assignments
+    ADD CONSTRAINT payment_exception_assignments_pkey PRIMARY KEY (tenant_id, item_key);
 
 
 --
@@ -10218,6 +10872,22 @@ ALTER TABLE ONLY financial.payments
 
 ALTER TABLE ONLY financial.payments
     ADD CONSTRAINT payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payout_notices payout_notices_disbursement_id_channel_key; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.payout_notices
+    ADD CONSTRAINT payout_notices_disbursement_id_channel_key UNIQUE (disbursement_id, channel);
+
+
+--
+-- Name: payout_notices payout_notices_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.payout_notices
+    ADD CONSTRAINT payout_notices_pkey PRIMARY KEY (id);
 
 
 --
@@ -10298,6 +10968,14 @@ ALTER TABLE ONLY financial.revenues
 
 ALTER TABLE ONLY financial.revenues
     ADD CONSTRAINT revenues_revenue_number_key UNIQUE (revenue_number);
+
+
+--
+-- Name: review_items review_items_pkey; Type: CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.review_items
+    ADD CONSTRAINT review_items_pkey PRIMARY KEY (id);
 
 
 --
@@ -11237,14 +11915,6 @@ ALTER TABLE ONLY owner.owner_expenses
 
 
 --
--- Name: owner_financial_accounts owner_financial_accounts_pkey; Type: CONSTRAINT; Schema: owner; Owner: -
---
-
-ALTER TABLE ONLY owner.owner_financial_accounts
-    ADD CONSTRAINT owner_financial_accounts_pkey PRIMARY KEY (id);
-
-
---
 -- Name: owner_group_members owner_group_members_pkey; Type: CONSTRAINT; Schema: owner; Owner: -
 --
 
@@ -11661,22 +12331,6 @@ ALTER TABLE ONLY rental.prospects
 
 
 --
--- Name: rent_payment_events rent_payment_events_pkey; Type: CONSTRAINT; Schema: rental; Owner: -
---
-
-ALTER TABLE ONLY rental.rent_payment_events
-    ADD CONSTRAINT rent_payment_events_pkey PRIMARY KEY (id);
-
-
---
--- Name: rent_payments rent_payments_pkey; Type: CONSTRAINT; Schema: rental; Owner: -
---
-
-ALTER TABLE ONLY rental.rent_payments
-    ADD CONSTRAINT rent_payments_pkey PRIMARY KEY (id);
-
-
---
 -- Name: renter_activation_attempts renter_activation_attempts_pkey; Type: CONSTRAINT; Schema: rental; Owner: -
 --
 
@@ -11845,11 +12499,67 @@ ALTER TABLE ONLY task.tasks
 
 
 --
+-- Name: annual_dossiers annual_dossiers_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.annual_dossiers
+    ADD CONSTRAINT annual_dossiers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: fiscal_years fiscal_years_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.fiscal_years
+    ADD CONSTRAINT fiscal_years_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: funding_plan_versions funding_plan_versions_number_unique; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.funding_plan_versions
+    ADD CONSTRAINT funding_plan_versions_number_unique UNIQUE (plan_id, version_number);
+
+
+--
+-- Name: funding_plan_versions funding_plan_versions_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.funding_plan_versions
+    ADD CONSTRAINT funding_plan_versions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: funding_plans funding_plans_owner_mandate_unique; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.funding_plans
+    ADD CONSTRAINT funding_plans_owner_mandate_unique UNIQUE (tenant_id, owner_id, mandate_id);
+
+
+--
+-- Name: funding_plans funding_plans_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.funding_plans
+    ADD CONSTRAINT funding_plans_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: property_assessments property_assessments_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
 --
 
 ALTER TABLE ONLY tax.property_assessments
     ADD CONSTRAINT property_assessments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: property_fiscal_profiles property_fiscal_profiles_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.property_fiscal_profiles
+    ADD CONSTRAINT property_fiscal_profiles_pkey PRIMARY KEY (id);
 
 
 --
@@ -11874,6 +12584,14 @@ ALTER TABLE ONLY tax.tax_account_management_periods
 
 ALTER TABLE ONLY tax.tax_accounts
     ADD CONSTRAINT tax_accounts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tax_credits tax_credits_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.tax_credits
+    ADD CONSTRAINT tax_credits_pkey PRIMARY KEY (id);
 
 
 --
@@ -11917,6 +12635,14 @@ ALTER TABLE ONLY tax.tax_legal_proceedings
 
 
 --
+-- Name: tax_notice_lines tax_notice_lines_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.tax_notice_lines
+    ADD CONSTRAINT tax_notice_lines_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: tax_notices tax_notices_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
 --
 
@@ -11946,6 +12672,22 @@ ALTER TABLE ONLY tax.tax_payments
 
 ALTER TABLE ONLY tax.tax_reminders
     ADD CONSTRAINT tax_reminders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: taxable_asset_properties taxable_asset_properties_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.taxable_asset_properties
+    ADD CONSTRAINT taxable_asset_properties_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: taxable_assets taxable_assets_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.taxable_assets
+    ADD CONSTRAINT taxable_assets_pkey PRIMARY KEY (id);
 
 
 --
@@ -12010,6 +12752,30 @@ ALTER TABLE ONLY tax.tax_accounts
 
 ALTER TABLE ONLY tax.property_tax_accounts
     ADD CONSTRAINT uq_property_tax_accounts_owner_jurisdiction UNIQUE (tenant_id, owner_id, jurisdiction_code);
+
+
+--
+-- Name: withholding_proof_documents withholding_proof_documents_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.withholding_proof_documents
+    ADD CONSTRAINT withholding_proof_documents_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: withholding_proof_requests withholding_proof_requests_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.withholding_proof_requests
+    ADD CONSTRAINT withholding_proof_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: withholding_proofs withholding_proofs_pkey; Type: CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.withholding_proofs
+    ADD CONSTRAINT withholding_proofs_pkey PRIMARY KEY (id);
 
 
 --
@@ -13323,6 +14089,13 @@ CREATE INDEX idx_document_automation_settings_tenant_id ON documents.document_au
 
 
 --
+-- Name: idx_document_revisions_tenant_document; Type: INDEX; Schema: documents; Owner: -
+--
+
+CREATE INDEX idx_document_revisions_tenant_document ON documents.document_revisions USING btree (tenant_id, document_id, revision DESC);
+
+
+--
 -- Name: idx_document_sequences_tenant; Type: INDEX; Schema: documents; Owner: -
 --
 
@@ -13397,6 +14170,13 @@ CREATE INDEX idx_documents_tenant ON documents.documents USING btree (tenant_id)
 --
 
 CREATE INDEX idx_documents_type ON documents.documents USING btree (document_type);
+
+
+--
+-- Name: idx_render_failures_tenant_failed_at; Type: INDEX; Schema: documents; Owner: -
+--
+
+CREATE INDEX idx_render_failures_tenant_failed_at ON documents.render_failures USING btree (tenant_id, failed_at DESC);
 
 
 --
@@ -13533,6 +14313,34 @@ CREATE UNIQUE INDEX idx_engagements_unique_active ON engagement.engagements USIN
 
 
 --
+-- Name: idx_engagements_unique_scheduled; Type: INDEX; Schema: engagement; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_engagements_unique_scheduled ON engagement.engagements USING btree (tenant_id, property_id, engagement_type) WHERE ((status)::text = 'scheduled'::text);
+
+
+--
+-- Name: uq_engagements_tenant_reference; Type: INDEX; Schema: engagement; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_engagements_tenant_reference ON engagement.engagements USING btree (tenant_id, reference) WHERE (reference IS NOT NULL);
+
+
+--
+-- Name: disbursement_bills_open_expense; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE UNIQUE INDEX disbursement_bills_open_expense ON financial.disbursement_bills USING btree (expense_id) WHERE (released_at IS NULL);
+
+
+--
+-- Name: disbursement_bills_tenant; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX disbursement_bills_tenant ON financial.disbursement_bills USING btree (tenant_id, expense_id);
+
+
+--
 -- Name: idx_advance_recoupments_advance; Type: INDEX; Schema: financial; Owner: -
 --
 
@@ -13565,20 +14373,6 @@ CREATE INDEX idx_agency_accounts_status ON financial.agency_accounts USING btree
 --
 
 CREATE INDEX idx_agency_accounts_tenant_id ON financial.agency_accounts USING btree (tenant_id);
-
-
---
--- Name: idx_bank_accounts_default; Type: INDEX; Schema: financial; Owner: -
---
-
-CREATE INDEX idx_bank_accounts_default ON financial.bank_accounts USING btree (tenant_id, is_default) WHERE (is_default = true);
-
-
---
--- Name: idx_bank_accounts_tenant; Type: INDEX; Schema: financial; Owner: -
---
-
-CREATE INDEX idx_bank_accounts_tenant ON financial.bank_accounts USING btree (tenant_id);
 
 
 --
@@ -13684,6 +14478,13 @@ CREATE INDEX idx_disbursement_destination ON financial.disbursement USING btree 
 --
 
 CREATE INDEX idx_disbursement_payee ON financial.disbursement USING btree (tenant_id, payee_type, payee_id);
+
+
+--
+-- Name: idx_disbursement_payments_disbursement; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_disbursement_payments_disbursement ON financial.disbursement_payments USING btree (tenant_id, disbursement_id, paid_at);
 
 
 --
@@ -14107,6 +14908,13 @@ CREATE INDEX idx_ledger_entries_occurred ON financial.ledger_entries USING btree
 
 
 --
+-- Name: idx_ledger_entries_owner_bucket; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_ledger_entries_owner_bucket ON financial.ledger_entries USING btree (tenant_id, account_id, owner_bucket) WHERE (owner_bucket IS NOT NULL);
+
+
+--
 -- Name: idx_ledger_entries_posted; Type: INDEX; Schema: financial; Owner: -
 --
 
@@ -14212,6 +15020,41 @@ CREATE INDEX idx_owner_advances_tenant_status ON financial.owner_advances USING 
 
 
 --
+-- Name: idx_party_account_changes_account; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_party_account_changes_account ON financial.party_account_changes USING btree (tenant_id, party_account_id, changed_at DESC);
+
+
+--
+-- Name: idx_party_accounts_active; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_party_accounts_active ON financial.party_accounts USING btree (tenant_id, holder_id, active) WHERE (active = true);
+
+
+--
+-- Name: idx_party_accounts_holder; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_party_accounts_holder ON financial.party_accounts USING btree (tenant_id, holder_type, holder_id);
+
+
+--
+-- Name: idx_party_accounts_primary; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_party_accounts_primary ON financial.party_accounts USING btree (tenant_id, holder_id, is_primary) WHERE ((is_primary = true) AND (active = true));
+
+
+--
+-- Name: idx_party_accounts_tenant; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_party_accounts_tenant ON financial.party_accounts USING btree (tenant_id);
+
+
+--
 -- Name: idx_payment_allocations_invoice; Type: INDEX; Schema: financial; Owner: -
 --
 
@@ -14261,31 +15104,10 @@ CREATE INDEX idx_payment_batches_tenant_id ON financial.payment_batches USING bt
 
 
 --
--- Name: idx_payment_destination_active; Type: INDEX; Schema: financial; Owner: -
+-- Name: idx_payment_batches_tenant_kind_created; Type: INDEX; Schema: financial; Owner: -
 --
 
-CREATE INDEX idx_payment_destination_active ON financial.payment_destination USING btree (tenant_id, payee_id, active) WHERE (active = true);
-
-
---
--- Name: idx_payment_destination_payee; Type: INDEX; Schema: financial; Owner: -
---
-
-CREATE INDEX idx_payment_destination_payee ON financial.payment_destination USING btree (tenant_id, payee_type, payee_id);
-
-
---
--- Name: idx_payment_destination_primary; Type: INDEX; Schema: financial; Owner: -
---
-
-CREATE INDEX idx_payment_destination_primary ON financial.payment_destination USING btree (tenant_id, payee_id, is_primary) WHERE ((is_primary = true) AND (active = true));
-
-
---
--- Name: idx_payment_destination_tenant; Type: INDEX; Schema: financial; Owner: -
---
-
-CREATE INDEX idx_payment_destination_tenant ON financial.payment_destination USING btree (tenant_id);
+CREATE INDEX idx_payment_batches_tenant_kind_created ON financial.payment_batches USING btree (tenant_id, kind, created_at DESC);
 
 
 --
@@ -14328,6 +15150,13 @@ CREATE INDEX idx_payment_promises_tenant_renter ON financial.payment_promises US
 --
 
 CREATE INDEX idx_payment_promises_tenant_status ON financial.payment_promises USING btree (tenant_id, status);
+
+
+--
+-- Name: idx_payments_collection_account; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_payments_collection_account ON financial.payments USING btree (tenant_id, collection_account_id, payment_date) WHERE (collection_account_id IS NOT NULL);
 
 
 --
@@ -14604,6 +15433,13 @@ CREATE INDEX idx_revenues_tenant_category ON financial.revenues USING btree (ten
 
 
 --
+-- Name: idx_review_items_open; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX idx_review_items_open ON financial.review_items USING btree (tenant_id, status, occurred_on) WHERE ((status)::text <> 'decided'::text);
+
+
+--
 -- Name: idx_transactions_agent_id; Type: INDEX; Schema: financial; Owner: -
 --
 
@@ -14765,6 +15601,34 @@ CREATE INDEX idx_vendors_tenant_status ON financial.vendors USING btree (tenant_
 
 
 --
+-- Name: owner_recovery_plan_instalments_tenant; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX owner_recovery_plan_instalments_tenant ON financial.owner_recovery_plan_instalments USING btree (tenant_id, plan_id);
+
+
+--
+-- Name: owner_recovery_plans_owner; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX owner_recovery_plans_owner ON financial.owner_recovery_plans USING btree (tenant_id, owner_id, status);
+
+
+--
+-- Name: payout_notices_tenant_owner; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE INDEX payout_notices_tenant_owner ON financial.payout_notices USING btree (tenant_id, owner_id, created_at DESC);
+
+
+--
+-- Name: uq_disbursement_payments_transaction; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_disbursement_payments_transaction ON financial.disbursement_payments USING btree (tenant_id, transaction_id) WHERE (transaction_id IS NOT NULL);
+
+
+--
 -- Name: uq_invoice_lease_role_period; Type: INDEX; Schema: financial; Owner: -
 --
 
@@ -14807,13 +15671,6 @@ CREATE UNIQUE INDEX uq_payment_allocations_receipt_invoice ON financial.payment_
 
 
 --
--- Name: uq_payment_destination_bank_account_origin; Type: INDEX; Schema: financial; Owner: -
---
-
-CREATE UNIQUE INDEX uq_payment_destination_bank_account_origin ON financial.payment_destination USING btree (tenant_id, payee_id, kind) WHERE ((payee_type = 'owner'::text) AND (kind = 'bank_transfer'::text));
-
-
---
 -- Name: uq_payment_links_statement; Type: INDEX; Schema: financial; Owner: -
 --
 
@@ -14853,6 +15710,13 @@ CREATE UNIQUE INDEX uq_renter_accounts_lease_active ON financial.renter_accounts
 --
 
 CREATE UNIQUE INDEX uq_renter_statements_tenant_number ON financial.renter_statements USING btree (tenant_id, statement_number);
+
+
+--
+-- Name: uq_review_items_source; Type: INDEX; Schema: financial; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_review_items_source ON financial.review_items USING btree (tenant_id, source_type, source_ref) WHERE (source_ref <> ''::text);
 
 
 --
@@ -17253,7 +18117,7 @@ CREATE INDEX idx_legal_docs_property ON owner.legal_documents USING btree (prope
 -- Name: idx_legal_docs_search; Type: INDEX; Schema: owner; Owner: -
 --
 
-CREATE INDEX idx_legal_docs_search ON owner.legal_documents USING gin (to_tsvector('english'::regconfig, (((document_title)::text || ' '::text) || COALESCE(document_description, ''::text))));
+CREATE INDEX idx_legal_docs_search ON owner.legal_documents USING gin (to_tsvector('french'::regconfig, app.search_key((((document_title)::text || ' '::text) || COALESCE(document_description, ''::text)))));
 
 
 --
@@ -17478,34 +18342,6 @@ CREATE INDEX idx_owner_expenses_status ON owner.owner_expenses USING btree (stat
 --
 
 CREATE INDEX idx_owner_expenses_tenant_id ON owner.owner_expenses USING btree (tenant_id);
-
-
---
--- Name: idx_owner_financial_accounts_key_version; Type: INDEX; Schema: owner; Owner: -
---
-
-CREATE INDEX idx_owner_financial_accounts_key_version ON owner.owner_financial_accounts USING btree (encryption_key_version) WHERE (encryption_key_version IS NOT NULL);
-
-
---
--- Name: idx_owner_financial_accounts_owner; Type: INDEX; Schema: owner; Owner: -
---
-
-CREATE INDEX idx_owner_financial_accounts_owner ON owner.owner_financial_accounts USING btree (owner_id);
-
-
---
--- Name: idx_owner_financial_accounts_primary; Type: INDEX; Schema: owner; Owner: -
---
-
-CREATE INDEX idx_owner_financial_accounts_primary ON owner.owner_financial_accounts USING btree (owner_id, is_primary) WHERE (is_primary = true);
-
-
---
--- Name: idx_owner_financial_accounts_unique; Type: INDEX; Schema: owner; Owner: -
---
-
-CREATE UNIQUE INDEX idx_owner_financial_accounts_unique ON owner.owner_financial_accounts USING btree (owner_id, account_number) WHERE (account_number IS NOT NULL);
 
 
 --
@@ -19007,139 +19843,6 @@ CREATE INDEX idx_prospects_tenant_status ON rental.prospects USING btree (tenant
 
 
 --
--- Name: idx_rent_payment_events_payment_id; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payment_events_payment_id ON rental.rent_payment_events USING btree (rent_payment_id, occurred_at);
-
-
---
--- Name: idx_rent_payment_events_pending_unsettled; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payment_events_pending_unsettled ON rental.rent_payment_events USING btree (rent_payment_id, occurred_at) WHERE ((event_type = 'pending_recorded'::text) AND (cleared_at IS NULL));
-
-
---
--- Name: idx_rent_payment_events_tenant_occurred; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payment_events_tenant_occurred ON rental.rent_payment_events USING btree (tenant_id, occurred_at);
-
-
---
--- Name: idx_rent_payments_applications_gin; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_applications_gin ON rental.rent_payments USING gin (applications jsonb_path_ops);
-
-
---
--- Name: idx_rent_payments_clearance_status; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_clearance_status ON rental.rent_payments USING btree (tenant_id, clearance_status) WHERE (clearance_status = 'pending'::text);
-
-
---
--- Name: idx_rent_payments_due_date; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_due_date ON rental.rent_payments USING btree (due_date);
-
-
---
--- Name: idx_rent_payments_import_job_id; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_import_job_id ON rental.rent_payments USING btree (import_job_id) WHERE (import_job_id IS NOT NULL);
-
-
---
--- Name: idx_rent_payments_lease; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_lease ON rental.rent_payments USING btree (lease_id);
-
-
---
--- Name: idx_rent_payments_lease_period; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_lease_period ON rental.rent_payments USING btree (lease_id, period_index) WHERE ((payment_kind)::text = 'recurring'::text);
-
-
---
--- Name: idx_rent_payments_ledger_status; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_ledger_status ON rental.rent_payments USING btree (ledger_status);
-
-
---
--- Name: idx_rent_payments_payment_id; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_payment_id ON rental.rent_payments USING btree (payment_id) WHERE (payment_id IS NOT NULL);
-
-
---
--- Name: idx_rent_payments_payment_type; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_payment_type ON rental.rent_payments USING btree (payment_type);
-
-
---
--- Name: idx_rent_payments_pending_first; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_pending_first ON rental.rent_payments USING btree (tenant_id, status) WHERE (((payment_kind)::text = 'first_payment'::text) AND ((status)::text <> ALL (ARRAY[('paid'::character varying)::text, ('overpaid'::character varying)::text])));
-
-
---
--- Name: idx_rent_payments_period; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_period ON rental.rent_payments USING btree (period_start, period_end);
-
-
---
--- Name: idx_rent_payments_source; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_source ON rental.rent_payments USING btree (source);
-
-
---
--- Name: idx_rent_payments_status; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_status ON rental.rent_payments USING btree (status);
-
-
---
--- Name: idx_rent_payments_tenant; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_tenant ON rental.rent_payments USING btree (tenant_id);
-
-
---
--- Name: idx_rent_payments_tenant_period; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_tenant_period ON rental.rent_payments USING btree (tenant_id, period_end);
-
-
---
--- Name: idx_rent_payments_version; Type: INDEX; Schema: rental; Owner: -
---
-
-CREATE INDEX idx_rent_payments_version ON rental.rent_payments USING btree (version);
-
-
---
 -- Name: idx_renter_activations_created; Type: INDEX; Schema: rental; Owner: -
 --
 
@@ -19637,6 +20340,13 @@ CREATE INDEX idx_files_created_by ON storage.files USING btree (created_by);
 
 
 --
+-- Name: idx_files_documents_hub; Type: INDEX; Schema: storage; Owner: -
+--
+
+CREATE INDEX idx_files_documents_hub ON storage.files USING btree (tenant_id, created_at DESC) WHERE (in_documents_hub AND (file_status = 'active'::storage.file_status));
+
+
+--
 -- Name: idx_files_encryption_pending; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -19788,6 +20498,62 @@ CREATE INDEX idx_tasks_tenant_assignee_status ON task.tasks USING btree (tenant_
 --
 
 CREATE INDEX idx_tasks_tenant_id ON task.tasks USING btree (tenant_id);
+
+
+--
+-- Name: annual_dossiers_asset; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX annual_dossiers_asset ON tax.annual_dossiers USING btree (tenant_id, taxable_asset_id);
+
+
+--
+-- Name: annual_dossiers_unique_taxpayer_asset_year; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX annual_dossiers_unique_taxpayer_asset_year ON tax.annual_dossiers USING btree (tenant_id, taxpayer_owner_id, taxable_asset_id, fiscal_year_id);
+
+
+--
+-- Name: annual_dossiers_year; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX annual_dossiers_year ON tax.annual_dossiers USING btree (tenant_id, fiscal_year_id, status);
+
+
+--
+-- Name: fiscal_years_tenant_country_year; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX fiscal_years_tenant_country_year ON tax.fiscal_years USING btree (tenant_id, country_code, fiscal_year);
+
+
+--
+-- Name: funding_plan_versions_one_active; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX funding_plan_versions_one_active ON tax.funding_plan_versions USING btree (plan_id) WHERE ((status)::text = 'active'::text);
+
+
+--
+-- Name: funding_plan_versions_one_in_negotiation; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX funding_plan_versions_one_in_negotiation ON tax.funding_plan_versions USING btree (plan_id) WHERE ((status)::text = ANY ((ARRAY['draft'::character varying, 'proposed'::character varying])::text[]));
+
+
+--
+-- Name: funding_plan_versions_tenant_status; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX funding_plan_versions_tenant_status ON tax.funding_plan_versions USING btree (tenant_id, status);
+
+
+--
+-- Name: funding_plans_owner; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX funding_plans_owner ON tax.funding_plans USING btree (tenant_id, owner_id);
 
 
 --
@@ -20362,6 +21128,118 @@ CREATE INDEX idx_tax_reminders_tax_account ON tax.tax_reminders USING btree (ten
 --
 
 CREATE INDEX idx_tax_reminders_tenant ON tax.tax_reminders USING btree (tenant_id);
+
+
+--
+-- Name: property_fiscal_profiles_one_open; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX property_fiscal_profiles_one_open ON tax.property_fiscal_profiles USING btree (tenant_id, property_id, COALESCE(unit_id, '00000000-0000-0000-0000-000000000000'::uuid)) WHERE (effective_to IS NULL);
+
+
+--
+-- Name: property_fiscal_profiles_property; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX property_fiscal_profiles_property ON tax.property_fiscal_profiles USING btree (tenant_id, property_id, effective_from DESC);
+
+
+--
+-- Name: tax_credits_property_year; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX tax_credits_property_year ON tax.tax_credits USING btree (tenant_id, property_id, fiscal_year);
+
+
+--
+-- Name: tax_credits_source_year; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX tax_credits_source_year ON tax.tax_credits USING btree (tenant_id, source, source_id, fiscal_year);
+
+
+--
+-- Name: tax_declarations_dossier; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX tax_declarations_dossier ON tax.tax_declarations USING btree (tenant_id, dossier_id) WHERE (dossier_id IS NOT NULL);
+
+
+--
+-- Name: tax_installments_dossier; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX tax_installments_dossier ON tax.tax_installments USING btree (tenant_id, dossier_id, due_date) WHERE (dossier_id IS NOT NULL);
+
+
+--
+-- Name: tax_notice_lines_component; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX tax_notice_lines_component ON tax.tax_notice_lines USING btree (notice_id, component_code);
+
+
+--
+-- Name: tax_notice_lines_tenant; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX tax_notice_lines_tenant ON tax.tax_notice_lines USING btree (tenant_id, notice_id);
+
+
+--
+-- Name: tax_notices_dossier; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX tax_notices_dossier ON tax.tax_notices USING btree (tenant_id, dossier_id) WHERE (dossier_id IS NOT NULL);
+
+
+--
+-- Name: taxable_asset_properties_property; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX taxable_asset_properties_property ON tax.taxable_asset_properties USING btree (tenant_id, property_id);
+
+
+--
+-- Name: taxable_asset_properties_unique_link; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX taxable_asset_properties_unique_link ON tax.taxable_asset_properties USING btree (asset_id, property_id, COALESCE(unit_id, '00000000-0000-0000-0000-000000000000'::uuid));
+
+
+--
+-- Name: taxable_assets_tenant; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX taxable_assets_tenant ON tax.taxable_assets USING btree (tenant_id, status);
+
+
+--
+-- Name: withholding_proof_documents_proof; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX withholding_proof_documents_proof ON tax.withholding_proof_documents USING btree (tenant_id, proof_id);
+
+
+--
+-- Name: withholding_proof_requests_proof; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX withholding_proof_requests_proof ON tax.withholding_proof_requests USING btree (tenant_id, proof_id, created_at);
+
+
+--
+-- Name: withholding_proofs_due; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE INDEX withholding_proofs_due ON tax.withholding_proofs USING btree (tenant_id, due_date, status);
+
+
+--
+-- Name: withholding_proofs_lease_owner_due; Type: INDEX; Schema: tax; Owner: -
+--
+
+CREATE UNIQUE INDEX withholding_proofs_lease_owner_due ON tax.withholding_proofs USING btree (tenant_id, lease_id, owner_id, due_date);
 
 
 --
@@ -21894,6 +22772,14 @@ ALTER TABLE ONLY config.tenant_settings_versions
 
 
 --
+-- Name: document_revisions document_revisions_document_id_fkey; Type: FK CONSTRAINT; Schema: documents; Owner: -
+--
+
+ALTER TABLE ONLY documents.document_revisions
+    ADD CONSTRAINT document_revisions_document_id_fkey FOREIGN KEY (document_id) REFERENCES documents.documents(id) ON DELETE CASCADE;
+
+
+--
 -- Name: template_variables template_variables_template_id_fkey; Type: FK CONSTRAINT; Schema: documents; Owner: -
 --
 
@@ -21982,11 +22868,35 @@ ALTER TABLE ONLY financial.commissions
 
 
 --
+-- Name: disbursement_bills disbursement_bills_disbursement_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.disbursement_bills
+    ADD CONSTRAINT disbursement_bills_disbursement_id_fkey FOREIGN KEY (disbursement_id) REFERENCES financial.disbursement(id) ON DELETE CASCADE;
+
+
+--
+-- Name: disbursement_bills disbursement_bills_expense_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.disbursement_bills
+    ADD CONSTRAINT disbursement_bills_expense_id_fkey FOREIGN KEY (expense_id) REFERENCES financial.expenses(id);
+
+
+--
 -- Name: disbursement disbursement_destination_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
 --
 
 ALTER TABLE ONLY financial.disbursement
-    ADD CONSTRAINT disbursement_destination_id_fkey FOREIGN KEY (destination_id) REFERENCES financial.payment_destination(id) ON DELETE SET NULL;
+    ADD CONSTRAINT disbursement_destination_id_fkey FOREIGN KEY (destination_id) REFERENCES financial.party_accounts(id) ON DELETE SET NULL;
+
+
+--
+-- Name: disbursement_payments disbursement_payments_disbursement_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.disbursement_payments
+    ADD CONSTRAINT disbursement_payments_disbursement_id_fkey FOREIGN KEY (disbursement_id) REFERENCES financial.disbursement(id) ON DELETE CASCADE;
 
 
 --
@@ -22142,6 +23052,30 @@ ALTER TABLE ONLY financial.owner_advance_recoupments
 
 
 --
+-- Name: owner_recovery_plan_instalments owner_recovery_plan_instalments_plan_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.owner_recovery_plan_instalments
+    ADD CONSTRAINT owner_recovery_plan_instalments_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES financial.owner_recovery_plans(id) ON DELETE CASCADE;
+
+
+--
+-- Name: party_account_changes party_account_changes_party_account_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.party_account_changes
+    ADD CONSTRAINT party_account_changes_party_account_id_fkey FOREIGN KEY (party_account_id) REFERENCES financial.party_accounts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: party_accounts party_accounts_bank_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.party_accounts
+    ADD CONSTRAINT party_accounts_bank_id_fkey FOREIGN KEY (bank_id) REFERENCES financial.bank_catalog(id) ON DELETE SET NULL;
+
+
+--
 -- Name: payment_allocations payment_allocations_invoice_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
 --
 
@@ -22158,11 +23092,27 @@ ALTER TABLE ONLY financial.payment_batch_rows
 
 
 --
+-- Name: payments payments_collection_account_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.payments
+    ADD CONSTRAINT payments_collection_account_id_fkey FOREIGN KEY (collection_account_id) REFERENCES financial.party_accounts(id) ON DELETE SET NULL;
+
+
+--
 -- Name: payments payments_invoice_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
 --
 
 ALTER TABLE ONLY financial.payments
     ADD CONSTRAINT payments_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES financial.invoices(id) ON DELETE SET NULL;
+
+
+--
+-- Name: payout_notices payout_notices_disbursement_id_fkey; Type: FK CONSTRAINT; Schema: financial; Owner: -
+--
+
+ALTER TABLE ONLY financial.payout_notices
+    ADD CONSTRAINT payout_notices_disbursement_id_fkey FOREIGN KEY (disbursement_id) REFERENCES financial.disbursement(id) ON DELETE CASCADE;
 
 
 --
@@ -22850,7 +23800,7 @@ ALTER TABLE ONLY owner.owner_statements
 --
 
 ALTER TABLE ONLY owner.payment_schedules
-    ADD CONSTRAINT fk_payment_schedules_bank_account FOREIGN KEY (bank_account_id) REFERENCES owner.owner_financial_accounts(id) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_payment_schedules_bank_account FOREIGN KEY (bank_account_id) REFERENCES financial.party_accounts(id) ON DELETE SET NULL;
 
 
 --
@@ -22963,14 +23913,6 @@ ALTER TABLE ONLY owner.owner_documents
 
 ALTER TABLE ONLY owner.owner_expenses
     ADD CONSTRAINT owner_expenses_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES owner.owners(id) ON DELETE CASCADE;
-
-
---
--- Name: owner_financial_accounts owner_financial_accounts_owner_id_fkey; Type: FK CONSTRAINT; Schema: owner; Owner: -
---
-
-ALTER TABLE ONLY owner.owner_financial_accounts
-    ADD CONSTRAINT owner_financial_accounts_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES owner.owners(id) ON DELETE CASCADE;
 
 
 --
@@ -23302,14 +24244,6 @@ ALTER TABLE ONLY rental.leases
 
 
 --
--- Name: rent_payments fk_rent_payments_financial_payment; Type: FK CONSTRAINT; Schema: rental; Owner: -
---
-
-ALTER TABLE ONLY rental.rent_payments
-    ADD CONSTRAINT fk_rent_payments_financial_payment FOREIGN KEY (payment_id) REFERENCES financial.payments(id) ON DELETE SET NULL;
-
-
---
 -- Name: key_custody key_custody_move_event_id_fkey; Type: FK CONSTRAINT; Schema: rental; Owner: -
 --
 
@@ -23387,30 +24321,6 @@ ALTER TABLE ONLY rental.meter_readings
 
 ALTER TABLE ONLY rental.move_events
     ADD CONSTRAINT move_events_lease_id_fkey FOREIGN KEY (lease_id) REFERENCES rental.leases(id) ON DELETE CASCADE;
-
-
---
--- Name: rent_payment_events rent_payment_events_cleared_by_event_id_fkey; Type: FK CONSTRAINT; Schema: rental; Owner: -
---
-
-ALTER TABLE ONLY rental.rent_payment_events
-    ADD CONSTRAINT rent_payment_events_cleared_by_event_id_fkey FOREIGN KEY (cleared_by_event_id) REFERENCES rental.rent_payment_events(id) ON DELETE SET NULL;
-
-
---
--- Name: rent_payment_events rent_payment_events_rent_payment_id_fkey; Type: FK CONSTRAINT; Schema: rental; Owner: -
---
-
-ALTER TABLE ONLY rental.rent_payment_events
-    ADD CONSTRAINT rent_payment_events_rent_payment_id_fkey FOREIGN KEY (rent_payment_id) REFERENCES rental.rent_payments(id) ON DELETE CASCADE;
-
-
---
--- Name: rent_payments rent_payments_lease_id_fkey; Type: FK CONSTRAINT; Schema: rental; Owner: -
---
-
-ALTER TABLE ONLY rental.rent_payments
-    ADD CONSTRAINT rent_payments_lease_id_fkey FOREIGN KEY (lease_id) REFERENCES rental.leases(id) ON DELETE CASCADE;
 
 
 --
@@ -23518,11 +24428,43 @@ ALTER TABLE ONLY storage.tenant_storage_usage
 
 
 --
+-- Name: annual_dossiers annual_dossiers_fiscal_year_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.annual_dossiers
+    ADD CONSTRAINT annual_dossiers_fiscal_year_id_fkey FOREIGN KEY (fiscal_year_id) REFERENCES tax.fiscal_years(id) ON DELETE CASCADE;
+
+
+--
+-- Name: annual_dossiers annual_dossiers_taxable_asset_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.annual_dossiers
+    ADD CONSTRAINT annual_dossiers_taxable_asset_id_fkey FOREIGN KEY (taxable_asset_id) REFERENCES tax.taxable_assets(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: annual_dossiers annual_dossiers_taxpayer_profile_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.annual_dossiers
+    ADD CONSTRAINT annual_dossiers_taxpayer_profile_id_fkey FOREIGN KEY (taxpayer_profile_id) REFERENCES tax.property_tax_accounts(id) ON DELETE SET NULL;
+
+
+--
 -- Name: tax_declarations fk_tax_declarations_property; Type: FK CONSTRAINT; Schema: tax; Owner: -
 --
 
 ALTER TABLE ONLY tax.tax_declarations
     ADD CONSTRAINT fk_tax_declarations_property FOREIGN KEY (property_id) REFERENCES property.properties(id) ON DELETE SET NULL;
+
+
+--
+-- Name: funding_plan_versions funding_plan_versions_plan_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.funding_plan_versions
+    ADD CONSTRAINT funding_plan_versions_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES tax.funding_plans(id) ON DELETE CASCADE;
 
 
 --
@@ -23547,6 +24489,14 @@ ALTER TABLE ONLY tax.property_assessments
 
 ALTER TABLE ONLY tax.tax_account_management_periods
     ADD CONSTRAINT tax_account_management_periods_tax_account_id_fkey FOREIGN KEY (tax_account_id) REFERENCES tax.property_tax_accounts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tax_declarations tax_declarations_dossier_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.tax_declarations
+    ADD CONSTRAINT tax_declarations_dossier_id_fkey FOREIGN KEY (dossier_id) REFERENCES tax.annual_dossiers(id) ON DELETE SET NULL;
 
 
 --
@@ -23606,6 +24556,22 @@ ALTER TABLE ONLY tax.tax_exemptions
 
 
 --
+-- Name: tax_installments tax_installments_assessment_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.tax_installments
+    ADD CONSTRAINT tax_installments_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES tax.tax_notices(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tax_installments tax_installments_dossier_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.tax_installments
+    ADD CONSTRAINT tax_installments_dossier_id_fkey FOREIGN KEY (dossier_id) REFERENCES tax.annual_dossiers(id) ON DELETE SET NULL;
+
+
+--
 -- Name: tax_installments tax_installments_payment_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
 --
 
@@ -23635,6 +24601,22 @@ ALTER TABLE ONLY tax.tax_installments
 
 ALTER TABLE ONLY tax.tax_legal_proceedings
     ADD CONSTRAINT tax_legal_proceedings_tax_account_id_fkey FOREIGN KEY (tax_account_id) REFERENCES tax.tax_accounts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tax_notice_lines tax_notice_lines_notice_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.tax_notice_lines
+    ADD CONSTRAINT tax_notice_lines_notice_id_fkey FOREIGN KEY (notice_id) REFERENCES tax.tax_notices(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tax_notices tax_notices_dossier_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.tax_notices
+    ADD CONSTRAINT tax_notices_dossier_id_fkey FOREIGN KEY (dossier_id) REFERENCES tax.annual_dossiers(id) ON DELETE SET NULL;
 
 
 --
@@ -23691,6 +24673,30 @@ ALTER TABLE ONLY tax.tax_reminders
 
 ALTER TABLE ONLY tax.tax_reminders
     ADD CONSTRAINT tax_reminders_tax_account_id_fkey FOREIGN KEY (tax_account_id) REFERENCES tax.tax_accounts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: taxable_asset_properties taxable_asset_properties_asset_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.taxable_asset_properties
+    ADD CONSTRAINT taxable_asset_properties_asset_id_fkey FOREIGN KEY (asset_id) REFERENCES tax.taxable_assets(id) ON DELETE CASCADE;
+
+
+--
+-- Name: withholding_proof_documents withholding_proof_documents_proof_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.withholding_proof_documents
+    ADD CONSTRAINT withholding_proof_documents_proof_id_fkey FOREIGN KEY (proof_id) REFERENCES tax.withholding_proofs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: withholding_proof_requests withholding_proof_requests_proof_id_fkey; Type: FK CONSTRAINT; Schema: tax; Owner: -
+--
+
+ALTER TABLE ONLY tax.withholding_proof_requests
+    ADD CONSTRAINT withholding_proof_requests_proof_id_fkey FOREIGN KEY (proof_id) REFERENCES tax.withholding_proofs(id) ON DELETE CASCADE;
 
 
 --
@@ -23823,6 +24829,12 @@ ALTER TABLE documents.brand_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents.document_automation_settings ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: document_revisions; Type: ROW SECURITY; Schema: documents; Owner: -
+--
+
+ALTER TABLE documents.document_revisions ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: document_sequences; Type: ROW SECURITY; Schema: documents; Owner: -
 --
 
@@ -23833,6 +24845,12 @@ ALTER TABLE documents.document_sequences ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE documents.documents ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: render_failures; Type: ROW SECURITY; Schema: documents; Owner: -
+--
+
+ALTER TABLE documents.render_failures ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: templates; Type: ROW SECURITY; Schema: documents; Owner: -
@@ -23855,6 +24873,13 @@ CREATE POLICY tenant_isolation ON documents.document_automation_settings USING (
 
 
 --
+-- Name: document_revisions tenant_isolation; Type: POLICY; Schema: documents; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON documents.document_revisions USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
 -- Name: document_sequences tenant_isolation; Type: POLICY; Schema: documents; Owner: -
 --
 
@@ -23866,6 +24891,13 @@ CREATE POLICY tenant_isolation ON documents.document_sequences USING ((tenant_id
 --
 
 CREATE POLICY tenant_isolation ON documents.documents USING ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: render_failures tenant_isolation; Type: POLICY; Schema: documents; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON documents.render_failures USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -23895,12 +24927,6 @@ CREATE POLICY tenant_isolation ON engagement.engagements USING ((tenant_id = app
 ALTER TABLE financial.agency_accounts ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: bank_accounts; Type: ROW SECURITY; Schema: financial; Owner: -
---
-
-ALTER TABLE financial.bank_accounts ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: budgets; Type: ROW SECURITY; Schema: financial; Owner: -
 --
 
@@ -23923,6 +24949,18 @@ ALTER TABLE financial.commissions ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE financial.disbursement ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: disbursement_bills; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.disbursement_bills ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: disbursement_payments; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.disbursement_payments ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: expense_categories; Type: ROW SECURITY; Schema: financial; Owner: -
@@ -23991,6 +25029,30 @@ ALTER TABLE financial.owner_advance_recoupments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE financial.owner_advances ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: owner_recovery_plan_instalments; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.owner_recovery_plan_instalments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: owner_recovery_plans; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.owner_recovery_plans ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: party_account_changes; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.party_account_changes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: party_accounts; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.party_accounts ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: payment_allocations; Type: ROW SECURITY; Schema: financial; Owner: -
 --
 
@@ -24003,30 +25065,16 @@ ALTER TABLE financial.payment_allocations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE financial.payment_batch_rows ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: payment_batch_rows payment_batch_rows_tenant_isolation; Type: POLICY; Schema: financial; Owner: -
---
-
-CREATE POLICY payment_batch_rows_tenant_isolation ON financial.payment_batch_rows USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
-
-
---
 -- Name: payment_batches; Type: ROW SECURITY; Schema: financial; Owner: -
 --
 
 ALTER TABLE financial.payment_batches ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: payment_batches payment_batches_tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+-- Name: payment_exception_assignments; Type: ROW SECURITY; Schema: financial; Owner: -
 --
 
-CREATE POLICY payment_batches_tenant_isolation ON financial.payment_batches USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
-
-
---
--- Name: payment_destination; Type: ROW SECURITY; Schema: financial; Owner: -
---
-
-ALTER TABLE financial.payment_destination ENABLE ROW LEVEL SECURITY;
+ALTER TABLE financial.payment_exception_assignments ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: payment_links; Type: ROW SECURITY; Schema: financial; Owner: -
@@ -24051,6 +25099,12 @@ ALTER TABLE financial.payment_provider_credentials ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE financial.payments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payout_notices; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.payout_notices ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: receipts; Type: ROW SECURITY; Schema: financial; Owner: -
@@ -24107,17 +25161,16 @@ ALTER TABLE financial.renter_statements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE financial.revenues ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: review_items; Type: ROW SECURITY; Schema: financial; Owner: -
+--
+
+ALTER TABLE financial.review_items ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: agency_accounts tenant_isolation; Type: POLICY; Schema: financial; Owner: -
 --
 
 CREATE POLICY tenant_isolation ON financial.agency_accounts USING ((tenant_id = app.current_tenant()));
-
-
---
--- Name: bank_accounts tenant_isolation; Type: POLICY; Schema: financial; Owner: -
---
-
-CREATE POLICY tenant_isolation ON financial.bank_accounts USING ((tenant_id = app.current_tenant()));
 
 
 --
@@ -24149,6 +25202,20 @@ CREATE POLICY tenant_isolation ON financial.disbursement USING ((tenant_id = app
 
 
 --
+-- Name: disbursement_bills tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.disbursement_bills USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: disbursement_payments tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.disbursement_payments USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
 -- Name: expense_categories tenant_isolation; Type: POLICY; Schema: financial; Owner: -
 --
 
@@ -24166,7 +25233,7 @@ CREATE POLICY tenant_isolation ON financial.expenses USING ((tenant_id = (NULLIF
 -- Name: historical_commission_rates tenant_isolation; Type: POLICY; Schema: financial; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON financial.historical_commission_rates USING ((tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid));
+CREATE POLICY tenant_isolation ON financial.historical_commission_rates USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -24226,6 +25293,34 @@ CREATE POLICY tenant_isolation ON financial.owner_advances USING ((tenant_id = a
 
 
 --
+-- Name: owner_recovery_plan_instalments tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.owner_recovery_plan_instalments USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: owner_recovery_plans tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.owner_recovery_plans USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: party_account_changes tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.party_account_changes USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: party_accounts tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.party_accounts USING ((tenant_id = app.current_tenant()));
+
+
+--
 -- Name: payment_allocations tenant_isolation; Type: POLICY; Schema: financial; Owner: -
 --
 
@@ -24233,10 +25328,24 @@ CREATE POLICY tenant_isolation ON financial.payment_allocations USING ((tenant_i
 
 
 --
--- Name: payment_destination tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+-- Name: payment_batch_rows tenant_isolation; Type: POLICY; Schema: financial; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON financial.payment_destination USING ((tenant_id = app.current_tenant()));
+CREATE POLICY tenant_isolation ON financial.payment_batch_rows USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: payment_batches tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.payment_batches USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: payment_exception_assignments tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.payment_exception_assignments USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -24265,6 +25374,13 @@ CREATE POLICY tenant_isolation ON financial.payment_provider_credentials USING (
 --
 
 CREATE POLICY tenant_isolation ON financial.payments USING ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: payout_notices tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.payout_notices USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -24328,6 +25444,13 @@ CREATE POLICY tenant_isolation ON financial.renter_statements USING ((tenant_id 
 --
 
 CREATE POLICY tenant_isolation ON financial.revenues USING ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: review_items tenant_isolation; Type: POLICY; Schema: financial; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON financial.review_items USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -25383,18 +26506,6 @@ ALTER TABLE rental.prospect_proformas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rental.prospects ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: rent_payment_events; Type: ROW SECURITY; Schema: rental; Owner: -
---
-
-ALTER TABLE rental.rent_payment_events ENABLE ROW LEVEL SECURITY;
-
---
--- Name: rent_payments; Type: ROW SECURITY; Schema: rental; Owner: -
---
-
-ALTER TABLE rental.rent_payments ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: renter_activation_attempts; Type: ROW SECURITY; Schema: rental; Owner: -
 --
 
@@ -25566,20 +26677,6 @@ CREATE POLICY tenant_isolation ON rental.prospects USING ((tenant_id = app.curre
 
 
 --
--- Name: rent_payment_events tenant_isolation; Type: POLICY; Schema: rental; Owner: -
---
-
-CREATE POLICY tenant_isolation ON rental.rent_payment_events USING ((tenant_id = app.current_tenant()));
-
-
---
--- Name: rent_payments tenant_isolation; Type: POLICY; Schema: rental; Owner: -
---
-
-CREATE POLICY tenant_isolation ON rental.rent_payments USING ((tenant_id = app.current_tenant()));
-
-
---
 -- Name: renter_activation_attempts tenant_isolation; Type: POLICY; Schema: rental; Owner: -
 --
 
@@ -25640,6 +26737,12 @@ ALTER TABLE reporting.agency_kpi_snapshots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reporting.period_close ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: report_executions; Type: ROW SECURITY; Schema: reporting; Owner: -
+--
+
+ALTER TABLE reporting.report_executions ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: agency_kpi_snapshots tenant_isolation; Type: POLICY; Schema: reporting; Owner: -
 --
 
@@ -25651,6 +26754,13 @@ CREATE POLICY tenant_isolation ON reporting.agency_kpi_snapshots USING ((tenant_
 --
 
 CREATE POLICY tenant_isolation ON reporting.period_close USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: report_executions tenant_isolation; Type: POLICY; Schema: reporting; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON reporting.report_executions USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -25758,10 +26868,40 @@ CREATE POLICY tenant_isolation ON task.tasks USING ((tenant_id = app.current_ten
 
 
 --
+-- Name: annual_dossiers; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.annual_dossiers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: fiscal_years; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.fiscal_years ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: funding_plan_versions; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.funding_plan_versions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: funding_plans; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.funding_plans ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: property_assessments; Type: ROW SECURITY; Schema: tax; Owner: -
 --
 
 ALTER TABLE tax.property_assessments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: property_fiscal_profiles; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.property_fiscal_profiles ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: property_tax_accounts; Type: ROW SECURITY; Schema: tax; Owner: -
@@ -25780,6 +26920,12 @@ ALTER TABLE tax.tax_account_management_periods ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE tax.tax_accounts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: tax_credits; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.tax_credits ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: tax_declarations; Type: ROW SECURITY; Schema: tax; Owner: -
@@ -25812,6 +26958,12 @@ ALTER TABLE tax.tax_installments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tax.tax_legal_proceedings ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: tax_notice_lines; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.tax_notice_lines ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: tax_notices; Type: ROW SECURITY; Schema: tax; Owner: -
 --
 
@@ -25836,10 +26988,57 @@ ALTER TABLE tax.tax_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tax.tax_reminders ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: taxable_asset_properties; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.taxable_asset_properties ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: taxable_assets; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.taxable_assets ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: annual_dossiers tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.annual_dossiers USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: fiscal_years tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.fiscal_years USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: funding_plan_versions tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.funding_plan_versions USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: funding_plans tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.funding_plans USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
 -- Name: property_assessments tenant_isolation; Type: POLICY; Schema: tax; Owner: -
 --
 
 CREATE POLICY tenant_isolation ON tax.property_assessments USING ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: property_fiscal_profiles tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.property_fiscal_profiles USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -25863,6 +27062,13 @@ CREATE POLICY tenant_isolation ON tax.tax_account_management_periods USING ((ten
 --
 
 CREATE POLICY tenant_isolation ON tax.tax_accounts USING ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: tax_credits tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.tax_credits USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
 
 
 --
@@ -25901,6 +27107,13 @@ CREATE POLICY tenant_isolation ON tax.tax_legal_proceedings USING ((tenant_id = 
 
 
 --
+-- Name: tax_notice_lines tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.tax_notice_lines USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
 -- Name: tax_notices tenant_isolation; Type: POLICY; Schema: tax; Owner: -
 --
 
@@ -25927,6 +27140,59 @@ CREATE POLICY tenant_isolation ON tax.tax_payments USING ((tenant_id = app.curre
 
 CREATE POLICY tenant_isolation ON tax.tax_reminders USING ((tenant_id = app.current_tenant()));
 
+
+--
+-- Name: taxable_asset_properties tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.taxable_asset_properties USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: taxable_assets tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.taxable_assets USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: withholding_proof_documents tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.withholding_proof_documents USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: withholding_proof_requests tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.withholding_proof_requests USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: withholding_proofs tenant_isolation; Type: POLICY; Schema: tax; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON tax.withholding_proofs USING ((tenant_id = app.current_tenant())) WITH CHECK ((tenant_id = app.current_tenant()));
+
+
+--
+-- Name: withholding_proof_documents; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.withholding_proof_documents ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: withholding_proof_requests; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.withholding_proof_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: withholding_proofs; Type: ROW SECURITY; Schema: tax; Owner: -
+--
+
+ALTER TABLE tax.withholding_proofs ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: lease_numbering_schemes; Type: ROW SECURITY; Schema: tenant; Owner: -
@@ -26052,5 +27318,5 @@ CREATE POLICY tenant_update ON tenant.organizations FOR UPDATE USING ((id = app.
 -- PostgreSQL database dump complete
 --
 
-\unrestrict dLXL3MkxwTSZy5vgtrzgX1QhbriFMgJ4S25mZuIz7T0mdcJ3TGZtTdvJI4f4XWx
+\unrestrict ycVGuzMNl6OKfLhTIxdeXsPvLSSm7AfaYzuAtoKxDu98vslhgyphI3AyiR5opmY
 

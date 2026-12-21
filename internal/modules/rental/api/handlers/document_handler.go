@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
+	"maagi/internal/shared/documentrender"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 	"maagi/internal/shared/presentation/middleware"
@@ -263,6 +264,8 @@ func (h *DocumentHandler) GenerateBulkRentReceipts(c *gin.Context) {
 		return
 	}
 	
+	// Many renders in one request: keep the slot reserved for on-screen requests free.
+	ctx := documentrender.WithBulkRender(c.Request.Context())
 	responses := make([]*services.DocumentResponse, 0, len(req.PaymentIDs))
 	errors := make([]string, 0)
 	
@@ -273,7 +276,7 @@ func (h *DocumentHandler) GenerateBulkRentReceipts(c *gin.Context) {
 			continue
 		}
 		
-		response, err := h.documentService.GenerateRentReceipt(c.Request.Context(), paymentID, tenantID.(domain.ID))
+		response, err := h.documentService.GenerateRentReceipt(ctx, paymentID, tenantID.(domain.ID))
 		if err != nil {
 			errors = append(errors, fmt.Sprintf("Failed to generate receipt for payment %s: %v", paymentIDStr, err))
 			continue
@@ -317,6 +320,8 @@ func (h *DocumentHandler) GenerateBulkRenewalOffers(c *gin.Context) {
 		return
 	}
 	
+	// Many renders in one request: keep the slot reserved for on-screen requests free.
+	ctx := documentrender.WithBulkRender(c.Request.Context())
 	responses := make([]*services.DocumentResponse, 0, len(req.Renewals))
 	errors := make([]string, 0)
 	
@@ -328,7 +333,7 @@ func (h *DocumentHandler) GenerateBulkRenewalOffers(c *gin.Context) {
 		}
 		
 		response, err := h.documentService.GenerateRenewalOffer(
-			c.Request.Context(),
+			ctx,
 			leaseID,
 			tenantID.(domain.ID),
 			renewal.NewTerms,

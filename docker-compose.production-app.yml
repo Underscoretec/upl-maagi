@@ -53,6 +53,9 @@ services:
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost,https://yourdomain.com}
       - OCR_ENABLED=true
       - OCR_SIDECAR_URL=http://maagi-ocr:8000
+      # PDF engine: chromedp (default) or weasyprint, from .env (PDF_RENDERER,
+      # PDF_RENDERER_TOKEN). The renderer is on the internal maagi-render network.
+      - PDF_RENDERER_URL=http://maagi-pdf-renderer:8000
       # S3 Storage
       - S3_BUCKET_DOCUMENTS=${S3_BUCKET_DOCUMENTS:-maagi-documents}
       - S3_BUCKET_FILES=${S3_BUCKET_FILES:-maagi-files}
@@ -88,6 +91,7 @@ services:
       - "127.0.0.1:${API_PREVIEW_PORT:-8081}:8080"
     networks:
       - maagi-network
+      - maagi-render
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
       interval: 15s
@@ -136,4 +140,8 @@ volumes:
 
 networks:
   maagi-network:
+    external: true
+  # Created by the deploy workflow (docker network create --internal maagi-render):
+  # the API and maagi-pdf-renderer only, no route out.
+  maagi-render:
     external: true

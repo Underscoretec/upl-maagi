@@ -1,5 +1,5 @@
 # Garage S3-compatible Object Storage Configuration
-# Development Environment (Garage v2.1.0)
+# Development Environment (Garage v2.6.0)
 # https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/
 
 # Metadata directory (for node membership, bucket list, etc.)
@@ -12,7 +12,7 @@ data_dir = "/var/lib/garage/data"
 # Options: sqlite, lmdb (recommended)
 db_engine = "lmdb"
 
-# Replication configuration (v2.1.0+ format)
+# Replication configuration (v2.x format)
 # replication_factor: Number of copies to store
 # - 1: Single copy (development only, no redundancy)
 # - 2: Two copies (minimum for production)
@@ -37,11 +37,14 @@ s3_region = "garage"
 api_bind_addr = "[::]:3902"
 root_domain = ".s3.garage.localhost"
 
+# Static website hosting (unused). Garage's own docs put the admin API on 3903
+# and S3 on 3900; our ports differ, see the [admin] section.
 [s3_web]
 bind_addr = "[::]:3903"
 root_domain = ".web.garage.localhost"
 
-# Admin API configuration
+# Admin API configuration. Since v2.6 it also serves the web admin at
+# http://localhost:3900/ui/ (sign in with admin_token, or GARAGE_ADMIN_TOKEN when set).
 [admin]
 api_bind_addr = "[::]:3900"
 admin_token = "admin_token_change_me_in_production"

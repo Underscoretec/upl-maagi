@@ -12,6 +12,8 @@ package repositories_test
 
 import (
 	"context"
+	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -219,15 +221,19 @@ func TestDocumentsRepositoriesRoundTrip(t *testing.T) {
 	})
 
 	t.Run("file create/get/update/list", func(t *testing.T) {
-		f, err := fdomain.NewFile("orig.pdf", "stored-"+sharedDomain.NewID().String()+".pdf", 456, "application/pdf", userID, tenantID, fdomain.StorageProviderMinIO)
+		f, err := fdomain.NewFile("orig.pdf", "stored-"+sharedDomain.NewID().String()+".pdf", 456, "application/pdf", userID, tenantID, fdomain.StorageProviderS3)
 		require.NoError(t, err)
 		require.NoError(t, f.UpdateStorageInfo("files/stored.pdf", "http://x/stored.pdf"))
 		f.FileCategory = fdomain.FileCategoryFinancialDocument
+		f.InDocumentsHub = true
+		f.MarkSelfDescribingEncryption()
 		require.NoError(t, fileRepo.Create(ctx, f))
 
 		got, err := fileRepo.GetByID(database.ContextWithTenant(ctx, tenantID.String()), f.ID)
 		require.NoError(t, err)
 		require.Equal(t, "orig.pdf", got.OriginalName)
+		require.True(t, got.InDocumentsHub)
+		require.True(t, got.HasSelfDescribingEncryption())
 		require.Equal(t, fdomain.FileStatusActive, got.FileStatus)
 
 		got.FileCategory = fdomain.FileCategoryLegalDocument
@@ -237,8 +243,177 @@ func TestDocumentsRepositoriesRoundTrip(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, fdomain.FileCategoryLegalDocument, reGot.FileCategory)
 
-		list, err := fileRepo.ListByTenant(ctx, tenantID, 10, 0)
+		list, total, err := fileRepo.SearchByTenant(ctx, tenantID, fdomain.FileSearch{Limit: 10})
 		require.NoError(t, err)
 		require.Len(t, list, 1)
+		require.Equal(t, int64(1), total)
+	})
+
+	t.Run("concurrent first uses of a sequence get distinct numbers", func(t *testing.T) {
+		seqTenant := sharedDomain.NewID()
+		const n = 20
+		got := make(chan int, n)
+		errs := make(chan error, n)
+		var wg sync.WaitGroup
+		for i := 0; i < n; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				seq, err := documentRepo.GetNextSequence(ctx, seqTenant, ddomain.DocumentType("letter"), 2026, "", "")
+				if err != nil {
+					errs <- err
+					return
+				}
+				got <- seq
+			}()
+		}
+		wg.Wait()
+		close(got)
+		close(errs)
+		for err := range errs {
+			require.NoError(t, err)
+		}
+		seen := map[int]bool{}
+		for seq := range got {
+			require.False(t, seen[seq], "number %d given twice", seq)
+			seen[seq] = true
+		}
+		require.Len(t, seen, n)
+		for i := 1; i <= n; i++ {
+			require.True(t, seen[i], "number %d missing", i)
+		}
+	})
+
+	t.Run("file search: pages, total, search, document types, order", func(t *testing.T) {
+		searchTenant := sharedDomain.NewID()
+		newFile := func(original string, size int64, created time.Time, metadata map[string]interface{}) {
+			f, err := fdomain.NewFile(original, "stored-"+sharedDomain.NewID().String()+".pdf", size, "application/pdf", userID, searchTenant, fdomain.StorageProviderS3)
+			require.NoError(t, err)
+			require.NoError(t, f.UpdateStorageInfo("files/x.pdf", "http://x/x.pdf"))
+			f.FileCategory = fdomain.FileCategoryFinancialDocument
+			f.CreatedAt = created
+			f.InDocumentsHub = true
+			if metadata != nil {
+				f.Metadata = metadata
+			}
+			require.NoError(t, fileRepo.Create(ctx, f))
+		}
+		base := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+		for i := 0; i < 25; i++ {
+			newFile(fmt.Sprintf("AVIS-%04d-2026.pdf", i), int64(1000+i), base.Add(time.Duration(i)*time.Second), nil)
+		}
+		newFile("INV-0001.pdf", 50, base.Add(time.Minute), nil)
+		newFile("import_50%.csv", 60, base.Add(2*time.Minute), nil)
+		newFile("RECU-0001.pdf", 70, base.Add(3*time.Minute), map[string]interface{}{
+			"entity_context": map[string]interface{}{"person_name": "Hélène Kouassi", "property_name": "Résidence Cocody"},
+		})
+
+		// Working files (an import source file, a photo) are not documents:
+		// the hub doesn't list them, their entity's screen does.
+		hidden, err := fdomain.NewFile("owners.csv", "stored-"+sharedDomain.NewID().String()+".csv", 5, "text/csv", userID, searchTenant, fdomain.StorageProviderS3)
+		require.NoError(t, err)
+		require.NoError(t, hidden.UpdateStorageInfo("files/o.csv", "http://x/o.csv"))
+		require.NoError(t, fileRepo.Create(ctx, hidden))
+		photoLease := sharedDomain.NewID()
+		photo, err := fdomain.NewFile("photo.jpg", "stored-"+sharedDomain.NewID().String()+".jpg", 5, "image/jpeg", userID, searchTenant, fdomain.StorageProviderS3)
+		require.NoError(t, err)
+		require.NoError(t, photo.UpdateStorageInfo("files/p.jpg", "http://x/p.jpg"))
+		require.NoError(t, photo.SetCategory(fdomain.FileCategoryMaintenancePhoto, "maintenance_request", photoLease))
+		require.NoError(t, fileRepo.Create(ctx, photo))
+
+		page, total, err := fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 10, Offset: 10})
+		require.NoError(t, err)
+		require.Equal(t, int64(28), total, "the total counts every hub file, not the page (the import file and the photo aren't in the hub)")
+		entityFiles, entityTotal, err := fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 10, EntityType: "maintenance_request", EntityID: photoLease})
+		require.NoError(t, err)
+		require.Equal(t, int64(1), entityTotal, "an entity's screen lists its files, hub or not")
+		require.Equal(t, "photo.jpg", entityFiles[0].OriginalName)
+		require.Len(t, page, 10)
+
+		newest, _, err := fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 1})
+		require.NoError(t, err)
+		require.Equal(t, "RECU-0001.pdf", newest[0].OriginalName, "newest first by default")
+
+		// The type of a file is the type of the document it is the PDF of
+		// (named after its number): 3 rent notices, 1 invoice, 1 receipt.
+		newDocument := func(number, docType string) {
+			require.NoError(t, documentRepo.Create(ctx, &ddomain.Document{
+				ID: sharedDomain.NewID(), TenantID: searchTenant, DocumentNumber: number,
+				DocumentType: ddomain.DocumentType(docType), TemplateID: templateID, TemplateVersion: 1,
+				Title: number, Language: "fr", HTMLContent: "<p></p>", PDFPath: "docs/" + number + ".pdf",
+				Status: ddomain.StatusGenerated, GeneratedAt: now, GeneratedBy: userID, CreatedAt: now, UpdatedAt: now,
+			}))
+		}
+		for i := 0; i < 3; i++ {
+			newDocument(fmt.Sprintf("AVIS-%04d-2026", i), "rent_notice")
+		}
+		newDocument("INV-0001", "invoice")
+		newDocument("RECU-0001", "receipt")
+
+		countOf := func(search fdomain.FileSearch) int64 {
+			search.Limit = 50
+			_, n, err := fileRepo.SearchByTenant(ctx, searchTenant, search)
+			require.NoError(t, err)
+			return n
+		}
+		groupTotal := func(groups ...string) int64 { return countOf(fdomain.FileSearch{DocumentGroups: groups}) }
+		require.Equal(t, int64(3), groupTotal(fdomain.FileGroupRentNotices))
+		require.Equal(t, int64(1), groupTotal(fdomain.FileGroupInvoices))
+		require.Equal(t, int64(1), groupTotal(fdomain.FileGroupReceipts))
+		require.Equal(t, int64(0), groupTotal(fdomain.FileGroupStatements))
+		require.Equal(t, int64(23), groupTotal(fdomain.FileGroupOther), "22 files with no document, plus the import")
+		require.Equal(t, int64(4), groupTotal(fdomain.FileGroupRentNotices, fdomain.FileGroupInvoices), "any of several kinds")
+		require.Equal(t, int64(24), countOf(fdomain.FileSearch{ExcludeDocumentGroups: []string{fdomain.FileGroupRentNotices, fdomain.FileGroupReceipts}}),
+			"every file that is neither: 22 without a document, the import, the invoice")
+
+		// Another agency's document with the same number doesn't type this
+		// agency's file.
+		otherTenant := sharedDomain.NewID()
+		require.NoError(t, documentRepo.Create(ctx, &ddomain.Document{
+			ID: sharedDomain.NewID(), TenantID: otherTenant, DocumentNumber: "AVIS-0010-2026",
+			DocumentType: "rent_notice", TemplateID: templateID, TemplateVersion: 1, Title: "x", Language: "fr",
+			HTMLContent: "<p></p>", PDFPath: "docs/x.pdf", Status: ddomain.StatusGenerated,
+			GeneratedAt: now, GeneratedBy: userID, CreatedAt: now, UpdatedAt: now,
+		}))
+		require.Equal(t, int64(3), groupTotal(fdomain.FileGroupRentNotices))
+
+		found, total, err := fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 50, Query: "helene"})
+		require.NoError(t, err)
+		require.Equal(t, int64(1), total, "accent-insensitive, on the person the file concerns")
+		require.Equal(t, "RECU-0001.pdf", found[0].OriginalName)
+		_, total, err = fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 50, Query: "cocody"})
+		require.NoError(t, err)
+		require.Equal(t, int64(1), total)
+		_, total, err = fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 50, Query: "avis-0007"})
+		require.NoError(t, err)
+		require.Equal(t, int64(1), total)
+
+		bySize, _, err := fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 3, SortBy: fdomain.FileSortSize})
+		require.NoError(t, err)
+		require.Equal(t, []int64{1024, 1023, 1022}, []int64{bySize[0].FileSize, bySize[1].FileSize, bySize[2].FileSize})
+		// One entity's files.
+		lease := sharedDomain.NewID()
+		for _, name := range []string{"AVIS-0001-2026.pdf", "lease-scan.pdf"} {
+			f, err := fdomain.NewFile(name, "stored-"+sharedDomain.NewID().String()+".pdf", 10, "application/pdf", userID, searchTenant, fdomain.StorageProviderS3)
+			require.NoError(t, err)
+			require.NoError(t, f.UpdateStorageInfo("files/x.pdf", "http://x/x.pdf"))
+			f.FileCategory = fdomain.FileCategoryFinancialDocument
+			entityType := "lease"
+			f.EntityType, f.EntityID = &entityType, &lease
+			require.NoError(t, fileRepo.Create(ctx, f))
+		}
+		require.Equal(t, int64(2), countOf(fdomain.FileSearch{EntityType: "lease", EntityID: lease}))
+		require.Equal(t, int64(1), countOf(fdomain.FileSearch{EntityType: "lease", EntityID: lease, DocumentGroups: []string{fdomain.FileGroupRentNotices}}))
+		require.Equal(t, int64(1), countOf(fdomain.FileSearch{EntityType: "lease", EntityID: lease, ExcludeDocumentGroups: []string{fdomain.FileGroupRentNotices}}))
+		require.Zero(t, countOf(fdomain.FileSearch{EntityType: "lease", EntityID: sharedDomain.NewID()}))
+
+		byNameAsc, _, err := fileRepo.SearchByTenant(ctx, searchTenant, fdomain.FileSearch{Limit: 1, SortBy: fdomain.FileSortName, SortAsc: true})
+		require.NoError(t, err)
+		require.NotEmpty(t, byNameAsc)
+
+		others, total, err := fileRepo.SearchByTenant(ctx, sharedDomain.NewID(), fdomain.FileSearch{Limit: 50})
+		require.NoError(t, err)
+		require.Zero(t, total, "another agency sees none of them")
+		require.Empty(t, others)
 	})
 }

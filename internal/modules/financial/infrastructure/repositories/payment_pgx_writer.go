@@ -83,6 +83,8 @@ func paymentToCreateParams(p *domain.Payment) (financialdb.CreatePaymentParams, 
 		ContractID: optionalPgUUID(p.ContractID),
 		InvoiceID:  optionalPgUUID(p.InvoiceID),
 
+		CollectionAccountID: optionalPgUUID(p.CollectionAccountID),
+
 		PaymentType:          string(p.PaymentType),
 		Category:             pgText(p.Category),
 		Tags:                 tags,

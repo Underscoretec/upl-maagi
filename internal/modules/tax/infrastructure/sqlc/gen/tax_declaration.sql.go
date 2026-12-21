@@ -120,7 +120,7 @@ func (q *Queries) DeleteTaxDeclaration(ctx context.Context, id pgtype.UUID) (int
 }
 
 const findOverdueTaxDeclarations = `-- name: FindOverdueTaxDeclarations :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE tenant_id = $1
   AND status IN ('draft', 'pending')
   AND filing_deadline < NOW()
@@ -202,6 +202,7 @@ func (q *Queries) FindOverdueTaxDeclarations(ctx context.Context, tenantID pgtyp
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -214,7 +215,7 @@ func (q *Queries) FindOverdueTaxDeclarations(ctx context.Context, tenantID pgtyp
 }
 
 const findPendingValidationTaxDeclarations = `-- name: FindPendingValidationTaxDeclarations :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE tenant_id = $1 AND status = 'submitted' AND is_validated = false
 ORDER BY filing_date ASC
 `
@@ -294,6 +295,7 @@ func (q *Queries) FindPendingValidationTaxDeclarations(ctx context.Context, tena
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -306,7 +308,7 @@ func (q *Queries) FindPendingValidationTaxDeclarations(ctx context.Context, tena
 }
 
 const findTaxDeclarationAmendments = `-- name: FindTaxDeclarationAmendments :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE amendment_of = $1 ORDER BY filing_date DESC
 `
 
@@ -385,6 +387,7 @@ func (q *Queries) FindTaxDeclarationAmendments(ctx context.Context, amendmentOf 
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -397,7 +400,7 @@ func (q *Queries) FindTaxDeclarationAmendments(ctx context.Context, amendmentOf 
 }
 
 const findTaxDeclarationsByStatus = `-- name: FindTaxDeclarationsByStatus :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE tenant_id = $1 AND status = $2 ORDER BY filing_date DESC
 `
 
@@ -481,6 +484,7 @@ func (q *Queries) FindTaxDeclarationsByStatus(ctx context.Context, arg FindTaxDe
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -493,7 +497,7 @@ func (q *Queries) FindTaxDeclarationsByStatus(ctx context.Context, arg FindTaxDe
 }
 
 const findTaxDeclarationsByTaxAccountID = `-- name: FindTaxDeclarationsByTaxAccountID :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE tax_account_id = $1 ORDER BY tax_year DESC, filing_date DESC
 `
 
@@ -572,6 +576,7 @@ func (q *Queries) FindTaxDeclarationsByTaxAccountID(ctx context.Context, taxAcco
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -584,7 +589,7 @@ func (q *Queries) FindTaxDeclarationsByTaxAccountID(ctx context.Context, taxAcco
 }
 
 const findTaxDeclarationsByTaxYear = `-- name: FindTaxDeclarationsByTaxYear :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE tenant_id = $1 AND tax_year = $2 ORDER BY filing_date DESC
 `
 
@@ -668,6 +673,7 @@ func (q *Queries) FindTaxDeclarationsByTaxYear(ctx context.Context, arg FindTaxD
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -680,7 +686,7 @@ func (q *Queries) FindTaxDeclarationsByTaxYear(ctx context.Context, arg FindTaxD
 }
 
 const findTaxDeclarationsByTenantAndYear = `-- name: FindTaxDeclarationsByTenantAndYear :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE tenant_id = $1 AND tax_year = $2 ORDER BY created_at DESC
 `
 
@@ -764,6 +770,7 @@ func (q *Queries) FindTaxDeclarationsByTenantAndYear(ctx context.Context, arg Fi
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -776,7 +783,7 @@ func (q *Queries) FindTaxDeclarationsByTenantAndYear(ctx context.Context, arg Fi
 }
 
 const findTaxDeclarationsByType = `-- name: FindTaxDeclarationsByType :many
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations
 WHERE tenant_id = $1 AND declaration_type = $2 ORDER BY filing_date DESC
 `
 
@@ -860,6 +867,7 @@ func (q *Queries) FindTaxDeclarationsByType(ctx context.Context, arg FindTaxDecl
 			&i.SubmittedBy,
 			&i.ReviewedBy,
 			&i.ReviewedAt,
+			&i.DossierID,
 		); err != nil {
 			return nil, err
 		}
@@ -872,7 +880,7 @@ func (q *Queries) FindTaxDeclarationsByType(ctx context.Context, arg FindTaxDecl
 }
 
 const getTaxDeclarationByFilingReference = `-- name: GetTaxDeclarationByFilingReference :one
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations WHERE filing_reference = $1
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations WHERE filing_reference = $1
 `
 
 func (q *Queries) GetTaxDeclarationByFilingReference(ctx context.Context, filingReference pgtype.Text) (TaxTaxDeclaration, error) {
@@ -944,12 +952,13 @@ func (q *Queries) GetTaxDeclarationByFilingReference(ctx context.Context, filing
 		&i.SubmittedBy,
 		&i.ReviewedBy,
 		&i.ReviewedAt,
+		&i.DossierID,
 	)
 	return i, err
 }
 
 const getTaxDeclarationByID = `-- name: GetTaxDeclarationByID :one
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations WHERE id = $1
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations WHERE id = $1
 `
 
 func (q *Queries) GetTaxDeclarationByID(ctx context.Context, id pgtype.UUID) (TaxTaxDeclaration, error) {
@@ -1021,12 +1030,13 @@ func (q *Queries) GetTaxDeclarationByID(ctx context.Context, id pgtype.UUID) (Ta
 		&i.SubmittedBy,
 		&i.ReviewedBy,
 		&i.ReviewedAt,
+		&i.DossierID,
 	)
 	return i, err
 }
 
 const getTaxDeclarationByNumber = `-- name: GetTaxDeclarationByNumber :one
-SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at FROM tax.tax_declarations WHERE declaration_number = $1
+SELECT id, tenant_id, tax_account_id, declaration_number, declaration_type, tax_year, period_start, period_end, property_id, property_value_amount, property_value_currency, gross_income_amount, gross_income_currency, rental_income_amount, rental_income_currency, deductible_expenses_amount, deductible_expenses_currency, taxable_income_amount, taxable_income_currency, tax_rate, calculated_tax_amount, calculated_tax_currency, tax_credits_amount, tax_credits_currency, tax_due_amount, tax_due_currency, declared_tax_amount, declared_tax_currency, filing_date, filing_deadline, filing_method, filing_reference, confirmation_number, status, submission_date, acceptance_date, is_amendment, amendment_reason, original_declaration_id, is_validated, validation_date, validation_notes, validated_by, supporting_documents, notes, metadata, created_at, updated_at, created_by, updated_by, version, deleted_at, property_code, previous_arrears, penalties, tax_center, accounting_post, declared_amount, assessed_amount, amendment_of, document_url, validation_errors, submitted_by, reviewed_by, reviewed_at, dossier_id FROM tax.tax_declarations WHERE declaration_number = $1
 `
 
 func (q *Queries) GetTaxDeclarationByNumber(ctx context.Context, declarationNumber string) (TaxTaxDeclaration, error) {
@@ -1098,6 +1108,7 @@ func (q *Queries) GetTaxDeclarationByNumber(ctx context.Context, declarationNumb
 		&i.SubmittedBy,
 		&i.ReviewedBy,
 		&i.ReviewedAt,
+		&i.DossierID,
 	)
 	return i, err
 }
@@ -1144,6 +1155,288 @@ func (q *Queries) GetTaxDeclarationStats(ctx context.Context, arg GetTaxDeclarat
 		&i.OnTimeFilings,
 	)
 	return i, err
+}
+
+const listTaxDeclarationTaxCenters = `-- name: ListTaxDeclarationTaxCenters :many
+SELECT DISTINCT d.tax_center::text AS tax_center
+FROM tax.tax_declarations d
+WHERE d.tenant_id = $1 AND d.tax_year = $2::int
+  AND COALESCE(d.tax_center, '') <> ''
+ORDER BY 1
+`
+
+type ListTaxDeclarationTaxCentersParams struct {
+	TenantID pgtype.UUID `json:"tenant_id"`
+	TaxYear  int32       `json:"tax_year"`
+}
+
+// The distinct tax centres used by a tenant's declarations for a year (the screen's filter list).
+func (q *Queries) ListTaxDeclarationTaxCenters(ctx context.Context, arg ListTaxDeclarationTaxCentersParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTaxDeclarationTaxCenters, arg.TenantID, arg.TaxYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var tax_center string
+		if err := rows.Scan(&tax_center); err != nil {
+			return nil, err
+		}
+		items = append(items, tax_center)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTaxDeclarationsPage = `-- name: ListTaxDeclarationsPage :many
+WITH inst AS (
+    SELECT i.tax_account_id,
+           ROW_NUMBER() OVER (PARTITION BY i.tax_account_id
+                              ORDER BY i.quarter NULLS LAST, i.installment_number, i.due_date, i.id) AS pos,
+           CASE
+               WHEN COALESCE((i.paid_amount->>'amount')::numeric, 0) >= COALESCE((i.amount->>'amount')::numeric, 0) THEN 'paid'
+               WHEN i.due_date < $1::timestamptz THEN 'overdue'
+               WHEN COALESCE((i.paid_amount->>'amount')::numeric, 0) > 0 THEN 'partial'
+               WHEN i.due_date <= $1::timestamptz + interval '30 days' THEN 'due'
+               ELSE 'future'
+           END AS inst_status
+    FROM tax.tax_installments i
+    WHERE i.tenant_id = $2 AND i.tax_year = $3::int
+),
+acct AS (
+    SELECT inst.tax_account_id,
+           CASE
+               WHEN bool_or(inst_status = 'overdue') THEN 'overdue'
+               WHEN bool_or(inst_status = 'due') THEN
+                   CASE WHEN bool_or(inst_status = 'paid') THEN 'partial' ELSE 'due' END
+               WHEN bool_or(inst_status = 'paid') THEN 'paid'
+               ELSE 'due'
+           END AS payment_status
+    FROM inst
+    GROUP BY inst.tax_account_id
+),
+legal AS (
+    SELECT DISTINCT ON (lp.tax_account_id) lp.tax_account_id, lp.case_type
+    FROM tax.tax_legal_proceedings lp
+    WHERE lp.tenant_id = $2 AND lp.status IN ('open', 'in_progress', 'appealed')
+    ORDER BY lp.tax_account_id, lp.filing_date DESC, lp.id
+),
+base AS (
+    SELECT d.id, d.tax_account_id, d.declaration_number, d.filing_reference, d.tax_year,
+           d.declared_amount, d.assessed_amount, d.previous_arrears, d.penalties, d.status,
+           d.tax_center, d.property_id, d.created_at,
+           COALESCE(NULLIF(d.property_code, ''), p.property_code) AS property_code,
+           p.title AS property_name,
+           COALESCE(NULLIF(a.owner_code, ''), o.owner_code) AS owner_code,
+           a.account_number_encrypted,
+           COALESCE(CASE WHEN o.owner_type IN ('company', 'joint_tenancy') AND COALESCE(o.company_name, '') <> ''
+                         THEN o.company_name
+                         ELSE btrim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')) END, '') AS owner_name,
+           COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+                         THEN NULLIF(o.salutation, '') END, '') AS owner_salutation,
+           COALESCE(ac.payment_status, 'due') AS payment_status,
+           l.case_type AS legal_case_type
+    FROM tax.tax_declarations d
+    LEFT JOIN tax.property_tax_accounts a ON a.id = d.tax_account_id AND a.tenant_id = d.tenant_id
+    LEFT JOIN LATERAL (
+        -- The taxpayer profile's owner; an imported profile without one is matched on its owner code.
+        SELECT ow.owner_type, ow.first_name, ow.last_name, ow.company_name, ow.salutation, ow.owner_code
+        FROM owner.owners ow
+        WHERE ow.tenant_id = d.tenant_id
+          AND (ow.id = a.owner_id OR (ow.owner_code = a.owner_code AND COALESCE(a.owner_code, '') <> ''))
+        ORDER BY (ow.id = a.owner_id) DESC, ow.deleted_at NULLS FIRST, ow.created_at
+        LIMIT 1
+    ) o ON true
+    LEFT JOIN property.properties p ON p.id = d.property_id AND p.tenant_id = d.tenant_id
+    LEFT JOIN acct ac ON ac.tax_account_id = d.tax_account_id
+    LEFT JOIN legal l ON l.tax_account_id = d.tax_account_id
+    WHERE d.tenant_id = $2 AND d.tax_year = $3::int
+      AND ($4::text IS NULL OR d.tax_center = $4::text)
+      AND ($5::text IS NULL OR COALESCE(NULLIF(a.owner_code, ''), o.owner_code) = $5::text)
+      AND ($6::int IS NULL OR EXISTS (
+            SELECT 1 FROM inst q
+            WHERE q.tax_account_id = d.tax_account_id AND q.pos = $6::int AND q.inst_status <> 'future'))
+      AND ($7::text IS NULL
+           OR ($7::text = 'none' AND l.tax_account_id IS NULL)
+           OR EXISTS (
+            SELECT 1 FROM tax.tax_legal_proceedings lq
+            WHERE lq.tenant_id = d.tenant_id AND lq.tax_account_id = d.tax_account_id
+              AND lq.status IN ('open', 'in_progress', 'appealed')
+              AND lq.case_type = $7::text))
+),
+filtered AS (
+    SELECT b.id, b.tax_account_id, b.declaration_number, b.filing_reference, b.tax_year, b.declared_amount, b.assessed_amount, b.previous_arrears, b.penalties, b.status, b.tax_center, b.property_id, b.created_at, b.property_code, b.property_name, b.owner_code, b.account_number_encrypted, b.owner_name, b.owner_salutation, b.payment_status, b.legal_case_type FROM base b
+    WHERE $8::text IS NULL
+       OR app.search_key(b.owner_name || ' ' || COALESCE(b.owner_code, '') || ' ' || COALESCE(b.property_name, '') || ' '
+                         || COALESCE(b.property_code, '') || ' ' || b.declaration_number || ' ' || COALESCE(b.filing_reference, '')
+                         || ' ' || COALESCE(b.tax_center, ''))
+          LIKE '%' || app.search_pattern($8::text) || '%'
+),
+totals AS (
+    SELECT COUNT(*) FILTER (WHERE $9::text IS NULL OR f.payment_status = $9::text)::bigint AS total,
+           COUNT(*) FILTER (WHERE f.payment_status = 'paid')::bigint AS paid_count,
+           COUNT(*) FILTER (WHERE f.payment_status = 'partial')::bigint AS partial_count,
+           COUNT(*) FILTER (WHERE f.payment_status = 'due')::bigint AS due_count,
+           COUNT(*) FILTER (WHERE f.payment_status = 'overdue')::bigint AS overdue_count
+    FROM filtered f
+),
+matched AS (
+    SELECT f.id, f.tax_account_id, f.declaration_number, f.filing_reference, f.tax_year, f.declared_amount, f.assessed_amount, f.previous_arrears, f.penalties, f.status, f.tax_center, f.property_id, f.created_at, f.property_code, f.property_name, f.owner_code, f.account_number_encrypted, f.owner_name, f.owner_salutation, f.payment_status, f.legal_case_type,
+           COUNT(*) OVER (PARTITION BY COALESCE(NULLIF(f.owner_code, ''), NULLIF(f.owner_name, ''), f.id::text))::bigint AS owner_declaration_count,
+           NULLIF(app.search_key(COALESCE(NULLIF(f.owner_name, ''), f.owner_code, '')), '') AS sort_owner
+    FROM filtered f
+    WHERE $9::text IS NULL OR f.payment_status = $9::text
+),
+page AS (
+    SELECT m.id, m.tax_account_id, m.declaration_number, m.filing_reference, m.tax_year, m.declared_amount, m.assessed_amount, m.previous_arrears, m.penalties, m.status, m.tax_center, m.property_id, m.created_at, m.property_code, m.property_name, m.owner_code, m.account_number_encrypted, m.owner_name, m.owner_salutation, m.payment_status, m.legal_case_type, m.owner_declaration_count, m.sort_owner FROM matched m
+    ORDER BY m.sort_owner NULLS LAST, m.owner_code NULLS LAST, m.property_code NULLS LAST, m.id
+    LIMIT $11::int OFFSET $10::int
+)
+SELECT t.total, t.paid_count, t.partial_count, t.due_count, t.overdue_count,
+       pg.id, pg.tax_account_id, pg.declaration_number, pg.filing_reference, pg.tax_year,
+       pg.declared_amount, pg.assessed_amount, pg.previous_arrears, pg.penalties, pg.status,
+       pg.tax_center, pg.property_id, pg.created_at, pg.property_code, pg.property_name,
+       pg.owner_code, pg.account_number_encrypted,
+       COALESCE(pg.owner_name, '')::text AS owner_name, COALESCE(pg.owner_salutation, '')::text AS owner_salutation,
+       COALESCE(pg.payment_status, '')::text AS payment_status, pg.legal_case_type, pg.owner_declaration_count
+FROM totals t
+LEFT JOIN page pg ON true
+ORDER BY pg.sort_owner NULLS LAST, pg.owner_code NULLS LAST, pg.property_code NULLS LAST, pg.id
+`
+
+type ListTaxDeclarationsPageParams struct {
+	AsOf        pgtype.Timestamptz `json:"as_of"`
+	TenantID    pgtype.UUID        `json:"tenant_id"`
+	TaxYear     int32              `json:"tax_year"`
+	TaxCenter   pgtype.Text        `json:"tax_center"`
+	OwnerCode   pgtype.Text        `json:"owner_code"`
+	Quarter     pgtype.Int4        `json:"quarter"`
+	LegalStatus pgtype.Text        `json:"legal_status"`
+	Search      pgtype.Text        `json:"search"`
+	Status      pgtype.Text        `json:"status"`
+	PageOffset  int32              `json:"page_offset"`
+	PageLimit   int32              `json:"page_limit"`
+}
+
+type ListTaxDeclarationsPageRow struct {
+	Total                  int64              `json:"total"`
+	PaidCount              int64              `json:"paid_count"`
+	PartialCount           int64              `json:"partial_count"`
+	DueCount               int64              `json:"due_count"`
+	OverdueCount           int64              `json:"overdue_count"`
+	ID                     pgtype.UUID        `json:"id"`
+	TaxAccountID           pgtype.UUID        `json:"tax_account_id"`
+	DeclarationNumber      pgtype.Text        `json:"declaration_number"`
+	FilingReference        pgtype.Text        `json:"filing_reference"`
+	TaxYear                pgtype.Int4        `json:"tax_year"`
+	DeclaredAmount         []byte             `json:"declared_amount"`
+	AssessedAmount         []byte             `json:"assessed_amount"`
+	PreviousArrears        []byte             `json:"previous_arrears"`
+	Penalties              []byte             `json:"penalties"`
+	Status                 pgtype.Text        `json:"status"`
+	TaxCenter              pgtype.Text        `json:"tax_center"`
+	PropertyID             pgtype.UUID        `json:"property_id"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	PropertyCode           pgtype.Text        `json:"property_code"`
+	PropertyName           pgtype.Text        `json:"property_name"`
+	OwnerCode              pgtype.Text        `json:"owner_code"`
+	AccountNumberEncrypted []byte             `json:"account_number_encrypted"`
+	OwnerName              string             `json:"owner_name"`
+	OwnerSalutation        string             `json:"owner_salutation"`
+	PaymentStatus          string             `json:"payment_status"`
+	LegalCaseType          pgtype.Text        `json:"legal_case_type"`
+	OwnerDeclarationCount  pgtype.Int8        `json:"owner_declaration_count"`
+}
+
+// One page of the Declarations screen for a tenant and tax year, with the totals the screen needs,
+// in one round trip. Every row repeats the page-independent numbers (total, paid/partial/due/overdue
+// counts); when the page is empty a single row comes back whose id is NULL, so the numbers are never
+// lost. tenant_id is filtered explicitly on every table on top of FORCE RLS.
+//
+// Payment status of a declaration (mirrors domain.DeclarationPaymentStatus, keep the two in step).
+// It is computed from the installments of the declaration's tax account for the year, as of @as_of:
+//
+//	installment: paid     when paid amount >= amount
+//	             overdue  when not paid and due date < as_of
+//	             partial  when something was paid and the due date is not yet reached
+//	             due      when nothing was paid and the due date is within 30 days
+//	             future   otherwise
+//	declaration: overdue  when any installment is overdue
+//	             partial  when any installment is due and any is paid
+//	             due      when any installment is due and none is paid
+//	             paid     when none is overdue or due and at least one is paid
+//	             due      otherwise (no installment at all, or only partial/future ones)
+//
+// The counts cover every filter except status; total covers every filter.
+//
+// Filters (NULL = not filtered): search (accent-insensitive "contains" on owner name or code,
+// property title or code, declaration number, filing reference, tax centre); status; quarter (the
+// declaration's n-th installment exists and is no longer future); tax_center (exact); legal_status
+// ('none' = no active legal proceeding on the tax account, otherwise an active proceeding of that
+// case type; active = open, in_progress or appealed); owner_code (exact).
+// Rows are ordered by owner name (accent-insensitive; no name last), owner code, property code, id,
+// so an owner's declarations sit together; owner_declaration_count counts them over every filter.
+func (q *Queries) ListTaxDeclarationsPage(ctx context.Context, arg ListTaxDeclarationsPageParams) ([]ListTaxDeclarationsPageRow, error) {
+	rows, err := q.db.Query(ctx, listTaxDeclarationsPage,
+		arg.AsOf,
+		arg.TenantID,
+		arg.TaxYear,
+		arg.TaxCenter,
+		arg.OwnerCode,
+		arg.Quarter,
+		arg.LegalStatus,
+		arg.Search,
+		arg.Status,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTaxDeclarationsPageRow{}
+	for rows.Next() {
+		var i ListTaxDeclarationsPageRow
+		if err := rows.Scan(
+			&i.Total,
+			&i.PaidCount,
+			&i.PartialCount,
+			&i.DueCount,
+			&i.OverdueCount,
+			&i.ID,
+			&i.TaxAccountID,
+			&i.DeclarationNumber,
+			&i.FilingReference,
+			&i.TaxYear,
+			&i.DeclaredAmount,
+			&i.AssessedAmount,
+			&i.PreviousArrears,
+			&i.Penalties,
+			&i.Status,
+			&i.TaxCenter,
+			&i.PropertyID,
+			&i.CreatedAt,
+			&i.PropertyCode,
+			&i.PropertyName,
+			&i.OwnerCode,
+			&i.AccountNumberEncrypted,
+			&i.OwnerName,
+			&i.OwnerSalutation,
+			&i.PaymentStatus,
+			&i.LegalCaseType,
+			&i.OwnerDeclarationCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateTaxDeclaration = `-- name: UpdateTaxDeclaration :execrows

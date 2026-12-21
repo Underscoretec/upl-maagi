@@ -129,6 +129,14 @@ func (p *OwnerDisbursementImportProcessor) GetTemplate() *importDomain.Processor
 				Example:     "TXN-2024-001",
 			},
 			{
+				Name:        "statement_line_ref",
+				DisplayName: "Statement line",
+				Required:    false,
+				DataType:    "string",
+				Description: "The statement line this payout was made on (mobile money, cash to a relative). Such a payout sits alongside the statement's main payout and is deduplicated by its line",
+				Example:     "legacy:18839",
+			},
+			{
 				Name:        "status",
 				DisplayName: "Status",
 				Required:    true,
@@ -261,11 +269,18 @@ func (p *OwnerDisbursementImportProcessor) ValidateRecord(ctx context.Context, r
 			Column:  "disbursement_date",
 			Message: "disbursement_date is required",
 		})
-	} else if _, err := parseDate(dateStr); err != nil {
+	} else if d, err := parseDate(dateStr); err != nil {
 		errors = append(errors, importDomain.ValidationError{
 			Column:  "disbursement_date",
 			Value:   dateStr,
 			Message: "disbursement_date must be in YYYY-MM-DD format",
+		})
+	} else if d.Year() < minPlausibleYear {
+		// A mistyped year (e.g. 0200 for 2026) parses but would post the payout centuries early.
+		errors = append(errors, importDomain.ValidationError{
+			Column:  "disbursement_date",
+			Value:   dateStr,
+			Message: "disbursement_date year is not plausible",
 		})
 	}
 

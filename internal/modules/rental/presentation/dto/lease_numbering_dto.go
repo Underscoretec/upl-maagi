@@ -13,6 +13,15 @@ type LeaseNumberingSchemeResponse struct {
 	ReplacedAt    *string  `json:"replaced_at,omitempty"`
 	Confirmed     bool     `json:"confirmed"`
 	Samples       []string `json:"samples,omitempty"`
+	// AvailableTokens lists the template tokens usable in a lease number.
+	AvailableTokens []NumberingTokenResponse `json:"available_tokens"`
+}
+
+// NumberingTokenResponse describes one template token for the settings UI.
+type NumberingTokenResponse struct {
+	Token     string   `json:"token"`
+	Context   bool     `json:"context"`
+	AppliesTo []string `json:"applies_to"`
 }
 
 // UpdateLeaseNumberingRequest is the request body for PUT /tenants/current/lease-numbering.

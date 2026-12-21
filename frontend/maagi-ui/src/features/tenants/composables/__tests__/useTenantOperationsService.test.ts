@@ -28,6 +28,7 @@ vi.mock('../../services/realTimeMetricsService', () => ({
 
 // Mock the tenant API service
 const mockTenantApi = {
+  getTenants: vi.fn(),
   createTenantExpress: vi.fn(),
   getTenantTemplates: vi.fn()
 }
@@ -77,9 +78,18 @@ describe('useTenantOperationsService', () => {
   })
 
   it('should fetch tenants and update state', async () => {
+    mockTenantApi.getTenants.mockResolvedValue({
+      tenants: [
+        { id: 't1', name: 'Tenant One', slug: 'one', status: 'active', created_at: '2025-01-01T00:00:00Z' },
+        { id: 't2', name: 'Tenant Two', slug: 'two', status: 'pending', created_at: '2025-01-02T00:00:00Z' }
+      ]
+    })
+
     await service.fetchTenants()
 
-    expect(service.tenants.value).toHaveLength(4) // Mock tenants
+    expect(mockTenantApi.getTenants).toHaveBeenCalled()
+    expect(service.tenants.value).toHaveLength(2)
+    expect(service.tenants.value[1].status).toBe('onboarding')
     expect(service.loading.value).toBe(false)
     expect(service.error.value).toBe(null)
   })

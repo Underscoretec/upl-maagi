@@ -1,186 +1,145 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose mock fixtures */
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { CustomerExperienceService } from '../customerExperienceService'
-import type { 
+import type {
   CreateOnboardingWorkflowRequest,
-  UpdateWorkflowStepRequest,
-  CreateConversationRequest,
+  UpdateOnboardingDataRequest,
   SendMessageRequest,
   CreateNotificationRequest,
+  NotificationPreferences,
   UploadDocumentRequest
 } from '@/types/customerExperience'
 
+// The service is currently a development mock (no HTTP calls); these tests pin
+// the shape and invariants of the data it returns.
 describe('CustomerExperienceService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   describe('onboarding workflows', () => {
-    it('creates onboarding workflow with correct structure', async () => {
-      const request: CreateOnboardingWorkflowRequest = {
-        tenantId: 'tenant_123',
-        propertyId: 'property_123',
-        templateId: 'template_123'
-      }
+    const request: CreateOnboardingWorkflowRequest = {
+      tenantId: 'tenant_123',
+      propertyId: 'property_123',
+      templateId: 'template_123'
+    }
 
+    it('creates onboarding workflow with correct structure', async () => {
       const workflow = await CustomerExperienceService.createOnboardingWorkflow(request)
 
       expect(workflow).toMatchObject({
-        id: expect.stringMatching(/^workflow_/),
+        id: expect.stringMatching(/^wf_/),
         tenantId: request.tenantId,
         propertyId: request.propertyId,
         ownerId: expect.any(String),
-        status: 'NOT_STARTED',
+        status: 'IN_PROGRESS',
         totalSteps: expect.any(Number),
         completedSteps: 0
       })
-      expect(workflow.workflowTemplate).toBeDefined()
-      expect(workflow.currentStep).toBeDefined()
+      expect(workflow.workflowTemplate.id).toBe(request.templateId)
+      expect(workflow.workflowTemplate.steps.length).toBeGreaterThan(0)
+      expect(workflow.currentStep.status).toBe('IN_PROGRESS')
       expect(workflow.collectedData).toBeDefined()
+      expect(workflow.requiredDocuments.length).toBeGreaterThan(0)
       expect(workflow.createdAt).toBeDefined()
       expect(workflow.updatedAt).toBeDefined()
     })
 
-    it('throws error when creating workflow fails', async () => {
-      const request: CreateOnboardingWorkflowRequest = {
-        tenantId: '',
-        propertyId: 'property_123',
-        templateId: 'template_123'
-      }
+    it('generates distinct ids for workflows created at different times', async () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2025-01-01T00:00:00Z'))
+      const first = await CustomerExperienceService.createOnboardingWorkflow(request)
+      vi.setSystemTime(new Date('2025-01-01T00:00:01Z'))
+      const second = await CustomerExperienceService.createOnboardingWorkflow(request)
 
-      await expect(CustomerExperienceService.createOnboardingWorkflow(request))
-        .rejects.toThrow('Failed to create onboarding workflow')
+      expect(first.id).not.toBe(second.id)
+      expect(first.id).toMatch(/^wf_/)
+      expect(second.id).toMatch(/^wf_/)
     })
 
-    it('fetches onboarding workflows successfully', async () => {
-      const workflows = await CustomerExperienceService.fetchOnboardingWorkflows()
+    it('fetches onboarding workflows as an array (mock returns none)', async () => {
+      const workflows = await CustomerExperienceService.fetchOnboardingWorkflows({ status: 'IN_PROGRESS' })
 
       expect(Array.isArray(workflows)).toBe(true)
-      expect(workflows.length).toBeGreaterThan(0)
-      
-      workflows.forEach(workflow => {
-        expect(workflow).toMatchObject({
-          id: expect.any(String),
-          tenantId: expect.any(String),
-          propertyId: expect.any(String),
-          status: expect.stringMatching(/^(NOT_STARTED|IN_PROGRESS|PENDING_REVIEW|PENDING_APPROVAL|COMPLETED|CANCELLED|EXPIRED)$/),
-          totalSteps: expect.any(Number),
-          completedSteps: expect.any(Number)
-        })
-      })
     })
 
-    it('fetches specific onboarding workflow', async () => {
-      const workflowId = 'workflow_123'
-      const workflow = await CustomerExperienceService.fetchOnboardingWorkflow(workflowId)
+    it('fetches a specific onboarding workflow', async () => {
+      const workflow = await CustomerExperienceService.getOnboardingWorkflow('workflow_123')
 
       expect(workflow).toMatchObject({
-        id: workflowId,
+        id: 'workflow_123',
         tenantId: expect.any(String),
         propertyId: expect.any(String),
-        status: expect.any(String)
+        status: 'IN_PROGRESS',
+        totalSteps: expect.any(Number),
+        completedSteps: expect.any(Number)
       })
     })
 
-    it('updates workflow step with data and documents', async () => {
-      const request: UpdateWorkflowStepRequest = {
+    it('updates onboarding data and bumps updatedAt', async () => {
+      const updateRequest = {
         workflowId: 'workflow_123',
-        stepId: 'step_456',
-        data: {
-          firstName: 'John',
-          lastName: 'Doe',
-          email: 'john.doe@example.com'
-        },
-        documents: []
-      }
+        data: { personalInfo: { firstName: 'John', lastName: 'Doe' } }
+      } as unknown as UpdateOnboardingDataRequest
 
-      const updatedWorkflow = await CustomerExperienceService.updateWorkflowStep(request)
+      const updated = await CustomerExperienceService.updateOnboardingData(updateRequest)
 
-      expect(updatedWorkflow).toMatchObject({
-        id: request.workflowId,
-        status: 'IN_PROGRESS'
-      })
-      expect(updatedWorkflow.currentStep?.submittedData).toEqual(request.data)
+      expect(updated.id).toBe('workflow_123')
+      expect(updated.collectedData).toMatchObject(updateRequest.data as object)
+      expect(updated.updatedAt).toBeDefined()
     })
 
-    it('completes workflow successfully', async () => {
-      const workflowId = 'workflow_123'
-      const completedWorkflow = await CustomerExperienceService.completeWorkflow(workflowId)
+    it('returns the available onboarding templates', async () => {
+      const templates = await CustomerExperienceService.getOnboardingTemplates()
 
-      expect(completedWorkflow).toMatchObject({
-        id: workflowId,
-        status: 'COMPLETED',
-        completedAt: expect.any(String)
-      })
-    })
-
-    it('cancels workflow successfully', async () => {
-      const workflowId = 'workflow_123'
-      const reason = 'User requested cancellation'
-      
-      const cancelledWorkflow = await CustomerExperienceService.cancelWorkflow(workflowId, reason)
-
-      expect(cancelledWorkflow).toMatchObject({
-        id: workflowId,
-        status: 'CANCELLED'
-      })
+      expect(templates.map(t => t.id)).toEqual(['template_standard', 'template_express'])
+      expect(templates.filter(t => t.isDefault)).toHaveLength(1)
     })
   })
 
   describe('communication center', () => {
-    it('fetches communication center with channels and conversations', async () => {
+    it('fetches communication center with channels', async () => {
       const userId = 'user_123'
-      const commCenter = await CustomerExperienceService.fetchCommunicationCenter(userId)
+      const commCenter = await CustomerExperienceService.getCommunicationCenter(userId)
 
       expect(commCenter).toMatchObject({
-        id: expect.stringMatching(/^comm_/),
+        id: `comm_${userId}`,
         tenantId: userId,
-        isOnline: expect.any(Boolean)
+        isOnline: expect.any(Boolean),
+        unreadCount: expect.any(Number)
       })
-      expect(Array.isArray(commCenter.channels)).toBe(true)
+      expect(commCenter.channels.length).toBeGreaterThan(0)
       expect(Array.isArray(commCenter.conversations)).toBe(true)
       expect(commCenter.preferences).toBeDefined()
     })
 
-    it('creates conversation with initial message', async () => {
-      const request: CreateConversationRequest = {
-        channelId: 'channel_support',
-        subject: 'Heating Issue',
-        initialMessage: 'I have a problem with my heating system',
-        participants: []
-      }
-
-      const conversation = await CustomerExperienceService.createConversation(request)
+    it('fetches a specific conversation with messages and participants', async () => {
+      const conversation = await CustomerExperienceService.getConversation('conv_123')
 
       expect(conversation).toMatchObject({
-        id: expect.stringMatching(/^conv_/),
-        channelId: request.channelId,
-        subject: request.subject,
-        status: 'OPEN'
-      })
-      expect(conversation.messages).toHaveLength(1)
-      expect(conversation.messages[0].content).toBe(request.initialMessage)
-    })
-
-    it('fetches specific conversation with messages', async () => {
-      const conversationId = 'conv_123'
-      const conversation = await CustomerExperienceService.fetchConversation(conversationId)
-
-      expect(conversation).toMatchObject({
-        id: conversationId,
+        id: 'conv_123',
         channelId: expect.any(String),
         subject: expect.any(String),
-        status: expect.any(String)
+        status: 'OPEN'
       })
-      expect(Array.isArray(conversation.messages)).toBe(true)
-      expect(Array.isArray(conversation.participants)).toBe(true)
+      expect(conversation.messages.length).toBe(conversation.messageCount)
+      expect(conversation.messages.every(m => m.conversationId === 'conv_123')).toBe(true)
+      expect(conversation.participants.length).toBeGreaterThan(0)
     })
 
-    it('sends message to conversation', async () => {
+    it('sends a message to a conversation', async () => {
       const request: SendMessageRequest = {
         conversationId: 'conv_123',
         content: 'This is a test message',
         messageType: 'TEXT',
-        priority: 'NORMAL'
+        priority: 'HIGH'
       }
 
       const message = await CustomerExperienceService.sendMessage(request)
@@ -189,76 +148,56 @@ describe('CustomerExperienceService', () => {
         id: expect.stringMatching(/^msg_/),
         conversationId: request.conversationId,
         content: request.content,
-        messageType: request.messageType,
-        priority: request.priority,
-        status: 'SENT'
+        messageType: 'TEXT',
+        priority: 'HIGH',
+        status: 'SENDING'
       })
       expect(message.senderId).toBeDefined()
       expect(message.createdAt).toBeDefined()
     })
 
-    it('sends message with attachments', async () => {
-      const request: SendMessageRequest = {
+    it('defaults message type and priority and flips status to SENT after delivery', async () => {
+      vi.useFakeTimers()
+      const message = await CustomerExperienceService.sendMessage({
         conversationId: 'conv_123',
-        content: 'Message with attachment',
-        messageType: 'TEXT',
-        priority: 'NORMAL',
-        attachments: [
-          {
-            filename: 'document.pdf',
-            mimeType: 'application/pdf',
-            size: 1024,
-            url: 'https://example.com/document.pdf'
-          }
-        ]
-      }
+        content: 'Hello'
+      } as SendMessageRequest)
 
-      const message = await CustomerExperienceService.sendMessage(request)
+      expect(message.messageType).toBe('TEXT')
+      expect(message.priority).toBe('NORMAL')
+      expect(message.status).toBe('SENDING')
 
-      expect(message.attachments).toHaveLength(1)
-      expect(message.attachments?.[0]).toMatchObject({
-        filename: 'document.pdf',
-        mimeType: 'application/pdf',
-        size: 1024
-      })
-    })
+      vi.advanceTimersByTime(1000)
 
-    it('marks conversation as resolved', async () => {
-      const conversationId = 'conv_123'
-      const conversation = await CustomerExperienceService.markConversationResolved(conversationId)
-
-      expect(conversation).toMatchObject({
-        id: conversationId,
-        status: 'RESOLVED'
-      })
+      expect(message.status).toBe('SENT')
+      expect(message.deliveredAt).toBeDefined()
     })
   })
 
   describe('notification center', () => {
     it('fetches notification center with notifications and preferences', async () => {
       const userId = 'user_123'
-      const notificationCenter = await CustomerExperienceService.fetchNotificationCenter(userId)
+      const center = await CustomerExperienceService.getNotificationCenter(userId)
 
-      expect(notificationCenter).toMatchObject({
-        id: expect.stringMatching(/^notif_center_/),
-        tenantId: userId,
-        isOnline: expect.any(Boolean)
+      expect(center).toMatchObject({
+        id: `notif_${userId}`,
+        userId,
+        unreadCount: expect.any(Number)
       })
-      expect(Array.isArray(notificationCenter.notifications)).toBe(true)
-      expect(Array.isArray(notificationCenter.categories)).toBe(true)
-      expect(Array.isArray(notificationCenter.channels)).toBe(true)
-      expect(notificationCenter.preferences).toBeDefined()
-      expect(notificationCenter.stats).toBeDefined()
+      expect(center.notifications.length).toBeGreaterThan(0)
+      expect(center.notifications.every(n => n.userId === userId)).toBe(true)
+      expect(center.preferences).toBeDefined()
+      expect(center.enabledChannels.length).toBeGreaterThan(0)
     })
 
     it('creates notification with correct structure', async () => {
       const request: CreateNotificationRequest = {
         recipientId: 'user_123',
-        type: 'SYSTEM',
+        type: 'SYSTEM_ALERT',
         priority: 'HIGH',
         title: 'Test Notification',
         content: 'This is a test notification'
-      }
+      } as CreateNotificationRequest
 
       const notification = await CustomerExperienceService.createNotification(request)
 
@@ -269,20 +208,23 @@ describe('CustomerExperienceService', () => {
         priority: request.priority,
         title: request.title,
         content: request.content,
-        status: 'UNREAD'
+        status: 'UNREAD',
+        category: 'SYSTEM',
+        channels: ['IN_APP'],
+        readAt: null
       })
       expect(notification.createdAt).toBeDefined()
     })
 
-    it('creates notification with scheduling', async () => {
-      const request: CreateNotificationRequest = {
+    it('creates scheduled notification with SCHEDULED status', async () => {
+      const request = {
         recipientId: 'user_123',
         type: 'REMINDER',
         priority: 'NORMAL',
         title: 'Scheduled Reminder',
         content: 'This is a scheduled notification',
-        scheduledFor: new Date(Date.now() + 86400000).toISOString() // Tomorrow
-      }
+        scheduledFor: new Date(Date.now() + 86400000).toISOString()
+      } as CreateNotificationRequest
 
       const notification = await CustomerExperienceService.createNotification(request)
 
@@ -290,282 +232,136 @@ describe('CustomerExperienceService', () => {
       expect(notification.status).toBe('SCHEDULED')
     })
 
+    it('generates realistic timestamps', async () => {
+      const notification = await CustomerExperienceService.createNotification({
+        recipientId: 'user_123',
+        type: 'SYSTEM_ALERT',
+        priority: 'NORMAL',
+        title: 'Test',
+        content: 'Test content'
+      } as CreateNotificationRequest)
+
+      const age = Date.now() - new Date(notification.createdAt).getTime()
+      expect(age).toBeGreaterThanOrEqual(0)
+      expect(age).toBeLessThan(5000)
+    })
+
     it('marks notification as read', async () => {
-      const notificationId = 'notif_123'
-      
-      await expect(CustomerExperienceService.markNotificationAsRead(notificationId))
+      await expect(CustomerExperienceService.markNotificationAsRead('notif_123'))
         .resolves.toBeUndefined()
     })
 
-    it('marks all notifications as read', async () => {
-      await expect(CustomerExperienceService.markAllNotificationsAsRead())
-        .resolves.toBeUndefined()
-    })
-
-    it('deletes notification', async () => {
-      const notificationId = 'notif_123'
-      
-      await expect(CustomerExperienceService.deleteNotification(notificationId))
-        .resolves.toBeUndefined()
-    })
-
-    it('updates notification preferences', async () => {
-      const preferences = {
-        defaultChannels: ['EMAIL', 'IN_APP'],
-        quietHours: {
-          enabled: true,
-          start: '22:00',
-          end: '08:00',
-          timezone: 'Europe/Paris'
-        }
-      }
+    it('returns the preferences it was asked to update', async () => {
+      const preferences = { globalEnabled: false, language: 'fr' } as unknown as NotificationPreferences
 
       await expect(CustomerExperienceService.updateNotificationPreferences('user_123', preferences))
-        .resolves.toBeUndefined()
+        .resolves.toBe(preferences)
     })
   })
 
   describe('document library', () => {
-    it('fetches document libraries for user', async () => {
-      const userId = 'user_123'
-      const libraries = await CustomerExperienceService.fetchDocumentLibraries(userId)
-
-      expect(Array.isArray(libraries)).toBe(true)
-      expect(libraries.length).toBeGreaterThan(0)
-      
-      libraries.forEach(library => {
-        expect(library).toMatchObject({
-          id: expect.any(String),
-          name: expect.any(String),
-          ownerId: userId,
-          isActive: expect.any(Boolean)
-        })
-        expect(Array.isArray(library.documents)).toBe(true)
-        expect(Array.isArray(library.categories)).toBe(true)
-        expect(library.permissions).toBeDefined()
-      })
-    })
-
-    it('fetches specific document library', async () => {
-      const libraryId = 'lib_123'
-      const library = await CustomerExperienceService.fetchDocumentLibrary(libraryId)
+    it('fetches a document library for an entity', async () => {
+      const library = await CustomerExperienceService.getDocumentLibrary('tenant_123', 'TENANT')
 
       expect(library).toMatchObject({
-        id: libraryId,
-        name: expect.any(String),
-        isActive: expect.any(Boolean)
+        id: 'lib_tenant_tenant_123',
+        entityId: 'tenant_123',
+        entityType: 'TENANT'
       })
+      expect(Array.isArray(library.documents)).toBe(true)
+      expect(library.folders.every(f => f.libraryId === library.id)).toBe(true)
+      expect(library.categories.length).toBeGreaterThan(0)
+      expect(library.currentStorageUsed).toBeLessThan(library.maxStorageSize)
     })
 
     it('uploads document to library', async () => {
       const file = new File(['test content'], 'test.pdf', { type: 'application/pdf' })
-      const request: UploadDocumentRequest = {
+      const request = {
         libraryId: 'lib_123',
         file,
-        metadata: {
-          category: 'lease',
-          description: 'Test document'
-        }
-      }
+        category: 'lease',
+        title: 'Lease',
+        tags: ['signed']
+      } as unknown as UploadDocumentRequest
 
       const document = await CustomerExperienceService.uploadDocument(request)
 
       expect(document).toMatchObject({
         id: expect.stringMatching(/^doc_/),
-        libraryId: request.libraryId,
-        name: 'test.pdf',
-        mimeType: 'application/pdf',
-        size: expect.any(Number),
-        status: 'ACTIVE'
+        libraryId: 'lib_123',
+        originalFileName: 'test.pdf',
+        fileType: 'application/pdf',
+        fileSize: file.size,
+        title: 'Lease',
+        status: 'UPLOADING'
       })
-      expect(document.metadata).toEqual(request.metadata)
+      expect(document.category.id).toBe('lease')
+      expect(document.tags.map(t => t.name)).toEqual(['signed'])
       expect(document.uploadedAt).toBeDefined()
     })
 
-    it('creates document category', async () => {
-      const categoryRequest = {
+    it('marks an uploaded document ACTIVE after processing', async () => {
+      vi.useFakeTimers()
+      const file = new File(['x'], 'a.pdf', { type: 'application/pdf' })
+      const document = await CustomerExperienceService.uploadDocument({
         libraryId: 'lib_123',
-        name: 'contracts',
-        label: 'Contracts',
-        description: 'Legal contracts and agreements',
-        color: '#3b82f6'
-      }
+        file,
+        category: 'lease'
+      } as unknown as UploadDocumentRequest)
 
-      const category = await CustomerExperienceService.createDocumentCategory(categoryRequest)
+      vi.advanceTimersByTime(2000)
 
-      expect(category).toMatchObject({
-        id: expect.stringMatching(/^cat_/),
-        libraryId: categoryRequest.libraryId,
-        name: categoryRequest.name,
-        label: categoryRequest.label,
-        description: categoryRequest.description,
-        color: categoryRequest.color
-      })
+      expect(document.status).toBe('ACTIVE')
+      expect(document.isProcessed).toBe(true)
+      expect(document.title).toBe('a.pdf')
     })
 
-    it('shares document with users', async () => {
-      const shareRequest = {
-        documentId: 'doc_123',
-        userIds: ['user_456', 'user_789'],
-        permissions: ['READ', 'DOWNLOAD']
-      }
+    it('fails to fetch a single document (not implemented in mock)', async () => {
+      await expect(CustomerExperienceService.getDocument('doc_1'))
+        .rejects.toThrow('Failed to fetch document')
+    })
 
-      await expect(CustomerExperienceService.shareDocument(shareRequest))
-        .resolves.toBeUndefined()
+    it('deletes a document', async () => {
+      await expect(CustomerExperienceService.deleteDocument('doc_1')).resolves.toBeUndefined()
     })
   })
 
-  describe('portal configurations', () => {
-    it('fetches owner portal configuration', async () => {
-      const ownerId = 'owner_123'
-      const config = await CustomerExperienceService.fetchOwnerPortalConfig(ownerId)
+  describe('portal management', () => {
+    it('fetches portal configuration for a portal type', async () => {
+      const config = await CustomerExperienceService.getPortalConfiguration('OWNER' as any, 'tenant_123')
 
       expect(config).toMatchObject({
-        id: expect.stringMatching(/^owner_portal_/),
-        ownerId,
-        isActive: expect.any(Boolean)
-      })
-      expect(config.features).toBeDefined()
-      expect(config.branding).toBeDefined()
-      expect(config.preferences).toBeDefined()
-    })
-
-    it('fetches tenant portal configuration', async () => {
-      const tenantId = 'tenant_123'
-      const config = await CustomerExperienceService.fetchTenantPortalConfig(tenantId)
-
-      expect(config).toMatchObject({
-        id: expect.stringMatching(/^tenant_portal_/),
-        tenantId,
-        isActive: expect.any(Boolean)
-      })
-      expect(config.features).toBeDefined()
-      expect(config.branding).toBeDefined()
-      expect(config.preferences).toBeDefined()
-    })
-
-    it('updates portal preferences', async () => {
-      const preferences = {
-        theme: 'dark',
-        language: 'fr',
-        timezone: 'Europe/Paris',
-        notifications: {
-          email: true,
-          inApp: true,
-          push: false
-        }
-      }
-
-      await expect(CustomerExperienceService.updatePortalPreferences('user_123', preferences))
-        .resolves.toBeUndefined()
-    })
-
-    it('updates portal branding', async () => {
-      const branding = {
-        primaryColor: '#3b82f6',
-        secondaryColor: '#1e40af',
-        logo: 'https://example.com/logo.png',
-        companyName: 'MAAGI Properties'
-      }
-
-      await expect(CustomerExperienceService.updatePortalBranding('owner_123', branding))
-        .resolves.toBeUndefined()
-    })
-  })
-
-  describe('error handling', () => {
-    it('throws error for invalid workflow creation', async () => {
-      const invalidRequest = {
-        tenantId: '',
-        propertyId: '',
-        templateId: ''
-      } as CreateOnboardingWorkflowRequest
-
-      await expect(CustomerExperienceService.createOnboardingWorkflow(invalidRequest))
-        .rejects.toThrow()
-    })
-
-    it('throws error for invalid conversation creation', async () => {
-      const invalidRequest = {
-        channelId: '',
-        subject: '',
-        initialMessage: '',
-        participants: []
-      } as CreateConversationRequest
-
-      await expect(CustomerExperienceService.createConversation(invalidRequest))
-        .rejects.toThrow()
-    })
-
-    it('throws error for invalid message sending', async () => {
-      const invalidRequest = {
-        conversationId: '',
-        content: '',
-        messageType: 'TEXT',
-        priority: 'NORMAL'
-      } as SendMessageRequest
-
-      await expect(CustomerExperienceService.sendMessage(invalidRequest))
-        .rejects.toThrow()
-    })
-
-    it('handles network simulation errors gracefully', async () => {
-      // Test service resilience by expecting proper error messages
-      const errorTests = [
-        () => CustomerExperienceService.fetchOnboardingWorkflow(''),
-        () => CustomerExperienceService.fetchConversation(''),
-        () => CustomerExperienceService.fetchNotificationCenter(''),
-        () => CustomerExperienceService.fetchDocumentLibrary('')
-      ]
-
-      for (const test of errorTests) {
-        await expect(test()).rejects.toThrow()
-      }
-    })
-  })
-
-  describe('mock data consistency', () => {
-    it('generates consistent IDs across calls', async () => {
-      const workflow1 = await CustomerExperienceService.createOnboardingWorkflow({
+        id: 'portal_owner_tenant_123',
         tenantId: 'tenant_123',
-        propertyId: 'property_123',
-        templateId: 'template_123'
+        type: 'OWNER',
+        isActive: true
       })
-
-      const workflow2 = await CustomerExperienceService.createOnboardingWorkflow({
-        tenantId: 'tenant_456',
-        propertyId: 'property_456',
-        templateId: 'template_456'
-      })
-
-      expect(workflow1.id).not.toBe(workflow2.id)
-      expect(workflow1.id).toMatch(/^workflow_/)
-      expect(workflow2.id).toMatch(/^workflow_/)
+      expect(config.branding).toBeDefined()
+      expect(config.enabledFeatures.length).toBeGreaterThan(0)
+      expect(config.currency).toBeTruthy()
     })
 
-    it('maintains referential integrity in mock data', async () => {
-      const commCenter = await CustomerExperienceService.fetchCommunicationCenter('user_123')
-      
-      if (commCenter.conversations && commCenter.conversations.length > 0) {
-        const conversation = commCenter.conversations[0]
-        expect(commCenter.channels.some(ch => ch.id === conversation.channelId)).toBe(true)
-      }
-    })
+    it('creates a portal session for a user', async () => {
+      const session = await CustomerExperienceService.createPortalSession('user_1', 'TENANT', 'portal_1')
 
-    it('generates realistic timestamps', async () => {
-      const notification = await CustomerExperienceService.createNotification({
-        recipientId: 'user_123',
-        type: 'SYSTEM',
-        priority: 'NORMAL',
-        title: 'Test',
-        content: 'Test content'
+      expect(session).toMatchObject({
+        userId: 'user_1',
+        userType: 'TENANT',
+        portalId: 'portal_1',
+        isActive: true
       })
+      expect(new Date(session.expiresAt).getTime()).toBeGreaterThan(Date.now())
+    })
+  })
 
-      const createdTime = new Date(notification.createdAt).getTime()
-      const now = Date.now()
-      
-      expect(createdTime).toBeLessThanOrEqual(now)
-      expect(now - createdTime).toBeLessThan(5000) // Created within last 5 seconds
+  describe('dashboard', () => {
+    it('aggregates notifications, communication and documents for a user', async () => {
+      const data = await CustomerExperienceService.fetchDashboardData('user_123', 'TENANT')
+
+      expect(data.notifications.userId).toBe('user_123')
+      expect(data.communication.tenantId).toBe('user_123')
+      expect(data.documents.entityType).toBe('TENANT')
+      expect(data.recentActivity).toEqual([])
     })
   })
 })

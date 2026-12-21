@@ -15,6 +15,7 @@ import (
 	documentsdb "maagi/internal/modules/documents/infrastructure/sqlc/gen"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // template_repository.go — sqlc/pgx implementation of domain.TemplateRepository.
@@ -213,9 +214,8 @@ func (r *templateRepository) List(ctx context.Context, filter domain.TemplateFil
 		add("is_default = $%d", *filter.IsDefault)
 	}
 	if filter.SearchQuery != nil && *filter.SearchQuery != "" {
-		pattern := "%" + *filter.SearchQuery + "%"
-		args = append(args, pattern)
-		where += fmt.Sprintf(" AND (name ILIKE $%d OR description ILIKE $%d)", len(args), len(args))
+		args = append(args, *filter.SearchQuery)
+		where += " AND " + searchsql.AnyContains([]string{"name", "description"}, fmt.Sprintf("$%d", len(args)))
 	}
 
 	orderBy := "is_default DESC, name ASC"

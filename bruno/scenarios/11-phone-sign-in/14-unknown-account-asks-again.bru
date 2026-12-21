@@ -1,0 +1,32 @@
+meta {
+  name: SCENARIO phone sign-in — an account that is not offered is not opened
+  type: http
+  seq: 14
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "session_id": "{{sc_ps_s2}}",
+    "code": "{{sc_ps_c2}}",
+    "user_id": "00000000-0000-4000-8000-000000000000"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq account_selection_required
+}

@@ -39,6 +39,14 @@ const (
 	// tout compte") — the agency-produced Ressources/Dépenses ledger with a signed
 	// net balance (refund or owed). Prefix STC-. See the proposal §4.
 	TypeMoveOutSettlement DocumentType = "move_out_settlement"
+	// TypePayoutNotice is the message telling an owner their payout was paid, by
+	// email, SMS or WhatsApp (variants email, sms, whatsapp). Not a PDF: each agency
+	// can clone and reword the platform's version; the email's <title> is its subject.
+	TypePayoutNotice DocumentType = "payout_notice"
+	// TypeWithholdingProofRequest is the official request a renter who withholds the owner's tax gets when
+	// the owner's instalment date passed without the proof (variants email, sms, whatsapp). Not a PDF, like
+	// the payout notice.
+	TypeWithholdingProofRequest DocumentType = "withholding_proof_request"
 )
 
 // DocumentStatus represents the status of a document
@@ -79,7 +87,8 @@ func (dt DocumentType) IsValid() bool {
 	switch dt {
 	case TypeInvoice, TypeStatement, TypeLease, TypeContract, TypeReceipt,
 		TypeLetter, TypeNotice, TypeReport, TypeWorkOrder, TypeInspection, TypeProposalInvoice,
-		TypeRenterStatement, TypeRentNotice, TypeRenterAccountStatement, TypeMoveConditionReport, TypeMoveOutSettlement:
+		TypeRenterStatement, TypeRentNotice, TypeRenterAccountStatement, TypeMoveConditionReport, TypeMoveOutSettlement,
+		TypePayoutNotice, TypeWithholdingProofRequest:
 		return true
 	}
 	return false

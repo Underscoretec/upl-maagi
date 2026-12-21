@@ -363,6 +363,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOwnerFinancialStore } from '@/stores/ownerFinancial'
@@ -372,7 +373,7 @@ import CreateTransferOrderModal from './CreateTransferOrderModal.vue'
 import TransferOrderDetailsModal from './TransferOrderDetailsModal.vue'
 import type { TransferOrder, TransferOrderStatus } from '@/types/ownerFinancial'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const financialStore = useOwnerFinancialStore()
 
 const loading = ref(false)
@@ -505,7 +506,7 @@ const submitOrder = async (order: TransferOrder) => {
 }
 
 const cancelOrder = async (order: TransferOrder) => {
-  if (confirm(`Are you sure you want to cancel transfer order ${order.orderNumber}?`)) {
+  if (await confirmDialog({ message: t('common.confirmDialog.cancelTransferOrder', { number: order.orderNumber }), tone: 'danger', confirmLabel: t('common.confirmDialog.cancelTransferOrderConfirm') })) {
     try {
       processing.value.push(order.id)
       await financialStore.cancelTransferOrder(order.id)

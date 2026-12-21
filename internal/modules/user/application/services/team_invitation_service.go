@@ -54,6 +54,13 @@ type InvitationLinker interface {
 	LinkOnAccept(ctx context.Context, tenantID, userID domain.ID, email string) error
 }
 
+// InvitationPhoneProvider is implemented by an accept-time linker that knows
+// the phone of the record it linked (an owner's). The accepted account takes
+// that phone when it has none, so the person can sign in by phone.
+type InvitationPhoneProvider interface {
+	LinkedPhone(ctx context.Context, tenantID, userID domain.ID) (string, error)
+}
+
 // RegisterLinker wires an accept-time linker for a party_type (overwrites any
 // existing one). Lazy-inits the registry.
 func (s *TeamInvitationService) RegisterLinker(partyType string, linker InvitationLinker) {
@@ -220,16 +227,37 @@ func (s *TeamInvitationService) userWriter() userDomain.UserRepository {
 // is logged, never returned, since the user/membership record is already
 // persisted by the time this runs. Unregistered party types (e.g. "staff") are a
 // silent no-op.
-func (s *TeamInvitationService) dispatchLinkOnAccept(ctx context.Context, invitation *userDomain.TeamInvitation, userID domain.ID) {
+func (s *TeamInvitationService) dispatchLinkOnAccept(ctx context.Context, invitation *userDomain.TeamInvitation, user *userDomain.User) {
 	linker := s.linkers[invitation.PartyType()]
 	if linker == nil {
 		return
 	}
+	userID := user.GetID()
 	if err := linker.LinkOnAccept(ctx, invitation.TenantID, userID, invitation.Email.String()); err != nil {
 		s.logger.Warn("Invitation accept-time linker failed (non-fatal)",
 			domain.Field{Key: "party_type", Value: invitation.PartyType()},
 			domain.Field{Key: "user_id", Value: userID.String()},
 			domain.Field{Key: "email", Value: invitation.Email.String()},
+			domain.Field{Key: "error", Value: err.Error()})
+		return
+	}
+	s.adoptLinkedPhone(ctx, invitation, linker, user)
+}
+
+// adoptLinkedPhone gives the accepted account the linked record's phone when it
+// has none (best-effort: phone sign-in is a convenience, not part of accepting).
+func (s *TeamInvitationService) adoptLinkedPhone(ctx context.Context, invitation *userDomain.TeamInvitation, linker InvitationLinker, user *userDomain.User) {
+	provider, ok := linker.(InvitationPhoneProvider)
+	if !ok || !user.Phone.IsEmpty() {
+		return
+	}
+	phone, err := provider.LinkedPhone(ctx, invitation.TenantID, user.GetID())
+	if err != nil || !user.AdoptPhoneIfEmpty(phone) {
+		return
+	}
+	if err := s.userWriter().Update(ctx, user); err != nil {
+		s.logger.Warn("Linked record's phone not saved on the account (non-fatal)",
+			domain.Field{Key: "user_id", Value: user.GetID().String()},
 			domain.Field{Key: "error", Value: err.Error()})
 	}
 }
@@ -724,7 +752,7 @@ func (s *TeamInvitationService) AcceptInvitation(ctx context.Context, req Accept
 	// the owner portal couldn't resolve "my properties" by user_id. Email-based
 	// so it is robust to stale/absent metadata.owner_id. No-op for party types
 	// with no registered linker (staff/vendor today).
-	s.dispatchLinkOnAccept(ctx, invitation, user.GetID())
+	s.dispatchLinkOnAccept(ctx, invitation, user)
 
 	s.logger.Info("Team invitation accepted successfully",
 		domain.Field{Key: "user_id", Value: user.GetID().String()},
@@ -767,7 +795,7 @@ func (s *TeamInvitationService) addMembershipFromInvitation(
 	// owner.owners.user_id if the owner record predates portal access).
 	// Non-fatal: membership is already persisted, linker failure shouldn't roll
 	// it back.
-	s.dispatchLinkOnAccept(ctx, invitation, existingUser.GetID())
+	s.dispatchLinkOnAccept(ctx, invitation, existingUser)
 
 	// Persist the accepted state (Accept() was already called in AcceptInvitation before
 	// this helper is invoked, so the invitation is already in InvitationStatusAccepted).

@@ -17,13 +17,16 @@
     "inArrears": "In Arrears",
     "outstanding": "outstanding",
     "totalOwner": "Total Owner Accounts",
-    "pendingPayout": "Pending Payout",
+    "pendingPayout": "Pending Disbursement",
     "owed": "owed to owners",
     "netBalance": "Net Balance",
     "mtdIncome": "MTD Income",
     "mtdExpenses": "MTD Expenses",
     "trustCash": "Trust cash held",
-    "trustCashWarning": "More disbursed than collected — check data"
+    "trustCashWarning": "More disbursed than collected — check data",
+    "received": "Received from renters",
+    "paidOut": "Paid out to owners",
+    "toDate": "to date"
   },
   "ownerLifecycle": {
     "draft": "Onboarding",
@@ -33,8 +36,8 @@
   },
   "ownerAccountState": {
     "active": "In good standing",
-    "pending_payout": "Pending payout",
-    "payout_processing": "Payout processing",
+    "pending_payout": "Pending disbursement",
+    "payout_processing": "Disbursement processing",
     "overpaid": "Overpaid",
     "suspended": "Frozen",
     "closed": "Closed"
@@ -49,8 +52,8 @@
     "settled": "Settled",
     "written_off": "Written Off",
     "active": "Active",
-    "pending_payout": "Pending Payout",
-    "payout_processing": "Payout Processing",
+    "pending_payout": "Pending Disbursement",
+    "payout_processing": "Disbursement Processing",
     "overpaid": "Overpaid",
     "suspended": "Suspended",
     "closed": "Closed",
@@ -66,8 +69,8 @@
     },
     "owner": {
       "active": "Active",
-      "pending_payout": "Pending Payout",
-      "payout_processing": "Payout Processing",
+      "pending_payout": "Pending Disbursement",
+      "payout_processing": "Disbursement Processing",
       "overpaid": "Overpaid",
       "suspended": "Suspended",
       "closed": "Closed"
@@ -81,14 +84,13 @@
     "deposit": "Security Deposit",
     "commission": "Commission",
     "opened": "Opened",
-    "lastPayout": "Last Payout",
+    "lastPayout": "Last Disbursement",
     "actions": "Actions"
   },
   "filter": {
     "status": "Status",
     "all": "All"
   },
-
   "filters": {
     "title": "Filters",
     "clearAll": "Clear all",
@@ -168,7 +170,7 @@
     "leaseId": "Lease ID",
     "currency": "Currency",
     "commissionRate": "Commission Rate",
-    "lastPayout": "Last Payout",
+    "lastPayout": "Last Disbursement",
     "taxManagement": "Tax Management",
     "notFound": "Account not found"
   },
@@ -192,8 +194,8 @@
       "issue_refund": "Issue Refund",
       "suspend": "Suspend Account",
       "reinstate": "Reinstate Account",
-      "trigger_payout": "Trigger Payout",
-      "complete_payout": "Complete Payout",
+      "trigger_payout": "Trigger Disbursement",
+      "complete_payout": "Complete Disbursement",
       "close_account": "Close Account"
     }
   },
@@ -230,7 +232,7 @@
       "entry_type_options": {
         "rent_payment": "Rent payment",
         "commission": "Commission",
-        "payout": "Payout",
+        "payout": "Disbursement",
         "opening_balance": "Opening balance",
         "adjustment": "Adjustment"
       },
@@ -261,7 +263,7 @@
     "postRefund": "Post Refund",
     "postCredit": "Post Credit",
     "postDebit": "Post Debit",
-    "recordPayout": "Record Payout",
+    "recordPayout": "Record Disbursement",
     "doubleEntryPayment": "Record Payment (Double-Entry)",
     "recordIncome": "Record Income",
     "recordExpense": "Record Expense"
@@ -278,7 +280,7 @@
     "date": "Date",
     "notes": "Notes",
     "notesPlaceholder": "Optional notes...",
-    "payoutReference": "Payout Reference",
+    "payoutReference": "Disbursement Reference",
     "payoutReferencePlaceholder": "Bank transfer reference...",
     "ownerAccount": "Owner Account",
     "ownerAccountPlaceholder": "Select owner account",
@@ -299,7 +301,7 @@
       "maintenance": "Maintenance",
       "deposit": "Deposit",
       "refund": "Refund",
-      "payout": "Payout",
+      "payout": "Disbursement",
       "commission_income": "Commission Income",
       "management_fee": "Management Fee",
       "office_expense": "Office Expense",
@@ -316,7 +318,7 @@
     "debit": "Debit",
     "refund": "Refund",
     "write_off": "Write-Off",
-    "payout": "Payout"
+    "payout": "Disbursement"
   },
   "accountType": {
     "renter": "Renter",
@@ -325,14 +327,25 @@
   },
   "movementCategory": {
     "rent_collection": "Rent collection",
-    "owner_period_payout": "Owner payout",
+    "owner_period_payout": "Owner disbursement",
     "owner_advance_disbursement": "Owner advance",
     "owner_advance_recoupment": "Advance recoupment",
     "agency_commission_earned": "Agency commission",
+    "agency_fee": "Agency fee",
     "vendor_payment": "Vendor payment",
     "sales_commission": "Sales commission",
     "renter_refund": "Renter refund",
     "manual_adjustment": "Manual adjustment",
+    "trust_cash_in": "Rent collected",
+    "overpayment_cash_held": "Prepayment held",
+    "commission_income": "Commission",
+    "fee_revenue": "Fees and penalties",
+    "credit_application": "Credit applied",
+    "deposit_held": "Deposit held",
+    "renter_credit_held": "Renter credit held",
+    "rent_income": "Owner rent share",
+    "renter_charge": "Invoice",
+    "renter_payment": "Payment",
     "unknown": "Other"
   },
   "entryMeta": {
@@ -383,8 +396,8 @@
         "description": "Post a debit to owner accounts (reduces what agency owes)"
       },
       "payout": {
-        "label": "Payout",
-        "description": "Record payouts to owners (bank transfers)"
+        "label": "Disbursement",
+        "description": "Record disbursements to owners (bank transfers)"
       }
     },
     "selectAll": "Select all",
@@ -413,6 +426,61 @@
   },
   "agency": {
     "readOnlyHint": "Agency income is derived automatically from rent payment commissions. Operating expenses are recorded via the Expenses module. Manual corrections use the approval-gated adjustments flow."
+  },
+  "entryLabel": {
+    "trust_cash_in": "Rent collected into trust",
+    "overpayment_cash_held": "Prepayment or overpayment held in trust",
+    "agency_commission": "Commission on rent payment",
+    "agency_fee_recognition": "Fee or penalty earned",
+    "deposit_liability_recognition": "Security deposit held in trust",
+    "renter_credit_created": "Renter credit held (overpayment)",
+    "agency__renter_credit_application__credit": "Agency commission on an invoice paid from renter credit",
+    "agency__renter_credit_application__debit": "Renter credit used to pay an invoice",
+    "owner__renter_credit_application": "Owner share of an invoice paid from renter credit",
+    "renter__renter_credit_application": "Credit applied to invoice",
+    "agency_period_payout": "Paid out to owner",
+    "owner_period_payout": "Disbursement to owner",
+    "owner_rent_collection": "Owner share of rent collected (after commission)",
+    "owner_opening_balance": "Owner opening balance (before import)",
+    "invoice": "Invoice",
+    "payment_allocation": "Payment received",
+    "owner__engagement_tax_fee": "Tax management fee charged to the owner",
+    "agency__engagement_tax_fee": "Tax management fee earned"
+  },
+  "cashFlow": {
+    "title": "Money in and out",
+    "subtitle": "Trust cash received and paid out over the period",
+    "moneyIn": "Money in",
+    "moneyOut": "Money out",
+    "cashHeldOn": "Cash held on {date}",
+    "none": "None in this period",
+    "category": {
+      "trust_cash_in": "Rent and charges collected",
+      "overpayment_cash_held": "Prepayments and overpayments",
+      "owner_period_payout": "Paid out to owners",
+      "owner_advance_disbursement": "Advances to owners",
+      "renter_refund": "Refunds to renters",
+      "deposit_refund": "Deposits returned",
+      "vendor_payment": "Vendor payments"
+    }
+  },
+  "trustBreakdown": {
+    "cameFrom": "Where it came from",
+    "heldFor": "Who it is held for",
+    "collected": "Received from renters",
+    "paidToOwners": "Paid out to owners",
+    "otherPaidOut": "Other payments out",
+    "ownersInCredit": "Owed to owners",
+    "ownersOwing": "Owners paid more than was collected",
+    "agencyEarnings": "Agency commission and fees",
+    "renterCredit": "Renter credit not yet used",
+    "depositsHeld": "Security deposits",
+    "otherHeld": "Other amounts held",
+    "ownerOpeningBalances": "Less owner opening balances (no cash received)",
+    "lentToOwners": "Lent to owners (advances)",
+    "underReview": "Paid, under review",
+    "unexplained": "Difference to investigate",
+    "total": "Trust cash held"
   },
   "agencySummary": {
     "commissionEarned": "Commission earned",

@@ -2,7 +2,6 @@ package handlers
 
 // PaymentCenterHandler exposes the Payment Center endpoints:
 //
-//   POST /api/v1/payments/vendor          RecordVendorPayment
 //   POST /api/v1/payments/renter-refund   RecordRenterRefund
 //   GET  /api/v1/payments/center-kpi      GetPaymentCenterKPI
 
@@ -27,60 +26,6 @@ type PaymentCenterHandler struct {
 // NewPaymentCenterHandler creates a new PaymentCenterHandler.
 func NewPaymentCenterHandler(svc *services.PaymentCenterService, logger sharedDomain.Logger) *PaymentCenterHandler {
 	return &PaymentCenterHandler{svc: svc, logger: logger}
-}
-
-// RecordVendorPayment records a one-off vendor payment.
-// @Summary Record vendor payment
-// @Description Records an ad-hoc payment to a vendor and materialises paired ledger entries synchronously.
-// @Tags PaymentCenter
-// @Accept json
-// @Produce json
-// @Param request body services.RecordVendorPaymentRequest true "Vendor payment request"
-// @Success 201 {object} presentation.SuccessResponse{data=services.RecordVendorPaymentResponse}
-// @Failure 400 {object} presentation.APIErrorResponse
-// @Failure 401 {object} presentation.APIErrorResponse
-// @Failure 500 {object} presentation.APIErrorResponse
-// @Security BearerAuth
-// @Router /payments/vendor [post]
-func (h *PaymentCenterHandler) RecordVendorPayment(c *gin.Context) {
-	tenantID, exists := c.Get("tenant_id")
-	if !exists {
-		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "unauthorized", "Tenant ID not found in context", nil)
-		return
-	}
-	userID, exists := c.Get("user_id")
-	if !exists {
-		presentation.SendErrorResponseWithCode(c, http.StatusUnauthorized, "unauthorized", "User ID not found in context", nil)
-		return
-	}
-
-	var req services.RecordVendorPaymentRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "Invalid request body", err)
-		return
-	}
-
-	result, err := h.svc.RecordVendorPayment(
-		c.Request.Context(),
-		req,
-		tenantID.(sharedDomain.ID),
-		userID.(sharedDomain.ID),
-	)
-	if err != nil {
-		var domErr *sharedDomain.DomainError
-		if errors.As(err, &domErr) {
-			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, domErr.Type, domErr.Message, nil)
-			return
-		}
-		h.logger.Error("RecordVendorPayment failed",
-			sharedDomain.Field{Key: "error", Value: err.Error()},
-			sharedDomain.Field{Key: "tenant_id", Value: tenantID},
-		)
-		presentation.SendErrorResponseWithCode(c, http.StatusInternalServerError, "recording_failed", "Failed to record vendor payment", err)
-		return
-	}
-
-	presentation.SendSuccessResponse(c, http.StatusCreated, "Vendor payment recorded successfully", result)
 }
 
 // RecordRenterRefund records a one-off renter refund.

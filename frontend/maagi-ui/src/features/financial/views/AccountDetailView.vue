@@ -258,7 +258,7 @@
                   </svg>
                 </div>
                 <div>
-                  <p class="text-sm font-medium text-gray-900">{{ entry.description }}</p>
+                  <p class="text-sm font-medium text-gray-900" :title="entry.description">{{ ledgerEntryLabel(entry) }}</p>
                   <div class="flex items-center gap-2 mt-0.5">
                     <span class="text-xs text-gray-500">
                       {{ $t(`accounts.entryType.${entry.entryType}`, entry.entryType || '') }}
@@ -492,6 +492,8 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
+import { useLedgerEntryLabel } from '@/features/financial/composables/useLedgerEntryLabel'
 import { formatCalendarDate, formatDateTime as _formatDateTime } from '@/utils/date'
 import { useAccountStore } from '@/stores/accountStore'
 import { accountApi } from '@/services/accountApi'
@@ -502,6 +504,7 @@ import type { RenterAccount, OwnerAccount, Money, LedgerEntry, LedgerEntryType, 
 import { formatMoney } from '@/utils/currency'
 
 const { t, locale } = useI18n()
+const { ledgerEntryLabel } = useLedgerEntryLabel()
 const route = useRoute()
 const router = useRouter()
 const store = useAccountStore()
@@ -721,8 +724,8 @@ const account = computed(() =>
 
 const accountName = computed(() =>
   accountType.value === 'renter'
-    ? (account.value as RenterAccount)?.renterName || '-'
-    : (account.value as OwnerAccount)?.ownerName || '-'
+    ? titledName((account.value as RenterAccount)?.renterName, (account.value as RenterAccount)?.renterSalutation, t) || '-'
+    : titledName((account.value as OwnerAccount)?.ownerName, (account.value as OwnerAccount)?.ownerSalutation, t) || '-'
 )
 
 const accountEmail = computed(() =>
@@ -960,7 +963,7 @@ async function resolveCounterpartyNames() {
   for (const id of ownerIds) {
     try {
       const acct = await accountApi.getOwnerAccount(id)
-      counterpartyNames.value[id] = acct.ownerName || acct.ownerEmail || id.substring(0, 8)
+      counterpartyNames.value[id] = titledName(acct.ownerName, acct.ownerSalutation, t) || acct.ownerEmail || id.substring(0, 8)
     } catch {
       counterpartyNames.value[id] = id.substring(0, 8)
     }
@@ -970,7 +973,7 @@ async function resolveCounterpartyNames() {
   for (const id of renterIds) {
     try {
       const acct = await accountApi.getRenterAccount(id)
-      counterpartyNames.value[id] = acct.renterName || acct.renterEmail || id.substring(0, 8)
+      counterpartyNames.value[id] = titledName(acct.renterName, acct.renterSalutation, t) || acct.renterEmail || id.substring(0, 8)
     } catch {
       counterpartyNames.value[id] = id.substring(0, 8)
     }

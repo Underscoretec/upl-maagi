@@ -59,8 +59,8 @@ func NewUISchemaHandler(resolver uiSchemaResolver) *UISchemaHandler {
 // ─── Response shapes ─────────────────────────────────────────────────────────
 
 type uiSchemaResponse struct {
-	Name   string               `json:"name"`
-	Fields []schemaFieldWire    `json:"fields"`
+	Name   string            `json:"name"`
+	Fields []schemaFieldWire `json:"fields"`
 	// Empty is true when the country pack doesn't declare this schema.
 	// The frontend uses this to distinguish "empty schema declared
 	// intentionally" from "pack doesn't cover this concept, fall back
@@ -78,15 +78,16 @@ type uiSchemaSetResponse struct {
 // shared type — a future breaking change to the domain type doesn't
 // silently ripple to consumers.
 type schemaFieldWire struct {
-	Key         string                     `json:"key"`
-	Input       string                     `json:"input"`
-	Required    bool                       `json:"required"`
-	LabelKey    string                     `json:"label_key,omitempty"`
-	HintKey     string                     `json:"hint_key,omitempty"`
-	Validation  *schemaValidationWire      `json:"validation,omitempty"`
-	Value       any                        `json:"value,omitempty"`
-	Options     []schemaFieldOptionWire    `json:"options,omitempty"`
-	GroupKey    string                     `json:"group_key,omitempty"`
+	Key         string                  `json:"key"`
+	Input       string                  `json:"input"`
+	Required    bool                    `json:"required"`
+	LabelKey    string                  `json:"label_key,omitempty"`
+	HintKey     string                  `json:"hint_key,omitempty"`
+	Validation  *schemaValidationWire   `json:"validation,omitempty"`
+	Value       any                     `json:"value,omitempty"`
+	Options     []schemaFieldOptionWire `json:"options,omitempty"`
+	GroupKey    string                  `json:"group_key,omitempty"`
+	AppliesWhen any                     `json:"applies_when,omitempty"`
 }
 
 type schemaValidationWire struct {
@@ -196,6 +197,15 @@ func fieldsToWire(in []customizations.UISchemaField) []schemaFieldWire {
 			var v any
 			if err := json.Unmarshal(f.Value, &v); err == nil {
 				w.Value = v
+			}
+		}
+		if len(f.AppliesWhen) > 0 {
+			// Passthrough, like Value: {"<field key>": "<value>"} shows the
+			// field (and applies its Required) only while that field has
+			// that value.
+			var v any
+			if err := json.Unmarshal(f.AppliesWhen, &v); err == nil {
+				w.AppliesWhen = v
 			}
 		}
 		if len(f.Options) > 0 {

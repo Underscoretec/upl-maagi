@@ -23,6 +23,23 @@ Handlebars (`.hbs`) templates for agency PDF document generation. Each document 
 
 ---
 
+## Agency details (`agency.*`)
+
+Every document receives an `agency` object alongside `data` and `branding`, filled from Agency Configuration: the agency's legal details (Edit profile → Legal details) and its collection accounts (Payments → Collection accounts). Empty values print nothing.
+
+| Field | Content |
+|---|---|
+| `agency.name`, `agency.address`, `agency.city`, `agency.phone`, `agency.email`, `agency.website` | Identity and contact details (brand settings first, then the agency profile) |
+| `agency.legal.line` | The letterhead line for footers: "SARL au capital de 1 000 000 FCFA · RCCM CI-ABJ-2005-B-3439 · NCC 0532236X" (plus the licence when recorded) |
+| `agency.legal.summary`, `agency.legal.registration_number`, `agency.legal.licence` | Legal form and capital; the IDU, else the RCCM; the licence order ("N°… du 12/11/2018"), optional |
+| `agency.legal.<field>` | Each value of the country's legal details form (`rccm`, `ncc`, `postal_box`, `representative_name`, …), and `<field>_label` for choices (`legal_form_label`) |
+| `agency.collection.accounts[]` | Accounts marked "shown on documents", in order: `kind`, `label`, `bank_name`, `account_name`, `rib` (bank, branch, account, key), `iban`, `swift_code`, `provider`, `phone` |
+| `agency.collection.bank`, `agency.collection.mobile_money[]` | The default bank account; the Mobile Money numbers |
+
+The notices, invoices and proformas print the payment details block (`agency-payment`) before the signature, and every renter document prints `agency.legal.line` in its footer. Agencies that typed their RCCM or bank details into the brand settings' footer text should remove them there, or they print twice.
+
+---
+
 ## How to Test
 
 ### Via the UI (Generate Document modal)

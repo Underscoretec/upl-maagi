@@ -16,10 +16,9 @@ import (
 func TestLeaseService_GetLeaseMonthlyInvoicePreview_ComputesRentAndFees(t *testing.T) {
 	ctx := context.Background()
 	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
 	renterRepo := new(MockRenterProfileRepository)
 	maintenanceRepo := new(MockMaintenanceRequestRepository)
-	svc := NewLeaseService(leaseRepo, paymentRepo, renterRepo, nil, nil, nil).
+	svc := NewLeaseService(leaseRepo, renterRepo, nil, nil, nil).
 		WithMaintenanceRequestRepository(maintenanceRepo)
 
 	tenantID := domain.NewID()
@@ -57,7 +56,6 @@ func TestLeaseService_GetLeaseMonthlyInvoicePreview_ComputesRentAndFees(t *testi
 	}
 
 	leaseRepo.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
-	paymentRepo.On("FindByLease", ctx, lease.ID, tenantID).Return([]*rentalDomain.RentPayment{}, nil)
 
 	maintenanceReq := &maintenanceDomain.MaintenanceRequest{
 		PropertyID:     propertyID,
@@ -97,10 +95,9 @@ func TestLeaseService_GetLeaseMonthlyInvoicePreview_ComputesRentAndFees(t *testi
 func TestLeaseService_InvoicePreview_NoRecurringFees(t *testing.T) {
 	ctx := context.Background()
 	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
 	renterRepo := new(MockRenterProfileRepository)
 	maintenanceRepo := new(MockMaintenanceRequestRepository)
-	svc := NewLeaseService(leaseRepo, paymentRepo, renterRepo, nil, nil, nil).
+	svc := NewLeaseService(leaseRepo, renterRepo, nil, nil, nil).
 		WithMaintenanceRequestRepository(maintenanceRepo)
 
 	tenantID := domain.NewID()
@@ -127,7 +124,6 @@ func TestLeaseService_InvoicePreview_NoRecurringFees(t *testing.T) {
 	assert.NoError(t, err)
 
 	leaseRepo.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
-	paymentRepo.On("FindByLease", ctx, lease.ID, tenantID).Return([]*rentalDomain.RentPayment{}, nil)
 	maintenanceRepo.On("FindCompletedInRange", ctx, mock.Anything, mock.Anything, tenantID).
 		Return([]*maintenanceDomain.MaintenanceRequest{}, nil)
 
@@ -143,10 +139,9 @@ func TestLeaseService_InvoicePreview_NoRecurringFees(t *testing.T) {
 func TestLeaseService_InvoicePreview_Bug443_Reproduction(t *testing.T) {
 	ctx := context.Background()
 	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
 	renterRepo := new(MockRenterProfileRepository)
 	maintenanceRepo := new(MockMaintenanceRequestRepository)
-	svc := NewLeaseService(leaseRepo, paymentRepo, renterRepo, nil, nil, nil).
+	svc := NewLeaseService(leaseRepo, renterRepo, nil, nil, nil).
 		WithMaintenanceRequestRepository(maintenanceRepo)
 
 	tenantID := domain.NewID()
@@ -178,7 +173,6 @@ func TestLeaseService_InvoicePreview_Bug443_Reproduction(t *testing.T) {
 	}
 
 	leaseRepo.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
-	paymentRepo.On("FindByLease", ctx, lease.ID, tenantID).Return([]*rentalDomain.RentPayment{}, nil)
 	maintenanceRepo.On("FindCompletedInRange", ctx, mock.Anything, mock.Anything, tenantID).
 		Return([]*maintenanceDomain.MaintenanceRequest{}, nil)
 
@@ -220,237 +214,6 @@ func buildTestLease(t *testing.T, tenantID, propertyID, renterID domain.ID, base
 	return lease
 }
 
-// TestLeaseService_InvoicePreview_WithArrears verifies that overdue payments create an
-// arrears line item with the correct sum and that the rent line remains the base rent.
-func TestLeaseService_InvoicePreview_WithArrears(t *testing.T) {
-	ctx := context.Background()
-	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
-	renterRepo := new(MockRenterProfileRepository)
-	maintenanceRepo := new(MockMaintenanceRequestRepository)
-	svc := NewLeaseService(leaseRepo, paymentRepo, renterRepo, nil, nil, nil).
-		WithMaintenanceRequestRepository(maintenanceRepo)
-
-	tenantID := domain.NewID()
-	propertyID := domain.NewID()
-	renterID := domain.NewID()
-
-	lease := buildTestLease(t, tenantID, propertyID, renterID, 500000)
-
-	// Two overdue payments before the billing month
-	jan := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-	feb := time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC)
-	billingMonth := time.Date(2025, 4, 1, 0, 0, 0, 0, time.UTC)
-
-	p1 := &rentalDomain.RentPayment{
-		DueDate:    jan,
-		AmountDue:  domain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid: domain.Money{Amount: 0, Currency: "XOF"},
-		Status:     rentalDomain.PaymentStatusOverdue,
-	}
-	p2 := &rentalDomain.RentPayment{
-		DueDate:    feb,
-		AmountDue:  domain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid: domain.Money{Amount: 200000, Currency: "XOF"}, // partially paid
-		Status:     rentalDomain.PaymentStatusOverdue,
-	}
-
-	leaseRepo.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
-	paymentRepo.On("FindByLease", ctx, lease.ID, tenantID).Return([]*rentalDomain.RentPayment{p1, p2}, nil)
-	maintenanceRepo.On("FindCompletedInRange", ctx, mock.Anything, mock.Anything, tenantID).
-		Return([]*maintenanceDomain.MaintenanceRequest{}, nil)
-
-	preview, err := svc.GetLeaseMonthlyInvoicePreview(ctx, lease.ID, billingMonth, tenantID)
-	assert.NoError(t, err)
-
-	// Expect: arrears line + rent line = 2 items
-	assert.Len(t, preview.Items, 2, "expect arrears line + rent line")
-
-	// First item is arrears
-	arrearsItem := preview.Items[0]
-	assert.Equal(t, "arrears", arrearsItem.Category)
-	// arrears = 500000 (p1 fully unpaid) + 300000 (p2 partial: 500k - 200k)
-	assert.Equal(t, int64(800000), arrearsItem.UnitPrice.Amount, "arrears should sum p1 + p2 unpaid")
-	assert.Equal(t, int64(800000), preview.ArrearsAmount.Amount)
-
-	// Second item is current rent (base rent only)
-	rentItem := preview.Items[1]
-	assert.Equal(t, "rent", rentItem.Category)
-	assert.Equal(t, int64(500000), rentItem.UnitPrice.Amount)
-
-	// Total = arrears + rent
-	assert.Equal(t, int64(1300000), preview.TotalAmount.Amount)
-}
-
-// TestLeaseService_InvoicePreview_WithPenalties verifies that late fees on payments
-// produce a penalty line item.
-func TestLeaseService_InvoicePreview_WithPenalties(t *testing.T) {
-	ctx := context.Background()
-	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
-	renterRepo := new(MockRenterProfileRepository)
-	maintenanceRepo := new(MockMaintenanceRequestRepository)
-	svc := NewLeaseService(leaseRepo, paymentRepo, renterRepo, nil, nil, nil).
-		WithMaintenanceRequestRepository(maintenanceRepo)
-
-	tenantID := domain.NewID()
-	propertyID := domain.NewID()
-	renterID := domain.NewID()
-
-	lease := buildTestLease(t, tenantID, propertyID, renterID, 500000)
-
-	billingMonth := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
-	feb := time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC)
-
-	// Overdue payment with a late fee applied
-	p1 := &rentalDomain.RentPayment{
-		DueDate:        feb,
-		AmountDue:      domain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid:     domain.Money{Amount: 500000, Currency: "XOF"}, // paid but late
-		Status:         rentalDomain.PaymentStatusPaid,
-		LateFeeApplied: true,
-		LateFeeAmount:  domain.Money{Amount: 25000, Currency: "XOF"},
-	}
-
-	leaseRepo.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
-	paymentRepo.On("FindByLease", ctx, lease.ID, tenantID).Return([]*rentalDomain.RentPayment{p1}, nil)
-	maintenanceRepo.On("FindCompletedInRange", ctx, mock.Anything, mock.Anything, tenantID).
-		Return([]*maintenanceDomain.MaintenanceRequest{}, nil)
-
-	preview, err := svc.GetLeaseMonthlyInvoicePreview(ctx, lease.ID, billingMonth, tenantID)
-	assert.NoError(t, err)
-
-	// Expect: penalty line + rent line
-	assert.Len(t, preview.Items, 2, "expect penalty line + rent line")
-
-	penaltyItem := preview.Items[0]
-	assert.Equal(t, "penalty", penaltyItem.Category)
-	assert.Equal(t, int64(25000), penaltyItem.UnitPrice.Amount)
-	assert.Equal(t, int64(25000), preview.PenaltiesAmount.Amount)
-
-	rentItem := preview.Items[1]
-	assert.Equal(t, "rent", rentItem.Category)
-	assert.Equal(t, int64(500000), rentItem.UnitPrice.Amount)
-
-	assert.Equal(t, int64(525000), preview.TotalAmount.Amount)
-}
-
-// TestLeaseService_InvoicePreview_ArrearsAndPenalties verifies that arrears and penalties
-// appear together alongside the current month's rent.
-func TestLeaseService_InvoicePreview_ArrearsAndPenalties(t *testing.T) {
-	ctx := context.Background()
-	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
-	renterRepo := new(MockRenterProfileRepository)
-	maintenanceRepo := new(MockMaintenanceRequestRepository)
-	svc := NewLeaseService(leaseRepo, paymentRepo, renterRepo, nil, nil, nil).
-		WithMaintenanceRequestRepository(maintenanceRepo)
-
-	tenantID := domain.NewID()
-	propertyID := domain.NewID()
-	renterID := domain.NewID()
-
-	lease := buildTestLease(t, tenantID, propertyID, renterID, 500000)
-
-	billingMonth := time.Date(2025, 4, 1, 0, 0, 0, 0, time.UTC)
-	jan := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-	mar := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
-
-	// Unpaid January (arrears)
-	pArrears := &rentalDomain.RentPayment{
-		DueDate:    jan,
-		AmountDue:  domain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid: domain.Money{Amount: 0, Currency: "XOF"},
-		Status:     rentalDomain.PaymentStatusOverdue,
-	}
-	// March payment paid late with penalty
-	pPenalty := &rentalDomain.RentPayment{
-		DueDate:        mar,
-		AmountDue:      domain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid:     domain.Money{Amount: 500000, Currency: "XOF"},
-		Status:         rentalDomain.PaymentStatusPaid,
-		LateFeeApplied: true,
-		LateFeeAmount:  domain.Money{Amount: 15000, Currency: "XOF"},
-	}
-
-	leaseRepo.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
-	paymentRepo.On("FindByLease", ctx, lease.ID, tenantID).Return([]*rentalDomain.RentPayment{pArrears, pPenalty}, nil)
-	maintenanceRepo.On("FindCompletedInRange", ctx, mock.Anything, mock.Anything, tenantID).
-		Return([]*maintenanceDomain.MaintenanceRequest{}, nil)
-
-	preview, err := svc.GetLeaseMonthlyInvoicePreview(ctx, lease.ID, billingMonth, tenantID)
-	assert.NoError(t, err)
-
-	// Expect: arrears line + penalty line + rent line = 3 items
-	assert.Len(t, preview.Items, 3, "expect arrears + penalty + rent")
-
-	assert.Equal(t, "arrears", preview.Items[0].Category)
-	assert.Equal(t, int64(500000), preview.Items[0].UnitPrice.Amount)
-	assert.Equal(t, int64(500000), preview.ArrearsAmount.Amount)
-
-	assert.Equal(t, "penalty", preview.Items[1].Category)
-	assert.Equal(t, int64(15000), preview.Items[1].UnitPrice.Amount)
-	assert.Equal(t, int64(15000), preview.PenaltiesAmount.Amount)
-
-	assert.Equal(t, "rent", preview.Items[2].Category)
-	assert.Equal(t, int64(500000), preview.Items[2].UnitPrice.Amount)
-
-	// Total = 500k (arrears) + 15k (penalty) + 500k (rent)
-	assert.Equal(t, int64(1015000), preview.TotalAmount.Amount)
-}
-
-// TestLeaseService_InvoicePreview_NoArrears verifies that when all payments are current
-// (paid, not overdue), no arrears or penalty lines are added.
-func TestLeaseService_InvoicePreview_NoArrears(t *testing.T) {
-	ctx := context.Background()
-	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
-	renterRepo := new(MockRenterProfileRepository)
-	maintenanceRepo := new(MockMaintenanceRequestRepository)
-	svc := NewLeaseService(leaseRepo, paymentRepo, renterRepo, nil, nil, nil).
-		WithMaintenanceRequestRepository(maintenanceRepo)
-
-	tenantID := domain.NewID()
-	propertyID := domain.NewID()
-	renterID := domain.NewID()
-
-	lease := buildTestLease(t, tenantID, propertyID, renterID, 500000)
-
-	billingMonth := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
-	jan := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-	feb := time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC)
-
-	// Both previous payments are fully paid on time
-	p1 := &rentalDomain.RentPayment{
-		DueDate:    jan,
-		AmountDue:  domain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid: domain.Money{Amount: 500000, Currency: "XOF"},
-		Status:     rentalDomain.PaymentStatusPaid,
-	}
-	p2 := &rentalDomain.RentPayment{
-		DueDate:    feb,
-		AmountDue:  domain.Money{Amount: 500000, Currency: "XOF"},
-		AmountPaid: domain.Money{Amount: 500000, Currency: "XOF"},
-		Status:     rentalDomain.PaymentStatusPaid,
-	}
-
-	leaseRepo.On("GetByIDWithTenant", ctx, lease.ID, tenantID).Return(lease, nil)
-	paymentRepo.On("FindByLease", ctx, lease.ID, tenantID).Return([]*rentalDomain.RentPayment{p1, p2}, nil)
-	maintenanceRepo.On("FindCompletedInRange", ctx, mock.Anything, mock.Anything, tenantID).
-		Return([]*maintenanceDomain.MaintenanceRequest{}, nil)
-
-	preview, err := svc.GetLeaseMonthlyInvoicePreview(ctx, lease.ID, billingMonth, tenantID)
-	assert.NoError(t, err)
-
-	// Only the rent line — no arrears, no penalties
-	assert.Len(t, preview.Items, 1, "expect only rent line when all payments are current")
-	assert.Equal(t, "rent", preview.Items[0].Category)
-	assert.Equal(t, int64(500000), preview.Items[0].UnitPrice.Amount)
-	assert.Equal(t, int64(0), preview.ArrearsAmount.Amount)
-	assert.Equal(t, int64(0), preview.PenaltiesAmount.Amount)
-	assert.Equal(t, int64(500000), preview.TotalAmount.Amount)
-}
-
 // fakePreviewArrears is a LeaseInvoiceArrearsReader stub for invoice-mode preview.
 type fakePreviewArrears struct {
 	amount int64
@@ -470,13 +233,12 @@ func (f *fakePreviewArrears) ArrearsBefore(_ context.Context, _, _ domain.ID, _ 
 func TestLeaseService_InvoicePreview_InvoiceMode_ArrearsFromInvoices(t *testing.T) {
 	ctx := context.Background()
 	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
 	arrears := &fakePreviewArrears{
 		amount: 300000, count: 2,
 		first: time.Date(2025, 12, 1, 0, 0, 0, 0, time.UTC),
 		last:  time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 	}
-	svc := NewLeaseService(leaseRepo, paymentRepo, nil, nil, nil, nil).
+	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil).
 		WithInvoiceArrearsReader(arrears)
 
 	tenantID, userID, propertyID := domain.NewID(), domain.NewID(), domain.NewID()
@@ -496,7 +258,6 @@ func TestLeaseService_InvoicePreview_InvoiceMode_ArrearsFromInvoices(t *testing.
 	assert.NoError(t, err)
 	assert.True(t, arrears.called, "invoice-mode preview must read invoice arrears")
 	// FindByLease (rent_payments) must NOT be consulted for invoice-mode.
-	paymentRepo.AssertNotCalled(t, "FindByLease", mock.Anything, mock.Anything, mock.Anything)
 	assert.Equal(t, int64(300000), preview.ArrearsAmount.Amount, "arrears from the invoice ledger")
 }
 
@@ -516,9 +277,8 @@ func (f *fakeLeaseFigures) FiguresForLease(_ context.Context, _, _ domain.ID, _,
 func TestLeaseService_PaymentSummary_InvoiceMode_FromInvoices(t *testing.T) {
 	ctx := context.Background()
 	leaseRepo := new(MockLeaseRepository)
-	paymentRepo := new(MockRentPaymentRepository)
 	figs := &fakeLeaseFigures{arrears: 300000, rentDue: 200000, recovered: 150000, unpaid: 50000}
-	svc := NewLeaseService(leaseRepo, paymentRepo, nil, nil, nil, nil).
+	svc := NewLeaseService(leaseRepo, nil, nil, nil, nil).
 		WithInvoiceFiguresReader(figs)
 
 	tenantID, userID, propertyID := domain.NewID(), domain.NewID(), domain.NewID()
@@ -535,7 +295,6 @@ func TestLeaseService_PaymentSummary_InvoiceMode_FromInvoices(t *testing.T) {
 	summary, err := svc.GetLeasePaymentSummary(ctx, lease.ID, tenantID, "2026-01-01", "2026-12-31")
 	assert.NoError(t, err)
 	assert.True(t, figs.called, "invoice-mode summary must read invoice figures")
-	paymentRepo.AssertNotCalled(t, "GetLeasePaymentSummary", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	assert.Equal(t, float64(200000), summary.TotalDue)
 	assert.Equal(t, float64(150000), summary.TotalPaid)
 	assert.Equal(t, float64(300000), summary.TotalArrears)

@@ -177,20 +177,29 @@ func (a *ProformaAssembler) AssembleData(
 	// Standard proforma notice
 	proformaNotice := "En cas de désistement, les frais de dossiers et les honoraires d'Agence ne sont pas remboursés.\nLes autres frais de location seront remboursés après relocation du bien."
 
+	// A prospect is always a person: its salutation is its own civility (no
+	// representative), printed in the document language.
+	civility := ""
+	if prospect.Salutation != nil && sharedDomain.PartyTitlesShown(ctx, tenantID) {
+		civility = sharedDomain.SalutationLabel(*prospect.Salutation, documentLanguage(options))
+	}
+
 	data := map[string]interface{}{
 		// ── Tenant facture_proforma template keys ──
 		// "prospect" alias for facture_proforma, "tenant" alias for premiere_facture
 		"prospect": map[string]interface{}{
-			"name":     prospectName,
-			"email":    prospect.Email,
-			"phone":    prospect.PhoneNumber,
-			"civility": "",
+			"name":                    prospectName,
+			"email":                   prospect.Email,
+			"phone":                   prospect.PhoneNumber,
+			"civility":                civility,
+			"representative_civility": "",
 		},
 		"tenant": map[string]interface{}{
-			"name":     prospectName,
-			"email":    prospect.Email,
-			"phone":    prospect.PhoneNumber,
-			"civility": "",
+			"name":                    prospectName,
+			"email":                   prospect.Email,
+			"phone":                   prospect.PhoneNumber,
+			"civility":                civility,
+			"representative_civility": "",
 		},
 		"property": map[string]interface{}{
 			"location": propertyAddress,
@@ -227,7 +236,7 @@ func (a *ProformaAssembler) AssembleData(
 		"proposalNumber": proformaNumber,
 		"status":         "draft",
 		"client": map[string]interface{}{
-			"name":  prospectName,
+			"name":  strings.TrimSpace(civility + " " + prospectName), // a prospect is a person: with the title
 			"email": prospect.Email,
 			"phone": prospect.PhoneNumber,
 		},

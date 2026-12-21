@@ -1,6 +1,7 @@
 import { createApiClient, handleApiResponse } from './apiClient'
 import type { AxiosInstance } from 'axios'
 import type { ApiResponse } from '@/types/api'
+import { buildAuthenticatedFileUrl } from '@/utils/fileUrl'
 
 // Entity types that can have documents associated with them
 export type DocumentEntityType =
@@ -81,6 +82,32 @@ export interface FileURLResponse {
   expires_at?: string
 }
 
+/** Kinds of document the documents hub filters on. */
+export type DocumentGroup = 'rent_notices' | 'invoices' | 'receipts' | 'statements' | 'other'
+
+/** A page request for GET /files (the documents hub). */
+export interface FileSearchParams {
+  limit: number
+  offset: number
+  /** Search on the name and the person, property and lease (accent-insensitive). */
+  q?: string
+  /** One entity's files. */
+  entityType?: DocumentEntityType
+  entityId?: string
+  /** Only the PDFs of these kinds of document ('other': every other file). */
+  types?: DocumentGroup[]
+  /** Every file that is not the PDF of one of these kinds of document. */
+  excludeTypes?: DocumentGroup[]
+  sort?: 'name' | 'date' | 'size'
+  order?: 'asc' | 'desc'
+}
+
+/** One page of files and the total matching the search. */
+export interface FilePage {
+  files: EntityFile[]
+  total: number
+}
+
 class EntityFileApiService {
   private client: AxiosInstance
 
@@ -115,7 +142,9 @@ class EntityFileApiService {
       { params: { expiry: expiryMinutes } },
     )
     const data = handleApiResponse(response)
-    return data.url
+    // An encrypted file is served by the API (decrypted), not by storage:
+    // its URL then needs the session token.
+    return buildAuthenticatedFileUrl(data.url)
   }
 
   /**
@@ -127,14 +156,23 @@ class EntityFileApiService {
   }
 
   /**
-   * List all files for the current tenant with pagination
+   * One page of the agency's files, searched, filtered and sorted by the
+   * server, with the total matching the search (the documents hub).
    */
-  async listAllFiles(limit: number = 50, offset: number = 0): Promise<EntityFile[]> {
-    const response = await this.client.get<ApiResponse<EntityFile[]>>(
-      '/files',
-      { params: { limit, offset } },
-    )
-    return handleApiResponse(response)
+  async searchFiles(search: FileSearchParams): Promise<FilePage> {
+    const params = new URLSearchParams({ limit: String(search.limit), offset: String(search.offset) })
+    if (search.q) params.set('q', search.q)
+    if (search.entityType && search.entityId) {
+      params.set('entity_type', search.entityType)
+      params.set('entity_id', search.entityId)
+    }
+    for (const type of search.types ?? []) params.append('type', type)
+    for (const type of search.excludeTypes ?? []) params.append('exclude_type', type)
+    if (search.sort) params.set('sort', search.sort)
+    if (search.order) params.set('order', search.order)
+    const response = await this.client.get<ApiResponse<FilePage>>(`/files?${params.toString()}`)
+    const page = handleApiResponse(response)
+    return { files: page?.files ?? [], total: page?.total ?? 0 }
   }
 
   /**

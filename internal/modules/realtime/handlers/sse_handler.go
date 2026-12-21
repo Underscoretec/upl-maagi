@@ -282,6 +282,8 @@ func (h *SSEHandler) StreamFinancialUpdates(c *gin.Context) {
 		fmt.Sprintf("financial.%s.invoice.>", tenantID),
 		fmt.Sprintf("financial.%s.payment.>", tenantID),
 		fmt.Sprintf("financial.%s.revenue.>", tenantID),
+		// Payment Center writes (disbursements, batches, advances, approvals, bank details).
+		fmt.Sprintf("financial.%s.payment_center.>", tenantID),
 	}
 	subs := h.subscribeAll(subjects, messageChan)
 	defer unsubscribeAll(subs)

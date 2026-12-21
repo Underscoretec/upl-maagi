@@ -1,0 +1,28 @@
+meta {
+  name: SCENARIO invited renter — teardown: deactivate the account
+  type: http
+  seq: 8
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/users/{{sc_irp_userId}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "status": "inactive"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

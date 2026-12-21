@@ -28,20 +28,22 @@ import (
 // objects (EmploymentInfo/BankInfo/EmergencyContact/MonthlyIncome/FullName)
 // exactly as the GORM hook did.
 
-// renterSearchColumns are ILIKE'd for the free-text `q` (case-insensitive,
-// matching the GORM LOWER(col) LIKE LOWER(term) search). Trusted identifiers.
+// renterSearchColumns are searched for the free-text `q` (accent- and
+// case-insensitive contains, see searchsql). The full name lets "jean marc
+// kouame" match across both name columns. Trusted expressions.
 var renterSearchColumns = []string{
-	"first_name", "last_name", "company_name", "email", "phone", "renter_code",
+	"first_name", "last_name", "COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')",
+	"company_name", "email", "phone", "renter_code",
 }
 
 // renterSelectColumns is the explicit projection; order matches scanRenterRow.
 // uuid + numeric columns are cast to ::text and nullable text columns COALESCE'd
-// to '' so they scan into plain strings.
+// to ” so they scan into plain strings.
 const renterSelectColumns = `
 	id::text, tenant_id::text, prospect_id::text, user_id::text,
 	COALESCE(invitation_status,''), COALESCE(invitation_token,''),
 	invitation_sent_at, invitation_expires_at, invitation_accepted_at, invited_by::text,
-	COALESCE(renter_type,'individual'), company_name, registration_number, contact_person_name,
+	COALESCE(renter_type,'individual'), company_name, registration_number, contact_person_name, salutation,
 	first_name, last_name, COALESCE(email,''), COALESCE(phone,''), COALESCE(secondary_phone,''), date_of_birth,
 	COALESCE(id_number,''), COALESCE(id_type,''), passport_number_encrypted, national_id_encrypted,
 	identity_key_version, COALESCE(data_encryption_status,'plaintext'), COALESCE(id_issuing_country,''),
@@ -140,13 +142,14 @@ func (r *RenterProfileRepositoryImpl) countWithFiltersPgx(ctx context.Context, t
 // match renterSelectColumns exactly.
 func scanRenterRow(rows pgx.Rows) (*rentalDomain.RenterProfile, error) {
 	var (
-		idStr, tenantIDStr, createdByStr, updatedByStr string
-		prospectIDStr, userIDStr, invitedByStr, idVerifiedByStr sql.NullString
-		companyName, registrationNumber, contactPersonName      sql.NullString
-		firstName, lastName, renterCode                         sql.NullString
-		monthlyIncomeText                                       sql.NullString
-		identityKeyVersion, creditScore, renterCodeVersion      sql.NullInt64
-		passportEnc, nationalIDEnc                              []byte
+		idStr, tenantIDStr, createdByStr, updatedByStr              string
+		prospectIDStr, userIDStr, invitedByStr, idVerifiedByStr     sql.NullString
+		companyName, registrationNumber, contactPersonName          sql.NullString
+		salutation                                                  sql.NullString
+		firstName, lastName, renterCode                             sql.NullString
+		monthlyIncomeText                                           sql.NullString
+		identityKeyVersion, creditScore, renterCodeVersion          sql.NullInt64
+		passportEnc, nationalIDEnc                                  []byte
 		invitationSentAt, invitationExpiresAt, invitationAcceptedAt sql.NullTime
 		dateOfBirth, idIssueDate, idExpiryDate, idVerifiedAt        sql.NullTime
 		employmentStartDate                                         sql.NullTime
@@ -157,7 +160,7 @@ func scanRenterRow(rows pgx.Rows) (*rentalDomain.RenterProfile, error) {
 		&idStr, &tenantIDStr, &prospectIDStr, &userIDStr,
 		&rp.InvitationStatus, &rp.InvitationToken,
 		&invitationSentAt, &invitationExpiresAt, &invitationAcceptedAt, &invitedByStr,
-		&rp.RenterType, &companyName, &registrationNumber, &contactPersonName,
+		&rp.RenterType, &companyName, &registrationNumber, &contactPersonName, &salutation,
 		&firstName, &lastName, &rp.Email, &rp.Phone, &rp.SecondaryPhone, &dateOfBirth,
 		&rp.GovernmentID, &rp.GovernmentIDType, &passportEnc, &nationalIDEnc,
 		&identityKeyVersion, &rp.DataEncryptionStatus, &rp.IDIssuingCountry,
@@ -202,6 +205,7 @@ func scanRenterRow(rows pgx.Rows) (*rentalDomain.RenterProfile, error) {
 	rp.CompanyName = nullStrPtr(companyName)
 	rp.RegistrationNumber = nullStrPtr(registrationNumber)
 	rp.ContactPersonName = nullStrPtr(contactPersonName)
+	rp.Salutation = nullStrPtr(salutation)
 	rp.FirstName = nullStrPtr(firstName)
 	rp.LastName = nullStrPtr(lastName)
 	rp.RenterCode = nullStrPtr(renterCode)

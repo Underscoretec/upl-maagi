@@ -1,6 +1,9 @@
 package routes
 
 import (
+	"net/http"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -8,6 +11,7 @@ import (
 	"maagi/internal/modules/tax/application/services"
 	"maagi/internal/modules/tax/infrastructure/repositories"
 	"maagi/internal/modules/tax/presentation/handlers"
+	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/encryption"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
@@ -29,6 +33,47 @@ func taxAccountActionDeprecation(action string) gin.HandlerFunc {
 	})
 }
 
+// requirePermissionFunc builds a middleware enforcing resource:action
+// (AuthMiddleware.RequirePermission in production).
+type requirePermissionFunc func(resource, action string) gin.HandlerFunc
+
+// taxPermissionGate gates the tax route group by HTTP method: reads (GET, HEAD,
+// OPTIONS) require tax:view, everything else — every create, change or delete
+// of tax data — requires tax:manage. Choosing by method rather than per route
+// means a write route added later cannot silently fall back to tax:view.
+func taxPermissionGate(require requirePermissionFunc) gin.HandlerFunc {
+	view := require("tax", "view")
+	manage := require("tax", "manage")
+	planPropose := require("tax", "plan_propose")
+	return func(c *gin.Context) {
+		if isTaxReadMethod(c.Request.Method) {
+			view(c)
+			return
+		}
+		// Funding plans have their own write permission (docs/proposals/owner/tax, section 7.3).
+		if isFundingPlanPath(c.FullPath()) {
+			planPropose(c)
+			return
+		}
+		manage(c)
+	}
+}
+
+// fundingPlanPathPrefix is the agency funding plan route group, whose writes need tax:plan_propose.
+const fundingPlanPathPrefix = "/api/v1/tax/funding-plans"
+
+func isFundingPlanPath(path string) bool {
+	return path == fundingPlanPathPrefix || strings.HasPrefix(path, fundingPlanPathPrefix+"/")
+}
+
+func isTaxReadMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	return false
+}
+
 // SetupTaxRoutes sets up all tax routes with tenant isolation
 // This is the backward-compatible version that creates its own PropertyTaxAccountService.
 // pool is the RLS-fenced pgx pool the sqlc property-tax-account repository runs on.
@@ -36,6 +81,7 @@ func SetupTaxRoutes(r *gin.Engine, pool *pgxpool.Pool, encryptor *encryption.Fie
 	// Create the service internally (sqlc/pgx repo + pgx TxManager)
 	ptaRepo := repositories.NewSqlcPropertyTaxAccountRepository(pool, encryptor)
 	propertyTaxAccountService := services.NewPropertyTaxAccountService(ptaRepo, database.NewPgxTxManager(pool), nil, outboxStore)
+	propertyTaxAccountService.SetOwnerTypeReader(repositories.NewSqlcDeclarationFeeReader(pool))
 	SetupTaxRoutesWithService(r, pool, encryptor, outboxStore, propertyTaxAccountService)
 }
 
@@ -45,6 +91,55 @@ func SetupTaxRoutes(r *gin.Engine, pool *pgxpool.Pool, encryptor *encryption.Fie
 func SetupTaxRoutesWithService(r *gin.Engine, pool *pgxpool.Pool, encryptor *encryption.FieldEncryptor, outboxStore *outbox.OutboxStore, propertyTaxAccountService *services.PropertyTaxAccountService) {
 	reportsService := services.NewTaxReportsService(repositories.NewTaxReportsReader(pool))
 	SetupTaxRoutesWithServices(r, pool, encryptor, outboxStore, propertyTaxAccountService, reportsService, nil, nil)
+}
+
+// TaxRoutesOption customizes SetupTaxRoutesWithServices.
+type TaxRoutesOption func(*taxRoutesConfig)
+
+type taxRoutesConfig struct {
+	tenantCountry handlers.TenantCountryFunc
+	agencyPolicy  services.AgencyFeePolicyReader
+	declaration   services.AgencyDeclarationSettings
+	ownerResolver handlers.OwnerResolver
+	planNotifier  services.FundingPlanNotifier
+	proofs        *services.WithholdingProofService
+}
+
+// WithWithholdingProofs supplies the renter withholding proof service (built by the bootstrap with its
+// readers, credits and official request channels) behind /tax/withholding-proofs. Without it those routes
+// are not registered.
+func WithWithholdingProofs(svc *services.WithholdingProofService) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.proofs = svc }
+}
+
+// WithOwnerResolver supplies the lookup from the authenticated portal user to the owner record, which scopes
+// the owner portal funding plan endpoints (/owners/me/tax/funding-plans). Without it they answer with
+// tax.funding_plan.owner_not_resolved.
+func WithOwnerResolver(fn handlers.OwnerResolver) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.ownerResolver = fn }
+}
+
+// WithFundingPlanNotifier supplies the notifier that tells an owner a plan version waits for sign-off.
+func WithFundingPlanNotifier(n services.FundingPlanNotifier) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.planNotifier = n }
+}
+
+// WithAgencyDeclarationSettings supplies the agency's overrides of the internal declaration calendar.
+func WithAgencyDeclarationSettings(r services.AgencyDeclarationSettings) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.declaration = r }
+}
+
+// WithAgencyFeePolicy supplies the agency's declaration fee policy (the tax.declaration_fee.* settings).
+// Without it the fee preview and the forgone fees report use the scale.
+func WithAgencyFeePolicy(r services.AgencyFeePolicyReader) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.agencyPolicy = r }
+}
+
+// WithTenantCountry supplies the tenant's ISO country lookup used by the rule-set endpoints (rules are
+// per tenant country, not per regulatory profile). Without it the rule-set endpoints answer with
+// tax.country_unknown.
+func WithTenantCountry(fn handlers.TenantCountryFunc) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.tenantCountry = fn }
 }
 
 // SetupTaxRoutesWithServices sets up all tax routes with pre-created services
@@ -60,7 +155,12 @@ func SetupTaxRoutesWithServices(
 	reportsService *services.TaxReportsService,
 	statementService *services.TaxStatementService,
 	authMw *authMiddleware.AuthMiddleware,
+	opts ...TaxRoutesOption,
 ) {
+	cfg := &taxRoutesConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
 	// Public health endpoint (no auth required)
 	r.GET("/api/v1/tax/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{
@@ -87,13 +187,11 @@ func SetupTaxRoutesWithServices(
 	api.Use(sharedMiddleware.AuthMiddleware())
 	api.Use(sharedMiddleware.TenantContextMiddleware())
 	api.Use(sharedMiddleware.DataAccessMiddleware())
-	// Financial access matrix: gate all tax routes on tax:view. Previously the
-	// tax group had NO permission gate (any authenticated agency role could
-	// reach it). Per-verb tax:manage for writes is a tracked follow-up; this
-	// view gate is a strict improvement. Guarded so the deprecated nil-authMw
-	// wrappers still function (production always passes a real authMw).
+	// Financial access matrix: reads need tax:view; every write (POST/PUT/PATCH/
+	// DELETE) needs tax:manage. Guarded so the deprecated nil-authMw wrappers
+	// still function (production always passes a real authMw).
 	if authMw != nil {
-		api.Use(authMw.RequirePermission("tax", "view"))
+		api.Use(taxPermissionGate(authMw.RequirePermission))
 	}
 
 	// Property Tax Account Routes (/api/v1/tax/accounts)
@@ -133,6 +231,106 @@ func SetupTaxRoutesWithServices(
 		// List by owner
 		taxAccounts.GET("/owner/:owner_id", propertyTaxAccountHandler.ListByOwner)
 	}
+
+	// Fiscal profiles, taxable assets and rule sets (property tax redesign P0.1). Reads are tax:view and
+	// writes tax:manage through the method gate above.
+	country := cfg.tenantCountry
+	if country == nil {
+		country = func(*gin.Context, sharedDomain.ID) string { return "" }
+	}
+	fiscalHandler := handlers.NewFiscalHandler(services.NewFiscalService(
+		repositories.NewSqlcPropertyFiscalProfileRepository(pool),
+		repositories.NewSqlcTaxableAssetRepository(pool),
+		database.NewPgxTxManager(pool),
+		nil,
+	).WithFeePolicy(cfg.agencyPolicy, repositories.NewSqlcDeclarationFeeReader(pool), repositories.NewSqlcPropertyTaxAccountRepository(pool, nil)).WithDeclarationSettings(cfg.declaration), country)
+
+	fiscalProfiles := api.Group("/tax/fiscal-profiles")
+	{
+		fiscalProfiles.GET("", fiscalHandler.ListFiscalProfiles)
+		fiscalProfiles.POST("", fiscalHandler.CreateFiscalProfile)
+		fiscalProfiles.GET("/:id", fiscalHandler.GetFiscalProfile)
+	}
+
+	taxableAssets := api.Group("/tax/taxable-assets")
+	{
+		taxableAssets.GET("", fiscalHandler.ListTaxableAssets)
+		taxableAssets.POST("", fiscalHandler.CreateTaxableAsset)
+		taxableAssets.GET("/:id", fiscalHandler.GetTaxableAsset)
+		taxableAssets.PATCH("/:id", fiscalHandler.UpdateTaxableAsset)
+		taxableAssets.DELETE("/:id", fiscalHandler.DeleteTaxableAsset)
+		taxableAssets.POST("/:id/properties", fiscalHandler.LinkProperty)
+		taxableAssets.DELETE("/:id/properties/:link_id", fiscalHandler.UnlinkProperty)
+	}
+
+	api.GET("/tax/rules-catalog", fiscalHandler.ListRulesCatalog)
+	api.GET("/tax/authority", fiscalHandler.GetTaxAuthority)
+
+	// Owner-approved tax funding plans (P0.3): reads tax:view, writes tax:plan_propose (see taxPermissionGate).
+	fundingRepo := repositories.NewSqlcFundingPlanRepository(pool)
+	var planEvents services.EventSaver
+	if outboxStore != nil {
+		planEvents = outboxStore
+	}
+	fundingService := services.NewFundingPlanService(fundingRepo, fundingRepo, database.NewPgxTxManager(pool), planEvents)
+	if cfg.planNotifier != nil {
+		fundingService.WithNotifier(cfg.planNotifier)
+	}
+	fundingHandler := handlers.NewFundingPlanHandler(fundingService, cfg.ownerResolver)
+	fundingPlans := api.Group("/tax/funding-plans")
+	{
+		fundingPlans.GET("", fundingHandler.ListPlans)
+		fundingPlans.POST("", fundingHandler.CreateVersion)
+		fundingPlans.GET("/:id", fundingHandler.GetPlan)
+		fundingPlans.PATCH("/versions/:id", fundingHandler.PatchVersion)
+	}
+
+	// Owner portal: the authenticated owner lists their plans and approves or rejects a proposed version.
+	// No tax permission: the owner resolves from the portal user and only their own plans are visible.
+	portal := r.Group("/api/v1")
+	portal.Use(sharedMiddleware.AuthMiddleware())
+	portal.Use(sharedMiddleware.TenantContextMiddleware())
+	portal.Use(sharedMiddleware.DataAccessMiddleware())
+	ownerPlans := portal.Group("/owners/me/tax/funding-plans")
+	{
+		ownerPlans.GET("", fundingHandler.ListMyPlans)
+		ownerPlans.PATCH("/versions/:id", fundingHandler.DecideMyVersion)
+	}
+
+	// Renter withholding proofs (property tax redesign §6.2 part 5, P1.1 WH-c).
+	if cfg.proofs != nil {
+		proofHandler := handlers.NewWithholdingProofHandler(cfg.proofs)
+		proofs := api.Group("/tax/withholding-proofs")
+		proofs.GET("", proofHandler.List)
+		proofs.GET("/:id", proofHandler.Get)
+		proofs.PATCH("/:id", proofHandler.Update)
+		proofs.POST("/:id/documents", proofHandler.AddDocument)
+		proofs.DELETE("/:id/documents/:document_id", proofHandler.RemoveDocument)
+	}
+
+	ruleSets := api.Group("/tax/rule-sets")
+	{
+		ruleSets.GET("", fiscalHandler.ListRuleSets)
+		ruleSets.GET("/:id", fiscalHandler.GetRuleSet)
+		ruleSets.GET("/:id/fee-preview", fiscalHandler.FeePreview)
+	}
+
+	// Fiscal years, yearly tax files, DGI notices and instalments (property tax redesign P0.2). Reads are
+	// tax:view and writes tax:manage through the method gate above.
+	dossierHandler := handlers.NewDossierHandler(services.NewDossierService(
+		repositories.NewSqlcDossierRepository(pool),
+		repositories.NewSqlcTaxableAssetRepository(pool),
+		propertyTaxAccountService,
+		nil,
+	), country)
+	api.GET("/tax/fiscal-years", dossierHandler.ListFiscalYears)
+	api.POST("/tax/fiscal-years", dossierHandler.OpenFiscalYear)
+	api.GET("/tax/dossiers", dossierHandler.ListDossiers)
+	api.GET("/tax/dossiers/:id", dossierHandler.GetDossier)
+	api.POST("/tax/notices", dossierHandler.RecordNotice)
+	api.GET("/tax/notices/:id", dossierHandler.GetNotice)
+	api.PATCH("/tax/notices/:id", dossierHandler.UpdateNotice)
+	api.GET("/tax/obligations", dossierHandler.ListObligations)
 
 	// Property Tax Assessment Routes (/api/v1/tax/assessments)
 	taxAssessments := api.Group("/tax/assessments")
@@ -225,6 +423,9 @@ func SetupTaxRoutesWithServices(
 
 		// Owner status report
 		reportsRoutes.GET("/owner-status", reportsHandler.GetOwnerStatusReport)
+
+		// Declaration fees the agency forgoes for a fiscal year (tax:view)
+		reportsRoutes.GET("/declaration-fees", fiscalHandler.ForgoneFees)
 	}
 
 	// Note: Tax Statement routes (/api/v1/tax/statements) are registered separately
@@ -250,7 +451,8 @@ func SetupTaxStatementRoutes(
 	api.Use(sharedMiddleware.TenantContextMiddleware())
 	api.Use(sharedMiddleware.DataAccessMiddleware())
 	// Financial access matrix: gate tax statement routes on tax:view (see
-	// SetupTaxRoutesWithServices).
+	// SetupTaxRoutesWithServices). These POSTs only render PDFs from existing
+	// tax data — they change nothing — so they stay on tax:view, not tax:manage.
 	if authMw != nil {
 		api.Use(authMw.RequirePermission("tax", "view"))
 	}

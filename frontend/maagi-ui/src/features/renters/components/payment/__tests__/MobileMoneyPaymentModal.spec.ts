@@ -13,6 +13,7 @@ const { mockInitiateMyPayment, mockGetMyProfile, mockUseAuthStore } = vi.hoisted
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
+    locale: { value: 'en' },
     // Keys echo back (a missing translation looks like this in vue-i18n), except
     // one backend error code, which proves the code-localization path.
     t: (key: string, params?: Record<string, unknown>) =>
@@ -20,6 +21,10 @@ vi.mock('vue-i18n', () => ({
         ? 'Localized: alias not valid'
         : params && Object.keys(params).length ? `${key}(${JSON.stringify(params)})` : key,
   }),
+}))
+
+vi.mock('@/composables/usePhoneDefaults', () => ({
+  usePhoneDefaults: () => ({ defaults: { value: { dial_code: '+221', preferred_countries: [] } }, ready: Promise.resolve() }),
 }))
 
 vi.mock('@/stores/auth', () => ({
@@ -75,7 +80,13 @@ function mountModal(overrides: Record<string, unknown> = {}) {
 }
 
 function phoneInput() {
-  return body().find('#momo-phone').element as HTMLInputElement
+  return body().find('[data-testid="phone-input-number"]').element as HTMLInputElement
+}
+
+// PhoneInput shows the national part (the dial code lives in the picker),
+// grouped with spaces; compare on digits only.
+function shownDigits() {
+  return phoneInput().value.replace(/\s/g, '')
 }
 
 describe('MobileMoneyPaymentModal', () => {
@@ -97,13 +108,13 @@ describe('MobileMoneyPaymentModal', () => {
     mockGetMyProfile.mockImplementation(() => new Promise(() => {}))
     mountModal()
     await flushPromises()
-    expect(phoneInput().value).toBe('+221770000000')
+    expect(shownDigits()).toBe('770000000')
   })
 
   it('overrides the prefill with the renter profile phone once it loads', async () => {
     mountModal()
     await flushPromises()
-    expect(phoneInput().value).toBe('+221779999999')
+    expect(shownDigits()).toBe('779999999')
   })
 
   it('does not clobber a phone number the renter already started typing', async () => {
@@ -114,11 +125,11 @@ describe('MobileMoneyPaymentModal', () => {
     mountModal()
     await flushPromises()
 
-    await body().find('#momo-phone').setValue('+221701112233')
+    await body().find('[data-testid="phone-input-number"]').setValue('+221701112233')
     resolveProfile({ phone: '+221779999999' })
     await flushPromises()
 
-    expect(phoneInput().value).toBe('+221701112233')
+    expect(shownDigits()).toBe('701112233')
   })
 
   it('leaves the field blank (not "undefined") when neither source has a phone on file', async () => {
@@ -132,10 +143,10 @@ describe('MobileMoneyPaymentModal', () => {
   it('is always editable — a prefilled value can be cleared and replaced', async () => {
     mountModal()
     await flushPromises()
-    expect(phoneInput().value).toBe('+221779999999')
+    expect(shownDigits()).toBe('779999999')
 
-    await body().find('#momo-phone').setValue('+221709998877')
-    expect(phoneInput().value).toBe('+221709998877')
+    await body().find('[data-testid="phone-input-number"]').setValue('+221709998877')
+    expect(shownDigits()).toBe('709998877')
   })
 
   it('emits "initiated" for a push-model provider with no redirect_url', async () => {
@@ -143,7 +154,7 @@ describe('MobileMoneyPaymentModal', () => {
     const wrapper = mountModal()
     await flushPromises()
 
-    await body().find('#momo-phone').setValue('+221770000000')
+    await body().find('[data-testid="phone-input-number"]').setValue('+221770000000')
     await body().find('form').trigger('submit')
     await flushPromises()
 
@@ -159,6 +170,20 @@ describe('MobileMoneyPaymentModal', () => {
     expect(window.localStorage.getItem(PENDING_KEY)).toBeNull()
   })
 
+  it('refuses to submit a number that is not valid for the chosen country', async () => {
+    mockUseAuthStore.mockReturnValue({ user: { phone: '' } })
+    mockGetMyProfile.mockResolvedValue({ phone: '' })
+    mountModal()
+    await flushPromises()
+
+    await body().find('[data-testid="phone-input-number"]').setValue('123')
+    await body().find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockInitiateMyPayment).not.toHaveBeenCalled()
+    expect(body().text()).toContain('payments.mobileMoney.errors.phoneInvalid')
+  })
+
   it('account mode: sends lease_id + the edited (partial) amount, not an invoice_id', async () => {
     mockInitiateMyPayment.mockResolvedValue({ id: 'pay-acct', status: 'pending' })
     const wrapper = mountModal({
@@ -172,7 +197,7 @@ describe('MobileMoneyPaymentModal', () => {
 
     // Renter edits the amount down to a partial payment.
     await body().find('#momo-amount').setValue('400000')
-    await body().find('#momo-phone').setValue('+221770000000')
+    await body().find('[data-testid="phone-input-number"]').setValue('+221770000000')
     await body().find('form').trigger('submit')
     await flushPromises()
 
@@ -194,7 +219,7 @@ describe('MobileMoneyPaymentModal', () => {
     const wrapper = mountModal()
     await flushPromises()
 
-    await body().find('#momo-phone').setValue('+221770000000')
+    await body().find('[data-testid="phone-input-number"]').setValue('+221770000000')
     // jsdom does not implement real navigation; the assignment to
     // window.location.href is expected to no-op/log rather than throw, and
     // happens after the localStorage write asserted below.
@@ -216,7 +241,7 @@ describe('MobileMoneyPaymentModal', () => {
       const wrapper = mountModal({ providers: ['pispi'] })
       await flushPromises()
 
-      expect(body().find('#momo-phone').exists()).toBe(false)
+      expect(body().find('[data-testid="phone-input-number"]').exists()).toBe(false)
       await body().find('#momo-alias').setValue(SHID)
       await body().find('form').trigger('submit')
       await flushPromises()

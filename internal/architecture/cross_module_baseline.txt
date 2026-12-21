@@ -6,7 +6,7 @@ internal/modules/auth/application/services/auth_service.go
 internal/modules/auth/application/services/authentication_service.go
 internal/modules/auth/application/services/authorization_service.go
 internal/modules/auth/application/services/magic_link_service.go
-internal/modules/auth/application/services/otp_service.go
+internal/modules/auth/application/services/otp_phone_accounts.go
 internal/modules/auth/application/services/passkey_service.go
 internal/modules/auth/application/services/password_reset_service.go
 internal/modules/auth/application/services/registration_service.go
@@ -24,16 +24,12 @@ internal/modules/financial/application/services/owner_account_service.go
 internal/modules/financial/application/services/payment_batch_service.go
 internal/modules/financial/infrastructure/events/engagement_closed_handler.go
 internal/modules/financial/infrastructure/events/engagement_terminated_handler.go
-internal/modules/financial/infrastructure/events/import_completed_avis_handler.go
+internal/modules/financial/infrastructure/events/import_completed_rent_notice_handler.go
 internal/modules/financial/infrastructure/events/tax_installment_due_expense_handler.go
 internal/modules/financial/infrastructure/events/work_order_completed_expense_handler.go
 internal/modules/financial/presentation/handlers/payment_handler.go
 internal/modules/financial/presentation/handlers/payment_provider_credential_handler.go
 internal/modules/financial/presentation/handlers/test_helpers.go
-internal/modules/import/application/services/first_payment_composition_validator.go
-internal/modules/import/application/services/ledger_posting_service.go
-internal/modules/import/application/services/matcher_import_hook.go
-internal/modules/import/application/services/payment_kind_classifier.go
 internal/modules/import/infrastructure/processors/cadence_import_helpers.go
 internal/modules/import/infrastructure/processors/document_import_processor.go
 internal/modules/import/infrastructure/processors/expense_import_processor.go
@@ -53,10 +49,6 @@ internal/modules/import/infrastructure/processors/owner_import_processor.go
 internal/modules/import/infrastructure/processors/property_import_processing.go
 internal/modules/import/infrastructure/processors/property_with_units_import_processor.go
 internal/modules/import/infrastructure/processors/renter_opening_balance_import_processor.go
-internal/modules/import/infrastructure/processors/renter_payment_import_core.go
-internal/modules/import/infrastructure/processors/renter_payment_import_processor.go
-internal/modules/import/infrastructure/processors/renter_payment_import_resolve.go
-internal/modules/import/infrastructure/processors/renter_payment_invoice_bridge.go
 internal/modules/import/infrastructure/processors/renter_payment_invoice_import_processor.go
 internal/modules/import/infrastructure/processors/tax_record_import_processing.go
 internal/modules/import/infrastructure/processors/tax_record_import_processor.go
@@ -65,7 +57,6 @@ internal/modules/import/interfaces/http/handlers/owners_properties_handler_v2_pr
 internal/modules/owner/application/services/aggregator/owner_statement_aggregator.go
 internal/modules/owner/application/services/owner_statement_query.go
 internal/modules/owner/application/services/owner_statement_service.go
-internal/modules/owner/application/services/payment_batch_service.go
 internal/modules/owner/infrastructure/events/invitation_event_handler.go
 internal/modules/owner/infrastructure/events/rental_event_handler.go
 internal/modules/owner/presentation/handlers/owner_handler_documents.go
@@ -100,6 +91,5 @@ internal/modules/tenant/application/services/system_admin_migration_service.go
 internal/modules/tenant/presentation/handlers/onboarding_handler.go
 internal/modules/user/application/eventhandlers/role_provisioning_handler.go
 internal/modules/user/application/services/cross_tenant_access_service.go
-internal/modules/user/application/services/tenant_context_service.go
 internal/modules/user/application/services/user_provisioning_service.go
 internal/modules/user/infrastructure/events/user_event_handlers.go

@@ -10,7 +10,7 @@ package integration_tests
 // precedence, across every branch:
 //   - lease > unit > property > engagement > tenant (most specific wins);
 //   - an off-chain rule never matches;
-//   - a fixed rule computes prorate-capped;
+//   - a fixed rule is prorated against the rent;
 //   - an out-of-window rule is excluded by the SQL (a fallback rule wins).
 
 import (

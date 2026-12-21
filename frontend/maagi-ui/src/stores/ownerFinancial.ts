@@ -10,16 +10,12 @@ import { getDefaultCurrency } from '@/utils/currency'
 import type {
   OwnerPayment,
   PaymentBatch,
-  PaymentBatchResponse,
   MonthlyStatement,
   TransferOrder,
   BankAccountInfo,
   FinancialDashboardData,
-  CreatePaymentBatchRequest,
   GenerateStatementRequest,
   StatementGenerationResponse,
-  CommissionCalculationRequest,
-  CommissionCalculationResponse,
   FinancialError,
   PaymentCenterKPIResponse,
   FinancialDashboardKPIResponse
@@ -90,37 +86,6 @@ export const useOwnerFinancialStore = defineStore('ownerFinancial', () => {
     console.error('Financial store error:', err)
   }
   
-  async function createPaymentBatch(request: CreatePaymentBatchRequest): Promise<PaymentBatchResponse> {
-    clearErrors()
-    loading.value = true
-    
-    try {
-      const response = await OwnerPaymentService.createPaymentBatch(request)
-      
-      // Add batch to state
-      paymentBatches.value.unshift(response.batch)
-      
-      // Update payments list with batch payments if they exist
-      if (response.batch.ownerPayments) {
-        response.batch.ownerPayments.forEach(payment => {
-          const existingIndex = ownerPayments.value.findIndex(p => p.id === payment.id)
-          if (existingIndex >= 0) {
-            ownerPayments.value[existingIndex] = payment
-          } else {
-            ownerPayments.value.push(payment)
-          }
-        })
-      }
-      
-      return response
-    } catch (err) {
-      handleError(err as FinancialError)
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
   async function generateStatement(request: GenerateStatementRequest): Promise<StatementGenerationResponse> {
     clearErrors()
     loading.value = true
@@ -140,18 +105,6 @@ export const useOwnerFinancialStore = defineStore('ownerFinancial', () => {
     }
   }
 
-  async function calculateCommission(request: CommissionCalculationRequest): Promise<CommissionCalculationResponse> {
-    clearErrors()
-    
-    try {
-      const response = await OwnerPaymentService.calculateCommission(request)
-      return response
-    } catch (err) {
-      handleError(err as FinancialError)
-      throw err
-    }
-  }
-  
   async function fetchDashboardData(period: { month: number, year: number }): Promise<void> {
     clearErrors()
     loading.value = true
@@ -166,28 +119,6 @@ export const useOwnerFinancialStore = defineStore('ownerFinancial', () => {
     }
   }
   
-  async function processPaymentBatch(batchId: string): Promise<PaymentBatch> {
-    clearErrors()
-    loading.value = true
-    
-    try {
-      const processedBatch = await OwnerPaymentService.processPaymentBatch(batchId)
-      
-      // Update batch in list
-      const batchIndex = paymentBatches.value.findIndex(b => b.id === batchId)
-      if (batchIndex >= 0) {
-        paymentBatches.value[batchIndex] = processedBatch
-      }
-      
-      return processedBatch
-    } catch (err) {
-      handleError(err as FinancialError)
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
   // Additional methods for component compatibility
   async function fetchStatements(filters?: any): Promise<void> {
     // Default implementation for component compatibility
@@ -350,11 +281,8 @@ export const useOwnerFinancialStore = defineStore('ownerFinancial', () => {
     pendingTransfers,
 
     // Actions
-    createPaymentBatch,
     generateStatement,
-    calculateCommission,
     fetchDashboardData,
-    processPaymentBatch,
     fetchStatements,
     resendStatement,
     fetchFinancialDashboard,

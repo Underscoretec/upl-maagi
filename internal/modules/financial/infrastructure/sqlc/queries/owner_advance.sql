@@ -81,7 +81,8 @@ INSERT INTO financial.owner_advances (
     recoupment_mode, recoupment_rate, recoupment_fixed,
     disbursement_transaction_id,
     reason, notes, attachment_file_ids, metadata,
-    created_at, updated_at, created_by, updated_by
+    created_at, updated_at, created_by, updated_by,
+    kind, funding_source, recovery_start, agreement_note
 ) VALUES (
     sqlc.arg(id), sqlc.arg(tenant_id), sqlc.arg(owner_id), sqlc.arg(property_id),
     sqlc.arg(principal_amount), sqlc.arg(fee_amount), sqlc.arg(outstanding_amount), sqlc.arg(currency),
@@ -89,7 +90,8 @@ INSERT INTO financial.owner_advances (
     sqlc.arg(recoupment_mode), sqlc.arg(recoupment_rate), sqlc.arg(recoupment_fixed),
     sqlc.arg(disbursement_transaction_id),
     sqlc.arg(reason), sqlc.arg(notes), sqlc.arg(attachment_file_ids), sqlc.arg(metadata),
-    sqlc.arg(created_at), sqlc.arg(updated_at), sqlc.arg(created_by), sqlc.arg(updated_by)
+    sqlc.arg(created_at), sqlc.arg(updated_at), sqlc.arg(created_by), sqlc.arg(updated_by),
+    sqlc.arg(kind), sqlc.arg(funding_source), sqlc.arg(recovery_start), sqlc.arg(agreement_note)
 );
 
 -- name: UpdateOwnerAdvance :execrows
@@ -120,5 +122,9 @@ UPDATE financial.owner_advances SET
     attachment_file_ids = sqlc.arg(attachment_file_ids),
     metadata = sqlc.arg(metadata),
     updated_at = sqlc.arg(updated_at),
-    updated_by = sqlc.arg(updated_by)
+    updated_by = sqlc.arg(updated_by),
+    kind = sqlc.arg(kind),
+    funding_source = sqlc.arg(funding_source),
+    recovery_start = sqlc.arg(recovery_start),
+    agreement_note = sqlc.arg(agreement_note)
 WHERE id = sqlc.arg(id) AND tenant_id = sqlc.arg(tenant_id);

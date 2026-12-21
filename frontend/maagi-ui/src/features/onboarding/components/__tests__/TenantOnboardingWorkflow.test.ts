@@ -3,10 +3,13 @@ import { mount, VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import TenantOnboardingWorkflow from '../TenantOnboardingWorkflow.vue'
 import { useCustomerExperienceStore } from '@/stores/customerExperience'
+import { formatTimestamp } from '@/utils/date'
 import type { TenantOnboardingWorkflow as WorkflowType } from '@/types/customerExperience'
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
 describe('TenantOnboardingWorkflow', () => {
-  let wrapper: VueWrapper
+  let wrapper: VueWrapper<any>
   let store: ReturnType<typeof useCustomerExperienceStore>
   
   const mockWorkflow: WorkflowType = {
@@ -52,8 +55,8 @@ describe('TenantOnboardingWorkflow', () => {
     totalSteps: 5,
     completedSteps: 1,
     status: 'IN_PROGRESS',
-    startedAt: '2025-01-01T00:00:00Z',
-    estimatedCompletionDate: '2025-01-08T00:00:00Z',
+    startedAt: new Date(Date.now() - 2 * DAY_MS).toISOString(),
+    estimatedCompletionDate: new Date(Date.now() + 5 * DAY_MS).toISOString(),
     collectedData: {
       personalInfo: {
         firstName: 'Jean',
@@ -85,10 +88,19 @@ describe('TenantOnboardingWorkflow', () => {
     createdBy: 'system'
   }
 
+  const findButton = (text: string) =>
+    wrapper.findAll('button').find(b => b.text().includes(text))
+
   beforeEach(() => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    
+
+    store = useCustomerExperienceStore()
+
+    // Mock store methods and seed data before mounting, since the component loads on mount
+    vi.spyOn(store, 'fetchOnboardingWorkflows').mockResolvedValue(undefined)
+    store.onboardingWorkflows = [mockWorkflow]
+
     wrapper = mount(TenantOnboardingWorkflow, {
       global: {
         plugins: [pinia],
@@ -98,14 +110,6 @@ describe('TenantOnboardingWorkflow', () => {
         }
       }
     })
-    
-    store = useCustomerExperienceStore()
-    
-    // Mock store methods
-    vi.spyOn(store, 'fetchOnboardingWorkflows').mockResolvedValue(undefined)
-    
-    // Set mock data
-    store.onboardingWorkflows = [mockWorkflow]
   })
 
   it('renders the onboarding workflow component correctly', () => {
@@ -122,20 +126,20 @@ describe('TenantOnboardingWorkflow', () => {
   })
 
   it('shows start new onboarding button', () => {
-    const startButton = wrapper.find('button:contains("Start New Onboarding")')
-    expect(startButton.exists()).toBe(true)
+    const startButton = findButton('Start New Onboarding')
+    expect(startButton).toBeTruthy()
   })
 
   it('displays filter controls', () => {
     const statusFilter = wrapper.find('#status-filter')
     const dateFromFilter = wrapper.find('#date-from')
     const dateToFilter = wrapper.find('#date-to')
-    const refreshButton = wrapper.find('button:contains("Refresh")')
+    const refreshButton = findButton('Refresh')
     
     expect(statusFilter.exists()).toBe(true)
     expect(dateFromFilter.exists()).toBe(true)
     expect(dateToFilter.exists()).toBe(true)
-    expect(refreshButton.exists()).toBe(true)
+    expect(refreshButton).toBeTruthy()
   })
 
   it('displays workflow cards correctly', async () => {
@@ -154,8 +158,8 @@ describe('TenantOnboardingWorkflow', () => {
   })
 
   it('opens create workflow modal when button is clicked', async () => {
-    const createButton = wrapper.find('button:contains("Start New Onboarding")')
-    await createButton.trigger('click')
+    const createButton = findButton('Start New Onboarding')
+    await createButton!.trigger('click')
     
     await wrapper.vm.$nextTick()
     
@@ -168,10 +172,14 @@ describe('TenantOnboardingWorkflow', () => {
     await statusFilter.setValue('COMPLETED')
     await statusFilter.trigger('change')
     
-    // Since our mock workflow is IN_PROGRESS, it should be filtered out
-    // This would show "No workflows found" message
     await wrapper.vm.$nextTick()
-    // The actual filtering logic is in computed property
+
+    // The mock workflow is IN_PROGRESS, so it is filtered out
+    expect(wrapper.text()).toContain('No workflows found')
+
+    await statusFilter.setValue('IN_PROGRESS')
+    expect(wrapper.text()).not.toContain('No workflows found')
+    expect(wrapper.text()).toContain('Step 1 of 5')
   })
 
   it('calls fetchOnboardingWorkflows on mount', () => {
@@ -195,7 +203,7 @@ describe('TenantOnboardingWorkflow', () => {
     await wrapper.vm.$nextTick()
     
     // Should show "In Progress" status
-    const statusBadge = wrapper.find('.bg-blue-100')
+    const statusBadge = wrapper.find('span.bg-blue-100')
     expect(statusBadge.exists()).toBe(true)
     expect(statusBadge.text()).toContain('In Progress')
   })
@@ -217,6 +225,7 @@ describe('TenantOnboardingWorkflow', () => {
   })
 
   it('shows loading state correctly', async () => {
+    store.onboardingWorkflows = []
     store.loading = true
     
     await wrapper.vm.$nextTick()
@@ -237,14 +246,14 @@ describe('TenantOnboardingWorkflow', () => {
   it('formats dates correctly', () => {
     const dateString = '2025-01-01T00:00:00Z'
     const formatted = wrapper.vm.formatDate(dateString)
-    expect(formatted).toBe(new Date(dateString).toLocaleDateString())
+    expect(formatted).toBe(formatTimestamp(dateString))
   })
 
   it('calculates progress percentage correctly', async () => {
     await wrapper.vm.$nextTick()
     
     // With 1 completed step out of 5 total steps
-    const progressElement = wrapper.find('.bg-blue-600')
+    const progressElement = wrapper.find('.h-2.bg-blue-600')
     expect(progressElement.exists()).toBe(true)
     // Progress bar should be 20% wide
     expect(progressElement.attributes('style')).toContain('width: 20%')
@@ -295,9 +304,9 @@ describe('TenantOnboardingWorkflow', () => {
   })
 
   it('refreshes workflows when refresh button is clicked', async () => {
-    const refreshButton = wrapper.find('button:contains("Refresh")')
+    const refreshButton = findButton('Refresh')
     
-    await refreshButton.trigger('click')
+    await refreshButton!.trigger('click')
     
     expect(store.fetchOnboardingWorkflows).toHaveBeenCalledTimes(2)
   })

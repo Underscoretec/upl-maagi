@@ -178,11 +178,23 @@ describe('TemplateRollbackDialog', () => {
     vi.clearAllMocks()
   })
 
+  const mockVersions = [
+    {
+      id: 'ver-1',
+      template_id: 'tmpl-1',
+      version_number: 1,
+      html_content: '<p>v1</p>',
+      is_published: false,
+      created_at: '2026-01-01T00:00:00Z',
+    },
+  ]
+
   function mountRollbackDialog(props = {}) {
     return mount(TemplateRollbackDialog, {
       props: {
         show: true,
         template: mockTemplate,
+        versions: mockVersions,
         ...props,
       },
       global: {
@@ -212,7 +224,8 @@ describe('TemplateRollbackDialog', () => {
     const wrapper = mountRollbackDialog()
     const input = wrapper.find('#target-version')
     expect(input.exists()).toBe(true)
-    expect(input.attributes('type')).toBe('number')
+    expect(input.element.tagName).toBe('SELECT')
+    expect(input.findAll('option')).toHaveLength(mockVersions.length + 1)
   })
 
   it('should emit close when cancel clicked', async () => {
@@ -257,14 +270,14 @@ describe('TemplateRollbackDialog', () => {
     const wrapper = mountRollbackDialog()
 
     // Set target version
-    await wrapper.find('#target-version').setValue(1)
+    await wrapper.find('#target-version').setValue('ver-1')
     await flushPromises()
 
     const rollbackBtn = wrapper.findAll('button').find((b) => b.text() === 'Rollback')
     await rollbackBtn?.trigger('click')
     await flushPromises()
 
-    expect(mockRollbackTemplate).toHaveBeenCalledWith('tmpl-1', { target_version: 1 })
+    expect(mockRollbackTemplate).toHaveBeenCalledWith('tmpl-1', { target_version_id: 'ver-1' })
   })
 
   it('should display error on API failure', async () => {

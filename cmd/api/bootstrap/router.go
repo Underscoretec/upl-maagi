@@ -4,11 +4,10 @@ import (
 	"log"
 	"net/http"
 
+	"maagi/internal/apidocs"
 	"maagi/internal/shared/config"
 
 	"github.com/gin-gonic/gin"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 )
 
@@ -61,7 +60,7 @@ func SetupMiddleware(router *gin.Engine, cfg *config.Config) {
 		if originAllowed {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, Accept, X-Requested-With")
+			c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, Accept, Accept-Language, X-Requested-With, X-Tenant-ID, X-Request-ID, X-Change-Reason")
 			c.Header("Access-Control-Allow-Credentials", "true")
 			c.Header("Access-Control-Max-Age", "86400") // 24 hours
 		}
@@ -80,11 +79,9 @@ func SetupMiddleware(router *gin.Engine, cfg *config.Config) {
 // SetupSwagger configures Swagger documentation endpoints
 func SetupSwagger(router *gin.Engine, cfg *config.Config) {
 	if cfg.Server.Env != "production" {
-		// Swagger endpoints
-		router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-		router.GET("/docs/swagger.json", ginSwagger.WrapHandler(swaggerFiles.Handler))
-		router.GET("/api-ui", ginSwagger.WrapHandler(swaggerFiles.Handler))
-		router.GET("/api-docs", ginSwagger.WrapHandler(swaggerFiles.Handler))
+		// API docs: embedded bundled OpenAPI spec (/openapi.yaml) + Redoc UI
+		// (/api-docs, /api-ui). Regenerate the spec with `make api-embed`.
+		apidocs.RegisterRoutes(router)
 
 		// Test route
 		router.GET("/test", func(c *gin.Context) {

@@ -187,12 +187,14 @@ class AuthDiscoveryService {
   /**
    * Format phone number to E.164 format
    */
-  formatPhoneNumber(phone: string, defaultCountryCode: string = '+1'): string {
+  formatPhoneNumber(phone: string, defaultCountryCode: string = ''): string {
     // Remove all non-digit characters except leading +
     let cleaned = phone.replace(/[^\d+]/g, '')
 
-    // If no country code, add default
-    if (!cleaned.startsWith('+')) {
+    // If no country code, add the given one. There is no implicit default: a
+    // guessed country would send the code to someone else's number (the
+    // sign-in screen converts local numbers with the chosen country first).
+    if (!cleaned.startsWith('+') && defaultCountryCode) {
       cleaned = defaultCountryCode + cleaned
     }
 

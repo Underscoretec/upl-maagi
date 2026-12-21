@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	authDomain "maagi/internal/modules/auth/domain"
+	tenantDomain "maagi/internal/modules/tenant/domain"
 	userDomain "maagi/internal/modules/user/domain"
 	"maagi/internal/shared/domain"
 )
@@ -86,7 +87,7 @@ func (suite *AuthenticationServiceTestSuite) TestLogin_Success() {
 
 	// Mock expectations — Login now uses FindAllByEmail (returns slice)
 	suite.mockUserRepo.On("FindAllByEmail", suite.ctx, suite.testEmail).Return([]*userDomain.User{suite.testUser}, nil)
-	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(nil, nil).Maybe()
+	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(&tenantDomain.Tenant{Name: "Test Org", Status: tenantDomain.TenantStatusActive}, nil).Maybe()
 	suite.mockSessionRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Session")).Return(nil)
 	suite.mockUserRepo.On("UpdateLastLoginAt", suite.ctx, suite.testUser.GetID()).Return(nil)
 	suite.mockLogger.On("Info", mock.AnythingOfType("string"), mock.Anything).Maybe()
@@ -203,7 +204,7 @@ func (suite *AuthenticationServiceTestSuite) TestRefreshToken_Success() {
 	// Mock expectations
 	suite.mockSessionRepo.On("FindByToken", suite.ctx, refreshToken).Return(session, nil)
 	suite.mockUserRepo.On("FindByID", suite.ctx, suite.testUser.GetID()).Return(suite.testUser, nil)
-	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(nil, nil).Maybe()
+	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(&tenantDomain.Tenant{Name: "Test Org", Status: tenantDomain.TenantStatusActive}, nil).Maybe()
 	suite.mockSessionRepo.On("Update", suite.ctx, session).Return(nil)
 
 	// Execute
@@ -416,4 +417,177 @@ func TestLogin_SingleUserWithMemberships_ShowsTenantSelector(t *testing.T) {
 	}
 
 	mockUserRepo.AssertExpectations(t)
+}
+// ---------------------------------------------------------------------------
+// Tenant status gate on sign-in (fail closed)
+// ---------------------------------------------------------------------------
+
+type tenantGateFixture struct {
+	svc      *AuthenticationService
+	tenantID domain.ID
+	repo     *MockTenantRepository
+	sessions *MockSessionRepository
+	req      LoginRequest
+	ctx      context.Context
+}
+
+func newTenantGateFixture(t *testing.T) *tenantGateFixture {
+	t.Helper()
+	ctx := context.Background()
+	tenantID := domain.NewID()
+	email, _ := domain.NewEmail("gate@example.com")
+	user, err := userDomain.NewUser(email, "password123", "Gate", "User", tenantID)
+	assert.NoError(t, err)
+
+	users := new(MockUserRepository)
+	users.On("FindAllByEmail", ctx, email).Return([]*userDomain.User{user}, nil)
+	users.On("UpdateLastLoginAt", mock.Anything, mock.Anything).Return(nil).Maybe()
+	sessions := new(MockSessionRepository)
+	sessions.On("Create", mock.Anything, mock.Anything).Return(nil).Maybe()
+	repo := new(MockTenantRepository)
+	logger := new(MockLogger)
+	logger.On("Info", mock.AnythingOfType("string"), mock.Anything).Maybe()
+	logger.On("Warn", mock.AnythingOfType("string"), mock.Anything).Maybe()
+	logger.On("Error", mock.AnythingOfType("string"), mock.Anything).Maybe()
+	logger.On("Debug", mock.AnythingOfType("string"), mock.Anything).Maybe()
+
+	svc := NewAuthenticationService(users, sessions, repo, "test-secret", 15*time.Minute, new(MockEventBus), logger)
+	return &tenantGateFixture{
+		svc: svc, tenantID: tenantID, repo: repo, sessions: sessions, ctx: ctx,
+		req: LoginRequest{Email: "gate@example.com", Password: "password123"},
+	}
+}
+
+func TestLogin_TenantGate_ReaderReportsInactive_Refused(t *testing.T) {
+	f := newTenantGateFixture(t)
+	f.svc.SetTenantReader(&fakeTenantLoginReader{names: map[string]string{f.tenantID.String(): ""}})
+
+	res, err := f.svc.Login(f.ctx, f.req)
+
+	assert.Nil(t, res)
+	assert.ErrorIs(t, err, ErrTenantInactive)
+	f.sessions.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+}
+
+// statusTenantLoginReader also reads a tenant's status (tenantStatusLookup).
+type statusTenantLoginReader struct {
+	fakeTenantLoginReader
+	statuses map[string]string
+}
+
+func (f *statusTenantLoginReader) TenantStatus(_ context.Context, tenantID domain.ID) (string, error) {
+	return f.statuses[tenantID.String()], nil
+}
+
+func TestLogin_TenantGate_ReaderTellsSuspendedFromInactive(t *testing.T) {
+	for status, want := range map[string]error{"suspended": ErrTenantSuspended, "inactive": ErrTenantInactive} {
+		f := newTenantGateFixture(t)
+		f.svc.SetTenantReader(&statusTenantLoginReader{
+			fakeTenantLoginReader: fakeTenantLoginReader{names: map[string]string{f.tenantID.String(): ""}},
+			statuses:              map[string]string{f.tenantID.String(): status},
+		})
+
+		res, err := f.svc.Login(f.ctx, f.req)
+
+		assert.Nil(t, res)
+		assert.ErrorIs(t, err, want, status)
+		f.sessions.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+	}
+}
+
+func TestLogin_TenantGate_ReaderUnavailable_RepoSuspended_Refused(t *testing.T) {
+	f := newTenantGateFixture(t)
+	f.svc.SetTenantReader(&fakeTenantLoginReader{})
+	f.repo.On("FindByID", mock.Anything, f.tenantID).Return(&tenantDomain.Tenant{Name: "Acme", Status: tenantDomain.TenantStatusSuspended}, nil)
+
+	res, err := f.svc.Login(f.ctx, f.req)
+
+	assert.Nil(t, res)
+	assert.ErrorIs(t, err, ErrTenantSuspended)
+}
+
+func TestLogin_TenantGate_NoReader_RepoReturnsNil_FailsClosed(t *testing.T) {
+	f := newTenantGateFixture(t)
+	f.repo.On("FindByID", mock.Anything, f.tenantID).Return(nil, nil)
+
+	res, err := f.svc.Login(f.ctx, f.req)
+
+	assert.Nil(t, res)
+	assert.ErrorIs(t, err, ErrTenantInactive)
+	f.sessions.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+}
+
+func TestLogin_TenantGate_NoReader_RepoError_FailsClosed(t *testing.T) {
+	f := newTenantGateFixture(t)
+	f.repo.On("FindByID", mock.Anything, f.tenantID).Return(nil, errors.New("rls: no rows"))
+
+	res, err := f.svc.Login(f.ctx, f.req)
+
+	assert.Nil(t, res)
+	assert.ErrorIs(t, err, ErrTenantInactive)
+}
+
+func TestLogin_TenantGate_ActiveTenant_ViaReader_Succeeds(t *testing.T) {
+	f := newTenantGateFixture(t)
+	f.svc.SetTenantReader(&fakeTenantLoginReader{names: map[string]string{f.tenantID.String(): "Acme"}})
+
+	res, err := f.svc.Login(f.ctx, f.req)
+
+	assert.NoError(t, err)
+	if assert.NotNil(t, res) {
+		assert.NotEmpty(t, res.AccessToken)
+	}
+}
+
+func TestLogin_TenantGate_ActiveTenant_ViaRepo_Succeeds(t *testing.T) {
+	f := newTenantGateFixture(t)
+	f.repo.On("FindByID", mock.Anything, f.tenantID).Return(&tenantDomain.Tenant{Name: "Acme", Status: tenantDomain.TenantStatusActive}, nil)
+
+	res, err := f.svc.Login(f.ctx, f.req)
+
+	assert.NoError(t, err)
+	assert.NotNil(t, res)
+}
+
+func TestRefreshToken_TenantGate_FailsClosed(t *testing.T) {
+	ctx := context.Background()
+	tenantID := domain.NewID()
+	email, _ := domain.NewEmail("gate@example.com")
+	user, _ := userDomain.NewUser(email, "password123", "Gate", "User", tenantID)
+	session, err := authDomain.NewSession(user.GetID(), domain.NewID().String(), "rt", time.Now().Add(time.Hour))
+	assert.NoError(t, err)
+
+	users := new(MockUserRepository)
+	users.On("FindByID", mock.Anything, user.GetID()).Return(user, nil)
+	sessions := new(MockSessionRepository)
+	sessions.On("FindByToken", mock.Anything, "rt").Return(session, nil)
+	repo := new(MockTenantRepository)
+	repo.On("FindByID", mock.Anything, tenantID).Return(nil, nil)
+	logger := new(MockLogger)
+	logger.On("Warn", mock.AnythingOfType("string"), mock.Anything).Maybe()
+
+	svc := NewAuthenticationService(users, sessions, repo, "test-secret", 15*time.Minute, new(MockEventBus), logger)
+
+	res, err := svc.RefreshToken(ctx, "rt")
+	assert.Nil(t, res)
+	assert.ErrorIs(t, err, ErrTenantInactive)
+
+	// Reader reporting inactive is refused too, without touching the repo.
+	svc.SetTenantReader(&fakeTenantLoginReader{names: map[string]string{tenantID.String(): ""}})
+	res, err = svc.RefreshToken(ctx, "rt")
+	assert.Nil(t, res)
+	assert.ErrorIs(t, err, ErrTenantInactive)
+}
+
+// The HTTP login path uses AuthService's inner AuthenticationService; it must
+// receive the reader via AuthService.SetTenantReader.
+func TestAuthService_SetTenantReader_WiresInnerAuthenticationService(t *testing.T) {
+	svc := NewAuthService(new(MockUserRepository), nil, new(MockSessionRepository), new(MockTenantRepository),
+		"test-secret", 15*time.Minute, new(MockEventBus), new(MockLogger), nil)
+	assert.Nil(t, svc.authenticationSvc.tenantReader)
+
+	reader := &fakeTenantLoginReader{}
+	svc.SetTenantReader(reader)
+
+	assert.Same(t, reader, svc.authenticationSvc.tenantReader)
 }

@@ -136,5 +136,22 @@
     "card": "Carte",
     "credit": "Avoir appliqué",
     "other": "Autre"
+  },
+  "notice": {
+    "title": "Avis d'échéance",
+    "ready": "Émis au locataire. Le PDF est prêt.",
+    "notGenerated": "Émis. Le PDF est créé à l'ouverture.",
+    "open": "Ouvrir",
+    "download": "Télécharger",
+    "send": "Envoyer au locataire",
+    "regenerate": "Régénérer",
+    "sendConfirm": "Prévenir {email} par e-mail que cet avis est disponible dans son espace locataire ?",
+    "regenerateConfirm": "Recréer le PDF avec les modèles et réglages de documents actuels ? L'avis garde son numéro.",
+    "sent": "Envoyé à {email}.",
+    "regenerated": "Avis régénéré.",
+    "noEmail": "Le locataire n'a pas d'adresse e-mail enregistrée : l'avis ne peut pas être envoyé par e-mail. Il reste visible dans son espace locataire.",
+    "openFailed": "L'avis n'a pas pu être ouvert. Réessayez.",
+    "sendFailed": "L'avis n'a pas pu être envoyé. Réessayez.",
+    "regenerateFailed": "L'avis n'a pas pu être régénéré. Réessayez."
   }
 }

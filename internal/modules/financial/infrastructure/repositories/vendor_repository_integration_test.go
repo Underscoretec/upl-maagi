@@ -13,5 +13,5 @@ import (
 // tenant scoping, round-trip Create/Update/List) lives in
 // internal/shared/integration_tests/sqlc_pilot/vendor_read_test.go.
 func TestVendorRepository_ImplementsInterface(t *testing.T) {
-	var _ domain.VendorRepository = NewVendorRepository(nil)
+	var _ domain.VendorRepository = NewVendorRepository(nil, nil)
 }

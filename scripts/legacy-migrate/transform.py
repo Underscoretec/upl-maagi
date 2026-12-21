@@ -15,12 +15,13 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 import time
 import zipfile
 from calendar import monthrange
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 # ---------------------------------------------------------------------------
@@ -72,8 +73,27 @@ _DATE_FORMAT_MAP = {
 }
 
 
+# Excel stores a date as the number of days since 1899-12-30; a sheet exported without
+# date formatting shows that number (45809 = 2025-06-01). Accepted range: 1954-2119.
+_EXCEL_EPOCH = datetime(1899, 12, 30)
+_EXCEL_SERIAL_RANGE = (20000, 80000)
+
+
+def _excel_serial_date(value):
+    """Return YYYY-MM-DD for an Excel serial date ('45809' or '45809.0'), else None."""
+    head, _, tail = value.partition(".")
+    if not head.isdigit() or (tail and set(tail) != {"0"}):
+        return None
+    n = int(head)
+    if not _EXCEL_SERIAL_RANGE[0] <= n <= _EXCEL_SERIAL_RANGE[1]:
+        return None
+    return (_EXCEL_EPOCH + timedelta(days=n)).strftime("%Y-%m-%d")
+
+
 def parse_date(value, fmt):
-    """Parse a date string and return YYYY-MM-DD, or the original value on failure."""
+    """Parse a date string and return YYYY-MM-DD, or the original value on failure.
+
+    An Excel serial date (a bare day count) is converted whatever *fmt* says."""
     if not value or not value.strip():
         return value
     value = value.strip()
@@ -83,12 +103,12 @@ def parse_date(value, fmt):
                 return datetime.strptime(value, python_fmt).strftime("%Y-%m-%d")
             except ValueError:
                 continue
-        return value
+        return _excel_serial_date(value) or value
     python_fmt = _DATE_FORMAT_MAP.get(fmt, fmt)
     try:
         return datetime.strptime(value, python_fmt).strftime("%Y-%m-%d")
     except ValueError:
-        return value
+        return _excel_serial_date(value) or value
 
 
 def is_valid_date(value, fmt):
@@ -307,6 +327,20 @@ def _apply_disbursement_date_fallback(output, warnings=None, row_label=None):
         output["disbursement_date"] = ps
 
 
+def _apply_invoice_issue_date_fallback(output, warnings=None, row_label=None):
+    """Invoice safety net: an invoice whose issue date is empty (some exports leave
+    datedb blank) takes its due date, so the invoice is imported instead of being
+    rejected for "issue_date is required". The row is named in the warnings, and the
+    agency data report lists the invoices whose issue date was empty."""
+    if "legacy_invoice_id" not in output or (output.get("issue_date") or "").strip():
+        return
+    due = (output.get("due_date") or "").strip()
+    if due and is_valid_date(due, "YYYY-MM-DD"):
+        if warnings is not None:
+            warnings.append("%s: issue_date is empty; using due_date %s" % (row_label or "(row)", due))
+        output["issue_date"] = due
+
+
 # ---------------------------------------------------------------------------
 # Row transformation
 # ---------------------------------------------------------------------------
@@ -334,7 +368,20 @@ def _derive_month_bound(iso_date_str, kind):
     return iso_date_str
 
 
-def _apply_column_mapping(value, mapping, value_maps, output):
+def append_columns(value, mapping, legacy_row):
+    """Join *value* with the values of mapping["append_columns"] from the same
+    row, separated by mapping["separator"] (default "-"). Used when one source
+    id is not unique on its own: Butler reuses a receipt number (idr) across
+    payments of different appels, so idr + numero_appel makes the reference.
+    Empty appended values are left out."""
+    cols = mapping.get("append_columns")
+    if not cols or value == "" or legacy_row is None:
+        return value
+    parts = [str(value)] + [(legacy_row.get(c) or "").strip() for c in cols]
+    return mapping.get("separator", "-").join(p for p in parts if p)
+
+
+def _apply_column_mapping(value, mapping, value_maps, output, legacy_row=None):
     """Apply value_map / date_format / derive / scale to *value* per *mapping*
     and write the result onto *output* at mapping["target"]. Returns the
     (possibly transformed) value so callers can chain if needed.
@@ -369,6 +416,8 @@ def _apply_column_mapping(value, mapping, value_maps, output):
     # invoice number: iddem -> legacy_invoice_id with prefix "PREMFACT-").
     if "prefix" in mapping and value != "":
         value = str(mapping["prefix"]) + str(value)
+
+    value = append_columns(value, mapping, legacy_row)
 
     output[target] = value
     return value
@@ -474,7 +523,7 @@ def transform_row(legacy_row, column_config, entity_map, value_maps, defaults,
                 else:
                     current = str(resolved)
 
-            _apply_column_mapping(current, mapping, value_maps, output)
+            _apply_column_mapping(current, mapping, value_maps, output, legacy_row)
 
     # --- D4 commission derivation (post-processing) ---
     # Authoritative source when configured — overwrites column-loop output.
@@ -504,6 +553,9 @@ def transform_row(legacy_row, column_config, entity_map, value_maps, defaults,
     # prior_balance line. Absent from config → no-op. Runs after line-items so it
     # authoritatively sets line_items/total_amount for invoice-mode facture rows.
     _apply_invoice_decomposition(legacy_row, output, invoice_decomposition)
+
+    # --- Invoice issue date safety net (post-processing) ---
+    _apply_invoice_issue_date_fallback(output, warnings=warnings, row_label=row_label)
 
     return output, None
 
@@ -1665,6 +1717,10 @@ HEADERS = {
         "bearer_type", "bearer_identifier", "property_reference",
         "vendor_name", "incurred_date", "due_date",
         "status", "notes", "currency",
+        # Statement-line attributes (purpose, who funded it, how and to whom it was
+        # paid). Blank = defaults from bearer_type. vendor_name never creates a vendor.
+        "purpose", "funded_by", "channel", "channel_detail", "payment_reference",
+        "recipient_type",
         # Legacy correlation ids — passed through so the importer can resolve them server-side
         # (no export/bundle). Emitted when the config maps them; blank otherwise.
         "legacy_owner_id", "legacy_property_id",
@@ -1818,7 +1874,32 @@ def generate_report(source_file, total_rows, output_rows, warnings,
 # CSV I/O
 # ---------------------------------------------------------------------------
 
-def read_csv(path, encoding="utf-8", delimiter=",", skip_rows=0, dialect=None):
+# A line break typed inside a cell: spreadsheets export it as a lone carriage
+# return, which CSV readers take for the end of the row.
+STRAY_CR = re.compile(r"\r(?!\n)")
+
+
+def read_text(path, encoding="utf-8-sig"):
+    """The text of a CSV export, without the line breaks typed inside its cells
+    (lone carriage returns in a file whose rows end with CR LF). Read as is, a row
+    holding one is split in two: its end lands on a row of its own."""
+    with open(path, encoding=encoding, newline="") as f:
+        text = f.read()
+    return STRAY_CR.sub("", text) if "\r\n" in text else text
+
+
+def stray_line_breaks(path, encoding="utf-8-sig"):
+    """The rows (1-based, as the spreadsheet counts them) holding a line break typed
+    inside a cell, which read_text removes."""
+    with open(path, encoding=encoding, newline="") as f:
+        text = f.read()
+    if "\r\n" not in text:
+        return []
+    return [i for i, line in enumerate(text.split("\r\n"), start=1) if "\r" in line]
+
+
+def read_csv(path, encoding="utf-8", delimiter=",", skip_rows=0, dialect=None,
+             expected_columns=None):
     """Read a CSV file and return (list of OrderedDict rows, fieldnames).
 
     Handles BOM in UTF-8 files.
@@ -1838,6 +1919,11 @@ def read_csv(path, encoding="utf-8", delimiter=",", skip_rows=0, dialect=None):
     Both are applied in order: drop N rows, then drop leading '#' comment rows,
     then the first remaining row is the header.
 
+    3. *expected_columns* (the mapping's source columns): when the first remaining
+       row names none of them, the header is the first of the next rows that names
+       at least half of them — for exports with unmarked blank or total rows above
+       the header (e.g. an A2 owner-balance sheet). Without a match nothing changes.
+
     Robustness: all LOGICAL rows are read with ONE csv.reader first (a multi-line
     quoted cell counts as one row), then sliced — avoiding the two-reader
     buffering ambiguity that previously made the effective skip file-dependent.
@@ -1856,13 +1942,14 @@ def read_csv(path, encoding="utf-8", delimiter=",", skip_rows=0, dialect=None):
     else:
         reader_kwargs["delimiter"] = delimiter
 
-    with open(path, encoding=encoding, newline="") as f:
-        rows = list(csv.reader(f, **reader_kwargs))
+    rows = list(csv.reader(io.StringIO(read_text(path, encoding)), **reader_kwargs))
 
     # 1. legacy skip_rows (count-based), then 2. drop leading '#' comment rows.
     rows = rows[max(0, int(skip_rows or 0)):]
     while rows and rows[0] and str(rows[0][0]).lstrip().startswith("#"):
         rows = rows[1:]
+    if expected_columns:
+        rows = _skip_to_header(rows, expected_columns)
     if not rows:
         return [], []
 
@@ -1873,6 +1960,25 @@ def read_csv(path, encoding="utf-8", delimiter=",", skip_rows=0, dialect=None):
     buf.seek(0)
     reader = csv.DictReader(buf, **reader_kwargs)
     return list(reader), reader.fieldnames
+
+
+HEADER_SEARCH_ROWS = 20
+
+
+def _skip_to_header(rows, expected_columns):
+    """Drop leading rows until the one that names the expected columns (see read_csv)."""
+    expected = {str(c).strip() for c in expected_columns if str(c).strip()}
+    if not expected or not rows:
+        return rows
+    names = lambda row: {str(c).strip() for c in row}
+    if names(rows[0]) & expected:
+        return rows
+    need = max(1, (len(expected) + 1) // 2)
+    for i, row in enumerate(rows[1:HEADER_SEARCH_ROWS], start=1):
+        if len(names(row) & expected) >= need:
+            print("Header found on row %d: skipped %d leading row(s) above it" % (i + 1, i))
+            return rows[i:]
+    return rows
 
 
 def write_csv(rows, headers, path):
@@ -2142,7 +2248,7 @@ def _transform_payment_fields(legacy_row, column_config, value_maps, defaults,
         for mapping in _iter_mappings(cfg):
             if "lookup" in mapping:
                 continue  # bundle resolver owns lease/renter/property/unit
-            _apply_column_mapping(value, mapping, value_maps, output)
+            _apply_column_mapping(value, mapping, value_maps, output, legacy_row)
 
     # --- D4 commission derivation (post-processing) ---
     _apply_commission_derivation(
@@ -2165,6 +2271,9 @@ def _transform_payment_fields(legacy_row, column_config, value_maps, defaults,
     # Same as transform_row: splits the legacy running balance into a
     # current-period charge + prior_balance. Absent from config → no-op.
     _apply_invoice_decomposition(legacy_row, output, invoice_decomposition)
+
+    # Same as transform_row: an empty issue date takes the due date.
+    _apply_invoice_issue_date_fallback(output, warnings=warnings, row_label=row_label)
 
     return output
 
@@ -2752,6 +2861,7 @@ def main():
     legacy_rows, _fieldnames = read_csv(
         args.input, args.encoding, delimiter,
         skip_rows=args.skip_rows, dialect=dialect,
+        expected_columns=list(((config.get(args.type) or {}).get("columns") or {}).keys()),
     )
     print("Read %d rows from %s" % (len(legacy_rows), args.input))
 

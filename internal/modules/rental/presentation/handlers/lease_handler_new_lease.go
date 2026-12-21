@@ -35,6 +35,8 @@ func (h *LeaseHandler) createLeaseFromProspect(ctx context.Context, req services
 		leaseReq.ProspectID = nil
 		leaseReq.RenterID = nil
 		leaseReq.Status = rentalDomain.LeaseStatusDraft
+		// The draft has no renter yet: withholding is set once the prospect is converted.
+		leaseReq.RentWithholding = nil
 		lr, cErr := h.leaseService.CreateLease(ctx, leaseReq, tenantID, userID)
 		if cErr != nil {
 			return nil, fmt.Errorf("create lease for prospect: %w", cErr)
@@ -56,5 +58,10 @@ func (h *LeaseHandler) createLeaseFromProspect(ctx context.Context, req services
 		return nil, cErr
 	}
 
+	if req.RentWithholding != nil && req.RentWithholding.From != nil {
+		if _, wErr := h.leaseService.PatchLease(ctx, *leaseID, services.PatchLeaseRequest{RentWithholding: req.RentWithholding}, tenantID, userID); wErr != nil {
+			return nil, wErr
+		}
+	}
 	return h.leaseService.GetLease(ctx, *leaseID, tenantID)
 }

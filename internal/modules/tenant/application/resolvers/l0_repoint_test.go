@@ -25,6 +25,10 @@ func (fakeDialPack) GetDefaultDialCodeForTenant(context.Context, sharedDomain.ID
 	return "", nil
 }
 
+func (fakeDialPack) GetPhoneDefaultsForTenant(context.Context, sharedDomain.ID) (string, []string, error) {
+	return "", nil, nil
+}
+
 // TestCurrencyResolver_L0 — key "currency": neutral when unseeded, override applied.
 func TestCurrencyResolver_L0(t *testing.T) {
 	r := NewCurrencyResolver(fakeCurrencyPack{})

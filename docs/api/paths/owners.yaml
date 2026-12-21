@@ -23,6 +23,13 @@
         application/json:
           schema:
             type: object
+            properties:
+              salutation:
+                $ref: ../components/schemas/common.yaml#/Salutation
+              manager_name:
+                type: string
+              manager_salutation:
+                $ref: ../components/schemas/common.yaml#/Salutation
     tags:
     - Owner Management
   get:
@@ -431,6 +438,13 @@
         application/json:
           schema:
             type: object
+            properties:
+              salutation:
+                $ref: ../components/schemas/common.yaml#/Salutation
+              manager_name:
+                type: string
+              manager_salutation:
+                $ref: ../components/schemas/common.yaml#/Salutation
     tags:
     - Owner Management
   delete:
@@ -495,6 +509,10 @@
                 - verify_identity
                 - reject_identity
                 description: Optional lifecycle action. Omit for a partial field update.
+              salutation:
+                $ref: ../components/schemas/common.yaml#/Salutation
+              manager_salutation:
+                $ref: ../components/schemas/common.yaml#/Salutation
             additionalProperties: true
     responses:
       '200':
@@ -504,7 +522,7 @@
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
       '400':
-        description: Invalid request payload or owner ID
+        description: Invalid request payload or owner ID, or an unknown `salutation` / `manager_salutation` (error code `invalid_salutation`)
         content:
           application/json:
             schema:
@@ -684,6 +702,8 @@
       zero rent recovered in the period appear in the statement. When a payment batch auto-triggers
       statement generation (P7), payment_batch_id is set automatically and the remittance block
       is populated from the batch metadata.
+      The new statement goes through review by exception: `finalized` (ready to send) when no
+      review rule trips, else `pending_review` with its reasons. Nothing is sent.
     parameters:
     - name: id
       in: path
@@ -711,7 +731,17 @@
       '404':
         description: Not Found
       '500':
-        description: Internal Server Error
+        description: >-
+          Internal Server Error. `statement_not_settled`: the statement was saved as a draft but
+          the review rules could not be applied; it is reviewed by hand.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/ErrorResponse
+            example:
+              error: Internal Server Error
+              code: statement_not_settled
+              message: The statement was saved as a draft but could not be checked for review
     tags:
     - Owner Financial
   get:
@@ -788,7 +818,7 @@
       '403':
         description: Forbidden
       '404':
-        description: Not Found
+        description: The owner is not in the caller's agency, or the account does not belong to this owner
       '500':
         description: Internal Server Error
     tags:
@@ -814,7 +844,7 @@
       '403':
         description: Forbidden
       '404':
-        description: Not Found
+        description: The owner is not in the caller's agency, or the account does not belong to this owner
       '500':
         description: Internal Server Error
     tags:
@@ -872,7 +902,7 @@
       '401':
         description: Unauthorized
       '404':
-        description: Bank account not found
+        description: The owner is not in the caller's agency, or the account does not belong to this owner
       '500':
         description: Internal Server Error
   delete:
@@ -904,7 +934,7 @@
       '401':
         description: Unauthorized
       '404':
-        description: Bank account not found
+        description: The owner is not in the caller's agency, or the account does not belong to this owner
       '500':
         description: Internal Server Error
 /owners/{id}/documents:
@@ -1158,6 +1188,401 @@
         description: Internal Server Error
     tags:
     - Owner Properties
+/owners/statements:
+  get:
+    summary: Owner statements for a month
+    description: >-
+      Every active owner (owner_id, owner_name, salutation, owner_code, has_email) with the state of their
+      statement for the month (number, status, gross rent, net due, review reasons), or no
+      statement yet. owner_code is empty when the owner has none. salutation is the title code of an owner who is a person, omitted for a represented owner or when none. Discarded and superseded
+      statements are ignored. Requires agency_financials:view.
+    parameters:
+    - name: period
+      in: query
+      required: true
+      description: The month, YYYY-MM
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: period is not YYYY-MM (INVALID_STATEMENT_MONTH)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+  post:
+    summary: Generate the month's owner statements
+    description: >-
+      Generates the month's statement for every active owner without one, then applies the agency's
+      review rules (statements.owner.review_rules): a statement that trips no rule is finalized
+      (ready to send); the others stay in review with their reasons. Returns generated,
+      ready_to_send, needs_review, skipped and failed counts. Requires agency_financials:view.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [period]
+            properties:
+              period:
+                type: string
+                description: The month, YYYY-MM
+              owner_ids:
+                type: array
+                items:
+                  type: string
+                description: Generate for these owners only (all active owners when omitted)
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: period is not YYYY-MM (INVALID_STATEMENT_MONTH)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/statements/deliveries:
+  post:
+    summary: Send the month's ready owner statements
+    description: >-
+      Emails every finalized (ready to send) statement of the month to its owner and marks it sent.
+      Statements in review, drafts and sent ones are left alone. Returns sent, no_email and failed
+      counts. Requires agency_financials:view.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [period]
+            properties:
+              period:
+                type: string
+                description: The month, YYYY-MM
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: period is not YYYY-MM (INVALID_STATEMENT_MONTH)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+      '503':
+        description: Statement email is not configured (STATEMENT_DELIVERY_UNAVAILABLE)
+    tags:
+    - Owner Financial
+/owners/statements/estimates:
+  get:
+    summary: Estimated owner statement figures for a month
+    description: >-
+      For each owner given (up to 100), the rent collected and net due their statement for the
+      month would show, computed now without saving. Requires agency_financials:view.
+    parameters:
+    - name: period
+      in: query
+      required: true
+      schema:
+        type: string
+      description: The month, YYYY-MM
+    - name: owner_id
+      in: query
+      required: true
+      description: Repeat for each owner
+      schema:
+        type: array
+        items:
+          type: string
+      style: form
+      explode: true
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid month or owner id
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/preview:
+  get:
+    summary: Preview an owner statement
+    description: >-
+      What the owner's statement for any period would say, computed now from the ledger with the
+      agency's attribution mode. Nothing is saved. Same shape as the owner portal preview.
+      Requires agency_financials:view.
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: start
+      in: query
+      required: true
+      description: First day of the period (YYYY-MM-DD)
+      schema:
+        type: string
+        format: date
+    - name: end
+      in: query
+      required: true
+      description: Last day of the period, inclusive (YYYY-MM-DD)
+      schema:
+        type: string
+        format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: start/end missing or invalid, or end before start (INVALID_PREVIEW_PERIOD)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Owner not found (OWNER_NOT_FOUND)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/preview/pdf:
+  get:
+    summary: Preview an owner statement as PDF
+    description: >-
+      The preview as a PDF marked PREVIEW on every page, with no statement number. Nothing is saved
+      or stored. Requires agency_financials:view.
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: start
+      in: query
+      required: true
+      description: First day of the period (YYYY-MM-DD)
+      schema:
+        type: string
+        format: date
+    - name: end
+      in: query
+      required: true
+      description: Last day of the period, inclusive (YYYY-MM-DD)
+      schema:
+        type: string
+        format: date
+    - name: lang
+      in: query
+      required: false
+      description: fr (default) or en
+      schema:
+        type: string
+        enum: [fr, en]
+    responses:
+      '200':
+        description: The PDF
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+      '400':
+        description: start/end missing or invalid, or end before start (INVALID_PREVIEW_PERIOD)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Owner not found (OWNER_NOT_FOUND)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/preview/emails:
+  post:
+    summary: Email a statement preview to the owner
+    description: >-
+      Emails the preview PDF for the period (marked PREVIEW, no number) to the owner's address.
+      Nothing is saved. Requires agency_financials:view.
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [start, end]
+            properties:
+              start:
+                type: string
+                format: date
+              end:
+                type: string
+                format: date
+                description: Last day, inclusive
+              lang:
+                type: string
+                enum: [fr, en]
+    responses:
+      '200':
+        description: Emailed
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: start/end missing or invalid, or end before start (INVALID_PREVIEW_PERIOD)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Owner not found (OWNER_NOT_FOUND)
+      '422':
+        description: The owner has no email (OWNER_EMAIL_MISSING), or email is not configured (STATEMENT_DELIVERY_UNAVAILABLE)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/preview/html:
+  get:
+    summary: Statement template preview as HTML
+    description: The statement template for any period as HTML marked PREVIEW, for on-screen review. Nothing is saved. Requires agency_financials:view.
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: start
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    - name: end
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    - name: lang
+      in: query
+      schema:
+        type: string
+        enum: [fr, en]
+    responses:
+      '200':
+        description: The HTML document
+        content:
+          text/html:
+            schema:
+              type: string
+      '400':
+        description: INVALID_PREVIEW_PERIOD
+      '404':
+        description: OWNER_NOT_FOUND
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+/owners/{id}/statements/{statement_id}/revisions:
+  post:
+    summary: Amend a sent owner statement
+    description: >-
+      The sent statement is locked (superseded) as the record of what the owner received, and a
+      corrected revision for the same period is created from the current ledger, numbered anew and
+      linked to it; it waits for review (reason recorded). Only a sent statement is amended
+      (STATEMENT_NOT_SENT otherwise). Requires agency_financials:view.
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [reason]
+            properties:
+              reason:
+                type: string
+    responses:
+      '201':
+        description: The locked original and the corrected revision
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404':
+        description: STATEMENT_NOT_FOUND
+      '409':
+        description: statement_already_superseded
+      '422':
+        description: STATEMENT_NOT_SENT, or a reason is missing
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
 /owners/{id}/statements/{statement_id}:
   get:
     summary: Get specific owner statement
@@ -1190,10 +1615,91 @@
         description: Internal Server Error
     tags:
     - Owner Financial
+  patch:
+    summary: Return a ready owner statement to review
+    description: >-
+      action return_to_review takes a finalized statement that has not been sent back to
+      pending_review, to correct it before finalizing again. Requires agency_financials:view.
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action:
+                type: string
+                enum: [return_to_review]
+              reason:
+                type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: INVALID_ACTION
+      '404':
+        description: STATEMENT_NOT_FOUND
+      '422':
+        description: The statement is not finalized
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Owner Financial
+  delete:
+    summary: Delete owner statement
+    description: "Soft-deletes the statement and archives its PDF; the financial snapshot rows (rental income, expenses, adjustments) are kept for audit. Requires agency_financials:view."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: statement_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '204':
+        description: No Content
+      '400':
+        description: Invalid owner ID or statement ID
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Statement not found (domain error code returned)
+      '500':
+        description: Failed to delete statement
+    tags:
+    - Owner Financial
 /owners/{id}/statements/{statement_id}/send:
   post:
     summary: Send statement to owner
-    description: Sends the specified financial statement to the owner via email
+    description: Emails the statement PDF to the owner, then marks a finalized statement sent. A sent statement can be sent again. Drafts and statements under review are refused (STATEMENT_NOT_FINALIZED); an owner with no email is refused (OWNER_EMAIL_MISSING). Requires agency_financials:view.
     parameters:
     - name: id
       in: path
@@ -3685,7 +4191,7 @@
       '403':
         description: Forbidden
       '404':
-        description: Not Found
+        description: The owner is not in the caller's agency
       '500':
         description: Internal Server Error
     parameters:
@@ -3740,6 +4246,8 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '503':
+        description: '`document_preparing` (with `Retry-After: 3`) or `document_renderer_busy`: the PDF is not ready yet, try again in a moment'
       '401':
         description: Unauthorized
       '403':
@@ -3786,7 +4294,25 @@
 /owners/me/engagements:
   get:
     summary: Get my engagements
+    description: "The signed-in owner's engagements with the agency, from engagement.engagements: rental, sales and tax (drafts are the agency's work in progress and are left out), newest first. Each has id, engagement_type (rental, sales, tax), status, start_date, end_date, fee_type (percent or fixed) and fee_value (the commission rate or amount), property_id, property_title, properties_count and reference. Filters: type and status. Error codes owner.engagements.invalid_type, owner.engagements.invalid_status."
+    parameters:
+    - name: type
+      in: query
+      required: false
+      description: Engagement type
+      schema:
+        type: string
+        enum: [rental, sales, tax]
+    - name: status
+      in: query
+      required: false
+      description: Engagement status
+      schema:
+        type: string
+        enum: [scheduled, active, paused, closed]
     responses:
+      '400':
+        description: Invalid filter (error code in the body)
       '200':
         description: Success
         content:
@@ -3893,6 +4419,8 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
+      '503':
+        description: '`document_preparing` (with `Retry-After: 3`) or `document_renderer_busy`: the PDF is not ready yet, try again in a moment'
       '401':
         description: Unauthorized
       '403':
@@ -3908,5 +4436,141 @@
       schema:
         type: string
         format: uuid
+    tags:
+    - Owner Portal
+
+/owners/{id}/advances/funds-check:
+  get:
+    summary: Check an owner's funds before an advance
+    description: "Splits a requested amount between the owner's funds in reserve and an advance for the shortfall. Requires financial:read. `data`: `{requested, reserve, from_reserve, to_advance}`, each a money object (`amount` minor units, `amount_major`, `currency`)."
+    parameters:
+    - {name: id, in: path, required: true, description: Owner ID, schema: {type: string, format: uuid}}
+    - {name: amount, in: query, required: true, description: "Requested amount, major units (> 0).", schema: {type: number}}
+    - {name: currency, in: query, required: false, schema: {type: string, default: XOF}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid owner_id / invalid_amount"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: Advance or owner not found}
+    tags:
+    - Owner Financial
+
+/owners/me/financial/advances/funds-check:
+  get:
+    summary: Check my funds before requesting an advance (owner portal)
+    description: "Same split as the agency endpoint, for the signed-in owner. `data`: `{requested, reserve, from_reserve, to_advance}`."
+    parameters:
+    - {name: amount, in: query, required: true, description: "Requested amount, major units (> 0).", schema: {type: number}}
+    - {name: currency, in: query, required: false, schema: {type: string, default: XOF}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "invalid_amount"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+    tags:
+    - Owner Financial
+
+/owners/me/tax/funding-plans:
+  get:
+    summary: "List my tax funding plans"
+    description: "Owner portal. The authenticated owner's own tax funding plans with their versions (the owner is resolved from the portal user, never from the request). A proposed version waits for the owner's sign-off (awaiting_owner). Paginated. No tax permission is needed; a user who is not an owner gets tax.funding_plan.owner_not_resolved."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data: {type: object, description: "Paginated: items are TaxFundingPlan", properties: {items: {type: array, items: {$ref: ../components/schemas/tax.yaml#/TaxFundingPlan}}}}
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: page
+      in: query
+      required: false
+      description: Page
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      required: false
+      description: Page size
+      schema:
+        type: integer
+    tags:
+    - Owner Portal
+/owners/me/tax/funding-plans/versions/{id}:
+  patch:
+    summary: "Approve or reject a proposed tax funding plan version"
+    description: "Owner portal sign-off. action approve or reject on a proposed version of the owner's own plan; the portal user, the time, the IP address and the exact version are recorded. Approval makes the version active from its effective_from and supersedes the previous active version on that date (emits tax.funding_plan.approved). Rejection needs a reason (emits tax.funding_plan.rejected); the last approved version keeps running and the agency can revise and resend as a new version. A version of another owner is reported as not found. Error codes: tax.funding_plan.version_not_found, tax.funding_plan.not_proposed, tax.funding_plan.reject_reason_required, tax.funding_plan.invalid_action, tax.funding_plan.owner_not_resolved."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data: {$ref: ../components/schemas/tax.yaml#/TaxFundingPlanVersion}
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Version ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [approve, reject]}
+              reason: {type: string, description: "Required with reject"}
     tags:
     - Owner Portal

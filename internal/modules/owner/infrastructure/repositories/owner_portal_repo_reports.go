@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"maagi/internal/modules/owner/domain"
+	ownerdb "maagi/internal/modules/owner/infrastructure/sqlc/gen"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/database/pgconv"
@@ -423,61 +425,49 @@ func (r *OwnerPortalRepository) GetOwnerAgreementByID(ctx context.Context, tenan
 	return &agreement, nil
 }
 
-func (r *OwnerPortalRepository) GetEngagementsByOwner(ctx context.Context, tenantID, ownerID sharedDomain.ID) ([]domain.OwnerEngagement, error) {
-	query := `
-		SELECT
-			ma.id,
-			ma.agreement_type,
-			ma.status,
-			ma.start_date,
-			ma.end_date,
-			ma.management_fee_type,
-			COALESCE(ma.management_fee_percentage, ma.management_fee_fixed_amount, 0) as fee_value,
-			cardinality(ma.property_ids) as properties_count,
-			ma.created_at,
-			ma.updated_at
-		FROM owner.management_agreements ma
-		WHERE ma.owner_id = $1
-		  AND ma.tenant_id = $2
-		ORDER BY ma.start_date DESC
-	`
-
-	var engagements []domain.OwnerEngagement
-	if err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
+// GetEngagementsByOwner returns the owner's engagements with the agency (engagement.engagements: rental,
+// sales and tax), newest first. Drafts are the agency's work in progress and are left out.
+func (r *OwnerPortalRepository) GetEngagementsByOwner(ctx context.Context, tenantID, ownerID sharedDomain.ID, filter domain.OwnerEngagementFilter) ([]domain.OwnerEngagement, error) {
+	optText := func(v string) pgtype.Text { return pgtype.Text{String: v, Valid: v != ""} }
+	engagements := []domain.OwnerEngagement{}
+	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
 		func(ctx context.Context, tx pgx.Tx) error {
-			rows, e := tx.Query(ctx, query, pgconv.IDToPgUUID(ownerID), pgconv.IDToPgUUID(tenantID))
+			rows, e := ownerdb.New(tx).ListOwnerPortalEngagements(ctx, ownerdb.ListOwnerPortalEngagementsParams{
+				TenantID: pgconv.IDToPgUUID(tenantID), OwnerID: pgconv.IDToPgUUID(ownerID),
+				EngagementType: optText(filter.Type), Status: optText(filter.Status),
+			})
 			if e != nil {
 				return fmt.Errorf("failed to query engagements: %w", e)
 			}
-			defer rows.Close()
-			for rows.Next() {
-				var eng domain.OwnerEngagement
-				var agreementType string
-				var endDate sql.NullTime
-				if scanErr := rows.Scan(
-					&eng.ID, &agreementType, &eng.Status, &eng.StartDate, &endDate,
-					&eng.FeeType, &eng.FeeValue, &eng.PropertiesCount, &eng.CreatedAt, &eng.UpdatedAt,
-				); scanErr != nil {
-					return fmt.Errorf("failed to scan engagement row: %w", scanErr)
+			for _, row := range rows {
+				eng := domain.OwnerEngagement{
+					ID: pgconv.PgUUIDToID(row.ID), Status: row.Status, StartDate: row.StartDate.Time,
+					FeeType: row.FeeType, FeeValue: row.FeeValue, PropertyTitle: row.PropertyTitle,
+					Reference: row.Reference, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
 				}
-				if endDate.Valid {
-					eng.EndDate = &endDate.Time
+				if row.EndDate.Valid {
+					end := row.EndDate.Time
+					eng.EndDate = &end
 				}
-				switch agreementType {
-				case "custom":
-					eng.EngagementType = domain.OwnerEngagementTypeAdvisory
+				if row.PropertyID.Valid {
+					id := pgconv.PgUUIDToID(row.PropertyID)
+					eng.PropertyID = &id
+					eng.PropertiesCount = 1
+				}
+				switch row.EngagementType {
+				case "sales":
+					eng.EngagementType = domain.OwnerEngagementTypeSales
+				case "tax":
+					eng.EngagementType = domain.OwnerEngagementTypeTax
 				default:
-					eng.EngagementType = domain.OwnerEngagementTypeManagement
+					eng.EngagementType = domain.OwnerEngagementTypeRental
 				}
 				engagements = append(engagements, eng)
 			}
-			return rows.Err()
-		}); err != nil {
+			return nil
+		})
+	if err != nil {
 		return nil, err
-	}
-
-	if engagements == nil {
-		engagements = []domain.OwnerEngagement{}
 	}
 	return engagements, nil
 }

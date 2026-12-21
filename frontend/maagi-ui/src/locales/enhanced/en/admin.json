@@ -195,7 +195,9 @@
         "pmSortOrder": "Sort order",
         "addPaymentMethod": "Add payment method",
         "removePaymentMethod": "Remove",
-        "paymentMethodsEmpty": "No payment methods yet."
+        "paymentMethodsEmpty": "No payment methods yet.",
+        "preferredPhoneCountries": "Countries listed first in phone fields",
+        "preferredPhoneCountriesHint": "ISO codes, e.g. CI, SN, ML, BF, FR. The agency's own country always comes first."
       },
       "taxEditor": {
         "needsReview": "Needs review (placeholder - not applied)",

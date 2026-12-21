@@ -14,10 +14,13 @@ type RenterAccount struct {
 	sharedDomain.AggregateRoot
 
 	// Renter identity
-	RenterID    sharedDomain.ID `json:"renter_id"`
-	RenterName  string          `json:"renter_name,omitempty"`
-	RenterEmail string          `json:"renter_email,omitempty"`
-	RenterPhone string          `json:"renter_phone,omitempty"`
+	RenterID   sharedDomain.ID `json:"renter_id"`
+	RenterName string          `json:"renter_name,omitempty"`
+	// RenterSalutation is the renter's title code, read from the renter on
+	// load and never stored here. Empty for a company renter.
+	RenterSalutation string `json:"renter_salutation,omitempty"`
+	RenterEmail      string `json:"renter_email,omitempty"`
+	RenterPhone      string `json:"renter_phone,omitempty"`
 
 	// Lease context
 	LeaseID      sharedDomain.ID  `json:"lease_id"`
@@ -148,7 +151,7 @@ func NewRenterAccount(
 		Balance:             sharedDomain.NewMoneyFromMinorUnits(0, currency),
 		Currency:            currency,
 		SecurityDepositHeld: securityDeposit,
-		BillingMode:         BillingModeSchedule, // safe-by-default; caller may override to copy the lease's mode
+		BillingMode:         BillingModeInvoice, // schedule mode is being retired; callers copy the lease mode
 		OpenedAt:            now,
 	}
 

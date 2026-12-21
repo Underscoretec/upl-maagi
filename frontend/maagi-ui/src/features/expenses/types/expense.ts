@@ -16,6 +16,35 @@ export type ExpenseStatus =
 
 export type ExpenseBearerType = 'owner' | 'renter' | 'agency' | 'passthrough'
 
+/** What the expense line represents on the owner statement. */
+export type ExpensePurpose =
+  | 'owner_cost'
+  | 'paid_on_owner_behalf'
+  | 'renter_refund'
+  | 'reserve_held'
+  | 'rent_received_by_owner'
+  | 'agency_cost'
+  | 'renter_charge'
+
+/** Who put up the money (owner-share lines only). */
+export type ExpenseFundedBy = 'owner_funds' | 'agency_advance' | 'agency_loan'
+
+export type ExpenseRecipientType = 'owner' | 'third_party' | 'vendor' | 'renter'
+
+export type ExpenseCostType = 'works' | 'service' | 'utilities' | 'tax' | 'legal' | 'other'
+
+/** Statement-line attributes, flat on the wire for create/update. All optional. */
+export interface ExpenseStatementLineFields {
+  purpose?: ExpensePurpose
+  funded_by?: ExpenseFundedBy
+  /** Payment-method code from GET /payments/methods. */
+  channel?: string
+  channel_detail?: string
+  payment_reference?: string
+  recipient_type?: ExpenseRecipientType
+  recipient_name?: string
+}
+
 export type ExpenseSourceType = 'manual' | 'work_order' | 'recurring' | 'tax' | 'import'
 
 export type ExpenseCategory =
@@ -77,6 +106,8 @@ export interface ExpenseResponse {
   amount: MoneyResponseDTO
   tax_amount?: MoneyResponseDTO
   total_amount: MoneyResponseDTO
+  /** The vendor payment under way that pays this bill, if any. */
+  payment_in_progress?: { disbursement_id: string; disbursement_status: string }
   bearer_type: ExpenseBearerType
   bearer_id?: string
   property_id?: string
@@ -97,6 +128,14 @@ export interface ExpenseResponse {
   rejection_note?: string
   receipts: string[]
   recurring_schedule_id?: string
+  purpose?: ExpensePurpose
+  funded_by?: ExpenseFundedBy
+  channel?: string
+  channel_detail?: string
+  payment_reference?: string
+  recipient_type?: ExpenseRecipientType
+  recipient_name?: string
+  cost_type?: ExpenseCostType
   metadata?: Record<string, unknown>
   created_at: string
   updated_at: string
@@ -111,7 +150,7 @@ export type Expense = ExpenseResponse
 // Expense request DTOs
 // ---------------------------------------------------------------------------
 
-export interface CreateExpenseRequest {
+export interface CreateExpenseRequest extends ExpenseStatementLineFields {
   category: ExpenseCategory
   subcategory?: string
   description: string
@@ -129,7 +168,8 @@ export interface CreateExpenseRequest {
   metadata?: Record<string, unknown>
 }
 
-export interface UpdateExpenseRequest {
+/** If any statement-line field is sent the backend replaces all seven; send the full set. */
+export interface UpdateExpenseRequest extends ExpenseStatementLineFields {
   description?: string
   reference?: string
   amount?: MoneyRequestDTO
@@ -145,6 +185,9 @@ export interface RejectExpenseRequest {
 
 export interface MarkExpensePaidRequest {
   paid_at: string
+  channel?: string
+  channel_detail?: string
+  payment_reference?: string
 }
 
 export interface VoidExpenseRequest {
@@ -239,6 +282,9 @@ export interface ExpenseFilter {
   bearer_id?: string
   date_from?: string
   date_to?: string
+  /** YYYY-MM-DD: the day a bill was paid. */
+  paid_from?: string
+  paid_to?: string
   amount_min?: number
   amount_max?: number
   search?: string
@@ -258,4 +304,7 @@ export interface ExpenseListResponse {
   page: number
   limit: number
   has_more: boolean
+  /** Total of every matching expense (minor units), when the server sends it. */
+  amount_total?: number
+  currency?: string
 }

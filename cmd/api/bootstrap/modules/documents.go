@@ -3,6 +3,7 @@ package modules
 import (
 	"context"
 	"fmt"
+	ownerServices "maagi/internal/modules/owner/application/services"
 	reportingServices "maagi/internal/modules/reporting/application/services"
 	"os"
 	"strings"
@@ -63,6 +64,10 @@ import (
 // Other modules can call GetDocumentGenerationService() to get the document generation service
 // Example: Financial Module → DocumentGenerationService.GenerateDocument()
 type DocumentsModule struct {
+	// agencyDetails is the `agency` template object's provider (legal details,
+	// collection accounts); wired in init_modules.go.
+	agencyDetails *AgencyDocumentDetails
+
 	// Repositories
 	documentRepo      domain.DocumentRepository
 	templateRepo      domain.TemplateRepository
@@ -142,14 +147,17 @@ func (m *DocumentsModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	// === Phase 2: Initialize Rendering Engine ===
 	app.Logger.Info("Initializing documents rendering engine...")
 
+	// The PDF engine is PDF_RENDERER: chromedp (default) or weasyprint (the
+	// maagi-pdf-renderer container). A misconfigured engine stops startup.
+	pdfCfg := rendering.PDFRendererConfigFromEnv()
 	var err error
 	m.renderingService, err = rendering.NewRenderingService(app.Logger)
 	if err != nil {
-		app.Logger.Warn("Rendering service initialization had warnings",
-			sharedDomain.Field{Key: "error", Value: err.Error()})
+		return fmt.Errorf("failed to initialize the PDF engine: %w", err)
 	}
 
-	app.Logger.Info("Documents rendering engine initialized (Handlebars + PDF converter)")
+	app.Logger.Info("Documents rendering engine initialized",
+		sharedDomain.Field{Key: "pdf_renderer", Value: pdfCfg.Engine})
 
 	// === Phase 3: Initialize Services ===
 	app.Logger.Info("Initializing documents services...")
@@ -165,6 +173,11 @@ func (m *DocumentsModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 		m.storageBucket,
 		app.Logger,
 	)
+
+	m.agencyDetails = NewAgencyDocumentDetails(m.brandSettingsRepo)
+	m.documentGenerationService.SetAgencyDetails(m.agencyDetails)
+	// Every render records a revision (what produced the PDF) with the document.
+	m.documentGenerationService.SetRevisionRepository(repositories.NewDocumentRevisionRepository(app.PilotPgxPool))
 
 	// Wire the tenant primary-language resolver so receipts/invoices default
 	// options["language"] to the tenant's configured locale when the request
@@ -197,6 +210,12 @@ func (m *DocumentsModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	app.ServiceRegistry.MustRegister("documents.generationService", m.documentGenerationService)
 	app.ServiceRegistry.MustRegister("documents.templateService", m.templateService)
 	app.ServiceRegistry.MustRegister("documents.brandManagementService", m.brandManagementService)
+
+	// PDFs of events and bulk runs render as background jobs (render_document);
+	// the renders users wait for as render_revision jobs.
+	if err := registerDocumentRenderJobs(app, m.documentGenerationService); err != nil {
+		return err
+	}
 
 	app.Logger.Info("Documents services registered successfully (3 services)")
 
@@ -254,6 +273,7 @@ func (m *DocumentsModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	// Wire the raw-bytes PDF reader for the generic inline-content endpoint
 	// (GET /api/v1/documents/:id/content).
 	m.documentHandler.SetDocumentPDFReader(m.documentGenerationService)
+	m.documentHandler.SetDocumentRevisionLister(m.documentGenerationService)
 
 	m.templateHandler = documentsHttp.NewTemplateHandler(
 		createTemplateHandler,
@@ -389,7 +409,6 @@ func (m *DocumentsModule) RegisterRoutes(
 		if propertyRepo, ok := bootstrap.GetTypedRepo[propertyDomain.PropertyRepository](app.RepositoryRegistry, "property.property"); ok {
 			leaseRepo := rentalRepo.Leases()
 			renterRepo := rentalRepo.RenterProfiles()
-			paymentRepo := rentalRepo.RentPayments()
 
 			// LeaseReceiptAssembler: lease → receipt/invoice documents.
 			// Inject the PaymentMethodCatalog so the assembler can resolve
@@ -401,7 +420,7 @@ func (m *DocumentsModule) RegisterRoutes(
 				}
 			}
 			receiptAssembler := rentalDocumentGen.NewLeaseReceiptAssembler(
-				leaseRepo, renterRepo, propertyRepo, paymentRepo, app.Logger, receiptCatalog,
+				leaseRepo, renterRepo, propertyRepo, app.Logger, receiptCatalog,
 			)
 			// Wire user name lookup so the agent name appears on receipts
 			receiptAssembler.WithUserNameLookup(&pgxUserNameLookup{pool: app.PilotPgxPool})
@@ -425,7 +444,7 @@ func (m *DocumentsModule) RegisterRoutes(
 			// -per-entity-type and "lease" already belongs to receiptAssembler).
 			if ownerRepo, ok := bootstrap.GetTypedRepo[ownerDomain.OwnerRepository](app.RepositoryRegistry, "owner.owner"); ok {
 				contractAssembler := rentalDocumentGen.NewLeaseContractAssembler(
-					leaseRepo, renterRepo, propertyRepo, ownerRepo, app.Logger,
+					leaseRepo, renterRepo, propertyRepo, ownerRepo, m.agencyDetails, app.Logger,
 				)
 				receiptAssembler.WithContractAssembler(contractAssembler)
 				app.Logger.Info("Lease contract assembler wired for entity-driven generation (document_type=lease)")
@@ -439,8 +458,10 @@ func (m *DocumentsModule) RegisterRoutes(
 			// RentalInvoiceAssembler: rental_invoice → Avis d'Echeance documents
 			if ownerRepo, ok := bootstrap.GetTypedRepo[ownerDomain.OwnerRepository](app.RepositoryRegistry, "owner.owner"); ok {
 				rentalInvoiceAssembler := rentalDocumentGen.NewRentalInvoiceAssembler(
-					leaseRepo, renterRepo, propertyRepo, ownerRepo, paymentRepo, app.Logger,
+					leaseRepo, renterRepo, propertyRepo, ownerRepo, app.Logger,
 				)
+				// "Mode de règlement" lists the ways to pay the agency's documents show.
+				rentalInvoiceAssembler.SetAgencyDetails(m.agencyDetails)
 				// Render invoice/due/lease dates in the tenant's country civil
 				// format (DD/MM/YYYY for CI, MM/DD/YYYY for US, ISO fallback). The
 				// GormTenantRepository satisfies rentalDocumentGen.TenantCountryReader
@@ -482,13 +503,15 @@ func (m *DocumentsModule) RegisterRoutes(
 			if ownerRepo, ok := bootstrap.GetTypedRepo[ownerDomain.OwnerRepository](app.RepositoryRegistry, "owner.owner"); ok {
 				if financialRepo, ok := bootstrap.GetTypedRepo[ownerDomain.FinancialRepository](app.RepositoryRegistry, "owner.financial"); ok {
 					stmtAssembler := ownerDocumentGen.NewOwnerStatementAssembler(
-						ownerRepo, financialRepo, propertyRepo, leaseRepo, renterRepo, paymentRepo, app.Logger,
+						ownerRepo, financialRepo, propertyRepo, leaseRepo, renterRepo, app.Logger,
 					)
 					// Phase 1: wire the new expense repo so statements read from
 					// financial.expenses (not the legacy owner.owner_expenses table).
 					if financialModule := app.ModuleRegistry.GetModule("Financial"); financialModule != nil {
 						if fm, ok := financialModule.(*FinancialModule); ok {
 							stmtAssembler.SetExpenseRepo(fm.GetExpenseRepo())
+							// Statements note the owner's lines still under review.
+							stmtAssembler.SetReviewReader(financialRepos.NewReviewItemRepository(app.PilotPgxPool))
 						}
 					}
 					// Phase A / F3: wire the aggregator with the expense reader so the
@@ -496,11 +519,18 @@ func (m *DocumentsModule) RegisterRoutes(
 					// bridge). The assembler falls back to its inline loop if stmtAggregator
 					// is nil, but expenseReader ensures expenses are always populated.
 					stmtAggregator := ownerAggregator.NewOwnerStatementAggregator(
-						ownerRepo, propertyRepo, leaseRepo, renterRepo, paymentRepo,
+						ownerRepo, propertyRepo, leaseRepo, renterRepo,
 						financialRepos.NewOwnerExpenseReader(app.PilotPgxPool),
 						app.Logger,
 					)
 					stmtAssembler.SetAggregator(stmtAggregator)
+					// The PDF reads the ledger with the agency's attribution mode, like
+					// the saved statement and the on-screen preview.
+					if tenantRepoIface := app.RepositoryRegistry.Get("tenant.tenant"); tenantRepoIface != nil {
+						if attr, ok := tenantRepoIface.(ownerServices.AttributionModeProvider); ok {
+							stmtAssembler.SetAttributionModeProvider(attr)
+						}
+					}
 					// IF-7 — invoice-ledger figures for invoice-mode leases.
 					if concreteInv, ok := financialRepos.NewInvoiceRepository(app.PilotPgxPool).(*financialRepos.InvoiceRepository); ok {
 						if setter, ok := stmtAggregator.(ownerAggregator.OwnerStatementInvoiceReaderSetter); ok {
@@ -637,15 +667,6 @@ func (m *DocumentsModule) RegisterRoutes(
 		}
 	}
 
-	// Wire synchronous receipt generator to rental payment service.
-	// This bypasses the NATS JetStream consumer (which can silently stop dispatching
-	// after API restarts) by generating receipts directly after payment processing.
-	if rentalPaymentSvc, ok := bootstrap.GetTyped[*rentalServices.PaymentService](app.ServiceRegistry, "rental.paymentService"); ok {
-		receiptAdapter := documentsAdapters.NewReceiptGeneratorAdapter(m.documentGenerationService, automationRepo, app.PilotPgxPool, app.Logger)
-		rentalPaymentSvc.SetReceiptGenerator(receiptAdapter)
-		app.Logger.Info("Wired receipt generator to rental payment service (events via outbox)")
-	}
-
 	// Wire synchronous stage document generator to prospect service.
 	// This generates documents (proforma, first invoice) synchronously during
 	// prospect stage transitions (approval, lease creation) so the frontend can
@@ -743,10 +764,17 @@ func (m *DocumentsModule) RegisterRoutes(
 	apiV1.GET("/by-number/:number", m.documentHandler.GetDocumentByNumber)
 	apiV1.GET("/:id/presigned", m.documentHandler.GetDocumentPresignedURL)
 	apiV1.GET("/:id/content", m.documentHandler.GetDocumentContent) // Streams the PDF inline (not a redirect, unlike /download)
+	apiV1.GET("/:id/revisions", m.documentHandler.ListDocumentRevisions) // The document's renders, newest first
 	apiV1.POST("/:id/regenerate", m.documentHandler.RegenerateDocument)
 	apiV1.POST("/:id/send", m.documentHandler.SendDocument)
 	apiV1.POST("/:id/archive", m.documentHandler.ArchiveDocument)
 	apiV1.POST("/:id/pay", m.documentHandler.PayForDocument)
+
+	// Documents whose render job failed: agency admins see them and retry them.
+	renderFailures := documentsHttp.NewRenderFailureHandler(documentsServices.NewRenderFailureService(
+		repositories.NewRenderFailureRepository(app.PilotPgxPool), documentRenderQueue(app)))
+	apiV1.GET("/render_failures", sharedMiddleware.AgencyAdminOnlyMiddleware(), renderFailures.ListRenderFailures)
+	apiV1.PATCH("/render_failures/:id", sharedMiddleware.AgencyAdminOnlyMiddleware(), renderFailures.PatchRenderFailure)
 
 	// Template routes (all require authentication)
 	apiV1.GET("/templates", m.templateHandler.ListTemplates)
@@ -800,6 +828,11 @@ func (m *DocumentsModule) RegisterRoutes(
 //	documentsModule := app.GetModule("Documents").(*DocumentsModule)
 //	documentService := documentsModule.GetDocumentGenerationService()
 //	doc, err := documentService.GenerateDocument(ctx, GenerateDocumentRequest{...})
+// GetAgencyDocumentDetails returns the agency details provider to wire.
+func (m *DocumentsModule) GetAgencyDocumentDetails() *AgencyDocumentDetails {
+	return m.agencyDetails
+}
+
 func (m *DocumentsModule) GetDocumentGenerationService() *documentsServices.DocumentGenerationService {
 	return m.documentGenerationService
 }

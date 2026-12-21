@@ -112,7 +112,11 @@ func TestOwnerAdvanceSQLCReadIntegration(t *testing.T) {
 		    updated_at                   TIMESTAMPTZ NOT NULL DEFAULT now(),
 		    created_by                   UUID NOT NULL,
 		    updated_by                   UUID NOT NULL,
-		    version                      INT NOT NULL DEFAULT 1
+		    version                      INT NOT NULL DEFAULT 1,
+		    kind                         VARCHAR(20) NOT NULL DEFAULT 'advance' CHECK (kind IN ('advance', 'loan')),
+		    funding_source               VARCHAR(20) NOT NULL DEFAULT 'agency_funds' CHECK (funding_source IN ('agency_funds', 'trust')),
+		    recovery_start               DATE,
+		    agreement_note               TEXT NOT NULL DEFAULT ''
 		)`,
 		`ALTER TABLE financial.owner_advances ENABLE ROW LEVEL SECURITY`,
 		`ALTER TABLE financial.owner_advances FORCE ROW LEVEL SECURITY`,

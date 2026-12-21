@@ -917,6 +917,43 @@ func (s *PropertyService) DeleteProperty(ctx context.Context, propertyID domain.
 	return nil
 }
 
+// PropertyStatusCounts is the tenant-wide property count breakdown by status.
+type PropertyStatusCounts struct {
+	Total    int64            `json:"total"`
+	ByStatus map[string]int64 `json:"by_status"`
+}
+
+// GetPropertyStatusCounts returns tenant-wide property counts grouped by status.
+// Total excludes inactive (soft-deleted) properties, matching the list endpoint.
+func (s *PropertyService) GetPropertyStatusCounts(ctx context.Context, tenantID domain.ID) (*PropertyStatusCounts, error) {
+	statuses := []propertyDomain.PropertyStatus{
+		propertyDomain.PropertyStatusAvailable,
+		propertyDomain.PropertyStatusPartiallyRented,
+		propertyDomain.PropertyStatusFullyRented,
+		propertyDomain.PropertyStatusRented,
+		propertyDomain.PropertyStatusSold,
+		propertyDomain.PropertyStatusUnderConstruction,
+		propertyDomain.PropertyStatusMaintenance,
+		propertyDomain.PropertyStatusTerminated,
+	}
+	counter, ok := s.propertyRepo.(interface {
+		CountByStatus(ctx context.Context, status propertyDomain.PropertyStatus, tenantID domain.ID) (int64, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("property repository does not support status counts")
+	}
+	out := &PropertyStatusCounts{ByStatus: make(map[string]int64, len(statuses))}
+	for _, st := range statuses {
+		n, err := counter.CountByStatus(ctx, st, tenantID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to count %s properties: %w", st, err)
+		}
+		out.ByStatus[string(st)] = n
+		out.Total += n
+	}
+	return out, nil
+}
+
 // GetPropertyOwnerStats returns comprehensive statistics for a property owner
 // This includes property counts, unit occupancy, and financial summaries
 func (s *PropertyService) GetPropertyOwnerStats(ctx context.Context, ownerID, tenantID domain.ID) (map[string]interface{}, error) {

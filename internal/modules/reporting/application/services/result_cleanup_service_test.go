@@ -68,7 +68,7 @@ func (f *fakeExpiredStore) FindExpiredResults(_ context.Context, _ int) ([]Expir
 	return f.expired, f.findErr
 }
 
-func (f *fakeExpiredStore) ClearResultPointers(_ context.Context, executionID string) error {
+func (f *fakeExpiredStore) ClearResultPointers(_ context.Context, _, executionID string) error {
 	if f.clearErr != nil {
 		if err := f.clearErr[executionID]; err != nil {
 			return err

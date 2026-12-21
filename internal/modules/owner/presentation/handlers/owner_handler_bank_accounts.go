@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -9,6 +10,46 @@ import (
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 )
+
+// An owner's bank accounts are reachable only through an owner of the
+// caller's agency: every route checks the owner first, and the account routes
+// also check the account belongs to that owner. Anything else is 404, so
+// nothing is revealed about other agencies' records.
+
+// callerIDs reads the caller's agency and user from the request context.
+func callerIDs(c *gin.Context) (tenantID, userID domain.ID, ok bool) {
+	rawTenant, exists := c.Get("tenant_id")
+	if !exists {
+		presentation.SendErrorResponse(c, http.StatusUnauthorized, "Tenant not found", nil)
+		return domain.ID{}, domain.ID{}, false
+	}
+	tenantID, err := presentation.ParseIDFromContext(rawTenant)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid tenant ID format", err)
+		return domain.ID{}, domain.ID{}, false
+	}
+	rawUser, exists := c.Get("user_id")
+	if !exists {
+		presentation.SendErrorResponse(c, http.StatusUnauthorized, "User not authenticated", nil)
+		return domain.ID{}, domain.ID{}, false
+	}
+	userID, err = presentation.ParseIDFromContext(rawUser)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid user ID format", err)
+		return domain.ID{}, domain.ID{}, false
+	}
+	return tenantID, userID, true
+}
+
+// sendBankAccountError answers 404 for an unknown owner or account, 500
+// otherwise.
+func sendBankAccountError(c *gin.Context, err error, message string) {
+	if errors.Is(err, services.ErrBankAccountNotFound) {
+		presentation.SendErrorResponseWithCode(c, http.StatusNotFound, "not_found", "Bank account not found", nil)
+		return
+	}
+	presentation.SendErrorResponse(c, http.StatusInternalServerError, message, err)
+}
 
 // CreateBankAccount creates a new bank account for an owner
 func (h *OwnerHandler) CreateBankAccount(c *gin.Context) {
@@ -29,34 +70,14 @@ func (h *OwnerHandler) CreateBankAccount(c *gin.Context) {
 		return
 	}
 
-	// Get user context
-	userID, exists := c.Get("user_id")
-	if !exists {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, "User not authenticated", nil)
+	tenantID, userID, ok := callerIDs(c)
+	if !ok {
 		return
 	}
 
-	tenantID, exists := c.Get("tenant_id")
-	if !exists {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, "Tenant not found", nil)
-		return
-	}
-
-	userIDParsed, err := presentation.ParseIDFromContext(userID)
+	response, err := h.bankAccountService.CreateBankAccount(c.Request.Context(), req, ownerID, tenantID, userID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid user ID format", err)
-		return
-	}
-
-	tenantIDParsed, err := presentation.ParseIDFromContext(tenantID)
-	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid tenant ID format", err)
-		return
-	}
-
-	response, err := h.bankAccountService.CreateBankAccount(c.Request.Context(), req, ownerID, tenantIDParsed, userIDParsed)
-	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to create bank account", err)
+		sendBankAccountError(c, err, "Failed to create bank account")
 		return
 	}
 
@@ -72,12 +93,27 @@ func (h *OwnerHandler) CreateBankAccount(c *gin.Context) {
 // @Success 200 {object} presentation.APIResponse{data=[]services.OwnerFinancialAccountResponse}
 // @Failure 400 {object} presentation.APIResponse
 // @Failure 401 {object} presentation.APIResponse
+// @Failure 404 {object} presentation.APIResponse
 // @Failure 500 {object} presentation.APIResponse
 // @Router /owners/{id}/bank-accounts [get]
 func (h *OwnerHandler) GetBankAccounts(c *gin.Context) {
+	if h.bankAccountService == nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Bank account service not initialized", nil)
+		return
+	}
+
 	ownerID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid owner ID", err)
+		return
+	}
+
+	tenantID, _, ok := callerIDs(c)
+	if !ok {
+		return
+	}
+	if err := h.bankAccountService.RequireOwner(c.Request.Context(), tenantID, ownerID); err != nil {
+		sendBankAccountError(c, err, "Failed to retrieve bank accounts")
 		return
 	}
 
@@ -103,15 +139,9 @@ func (h *OwnerHandler) GetBankAccounts(c *gin.Context) {
 		return
 	}
 
-	// Fallback to legacy service (full data - deprecated path)
-	if h.bankAccountService == nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Bank account service not initialized", nil)
-		return
-	}
-
-	response, err := h.bankAccountService.GetBankAccountsByOwner(c.Request.Context(), ownerID)
+	response, err := h.bankAccountService.GetBankAccountsByOwner(c.Request.Context(), tenantID, ownerID)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve bank accounts", err)
+		sendBankAccountError(c, err, "Failed to retrieve bank accounts")
 		return
 	}
 
@@ -129,10 +159,11 @@ func (h *OwnerHandler) GetBankAccounts(c *gin.Context) {
 // @Failure 400 {object} presentation.APIResponse
 // @Failure 401 {object} presentation.APIResponse
 // @Failure 403 {object} presentation.APIResponse "Insufficient permissions"
+// @Failure 404 {object} presentation.APIResponse
 // @Failure 500 {object} presentation.APIResponse
 // @Router /owners/{id}/bank-accounts/full [get]
 func (h *OwnerHandler) GetBankAccountsFull(c *gin.Context) {
-	if h.sensitiveDataService == nil {
+	if h.sensitiveDataService == nil || h.bankAccountService == nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Sensitive data service not initialized", nil)
 		return
 	}
@@ -140,6 +171,15 @@ func (h *OwnerHandler) GetBankAccountsFull(c *gin.Context) {
 	ownerID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid owner ID", err)
+		return
+	}
+
+	tenantID, _, ok := callerIDs(c)
+	if !ok {
+		return
+	}
+	if err := h.bankAccountService.RequireOwner(c.Request.Context(), tenantID, ownerID); err != nil {
+		sendBankAccountError(c, err, "Failed to retrieve bank accounts")
 		return
 	}
 
@@ -189,7 +229,7 @@ func (h *OwnerHandler) UpdateBankAccount(c *gin.Context) {
 		return
 	}
 
-	_, err := domain.ParseID(c.Param("id"))
+	ownerID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid owner ID", err)
 		return
@@ -207,24 +247,14 @@ func (h *OwnerHandler) UpdateBankAccount(c *gin.Context) {
 		return
 	}
 
-	userID, exists := c.Get("user_id")
-	if !exists {
-		presentation.SendErrorResponse(c, http.StatusUnauthorized, "User not authenticated", nil)
-		return
-	}
-	userIDParsed, err := presentation.ParseIDFromContext(userID)
-	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid user ID format", err)
+	tenantID, userID, ok := callerIDs(c)
+	if !ok {
 		return
 	}
 
-	response, err := h.bankAccountService.UpdateBankAccount(c.Request.Context(), accountID, req, userIDParsed)
+	response, err := h.bankAccountService.UpdateBankAccount(c.Request.Context(), tenantID, ownerID, accountID, req, userID)
 	if err != nil {
-		if domainErr, ok := err.(*domain.DomainError); ok && domainErr.Type == "not_found" {
-			presentation.SendErrorResponse(c, http.StatusNotFound, "Bank account not found", nil)
-			return
-		}
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to update bank account", err)
+		sendBankAccountError(c, err, "Failed to update bank account")
 		return
 	}
 
@@ -250,7 +280,7 @@ func (h *OwnerHandler) DeleteBankAccount(c *gin.Context) {
 		return
 	}
 
-	_, err := domain.ParseID(c.Param("id"))
+	ownerID, err := domain.ParseID(c.Param("id"))
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid owner ID", err)
 		return
@@ -262,12 +292,13 @@ func (h *OwnerHandler) DeleteBankAccount(c *gin.Context) {
 		return
 	}
 
-	if err := h.bankAccountService.DeleteBankAccount(c.Request.Context(), accountID); err != nil {
-		if domainErr, ok := err.(*domain.DomainError); ok && domainErr.Type == "not_found" {
-			presentation.SendErrorResponse(c, http.StatusNotFound, "Bank account not found", nil)
-			return
-		}
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to delete bank account", err)
+	tenantID, _, ok := callerIDs(c)
+	if !ok {
+		return
+	}
+
+	if err := h.bankAccountService.DeleteBankAccount(c.Request.Context(), tenantID, ownerID, accountID); err != nil {
+		sendBankAccountError(c, err, "Failed to delete bank account")
 		return
 	}
 

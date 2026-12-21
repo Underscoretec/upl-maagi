@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/searchKey'
 import { createApiClient, handleApiResponse, buildQueryParams, type MAAGIApiError } from '@/services/apiClient'
 import type { AxiosInstance } from 'axios'
 import type { ApiResponse, PaginatedResponse } from '@/types/api'
@@ -320,8 +321,8 @@ class TenantApiService {
     if (filters?.search) {
       const search = filters.search.toLowerCase()
       filtered = filtered.filter(t => 
-        t.name.toLowerCase().includes(search) ||
-        t.domain.toLowerCase().includes(search)
+        matchesSearch(t.name, search) ||
+        matchesSearch(t.domain, search)
       )
     }
     

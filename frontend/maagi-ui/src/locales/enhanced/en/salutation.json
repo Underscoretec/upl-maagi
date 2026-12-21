@@ -1,0 +1,19 @@
+{
+  "label": "Title",
+  "none": "No title",
+  "options": {
+    "mr": "Mr",
+    "mrs": "Mrs",
+    "miss": "Miss",
+    "dr": "Dr",
+    "me": "Me (lawyer)",
+    "pr": "Prof."
+  },
+  "short": {
+    "mr": "Mr",
+    "mrs": "Mrs",
+    "miss": "Miss",
+    "dr": "Dr",
+    "pr": "Prof."
+  }
+}

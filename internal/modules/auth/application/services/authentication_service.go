@@ -42,6 +42,24 @@ type tenantLoginReader interface {
 	LookupActiveTenantName(ctx context.Context, tenantID domain.ID) (string, bool)
 }
 
+// tenantStatusLookup is implemented by a tenant login reader that can also read
+// a tenant's status before sign-in, so a suspended agency is told apart from a
+// deactivated one.
+type tenantStatusLookup interface {
+	TenantStatus(ctx context.Context, tenantID domain.ID) (string, error)
+}
+
+// notActiveTenantError says why a tenant the active-name lookup did not return
+// refuses sign-in: suspended, or inactive (also when its status can't be read).
+func (s *AuthenticationService) notActiveTenantError(ctx context.Context, tenantID domain.ID) error {
+	if r, ok := s.tenantReader.(tenantStatusLookup); ok {
+		if status, err := r.TenantStatus(ctx, tenantID); err == nil && status == string(tenantDomain.TenantStatusSuspended) {
+			return ErrTenantSuspended
+		}
+	}
+	return ErrTenantInactive
+}
+
 // AuthenticationService handles core authentication operations
 type AuthenticationService struct {
 	userRepo     interfaces.AuthUserRepository
@@ -119,6 +137,52 @@ func (s *AuthenticationService) lookupTenantNameBypassRLS(ctx context.Context, t
 		return "", false
 	}
 	return s.tenantReader.LookupActiveTenantName(ctx, tenantID)
+}
+
+// resolveTenantForSignIn returns the tenant's display name and refuses sign-in
+// (ErrTenantSuspended / ErrTenantInactive) when the tenant is not usable. It
+// fails CLOSED: if the tenant status cannot be determined (reader unavailable
+// and the repository errors or finds nothing) a non-system tenant is refused
+// with ErrTenantInactive. The system tenant is exempt.
+func (s *AuthenticationService) resolveTenantForSignIn(ctx context.Context, tenantID domain.ID, email string) (string, error) {
+	isSystem := tenantID.String() == SystemTenantID
+	fields := []domain.Field{
+		{Key: "tenant_id", Value: tenantID.String()},
+		{Key: "email", Value: email},
+	}
+
+	// SECURITY DEFINER lookup first (works without RLS context). It only returns
+	// active tenants: an empty name means inactive/suspended/not found.
+	orgName, funcAvailable := s.lookupTenantNameBypassRLS(ctx, tenantID)
+	if funcAvailable && orgName == "" && !isSystem {
+		s.logger.Warn("Sign-in blocked - tenant not active (via SECURITY DEFINER lookup)", fields...)
+		return "", s.notActiveTenantError(ctx, tenantID)
+	}
+	if funcAvailable && orgName != "" {
+		return orgName, nil
+	}
+
+	// Fallback to the repository (runs under RLS; may not see the row at login).
+	tenant, err := s.tenantRepo.FindByID(ctx, tenantID)
+	if err != nil || tenant == nil {
+		if isSystem {
+			return "", nil
+		}
+		s.logger.Warn("Sign-in blocked - tenant status could not be determined", append(fields,
+			domain.Field{Key: "error", Value: err})...)
+		return "", ErrTenantInactive
+	}
+	if !isSystem {
+		switch tenant.Status {
+		case tenantDomain.TenantStatusSuspended:
+			s.logger.Warn("Sign-in blocked - tenant suspended", fields...)
+			return "", ErrTenantSuspended
+		case tenantDomain.TenantStatusInactive:
+			s.logger.Warn("Sign-in blocked - tenant inactive", fields...)
+			return "", ErrTenantInactive
+		}
+	}
+	return tenant.Name, nil
 }
 
 // Login authenticates a user and returns tokens
@@ -325,42 +389,9 @@ func (s *AuthenticationService) Login(ctx context.Context, req LoginRequest) (*A
 
 	// Fetch tenant/organization information and add to user metadata
 	if user.GetTenantID() != (domain.ID{}) {
-		// Try SECURITY DEFINER lookup first (works during login without RLS context)
-		// This only returns active tenants — empty means inactive/suspended
-		orgName, funcAvailable := s.lookupTenantNameBypassRLS(ctx, user.GetTenantID())
-		if funcAvailable && orgName == "" && user.GetTenantID().String() != SystemTenantID {
-			// SECURITY DEFINER function confirmed tenant is NOT active
-			s.logger.Warn("Login blocked - tenant not active (via SECURITY DEFINER lookup)",
-				domain.Field{Key: "tenant_id", Value: user.GetTenantID().String()},
-				domain.Field{Key: "email", Value: req.Email})
-			return nil, ErrTenantInactive
-		}
-
-		// Fallback to repo if function not available (also enriches with full tenant data)
-		if !funcAvailable || orgName == "" {
-			tenant, tErr := s.tenantRepo.FindByID(ctx, user.GetTenantID())
-			if tErr == nil && tenant != nil {
-				orgName = tenant.Name
-				// Block login for suspended/inactive tenants (exempt: system tenant)
-				if user.GetTenantID().String() != SystemTenantID {
-					switch tenant.Status {
-					case tenantDomain.TenantStatusSuspended:
-						s.logger.Warn("Login blocked - tenant suspended",
-							domain.Field{Key: "tenant_id", Value: user.GetTenantID().String()},
-							domain.Field{Key: "email", Value: req.Email})
-						return nil, ErrTenantSuspended
-					case tenantDomain.TenantStatusInactive:
-						s.logger.Warn("Login blocked - tenant inactive",
-							domain.Field{Key: "tenant_id", Value: user.GetTenantID().String()},
-							domain.Field{Key: "email", Value: req.Email})
-						return nil, ErrTenantInactive
-					}
-				}
-			} else {
-				s.logger.Warn("Could not fetch tenant for user",
-					domain.Field{Key: "tenant_id", Value: user.GetTenantID().String()},
-					domain.Field{Key: "error", Value: tErr})
-			}
+		orgName, tErr := s.resolveTenantForSignIn(ctx, user.GetTenantID(), req.Email)
+		if tErr != nil {
+			return nil, tErr
 		}
 
 		// Add organization name to metadata for frontend access
@@ -436,15 +467,9 @@ func (s *AuthenticationService) RefreshToken(ctx context.Context, refreshToken s
 	}
 
 	// Check tenant status on token refresh (exempt: system tenant)
-	if user.GetTenantID() != (domain.ID{}) && user.GetTenantID().String() != SystemTenantID {
-		tenant, err := s.tenantRepo.FindByID(ctx, user.GetTenantID())
-		if err == nil && tenant != nil {
-			switch tenant.Status {
-			case tenantDomain.TenantStatusSuspended:
-				return nil, ErrTenantSuspended
-			case tenantDomain.TenantStatusInactive:
-				return nil, ErrTenantInactive
-			}
+	if user.GetTenantID() != (domain.ID{}) {
+		if _, tErr := s.resolveTenantForSignIn(ctx, user.GetTenantID(), user.Email.String()); tErr != nil {
+			return nil, tErr
 		}
 	}
 

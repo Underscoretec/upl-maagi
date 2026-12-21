@@ -122,6 +122,14 @@ func (p *RenterImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				Description: "Name of person to ask for when calling the company",
 				Example:     "Fatou Sow",
 			},
+			{
+				Name:        "renter_salutation",
+				DisplayName: "Renter Title",
+				Required:    false,
+				DataType:    "string",
+				Description: "Title of the renter when a person, or of the contact person when the renter is a company: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). An unknown value is left empty with a warning.",
+				Example:     "M.",
+			},
 			// Common required field
 			{
 				Name:        "phone",
@@ -496,6 +504,10 @@ func (p *RenterImportProcessor) ProcessRecord(
 		return result, nil
 	}
 
+	// renter_salutation: the renter's title, or the contact person's for a company.
+	// A bad value warns and is stored empty; it never rejects the row.
+	salutation := importRenterSalutation(record, result)
+
 	// Convert to create request
 	createReq, err := p.convertToCreateRequest(record, userID)
 	if err != nil {
@@ -508,6 +520,8 @@ func (p *RenterImportProcessor) ProcessRecord(
 		return result, nil
 	}
 
+	createReq.Salutation = salutation
+
 	// Create the renter using the service
 	response, err := p.renterService.CreateRenterProfile(ctx, createReq, tenantID, userID)
 	if err != nil {
@@ -518,6 +532,16 @@ func (p *RenterImportProcessor) ProcessRecord(
 		// Check if it's a duplicate error
 		if options.SkipDuplicates && isDuplicateError(err) {
 			result.Action = importDomain.ImportActionSkipped
+			// A reused renter takes the file's salutation; other fields stay as stored.
+			if salutation != "" && !options.DryRun {
+				nameKeys := nonEmptyKeys(
+					nameKey(record["first_name"], record["last_name"]),
+					nameKey(record["company_name"]),
+				)
+				if id, ok := findExistingRenterID(ctx, p.renterService, tenantID, createReq.Phone, record["email"], nameKeys); ok {
+					applyRenterSalutationToExisting(ctx, p.renterService, id, tenantID, userID, salutation)
+				}
+			}
 			identifier := record["email"]
 			if identifier == "" {
 				identifier = record["phone"]
@@ -543,6 +567,7 @@ func (p *RenterImportProcessor) ProcessRecord(
 	result.Success = true
 	result.Action = importDomain.ImportActionCreated
 	result.EntityID = &response.RenterProfile.ID
+	mirrorSalutationWarnings(result)
 
 	return result, nil
 }

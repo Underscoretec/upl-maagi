@@ -26,6 +26,8 @@ interface RenterProfileResponse {
   company_name?: string
   registration_number?: string
   contact_person_name?: string
+  // Title code (mr, mrs, miss, dr, me, pr): the renter's, or the contact person's for a company.
+  salutation?: string | null
   email: string
   phone: string
   secondary_phone?: string

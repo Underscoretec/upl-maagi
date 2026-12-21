@@ -19,6 +19,199 @@
                 }
             },
             "ui_schemas": {
+                "business_registration": {
+                    "fields": [
+                        {
+                            "key": "legal_form",
+                            "input": "select",
+                            "required": true,
+                            "label_key": "country_forms.business.legal_form",
+                            "options": [
+                                {
+                                    "value": "entreprise_individuelle",
+                                    "label_key": "country_forms.business.legal_forms.entreprise_individuelle",
+                                    "translations": {
+                                        "en": "Sole proprietorship",
+                                        "fr": "Entreprise individuelle"
+                                    }
+                                },
+                                {
+                                    "value": "eurl",
+                                    "label_key": "country_forms.business.legal_forms.eurl",
+                                    "translations": {
+                                        "en": "EURL",
+                                        "fr": "EURL"
+                                    }
+                                },
+                                {
+                                    "value": "sarl",
+                                    "label_key": "country_forms.business.legal_forms.sarl",
+                                    "translations": {
+                                        "en": "SARL",
+                                        "fr": "SARL"
+                                    }
+                                },
+                                {
+                                    "value": "sas",
+                                    "label_key": "country_forms.business.legal_forms.sas",
+                                    "translations": {
+                                        "en": "SAS",
+                                        "fr": "SAS"
+                                    }
+                                },
+                                {
+                                    "value": "sasu",
+                                    "label_key": "country_forms.business.legal_forms.sasu",
+                                    "translations": {
+                                        "en": "SASU",
+                                        "fr": "SASU"
+                                    }
+                                },
+                                {
+                                    "value": "sa",
+                                    "label_key": "country_forms.business.legal_forms.sa",
+                                    "translations": {
+                                        "en": "SA",
+                                        "fr": "SA"
+                                    }
+                                },
+                                {
+                                    "value": "sci",
+                                    "label_key": "country_forms.business.legal_forms.sci",
+                                    "translations": {
+                                        "en": "SCI",
+                                        "fr": "SCI"
+                                    }
+                                },
+                                {
+                                    "value": "other",
+                                    "label_key": "country_forms.business.legal_forms.other",
+                                    "translations": {
+                                        "en": "Other",
+                                        "fr": "Autre"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "key": "share_capital",
+                            "input": "number",
+                            "required": false,
+                            "label_key": "country_forms.business.share_capital",
+                            "hint_key": "country_forms.business.share_capital_hint_eur",
+                            "validation": {
+                                "min": 0
+                            }
+                        },
+                        {
+                            "key": "siren",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.siren_fr",
+                            "validation": {
+                                "pattern": "^[0-9]{9}$"
+                            }
+                        },
+                        {
+                            "key": "rcs_city",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.rcs_city_fr",
+                            "hint_key": "country_forms.business.rcs_city_fr_hint"
+                        },
+                        {
+                            "key": "vat_number",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.business.vat_number_fr",
+                            "validation": {
+                                "pattern": "^FR[0-9A-Z]{2}[0-9]{9}$"
+                            }
+                        },
+                        {
+                            "key": "representative_name",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.representative_name",
+                            "group_key": "country_forms.business.groups.representative"
+                        },
+                        {
+                            "key": "representative_title",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.representative_title",
+                            "hint_key": "country_forms.business.representative_title_hint_fr",
+                            "group_key": "country_forms.business.groups.representative"
+                        }
+                    ]
+                },
+                "agency_licence": {
+                    "fields": [
+                        {
+                            "key": "card_number",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.licence.card_number_fr",
+                            "hint_key": "country_forms.licence.card_number_fr_hint"
+                        },
+                        {
+                            "key": "card_issuer",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.licence.card_issuer_fr",
+                            "hint_key": "country_forms.licence.card_issuer_fr_hint"
+                        },
+                        {
+                            "key": "guarantee_provider",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.licence.guarantee_provider_fr"
+                        },
+                        {
+                            "key": "guarantee_amount",
+                            "input": "number",
+                            "required": false,
+                            "label_key": "country_forms.licence.guarantee_amount_fr",
+                            "validation": {
+                                "min": 0
+                            }
+                        },
+                        {
+                            "key": "liability_insurer",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.licence.liability_insurer_fr"
+                        }
+                    ]
+                },
+                "bank_account": {
+                    "fields": [
+                        {
+                            "key": "account_name",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.account_holder"
+                        },
+                        {
+                            "key": "iban",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.iban",
+                            "validation": {
+                                "pattern": "^FR[0-9]{2}[0-9A-Z]{23}$"
+                            }
+                        },
+                        {
+                            "key": "swift_code",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.swift_code",
+                            "validation": {
+                                "pattern": "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$"
+                            }
+                        }
+                    ]
+                },
                 "phone": {
                     "fields": [
                         {
@@ -172,7 +365,2705 @@
                 "payment_deadlines": null,
                 "exemption_threshold": null,
                 "declaration_deadline": null,
-                "amendment_period_days": null
+                "amendment_period_days": null,
+                "authority": {
+                    "name": {
+                        "en": "General Tax Directorate",
+                        "fr": "Direction Générale des Impôts"
+                    },
+                    "short_name": {
+                        "en": "DGI",
+                        "fr": "DGI"
+                    },
+                    "identifier_label": {
+                        "en": "Taxpayer account number (NCC)",
+                        "fr": "Numéro de compte contribuable (NCC)"
+                    },
+                    "identifier_example": "1234567A",
+                    "tax_centres": [
+                        {
+                            "code": "abidjan_plateau",
+                            "name": "Abidjan Plateau",
+                            "city": "Abidjan"
+                        },
+                        {
+                            "code": "abidjan_cocody",
+                            "name": "Abidjan Cocody",
+                            "city": "Abidjan"
+                        },
+                        {
+                            "code": "abidjan_marcory",
+                            "name": "Abidjan Marcory",
+                            "city": "Abidjan"
+                        },
+                        {
+                            "code": "abidjan_yopougon",
+                            "name": "Abidjan Yopougon",
+                            "city": "Abidjan"
+                        },
+                        {
+                            "code": "abidjan_koumassi",
+                            "name": "Abidjan Koumassi",
+                            "city": "Abidjan"
+                        },
+                        {
+                            "code": "abidjan_port_bouet",
+                            "name": "Abidjan Port-Bouët",
+                            "city": "Abidjan"
+                        }
+                    ],
+                    "accounting_posts": [],
+                    "source": "MAAGI starting list of Abidjan tax centres (19 Dec 2026), unverified: complete and confirm with the DGI's published list of tax centres."
+                },
+                "rules_catalog": [
+                    {
+                        "id": "ci.rate.irf.individual.v1",
+                        "rule_key": "rate.irf",
+                        "applies_to": {
+                            "taxpayer_types": [
+                                "individual"
+                            ],
+                            "condition": "income_producing_property_ordinary_regime"
+                        },
+                        "value": {
+                            "rate_bps": 300,
+                            "base": "annual_rental_value"
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.rate.irf.enterprise.v1",
+                        "rule_key": "rate.irf",
+                        "applies_to": {
+                            "taxpayer_types": [
+                                "individual_enterprise",
+                                "legal_entity"
+                            ],
+                            "condition": "income_producing_property_ordinary_regime"
+                        },
+                        "value": {
+                            "rate_bps": 400,
+                            "base": "annual_rental_value"
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.rate.ipf.individual.v1",
+                        "rule_key": "rate.ipf",
+                        "applies_to": {
+                            "taxpayer_types": [
+                                "individual"
+                            ],
+                            "condition": "income_producing_property_ordinary_regime"
+                        },
+                        "value": {
+                            "rate_bps": 900,
+                            "base": "annual_rental_value"
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.rate.ipf.enterprise.v1",
+                        "rule_key": "rate.ipf",
+                        "applies_to": {
+                            "taxpayer_types": [
+                                "individual_enterprise",
+                                "legal_entity"
+                            ],
+                            "condition": "income_producing_property_ordinary_regime"
+                        },
+                        "value": {
+                            "rate_bps": 1100,
+                            "base": "annual_rental_value"
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.rate.tvha.v1",
+                        "rule_key": "rate.tvha",
+                        "applies_to": {
+                            "taxpayer_types": [
+                                "individual",
+                                "individual_enterprise",
+                                "legal_entity"
+                            ],
+                            "condition": "income_producing_property_ordinary_regime",
+                            "applies_when": "where_applicable"
+                        },
+                        "value": {
+                            "rate_bps": 200,
+                            "base": "annual_rental_value"
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": 2025,
+                        "version": 1,
+                        "source": "TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.rate.tvha.v2",
+                        "rule_key": "rate.tvha",
+                        "applies_to": {
+                            "taxpayer_types": [
+                                "individual",
+                                "individual_enterprise",
+                                "legal_entity"
+                            ],
+                            "condition": "income_producing_property_ordinary_regime",
+                            "applies_when": "where_applicable"
+                        },
+                        "value": {
+                            "rate_bps": 20,
+                            "base": "market_value"
+                        },
+                        "effective_from_fiscal_year": 2026,
+                        "effective_to_fiscal_year": null,
+                        "version": 2,
+                        "supersedes": "ci.rate.tvha.v1",
+                        "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.fee_scale.declaration.v1",
+                        "rule_key": "fee_scale.declaration",
+                        "applies_to": {},
+                        "value": {
+                            "method": "per_slice",
+                            "vat_applies": true,
+                            "vat_rate": 0.18,
+                            "agency_policies": [
+                                "scale",
+                                "discount",
+                                "waived"
+                            ],
+                            "brackets": [
+                                {
+                                    "up_to": {
+                                        "amount": 3000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.005
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 6000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.004
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 12000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.003
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 24000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.002
+                                },
+                                {
+                                    "up_to": null,
+                                    "rate": 0.001
+                                }
+                            ],
+                            "source": "Decree n° 2024-1115 of 19 December 2024, article 9 (cap: an agency may charge less, never more)"
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "Decree n° 2024-1115 of 19 December 2024, article 9",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.calendar.declaration.v1",
+                        "rule_key": "calendar.declaration",
+                        "applies_to": {},
+                        "value": {
+                            "windows": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "start": "10-01",
+                                    "end": "11-15",
+                                    "year_offset": -1,
+                                    "annual_required": false
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "start": "01-15",
+                                    "end": "01-15",
+                                    "year_offset": 0,
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_industrial",
+                                    "start": "01-10",
+                                    "end": "01-10",
+                                    "year_offset": 0,
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_commercial",
+                                    "start": "01-15",
+                                    "end": "01-15",
+                                    "year_offset": 0,
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_services",
+                                    "start": "01-20",
+                                    "end": "01-20",
+                                    "year_offset": 0,
+                                    "annual_required": true
+                                }
+                            ]
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "DGI communique of 27 October 2023; DGI fiscal calendar",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.calendar.instalments.v1",
+                        "rule_key": "calendar.instalments",
+                        "applies_to": {},
+                        "value": {
+                            "splits": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "percentages": [
+                                        25,
+                                        25,
+                                        25,
+                                        25
+                                    ],
+                                    "dates": [
+                                        "03-15",
+                                        "06-15",
+                                        "09-15",
+                                        "12-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "individual_enterprise",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "03-15",
+                                        "06-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "03-15",
+                                        "06-15"
+                                    ]
+                                }
+                            ]
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "DGI fiscal calendar; operational specification, not a legal opinion",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.withholding.remittance.v1",
+                        "rule_key": "withholding.remittance",
+                        "applies_to": {},
+                        "value": {
+                            "day_of_month": 15
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "DGI fiscal calendar: remitted by the 15th of the following month",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.supplementary.triggers.v1",
+                        "rule_key": "supplementary.triggers",
+                        "applies_to": {},
+                        "value": {
+                            "triggers": [
+                                {
+                                    "code": "property_modification",
+                                    "label": "Modification d'immeuble",
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "rental_value_change",
+                                    "label": "Modification de la valeur locative",
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "property_use_change",
+                                    "label": "Modification de l'affectation de l'immeuble",
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "property_transfer",
+                                    "label": "Cession de l'immeuble",
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "taxpayer_change",
+                                    "label": "Changement du redevable de l'impôt",
+                                    "source": "CGI art. 177"
+                                }
+                            ],
+                            "statutory_days": null,
+                            "statutory_rule": "next_ordinary_campaign",
+                            "statutory_rule_confirmed": false
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "CGI articles 177 to 179; no rolling statutory deadline (unconfirmed)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-14T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.taxpayer.categories.v1",
+                        "rule_key": "taxpayer.categories",
+                        "applies_to": {},
+                        "value": {
+                            "categories": [
+                                {
+                                    "code": "individual",
+                                    "labels": {
+                                        "en": "Individual",
+                                        "fr": "Particulier"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for": "natural_person",
+                                    "declaration_category": "individual",
+                                    "instalment_category": "individual",
+                                    "rate_categories": {
+                                        "personal": "individual"
+                                    },
+                                    "default_asset_holding": "personal"
+                                },
+                                {
+                                    "code": "individual_enterprise",
+                                    "labels": {
+                                        "en": "Individual business",
+                                        "fr": "Entreprise individuelle"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "individual_enterprise",
+                                    "rate_categories": {
+                                        "personal": "individual",
+                                        "enterprise": "individual_enterprise"
+                                    }
+                                },
+                                {
+                                    "code": "legal_entity",
+                                    "labels": {
+                                        "en": "Company (legal entity)",
+                                        "fr": "Société (personne morale)"
+                                    },
+                                    "default_for": "legal_entity",
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "large_enterprise",
+                                    "labels": {
+                                        "en": "Large enterprise",
+                                        "fr": "Grande entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "medium_enterprise",
+                                    "labels": {
+                                        "en": "Medium enterprise",
+                                        "fr": "Moyenne entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                }
+                            ]
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "DGI communique of 27 October 2023; DGI fiscal calendar",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-19T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.supplementary.triggers.v2",
+                        "rule_key": "supplementary.triggers",
+                        "applies_to": {},
+                        "value": {
+                            "triggers": [
+                                {
+                                    "code": "property_modification",
+                                    "labels": {
+                                        "en": "Property modified",
+                                        "fr": "Modification d'immeuble"
+                                    },
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "rental_value_change",
+                                    "labels": {
+                                        "en": "Change in the rental value",
+                                        "fr": "Modification de la valeur locative"
+                                    },
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "property_use_change",
+                                    "labels": {
+                                        "en": "Change in the property's use",
+                                        "fr": "Modification de l'affectation de l'immeuble"
+                                    },
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "property_transfer",
+                                    "labels": {
+                                        "en": "Property sold or transferred",
+                                        "fr": "Cession de l'immeuble"
+                                    },
+                                    "source": "CGI art. 177"
+                                },
+                                {
+                                    "code": "taxpayer_change",
+                                    "labels": {
+                                        "en": "Change of the person liable for the tax",
+                                        "fr": "Changement du redevable de l'impôt"
+                                    },
+                                    "source": "CGI art. 177"
+                                }
+                            ],
+                            "statutory_days": null,
+                            "statutory_rule": "next_ordinary_campaign",
+                            "statutory_rule_confirmed": false
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 2,
+                        "supersedes": "ci.supplementary.triggers.v1",
+                        "source": "CGI articles 177 to 179; no rolling statutory deadline (unconfirmed)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-19T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.withholding.rent_at_source.v1",
+                        "rule_key": "withholding.rent_at_source",
+                        "applies_to": {},
+                        "value": {
+                            "rate_bps_by_rate_category": {
+                                "individual": 1200,
+                                "individual_enterprise": 1500,
+                                "legal_entity": 1500
+                            },
+                            "base": "rent",
+                            "renter_types": [
+                                "company",
+                                "association",
+                                "government"
+                            ],
+                            "labels": {
+                                "en": "Rental income tax withheld at source ({rate})",
+                                "fr": "Acompte IRL retenu à la source ({rate})"
+                            },
+                            "proofs": [
+                                {
+                                    "code": "payment_receipt",
+                                    "labels": {
+                                        "en": "Tax authority payment receipt",
+                                        "fr": "Quittance de paiement DGI"
+                                    }
+                                },
+                                {
+                                    "code": "withholding_certificate",
+                                    "labels": {
+                                        "en": "Withholding certificate",
+                                        "fr": "Attestation de retenue à la source"
+                                    }
+                                }
+                            ],
+                            "declaration_form": "D-111/RL",
+                            "credits_components": [
+                                "irf",
+                                "ipf"
+                            ]
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    }
+                ],
+                "rules_context": {
+                    "legal_references": [
+                        {
+                            "ref": "1",
+                            "citation": "DGI communique of 27 October 2023 (property tax declaration campaign)"
+                        },
+                        {
+                            "ref": "2",
+                            "citation": "CGI articles 177 to 179"
+                        },
+                        {
+                            "ref": "3",
+                            "citation": "DGI, Le systeme fiscal ivoirien, p.42"
+                        },
+                        {
+                            "ref": "4",
+                            "citation": "DGI property tax declaration form"
+                        },
+                        {
+                            "ref": "5",
+                            "citation": "DGI fiscal calendar"
+                        },
+                        {
+                            "ref": "6",
+                            "citation": "DGI legislation portal; 2026 fiscal annex"
+                        }
+                    ],
+                    "internal_targets": [
+                        {
+                            "taxpayer_category": "individual",
+                            "step": "review",
+                            "month_day": "09-01",
+                            "year_offset": -1
+                        },
+                        {
+                            "taxpayer_category": "individual",
+                            "step": "preparation",
+                            "month_day": "10-01",
+                            "year_offset": -1
+                        },
+                        {
+                            "taxpayer_category": "individual",
+                            "step": "approval",
+                            "month_day": "10-31",
+                            "year_offset": -1
+                        },
+                        {
+                            "taxpayer_category": "individual",
+                            "step": "filing",
+                            "month_day": "11-05",
+                            "year_offset": -1
+                        },
+                        {
+                            "taxpayer_category": "legal_entity",
+                            "step": "review",
+                            "month_day": "12-01",
+                            "year_offset": -1
+                        },
+                        {
+                            "taxpayer_category": "legal_entity",
+                            "step": "preparation",
+                            "month_day": "12-15",
+                            "year_offset": -1
+                        },
+                        {
+                            "taxpayer_category": "legal_entity",
+                            "step": "approval",
+                            "year_offset": 0,
+                            "days_before_deadline": 10
+                        },
+                        {
+                            "taxpayer_category": "legal_entity",
+                            "step": "filing",
+                            "year_offset": 0,
+                            "days_before_deadline": 5
+                        }
+                    ],
+                    "internal_defaults": {
+                        "reminder_days": [
+                            30,
+                            15,
+                            7,
+                            1
+                        ],
+                        "supplementary_internal_days": 30
+                    },
+                    "source": "MAAGI | Property tax declaration calendar, Cote d'Ivoire (14 Dec 2026): operational specification, not a legal opinion. Dates follow the DGI communique of 27 Oct 2023 and the DGI fiscal calendar. Validation outstanding: exceptional extensions, amendments, post-campaign changes, special regimes.",
+                    "tax_labels": {
+                        "irf": {
+                            "en": "Rental income tax (IRF)",
+                            "fr": "Impôt sur le revenu foncier (IRF)"
+                        },
+                        "ipf": {
+                            "en": "Property tax (IPF)",
+                            "fr": "Impôt sur le patrimoine foncier (IPF)"
+                        },
+                        "tvha": {
+                            "en": "Housing value tax (TVHA)",
+                            "fr": "Taxe sur la valeur des habitations (TVHA)"
+                        }
+                    }
+                },
+                "rule_sets": [
+                    {
+                        "id": "ci-2025",
+                        "country_code": "CI",
+                        "rule_version": 2,
+                        "fiscal_year": 2025,
+                        "effective_from": "2025-01-01",
+                        "effective_to": "2025-12-31",
+                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                        "verification_status": "unverified",
+                        "categories": [
+                            {
+                                "code": "ipf",
+                                "label": "IPF",
+                                "labels": {
+                                    "en": "Property tax (IPF)",
+                                    "fr": "Impôt sur le patrimoine foncier (IPF)"
+                                },
+                                "base": "annual_rental_value",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025."
+                            },
+                            {
+                                "code": "irf",
+                                "label": "IRF",
+                                "labels": {
+                                    "en": "Rental income tax (IRF)",
+                                    "fr": "Impôt sur le revenu foncier (IRF)"
+                                },
+                                "base": "annual_rental_value",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025."
+                            },
+                            {
+                                "code": "tvha",
+                                "label": "TVHA",
+                                "labels": {
+                                    "en": "Housing value tax (TVHA)",
+                                    "fr": "Taxe sur la valeur des habitations (TVHA)"
+                                },
+                                "base": "annual_rental_value",
+                                "source": "TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist"
+                            }
+                        ],
+                        "rates": [
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 900,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.individual.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 1100,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 1100,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 300,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.individual.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 400,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 400,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 200,
+                                "base": "annual_rental_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 200,
+                                "base": "annual_rental_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 200,
+                                "base": "annual_rental_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v1",
+                                "catalog_version": 1
+                            }
+                        ],
+                        "calendar": {
+                            "declaration_windows": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "start": "2024-10-01",
+                                    "end": "2024-11-15",
+                                    "annual_required": false
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "start": "2025-01-15",
+                                    "end": "2025-01-15",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_industrial",
+                                    "start": "2025-01-10",
+                                    "end": "2025-01-10",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_commercial",
+                                    "start": "2025-01-15",
+                                    "end": "2025-01-15",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_services",
+                                    "start": "2025-01-20",
+                                    "end": "2025-01-20",
+                                    "annual_required": true
+                                }
+                            ],
+                            "instalment_splits": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "percentages": [
+                                        25,
+                                        25,
+                                        25,
+                                        25
+                                    ],
+                                    "dates": [
+                                        "2025-03-15",
+                                        "2025-06-15",
+                                        "2025-09-15",
+                                        "2025-12-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "individual_enterprise",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "2025-03-15",
+                                        "2025-06-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "2025-03-15",
+                                        "2025-06-15"
+                                    ]
+                                }
+                            ],
+                            "supplementary": {
+                                "statutory_days": null,
+                                "statutory_rule": "next_ordinary_campaign",
+                                "statutory_rule_confirmed": false
+                            },
+                            "withholding_remittance_day_of_month": 15,
+                            "source": "MAAGI | Property tax declaration calendar, Cote d'Ivoire (14 Dec 2026): operational specification, not a legal opinion. Dates follow the DGI communique of 27 Oct 2023 and the DGI fiscal calendar. Validation outstanding: exceptional extensions, amendments, post-campaign changes, special regimes."
+                        },
+                        "internal_calendar": {
+                            "reminder_days": [
+                                30,
+                                15,
+                                7,
+                                1
+                            ],
+                            "supplementary_internal_days": 30,
+                            "targets": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "review",
+                                    "date": "2024-09-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "preparation",
+                                    "date": "2024-10-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "approval",
+                                    "date": "2024-10-31",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "filing",
+                                    "date": "2024-11-05",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "review",
+                                    "date": "2024-12-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "preparation",
+                                    "date": "2024-12-15",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "approval",
+                                    "date": "2025-01-05",
+                                    "year_offset": 0,
+                                    "days_before_deadline": 10
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "filing",
+                                    "date": "2025-01-10",
+                                    "year_offset": 0,
+                                    "days_before_deadline": 5
+                                }
+                            ]
+                        },
+                        "legal_references": [
+                            {
+                                "ref": "1",
+                                "citation": "DGI communique of 27 October 2023 (property tax declaration campaign)"
+                            },
+                            {
+                                "ref": "2",
+                                "citation": "CGI articles 177 to 179"
+                            },
+                            {
+                                "ref": "3",
+                                "citation": "DGI, Le systeme fiscal ivoirien, p.42"
+                            },
+                            {
+                                "ref": "4",
+                                "citation": "DGI property tax declaration form"
+                            },
+                            {
+                                "ref": "5",
+                                "citation": "DGI fiscal calendar"
+                            },
+                            {
+                                "ref": "6",
+                                "citation": "DGI legislation portal; 2026 fiscal annex"
+                            }
+                        ],
+                        "official_extensions": [],
+                        "basis": [
+                            {
+                                "rule_key": "calendar.declaration",
+                                "entry_id": "ci.calendar.declaration.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "calendar.instalments",
+                                "entry_id": "ci.calendar.instalments.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "fee_scale.declaration",
+                                "entry_id": "ci.fee_scale.declaration.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "rate.ipf",
+                                "entry_id": "ci.rate.ipf.enterprise.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.ipf",
+                                "entry_id": "ci.rate.ipf.individual.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.irf",
+                                "entry_id": "ci.rate.irf.enterprise.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.irf",
+                                "entry_id": "ci.rate.irf.individual.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.tvha",
+                                "entry_id": "ci.rate.tvha.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual",
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "supplementary.triggers",
+                                "entry_id": "ci.supplementary.triggers.v2",
+                                "version": 2
+                            },
+                            {
+                                "rule_key": "taxpayer.categories",
+                                "entry_id": "ci.taxpayer.categories.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "withholding.remittance",
+                                "entry_id": "ci.withholding.remittance.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "withholding.rent_at_source",
+                                "entry_id": "ci.withholding.rent_at_source.v1",
+                                "version": 1
+                            }
+                        ],
+                        "fee_scale": {
+                            "method": "per_slice",
+                            "vat_applies": true,
+                            "vat_rate": 0.18,
+                            "brackets": [
+                                {
+                                    "up_to": {
+                                        "amount": 3000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.005
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 6000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.004
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 12000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.003
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 24000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.002
+                                },
+                                {
+                                    "up_to": null,
+                                    "rate": 0.001
+                                }
+                            ],
+                            "source": "Decree n° 2024-1115 of 19 December 2024, article 9 (cap: an agency may charge less, never more)",
+                            "agency_policies": [
+                                "scale",
+                                "discount",
+                                "waived"
+                            ]
+                        },
+                        "supplementary_triggers": [
+                            {
+                                "code": "property_modification",
+                                "labels": {
+                                    "en": "Property modified",
+                                    "fr": "Modification d'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "rental_value_change",
+                                "labels": {
+                                    "en": "Change in the rental value",
+                                    "fr": "Modification de la valeur locative"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "property_use_change",
+                                "labels": {
+                                    "en": "Change in the property's use",
+                                    "fr": "Modification de l'affectation de l'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "property_transfer",
+                                "labels": {
+                                    "en": "Property sold or transferred",
+                                    "fr": "Cession de l'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "taxpayer_change",
+                                "labels": {
+                                    "en": "Change of the person liable for the tax",
+                                    "fr": "Changement du redevable de l'impôt"
+                                },
+                                "source": "CGI art. 177"
+                            }
+                        ],
+                        "taxpayer_categories": [
+                            {
+                                "code": "individual",
+                                "labels": {
+                                    "en": "Individual",
+                                    "fr": "Particulier"
+                                },
+                                "legal_identities": [
+                                    "natural_person"
+                                ],
+                                "default_for": "natural_person",
+                                "declaration_category": "individual",
+                                "instalment_category": "individual",
+                                "rate_categories": {
+                                    "personal": "individual"
+                                },
+                                "default_asset_holding": "personal"
+                            },
+                            {
+                                "code": "individual_enterprise",
+                                "labels": {
+                                    "en": "Individual business",
+                                    "fr": "Entreprise individuelle"
+                                },
+                                "legal_identities": [
+                                    "natural_person"
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "individual_enterprise",
+                                "rate_categories": {
+                                    "enterprise": "individual_enterprise",
+                                    "personal": "individual"
+                                }
+                            },
+                            {
+                                "code": "legal_entity",
+                                "labels": {
+                                    "en": "Company (legal entity)",
+                                    "fr": "Société (personne morale)"
+                                },
+                                "default_for": "legal_entity",
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            },
+                            {
+                                "code": "large_enterprise",
+                                "labels": {
+                                    "en": "Large enterprise",
+                                    "fr": "Grande entreprise"
+                                },
+                                "subcategories": [
+                                    {
+                                        "code": "industrial",
+                                        "labels": {
+                                            "en": "Industrial",
+                                            "fr": "Industriel"
+                                        },
+                                        "declaration_category": "dge_dme_industrial"
+                                    },
+                                    {
+                                        "code": "commercial",
+                                        "labels": {
+                                            "en": "Commercial",
+                                            "fr": "Commercial"
+                                        },
+                                        "declaration_category": "dge_dme_commercial"
+                                    },
+                                    {
+                                        "code": "services",
+                                        "labels": {
+                                            "en": "Services",
+                                            "fr": "Services"
+                                        },
+                                        "declaration_category": "dge_dme_services"
+                                    }
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            },
+                            {
+                                "code": "medium_enterprise",
+                                "labels": {
+                                    "en": "Medium enterprise",
+                                    "fr": "Moyenne entreprise"
+                                },
+                                "subcategories": [
+                                    {
+                                        "code": "industrial",
+                                        "labels": {
+                                            "en": "Industrial",
+                                            "fr": "Industriel"
+                                        },
+                                        "declaration_category": "dge_dme_industrial"
+                                    },
+                                    {
+                                        "code": "commercial",
+                                        "labels": {
+                                            "en": "Commercial",
+                                            "fr": "Commercial"
+                                        },
+                                        "declaration_category": "dge_dme_commercial"
+                                    },
+                                    {
+                                        "code": "services",
+                                        "labels": {
+                                            "en": "Services",
+                                            "fr": "Services"
+                                        },
+                                        "declaration_category": "dge_dme_services"
+                                    }
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            }
+                        ],
+                        "rent_withholding": {
+                            "rate_bps_by_rate_category": {
+                                "individual": 1200,
+                                "individual_enterprise": 1500,
+                                "legal_entity": 1500
+                            },
+                            "base": "rent",
+                            "renter_types": [
+                                "company",
+                                "association",
+                                "government"
+                            ],
+                            "labels": {
+                                "en": "Rental income tax withheld at source ({rate})",
+                                "fr": "Acompte IRL retenu à la source ({rate})"
+                            },
+                            "proofs": [
+                                {
+                                    "code": "payment_receipt",
+                                    "labels": {
+                                        "en": "Tax authority payment receipt",
+                                        "fr": "Quittance de paiement DGI"
+                                    }
+                                },
+                                {
+                                    "code": "withholding_certificate",
+                                    "labels": {
+                                        "en": "Withholding certificate",
+                                        "fr": "Attestation de retenue à la source"
+                                    }
+                                }
+                            ],
+                            "declaration_form": "D-111/RL",
+                            "credits_components": [
+                                "irf",
+                                "ipf"
+                            ],
+                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                            "catalog_entry_id": "ci.withholding.rent_at_source.v1",
+                            "catalog_version": 1
+                        }
+                    },
+                    {
+                        "id": "ci-2026",
+                        "country_code": "CI",
+                        "rule_version": 2,
+                        "fiscal_year": 2026,
+                        "effective_from": "2026-01-01",
+                        "effective_to": "2026-12-31",
+                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; 2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                        "verification_status": "unverified",
+                        "categories": [
+                            {
+                                "code": "ipf",
+                                "label": "IPF",
+                                "labels": {
+                                    "en": "Property tax (IPF)",
+                                    "fr": "Impôt sur le patrimoine foncier (IPF)"
+                                },
+                                "base": "annual_rental_value",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025."
+                            },
+                            {
+                                "code": "irf",
+                                "label": "IRF",
+                                "labels": {
+                                    "en": "Rental income tax (IRF)",
+                                    "fr": "Impôt sur le revenu foncier (IRF)"
+                                },
+                                "base": "annual_rental_value",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025."
+                            },
+                            {
+                                "code": "tvha",
+                                "label": "TVHA",
+                                "labels": {
+                                    "en": "Housing value tax (TVHA)",
+                                    "fr": "Taxe sur la valeur des habitations (TVHA)"
+                                },
+                                "base": "market_value",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist"
+                            }
+                        ],
+                        "rates": [
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 900,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.individual.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 1100,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 1100,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 300,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.individual.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 400,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 400,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 20,
+                                "base": "market_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v2",
+                                "catalog_version": 2
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 20,
+                                "base": "market_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v2",
+                                "catalog_version": 2
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 20,
+                                "base": "market_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v2",
+                                "catalog_version": 2
+                            }
+                        ],
+                        "calendar": {
+                            "declaration_windows": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "start": "2025-10-01",
+                                    "end": "2025-11-15",
+                                    "annual_required": false
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "start": "2026-01-15",
+                                    "end": "2026-01-15",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_industrial",
+                                    "start": "2026-01-10",
+                                    "end": "2026-01-10",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_commercial",
+                                    "start": "2026-01-15",
+                                    "end": "2026-01-15",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_services",
+                                    "start": "2026-01-20",
+                                    "end": "2026-01-20",
+                                    "annual_required": true
+                                }
+                            ],
+                            "instalment_splits": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "percentages": [
+                                        25,
+                                        25,
+                                        25,
+                                        25
+                                    ],
+                                    "dates": [
+                                        "2026-03-15",
+                                        "2026-06-15",
+                                        "2026-09-15",
+                                        "2026-12-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "individual_enterprise",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "2026-03-15",
+                                        "2026-06-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "2026-03-15",
+                                        "2026-06-15"
+                                    ]
+                                }
+                            ],
+                            "supplementary": {
+                                "statutory_days": null,
+                                "statutory_rule": "next_ordinary_campaign",
+                                "statutory_rule_confirmed": false
+                            },
+                            "withholding_remittance_day_of_month": 15,
+                            "source": "MAAGI | Property tax declaration calendar, Cote d'Ivoire (14 Dec 2026): operational specification, not a legal opinion. Dates follow the DGI communique of 27 Oct 2023 and the DGI fiscal calendar. Validation outstanding: exceptional extensions, amendments, post-campaign changes, special regimes."
+                        },
+                        "internal_calendar": {
+                            "reminder_days": [
+                                30,
+                                15,
+                                7,
+                                1
+                            ],
+                            "supplementary_internal_days": 30,
+                            "targets": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "review",
+                                    "date": "2025-09-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "preparation",
+                                    "date": "2025-10-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "approval",
+                                    "date": "2025-10-31",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "filing",
+                                    "date": "2025-11-05",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "review",
+                                    "date": "2025-12-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "preparation",
+                                    "date": "2025-12-15",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "approval",
+                                    "date": "2026-01-05",
+                                    "year_offset": 0,
+                                    "days_before_deadline": 10
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "filing",
+                                    "date": "2026-01-10",
+                                    "year_offset": 0,
+                                    "days_before_deadline": 5
+                                }
+                            ]
+                        },
+                        "legal_references": [
+                            {
+                                "ref": "1",
+                                "citation": "DGI communique of 27 October 2023 (property tax declaration campaign)"
+                            },
+                            {
+                                "ref": "2",
+                                "citation": "CGI articles 177 to 179"
+                            },
+                            {
+                                "ref": "3",
+                                "citation": "DGI, Le systeme fiscal ivoirien, p.42"
+                            },
+                            {
+                                "ref": "4",
+                                "citation": "DGI property tax declaration form"
+                            },
+                            {
+                                "ref": "5",
+                                "citation": "DGI fiscal calendar"
+                            },
+                            {
+                                "ref": "6",
+                                "citation": "DGI legislation portal; 2026 fiscal annex"
+                            }
+                        ],
+                        "official_extensions": [],
+                        "basis": [
+                            {
+                                "rule_key": "calendar.declaration",
+                                "entry_id": "ci.calendar.declaration.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "calendar.instalments",
+                                "entry_id": "ci.calendar.instalments.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "fee_scale.declaration",
+                                "entry_id": "ci.fee_scale.declaration.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "rate.ipf",
+                                "entry_id": "ci.rate.ipf.enterprise.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.ipf",
+                                "entry_id": "ci.rate.ipf.individual.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.irf",
+                                "entry_id": "ci.rate.irf.enterprise.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.irf",
+                                "entry_id": "ci.rate.irf.individual.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.tvha",
+                                "entry_id": "ci.rate.tvha.v2",
+                                "version": 2,
+                                "taxpayer_types": [
+                                    "individual",
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "supplementary.triggers",
+                                "entry_id": "ci.supplementary.triggers.v2",
+                                "version": 2
+                            },
+                            {
+                                "rule_key": "taxpayer.categories",
+                                "entry_id": "ci.taxpayer.categories.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "withholding.remittance",
+                                "entry_id": "ci.withholding.remittance.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "withholding.rent_at_source",
+                                "entry_id": "ci.withholding.rent_at_source.v1",
+                                "version": 1
+                            }
+                        ],
+                        "fee_scale": {
+                            "method": "per_slice",
+                            "vat_applies": true,
+                            "vat_rate": 0.18,
+                            "brackets": [
+                                {
+                                    "up_to": {
+                                        "amount": 3000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.005
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 6000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.004
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 12000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.003
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 24000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.002
+                                },
+                                {
+                                    "up_to": null,
+                                    "rate": 0.001
+                                }
+                            ],
+                            "source": "Decree n° 2024-1115 of 19 December 2024, article 9 (cap: an agency may charge less, never more)",
+                            "agency_policies": [
+                                "scale",
+                                "discount",
+                                "waived"
+                            ]
+                        },
+                        "supplementary_triggers": [
+                            {
+                                "code": "property_modification",
+                                "labels": {
+                                    "en": "Property modified",
+                                    "fr": "Modification d'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "rental_value_change",
+                                "labels": {
+                                    "en": "Change in the rental value",
+                                    "fr": "Modification de la valeur locative"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "property_use_change",
+                                "labels": {
+                                    "en": "Change in the property's use",
+                                    "fr": "Modification de l'affectation de l'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "property_transfer",
+                                "labels": {
+                                    "en": "Property sold or transferred",
+                                    "fr": "Cession de l'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "taxpayer_change",
+                                "labels": {
+                                    "en": "Change of the person liable for the tax",
+                                    "fr": "Changement du redevable de l'impôt"
+                                },
+                                "source": "CGI art. 177"
+                            }
+                        ],
+                        "taxpayer_categories": [
+                            {
+                                "code": "individual",
+                                "labels": {
+                                    "en": "Individual",
+                                    "fr": "Particulier"
+                                },
+                                "legal_identities": [
+                                    "natural_person"
+                                ],
+                                "default_for": "natural_person",
+                                "declaration_category": "individual",
+                                "instalment_category": "individual",
+                                "rate_categories": {
+                                    "personal": "individual"
+                                },
+                                "default_asset_holding": "personal"
+                            },
+                            {
+                                "code": "individual_enterprise",
+                                "labels": {
+                                    "en": "Individual business",
+                                    "fr": "Entreprise individuelle"
+                                },
+                                "legal_identities": [
+                                    "natural_person"
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "individual_enterprise",
+                                "rate_categories": {
+                                    "enterprise": "individual_enterprise",
+                                    "personal": "individual"
+                                }
+                            },
+                            {
+                                "code": "legal_entity",
+                                "labels": {
+                                    "en": "Company (legal entity)",
+                                    "fr": "Société (personne morale)"
+                                },
+                                "default_for": "legal_entity",
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            },
+                            {
+                                "code": "large_enterprise",
+                                "labels": {
+                                    "en": "Large enterprise",
+                                    "fr": "Grande entreprise"
+                                },
+                                "subcategories": [
+                                    {
+                                        "code": "industrial",
+                                        "labels": {
+                                            "en": "Industrial",
+                                            "fr": "Industriel"
+                                        },
+                                        "declaration_category": "dge_dme_industrial"
+                                    },
+                                    {
+                                        "code": "commercial",
+                                        "labels": {
+                                            "en": "Commercial",
+                                            "fr": "Commercial"
+                                        },
+                                        "declaration_category": "dge_dme_commercial"
+                                    },
+                                    {
+                                        "code": "services",
+                                        "labels": {
+                                            "en": "Services",
+                                            "fr": "Services"
+                                        },
+                                        "declaration_category": "dge_dme_services"
+                                    }
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            },
+                            {
+                                "code": "medium_enterprise",
+                                "labels": {
+                                    "en": "Medium enterprise",
+                                    "fr": "Moyenne entreprise"
+                                },
+                                "subcategories": [
+                                    {
+                                        "code": "industrial",
+                                        "labels": {
+                                            "en": "Industrial",
+                                            "fr": "Industriel"
+                                        },
+                                        "declaration_category": "dge_dme_industrial"
+                                    },
+                                    {
+                                        "code": "commercial",
+                                        "labels": {
+                                            "en": "Commercial",
+                                            "fr": "Commercial"
+                                        },
+                                        "declaration_category": "dge_dme_commercial"
+                                    },
+                                    {
+                                        "code": "services",
+                                        "labels": {
+                                            "en": "Services",
+                                            "fr": "Services"
+                                        },
+                                        "declaration_category": "dge_dme_services"
+                                    }
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            }
+                        ],
+                        "rent_withholding": {
+                            "rate_bps_by_rate_category": {
+                                "individual": 1200,
+                                "individual_enterprise": 1500,
+                                "legal_entity": 1500
+                            },
+                            "base": "rent",
+                            "renter_types": [
+                                "company",
+                                "association",
+                                "government"
+                            ],
+                            "labels": {
+                                "en": "Rental income tax withheld at source ({rate})",
+                                "fr": "Acompte IRL retenu à la source ({rate})"
+                            },
+                            "proofs": [
+                                {
+                                    "code": "payment_receipt",
+                                    "labels": {
+                                        "en": "Tax authority payment receipt",
+                                        "fr": "Quittance de paiement DGI"
+                                    }
+                                },
+                                {
+                                    "code": "withholding_certificate",
+                                    "labels": {
+                                        "en": "Withholding certificate",
+                                        "fr": "Attestation de retenue à la source"
+                                    }
+                                }
+                            ],
+                            "declaration_form": "D-111/RL",
+                            "credits_components": [
+                                "irf",
+                                "ipf"
+                            ],
+                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                            "catalog_entry_id": "ci.withholding.rent_at_source.v1",
+                            "catalog_version": 1
+                        }
+                    },
+                    {
+                        "id": "ci-2027",
+                        "country_code": "CI",
+                        "rule_version": 2,
+                        "fiscal_year": 2027,
+                        "effective_from": "2027-01-01",
+                        "effective_to": "2027-12-31",
+                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; 2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                        "verification_status": "unverified",
+                        "categories": [
+                            {
+                                "code": "ipf",
+                                "label": "IPF",
+                                "labels": {
+                                    "en": "Property tax (IPF)",
+                                    "fr": "Impôt sur le patrimoine foncier (IPF)"
+                                },
+                                "base": "annual_rental_value",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025."
+                            },
+                            {
+                                "code": "irf",
+                                "label": "IRF",
+                                "labels": {
+                                    "en": "Rental income tax (IRF)",
+                                    "fr": "Impôt sur le revenu foncier (IRF)"
+                                },
+                                "base": "annual_rental_value",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025."
+                            },
+                            {
+                                "code": "tvha",
+                                "label": "TVHA",
+                                "labels": {
+                                    "en": "Housing value tax (TVHA)",
+                                    "fr": "Taxe sur la valeur des habitations (TVHA)"
+                                },
+                                "base": "market_value",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist"
+                            }
+                        ],
+                        "rates": [
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 900,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.individual.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 1100,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "ipf",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 1100,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.ipf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 300,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.individual.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 400,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "irf",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 400,
+                                "base": "annual_rental_value",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.",
+                                "catalog_entry_id": "ci.rate.irf.enterprise.v1",
+                                "catalog_version": 1
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "individual",
+                                "rate_bps": 20,
+                                "base": "market_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v2",
+                                "catalog_version": 2
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "individual_enterprise",
+                                "rate_bps": 20,
+                                "base": "market_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v2",
+                                "catalog_version": 2
+                            },
+                            {
+                                "category": "tvha",
+                                "taxpayer_type": "legal_entity",
+                                "rate_bps": 20,
+                                "base": "market_value",
+                                "applies_when": "where_applicable",
+                                "condition": "income_producing_property_ordinary_regime",
+                                "source": "2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist",
+                                "catalog_entry_id": "ci.rate.tvha.v2",
+                                "catalog_version": 2
+                            }
+                        ],
+                        "calendar": {
+                            "declaration_windows": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "start": "2026-10-01",
+                                    "end": "2026-11-15",
+                                    "annual_required": false
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "start": "2027-01-15",
+                                    "end": "2027-01-15",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_industrial",
+                                    "start": "2027-01-10",
+                                    "end": "2027-01-10",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_commercial",
+                                    "start": "2027-01-15",
+                                    "end": "2027-01-15",
+                                    "annual_required": true
+                                },
+                                {
+                                    "taxpayer_category": "dge_dme_services",
+                                    "start": "2027-01-20",
+                                    "end": "2027-01-20",
+                                    "annual_required": true
+                                }
+                            ],
+                            "instalment_splits": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "percentages": [
+                                        25,
+                                        25,
+                                        25,
+                                        25
+                                    ],
+                                    "dates": [
+                                        "2027-03-15",
+                                        "2027-06-15",
+                                        "2027-09-15",
+                                        "2027-12-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "individual_enterprise",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "2027-03-15",
+                                        "2027-06-15"
+                                    ]
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "percentages": [
+                                        50,
+                                        50
+                                    ],
+                                    "dates": [
+                                        "2027-03-15",
+                                        "2027-06-15"
+                                    ]
+                                }
+                            ],
+                            "supplementary": {
+                                "statutory_days": null,
+                                "statutory_rule": "next_ordinary_campaign",
+                                "statutory_rule_confirmed": false
+                            },
+                            "withholding_remittance_day_of_month": 15,
+                            "source": "MAAGI | Property tax declaration calendar, Cote d'Ivoire (14 Dec 2026): operational specification, not a legal opinion. Dates follow the DGI communique of 27 Oct 2023 and the DGI fiscal calendar. Validation outstanding: exceptional extensions, amendments, post-campaign changes, special regimes."
+                        },
+                        "internal_calendar": {
+                            "reminder_days": [
+                                30,
+                                15,
+                                7,
+                                1
+                            ],
+                            "supplementary_internal_days": 30,
+                            "targets": [
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "review",
+                                    "date": "2026-09-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "preparation",
+                                    "date": "2026-10-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "approval",
+                                    "date": "2026-10-31",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "individual",
+                                    "step": "filing",
+                                    "date": "2026-11-05",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "review",
+                                    "date": "2026-12-01",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "preparation",
+                                    "date": "2026-12-15",
+                                    "year_offset": -1
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "approval",
+                                    "date": "2027-01-05",
+                                    "year_offset": 0,
+                                    "days_before_deadline": 10
+                                },
+                                {
+                                    "taxpayer_category": "legal_entity",
+                                    "step": "filing",
+                                    "date": "2027-01-10",
+                                    "year_offset": 0,
+                                    "days_before_deadline": 5
+                                }
+                            ]
+                        },
+                        "legal_references": [
+                            {
+                                "ref": "1",
+                                "citation": "DGI communique of 27 October 2023 (property tax declaration campaign)"
+                            },
+                            {
+                                "ref": "2",
+                                "citation": "CGI articles 177 to 179"
+                            },
+                            {
+                                "ref": "3",
+                                "citation": "DGI, Le systeme fiscal ivoirien, p.42"
+                            },
+                            {
+                                "ref": "4",
+                                "citation": "DGI property tax declaration form"
+                            },
+                            {
+                                "ref": "5",
+                                "citation": "DGI fiscal calendar"
+                            },
+                            {
+                                "ref": "6",
+                                "citation": "DGI legislation portal; 2026 fiscal annex"
+                            }
+                        ],
+                        "official_extensions": [],
+                        "basis": [
+                            {
+                                "rule_key": "calendar.declaration",
+                                "entry_id": "ci.calendar.declaration.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "calendar.instalments",
+                                "entry_id": "ci.calendar.instalments.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "fee_scale.declaration",
+                                "entry_id": "ci.fee_scale.declaration.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "rate.ipf",
+                                "entry_id": "ci.rate.ipf.enterprise.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.ipf",
+                                "entry_id": "ci.rate.ipf.individual.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.irf",
+                                "entry_id": "ci.rate.irf.enterprise.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.irf",
+                                "entry_id": "ci.rate.irf.individual.v1",
+                                "version": 1,
+                                "taxpayer_types": [
+                                    "individual"
+                                ]
+                            },
+                            {
+                                "rule_key": "rate.tvha",
+                                "entry_id": "ci.rate.tvha.v2",
+                                "version": 2,
+                                "taxpayer_types": [
+                                    "individual",
+                                    "individual_enterprise",
+                                    "legal_entity"
+                                ]
+                            },
+                            {
+                                "rule_key": "supplementary.triggers",
+                                "entry_id": "ci.supplementary.triggers.v2",
+                                "version": 2
+                            },
+                            {
+                                "rule_key": "taxpayer.categories",
+                                "entry_id": "ci.taxpayer.categories.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "withholding.remittance",
+                                "entry_id": "ci.withholding.remittance.v1",
+                                "version": 1
+                            },
+                            {
+                                "rule_key": "withholding.rent_at_source",
+                                "entry_id": "ci.withholding.rent_at_source.v1",
+                                "version": 1
+                            }
+                        ],
+                        "fee_scale": {
+                            "method": "per_slice",
+                            "vat_applies": true,
+                            "vat_rate": 0.18,
+                            "brackets": [
+                                {
+                                    "up_to": {
+                                        "amount": 3000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.005
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 6000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.004
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 12000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.003
+                                },
+                                {
+                                    "up_to": {
+                                        "amount": 24000000,
+                                        "currency": "XOF"
+                                    },
+                                    "rate": 0.002
+                                },
+                                {
+                                    "up_to": null,
+                                    "rate": 0.001
+                                }
+                            ],
+                            "source": "Decree n° 2024-1115 of 19 December 2024, article 9 (cap: an agency may charge less, never more)",
+                            "agency_policies": [
+                                "scale",
+                                "discount",
+                                "waived"
+                            ]
+                        },
+                        "supplementary_triggers": [
+                            {
+                                "code": "property_modification",
+                                "labels": {
+                                    "en": "Property modified",
+                                    "fr": "Modification d'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "rental_value_change",
+                                "labels": {
+                                    "en": "Change in the rental value",
+                                    "fr": "Modification de la valeur locative"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "property_use_change",
+                                "labels": {
+                                    "en": "Change in the property's use",
+                                    "fr": "Modification de l'affectation de l'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "property_transfer",
+                                "labels": {
+                                    "en": "Property sold or transferred",
+                                    "fr": "Cession de l'immeuble"
+                                },
+                                "source": "CGI art. 177"
+                            },
+                            {
+                                "code": "taxpayer_change",
+                                "labels": {
+                                    "en": "Change of the person liable for the tax",
+                                    "fr": "Changement du redevable de l'impôt"
+                                },
+                                "source": "CGI art. 177"
+                            }
+                        ],
+                        "taxpayer_categories": [
+                            {
+                                "code": "individual",
+                                "labels": {
+                                    "en": "Individual",
+                                    "fr": "Particulier"
+                                },
+                                "legal_identities": [
+                                    "natural_person"
+                                ],
+                                "default_for": "natural_person",
+                                "declaration_category": "individual",
+                                "instalment_category": "individual",
+                                "rate_categories": {
+                                    "personal": "individual"
+                                },
+                                "default_asset_holding": "personal"
+                            },
+                            {
+                                "code": "individual_enterprise",
+                                "labels": {
+                                    "en": "Individual business",
+                                    "fr": "Entreprise individuelle"
+                                },
+                                "legal_identities": [
+                                    "natural_person"
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "individual_enterprise",
+                                "rate_categories": {
+                                    "enterprise": "individual_enterprise",
+                                    "personal": "individual"
+                                }
+                            },
+                            {
+                                "code": "legal_entity",
+                                "labels": {
+                                    "en": "Company (legal entity)",
+                                    "fr": "Société (personne morale)"
+                                },
+                                "default_for": "legal_entity",
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            },
+                            {
+                                "code": "large_enterprise",
+                                "labels": {
+                                    "en": "Large enterprise",
+                                    "fr": "Grande entreprise"
+                                },
+                                "subcategories": [
+                                    {
+                                        "code": "industrial",
+                                        "labels": {
+                                            "en": "Industrial",
+                                            "fr": "Industriel"
+                                        },
+                                        "declaration_category": "dge_dme_industrial"
+                                    },
+                                    {
+                                        "code": "commercial",
+                                        "labels": {
+                                            "en": "Commercial",
+                                            "fr": "Commercial"
+                                        },
+                                        "declaration_category": "dge_dme_commercial"
+                                    },
+                                    {
+                                        "code": "services",
+                                        "labels": {
+                                            "en": "Services",
+                                            "fr": "Services"
+                                        },
+                                        "declaration_category": "dge_dme_services"
+                                    }
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            },
+                            {
+                                "code": "medium_enterprise",
+                                "labels": {
+                                    "en": "Medium enterprise",
+                                    "fr": "Moyenne entreprise"
+                                },
+                                "subcategories": [
+                                    {
+                                        "code": "industrial",
+                                        "labels": {
+                                            "en": "Industrial",
+                                            "fr": "Industriel"
+                                        },
+                                        "declaration_category": "dge_dme_industrial"
+                                    },
+                                    {
+                                        "code": "commercial",
+                                        "labels": {
+                                            "en": "Commercial",
+                                            "fr": "Commercial"
+                                        },
+                                        "declaration_category": "dge_dme_commercial"
+                                    },
+                                    {
+                                        "code": "services",
+                                        "labels": {
+                                            "en": "Services",
+                                            "fr": "Services"
+                                        },
+                                        "declaration_category": "dge_dme_services"
+                                    }
+                                ],
+                                "declaration_category": "legal_entity",
+                                "instalment_category": "legal_entity",
+                                "rate_categories": {
+                                    "enterprise": "legal_entity"
+                                },
+                                "default_asset_holding": "enterprise"
+                            }
+                        ],
+                        "rent_withholding": {
+                            "rate_bps_by_rate_category": {
+                                "individual": 1200,
+                                "individual_enterprise": 1500,
+                                "legal_entity": 1500
+                            },
+                            "base": "rent",
+                            "renter_types": [
+                                "company",
+                                "association",
+                                "government"
+                            ],
+                            "labels": {
+                                "en": "Rental income tax withheld at source ({rate})",
+                                "fr": "Acompte IRL retenu à la source ({rate})"
+                            },
+                            "proofs": [
+                                {
+                                    "code": "payment_receipt",
+                                    "labels": {
+                                        "en": "Tax authority payment receipt",
+                                        "fr": "Quittance de paiement DGI"
+                                    }
+                                },
+                                {
+                                    "code": "withholding_certificate",
+                                    "labels": {
+                                        "en": "Withholding certificate",
+                                        "fr": "Attestation de retenue à la source"
+                                    }
+                                }
+                            ],
+                            "declaration_form": "D-111/RL",
+                            "credits_components": [
+                                "irf",
+                                "ipf"
+                            ],
+                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                            "catalog_entry_id": "ci.withholding.rent_at_source.v1",
+                            "catalog_version": 1
+                        }
+                    }
+                ]
             },
             "defaults": {
                 "currency": "XOF",
@@ -467,6 +3358,8 @@
                     ]
                 },
                 "default_dial_code": "+225",
+                "preferred_phone_countries": ["CI", "BF", "ML", "GH", "SN", "FR"],
+                "deposit_custody": "held_by_owner",
                 "move_inspection_template": {
                     "meters": [
                         {
@@ -512,6 +3405,289 @@
                 }
             },
             "ui_schemas": {
+                "business_registration": {
+                    "fields": [
+                        {
+                            "key": "legal_form",
+                            "input": "select",
+                            "required": true,
+                            "label_key": "country_forms.business.legal_form",
+                            "options": [
+                                {
+                                    "value": "entreprise_individuelle",
+                                    "label_key": "country_forms.business.legal_forms.entreprise_individuelle",
+                                    "translations": {
+                                        "en": "Sole proprietorship",
+                                        "fr": "Entreprise individuelle"
+                                    }
+                                },
+                                {
+                                    "value": "sarl",
+                                    "label_key": "country_forms.business.legal_forms.sarl",
+                                    "translations": {
+                                        "en": "SARL",
+                                        "fr": "SARL"
+                                    }
+                                },
+                                {
+                                    "value": "sarlu",
+                                    "label_key": "country_forms.business.legal_forms.sarlu",
+                                    "translations": {
+                                        "en": "SARLU",
+                                        "fr": "SARLU"
+                                    }
+                                },
+                                {
+                                    "value": "sa_conseil_administration",
+                                    "label_key": "country_forms.business.legal_forms.sa_conseil_administration",
+                                    "translations": {
+                                        "en": "SA with a board of directors",
+                                        "fr": "SA avec Conseil d'Administration"
+                                    }
+                                },
+                                {
+                                    "value": "sa_administrateur_general",
+                                    "label_key": "country_forms.business.legal_forms.sa_administrateur_general",
+                                    "translations": {
+                                        "en": "SA with a general administrator",
+                                        "fr": "SA avec Administrateur Général"
+                                    }
+                                },
+                                {
+                                    "value": "sas",
+                                    "label_key": "country_forms.business.legal_forms.sas",
+                                    "translations": {
+                                        "en": "SAS",
+                                        "fr": "SAS"
+                                    }
+                                },
+                                {
+                                    "value": "sasu",
+                                    "label_key": "country_forms.business.legal_forms.sasu",
+                                    "translations": {
+                                        "en": "SASU",
+                                        "fr": "SASU"
+                                    }
+                                },
+                                {
+                                    "value": "gie",
+                                    "label_key": "country_forms.business.legal_forms.gie",
+                                    "translations": {
+                                        "en": "GIE",
+                                        "fr": "GIE"
+                                    }
+                                },
+                                {
+                                    "value": "other",
+                                    "label_key": "country_forms.business.legal_forms.other",
+                                    "translations": {
+                                        "en": "Other",
+                                        "fr": "Autre"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "key": "share_capital",
+                            "input": "number",
+                            "required": false,
+                            "label_key": "country_forms.business.share_capital",
+                            "hint_key": "country_forms.business.share_capital_hint_xof",
+                            "validation": {
+                                "min": 0
+                            }
+                        },
+                        {
+                            "key": "identification",
+                            "input": "select",
+                            "required": true,
+                            "label_key": "country_forms.business.identification_ci",
+                            "hint_key": "country_forms.business.identification_ci_hint",
+                            "group_key": "country_forms.business.groups.identification_ci",
+                            "options": [
+                                {
+                                    "value": "idu",
+                                    "label_key": "country_forms.business.identifications_ci.idu"
+                                },
+                                {
+                                    "value": "separate",
+                                    "label_key": "country_forms.business.identifications_ci.separate"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "idu",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.idu_ci",
+                            "hint_key": "country_forms.business.idu_ci_hint",
+                            "group_key": "country_forms.business.groups.identification_ci",
+                            "applies_when": {
+                                "identification": "idu"
+                            },
+                            "validation": {
+                                "pattern": "^CI-[A-Z]{3}-[0-9]{4}-[A-Z]-[0-9]{4}$"
+                            }
+                        },
+                        {
+                            "key": "rccm",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.rccm_ci",
+                            "hint_key": "country_forms.business.rccm_ci_hint",
+                            "group_key": "country_forms.business.groups.identification_ci",
+                            "applies_when": {
+                                "identification": "separate"
+                            },
+                            "validation": {
+                                "pattern": "^CI-[A-Z]{3}(-[0-9A-Z]+){2,4}$"
+                            }
+                        },
+                        {
+                            "key": "dfe",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.dfe_ci",
+                            "hint_key": "country_forms.business.dfe_ci_hint",
+                            "group_key": "country_forms.business.groups.identification_ci",
+                            "applies_when": {
+                                "identification": "separate"
+                            }
+                        },
+                        {
+                            "key": "ncc",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.ncc_ci",
+                            "hint_key": "country_forms.business.ncc_ci_hint",
+                            "group_key": "country_forms.business.groups.identification_ci",
+                            "applies_when": {
+                                "identification": "separate"
+                            },
+                            "validation": {
+                                "pattern": "^[0-9]{7} ?[A-Z]$"
+                            }
+                        },
+                        {
+                            "key": "cnps",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.business.cnps_ci",
+                            "group_key": "country_forms.business.groups.identification_ci",
+                            "applies_when": {
+                                "identification": "separate"
+                            }
+                        },
+                        {
+                            "key": "postal_box",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.business.postal_box_ci",
+                            "hint_key": "country_forms.business.postal_box_ci_hint"
+                        },
+                        {
+                            "key": "licence_number",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.business.licence_number_ci",
+                            "hint_key": "country_forms.business.licence_number_ci_hint",
+                            "group_key": "country_forms.business.groups.licence_ci"
+                        },
+                        {
+                            "key": "licence_date",
+                            "input": "date",
+                            "required": false,
+                            "label_key": "country_forms.business.licence_date_ci",
+                            "group_key": "country_forms.business.groups.licence_ci"
+                        },
+                        {
+                            "key": "representative_name",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.representative_name",
+                            "group_key": "country_forms.business.groups.representative"
+                        },
+                        {
+                            "key": "representative_title",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.business.representative_title",
+                            "hint_key": "country_forms.business.representative_title_hint_ohada",
+                            "group_key": "country_forms.business.groups.representative"
+                        }
+                    ]
+                },
+                "bank_account": {
+                    "fields": [
+                        {
+                            "key": "account_name",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.account_holder"
+                        },
+                        {
+                            "key": "bank_code",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.bank_code_uemoa",
+                            "hint_key": "country_forms.bank.bank_code_uemoa_hint",
+                            "group_key": "country_forms.bank.groups.rib",
+                            "validation": {
+                                "pattern": "^[A-Z]{2}[0-9]{3}$"
+                            }
+                        },
+                        {
+                            "key": "branch_code",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.branch_code",
+                            "group_key": "country_forms.bank.groups.rib",
+                            "validation": {
+                                "pattern": "^[0-9]{5}$"
+                            }
+                        },
+                        {
+                            "key": "account_number",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.account_number",
+                            "group_key": "country_forms.bank.groups.rib",
+                            "validation": {
+                                "pattern": "^[0-9]{12}$"
+                            }
+                        },
+                        {
+                            "key": "rib_key",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.bank.rib_key",
+                            "group_key": "country_forms.bank.groups.rib",
+                            "validation": {
+                                "pattern": "^[0-9]{2}$"
+                            }
+                        },
+                        {
+                            "key": "iban",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.bank.iban",
+                            "validation": {
+                                "pattern": "^CI[0-9]{2}( ?[A-Z0-9]){24}$"
+                            },
+                            "hint_key": "country_forms.bank.iban_ci_hint"
+                        },
+                        {
+                            "key": "swift_code",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.bank.swift_code",
+                            "validation": {
+                                "pattern": "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$"
+                            },
+                            "hint_key": "country_forms.bank.swift_code_ci_hint"
+                        }
+                    ]
+                },
                 "phone": {
                     "fields": [
                         {

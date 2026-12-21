@@ -32,7 +32,10 @@ func (r *VendorRepository) createSQLC(ctx context.Context, vendor *domain.Vendor
 	userRole := database.UserRoleFromContext(ctx)
 	err := database.InTenantTx(ctx, r.pilotPool, vendor.TenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
-			return financialsqlc.NewQuerier(tx).CreateVendor(ctx, vendorToCreateParams(vendor))
+			if err := financialsqlc.NewQuerier(tx).CreateVendor(ctx, vendorToCreateParams(vendor)); err != nil {
+				return err
+			}
+			return r.saveBankDetails(ctx, vendor)
 		})
 	if err != nil {
 		return sharedDomain.NewDomainError("vendor_create_failed", fmt.Sprintf("failed to create vendor: %s", err.Error()))
@@ -52,7 +55,10 @@ func (r *VendorRepository) updateSQLC(ctx context.Context, vendor *domain.Vendor
 		func(ctx context.Context, tx pgx.Tx) error {
 			n, err := financialsqlc.NewQuerier(tx).UpdateVendor(ctx, vendorToUpdateParams(vendor))
 			rows = n
-			return err
+			if err != nil || n == 0 {
+				return err
+			}
+			return r.saveBankDetails(ctx, vendor)
 		})
 	if err != nil {
 		return fmt.Errorf("failed to update vendor: %w", err)
@@ -85,7 +91,6 @@ func vendorToCreateParams(v *domain.Vendor) financialdb.CreateVendorParams {
 		Email:        pgText(v.Email),
 		Phone:        pgText(v.Phone),
 		Address:      jsonMapToBytes(v.Address),
-		BankDetails:  vendorBankDetailsToRawMessage(v.BankDetails),
 		PaymentTerms: pgText(v.PaymentTerms),
 		Status:       string(v.Status),
 		Notes:        pgText(v.Notes),
@@ -111,7 +116,6 @@ func vendorToUpdateParams(v *domain.Vendor) financialdb.UpdateVendorParams {
 		Email:        pgText(v.Email),
 		Phone:        pgText(v.Phone),
 		Address:      jsonMapToBytes(v.Address),
-		BankDetails:  vendorBankDetailsToRawMessage(v.BankDetails),
 		PaymentTerms: pgText(v.PaymentTerms),
 		Status:       string(v.Status),
 		Notes:        pgText(v.Notes),
@@ -128,21 +132,6 @@ func jsonMapToBytes(m sharedDomain.JSONMap) []byte {
 		return nil
 	}
 	b, err := json.Marshal(m)
-	if err != nil {
-		return nil
-	}
-	return b
-}
-
-// vendorBankDetailsToRawMessage serializes *VendorBankDetails to raw jsonb
-// bytes, preserving GORM's serializer:json NULL semantics: a nil pointer ⇒
-// nil (SQL NULL). This is the write-side mirror of decodeVendorBankDetails
-// (vendor_sqlc_reader.go).
-func vendorBankDetailsToRawMessage(bd *domain.VendorBankDetails) json.RawMessage {
-	if bd == nil {
-		return nil
-	}
-	b, err := json.Marshal(bd)
 	if err != nil {
 		return nil
 	}

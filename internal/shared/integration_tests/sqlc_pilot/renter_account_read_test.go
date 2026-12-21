@@ -200,6 +200,7 @@ func TestRenterAccountSQLCReadIntegration(t *testing.T) {
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial TO %s`, loginRole),
 		fmt.Sprintf(`GRANT %s TO %s`, execRole, loginRole),
 	}
+	setup = append(setup, partyTitleTables(execRole)...)
 	for _, stmt := range setup {
 		if _, err := adminDB.ExecContext(ctx, stmt); err != nil {
 			t.Fatalf("setup failed (%.120q...): %v", stmt, err)
@@ -211,6 +212,8 @@ func TestRenterAccountSQLCReadIntegration(t *testing.T) {
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA app, financial FROM %s`, execRole),
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA app, financial FROM %s`, loginRole),
 			fmt.Sprintf(`DROP ROLE IF EXISTS %s`, loginRole),
+			partyTitleTablesTeardown(execRole)[0],
+			partyTitleTablesTeardown(execRole)[1],
 			fmt.Sprintf(`DROP ROLE IF EXISTS %s`, execRole),
 		} {
 			_, _ = adminDB.ExecContext(ctx, stmt)

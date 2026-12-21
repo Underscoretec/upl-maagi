@@ -24,7 +24,7 @@ export function useEngagementNavigation() {
 
   function navigateToEngagementCreate(propertyId?: string) {
     const query: Record<string, string> = {}
-    if (propertyId) query.propertyId = propertyId
+    if (propertyId) query.property_id = propertyId
     router.push({
       name: 'engagements-create',
       query
@@ -68,7 +68,7 @@ export function useEngagementNavigation() {
 
     if (engagement) {
       breadcrumbs.push({
-        label: `#${engagement.id?.slice(-8).toUpperCase() || ''}`,
+        label: engagement.reference || `#${engagement.id?.slice(-8).toUpperCase() || ''}`,
         current: true
       })
     }

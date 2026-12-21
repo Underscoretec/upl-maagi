@@ -82,9 +82,8 @@ func TestDisbursementService_GetKPIAggregate(t *testing.T) {
 		newTestDisbursement(t, tenantID, domain.DisbursementStatusPendingSignature, 20000, "XOF"), // pending deposit
 		newTestDisbursement(t, tenantID, domain.DisbursementStatusPendingSignature, 5000, "XOF"),  // pending deposit (2nd)
 		newTestDisbursement(t, tenantID, domain.DisbursementStatusDeposited, 7000, "XOF"),         // pending confirmation
-		newTestDisbursement(t, tenantID, domain.DisbursementStatusConfirmed, 3000, "XOF"),         // pending validation
 		newTestDisbursement(t, tenantID, domain.DisbursementStatusFailed, 9000, "XOF"),            // blocked
-		newTestDisbursement(t, tenantID, domain.DisbursementStatusValidated, 99999, "XOF"),        // terminal — must not count anywhere
+		newTestDisbursement(t, tenantID, domain.DisbursementStatusConfirmed, 99999, "XOF"),        // paid (terminal) — must not count anywhere
 		newTestDisbursement(t, otherTenant, domain.DisbursementStatusDraft, 42, "XOF"),            // other tenant — must not leak in
 	}}
 
@@ -102,9 +101,6 @@ func TestDisbursementService_GetKPIAggregate(t *testing.T) {
 
 	assert.EqualValues(t, 1, agg.PendingConfirmationCount)
 	assert.EqualValues(t, 7000, agg.PendingConfirmationTotal)
-
-	assert.EqualValues(t, 1, agg.PendingValidationCount)
-	assert.EqualValues(t, 3000, agg.PendingValidationTotal)
 
 	assert.EqualValues(t, 1, agg.BlockedCount)
 	assert.EqualValues(t, 9000, agg.BlockedTotal)
@@ -127,7 +123,7 @@ func TestDisbursementService_GetKPIAggregate_EmptyTenant(t *testing.T) {
 // TestDisbursementService_GetKPIAggregate_OwnerSupplierBreakdown covers the
 // Financial Control Center's Payables panel sub-counts (mockup page 31):
 // OwnersReadyCount/SuppliersReadyCount split the "ready" population (draft/
-// pending_signature/deposited/confirmed) by payee_type, and
+// pending_signature/deposited) by payee_type — a paid (confirmed) one is done, and
 // BatchesAwaitingApprovalCount mirrors PendingDepositCount (status=
 // pending_signature) exactly.
 func TestDisbursementService_GetKPIAggregate_OwnerSupplierBreakdown(t *testing.T) {
@@ -154,9 +150,9 @@ func TestDisbursementService_GetKPIAggregate_OwnerSupplierBreakdown(t *testing.T
 	require.NoError(t, err)
 	require.NotNil(t, agg)
 
-	// Owner: draft(1) + pending_signature(1) + confirmed(1) = 3.
+	// Owner: draft(1) + pending_signature(1) = 2; the paid one is done.
 	// Vendor: pending_signature(1) + deposited(1) = 2.
-	assert.EqualValues(t, 3, agg.OwnersReadyCount)
+	assert.EqualValues(t, 2, agg.OwnersReadyCount)
 	assert.EqualValues(t, 2, agg.SuppliersReadyCount)
 
 	// batches_awaiting_approval == PendingDepositCount == count of

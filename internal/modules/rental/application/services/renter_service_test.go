@@ -52,7 +52,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_Success() {
 
 	// Mock repository calls to check for duplicates
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("GetByUserID", suite.ctx, *req.UserID, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).Return(nil)
 
@@ -87,7 +86,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_BornUpcoming
 	}
 
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).Return(nil)
 
 	result, err := suite.service.CreateRenterProfile(suite.ctx, req, suite.tenantID, suite.userID)
@@ -110,7 +108,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_DefaultsToAc
 	}
 
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).Return(nil)
 
 	result, err := suite.service.CreateRenterProfile(suite.ctx, req, suite.tenantID, suite.userID)
@@ -152,36 +149,23 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_DuplicateEma
 	suite.renterRepo.AssertExpectations(suite.T())
 }
 
-func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_DuplicatePhone() {
-	// Arrange
+// Renters may share a phone number (family members, a company's staff).
+func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_SharedPhoneIsAllowed() {
 	req := CreateRenterProfileRequest{
-		UserID:    ptrID(domain.NewID()),
-		FirstName: "John",
-		LastName:  "Doe",
-		Email:     "john.doe@example.com",
+		FirstName: "Fouad",
+		LastName:  "Bitar",
+		Email:     "fouad.bitar@example.com",
 		Phone:     "771234567",
 	}
 
-	existingProfile, _ := rentalDomain.NewRenterProfile(
-		domain.NewID(),
-		"Jane",
-		"Smith",
-		"jane.smith@example.com",
-		req.Phone, // Same phone
-		suite.tenantID,
-		suite.userID,
-	)
-
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(existingProfile, nil)
+	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).Return(nil)
 
-	// Act
 	result, err := suite.service.CreateRenterProfile(suite.ctx, req, suite.tenantID, suite.userID)
 
-	// Assert
-	assert.Error(suite.T(), err)
-	assert.Nil(suite.T(), result)
-	assert.Equal(suite.T(), ErrDuplicatePhone, err)
+	assert.NoError(suite.T(), err)
+	assert.Equal(suite.T(), req.Phone, result.RenterProfile.Phone)
+	suite.renterRepo.AssertNotCalled(suite.T(), "GetByPhone", mock.Anything, mock.Anything, mock.Anything)
 	suite.renterRepo.AssertExpectations(suite.T())
 }
 
@@ -817,7 +801,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_WithRenterCo
 
 	// Mock repository calls for duplicate checks
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("GetByUserID", suite.ctx, *req.UserID, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).Return(nil)
 
@@ -906,7 +889,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_WithAllNewFi
 	// Capture the entity passed to Create so we can assert its fields
 	var savedProfile *rentalDomain.Renter
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("GetByUserID", suite.ctx, *req.UserID, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).
 		Run(func(args mock.Arguments) {
@@ -962,7 +944,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_DefaultCurre
 
 	var savedProfile *rentalDomain.Renter
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("GetByUserID", suite.ctx, *req.UserID, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).
 		Run(func(args mock.Arguments) {
@@ -1000,7 +981,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_ZeroIncomeSk
 
 	var savedProfile *rentalDomain.Renter
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("GetByUserID", suite.ctx, *req.UserID, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).
 		Run(func(args mock.Arguments) {
@@ -1038,7 +1018,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_PartialNewFi
 
 	var savedProfile *rentalDomain.Renter
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("GetByUserID", suite.ctx, *req.UserID, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).
 		Run(func(args mock.Arguments) {
@@ -1087,7 +1066,6 @@ func (suite *RenterProfileServiceTestSuite) TestCreateRenterProfile_EmergencyCon
 	}
 
 	suite.renterRepo.On("GetByEmail", suite.ctx, req.Email, suite.tenantID).Return(nil, domain.ErrNotFound)
-	suite.renterRepo.On("GetByPhone", suite.ctx, req.Phone, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("GetByUserID", suite.ctx, *req.UserID, suite.tenantID).Return(nil, domain.ErrNotFound)
 	suite.renterRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Renter")).Return(nil)
 

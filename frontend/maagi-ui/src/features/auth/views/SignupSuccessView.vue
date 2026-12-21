@@ -92,8 +92,13 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
+const { t } = useI18n()
+const notify = useToast()
 
 const route = useRoute()
 const router = useRouter()
@@ -217,10 +222,10 @@ async function resendVerification() {
     // In real implementation, call the resend verification API
     console.log('Resending verification email...')
     
-    alert('Verification email sent! Please check your inbox.')
+    notify.success(t('common.notice.verificationEmailSent'))
   } catch (error) {
     console.error('Failed to resend verification email:', error)
-    alert('Failed to resend email. Please try again.')
+    notify.error(t('common.notice.verificationEmailFailed'))
   } finally {
     resendLoading.value = false
   }

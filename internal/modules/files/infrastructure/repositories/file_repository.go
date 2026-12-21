@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	documentssqlc "maagi/internal/modules/documents/infrastructure/sqlc"
@@ -221,26 +222,42 @@ func (r *FileRepository) HardDelete(ctx context.Context, id sharedDomain.ID) err
 	return nil
 }
 
-// ListByTenant lists active files for a tenant with pagination.
-func (r *FileRepository) ListByTenant(ctx context.Context, tenantID sharedDomain.ID, limit, offset int) ([]*domain.File, error) {
+// SearchByTenant returns one page of a tenant's active files and the total
+// matching the search.
+func (r *FileRepository) SearchByTenant(ctx context.Context, tenantID sharedDomain.ID, search domain.FileSearch) ([]*domain.File, int64, error) {
+	typeMode, docTypes := search.DocumentTypeFilter()
+	sortBy := search.SortBy
+	if sortBy != domain.FileSortName && sortBy != domain.FileSortSize {
+		sortBy = domain.FileSortDate
+	}
+	status := nullFileStatus(string(domain.FileStatusActive))
+
 	var files []*domain.File
+	var total int64
 	err := r.inTenant(ctx, tenantID.String(), func(ctx context.Context, tx pgx.Tx) error {
-		rows, err := documentssqlc.NewQuerier(tx).ListFilesByTenant(ctx, documentsdb.ListFilesByTenantParams{
-			TenantID:   idToPgUUID(tenantID),
-			FileStatus: nullFileStatus(string(domain.FileStatusActive)),
-			Limit:      int32(limit),
-			Offset:     int32(offset),
+		q := documentssqlc.NewQuerier(tx)
+		rows, err := q.SearchFilesByTenant(ctx, documentsdb.SearchFilesByTenantParams{
+			TenantID: idToPgUUID(tenantID), FileStatus: status,
+			EntityType: search.EntityType, EntityID: entityIDParam(search),
+			TypeMode: typeMode, DocTypes: docTypes, Query: search.Query,
+			SortBy: sortBy, SortAsc: search.SortAsc,
+			RowLimit: int32(search.Limit), RowOffset: int32(search.Offset),
 		})
 		if err != nil {
 			return err
 		}
 		files = fileRowsToDomain(rows)
-		return nil
+		total, err = q.CountFilesByTenantSearch(ctx, documentsdb.CountFilesByTenantSearchParams{
+			TenantID: idToPgUUID(tenantID), FileStatus: status,
+			EntityType: search.EntityType, EntityID: entityIDParam(search),
+			TypeMode: typeMode, DocTypes: docTypes, Query: search.Query,
+		})
+		return err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to list files by tenant: %w", err)
+		return nil, 0, fmt.Errorf("failed to search files by tenant: %w", err)
 	}
-	return files, nil
+	return files, total, nil
 }
 
 // GetExpiredFiles retrieves expired active files (tenant scoped via ctx/RLS).
@@ -405,6 +422,7 @@ func fileToCreateParams(f *domain.File) documentsdb.CreateFileParams {
 		EncryptionKeyVersion:   pgInt4FromPtr(f.EncryptionKeyVersion),
 		EncryptionAlgorithm:    pgTextFromPtr(f.EncryptionAlgorithm),
 		OriginalFileSize:       pgInt8FromPtr(f.OriginalFileSize),
+		InDocumentsHub:         f.InDocumentsHub,
 		SecurityClassification: pgText(securityClassificationOrAuto(f.SecurityClassification)),
 		ClassificationReason:   pgTextFromPtr(f.ClassificationReason),
 		ClassificationSetBy:    idPtrToPgUUID(f.ClassificationSetBy),
@@ -508,6 +526,7 @@ func fileRowToDomain(row documentsdb.StorageFile) *domain.File {
 		Checksum:        textVal(row.Checksum),
 
 		IsEncrypted:          boolVal(row.IsEncrypted),
+		InDocumentsHub:       row.InDocumentsHub,
 		EncryptionIV:         textPtr(row.EncryptionIv),
 		EncryptionKeyVersion: int4ToIntPtr(row.EncryptionKeyVersion),
 		EncryptionAlgorithm:  textPtr(row.EncryptionAlgorithm),
@@ -529,4 +548,13 @@ func fileRowToDomain(row documentsdb.StorageFile) *domain.File {
 	f.CreatedBy = pgUUIDToID(row.CreatedBy)
 	f.UpdatedBy = pgUUIDToID(row.UpdatedBy)
 	return f
+}
+
+// entityIDParam is the entity filter's id (NULL when the search isn't scoped
+// to an entity).
+func entityIDParam(search domain.FileSearch) pgtype.UUID {
+	if search.EntityType == "" || search.EntityID.IsEmpty() {
+		return pgtype.UUID{}
+	}
+	return idToPgUUID(search.EntityID)
 }

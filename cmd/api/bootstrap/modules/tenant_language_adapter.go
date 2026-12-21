@@ -2,6 +2,7 @@ package modules
 
 import (
 	"context"
+	"fmt"
 
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	"maagi/internal/shared/domain"
@@ -45,6 +46,9 @@ func (a *TenantLanguageAdapter) GetTenantName(ctx context.Context, tenantID doma
 	tenant, err := a.tenantRepo.FindByID(ctx, tenantID)
 	if err != nil {
 		return "", err
+	}
+	if tenant == nil {
+		return "", fmt.Errorf("tenant %s not found", tenantID)
 	}
 	return tenant.Name, nil
 }

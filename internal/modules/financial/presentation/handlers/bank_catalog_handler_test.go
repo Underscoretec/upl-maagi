@@ -25,14 +25,25 @@ type mockBankCatalogRepo struct {
 	entries []*domain.BankCatalogEntry
 	err     error
 	created *domain.BankCatalogEntry
+	country string // the country the handler asked for
+	calls   int
 }
 
-func (m *mockBankCatalogRepo) ListByCountry(_ context.Context, _ string) ([]*domain.BankCatalogEntry, error) {
+func (m *mockBankCatalogRepo) ListByCountry(_ context.Context, country string) ([]*domain.BankCatalogEntry, error) {
+	m.country, m.calls = country, m.calls+1
 	return m.entries, m.err
 }
 
-func (m *mockBankCatalogRepo) Search(_ context.Context, _ string, _ string) ([]*domain.BankCatalogEntry, error) {
+func (m *mockBankCatalogRepo) Search(_ context.Context, _ string, country string) ([]*domain.BankCatalogEntry, error) {
+	m.country, m.calls = country, m.calls+1
 	return m.entries, m.err
+}
+
+// agencyCountry is the caller's agency country in these tests.
+type agencyCountry string
+
+func (a agencyCountry) GetCountry(context.Context, sharedDomain.ID) (string, error) {
+	return string(a), nil
 }
 
 func (m *mockBankCatalogRepo) Create(_ context.Context, entry *domain.BankCatalogEntry) error {
@@ -68,9 +79,18 @@ func setupBankRouter(
 	tenantID, userID sharedDomain.ID,
 	withAuth bool,
 ) *gin.Engine {
+	return setupBankRouterForCountry(repo, tenantID, userID, withAuth, "ci")
+}
+
+func setupBankRouterForCountry(
+	repo domain.BankCatalogRepository,
+	tenantID, userID sharedDomain.ID,
+	withAuth bool,
+	country string,
+) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	h := NewBankCatalogHandler(repo)
+	h := NewBankCatalogHandler(repo, agencyCountry(country))
 
 	api := r.Group("/api/v1")
 	if withAuth {
@@ -125,23 +145,33 @@ func TestBankCatalogHandler_ListBanks_Success(t *testing.T) {
 	assert.Equal(t, float64(2), data["total"])
 }
 
-func TestBankCatalogHandler_ListBanks_DefaultsToCI(t *testing.T) {
-	tenantID := sharedDomain.NewID()
-	userID := sharedDomain.NewID()
-
+// An agency is offered its own country's banks, whatever the request asks for.
+func TestBankCatalogHandler_UsesTheAgencyCountry(t *testing.T) {
 	repo := &mockBankCatalogRepo{entries: []*domain.BankCatalogEntry{}}
-	r := setupBankRouter(repo, tenantID, userID, true)
+	r := setupBankRouterForCountry(repo, sharedDomain.NewID(), sharedDomain.NewID(), true, "sn")
+
+	for _, url := range []string{"/api/v1/banks?country=CI", "/api/v1/banks/search?q=B&country=CI"} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, url, nil))
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, "SN", repo.country, url)
+	}
+}
+
+// An agency without a country gets no banks (the form offers "Other bank").
+func TestBankCatalogHandler_NoAgencyCountry_NoBanks(t *testing.T) {
+	repo := &mockBankCatalogRepo{entries: []*domain.BankCatalogEntry{ciBank("BNI", "Banque Nationale d'Investissement")}}
+	r := setupBankRouterForCountry(repo, sharedDomain.NewID(), sharedDomain.NewID(), true, "")
 
 	w := httptest.NewRecorder()
-	// No country param — should default to CI
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/banks", nil)
-	r.ServeHTTP(w, req)
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/banks", nil))
 
 	require.Equal(t, http.StatusOK, w.Code)
 	var body map[string]interface{}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
 	data := body["data"].(map[string]interface{})
-	assert.NotNil(t, data["items"])
+	assert.Len(t, data["items"], 0)
+	assert.Equal(t, 0, repo.calls, "no catalog lookup without a country")
 }
 
 func TestBankCatalogHandler_ListBanks_NoAuth(t *testing.T) {

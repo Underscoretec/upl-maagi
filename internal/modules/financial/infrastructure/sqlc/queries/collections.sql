@@ -65,6 +65,9 @@ WITH base AS (
             NULLIF(p.payer_email, ''),
             ''
         )::text AS payer_name,
+        COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual'
+                       AND TRIM(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) <> ''
+                      THEN NULLIF(r.salutation, '') END, '')::text AS payer_salutation,
         COALESCE(prop.title, prop.property_code, '')::text AS property_title,
         COALESCE(u.unit_number, '')::text AS unit_number,
         COALESCE(p.payment_method, '')::text AS channel,
@@ -112,7 +115,7 @@ WITH base AS (
     WHERE p.tenant_id = sqlc.arg('tenant_id')
 )
 SELECT
-    id, payment_date, payer_name, property_title, unit_number, channel,
+    id, payment_date, payer_name, payer_salutation, property_title, unit_number, channel,
     reference, amount::bigint AS amount, currency, allocated_amount,
     GREATEST(amount - allocated_amount, 0)::bigint AS unallocated_amount,
     status, clearance_state
@@ -122,8 +125,8 @@ WHERE (sqlc.narg('date_from')::timestamptz IS NULL OR payment_date >= sqlc.narg(
   AND (sqlc.narg('channel')::text IS NULL OR channel = sqlc.narg('channel'))
   AND (
         sqlc.narg('search')::text IS NULL
-        OR payer_name ILIKE '%' || sqlc.narg('search') || '%'
-        OR reference ILIKE '%' || sqlc.narg('search') || '%'
+        OR app.search_key(payer_name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
       )
   AND (
         sqlc.narg('tab')::text IS NULL
@@ -199,8 +202,8 @@ WHERE (sqlc.narg('date_from')::timestamptz IS NULL OR payment_date >= sqlc.narg(
   AND (sqlc.narg('channel')::text IS NULL OR channel = sqlc.narg('channel'))
   AND (
         sqlc.narg('search')::text IS NULL
-        OR payer_name ILIKE '%' || sqlc.narg('search') || '%'
-        OR reference ILIKE '%' || sqlc.narg('search') || '%'
+        OR app.search_key(payer_name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
       )
   AND (
         sqlc.narg('tab')::text IS NULL

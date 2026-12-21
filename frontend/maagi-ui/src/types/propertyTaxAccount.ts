@@ -5,6 +5,8 @@
  * (e.g., NCC numbers in Ivory Coast)
  */
 
+import type { TaxpayerType, FeePolicyKind } from '@/features/property-tax/utils/fiscal'
+
 export type PropertyTaxAccountStatus = 'active' | 'suspended' | 'closed'
 
 /**
@@ -21,6 +23,11 @@ export interface PropertyTaxAccountResponse {
   tenant_id: string
   owner_id: string
   owner_code?: string
+  /** Company name, or first and last names. */
+  owner_name?: string
+  /** Title code of an individual owner; empty for a company. */
+  owner_salutation?: string
+  owner_type?: string
   has_account_number: boolean
   account_number_last4?: string
   jurisdiction_code: string
@@ -28,6 +35,12 @@ export interface PropertyTaxAccountResponse {
   status: PropertyTaxAccountStatus
   current_management_type: ManagementType
   registration_date?: string
+  taxpayer_type?: TaxpayerType | null
+  tax_regime?: string | null
+  taxpayer_subcategory?: string | null
+  origin?: 'manual' | 'import'
+  declaration_fee_policy?: FeePolicyKind | null // null = agency default
+  declaration_fee_discount_percent?: number | null
   created_at: string
   updated_at: string
   created_by: string
@@ -61,7 +74,8 @@ export interface PropertyTaxAccountFullResponse {
  */
 export interface CreatePropertyTaxAccountRequest {
   owner_id: string
-  jurisdiction_code: string
+  /** ISO country code; the server uses the agency's country when it is left out. */
+  jurisdiction_code?: string
   account_number?: string // Optional on create
   registration_date?: string
   current_management_type?: ManagementType
@@ -74,6 +88,13 @@ export interface UpdatePropertyTaxAccountRequest {
   jurisdiction_code?: string
   registration_date?: string
   current_management_type?: ManagementType
+  taxpayer_type?: TaxpayerType
+  tax_regime?: string
+  /** Empty clears it. */
+  taxpayer_subcategory?: string
+  /** `inherit` clears the owner's own policy so the agency default applies. */
+  declaration_fee_policy?: FeePolicyKind | 'inherit'
+  declaration_fee_discount_percent?: number
 }
 
 /**
@@ -107,39 +128,19 @@ export interface PropertyTaxAccountFilters {
 
 /**
  * Property Tax Account List Response
- * Note: Backend returns offset/has_more, frontend transforms to page/hasMore
+ * Note: Backend returns items/page/page_size/has_next, frontend transforms to accounts/page/hasMore
  */
 export interface PropertyTaxAccountListResponse {
   accounts: PropertyTaxAccountResponse[]
   total: number
   limit: number
-  // Backend fields (snake_case)
+  // Backend fields (snake_case, standard paginated response)
+  items?: PropertyTaxAccountResponse[] | null
+  page_size?: number
+  has_next?: boolean
   offset?: number
   has_more?: boolean
   // Frontend computed fields
   page?: number
   hasMore?: boolean
 }
-
-/**
- * Jurisdiction option for dropdowns
- */
-export interface TaxJurisdiction {
-  code: string
-  name: string
-  country: string
-  description?: string
-}
-
-/**
- * Common jurisdictions (can be extended)
- */
-export const TAX_JURISDICTIONS: TaxJurisdiction[] = [
-  { code: 'CI-AB', name: 'Abidjan', country: 'CI', description: 'Côte d\'Ivoire - Abidjan' },
-  { code: 'CI-YM', name: 'Yamoussoukro', country: 'CI', description: 'Côte d\'Ivoire - Yamoussoukro' },
-  { code: 'CI-BS', name: 'Bassam', country: 'CI', description: 'Côte d\'Ivoire - Grand-Bassam' },
-  { code: 'CI-SM', name: 'San-Pédro', country: 'CI', description: 'Côte d\'Ivoire - San-Pédro' },
-  { code: 'CI-MN', name: 'Man', country: 'CI', description: 'Côte d\'Ivoire - Man' },
-  { code: 'CI-DL', name: 'Daloa', country: 'CI', description: 'Côte d\'Ivoire - Daloa' },
-  { code: 'CI-KO', name: 'Korhogo', country: 'CI', description: 'Côte d\'Ivoire - Korhogo' },
-]

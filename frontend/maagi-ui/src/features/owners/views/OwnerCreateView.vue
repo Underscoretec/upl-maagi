@@ -123,20 +123,31 @@
             <!-- Individual Information -->
             <div v-if="form.ownerType === 'individual'" class="space-y-6">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- First Name -->
-                <div>
-                  <label for="firstName" class="label">{{ $t('owner.firstName') }} *</label>
-                  <input
-                    id="firstName"
-                    v-model="form.firstName"
-                    type="text"
-                    class="input"
-                    :class="{ 'input-error': errors.firstName }"
-                    :placeholder="$t('owner.create.enterFirstName')"
-                    required
-                  />
-                  <div v-if="errors.firstName" class="mt-1 text-sm text-red-600">
-                    {{ errors.firstName }}
+                <!-- Title -->
+                <div class="flex gap-4">
+                  <div class="w-32 shrink-0">
+                    <label for="salutation" class="label">{{ $t('salutation.label') }}</label>
+                    <SalutationSelect
+                      id="salutation"
+                      v-model="form.salutation"
+                      class="input"
+                      data-testid="salutation-select"
+                    />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <label for="firstName" class="label">{{ $t('owner.firstName') }} *</label>
+                    <input
+                      id="firstName"
+                      v-model="form.firstName"
+                      type="text"
+                      class="input"
+                      :class="{ 'input-error': errors.firstName }"
+                      :placeholder="$t('owner.create.enterFirstName')"
+                      required
+                    />
+                    <div v-if="errors.firstName" class="mt-1 text-sm text-red-600">
+                      {{ errors.firstName }}
+                    </div>
                   </div>
                 </div>
 
@@ -202,14 +213,7 @@
                 <!-- Phone -->
                 <div>
                   <label for="phone" class="label">{{ $t('owner.phone') }}</label>
-                  <input
-                    id="phone"
-                    v-model="form.phone"
-                    type="tel"
-                    class="input"
-                    :class="{ 'input-error': errors.phone }"
-                    :placeholder="$t('owner.create.enterPhone')"
-                  />
+                  <PhoneInput v-model="form.phone" id="phone" />
                   <div v-if="errors.phone" class="mt-1 text-sm text-red-600">
                     {{ errors.phone }}
                   </div>
@@ -221,48 +225,53 @@
                 <!-- Secondary Phone -->
                 <div>
                   <label for="secondaryPhone" class="label">{{ $t('owner.create.secondaryPhone') }}</label>
-                  <input
-                    id="secondaryPhone"
-                    v-model="form.secondaryPhone"
-                    type="tel"
-                    class="input"
-                    :placeholder="$t('owner.create.enterSecondaryPhone')"
-                  />
+                  <PhoneInput v-model="form.secondaryPhone" id="secondaryPhone" />
                 </div>
 
                 <!-- Designated Contact Person (Individual) or Manager Name (Others) -->
-                <div>
-                  <label for="designatedContact" class="label">
-                    {{ form.ownerType === 'individual'
-                      ? $t('owner.designatedContact')
-                      : getRepresentativeLabel()
-                    }}
-                    <span v-if="form.ownerType === 'individual'" class="text-gray-500 font-normal ml-1">
-                      ({{ $t('common.optional') }})
-                    </span>
-                    <span v-else>*</span>
-                  </label>
-                  <input
-                    id="designatedContact"
-                    v-model="form.managerName"
-                    type="text"
-                    class="input"
-                    :class="{ 'input-error': errors.managerName }"
-                    :placeholder="form.ownerType === 'individual'
-                      ? $t('owner.designatedContactPlaceholder')
-                      : getRepresentativePlaceholder()
-                    "
-                    :required="isNonIndividualOwnerType(form.ownerType)"
-                    data-testid="designated-contact-input"
-                  />
-                  <p v-if="form.ownerType === 'individual'" class="mt-1 text-xs text-gray-500">
-                    {{ $t('owner.designatedContactHelp') }}
-                  </p>
-                  <p v-else class="mt-1 text-xs text-gray-500">
-                    {{ $t('owner.managerNameHelp') }}
-                  </p>
-                  <div v-if="errors.managerName" class="mt-1 text-sm text-red-600">
-                    {{ errors.managerName }}
+                <div :class="isNonIndividualOwnerType(form.ownerType) ? 'flex gap-4' : ''">
+                  <div v-if="isNonIndividualOwnerType(form.ownerType)" class="w-32 shrink-0">
+                    <label for="managerSalutation" class="label">{{ $t('salutation.label') }}</label>
+                    <SalutationSelect
+                      id="managerSalutation"
+                      v-model="form.managerSalutation"
+                      class="input"
+                      data-testid="manager-salutation-select"
+                    />
+                  </div>
+                  <div class="flex-1">
+                    <label for="designatedContact" class="label">
+                      {{ form.ownerType === 'individual'
+                        ? $t('owner.designatedContact')
+                        : getRepresentativeLabel()
+                      }}
+                      <span v-if="form.ownerType === 'individual'" class="text-gray-500 font-normal ml-1">
+                        ({{ $t('common.optional') }})
+                      </span>
+                      <span v-else>*</span>
+                    </label>
+                    <input
+                      id="designatedContact"
+                      v-model="form.managerName"
+                      type="text"
+                      class="input"
+                      :class="{ 'input-error': errors.managerName }"
+                      :placeholder="form.ownerType === 'individual'
+                        ? $t('owner.designatedContactPlaceholder')
+                        : getRepresentativePlaceholder()
+                      "
+                      :required="isNonIndividualOwnerType(form.ownerType)"
+                      data-testid="designated-contact-input"
+                    />
+                    <p v-if="form.ownerType === 'individual'" class="mt-1 text-xs text-gray-500">
+                      {{ $t('owner.designatedContactHelp') }}
+                    </p>
+                    <p v-else class="mt-1 text-xs text-gray-500">
+                      {{ $t('owner.managerNameHelp') }}
+                    </p>
+                    <div v-if="errors.managerName" class="mt-1 text-sm text-red-600">
+                      {{ errors.managerName }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -539,6 +548,8 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
+import SalutationSelect from '@/components/common/SalutationSelect.vue'
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -597,6 +608,8 @@ const form = reactive<CreateOwnerRequest & { sendInvitation: boolean; bankAccoun
   lastName: '',
   companyName: '',
   managerName: '',
+  salutation: '',
+  managerSalutation: '',
   email: '',
   phone: '',
   secondaryPhone: '',

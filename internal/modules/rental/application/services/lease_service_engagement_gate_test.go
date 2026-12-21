@@ -83,18 +83,8 @@ func engGateService(_ *testing.T, propertyID, unitID domain.ID, tenantID domain.
 	leaseRepo.On("Create", mock.Anything, mock.Anything).
 		Return(nil).Maybe()
 
-	paymentRepo := new(MockRentPaymentRepository)
-	// Allow FindByLeaseAndDueDate — dedup check inside generatePaymentSchedule.
-	paymentRepo.On("FindByLeaseAndDueDate", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-		Return(nil, nil).Maybe()
-	// Allow Create and CreateMultiple — payment schedule persistence.
-	paymentRepo.On("Create", mock.Anything, mock.Anything).
-		Return(nil).Maybe()
-	paymentRepo.On("CreateMultiple", mock.Anything, mock.Anything).
-		Return(nil).Maybe()
-
 	svc := NewLeaseServiceFull(
-		leaseRepo, paymentRepo, nil, unitRepo, nil, nil, nil,
+		leaseRepo, nil, unitRepo, nil, nil, nil,
 	).WithEngagementChecker(checker)
 
 	return svc

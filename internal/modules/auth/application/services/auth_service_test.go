@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	authDomain "maagi/internal/modules/auth/domain"
+	tenantDomain "maagi/internal/modules/tenant/domain"
 	userDomain "maagi/internal/modules/user/domain"
 	"maagi/internal/shared/domain"
 )
@@ -87,7 +88,7 @@ func (suite *AuthServiceTestSuite) TestLogin_Success() {
 
 	// Mock expectations for login
 	suite.mockUserRepo.On("FindAllByEmail", suite.ctx, suite.testEmail).Return([]*userDomain.User{suite.testUser}, nil)
-	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(nil, nil).Maybe()
+	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(&tenantDomain.Tenant{Name: "Test Org", Status: tenantDomain.TenantStatusActive}, nil).Maybe()
 	suite.mockSessionRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Session")).Return(nil)
 	suite.mockUserRepo.On("UpdateLastLoginAt", suite.ctx, suite.testUser.GetID()).Return(nil)
 	suite.mockLogger.On("Info", mock.AnythingOfType("string"), mock.Anything).Maybe()
@@ -238,7 +239,7 @@ func (suite *AuthServiceTestSuite) TestValidateToken_Success() {
 
 	// Mock expectations for login
 	suite.mockUserRepo.On("FindAllByEmail", suite.ctx, suite.testEmail).Return([]*userDomain.User{suite.testUser}, nil)
-	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(nil, nil).Maybe()
+	suite.mockTenantRepo.On("FindByID", suite.ctx, suite.testUser.GetTenantID()).Return(&tenantDomain.Tenant{Name: "Test Org", Status: tenantDomain.TenantStatusActive}, nil).Maybe()
 	suite.mockSessionRepo.On("Create", suite.ctx, mock.AnythingOfType("*domain.Session")).Return(nil)
 	suite.mockUserRepo.On("UpdateLastLoginAt", suite.ctx, suite.testUser.GetID()).Return(nil)
 	suite.mockLogger.On("Info", mock.AnythingOfType("string"), mock.Anything).Maybe()

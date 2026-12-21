@@ -13,7 +13,12 @@
           <p class="help-text text-gray-600 text-sm">{{ t('prospects.emailNotEditable') }}</p>
         </div>
 
-        <div class="form-row">
+        <div class="form-row form-row--titled">
+          <div class="form-group">
+            <label for="edit-prospect-salutation" class="text-gray-800 font-medium">{{ t('salutation.label') }}</label>
+            <SalutationSelect id="edit-prospect-salutation" v-model="formData.salutation" data-testid="prospect-salutation" />
+          </div>
+
           <div class="form-group">
             <label class="text-gray-800 font-medium">{{ t('prospects.firstName') }} *</label>
             <input v-model="formData.first_name" type="text" required />
@@ -26,8 +31,8 @@
         </div>
 
         <div class="form-group">
-          <label class="text-gray-800 font-medium">{{ t('prospects.phone') }}</label>
-          <input v-model="formData.phone_number" type="tel" />
+          <label for="edit-prospect-phone" class="text-gray-800 font-medium">{{ t('prospects.phone') }}</label>
+          <PhoneInput id="edit-prospect-phone" v-model="formData.phone_number" />
         </div>
 
         <div class="form-group">
@@ -83,6 +88,9 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
+import SalutationSelect from '@/components/common/SalutationSelect.vue'
+import { salutationForUpdate, salutationFromApi } from '@/utils/salutation'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDefaultCurrency } from '@/utils/currency'
@@ -102,6 +110,7 @@ const { t } = useI18n()
 const { updateProspect } = useProspects()
 
 const formData = ref<UpdateProspectRequest>({
+  salutation: '',
   first_name: '',
   last_name: '',
   phone_number: '',
@@ -119,6 +128,7 @@ const error = ref<string | null>(null)
 // Pre-fill form with existing prospect data
 onMounted(() => {
   formData.value = {
+    salutation: salutationFromApi(props.prospect.salutation),
     first_name: props.prospect.first_name,
     last_name: props.prospect.last_name,
     phone_number: props.prospect.phone_number,
@@ -157,6 +167,8 @@ async function handleSubmit() {
       formData.value.budget_range = undefined
     }
 
+    // '' clears the stored title; the field is always sent so the form is the source of truth.
+    formData.value.salutation = salutationForUpdate(formData.value.salutation)
     const updatedProspect = await updateProspect(props.prospect.id, formData.value)
     emit('updated', updatedProspect)
   } catch (e: any) {
@@ -222,6 +234,10 @@ async function handleSubmit() {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+}
+
+.form-row--titled {
+  grid-template-columns: 8rem 1fr 1fr;
 }
 
 .form-group label {

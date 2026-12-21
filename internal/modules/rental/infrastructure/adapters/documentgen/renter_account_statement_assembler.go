@@ -106,10 +106,11 @@ func (a *RenterAccountStatementAssembler) AssembleData(
 		"period":        view.Period,
 		"currency":      view.Currency,
 		"renter": map[string]interface{}{
-			"name":  view.Renter.Name,
-			"code":  view.Renter.Code,
-			"phone": view.Renter.Phone,
-			"email": view.Renter.Email,
+			"name":         renterStatementName(view.Renter.DisplayName, view.Renter.Name), // with the title
+			"display_name": view.Renter.DisplayName,
+			"code":         view.Renter.Code,
+			"phone":        view.Renter.Phone,
+			"email":        view.Renter.Email,
 		},
 		"lease": map[string]interface{}{
 			"propertyLocation": view.Lease.PropertyLocation,
@@ -199,4 +200,12 @@ var frenchMonthsLower = [...]string{
 
 func frenchFullDateLower(t time.Time) string {
 	return fmt.Sprintf("%d %s %d", t.Day(), frenchMonthsLower[t.Month()-1], t.Year())
+}
+
+// renterStatementName is the renter's name with their title, else the bare name.
+func renterStatementName(displayName, name string) string {
+	if strings.TrimSpace(displayName) != "" {
+		return displayName
+	}
+	return name
 }

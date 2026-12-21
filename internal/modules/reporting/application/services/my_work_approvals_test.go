@@ -53,3 +53,24 @@ func TestGetMyWorkItems_ApprovalReaderError_DegradesGracefully(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, resp.Items)
 }
+
+func TestGetMyWorkItems_SeveralApprovalSourcesAndAssignedItems(t *testing.T) {
+	svc := newTestMyWorkService()
+	me := domain.NewID()
+	svc.SetWorkItemApprovalReader(fakeApprovalReader{items: []WorkApprovalItem{{ID: "pf-1", Kind: "lease_terms_approval"}}})
+	svc.SetWorkItemApprovalReader(fakeApprovalReader{items: []WorkApprovalItem{
+		{ID: "signature:d1", Kind: "payment_signature", AssigneeUserID: me.String()},
+		{ID: "advance_approval:a1", Kind: "payment_advance_approval"},
+	}})
+
+	resp, err := svc.GetMyWorkItems(context.Background(), domain.NewID(), me, "all", 50)
+	require.NoError(t, err)
+	assert.Len(t, resp.Items, 3)
+	assert.Equal(t, WorkItemCounts{Mine: 1, Agency: 3, Unassigned: 2}, resp.Counts)
+
+	mine, err := svc.GetMyWorkItems(context.Background(), domain.NewID(), me, "mine", 50)
+	require.NoError(t, err)
+	require.Len(t, mine.Items, 1)
+	assert.Equal(t, "signature:d1", mine.Items[0].ID)
+	assert.False(t, mine.Items[0].IsUnassigned)
+}

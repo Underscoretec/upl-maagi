@@ -60,13 +60,15 @@ func (a *LeaseAgreementGeneratorAdapter) GenerateLeaseAgreement(ctx context.Cont
 	leaseEntityRef := fmt.Sprintf("lease:%s", leaseID.String())
 
 	_, err := a.genService.GenerateDocument(ctx, documentsServices.GenerateDocumentRequest{
-		TenantID:      tenantID,
-		DocumentType:  documentDomain.TypeLease,
-		Title:         fmt.Sprintf("Contrat de bail — %s", leaseNumber),
-		Language:      "fr",
-		EntityRef:     &leaseEntityRef,
-		RelatedEntity: leaseEntityRef,
-		GeneratedBy:   generatedBy,
+		// Nobody waits: the PDF renders as a background job.
+		RenderInBackground: true,
+		TenantID:           tenantID,
+		DocumentType:       documentDomain.TypeLease,
+		Title:              fmt.Sprintf("Contrat de bail — %s", leaseNumber),
+		Language:           "fr",
+		EntityRef:          &leaseEntityRef,
+		RelatedEntity:      leaseEntityRef,
+		GeneratedBy:        generatedBy,
 	})
 	if err != nil {
 		a.logger.Error("LeaseAgreementGeneratorAdapter: failed to generate lease agreement",

@@ -74,7 +74,7 @@
               </span>
             </div>
             <p class="text-sm text-gray-500 truncate">
-              {{ lease.renterName || lease.tenantName || t('leases.unknownRenter') }}
+              {{ titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t) || t('leases.unknownRenter') }}
             </p>
           </div>
 
@@ -117,6 +117,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatCalendarDate } from '@/utils/date'
 import {
   ArrowPathIcon,

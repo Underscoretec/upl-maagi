@@ -19,6 +19,8 @@ export interface Owner {
   lastName: string
   companyName?: string
   managerName?: string
+  salutation?: string // title code (mr, mrs, miss, dr, me, pr); '' = none
+  managerSalutation?: string // the manager's title code
   phone?: string
   secondaryPhone?: string
   userType: 'owner'
@@ -64,6 +66,8 @@ export interface CreateOwnerRequest {
   lastName: string
   companyName?: string
   managerName?: string
+  salutation?: string // title code (mr, mrs, miss, dr, me, pr); '' = none
+  managerSalutation?: string // the manager's title code
   phone?: string
   secondaryPhone?: string
   ownerType: OwnerType
@@ -80,6 +84,8 @@ export interface UpdateOwnerRequest {
   lastName?: string
   companyName?: string
   managerName?: string
+  salutation?: string // title code (mr, mrs, miss, dr, me, pr); '' = none
+  managerSalutation?: string // the manager's title code
   email?: string
   phone?: string
   secondaryPhone?: string
@@ -233,6 +239,8 @@ export const useOwnerStore = defineStore('owner', () => {
           lastName: owner.last_name || owner.lastName || '',
           companyName: owner.company_name || owner.companyName || '',
           managerName: owner.manager_name || owner.managerName || '',
+          salutation: owner.salutation || '',
+          managerSalutation: owner.manager_salutation || '',
           phone: owner.phone || owner.phone_number || '',
           secondaryPhone: owner.secondary_phone || owner.secondaryPhone || '',
           userType: 'owner' as const,
@@ -354,10 +362,13 @@ export const useOwnerStore = defineStore('owner', () => {
         // For non-individual types (company, trust, partnership, joint_tenancy), use company and manager names
         requestPayload.company_name = ownerData.companyName || ''
         requestPayload.manager_name = ownerData.managerName || ''
+        // The manager's title applies only when there is a manager
+        if (ownerData.managerName?.trim() && ownerData.managerSalutation) requestPayload.manager_salutation = ownerData.managerSalutation
       } else {
         // For individual, use first and last names
         requestPayload.first_name = ownerData.firstName || ''
         requestPayload.last_name = ownerData.lastName || ''
+        if (ownerData.salutation) requestPayload.salutation = ownerData.salutation
       }
 
       // Add identity documents if provided (will be encrypted at rest)
@@ -376,6 +387,8 @@ export const useOwnerStore = defineStore('owner', () => {
           lastName: ownerResult.last_name || ownerResult.lastName || '',
           companyName: ownerResult.company_name || ownerResult.companyName || '',
           managerName: ownerResult.manager_name || ownerResult.managerName || '',
+          salutation: ownerResult.salutation || '',
+          managerSalutation: ownerResult.manager_salutation || '',
           phone: ownerResult.phone || ownerResult.phone_number,
           secondaryPhone: ownerResult.secondary_phone || ownerResult.secondaryPhone || '',
           userType: 'owner',
@@ -418,6 +431,8 @@ export const useOwnerStore = defineStore('owner', () => {
           lastName: ownerData.last_name || ownerData.lastName,
           companyName: ownerData.company_name || ownerData.companyName || '',
           managerName: ownerData.manager_name || ownerData.managerName || '',
+          salutation: ownerData.salutation || '',
+          managerSalutation: ownerData.manager_salutation || '',
           phone: ownerData.phone || ownerData.phone_number,
           secondaryPhone: ownerData.secondary_phone || ownerData.secondaryPhone || '',
           userType: 'owner',
@@ -479,6 +494,9 @@ export const useOwnerStore = defineStore('owner', () => {
       if (ownerData.lastName !== undefined) requestPayload.last_name = ownerData.lastName
       if (ownerData.companyName !== undefined) requestPayload.company_name = ownerData.companyName
       if (ownerData.managerName !== undefined) requestPayload.manager_name = ownerData.managerName
+      // '' clears a title; undefined leaves it unchanged
+      if (ownerData.salutation !== undefined) requestPayload.salutation = ownerData.salutation
+      if (ownerData.managerSalutation !== undefined) requestPayload.manager_salutation = ownerData.managerSalutation
       if (ownerData.email !== undefined) requestPayload.email = ownerData.email
       if (ownerData.phone !== undefined) requestPayload.phone = ownerData.phone
       if (ownerData.secondaryPhone !== undefined) requestPayload.secondary_phone = ownerData.secondaryPhone
@@ -520,6 +538,8 @@ export const useOwnerStore = defineStore('owner', () => {
           lastName: ownerResult.last_name || ownerResult.lastName || '',
           companyName: ownerResult.company_name || ownerResult.companyName || '',
           managerName: ownerResult.manager_name || ownerResult.managerName || '',
+          salutation: ownerResult.salutation || '',
+          managerSalutation: ownerResult.manager_salutation || '',
           phone: ownerResult.phone || ownerResult.phone_number,
           secondaryPhone: ownerResult.secondary_phone || ownerResult.secondaryPhone || '',
           userType: 'owner',

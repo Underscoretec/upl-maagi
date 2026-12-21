@@ -107,6 +107,10 @@ type Lease struct {
 	// Added in migration 20260607224020_add_lease_grandfather_column.sql.
 	ImportGrandfatheredAt *time.Time `json:"import_grandfathered_at,omitempty"`
 
+	// RentWithholding is the period during which the renter withholds the owner's tax instalment from the
+	// rent (lease_rent_withholding.go); nil = no withholding.
+	RentWithholding *RentWithholding `json:"rent_withholding,omitempty"`
+
 	// Lease Type and Status
 	LeaseType string      `json:"lease_type"`
 	Status    LeaseStatus `json:"status"`
@@ -179,6 +183,8 @@ type Lease struct {
 	RenterCode   *string `json:"renter_code,omitempty"`
 	RenterEmail  *string `json:"renter_email,omitempty"`
 	RenterPhone  *string `json:"renter_phone,omitempty"`
+	// RenterSalutation is the renter's title code; none for a company.
+	RenterSalutation *string `json:"renter_salutation,omitempty"`
 }
 
 // RecomputeTotals populates computed fields (TotalMonthlyCharges) from the
@@ -209,6 +215,7 @@ func NewLease(
 	leaseTerms *LeaseTerms,
 	numberGenerator LeaseNumberGenerator,
 	scheme *LeaseNumberingScheme,
+	numberContext ...LeaseNumberContext,
 ) (*Lease, error) {
 
 	// Validate required fields
@@ -246,7 +253,15 @@ func NewLease(
 	var leaseNumber string
 	if numberGenerator != nil && scheme != nil {
 		var genErr error
-		leaseNumber, genErr = numberGenerator.Generate(ctx, scheme, tenantOrgID, "", "")
+		var nc LeaseNumberContext
+		if len(numberContext) > 0 {
+			nc = numberContext[0]
+		}
+		if cg, ok := numberGenerator.(ContextualLeaseNumberGenerator); ok {
+			leaseNumber, genErr = cg.GenerateWithContext(ctx, scheme, tenantOrgID, nc)
+		} else {
+			leaseNumber, genErr = numberGenerator.Generate(ctx, scheme, tenantOrgID, nc.PropertyCode, nc.UnitCode)
+		}
 		if genErr != nil {
 			leaseNumber = GenerateDefaultLeaseNumber()
 		}
@@ -267,7 +282,7 @@ func NewLease(
 		LeaseTerms:                    *leaseTerms,
 		LeaseType:                     "residential", // Default lease type
 		Status:                        LeaseStatusDraft,
-		BillingMode:                   BillingModeSchedule,      // safe-by-default; caller may override (see LeaseService.CreateLease)
+		BillingMode:                   BillingModeInvoice,       // schedule mode (rent_payments) is being retired
 		FirstPaymentCompositionChoice: DefaultCompositionChoice, // standard track; operator may switch to legalisation
 		CreatedBy:                     createdBy,
 		UpdatedBy:                     createdBy,

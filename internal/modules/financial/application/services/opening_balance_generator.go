@@ -122,7 +122,7 @@ func (g *OpeningBalanceGenerator) Seed(ctx context.Context, in SeedOpeningBalanc
 			return err
 		}
 		if g.numberer != nil {
-			num, err := g.numberer.Next(ctx, in.TenantID, clientCode)
+			num, err := g.numberer.Next(ctx, in.TenantID, clientCode, docRef(&in.LeaseID, in.PropertyID, nil))
 			if err != nil {
 				return fmt.Errorf("assign opening-balance invoice number: %w", err)
 			}

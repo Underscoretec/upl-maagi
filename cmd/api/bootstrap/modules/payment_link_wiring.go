@@ -33,7 +33,7 @@ func (n paymentLinkEmailNotifier) Send(ctx context.Context, msg financialService
 	if agency == "" {
 		agency = "MAAGI"
 	}
-	name := strings.TrimSpace(msg.Contact.FirstName)
+	name := strings.TrimSpace(msg.Contact.AddressedAs(locale, sharedDomain.PartyTitlesShown(ctx, msg.TenantID)))
 	if name == "" {
 		name = map[string]string{"fr": "Cher locataire", "en": "Dear tenant"}[locale]
 	}
@@ -202,7 +202,7 @@ func (n paymentLinkEmailNotifier) SendReceipt(ctx context.Context, msg financial
 	if agency == "" {
 		agency = "MAAGI"
 	}
-	name := strings.TrimSpace(msg.Contact.FirstName)
+	name := strings.TrimSpace(msg.Contact.AddressedAs(locale, sharedDomain.PartyTitlesShown(ctx, msg.TenantID)))
 	if name == "" {
 		name = map[string]string{"fr": "Cher locataire", "en": "Dear tenant"}[locale]
 	}

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 
 	"maagi/internal/modules/financial/domain"
 	"maagi/internal/modules/financial/presentation/dto"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/emailutil"
 	"maagi/internal/shared/presentation"
@@ -65,9 +67,11 @@ type RenterIdentityResolver interface {
 // RenterContact is a renter's best-effort delivery contact, resolved from their
 // profile id for the "send avis" action and the agency list's can_send gating.
 type RenterContact struct {
-	Email  string
-	Name   string
-	Locale string // "en"/"fr", best-effort; empty when unknown
+	Email string
+	Name  string
+	// Salutation is the renter's title code; empty for a company renter.
+	Salutation string
+	Locale     string // "en"/"fr", best-effort; empty when unknown
 }
 
 // RenterContactResolver resolves a renter's delivery contact from their profile
@@ -173,6 +177,26 @@ func (h *RenterStatementHandler) resolvePeriodInvoice(ctx context.Context, tenan
 	return h.invoiceLookup.FindRecurringInvoiceForLeasePeriod(ctx, tenantID, statement.LeaseID, *statement.PeriodStart)
 }
 
+// statementForInvoice returns the notice issued for an invoice's lease period,
+// or nil when the invoice is not a lease period invoice or has no notice.
+func (h *RenterStatementHandler) statementForInvoice(ctx context.Context, tenantID, invoiceID sharedDomain.ID) (*domain.RenterStatement, error) {
+	if h.invoiceService == nil {
+		return nil, nil
+	}
+	invoice, err := h.invoiceService.GetInvoice(ctx, invoiceID, tenantID)
+	if err != nil || invoice == nil {
+		return nil, nil
+	}
+	leaseID := invoice.LeaseID
+	if leaseID == nil || leaseID.IsEmpty() {
+		leaseID = invoice.ContractID
+	}
+	if leaseID == nil || leaseID.IsEmpty() || invoice.PeriodStart == nil {
+		return nil, nil
+	}
+	return h.statementRepo.FindByLeasePeriod(ctx, *leaseID, tenantID, *invoice.PeriodStart)
+}
+
 // buildResponse resolves a statement's period invoice and best-effort display
 // fields, then maps to the response DTO.
 func (h *RenterStatementHandler) buildResponse(ctx context.Context, tenantID sharedDomain.ID, statement *domain.RenterStatement, resolveContact bool) dto.RenterStatementResponse {
@@ -202,6 +226,7 @@ func (h *RenterStatementHandler) buildResponse(ctx context.Context, tenantID sha
 	// for the renter-portal /me view, which never surfaces send controls.
 	if resolveContact && h.contactResolver != nil {
 		if contact, err := h.contactResolver.ResolveRenterContact(ctx, statement.ClientID, tenantID); err == nil {
+			resp.ClientSalutation = contact.Salutation
 			resp.CanSend = emailutil.IsDeliverable(contact.Email)
 			if resp.CanSend {
 				resp.RecipientEmail = contact.Email
@@ -225,6 +250,7 @@ func (h *RenterStatementHandler) buildResponse(ctx context.Context, tenantID sha
 // @Produce json
 // @Param renter_id query string false "Filter by renter (client) ID"
 // @Param lease_id query string false "Filter by lease ID"
+// @Param invoice_id query string false "The notice issued for this invoice's period (zero or one row)"
 // @Param latest_per_lease query bool false "One row per lease, most recent period (default true)"
 // @Param page query int false "Page number (default: 1)"
 // @Param page_size query int false "Page size (default: 20, max: 100)"
@@ -249,6 +275,26 @@ func (h *RenterStatementHandler) ListRenterStatements(c *gin.Context) {
 	var pp presentation.PaginationParams
 	_ = c.ShouldBindQuery(&pp)
 	pp.Defaults()
+
+	// invoice_id: the notice issued for that invoice's period (zero or one row).
+	if invoiceIDStr := c.Query("invoice_id"); invoiceIDStr != "" {
+		invoiceID, err := sharedDomain.ParseID(invoiceIDStr)
+		if err != nil {
+			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid invoice_id", err)
+			return
+		}
+		statement, err := h.statementForInvoice(c.Request.Context(), tenantID, invoiceID)
+		if err != nil {
+			presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to find the invoice's rent notice", err)
+			return
+		}
+		responses := []dto.RenterStatementResponse{}
+		if statement != nil {
+			responses = append(responses, h.buildResponse(c.Request.Context(), tenantID, statement, true))
+		}
+		presentation.SendPaginatedResponse(c, "Renter statements retrieved successfully", responses, int64(len(responses)), pp.Page, pp.PageSize)
+		return
+	}
 
 	filter := domain.RenterStatementFilter{
 		// Agency-facing list defaults to one row per lease (most recent period) —
@@ -293,7 +339,7 @@ func (h *RenterStatementHandler) ListRenterStatements(c *gin.Context) {
 // PatchRenterStatementRequest is the body for the PATCH-with-action renter
 // statement dispatcher (per the no-action-verbs-in-URLs convention).
 type PatchRenterStatementRequest struct {
-	Action string `json:"action" binding:"required"` // generate | send
+	Action string `json:"action" binding:"required"` // generate | regenerate | send
 	// RecipientEmail optionally overrides the renter's on-file email for
 	// action=send (defaults to the resolved renter contact). Ignored otherwise.
 	RecipientEmail string `json:"recipient_email,omitempty"`
@@ -304,6 +350,8 @@ type PatchRenterStatementRequest struct {
 // action=generate resolves the statement's period invoice and idempotently
 // ensures its avis PDF exists (EnsureInvoicePDF skips when already generated),
 // then returns the statement with document_id/has_pdf populated.
+// action=regenerate renders the PDF again even when one exists.
+// action=send emails the renter that the notice is available.
 //
 // @Summary Renter statement action (generate)
 // @Tags RenterStatements
@@ -330,40 +378,77 @@ func (h *RenterStatementHandler) PatchRenterStatement(c *gin.Context) {
 
 	switch req.Action {
 	case "generate":
-		invoice, err := h.resolvePeriodInvoice(c.Request.Context(), tenantID, statement)
-		if err != nil {
-			presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to resolve statement's period invoice", err)
-			return
-		}
-		if invoice == nil {
-			presentation.SendErrorResponse(c, http.StatusNotFound, "No invoice found for this statement's period", nil)
-			return
-		}
-		if h.invoiceService == nil {
-			presentation.SendErrorResponse(c, http.StatusInternalServerError, "Document generation is not available", nil)
-			return
-		}
-		if err := h.invoiceService.EnsureInvoicePDF(c.Request.Context(), invoice.ID, tenantID); err != nil {
-			presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to generate statement document", err)
-			return
-		}
-		// Reload so the response reflects the freshly-written pdf_path/document_id.
-		refreshed, err := h.invoiceService.GetInvoice(c.Request.Context(), invoice.ID, tenantID)
-		if err != nil {
-			presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to reload invoice after generation", err)
-			return
-		}
-		enrichment := dto.StatementEnrichment{Invoice: refreshed}
-		if h.enrichment != nil {
-			enrichment.LeaseNumber, enrichment.PropertyName = h.enrichment.ResolveLease(c.Request.Context(), tenantID, statement.LeaseID)
-		}
-		presentation.SendSuccessResponse(c, http.StatusOK, "Statement document generated successfully",
-			dto.ToRenterStatementResponse(statement, enrichment))
+		h.renderStatement(c, tenantID, statement, false)
+	case "regenerate":
+		h.renderStatement(c, tenantID, statement, true)
 	case "send":
 		h.sendStatement(c, tenantID, statement, req.RecipientEmail)
 	default:
-		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid action; expected 'generate' or 'send'", nil)
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid action; expected 'generate', 'regenerate' or 'send'", nil)
 	}
+}
+
+// renderStatement handles PATCH action=generate (renders the notice PDF when
+// it has none) and action=regenerate (renders it again, e.g. after a template
+// or document settings change; the notice keeps its number), then returns the
+// statement with document_id/has_pdf populated.
+func (h *RenterStatementHandler) renderStatement(c *gin.Context, tenantID sharedDomain.ID, statement *domain.RenterStatement, again bool) {
+	ctx := c.Request.Context()
+	invoice, err := h.resolvePeriodInvoice(ctx, tenantID, statement)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to resolve statement's period invoice", err)
+		return
+	}
+	if invoice == nil {
+		presentation.SendErrorResponse(c, http.StatusNotFound, "No invoice found for this statement's period", nil)
+		return
+	}
+	if h.invoiceService == nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Document generation is not available", nil)
+		return
+	}
+	rendering := false
+	if again {
+		rendering, err = h.invoiceService.RegenerateInvoicePDF(ctx, invoice.ID, tenantID)
+	} else {
+		err = h.invoiceService.EnsureInvoicePDF(ctx, invoice.ID, tenantID)
+		if errors.Is(err, documentrender.ErrRenderPending) {
+			rendering, err = true, nil
+		}
+	}
+	if err != nil {
+		sendStatementPDFError(c, "Failed to generate statement document", err)
+		return
+	}
+	// Reload so the response reflects the freshly-written pdf_path/document_id.
+	refreshed, err := h.invoiceService.GetInvoice(ctx, invoice.ID, tenantID)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to reload invoice after generation", err)
+		return
+	}
+	enrichment := dto.StatementEnrichment{Invoice: refreshed}
+	if h.enrichment != nil {
+		enrichment.LeaseNumber, enrichment.PropertyName = h.enrichment.ResolveLease(ctx, tenantID, statement.LeaseID)
+	}
+	response := dto.ToRenterStatementResponse(statement, enrichment)
+	if rendering {
+		// The PDF is still being prepared (a regenerated notice keeps
+		// serving its earlier PDF until then).
+		response.PDFStatus = dto.PDFStatusRendering
+		presentation.SendSuccessResponse(c, http.StatusAccepted, "The PDF is being prepared", response)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Statement document generated successfully", response)
+}
+
+// sendStatementPDFError answers a PDF that could not be served: 503 when it is
+// still being prepared or the renderer is busy (the user tries again in a
+// moment), 500 otherwise.
+func sendStatementPDFError(c *gin.Context, message string, err error) {
+	if presentation.SendDocumentRenderUnavailable(c, err) {
+		return
+	}
+	presentation.SendErrorResponse(c, http.StatusInternalServerError, message, err)
 }
 
 // sendStatement handles PATCH action=send: it emails the renter that their avis
@@ -395,7 +480,7 @@ func (h *RenterStatementHandler) sendStatement(c *gin.Context, tenantID sharedDo
 	}
 	// Ensure the PDF exists so the notification is truthful (idempotent).
 	if err := h.invoiceService.EnsureInvoicePDF(ctx, invoice.ID, tenantID); err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to prepare statement document", err)
+		sendStatementPDFError(c, "Failed to prepare statement document", err)
 		return
 	}
 
@@ -476,7 +561,7 @@ func (h *RenterStatementHandler) streamStatementDocument(c *gin.Context, tenantI
 
 	// Ensure the PDF exists (idempotent) so preview works for any statement.
 	if err := h.invoiceService.EnsureInvoicePDF(ctx, invoice.ID, tenantID); err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to prepare statement document", err)
+		sendStatementPDFError(c, "Failed to prepare statement document", err)
 		return
 	}
 	refreshed, err := h.invoiceService.GetInvoice(ctx, invoice.ID, tenantID)
@@ -774,7 +859,7 @@ func (h *RenterStatementHandler) GetMyRenterStatementDocument(c *gin.Context) {
 
 	// Generate on demand if the PDF hasn't been rendered yet (idempotent).
 	if err := h.invoiceService.EnsureInvoicePDF(c.Request.Context(), invoice.ID, tenantID); err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to prepare statement document", err)
+		sendStatementPDFError(c, "Failed to prepare statement document", err)
 		return
 	}
 	refreshed, err := h.invoiceService.GetInvoice(c.Request.Context(), invoice.ID, tenantID)

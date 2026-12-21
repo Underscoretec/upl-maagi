@@ -28,7 +28,9 @@ import (
 // exact column parity notes.
 func (r *AdvanceRecoupmentEntryRepository) createSQLC(ctx context.Context, entry *domain.AdvanceRecoupmentEntry) error {
 	userRole := database.UserRoleFromContext(ctx)
-	err := database.RunInTenantTx(ctx, r.pilotPool, entry.TenantID.String(), userRole,
+	// InTenantTx: joins the caller's unit of work when the ctx carries one (an
+	// advance recovery writes the entry with its ledger posting), else opens one.
+	err := database.InTenantTx(ctx, r.pilotPool, entry.TenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			return financialsqlc.NewQuerier(tx).CreateAdvanceRecoupmentEntry(ctx, advanceRecoupmentEntryToCreateParams(entry))
 		})

@@ -240,22 +240,13 @@ func (s *LeaseService) TerminateLease(ctx context.Context, leaseID domain.ID, re
 		}
 	}
 
-	// Cancel pending payments
-	payments, err := s.paymentRepo.FindByLeaseAndStatus(ctx, leaseID, rentalDomain.PaymentStatusPending, tenantID)
-	if err == nil {
-		for _, payment := range payments {
-			payment.Cancel("Lease terminated", terminatedBy)
-			s.paymentRepo.Update(ctx, payment)
-		}
-	}
-
 	// TODO: Publish lease terminated event when event interface is properly implemented
 
 	return &LeaseResponse{Lease: lease}, nil
 }
 
 // CancelLease cancels a draft or pending lease before it becomes active
-// This releases any unit reservation and cancels pending payments
+// This releases any unit reservation
 func (s *LeaseService) CancelLease(ctx context.Context, leaseID domain.ID, req CancelLeaseRequest, tenantID, cancelledBy domain.ID) (*LeaseResponse, error) {
 	lease, err := s.leaseRepo.GetByIDWithTenant(ctx, leaseID, tenantID)
 	if err != nil {
@@ -285,15 +276,6 @@ func (s *LeaseService) CancelLease(ctx context.Context, leaseID domain.ID, req C
 			if err := s.unitRepo.Save(ctx, unitEntity); err != nil {
 				return nil, fmt.Errorf("failed to save unit available status: %w", err)
 			}
-		}
-	}
-
-	// Cancel pending payments
-	payments, err := s.paymentRepo.FindByLeaseAndStatus(ctx, leaseID, rentalDomain.PaymentStatusPending, tenantID)
-	if err == nil {
-		for _, payment := range payments {
-			payment.Cancel("Lease cancelled: "+req.Reason, cancelledBy)
-			s.paymentRepo.Update(ctx, payment)
 		}
 	}
 
@@ -361,11 +343,6 @@ func (s *LeaseService) RenewLease(ctx context.Context, leaseID domain.ID, req Re
 
 	if err := s.leaseRepo.Update(ctx, existingLease); err != nil {
 		return nil, fmt.Errorf("failed to update existing lease: %w", err)
-	}
-
-	// Generate payment schedule for new lease — renewals always generate from lease start (no import flag)
-	if err := s.generatePaymentSchedule(ctx, newLease, tenantID, renewedBy, nil, false); err != nil {
-		fmt.Printf("Failed to generate payment schedule for renewed lease: %v\n", err)
 	}
 
 	// TODO: Publish lease renewed event when event interface is properly implemented

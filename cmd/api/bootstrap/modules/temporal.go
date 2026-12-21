@@ -3,7 +3,6 @@ package modules
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -13,13 +12,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/worker"
 	"go.temporal.io/sdk/workflow"
 
 	"maagi/cmd/api/bootstrap"
-	rentalServices "maagi/internal/modules/rental/application/services"
-	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/shared/customizations"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
@@ -27,19 +23,15 @@ import (
 	heartbeatWorkflows "maagi/internal/workflows/heartbeat"
 	leaseWorkflows "maagi/internal/workflows/lease"
 	ownerWorkflows "maagi/internal/workflows/owner"
-	rentalWorkflows "maagi/internal/workflows/rental"
 	"maagi/internal/workflows/starter"
 )
 
 // TemporalModule wires the Temporal.io workflow orchestration stack.
 //
 // Wave 5B.3 (this PR) adds:
-//   - PaymentCycleWorkflow worker on the payment-cycle task queue
 //   - StatementWorkflow worker on the statement task queue
 //   - Per-tenant statement Schedule reconciliation on API startup
 //   - Reactive tenant-lifecycle subscription to keep Schedules converged
-//   - Starter routes: rental.payment.scheduled → start PaymentCycleWorkflow
-//     rental.payment.received → signal "paid" to PaymentCycleWorkflow
 //
 // Wave 5B.2 (already shipped) provides:
 //   - ActivationWorkflow worker on the lease-activation task queue
@@ -58,12 +50,11 @@ import (
 // matching the maagi-network alias). TEMPORAL_NAMESPACE overrides the
 // namespace (default "default").
 type TemporalModule struct {
-	client             client.Client
-	worker             worker.Worker // heartbeat worker (Wave 5B.1)
-	leaseWorker        worker.Worker // lease activation worker (Wave 5B.2)
-	paymentCycleWorker worker.Worker // payment cycle worker (Wave 5B.3)
-	statementWorker    worker.Worker // statement worker (Wave 5B.3)
-	starter            *starter.WorkflowStarter
+	client          client.Client
+	worker          worker.Worker // heartbeat worker (Wave 5B.1)
+	leaseWorker     worker.Worker // lease activation worker (Wave 5B.2)
+	statementWorker worker.Worker // statement worker (Wave 5B.3)
+	starter         *starter.WorkflowStarter
 }
 
 // NewTemporalModule constructs the module. Wiring happens in Startup.
@@ -152,27 +143,7 @@ func (m *TemporalModule) Startup(ctx context.Context, app *bootstrap.Application
 	}
 
 	// === Lease activation worker (Wave 5B.2) ===
-	//
-	// Resolve rental.paymentRepository from the service registry. When
-	// TEMPORAL_ENABLED=true, this dependency is REQUIRED — fail loud so a
-	// missing registration can't silently degrade the feature. The prior
-	// "WARN + return nil" pattern hid the Wave 5B.2/5B.3 rollout: heartbeat
-	// kept ticking while lease activation, payment cycle, statement worker,
-	// and statement Schedule reconciler all silently skipped. See
-	// commit history for the postmortem.
-	paymentRepoAny := app.ServiceRegistry.Get("rental.paymentRepository")
-	if paymentRepoAny == nil {
-		c.Close()
-		return fmt.Errorf("temporal: rental.paymentRepository missing from ServiceRegistry — ensure cmd/api/bootstrap/modules/rental.go registers it (it must, when TEMPORAL_ENABLED=true)")
-	}
-	paymentRepo, ok := paymentRepoAny.(rentalDomain.RentPaymentRepository)
-	if !ok {
-		c.Close()
-		return fmt.Errorf("temporal: rental.paymentRepository has wrong type in ServiceRegistry: got %T, want rentalDomain.RentPaymentRepository", paymentRepoAny)
-	}
-
 	activities := &leaseWorkflows.ActivationActivities{
-		PaymentRepo: paymentRepo,
 		// Closure-based wiring for portal-invite + renter-status + notify
 		// activities. Phase 0 no-op closures — these side-effects are already
 		// covered by the existing fire-and-forget event handlers (which
@@ -210,31 +181,6 @@ func (m *TemporalModule) Startup(ctx context.Context, app *bootstrap.Application
 	}
 	m.leaseWorker = lw
 
-	// === Payment Cycle workflow (Wave 5B.3) ===
-	//
-	// Per-rent-payment workflow. Triggered by rental.payment.scheduled,
-	// signalled "paid" by rental.payment.received via the event-as-signal
-	// bridge route registered below. Activities wrap the existing
-	// ReminderService + PaymentService — orchestration only.
-	pcActs := buildPaymentCycleActivities(app)
-	pcWorker := worker.New(c, rentalWorkflows.TaskQueuePaymentCycle, worker.Options{
-		MaxConcurrentActivityExecutionSize: 10,
-	})
-	pcWorker.RegisterWorkflowWithOptions(rentalWorkflows.PaymentCycleWorkflow,
-		workflow.RegisterOptions{Name: rentalWorkflows.WorkflowType})
-	if pcActs != nil {
-		pcWorker.RegisterActivity(pcActs.PaymentCycleSendRentDueReminder)
-		pcWorker.RegisterActivity(pcActs.PaymentCycleSendOverdueReminder)
-		pcWorker.RegisterActivity(pcActs.PaymentCycleMarkOverdueAndApplyLateFee)
-	}
-	if err := pcWorker.Start(); err != nil {
-		lw.Stop()
-		hbWorker.Stop()
-		c.Close()
-		return fmt.Errorf("temporal: payment-cycle worker start: %w", err)
-	}
-	m.paymentCycleWorker = pcWorker
-
 	// === Owner Statement workflow (Wave 5B.3) ===
 	//
 	// Per-tenant monthly schedule fans out per-owner statement
@@ -251,7 +197,6 @@ func (m *TemporalModule) Startup(ctx context.Context, app *bootstrap.Application
 		stWorker.RegisterActivity(stActs.StatementGenerateForOwner)
 	}
 	if err := stWorker.Start(); err != nil {
-		pcWorker.Stop()
 		lw.Stop()
 		hbWorker.Stop()
 		c.Close()
@@ -269,10 +214,9 @@ func (m *TemporalModule) Startup(ctx context.Context, app *bootstrap.Application
 	// === Workflow Starter Consumer ===
 	if app.EventSystem == nil {
 		app.Logger.Warn("Temporal: EventSystem not available; Workflow Starter Consumer not wired (workflows will only run if started directly)")
-		app.Logger.Info("Temporal module initialized — heartbeat + lease + payment-cycle + statement workers registered (starter skipped: no EventSystem)",
+		app.Logger.Info("Temporal module initialized — heartbeat + lease + statement workers registered (starter skipped: no EventSystem)",
 			domain.Field{Key: "heartbeat_queue", Value: heartbeatWorkflows.TaskQueueHeartbeat},
 			domain.Field{Key: "lease_queue", Value: leaseWorkflows.TaskQueueActivation},
-			domain.Field{Key: "payment_cycle_queue", Value: rentalWorkflows.TaskQueuePaymentCycle},
 			domain.Field{Key: "statement_queue", Value: ownerWorkflows.TaskQueueStatement})
 		return nil
 	}
@@ -282,7 +226,7 @@ func (m *TemporalModule) Startup(ctx context.Context, app *bootstrap.Application
 	// Subscribe to the four lifecycle events so a tenant transitioning
 	// in/out of eligible (active|onboarding) gets its statement Schedule
 	// reconciled within seconds instead of on the next API restart.
-	// PaymentCycleWorkflow + ActivationWorkflow dispatch is already
+	// ActivationWorkflow dispatch is already
 	// reactive via the per-tenant flag provider's 15s cache; this just
 	// closes the gap for the Schedule-driven StatementWorkflow.
 	bus := app.EventSystem.GetEventBus()
@@ -348,72 +292,8 @@ func (m *TemporalModule) Startup(ctx context.Context, app *bootstrap.Application
 		WorkflowExecutionTimeout: 24 * time.Hour, // generous; lease activation usually completes in seconds
 	})
 
-	// === Starter route: rental.payment.scheduled → start PaymentCycleWorkflow (Wave 5B.3) ===
-	s.Register(starter.WorkflowRoute{
-		EventType:    "rental.payment.scheduled",
-		WorkflowType: rentalWorkflows.WorkflowType,
-		TaskQueue:    rentalWorkflows.TaskQueuePaymentCycle,
-		WorkflowID: func(event domain.DomainEvent) (string, error) {
-			return "rent-payment:" + event.GetAggregateID().String(), nil
-		},
-		WorkflowInput: func(event domain.DomainEvent) (any, error) {
-			// Build PaymentCycleInput from the event payload. Lease's
-			// grace_period_days and per-period late fee aren't in the
-			// scheduled event today — fall back to defaults; the
-			// workflow tolerates zero grace (skips that timer phase)
-			// and a zero late fee (still marks overdue, just at 0).
-			payload := event.GetPayload()
-			raw, err := json.Marshal(payload)
-			if err != nil {
-				return nil, fmt.Errorf("marshal payment.scheduled payload: %w", err)
-			}
-			var ev rentalDomain.PaymentScheduledEvent
-			if err := json.Unmarshal(raw, &ev); err != nil {
-				return nil, fmt.Errorf("unmarshal payment.scheduled: %w", err)
-			}
-			return rentalWorkflows.PaymentCycleInput{
-				PaymentID: ev.PaymentID.String(),
-				LeaseID:   ev.LeaseID.String(),
-				TenantID:  ev.TenantID.String(),
-				AmountDue: ev.AmountDue.Amount,
-				Currency:  ev.AmountDue.Currency,
-				DueDate:   ev.DueDate,
-				// TODO: lease.grace_period_days + late-fee policy snapshot
-				// belong in the event so the workflow doesn't need a DB
-				// lookup at start. Tracked as a roadmap follow-up.
-				GracePeriodDays: 5,
-				LateFeeAmount:   0,
-			}, nil
-		},
-		WorkflowExecutionTimeout: 365 * 24 * time.Hour, // bounded by continue-as-new
-	})
-
-	// === Starter route: rental.payment.received → signal "paid" to PaymentCycleWorkflow (Wave 5B.3) ===
-	//
-	// Event-as-signal bridge (architecture doc §6.3). No new event
-	// needed — rental.payment.received already publishes from
-	// PaymentService.RecordPayment via the outbox. Signal-to-nonexistent
-	// (e.g. legacy lease whose workflow predates the rollout) is
-	// silently ACK'd by the bridge.
-	s.Register(starter.WorkflowRoute{
-		EventType:  "rental.payment.received",
-		SignalName: rentalWorkflows.SignalNamePaid,
-		WorkflowID: func(event domain.DomainEvent) (string, error) {
-			// Aggregate ID on PaymentReceivedEvent is the payment ID,
-			// matching the workflow ID convention.
-			return "rent-payment:" + event.GetAggregateID().String(), nil
-		},
-		SignalInput: func(event domain.DomainEvent) (any, error) {
-			// Signal payload is unused by the workflow — receipt of the
-			// signal NAME is the message. Return nil (valid Temporal
-			// signal payload).
-			return nil, nil
-		},
-	})
-
 	if err := s.Start(ctx); err != nil {
 		stWorker.Stop()
-		pcWorker.Stop()
 		lw.Stop()
 		hbWorker.Stop()
 		c.Close()
@@ -421,12 +301,11 @@ func (m *TemporalModule) Startup(ctx context.Context, app *bootstrap.Application
 	}
 	m.starter = s
 
-	app.Logger.Info("Temporal module initialized — heartbeat + lease activation + payment cycle + statement + Workflow Starter Consumer",
+	app.Logger.Info("Temporal module initialized — heartbeat + lease activation + statement + Workflow Starter Consumer",
 		domain.Field{Key: "address", Value: address},
 		domain.Field{Key: "namespace", Value: namespace},
 		domain.Field{Key: "heartbeat_queue", Value: heartbeatWorkflows.TaskQueueHeartbeat},
 		domain.Field{Key: "lease_queue", Value: leaseWorkflows.TaskQueueActivation},
-		domain.Field{Key: "payment_cycle_queue", Value: rentalWorkflows.TaskQueuePaymentCycle},
 		domain.Field{Key: "statement_queue", Value: ownerWorkflows.TaskQueueStatement},
 		domain.Field{Key: "starter_routes", Value: len(s.Routes())})
 	return nil
@@ -438,10 +317,7 @@ func (m *TemporalModule) Stop() error {
 		m.statementWorker.Stop()
 		m.statementWorker = nil
 	}
-	if m.paymentCycleWorker != nil {
-		m.paymentCycleWorker.Stop()
-		m.paymentCycleWorker = nil
-	}
+
 	if m.leaseWorker != nil {
 		m.leaseWorker.Stop()
 		m.leaseWorker = nil
@@ -794,53 +670,6 @@ func outcomeString(o scheduleOutcome) string {
 	default:
 		return "skipped"
 	}
-}
-
-// ----------------------------------------------------------------------
-// PaymentCycle activities — thin closures into the existing rental
-// services. Returns nil when the required services aren't registered
-// (e.g. rental module didn't run); the worker still registers the
-// activity stubs so the workflow can be dispatched, it just won't do
-// real work — useful in restricted test environments.
-// ----------------------------------------------------------------------
-
-func buildPaymentCycleActivities(app *bootstrap.Application) *rentalWorkflows.Activities {
-	reminderAny := app.ServiceRegistry.Get("rental.reminderService")
-	reminderSvc, _ := reminderAny.(*rentalServices.ReminderService)
-	paymentAny := app.ServiceRegistry.Get("rental.paymentService")
-	paymentSvc, _ := paymentAny.(*rentalServices.PaymentService)
-
-	if reminderSvc == nil && paymentSvc == nil {
-		app.Logger.Warn("temporal: PaymentCycle activities — neither rental.reminderService nor rental.paymentService in registry; workflow will run but activities are no-ops")
-		return &rentalWorkflows.Activities{}
-	}
-
-	acts := &rentalWorkflows.Activities{}
-
-	if reminderSvc != nil {
-		acts.SendRentDueFn = reminderSvc.SendRentDueReminderForPayment
-		acts.SendOverdueFn = reminderSvc.SendOverdueReminderForPayment
-	}
-
-	if paymentSvc != nil {
-		acts.MarkOverdueAndFeeFn = func(ctx context.Context, tenantID, paymentID domain.ID, fee domain.Money) error {
-			// MarkPaymentAsOverdue applies the late fee + flips status
-			// in one call. The "applied_by" actor is the system user
-			// (zero UUID) — we don't have a human actor inside a
-			// workflow activity.
-			_, err := paymentSvc.MarkPaymentAsOverdue(ctx, paymentID, fee, tenantID, domain.ID{})
-			// A missing payment is terminal — surface it as a non-retryable
-			// typed error so Temporal doesn't retry and the workflow can
-			// abandon the cycle cleanly (see payment_cycle.go).
-			if errors.Is(err, rentalServices.ErrPaymentNotFound) {
-				return temporal.NewNonRetryableApplicationError(
-					"payment not found", rentalWorkflows.ErrTypePaymentNotFound, err)
-			}
-			return err
-		}
-	}
-
-	return acts
 }
 
 // ----------------------------------------------------------------------

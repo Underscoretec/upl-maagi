@@ -12,6 +12,7 @@ export interface Property {
   currency: string
   ownerId?: string
   ownerName?: string           // Owner's full name for display purposes
+  ownerSalutation?: string     // Owner's title code; none for a company
   address: string
   city: string
   region: string
@@ -330,10 +331,12 @@ export interface Unit {
   currentLeaseId?: string
   currentRenterId?: string
   currentRenterName?: string   // Display convenience
+  currentRenterSalutation?: string
 
   // Ownership (for unit_ownership model - condo style)
   ownerId?: string
   ownerName?: string           // Display convenience
+  ownerSalutation?: string
 
   createdAt: string
   updatedAt: string

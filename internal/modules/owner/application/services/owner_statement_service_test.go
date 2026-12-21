@@ -669,8 +669,19 @@ func TestOwnerStatementService_GenerateStatement(t *testing.T) {
 		t.Errorf("GenerateStatement() currency = %v, want XOF", statement.AmountDue.Currency)
 	}
 
-	if statement.Status != ownerDomain.StatementStatusIssued {
-		t.Errorf("GenerateStatement() status = %v, want %v", statement.Status, ownerDomain.StatementStatusIssued)
+	// Review by exception: a generated statement is settled, never left in
+	// the legacy status 'issued'.
+	switch statement.Status {
+	case ownerDomain.OwnerStatementStatusFinalized:
+		if len(response.ReviewReasons) != 0 {
+			t.Errorf("GenerateStatement() finalized with review reasons %v", response.ReviewReasons)
+		}
+	case ownerDomain.OwnerStatementStatusPendingReview:
+		if len(response.ReviewReasons) == 0 {
+			t.Error("GenerateStatement() held for review without a reason")
+		}
+	default:
+		t.Errorf("GenerateStatement() status = %v, want finalized or pending_review", statement.Status)
 	}
 
 	// Check that statement was saved
@@ -851,7 +862,7 @@ func TestOwnerStatementService_GetStatement(t *testing.T) {
 }
 
 func TestOwnerStatementService_UpdateStatementStatus(t *testing.T) {
-	service, _, ownerRepo, _, _ := setupStatementService()
+	service, financialRepo, ownerRepo, _, _ := setupStatementService()
 
 	ctx := context.Background()
 	tenantID := domain.NewID()
@@ -880,6 +891,9 @@ func TestOwnerStatementService_UpdateStatementStatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to generate statement: %v", err)
 	}
+	// The legacy lifecycle (issued → sent → paid) starts from 'issued'; generation
+	// now settles statements through review instead.
+	financialRepo.statements[response.Statement.ID].Status = ownerDomain.StatementStatusIssued
 
 	// Update status to sent
 	updatedStatement, err := service.UpdateStatementStatus(
@@ -902,7 +916,7 @@ func TestOwnerStatementService_UpdateStatementStatus(t *testing.T) {
 }
 
 func TestOwnerStatementService_MarkStatementAsPaid(t *testing.T) {
-	service, _, ownerRepo, _, _ := setupStatementService()
+	service, financialRepo, ownerRepo, _, _ := setupStatementService()
 
 	ctx := context.Background()
 	tenantID := domain.NewID()
@@ -931,6 +945,9 @@ func TestOwnerStatementService_MarkStatementAsPaid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to generate statement: %v", err)
 	}
+	// The legacy lifecycle (issued → sent → paid) starts from 'issued'; generation
+	// now settles statements through review instead.
+	financialRepo.statements[response.Statement.ID].Status = ownerDomain.StatementStatusIssued
 
 	// First set the statement status to "sent" (required before marking as paid)
 	_, err = service.UpdateStatementStatus(
@@ -1026,62 +1043,6 @@ func TestOwnerStatementService_GenerateBulkStatements(t *testing.T) {
 
 	if len(response.Statements) != 3 {
 		t.Errorf("GenerateBulkStatements() statements count = %v, want 3", len(response.Statements))
-	}
-}
-
-func TestOwnerStatementService_DeliverStatement(t *testing.T) {
-	service, _, ownerRepo, _, _ := setupStatementService()
-
-	ctx := context.Background()
-	tenantID := domain.NewID()
-	ownerID := domain.NewID()
-	generatedBy := domain.NewID()
-
-	// Create test owner
-	createTestOwner(ownerRepo, tenantID, ownerID)
-
-	// Generate a statement first
-	generateRequest := GenerateStatementRequest{
-		OwnerID:       ownerID,
-		StatementType: ownerDomain.StatementTypeMonthly,
-		Period: ownerDomain.StatementPeriod{
-			StartDate: time.Now().AddDate(0, -1, 0),
-			EndDate:   time.Now(),
-			Month:     1,
-		Year:      2024,
-		},
-		TenantID:    tenantID,
-		GeneratedBy: generatedBy,
-	}
-
-	response, err := service.GenerateStatement(ctx, generateRequest)
-	if err != nil {
-		t.Fatalf("Failed to generate statement: %v", err)
-	}
-
-	// Deliver the statement
-	deliveryRequest := StatementDeliveryRequest{
-		StatementID:    response.Statement.ID,
-		DeliveryMethod: "email",
-		RecipientEmail: "owner@example.com",
-		Format:         "pdf",
-		TenantID:       tenantID,
-		DeliveredBy:    generatedBy,
-	}
-
-	deliveryStatus, err := service.DeliverStatement(ctx, deliveryRequest)
-
-	if err != nil {
-		t.Errorf("DeliverStatement() unexpected error = %v", err)
-		return
-	}
-
-	if !deliveryStatus.Delivered {
-		t.Error("DeliverStatement() delivered = false, want true")
-	}
-
-	if deliveryStatus.DeliveryMethod != "email" {
-		t.Errorf("DeliverStatement() deliveryMethod = %v, want email", deliveryStatus.DeliveryMethod)
 	}
 }
 

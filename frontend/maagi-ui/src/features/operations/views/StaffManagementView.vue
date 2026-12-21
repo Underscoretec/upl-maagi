@@ -451,14 +451,7 @@
               <label for="edit-phone" class="block text-sm font-medium text-gray-700 mb-1">
                 {{ t('staff.editModal.phoneLabel') }}
               </label>
-              <input
-                id="edit-phone"
-                v-model="editForm.phone"
-                type="tel"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="+1 (555) 123-4567"
-                :disabled="editLoading"
-              />
+              <PhoneInput v-model="editForm.phone" id="edit-phone" />
             </div>
 
             <!-- Role Selection -->
@@ -539,6 +532,8 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -819,7 +814,7 @@ async function deactivateUser(member: any) {
   closeMenus()
   const newStatus = member.status === 'active' ? 'inactive' : 'active'
   const confirmKey = newStatus === 'active' ? 'staff.confirmations.activate' : 'staff.confirmations.deactivate'
-  if (!confirm(t(confirmKey, { name: member.fullName }))) {
+  if (!(await confirmDialog({ message: t(confirmKey, { name: member.fullName }), tone: newStatus === 'inactive' ? 'danger' : 'default', confirmLabel: newStatus === 'inactive' ? t('common.confirmDialog.confirm') : undefined }))) {
     return
   }
   try {
@@ -834,7 +829,7 @@ async function deactivateUser(member: any) {
 async function resetPassword(member: any) {
   closeMenus()
   // TODO: Implement password reset API call
-  alert(t('staff.confirmations.resetPassword', { email: member.email }))
+  toastSuccess(t('staff.confirmations.resetPassword', { email: member.email }))
 }
 
 function getStatusClass(status: string): string {

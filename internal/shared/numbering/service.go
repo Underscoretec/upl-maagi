@@ -100,9 +100,10 @@ func (s *Service) PreviewScheme(ctx context.Context, tenantID domain.ID, docType
 		count = 3
 	}
 	gen := NewTemplateGenerator(&previewRepo{})
+	tokens := s.previewTokens(ctx, tenantID)
 	samples := make([]string, 0, count)
 	for i := 0; i < count; i++ {
-		n, err := gen.Generate(ctx, sc, tenantID, previewSampleTokens)
+		n, err := gen.Generate(ctx, sc, tenantID, tokens)
 		if err != nil {
 			return nil, fmt.Errorf("preview generate: %w", err)
 		}
@@ -113,12 +114,42 @@ func (s *Service) PreviewScheme(ctx context.Context, tenantID domain.ID, docType
 
 // previewSampleTokens supply placeholder values for context tokens so a preview
 // of an entity-aware template (e.g. {RENTER_CODE}) renders realistically instead
-// of being stripped.
+// of being stripped. TENANT_CODE is overridden with the agency's real code.
 var previewSampleTokens = map[string]string{
-	"RENTER_CODE": "R-XXXXX",
-	"CLIENT_CODE": "R-XXXXX",
-	"OWNER_CODE":  "P-XXXXX",
-	"LEASE_CODE":  "L-XXXXX",
+	TokenRenterCode: "R-XXXXX",
+	TokenClientCode: "R-XXXXX",
+	TokenOwnerCode:  "P-XXXXX",
+	TokenLeaseCode:  "LSE-20260101-A1B2C3D4",
+	TokenPropCode:   "Y5CW4-2PR5N-J",
+	TokenProp:       "Y5CW4-2PR5N-J",
+	TokenUnit:       "A12",
+	TokenTenantCode: "AGENCY",
+}
+
+// agencyCodeReader is implemented by repositories that can read the agency's
+// effective code (company_info.short_code) — the pgx pool repository does.
+type agencyCodeReader interface {
+	AgencyCode(ctx context.Context, tenantID domain.ID) (string, error)
+}
+
+// AgencyCode returns the agency's effective code: company_info.short_code, or
+// the deterministic DefaultAgencyCode when unset.
+func (s *Service) AgencyCode(ctx context.Context, tenantID domain.ID) string {
+	if r, ok := s.repo.(agencyCodeReader); ok {
+		if c, err := r.AgencyCode(ctx, tenantID); err == nil && c != "" {
+			return c
+		}
+	}
+	return DefaultAgencyCode(tenantID)
+}
+
+func (s *Service) previewTokens(ctx context.Context, tenantID domain.ID) map[string]string {
+	t := make(map[string]string, len(previewSampleTokens))
+	for k, v := range previewSampleTokens {
+		t[k] = v
+	}
+	t[TokenTenantCode] = s.AgencyCode(ctx, tenantID)
+	return t
 }
 
 // GetSchemeHistory returns all scheme versions for (tenant, docType), newest first.

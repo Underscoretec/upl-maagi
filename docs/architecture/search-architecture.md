@@ -1,5 +1,7 @@
 # MAAGI Advanced Search & Filtering Architecture
 
+> **Text matching:** every free-text search ignores accents, case, apostrophes and hyphens. How to write one: [Text Search Matching](text-search-matching.md). Parts of this older document (GORM, `ILIKE` examples) predate that rule.
+
 ## Table of Contents
 1. [Overview](#overview)
 2. [System Architecture](#system-architecture)

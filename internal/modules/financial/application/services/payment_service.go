@@ -661,7 +661,7 @@ func (s *PaymentService) handleInvoicePayment(ctx context.Context, invoiceID, pa
 // Using an interface (not *OwnerAdvanceService) keeps the dependency mockable in tests
 // and avoids a circular import if OwnerAdvanceService ever moves packages.
 type OwnerAdvanceRecouper interface {
-	RecoupFromPayment(ctx context.Context, ownerID, paymentID sharedDomain.ID, netRentAmount sharedDomain.Money, tenantID sharedDomain.ID) (sharedDomain.Money, error)
+	RecoverFromCollection(ctx context.Context, ownerID sharedDomain.ID, credited sharedDomain.Money, sourceID sharedDomain.ID, collectedAt time.Time, tenantID, actorID sharedDomain.ID) (sharedDomain.Money, error)
 }
 
 // SetAdvanceService wires the optional owner advance service after construction.
@@ -883,15 +883,14 @@ func (s *PaymentService) postCompletedPaymentToLedger(ctx context.Context, payme
 	paymentID := payment.ID
 	description := fmt.Sprintf("Payment %s", payment.PaymentReference)
 
-	// Phase 8 — Owner Advances: check for open advances and reduce owner credit
-	// by the total recouped amount before posting the double-entry.
-	// CommissionRate is applied first (inside PostRentPaymentDoubleEntry), so we
-	// need the net-of-commission owner credit to compute recoupment.
+	// Commission is computed here so the owner's net share is known for advance
+	// recovery after the posting.
 	commissionAmount := int64(float64(payment.Amount.Amount) * ownerAccount.CommissionRate / 100)
 	// §14 — an authored commission rule (resolved over the lease+property chain)
 	// drives the commission (% or fixed, incl. per-unit/per-lease overrides) over
-	// the owner-account rate. Computed on the full rent payment so the recoupment
-	// net below and the posted leg agree. nil override → legacy rate path unchanged.
+	// the owner-account rate. Computed on the full rent payment (fixed and tiered
+	// prorated against the lease's monthly rent) so the recoupment net below and the
+	// posted leg agree. nil override → legacy rate path unchanged.
 	var commissionOverride *sharedDomain.Money
 	if s.commissionResolver != nil {
 		chain := domain.CommissionScopeChain{LeaseID: payment.ContractID, PropertyID: &propertyID}
@@ -900,7 +899,7 @@ func (s *PaymentService) postCompletedPaymentToLedger(ctx context.Context, payme
 				sharedDomain.Field{Key: "property_id", Value: propertyID.String()},
 				sharedDomain.Field{Key: "error", Value: rerr.Error()})
 		} else if rule != nil {
-			amt := rule.Compute(payment.Amount.Amount, payment.Amount.Amount)
+			amt := s.commissionResolver.Commission(ctx, tenantID, rule, payment.ContractID, payment.Amount.Amount)
 			commissionAmount = amt
 			m := sharedDomain.NewMoneyFromMinorUnits(amt, payment.Amount.Currency)
 			commissionOverride = &m
@@ -911,81 +910,10 @@ func (s *PaymentService) postCompletedPaymentToLedger(ctx context.Context, payme
 		payment.Amount.Currency,
 	)
 
-	var recouped sharedDomain.Money
-	if s.advanceService != nil {
-		r, recoupErr := s.advanceService.RecoupFromPayment(ctx, ownerID, payment.ID, ownerNetAmount, tenantID)
-		if recoupErr != nil {
-			s.logger.Warn("Failed to recoup owner advances — proceeding without recoupment",
-				sharedDomain.Field{Key: "owner_id", Value: ownerID},
-				sharedDomain.Field{Key: "payment_id", Value: payment.ID},
-				sharedDomain.Field{Key: "error", Value: recoupErr.Error()},
-			)
-			// Non-fatal: log and continue with unmodified owner credit
-		} else {
-			recouped = r
-		}
-	}
-
-	// Adjust the payment amount passed to PostRentPaymentDoubleEntry so the
-	// owner-credit leg is reduced by the recouped advance amount.
-	// PostRentPaymentDoubleEntry always re-computes commission from PaymentAmount,
-	// so we embed the recoupment adjustment via a synthetic reduction of the
-	// payment amount by recouped (keeping the renter-debit and agency-commission
-	// legs correct). The alternative is to post a separate adjustment leg, but
-	// the spec says to split the owner-credit leg, not add a new entry.
-	//
-	// Since PostRentPaymentDoubleEntry computes:
-	//   commission = PaymentAmount * rate / 100
-	//   ownerCredit = PaymentAmount - commission
-	// We must pass an adjusted PaymentAmount = PaymentAmount - recouped
-	// so that the commission base is preserved correctly.
-	//
-	// HOWEVER: the proposal §5bis.3 says recoupment reduces the owner-credit leg,
-	// NOT the renter-debit leg. To preserve the renter entry integrity, we post
-	// the double-entry with the original payment amount and then apply a second
-	// owner-side adjustment entry. This matches the "split the owner-credit leg"
-	// language of the spec and avoids changing the renter balance.
-	//
-	// Implementation: pass original payment amount + embed recouped as a separate
-	// note on the request. PostRentPaymentDoubleEntry does not support an offset
-	// param today, so we apply the recoupment reduction to the owner net outside.
-	// For now, we subtract recouped from owner net by adjusting the source amount
-	// before calling PostRentPaymentDoubleEntry with the same commission rate but
-	// a reduced "virtual" PaymentAmount = original - recouped. The renter-debit
-	// remains correct (it was already posted by the event handler separately), and
-	// the commission is already correct since it's based on total rent.
-	//
-	// Phase 8 NOTE: The spec allows a simpler approach — reduce ownerCredit inside
-	// PostRentPaymentDoubleEntry. To avoid modifying LedgerService (constraint),
-	// we compute the adjusted payment amount here so the resulting owner-credit
-	// already reflects the recoupment. Commission is re-calculated on original
-	// amount to preserve agency income.
-	adjustedPaymentAmount := payment.Amount
-	if recouped.Amount > 0 {
-		// Adjust: pass (PaymentAmount - recouped) so that owner credit ends up as
-		// (PaymentAmount - recouped) - commission = net - recouped.
-		// Commission is already correctly charged on original PaymentAmount via the
-		// parallel event handler chain; but PostRentPaymentDoubleEntry will re-charge
-		// it on adjustedPaymentAmount. To keep commission unchanged, we compute
-		// adjustedPaymentAmount = (PaymentAmount * (1 - commissionRate/100) - recouped)
-		// / (1 - commissionRate/100) which simplifies to:
-		//   adjustedOwnerNet = ownerNetAmount - recouped
-		//   adjustedPaymentAmount = adjustedOwnerNet / (1 - rate/100)
-		//
-		// For simplicity, and because commission accuracy is acceptable to within
-		// minor-unit rounding, we pass: adjustedPaymentAmount = PaymentAmount - recouped
-		// This slight commission base change is documented as an accepted approximation
-		// in Phase 8 scope (see PLAN.md §12.2).
-		adjusted, subErr := payment.Amount.Subtract(recouped)
-		if subErr == nil && !adjusted.IsNegative() {
-			adjustedPaymentAmount = adjusted
-		}
-	}
-
 	_, postErr := s.ledgerService.PostRentPaymentDoubleEntry(ctx, PostRentPaymentDoubleEntryRequest{
 		RenterAccountID:          renterAccount.GetID(),
 		OwnerAccountID:           ownerAccount.GetID(),
-		PaymentAmount:            adjustedPaymentAmount,
+		PaymentAmount:            payment.Amount,
 		CommissionRate:           ownerAccount.CommissionRate,
 		CommissionAmountOverride: commissionOverride,
 		PropertyID:               payment.PropertyID,
@@ -996,6 +924,17 @@ func (s *PaymentService) postCompletedPaymentToLedger(ctx context.Context, payme
 	}, tenantID, userID)
 	if postErr != nil {
 		return fmt.Errorf("post rent-payment double-entry for payment %s: %w", payment.ID, postErr)
+	}
+
+	// Owner advances: once the owner's share is credited in full, recover what
+	// open advances are due — the same recovery invoice billing uses.
+	if s.advanceService != nil {
+		if _, recErr := s.advanceService.RecoverFromCollection(ctx, ownerID, ownerNetAmount, payment.ID, time.Now().UTC(), tenantID, userID); recErr != nil {
+			s.logger.Warn("Advance recovery failed for rent payment",
+				sharedDomain.Field{Key: "owner_id", Value: ownerID},
+				sharedDomain.Field{Key: "payment_id", Value: payment.ID},
+				sharedDomain.Field{Key: "error", Value: recErr.Error()})
+		}
 	}
 
 	s.logger.Info("Auto-posted triple-entry for payment",

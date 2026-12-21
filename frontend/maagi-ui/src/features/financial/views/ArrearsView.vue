@@ -144,7 +144,7 @@
                       <span class="inline-block h-2.5 w-2.5 rounded-full" :class="priorityDot(c.days_overdue)" :title="t(priorityLabel(c.days_overdue))"></span>
                     </td>
                     <td class="px-3 py-3 text-sm font-medium text-gray-900">
-                      <div class="max-w-[180px] truncate" :title="c.renter_name">{{ c.renter_name || t('arrears.unknownRenter') }}</div>
+                      <div class="max-w-[180px] truncate" :title="titledName(c.renter_name, c.renter_salutation, t)">{{ titledName(c.renter_name, c.renter_salutation, t) || t('arrears.unknownRenter') }}</div>
                       <div
                         v-if="c.active_promise"
                         class="mt-0.5 flex items-center gap-1 text-[11px] font-medium"
@@ -220,7 +220,7 @@
       <aside class="absolute right-0 top-0 flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-xl">
         <div class="flex items-start justify-between gap-2 border-b border-gray-100 p-5">
           <div>
-            <h2 class="text-sm font-semibold text-gray-900">{{ t('arrears.detail.title', { name: selected.renter_name || t('arrears.unknownRenter') }) }}</h2>
+            <h2 class="text-sm font-semibold text-gray-900">{{ t('arrears.detail.title', { name: titledName(selected.renter_name, selected.renter_salutation, t) || t('arrears.unknownRenter') }) }}</h2>
             <p class="mt-0.5 text-xs text-gray-500">{{ propertyUnit(selected) }}</p>
           </div>
           <button type="button" class="text-gray-400 hover:text-gray-600" :aria-label="t('common.close')" @click="selected = null">
@@ -338,6 +338,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, reactive, type DirectiveBinding } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRouter } from 'vue-router'
 import { ExclamationTriangleIcon, ShieldCheckIcon, XMarkIcon, CalendarIcon, ChevronDownIcon, EyeIcon, BanknotesIcon } from '@heroicons/vue/24/outline'
 import PermissionGuard from '@/components/adaptive/PermissionGuard.vue'

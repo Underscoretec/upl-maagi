@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -33,11 +34,41 @@ type recordInvoicePaymentRequest struct {
 	ReceiptRef  string             `json:"receipt_ref"`
 	Description string             `json:"description"`
 	PaidAt      *time.Time         `json:"paid_at"`
+	// GenerateReceipt renders the receipt PDF as soon as the payment completes
+	// (default true; the numbered receipt is issued either way).
+	GenerateReceipt *bool `json:"generate_receipt"`
+	// LeaseID: the lease the payment is for, when it settles no specific
+	// invoice (an advance). Without an invoice the payment settles the renter's
+	// open invoices oldest first and the rest becomes their credit.
+	LeaseID *sharedDomain.ID `json:"lease_id"`
+	// Cheque details, for a cheque payment.
+	ChequeBank   string  `json:"cheque_bank"`
+	ChequeNumber string  `json:"cheque_number"`
+	ChequeScanID *string `json:"cheque_scan_id"`
+	// CollectionAccountID: the agency collection account the payment was
+	// received in (optional).
+	CollectionAccountID *sharedDomain.ID `json:"collection_account_id"`
 }
 
 type clearInvoicePaymentRequest struct {
 	Action string `json:"action"`
 	Reason string `json:"reason"`
+	// Reference and Notes (action=clear): the bank's clearance reference and
+	// the agent's notes, kept on the payment's status history.
+	Reference string `json:"reference"`
+	Notes     string `json:"notes"`
+}
+
+// clearanceDetails joins the clearance reference and notes for the status history.
+func clearanceDetails(reference, notes string) string {
+	parts := []string{}
+	if r := strings.TrimSpace(reference); r != "" {
+		parts = append(parts, "reference: "+r)
+	}
+	if n := strings.TrimSpace(notes); n != "" {
+		parts = append(parts, "notes: "+n)
+	}
+	return strings.Join(parts, "; ")
 }
 
 // RecordPayment handles POST /api/v1/payments/invoice-settlement.
@@ -73,6 +104,10 @@ func (h *InvoiceSettlementHandler) RecordPayment(c *gin.Context) {
 		ReceiptRef:  req.ReceiptRef,
 		Description: req.Description,
 	}
+	in.GenerateReceipt = req.GenerateReceipt == nil || *req.GenerateReceipt
+	in.LeaseID = req.LeaseID
+	in.ChequeBank, in.ChequeNumber, in.ChequeScanID = req.ChequeBank, req.ChequeNumber, req.ChequeScanID
+	in.CollectionAccountID = req.CollectionAccountID
 	if req.PaidAt != nil {
 		in.PaidAt = *req.PaidAt
 	}
@@ -139,7 +174,7 @@ func (h *InvoiceSettlementHandler) PatchPayment(c *gin.Context) {
 	)
 	switch req.Action {
 	case "clear":
-		result, err = h.svc.ClearInvoiceSettlement(c.Request.Context(), paymentID, tenantID, userID)
+		result, err = h.svc.ClearInvoiceSettlement(c.Request.Context(), paymentID, tenantID, userID, clearanceDetails(req.Reference, req.Notes))
 		okMsg, failMsg, failErr = "Invoice payment cleared", "Failed to clear invoice payment", "clearance_failed"
 	case "reverse":
 		result, err = h.svc.ReverseInvoiceSettlement(c.Request.Context(), paymentID, tenantID, userID, req.Reason)

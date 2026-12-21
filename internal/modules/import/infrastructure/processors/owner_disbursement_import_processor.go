@@ -92,6 +92,9 @@ type OwnerDisbursementImportProcessor struct {
 	// historical row alongside live disbursements. Nil-safe: when not wired
 	// the mirroring step is silently skipped (legacy behaviour).
 	disbursementRepo financialDomain.DisbursementRepository
+	// disbursementPaymentRepo, when wired, records the single payment of each
+	// mirrored payout so every posted payout has its payment row.
+	disbursementPaymentRepo financialDomain.DisbursementPaymentRepository
 
 	// ownerLookup, when wired, resolves an owner ID to display fields (full
 	// name + owner_code) so the disbursement's payee_snapshot can show
@@ -223,6 +226,32 @@ func (p *OwnerDisbursementImportProcessor) WithTenantLanguageResolver(r importSe
 func (p *OwnerDisbursementImportProcessor) WithDisbursementRepository(repo financialDomain.DisbursementRepository) *OwnerDisbursementImportProcessor {
 	p.disbursementRepo = repo
 	return p
+}
+
+// WithDisbursementPaymentRepository wires the payment store for mirrored
+// payouts. Nil-safe: when not wired, mirrored payouts get no payment row.
+func (p *OwnerDisbursementImportProcessor) WithDisbursementPaymentRepository(repo financialDomain.DisbursementPaymentRepository) *OwnerDisbursementImportProcessor {
+	p.disbursementPaymentRepo = repo
+	return p
+}
+
+// mirrorPayment records the one payment of an imported payout, which was paid
+// in full on its date. Non-fatal like the mirror itself: the transaction is the
+// accounting source of truth.
+func (p *OwnerDisbursementImportProcessor) mirrorPayment(ctx context.Context, disb *financialDomain.Disbursement, channel string) {
+	if p.disbursementPaymentRepo == nil {
+		return
+	}
+	payment := disb.FullPayment(disb.CreatedBy)
+	if channel != "" {
+		payment.Channel = channel // the catalog code as imported (orange_money, wave…)
+	}
+	if err := p.disbursementPaymentRepo.Create(ctx, payment); err != nil && p.logger != nil {
+		p.logger.Warn("disbursement payment mirror failed",
+			domain.Field{Key: "tag", Value: "disbursement_payment_mirror_failed"},
+			domain.Field{Key: "disbursement_id", Value: disb.ID.String()},
+			domain.Field{Key: "error", Value: err.Error()})
+	}
 }
 
 // WithOwnerLookup wires a closure that returns the owner's display name and
@@ -477,6 +506,7 @@ func (p *OwnerDisbursementImportProcessor) PostProcess(ctx context.Context, job 
 			}
 			continue
 		}
+		p.mirrorPayment(ctx, disb, "")
 		repaired++
 	}
 
@@ -563,4 +593,18 @@ func marshalMetadata(m map[string]interface{}) (domain.JSONRaw, error) {
 		return nil, err
 	}
 	return domain.JSONRaw(b), nil
+}
+
+// disbursementMethodFor maps an imported payment-method code to the payout's
+// method: mobile money brands are mobile_money; unknown or empty is a bank transfer.
+func disbursementMethodFor(code string) financialDomain.DisbursementMethod {
+	switch strings.ToLower(strings.TrimSpace(code)) {
+	case "orange_money", "wave", "mtn_momo", "moov_money", "mobile_money":
+		return financialDomain.DisbursementMethodMobileMoney
+	case "cash":
+		return financialDomain.DisbursementMethodCash
+	case "check", "cheque":
+		return financialDomain.DisbursementMethodCheck
+	}
+	return financialDomain.DisbursementMethodBankTransfer
 }

@@ -128,13 +128,13 @@ WHERE (sqlc.narg('status')::text IS NULL OR oa.status = sqlc.narg('status'))
     OR EXISTS (
         SELECT 1 FROM property.properties AS pp
         WHERE pp.owner_id = oa.owner_id
-          AND pp.property_code ILIKE '%' || sqlc.narg('property_code') || '%'
+          AND app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')) || '%'
     )
   )
   AND (
     sqlc.narg('q')::text IS NULL
-    OR oa.owner_name ILIKE '%' || sqlc.narg('q') || '%'
-    OR oa.owner_email ILIKE '%' || sqlc.narg('q') || '%'
+    OR app.search_key(oa.owner_name) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
+    OR app.search_key(oa.owner_email) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
   )
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR oa.updated_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR oa.updated_at <= sqlc.narg('date_to'))
@@ -166,13 +166,13 @@ WHERE (sqlc.narg('status')::text IS NULL OR oa.status = sqlc.narg('status'))
     OR EXISTS (
         SELECT 1 FROM property.properties AS pp
         WHERE pp.owner_id = oa.owner_id
-          AND pp.property_code ILIKE '%' || sqlc.narg('property_code') || '%'
+          AND app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')) || '%'
     )
   )
   AND (
     sqlc.narg('q')::text IS NULL
-    OR oa.owner_name ILIKE '%' || sqlc.narg('q') || '%'
-    OR oa.owner_email ILIKE '%' || sqlc.narg('q') || '%'
+    OR app.search_key(oa.owner_name) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
+    OR app.search_key(oa.owner_email) LIKE '%' || app.search_pattern(sqlc.narg('q')) || '%'
   )
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR oa.updated_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR oa.updated_at <= sqlc.narg('date_to'))
@@ -231,3 +231,10 @@ SET
     last_statement_id = $17, last_payout_date = $18, opened_at = $19, closed_at = $20,
     notes = $21, metadata = $22
 WHERE id = $1 AND tenant_id = $2;
+
+-- name: ListOwnerNamesByOwnerIDs :many
+-- Display names for a page of owners (advance and review lists). Owners without
+-- an account are simply absent.
+SELECT owner_id, owner_name FROM financial.owner_accounts
+WHERE tenant_id = sqlc.arg('tenant_id')
+  AND owner_id = ANY(sqlc.arg('owner_ids')::uuid[]);

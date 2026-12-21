@@ -58,7 +58,7 @@
     "collectionRate": "Collection Rate",
     "averageDaysToCollect": "Avg. Days to Collect",
     "overdueAmount": "Overdue Amount",
-    "totalPayoutAmount": "Total Payout Amount"
+    "totalPayoutAmount": "Total Disbursement Amount"
   },
   "status": {
     "scheduled": "Scheduled",
@@ -102,7 +102,7 @@
     "totalOwners": "Total Owners:",
     "totalProperties": "Total Properties:",
     "rentCollected": "Rent Collected:",
-    "netPayouts": "Net Payouts:",
+    "netPayouts": "Net Disbursements:",
     "warnings": "Warnings:",
     "errorTitle": "Error creating batch",
     "cancel": "Cancel",
@@ -117,8 +117,8 @@
     "ownerPaymentsDesc": "Manage bi-monthly owner payments (11th & 20th)",
     "financialStatements": "Financial Statements",
     "financialStatementsDesc": "Generate and manage owner financial statements",
-    "commissionCalculator": "Commission Calculator",
-    "commissionCalculatorDesc": "Calculate commissions for properties and leases",
+    "commissionRules": "Commission Rules",
+    "commissionRulesDesc": "Set the agency's default commission rate",
     "transferOrders": "Transfer Orders",
     "transferOrdersDesc": "Create and manage bank transfer orders"
   },
@@ -151,10 +151,15 @@
       "generateSuccess": "Avis d'échéance generated.",
       "generateFailed": "Failed to generate the avis d'échéance.",
       "downloadFailed": "Failed to download the avis d'échéance.",
-      "previewFailed": "Failed to load the avis d'échéance preview.",
+      "previewFailed": "Failed to load the rent notice preview.",
       "loadFailed": "Failed to load renter statements.",
       "sendSuccess": "Avis d'échéance sent to {email}.",
       "sendFailed": "Failed to send the avis d'échéance."
     }
+  },
+  "ownerPicker": {
+    "searchPlaceholder": "Search owners by name, email or phone…",
+    "none": "No owners found",
+    "change": "Change"
   }
 }

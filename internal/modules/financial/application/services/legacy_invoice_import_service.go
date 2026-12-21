@@ -224,7 +224,7 @@ func (s *LegacyInvoiceImportService) upsertLegacyInvoiceOnTx(ctx context.Context
 		func(ctx context.Context) error {
 			number := preservedNumber
 			if opts.IDMode == LegacyIDRegenerate {
-				n, nErr := s.pgxNumberer.Next(ctx, spec.TenantID, clientCode)
+				n, nErr := s.pgxNumberer.Next(ctx, spec.TenantID, clientCode, docRef(spec.LeaseID, nil, nil))
 				if nErr != nil {
 					return fmt.Errorf("assign imported invoice number: %w", nErr)
 				}

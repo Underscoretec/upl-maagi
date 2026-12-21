@@ -56,6 +56,10 @@ func (h *ProspectHandler) CreateProspect(c *gin.Context) {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
 		return
 	}
+	if !req.SalutationValid() {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, domain.ErrCodeInvalidSalutation, "Invalid salutation", nil)
+		return
+	}
 
 	// Extract tenant ID and user ID from JWT claims
 	tenantID, exists := c.Get("tenant_id")
@@ -208,6 +212,10 @@ func (h *ProspectHandler) UpdateProspect(c *gin.Context) {
 	var req rentalServices.UpdateProspectRequest
 	if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
+		return
+	}
+	if !req.SalutationValid() {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, domain.ErrCodeInvalidSalutation, "Invalid salutation", nil)
 		return
 	}
 

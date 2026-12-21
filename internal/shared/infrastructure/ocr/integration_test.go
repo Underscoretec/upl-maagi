@@ -13,6 +13,8 @@ package ocr_test
 
 import (
 	"context"
+	"net"
+	neturl "net/url"
 	"os"
 	"testing"
 	"time"
@@ -24,10 +26,7 @@ import (
 )
 
 func TestSidecarHealthCheck_Integration(t *testing.T) {
-	url := os.Getenv("OCR_SIDECAR_URL")
-	if url == "" {
-		t.Skip("OCR_SIDECAR_URL not set — skipping sidecar integration test")
-	}
+	sidecarURLOrSkip(t)
 
 	provider := providers.NewSelfHostedHTTPProvider(10)
 
@@ -39,10 +38,7 @@ func TestSidecarHealthCheck_Integration(t *testing.T) {
 }
 
 func TestSidecarExtract_SmallReceipt_Integration(t *testing.T) {
-	url := os.Getenv("OCR_SIDECAR_URL")
-	if url == "" {
-		t.Skip("OCR_SIDECAR_URL not set — skipping sidecar integration test")
-	}
+	url := sidecarURLOrSkip(t)
 	_ = url // the provider reads it from env
 
 	// Use a minimal 1×1 white PNG as a smoke-test document.
@@ -72,4 +68,25 @@ func TestSidecarExtract_SmallReceipt_Integration(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, resp)
 	assert.Equal(t, "selfhosted_paddleocr", resp.Provider)
+}
+
+// sidecarURLOrSkip returns OCR_SIDECAR_URL, skipping the test when it is unset
+// or nothing answers there (a dev shell often exports the URL without the
+// sidecar running).
+func sidecarURLOrSkip(t *testing.T) string {
+	t.Helper()
+	raw := os.Getenv("OCR_SIDECAR_URL")
+	if raw == "" {
+		t.Skip("OCR_SIDECAR_URL not set — skipping sidecar integration test")
+	}
+	u, err := neturl.Parse(raw)
+	if err != nil || u.Host == "" {
+		t.Skipf("OCR_SIDECAR_URL %q is not a URL — skipping sidecar integration test", raw)
+	}
+	conn, err := net.DialTimeout("tcp", u.Host, 2*time.Second)
+	if err != nil {
+		t.Skipf("OCR sidecar not reachable at %s (%v) — skipping; start it with make ocr-up", u.Host, err)
+	}
+	_ = conn.Close()
+	return raw
 }

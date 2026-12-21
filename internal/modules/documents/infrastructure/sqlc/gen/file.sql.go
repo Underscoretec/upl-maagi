@@ -11,6 +11,50 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countFilesByTenantSearch = `-- name: CountFilesByTenantSearch :one
+SELECT count(*) FROM storage.files f
+WHERE f.tenant_id = $1 AND f.file_status = $2
+  AND ($3::text = ''
+       OR (f.entity_type = $3::text AND f.entity_id = $4::uuid))
+  AND ($3::text <> '' OR f.in_documents_hub)
+  AND ($5::text = ''
+       OR ($5::text = 'in') = (
+            regexp_replace(COALESCE(NULLIF(f.original_name, ''), f.file_name), '\.pdf$', '') IN (
+                SELECT d.document_number FROM documents.documents d
+                WHERE d.tenant_id = $1 AND d.document_type = ANY ($6::text[]))))
+  AND ($7::text = ''
+       OR app.search_key(COALESCE(NULLIF(f.original_name, ''), f.file_name)) LIKE '%' || app.search_pattern($7::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'person_name') LIKE '%' || app.search_pattern($7::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'property_name') LIKE '%' || app.search_pattern($7::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'lease_number') LIKE '%' || app.search_pattern($7::text) || '%')
+`
+
+type CountFilesByTenantSearchParams struct {
+	TenantID   pgtype.UUID           `json:"tenant_id"`
+	FileStatus NullStorageFileStatus `json:"file_status"`
+	EntityType string                `json:"entity_type"`
+	EntityID   pgtype.UUID           `json:"entity_id"`
+	TypeMode   string                `json:"type_mode"`
+	DocTypes   []string              `json:"doc_types"`
+	Query      string                `json:"query"`
+}
+
+// Total behind SearchFilesByTenant (same filters).
+func (q *Queries) CountFilesByTenantSearch(ctx context.Context, arg CountFilesByTenantSearchParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countFilesByTenantSearch,
+		arg.TenantID,
+		arg.FileStatus,
+		arg.EntityType,
+		arg.EntityID,
+		arg.TypeMode,
+		arg.DocTypes,
+		arg.Query,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createFile = `-- name: CreateFile :exec
 INSERT INTO storage.files (
     id, tenant_id, original_name, file_name, file_size, mime_type, content_type,
@@ -21,7 +65,7 @@ INSERT INTO storage.files (
     scan_result, checksum, created_at, updated_at, created_by, updated_by,
     is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm,
     original_file_size, security_classification, classification_reason,
-    classification_set_by, classification_set_at, metadata
+    classification_set_by, classification_set_at, metadata, in_documents_hub
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $11, $12,
@@ -31,7 +75,7 @@ INSERT INTO storage.files (
     $31, $32, $33, $34, $35, $36,
     $37, $38, $39, $40,
     $41, $42, $43,
-    $44, $45, $46
+    $44, $45, $46, $47
 )
 `
 
@@ -82,6 +126,7 @@ type CreateFileParams struct {
 	ClassificationSetBy    pgtype.UUID           `json:"classification_set_by"`
 	ClassificationSetAt    pgtype.Timestamptz    `json:"classification_set_at"`
 	Metadata               []byte                `json:"metadata"`
+	InDocumentsHub         bool                  `json:"in_documents_hub"`
 }
 
 // Mirrors FileRepository.Create (db.Create(file)). `version` is omitted
@@ -135,12 +180,13 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) error {
 		arg.ClassificationSetBy,
 		arg.ClassificationSetAt,
 		arg.Metadata,
+		arg.InDocumentsHub,
 	)
 	return err
 }
 
 const getExpiredFiles = `-- name: GetExpiredFiles :many
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
+SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata, in_documents_hub FROM storage.files
 WHERE expires_at IS NOT NULL AND expires_at < $1 AND file_status = $2
 `
 
@@ -208,6 +254,7 @@ func (q *Queries) GetExpiredFiles(ctx context.Context, arg GetExpiredFilesParams
 			&i.ClassificationSetBy,
 			&i.ClassificationSetAt,
 			&i.Metadata,
+			&i.InDocumentsHub,
 		); err != nil {
 			return nil, err
 		}
@@ -220,7 +267,7 @@ func (q *Queries) GetExpiredFiles(ctx context.Context, arg GetExpiredFilesParams
 }
 
 const getFileByFileName = `-- name: GetFileByFileName :one
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
+SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata, in_documents_hub FROM storage.files
 WHERE file_name = $1 AND file_status <> $2
 `
 
@@ -281,13 +328,14 @@ func (q *Queries) GetFileByFileName(ctx context.Context, arg GetFileByFileNamePa
 		&i.ClassificationSetBy,
 		&i.ClassificationSetAt,
 		&i.Metadata,
+		&i.InDocumentsHub,
 	)
 	return i, err
 }
 
 const getFileByID = `-- name: GetFileByID :one
 
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
+SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata, in_documents_hub FROM storage.files
 WHERE id = $1 AND file_status <> $2
 `
 
@@ -355,6 +403,7 @@ func (q *Queries) GetFileByID(ctx context.Context, arg GetFileByIDParams) (Stora
 		&i.ClassificationSetBy,
 		&i.ClassificationSetAt,
 		&i.Metadata,
+		&i.InDocumentsHub,
 	)
 	return i, err
 }
@@ -423,7 +472,7 @@ func (q *Queries) GetFileUsageStatsByType(ctx context.Context, arg GetFileUsageS
 }
 
 const getFilesByCategory = `-- name: GetFilesByCategory :many
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
+SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata, in_documents_hub FROM storage.files
 WHERE file_category = $1 AND tenant_id = $2 AND file_status = $3
 ORDER BY created_at DESC
 LIMIT $4 OFFSET $5
@@ -501,6 +550,7 @@ func (q *Queries) GetFilesByCategory(ctx context.Context, arg GetFilesByCategory
 			&i.ClassificationSetBy,
 			&i.ClassificationSetAt,
 			&i.Metadata,
+			&i.InDocumentsHub,
 		); err != nil {
 			return nil, err
 		}
@@ -513,7 +563,7 @@ func (q *Queries) GetFilesByCategory(ctx context.Context, arg GetFilesByCategory
 }
 
 const getFilesByEntity = `-- name: GetFilesByEntity :many
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
+SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata, in_documents_hub FROM storage.files
 WHERE entity_type = $1 AND entity_id = $2 AND tenant_id = $3 AND file_status = $4
 ORDER BY created_at DESC
 `
@@ -588,6 +638,7 @@ func (q *Queries) GetFilesByEntity(ctx context.Context, arg GetFilesByEntityPara
 			&i.ClassificationSetBy,
 			&i.ClassificationSetAt,
 			&i.Metadata,
+			&i.InDocumentsHub,
 		); err != nil {
 			return nil, err
 		}
@@ -600,7 +651,7 @@ func (q *Queries) GetFilesByEntity(ctx context.Context, arg GetFilesByEntityPara
 }
 
 const getFilesByUploader = `-- name: GetFilesByUploader :many
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
+SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata, in_documents_hub FROM storage.files
 WHERE uploaded_by = $1 AND tenant_id = $2 AND file_status = $3
 ORDER BY created_at DESC
 LIMIT $4 OFFSET $5
@@ -678,6 +729,7 @@ func (q *Queries) GetFilesByUploader(ctx context.Context, arg GetFilesByUploader
 			&i.ClassificationSetBy,
 			&i.ClassificationSetAt,
 			&i.Metadata,
+			&i.InDocumentsHub,
 		); err != nil {
 			return nil, err
 		}
@@ -690,7 +742,7 @@ func (q *Queries) GetFilesByUploader(ctx context.Context, arg GetFilesByUploader
 }
 
 const getQuarantinedFiles = `-- name: GetQuarantinedFiles :many
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
+SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata, in_documents_hub FROM storage.files
 WHERE tenant_id = $1 AND file_status = $2
 ORDER BY created_at DESC
 `
@@ -758,6 +810,7 @@ func (q *Queries) GetQuarantinedFiles(ctx context.Context, arg GetQuarantinedFil
 			&i.ClassificationSetBy,
 			&i.ClassificationSetAt,
 			&i.Metadata,
+			&i.InDocumentsHub,
 		); err != nil {
 			return nil, err
 		}
@@ -783,27 +836,69 @@ func (q *Queries) HardDeleteFile(ctx context.Context, id pgtype.UUID) (int64, er
 	return result.RowsAffected(), nil
 }
 
-const listFilesByTenant = `-- name: ListFilesByTenant :many
-SELECT id, tenant_id, original_name, file_name, file_size, mime_type, content_type, storage_provider, storage_path, storage_url, storage_bucket, object_key, etag, version_id, region, file_type, file_category, file_status, width, height, thumbnail_url, is_public, access_key, entity_type, entity_id, uploaded_by, uploaded_at, last_accessed_at, expires_at, is_scanned, scan_result, checksum, created_at, updated_at, version, created_by, updated_by, is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm, original_file_size, security_classification, classification_reason, classification_set_by, classification_set_at, metadata FROM storage.files
-WHERE tenant_id = $1 AND file_status = $2
-ORDER BY created_at DESC
-LIMIT $3 OFFSET $4
+const searchFilesByTenant = `-- name: SearchFilesByTenant :many
+SELECT f.id, f.tenant_id, f.original_name, f.file_name, f.file_size, f.mime_type, f.content_type, f.storage_provider, f.storage_path, f.storage_url, f.storage_bucket, f.object_key, f.etag, f.version_id, f.region, f.file_type, f.file_category, f.file_status, f.width, f.height, f.thumbnail_url, f.is_public, f.access_key, f.entity_type, f.entity_id, f.uploaded_by, f.uploaded_at, f.last_accessed_at, f.expires_at, f.is_scanned, f.scan_result, f.checksum, f.created_at, f.updated_at, f.version, f.created_by, f.updated_by, f.is_encrypted, f.encryption_iv, f.encryption_key_version, f.encryption_algorithm, f.original_file_size, f.security_classification, f.classification_reason, f.classification_set_by, f.classification_set_at, f.metadata, f.in_documents_hub FROM storage.files f
+WHERE f.tenant_id = $1 AND f.file_status = $2
+  AND ($3::text = ''
+       OR (f.entity_type = $3::text AND f.entity_id = $4::uuid))
+  AND ($3::text <> '' OR f.in_documents_hub)
+  AND ($5::text = ''
+       OR ($5::text = 'in') = (
+            regexp_replace(COALESCE(NULLIF(f.original_name, ''), f.file_name), '\.pdf$', '') IN (
+                SELECT d.document_number FROM documents.documents d
+                WHERE d.tenant_id = $1 AND d.document_type = ANY ($6::text[]))))
+  AND ($7::text = ''
+       OR app.search_key(COALESCE(NULLIF(f.original_name, ''), f.file_name)) LIKE '%' || app.search_pattern($7::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'person_name') LIKE '%' || app.search_pattern($7::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'property_name') LIKE '%' || app.search_pattern($7::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'lease_number') LIKE '%' || app.search_pattern($7::text) || '%')
+ORDER BY
+  CASE WHEN $8::text = 'name' AND $9::boolean THEN f.file_name END ASC,
+  CASE WHEN $8::text = 'name' AND NOT $9::boolean THEN f.file_name END DESC,
+  CASE WHEN $8::text = 'size' AND $9::boolean THEN f.file_size END ASC,
+  CASE WHEN $8::text = 'size' AND NOT $9::boolean THEN f.file_size END DESC,
+  CASE WHEN $8::text = 'date' AND $9::boolean THEN f.created_at END ASC,
+  f.created_at DESC, f.id DESC
+LIMIT $11 OFFSET $10
 `
 
-type ListFilesByTenantParams struct {
+type SearchFilesByTenantParams struct {
 	TenantID   pgtype.UUID           `json:"tenant_id"`
 	FileStatus NullStorageFileStatus `json:"file_status"`
-	Limit      int32                 `json:"limit"`
-	Offset     int32                 `json:"offset"`
+	EntityType string                `json:"entity_type"`
+	EntityID   pgtype.UUID           `json:"entity_id"`
+	TypeMode   string                `json:"type_mode"`
+	DocTypes   []string              `json:"doc_types"`
+	Query      string                `json:"query"`
+	SortBy     string                `json:"sort_by"`
+	SortAsc    bool                  `json:"sort_asc"`
+	RowOffset  int32                 `json:"row_offset"`
+	RowLimit   int32                 `json:"row_limit"`
 }
 
-// Mirrors FileRepository.ListByTenant.
-func (q *Queries) ListFilesByTenant(ctx context.Context, arg ListFilesByTenantParams) ([]StorageFile, error) {
-	rows, err := q.db.Query(ctx, listFilesByTenant,
+// One page of a tenant's active files: the Documents Hub's (files flagged
+// in_documents_hub), or one entity's files when entity_type is set; searched
+// by name
+// and by the people and places they concern (accent-insensitive, see
+// app.search_key), filtered by the type of the document a file is the PDF of,
+// sorted server-side. A generated PDF is named after its document number
+// (unique per tenant). type_mode ” keeps all files, 'in' keeps the PDFs of
+// documents of doc_types, 'other' keeps every file that is not one. The
+// document numbers are an uncorrelated subquery: hashed once per query (a
+// correlated EXISTS behind the OR priced the generic plan into JIT, 0.5 s).
+func (q *Queries) SearchFilesByTenant(ctx context.Context, arg SearchFilesByTenantParams) ([]StorageFile, error) {
+	rows, err := q.db.Query(ctx, searchFilesByTenant,
 		arg.TenantID,
 		arg.FileStatus,
-		arg.Limit,
-		arg.Offset,
+		arg.EntityType,
+		arg.EntityID,
+		arg.TypeMode,
+		arg.DocTypes,
+		arg.Query,
+		arg.SortBy,
+		arg.SortAsc,
+		arg.RowOffset,
+		arg.RowLimit,
 	)
 	if err != nil {
 		return nil, err
@@ -860,6 +955,7 @@ func (q *Queries) ListFilesByTenant(ctx context.Context, arg ListFilesByTenantPa
 			&i.ClassificationSetBy,
 			&i.ClassificationSetAt,
 			&i.Metadata,
+			&i.InDocumentsHub,
 		); err != nil {
 			return nil, err
 		}

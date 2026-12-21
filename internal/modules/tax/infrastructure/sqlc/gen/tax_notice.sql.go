@@ -92,7 +92,7 @@ func (q *Queries) DeleteTaxNotice(ctx context.Context, id pgtype.UUID) (int64, e
 }
 
 const findPendingResponseTaxNotices = `-- name: FindPendingResponseTaxNotices :many
-SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by FROM tax.tax_notices
+SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by, dossier_id, currency, source, verification FROM tax.tax_notices
 WHERE tenant_id = $1 AND status = 'pending' AND response_required = true
 ORDER BY due_date ASC
 `
@@ -128,6 +128,10 @@ func (q *Queries) FindPendingResponseTaxNotices(ctx context.Context, tenantID pg
 			&i.UpdatedAt,
 			&i.CreatedBy,
 			&i.UpdatedBy,
+			&i.DossierID,
+			&i.Currency,
+			&i.Source,
+			&i.Verification,
 		); err != nil {
 			return nil, err
 		}
@@ -140,7 +144,7 @@ func (q *Queries) FindPendingResponseTaxNotices(ctx context.Context, tenantID pg
 }
 
 const findTaxNoticesByStatus = `-- name: FindTaxNoticesByStatus :many
-SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by FROM tax.tax_notices
+SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by, dossier_id, currency, source, verification FROM tax.tax_notices
 WHERE tenant_id = $1 AND status = $2 ORDER BY issue_date DESC
 `
 
@@ -180,6 +184,10 @@ func (q *Queries) FindTaxNoticesByStatus(ctx context.Context, arg FindTaxNotices
 			&i.UpdatedAt,
 			&i.CreatedBy,
 			&i.UpdatedBy,
+			&i.DossierID,
+			&i.Currency,
+			&i.Source,
+			&i.Verification,
 		); err != nil {
 			return nil, err
 		}
@@ -192,7 +200,7 @@ func (q *Queries) FindTaxNoticesByStatus(ctx context.Context, arg FindTaxNotices
 }
 
 const findTaxNoticesByTaxAccountID = `-- name: FindTaxNoticesByTaxAccountID :many
-SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by FROM tax.tax_notices WHERE tax_account_id = $1 ORDER BY issue_date DESC
+SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by, dossier_id, currency, source, verification FROM tax.tax_notices WHERE tax_account_id = $1 ORDER BY issue_date DESC
 `
 
 func (q *Queries) FindTaxNoticesByTaxAccountID(ctx context.Context, taxAccountID pgtype.UUID) ([]TaxTaxNotice, error) {
@@ -226,6 +234,10 @@ func (q *Queries) FindTaxNoticesByTaxAccountID(ctx context.Context, taxAccountID
 			&i.UpdatedAt,
 			&i.CreatedBy,
 			&i.UpdatedBy,
+			&i.DossierID,
+			&i.Currency,
+			&i.Source,
+			&i.Verification,
 		); err != nil {
 			return nil, err
 		}
@@ -238,7 +250,7 @@ func (q *Queries) FindTaxNoticesByTaxAccountID(ctx context.Context, taxAccountID
 }
 
 const findTaxNoticesByType = `-- name: FindTaxNoticesByType :many
-SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by FROM tax.tax_notices
+SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by, dossier_id, currency, source, verification FROM tax.tax_notices
 WHERE tenant_id = $1 AND notice_type = $2 ORDER BY issue_date DESC
 `
 
@@ -278,6 +290,10 @@ func (q *Queries) FindTaxNoticesByType(ctx context.Context, arg FindTaxNoticesBy
 			&i.UpdatedAt,
 			&i.CreatedBy,
 			&i.UpdatedBy,
+			&i.DossierID,
+			&i.Currency,
+			&i.Source,
+			&i.Verification,
 		); err != nil {
 			return nil, err
 		}
@@ -290,7 +306,7 @@ func (q *Queries) FindTaxNoticesByType(ctx context.Context, arg FindTaxNoticesBy
 }
 
 const getTaxNoticeByID = `-- name: GetTaxNoticeByID :one
-SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by FROM tax.tax_notices WHERE id = $1
+SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by, dossier_id, currency, source, verification FROM tax.tax_notices WHERE id = $1
 `
 
 func (q *Queries) GetTaxNoticeByID(ctx context.Context, id pgtype.UUID) (TaxTaxNotice, error) {
@@ -318,12 +334,16 @@ func (q *Queries) GetTaxNoticeByID(ctx context.Context, id pgtype.UUID) (TaxTaxN
 		&i.UpdatedAt,
 		&i.CreatedBy,
 		&i.UpdatedBy,
+		&i.DossierID,
+		&i.Currency,
+		&i.Source,
+		&i.Verification,
 	)
 	return i, err
 }
 
 const getTaxNoticeByNoticeNumber = `-- name: GetTaxNoticeByNoticeNumber :one
-SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by FROM tax.tax_notices WHERE notice_number = $1
+SELECT id, tenant_id, tax_account_id, notice_number, notice_type, status, issue_date, due_date, title, description, amount, document_url, response_required, response_date, issued_by, processed_by, notes, created_at, updated_at, created_by, updated_by, dossier_id, currency, source, verification FROM tax.tax_notices WHERE notice_number = $1
 `
 
 func (q *Queries) GetTaxNoticeByNoticeNumber(ctx context.Context, noticeNumber string) (TaxTaxNotice, error) {
@@ -351,6 +371,10 @@ func (q *Queries) GetTaxNoticeByNoticeNumber(ctx context.Context, noticeNumber s
 		&i.UpdatedAt,
 		&i.CreatedBy,
 		&i.UpdatedBy,
+		&i.DossierID,
+		&i.Currency,
+		&i.Source,
+		&i.Verification,
 	)
 	return i, err
 }

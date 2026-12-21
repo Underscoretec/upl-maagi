@@ -326,6 +326,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -416,11 +417,11 @@ const filteredProperties = computed<Property[]>(() => {
   if (searchQuery.value.trim()) {
     const q = searchQuery.value.toLowerCase()
     list = list.filter(p =>
-      p.title.toLowerCase().includes(q) ||
-      (p.propertyCode?.toLowerCase().includes(q)) ||
-      (p.address?.toLowerCase().includes(q)) ||
-      (p.city?.toLowerCase().includes(q)) ||
-      (p.neighborhood?.toLowerCase().includes(q))
+      matchesSearch(p.title, q) ||
+      (matchesSearch(p.propertyCode, q)) ||
+      (matchesSearch(p.address, q)) ||
+      (matchesSearch(p.city, q)) ||
+      (matchesSearch(p.neighborhood, q))
     )
   }
 
@@ -434,7 +435,7 @@ const filteredProperties = computed<Property[]>(() => {
 
   if (filterCity.value.trim()) {
     const c = filterCity.value.toLowerCase()
-    list = list.filter(p => p.city?.toLowerCase().includes(c))
+    list = list.filter(p => matchesSearch(p.city, c))
   }
 
   return list

@@ -11,110 +11,49 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getDocumentSequenceForUpdate = `-- name: GetDocumentSequenceForUpdate :one
+const nextDocumentSequence = `-- name: NextDocumentSequence :one
 
-SELECT id, tenant_id, document_type, prefix, last_sequence_old, padding_length, created_at, updated_at, year, last_sequence, entity_code, period FROM documents.document_sequences
-WHERE tenant_id = $1
-  AND document_type = $2
-  AND year = $3
-  AND entity_code = $4
-  AND period = $5
-FOR UPDATE
-`
-
-type GetDocumentSequenceForUpdateParams struct {
-	TenantID     pgtype.UUID `json:"tenant_id"`
-	DocumentType string      `json:"document_type"`
-	Year         int32       `json:"year"`
-	EntityCode   string      `json:"entity_code"`
-	Period       string      `json:"period"`
-}
-
-// Documents module — documents.document_sequences.
-// Backs DocumentRepository.GetNextSequence: a SELECT ... FOR UPDATE followed by
-// an INSERT (first use) or an increment UPDATE, all inside one InTenantTx — the
-// exact shape of the GORM Transaction + clause.Locking{Strength:"UPDATE"} path.
-// Row-locks the counter for (tenant, type, year, entity_code, period).
-func (q *Queries) GetDocumentSequenceForUpdate(ctx context.Context, arg GetDocumentSequenceForUpdateParams) (DocumentsDocumentSequence, error) {
-	row := q.db.QueryRow(ctx, getDocumentSequenceForUpdate,
-		arg.TenantID,
-		arg.DocumentType,
-		arg.Year,
-		arg.EntityCode,
-		arg.Period,
-	)
-	var i DocumentsDocumentSequence
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.DocumentType,
-		&i.Prefix,
-		&i.LastSequenceOld,
-		&i.PaddingLength,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Year,
-		&i.LastSequence,
-		&i.EntityCode,
-		&i.Period,
-	)
-	return i, err
-}
-
-const insertDocumentSequence = `-- name: InsertDocumentSequence :exec
 INSERT INTO documents.document_sequences (
     id, tenant_id, document_type, year, entity_code, period,
     last_sequence, created_at, updated_at
 ) VALUES (
-    $1, $2, $3, $4, $5, $6,
-    $7, $8, $9
+    $1, $2, $3, $4,
+    $5, $6, 1, $7, $7
 )
+ON CONFLICT (tenant_id, document_type, year, entity_code, period)
+DO UPDATE SET last_sequence = documents.document_sequences.last_sequence + 1,
+              updated_at = EXCLUDED.updated_at
+RETURNING last_sequence
 `
 
-type InsertDocumentSequenceParams struct {
+type NextDocumentSequenceParams struct {
 	ID           pgtype.UUID      `json:"id"`
 	TenantID     pgtype.UUID      `json:"tenant_id"`
 	DocumentType string           `json:"document_type"`
 	Year         int32            `json:"year"`
 	EntityCode   string           `json:"entity_code"`
 	Period       string           `json:"period"`
-	LastSequence int32            `json:"last_sequence"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+	Now          pgtype.Timestamp `json:"now"`
 }
 
-// First use for the scope: seed last_sequence = 1 (prefix/padding_length/
-// last_sequence_old fall to their column defaults, matching the GORM insert
-// which only set these columns).
-func (q *Queries) InsertDocumentSequence(ctx context.Context, arg InsertDocumentSequenceParams) error {
-	_, err := q.db.Exec(ctx, insertDocumentSequence,
+// Documents module — documents.document_sequences.
+// Backs DocumentRepository.GetNextSequence: one upsert that seeds or
+// increments the counter.
+// Takes the next number of the counter for (tenant, type, year, entity_code,
+// period) in one statement: seeds it at 1 on first use, otherwise increments
+// it. Concurrent first uses no longer race (SELECT ... FOR UPDATE has no row to
+// lock then, and every insert but one failed on the unique index).
+func (q *Queries) NextDocumentSequence(ctx context.Context, arg NextDocumentSequenceParams) (int32, error) {
+	row := q.db.QueryRow(ctx, nextDocumentSequence,
 		arg.ID,
 		arg.TenantID,
 		arg.DocumentType,
 		arg.Year,
 		arg.EntityCode,
 		arg.Period,
-		arg.LastSequence,
-		arg.CreatedAt,
-		arg.UpdatedAt,
+		arg.Now,
 	)
-	return err
-}
-
-const updateDocumentSequenceValue = `-- name: UpdateDocumentSequenceValue :exec
-UPDATE documents.document_sequences
-SET last_sequence = $2, updated_at = $3
-WHERE id = $1
-`
-
-type UpdateDocumentSequenceValueParams struct {
-	ID           pgtype.UUID      `json:"id"`
-	LastSequence int32            `json:"last_sequence"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
-}
-
-// Increment path: persist the bumped last_sequence + updated_at by id.
-func (q *Queries) UpdateDocumentSequenceValue(ctx context.Context, arg UpdateDocumentSequenceValueParams) error {
-	_, err := q.db.Exec(ctx, updateDocumentSequenceValue, arg.ID, arg.LastSequence, arg.UpdatedAt)
-	return err
+	var last_sequence int32
+	err := row.Scan(&last_sequence)
+	return last_sequence, err
 }

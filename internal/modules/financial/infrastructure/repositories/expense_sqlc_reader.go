@@ -138,6 +138,13 @@ func expenseRowToDomain(row financialdb.FinancialExpense) *domain.Expense {
 		Receipts:             decodeExpenseReceipts(row.Receipts),
 		RecurringScheduleID:  pgUUIDToIDPtr(row.RecurringScheduleID),
 		Metadata:             row.Metadata,
+		Purpose:              domain.LinePurpose(row.Purpose),
+		FundedBy:             domain.FundedBy(row.FundedBy.String),
+		Channel:              row.Channel.String,
+		ChannelDetail:        row.ChannelDetail.String,
+		PaymentReference:     row.PaymentReference.String,
+		RecipientType:        domain.RecipientType(row.RecipientType.String),
+		RecipientName:        row.RecipientName.String,
 	}
 
 	// Date columns (incurred_date/due_date/paid_date are DATE; approved_at/
@@ -409,19 +416,9 @@ func (r *ExpenseRepository) countByStatusSQLC(ctx context.Context, tenantID shar
 
 // --- Final deferred-reads phase: List's dynamic ExpenseFilter --------------
 
-// listSQLC mirrors listGORM over the pilot pool. ExpenseFilter's 13 optional
-// predicates ride sqlc.narg("NULL OR =") — see
-// ListExpensesFiltered/CountExpensesFiltered in expense.sql. MinAmount/
-// MaxAmount are major-unit *float64 on the filter; the currency-aware
-// conversion to minor units (the exact same sharedDomain.NewMoney call
-// applyExpenseFilter makes) happens here in Go, before binding narg, so the
-// SQL only ever compares minor-unit bigints. page/limit already normalized
-// by List. tenant_id stays an explicit fixed param (mirrors the GORM path's
-// `tenant_id = ?`).
-func (r *ExpenseRepository) listSQLC(ctx context.Context, tenantID sharedDomain.ID, filter domain.ExpenseFilter, page, limit int) ([]*domain.Expense, int64, error) {
-	userRole := database.UserRoleFromContext(ctx)
-	offset := (page - 1) * limit
-
+// expenseCountParams maps the filter onto the shared WHERE clause of the list, count and summary
+// queries (minor-unit amount bounds converted here).
+func expenseCountParams(filter domain.ExpenseFilter, tenantID sharedDomain.ID) financialdb.CountExpensesFilteredParams {
 	var category, bearerType, status, sourceType pgtype.Text
 	if filter.Category != nil {
 		category = pgText(string(*filter.Category))
@@ -454,7 +451,7 @@ func (r *ExpenseRepository) listSQLC(ctx context.Context, tenantID sharedDomain.
 		maxAmount = pgtype.Int8{Int64: maxMoney.Amount, Valid: true}
 	}
 
-	countParams := financialdb.CountExpensesFilteredParams{
+	return financialdb.CountExpensesFilteredParams{
 		TenantID:     idToPgUUID(tenantID),
 		Category:     category,
 		BearerType:   bearerType,
@@ -466,15 +463,52 @@ func (r *ExpenseRepository) listSQLC(ctx context.Context, tenantID sharedDomain.
 		SourceID:     optionalPgUUID(filter.SourceID),
 		IncurredFrom: pgDateFromPtr(filter.IncurredFrom),
 		IncurredTo:   pgDateFromPtr(filter.IncurredTo),
+		PaidFrom:     pgDateFromPtr(filter.PaidFrom),
+		PaidTo:       pgDateFromPtr(filter.PaidTo),
 		MinAmount:    minAmount,
 		MaxAmount:    maxAmount,
 		Search:       optionalPgText(filter.Search),
 	}
+}
+
+// Summarize returns the count and total (minor units) of every expense matching the filter.
+func (r *ExpenseRepository) Summarize(ctx context.Context, tenantID sharedDomain.ID, filter domain.ExpenseFilter) (count, total int64, currency string, err error) {
+	params := financialdb.SummarizeExpensesFilteredParams(expenseCountParams(filter, tenantID))
+	err = database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			row, qerr := financialsqlc.NewQuerier(tx).SummarizeExpensesFiltered(ctx, params)
+			if qerr != nil {
+				return qerr
+			}
+			count, total, currency = row.N, row.Total, row.Currency
+			return nil
+		})
+	if err != nil {
+		err = fmt.Errorf("summarize expenses: %w", err)
+	}
+	return count, total, currency, err
+}
+
+// listSQLC mirrors listGORM over the pilot pool. ExpenseFilter's 13 optional
+// predicates ride sqlc.narg("NULL OR =") — see
+// ListExpensesFiltered/CountExpensesFiltered in expense.sql. MinAmount/
+// MaxAmount are major-unit *float64 on the filter; the currency-aware
+// conversion to minor units (the exact same sharedDomain.NewMoney call
+// applyExpenseFilter makes) happens here in Go, before binding narg, so the
+// SQL only ever compares minor-unit bigints. page/limit already normalized
+// by List. tenant_id stays an explicit fixed param (mirrors the GORM path's
+// `tenant_id = ?`).
+func (r *ExpenseRepository) listSQLC(ctx context.Context, tenantID sharedDomain.ID, filter domain.ExpenseFilter, page, limit int) ([]*domain.Expense, int64, error) {
+	userRole := database.UserRoleFromContext(ctx)
+	offset := (page - 1) * limit
+
+	countParams := expenseCountParams(filter, tenantID)
 	listParams := financialdb.ListExpensesFilteredParams{
 		TenantID: countParams.TenantID, Category: countParams.Category, BearerType: countParams.BearerType,
 		BearerID: countParams.BearerID, PropertyID: countParams.PropertyID, VendorID: countParams.VendorID,
 		Status: countParams.Status, SourceType: countParams.SourceType, SourceID: countParams.SourceID,
 		IncurredFrom: countParams.IncurredFrom, IncurredTo: countParams.IncurredTo,
+		PaidFrom: countParams.PaidFrom, PaidTo: countParams.PaidTo,
 		MinAmount: countParams.MinAmount, MaxAmount: countParams.MaxAmount, Search: countParams.Search,
 		Lim: int32(limit), Off: int32(offset),
 	}

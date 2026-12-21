@@ -8,6 +8,7 @@ import (
 
 	"maagi/internal/modules/financial/domain"
 	"maagi/internal/shared/application/persistence"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 )
@@ -47,6 +48,10 @@ type ReceiptIssuer struct {
 	// payments (see receipt_document.go).
 	docRenderer ReceiptDocumentRenderer
 	docWriter   ReceiptDocumentIDWriter
+
+	// Optional: when set, the PDF is rendered (and a new payment-link receipt
+	// sent) by a background render job instead of in the event handler.
+	renderQueue documentrender.Queue
 
 	// delivery sends a newly issued receipt to the renter (payment links).
 	// Set late, once the delivery channels exist (route phase).
@@ -107,6 +112,18 @@ func (i *ReceiptIssuer) WithDocuments(renderer ReceiptDocumentRenderer, writer R
 	i.docWriter = writer
 	return i
 }
+
+// WithRenderQueue renders the receipt PDF of online payments in a background
+// job (documentrender.KindPaymentReceipt, run by RenderReceipt). Returns the
+// receiver.
+func (i *ReceiptIssuer) WithRenderQueue(q documentrender.Queue) *ReceiptIssuer {
+	i.renderQueue = q
+	return i
+}
+
+// receiptDeliverVariant marks a render job whose receipt is sent to the renter
+// once rendered: a newly issued receipt of a payment-link payment.
+const receiptDeliverVariant = "deliver"
 
 func (i *ReceiptIssuer) warn(msg string, fields ...sharedDomain.Field) {
 	if i.logger != nil {
@@ -209,7 +226,7 @@ func (i *ReceiptIssuer) IssueForPayment(ctx context.Context, paymentID, tenantID
 				return nil // already issued — idempotent no-op
 			}
 
-			number, err := i.numberer.Next(ctx, tenantID, code)
+			number, err := i.numberer.Next(ctx, tenantID, code, docRef(payment.ContractID, payment.PropertyID, nil))
 			if err != nil {
 				return fmt.Errorf("receipt issuance: reserve number for payment %s: %w", paymentID, err)
 			}
@@ -242,9 +259,83 @@ func (i *ReceiptIssuer) IssueForPayment(ctx context.Context, paymentID, tenantID
 	if err != nil {
 		return err
 	}
+	if i.queueDocument(ctx, tenantID, payment, issued, created) {
+		return nil
+	}
 	i.saveDocument(ctx, tenantID, payment, issued)
 	if created {
 		i.deliver(ctx, tenantID, payment, issued)
+	}
+	return nil
+}
+
+// wantsDocumentAtIssuance: the receipt PDF is rendered at issuance for payments
+// the renter made online, and for payments the agency recorded asking for the
+// receipt; other receipts render on first download.
+func wantsDocumentAtIssuance(p *domain.Payment) bool {
+	return IsOnlineRenterPayment(p) || p.WantsReceiptDocument()
+}
+
+// queueDocument queues the PDF render of an online payment's receipt, to be
+// sent once rendered when it is new and came through a payment link. Reports
+// whether it was queued; when it was not (no queue, or the queue failed), the
+// caller renders and sends now, so a newly issued receipt is never left unsent.
+func (i *ReceiptIssuer) queueDocument(ctx context.Context, tenantID sharedDomain.ID, payment *domain.Payment, receipt *domain.Receipt, created bool) bool {
+	if i.renderQueue == nil || i.docRenderer == nil || receipt == nil || !wantsDocumentAtIssuance(payment) {
+		return false
+	}
+	variant := ""
+	if created && paymentChannel(payment) == PaymentChannelPaymentLink {
+		variant = receiptDeliverVariant
+	}
+	err := i.renderQueue.Enqueue(ctx, documentrender.Request{
+		Kind: documentrender.KindPaymentReceipt, TenantID: tenantID, EntityID: payment.ID,
+		Variant: variant, Label: receipt.ReceiptNumber,
+	})
+	if err != nil {
+		i.warn("receipt issuance: could not queue the receipt PDF; rendering it now",
+			sharedDomain.Field{Key: "payment_id", Value: payment.ID.String()},
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+		return false
+	}
+	return true
+}
+
+// RenderReceipt is the render task of documentrender.KindPaymentReceipt: it
+// renders and saves the PDF of the receipt of payment req.EntityID and, for a
+// job marked to deliver, then sends the receipt to the renter. A render error
+// is returned so the job retries; the receipt is sent only after its PDF
+// exists, and a send failure is logged (never retried, so never sent twice).
+func (i *ReceiptIssuer) RenderReceipt(ctx context.Context, req documentrender.Request) error {
+	if i.tx == nil || i.pgxWriter == nil {
+		return fmt.Errorf("receipt rendering is not available")
+	}
+	tenantID := req.TenantID
+	ctx = database.ContextWithTenant(ctx, tenantID.String())
+
+	payment, err := i.payments.GetByID(ctx, req.EntityID)
+	if err != nil {
+		return fmt.Errorf("receipt render: load payment %s: %w", req.EntityID, err)
+	}
+	if payment == nil {
+		return fmt.Errorf("receipt render: payment %s not found", req.EntityID)
+	}
+	var receipt *domain.Receipt
+	if err := i.tx.WithinTenantTx(ctx, tenantID.String(), func(ctx context.Context) error {
+		r, ferr := i.pgxWriter.FindByPaymentIDCtx(ctx, payment.ID)
+		receipt = r
+		return ferr
+	}); err != nil {
+		return fmt.Errorf("receipt render: load receipt of payment %s: %w", payment.ID, err)
+	}
+	if receipt == nil {
+		return fmt.Errorf("receipt render: payment %s has no receipt", payment.ID)
+	}
+	if _, err := EnsureReceiptDocument(ctx, i.docRenderer, i.docWriter, tenantID, receipt); err != nil {
+		return err
+	}
+	if req.Variant == receiptDeliverVariant {
+		i.deliver(ctx, tenantID, payment, receipt)
 	}
 	return nil
 }
@@ -268,11 +359,11 @@ func (i *ReceiptIssuer) deliver(ctx context.Context, tenantID sharedDomain.ID, p
 		sharedDomain.Field{Key: "payment_id", Value: payment.ID.String()})
 }
 
-// saveDocument renders and saves the PDF of an online payment's receipt, after
-// the receipt is committed. Best-effort: on failure the PDF is rendered the
+// saveDocument renders and saves the receipt PDF (see wantsDocumentAtIssuance),
+// after the receipt is committed. Best-effort: on failure the PDF is rendered the
 // first time the receipt is opened.
 func (i *ReceiptIssuer) saveDocument(ctx context.Context, tenantID sharedDomain.ID, payment *domain.Payment, receipt *domain.Receipt) {
-	if i.docRenderer == nil || receipt == nil || !IsOnlineRenterPayment(payment) {
+	if i.docRenderer == nil || receipt == nil || !wantsDocumentAtIssuance(payment) {
 		return
 	}
 	if _, err := EnsureReceiptDocument(ctx, i.docRenderer, i.docWriter, tenantID, receipt); err != nil {

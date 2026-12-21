@@ -1,363 +1,438 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { mount, VueWrapper } from '@vue/test-utils'
+import { mount, flushPromises, VueWrapper } from '@vue/test-utils'
+import { ref, reactive, nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { createRouter, createWebHistory } from 'vue-router'
 import TenantOperationsCenterView from '../TenantOperationsCenterView.vue'
-import { useTenantOperationsService } from '../../composables/useTenantOperationsService'
+import ExpressTenantCreationModal from '../../components/ExpressTenantCreationModal.vue'
+import TenantTemplatesModal from '../../components/TenantTemplatesModal.vue'
 
-// Mock the tenant operations service
+const state = vi.hoisted(() => ({
+  service: null as any,
+  bulk: null as any,
+  filtering: null as any,
+  route: null as any,
+  router: { push: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn() },
+  resetTenantData: vi.fn()
+}))
+
 vi.mock('../../composables/useTenantOperationsService', () => ({
-  useTenantOperationsService: vi.fn(() => ({
-    tenants: { value: [] },
-    loading: { value: false },
-    error: { value: null },
-    dashboardStats: { value: [] },
-    performanceMetrics: { value: [] },
-    fetchTenants: vi.fn(),
-    fetchDashboardStats: vi.fn(),
-    fetchPerformanceMetrics: vi.fn(),
-    refreshData: vi.fn(),
-    createTenantExpress: vi.fn(),
-    cleanup: vi.fn()
-  }))
+  useTenantOperationsService: () => state.service
 }))
 
-// Mock i18n
-vi.mock('vue-i18n', () => ({
-  useI18n: vi.fn(() => ({
-    t: vi.fn((key: string) => key)
-  }))
+vi.mock('../../composables/useBulkTenantOperations', () => ({
+  useBulkTenantOperations: () => state.bulk
 }))
 
-// Mock Heroicons
-vi.mock('@heroicons/vue/24/outline', () => ({
-  BuildingOfficeIcon: { name: 'BuildingOfficeIcon' },
-  PlusIcon: { name: 'PlusIcon' },
-  MagnifyingGlassIcon: { name: 'MagnifyingGlassIcon' },
-  ArrowPathIcon: { name: 'ArrowPathIcon' },
-  DocumentDuplicateIcon: { name: 'DocumentDuplicateIcon' },
-  ArrowDownTrayIcon: { name: 'ArrowDownTrayIcon' },
-  CheckCircleIcon: { name: 'CheckCircleIcon' },
-  ExclamationTriangleIcon: { name: 'ExclamationTriangleIcon' },
-  XCircleIcon: { name: 'XCircleIcon' },
-  ClockIcon: { name: 'ClockIcon' },
-  UsersIcon: { name: 'UsersIcon' },
-  ServerIcon: { name: 'ServerIcon' },
-  ChartBarIcon: { name: 'ChartBarIcon' },
-  CursorArrowRaysIcon: { name: 'CursorArrowRaysIcon' }
+vi.mock('../../composables/useAdvancedTenantFiltering', () => ({
+  useAdvancedTenantFiltering: () => state.filtering
 }))
 
-// Mock components
-vi.mock('../components/ExpressTenantCreationModal.vue', () => ({
-  default: { name: 'ExpressTenantCreationModal' }
+vi.mock('../../services/tenantApiService', () => ({
+  tenantApiService: { resetTenantData: state.resetTenantData },
+  useTenantApiService: () => ({})
 }))
 
-vi.mock('../components/TenantTemplatesModal.vue', () => ({
-  default: { name: 'TenantTemplatesModal' }
+vi.mock('@/composables/useToast', () => ({
+  useToast: () => state.toast
 }))
+
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-router')>()
+  return {
+    ...actual,
+    useRoute: () => state.route,
+    useRouter: () => state.router
+  }
+})
+
+vi.mock('vue-i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-i18n')>()
+  return {
+    ...actual,
+    useI18n: vi.fn(() => ({ t: (key: string) => key }))
+  }
+})
+
+const SYSTEM_TENANT_ID = '00000000-0000-0000-0000-000000000001'
+
+const mockTenants = [
+  {
+    id: '1',
+    name: 'Test Organization 1',
+    domain: 'test-org-1',
+    status: 'active',
+    adminEmail: 'admin1@test.com',
+    healthScore: 94,
+    activeUsers: 23,
+    maxUsers: 50,
+    plan: 'Professional',
+    createdAt: '2024-08-15',
+    lastActive: '2 minutes ago'
+  },
+  {
+    id: '2',
+    name: 'Test Organization 2',
+    domain: 'test-org-2',
+    status: 'trial',
+    adminEmail: 'admin2@test.com',
+    healthScore: 76,
+    activeUsers: 8,
+    maxUsers: 10,
+    plan: 'Trial',
+    createdAt: '2024-09-20',
+    lastActive: '1 hour ago'
+  }
+]
+
+const mockDashboardStats = [
+  {
+    name: 'Total Organizations',
+    value: '12',
+    change: '+2.3%',
+    changeType: 'increase',
+    icon: 'BuildingOfficeIcon',
+    iconColor: 'text-blue-600'
+  },
+  {
+    name: 'Active Tenants',
+    value: '10',
+    change: '+1.2%',
+    changeType: 'increase',
+    icon: 'CheckCircleIcon',
+    iconColor: 'text-green-600'
+  }
+]
+
+const mockPerformanceMetrics = [
+  { name: 'Average Response Time', value: '142ms', score: 85 },
+  { name: 'System Uptime', value: '99.97%', score: 99 }
+]
 
 describe('TenantOperationsCenterView', () => {
-  let wrapper: VueWrapper
-  let mockTenantService: ReturnType<typeof useTenantOperationsService>
-  let router: any
+  let wrapper: VueWrapper<any>
 
-  const mockTenants = [
-    {
-      id: '1',
-      name: 'Test Organization 1',
-      domain: 'test-org-1',
-      status: 'active',
-      adminEmail: 'admin1@test.com',
-      healthScore: 94,
-      activeUsers: 23,
-      maxUsers: 50,
-      plan: 'Professional',
-      createdAt: '2024-08-15',
-      lastActive: '2 minutes ago'
-    },
-    {
-      id: '2',
-      name: 'Test Organization 2',
-      domain: 'test-org-2',
-      status: 'trial',
-      adminEmail: 'admin2@test.com',
-      healthScore: 76,
-      activeUsers: 8,
-      maxUsers: 10,
-      plan: 'Trial',
-      createdAt: '2024-09-20',
-      lastActive: '1 hour ago'
-    }
-  ]
+  const buttonByText = (text: string) =>
+    wrapper.findAll('button').find((b) => b.text().includes(text))
 
-  const mockDashboardStats = [
-    {
-      name: 'Total Organizations',
-      value: '12',
-      change: '+2.3%',
-      changeType: 'increase',
-      icon: 'BuildingOfficeIcon',
-      iconColor: 'text-blue-600'
-    },
-    {
-      name: 'Active Tenants',
-      value: '10',
-      change: '+1.2%',
-      changeType: 'increase',
-      icon: 'CheckCircleIcon',
-      iconColor: 'text-green-600'
-    }
-  ]
-
-  const mockPerformanceMetrics = [
-    {
-      name: 'Average Response Time',
-      value: '142ms',
-      score: 85
-    },
-    {
-      name: 'System Uptime',
-      value: '99.97%',
-      score: 99
-    }
-  ]
-
-  beforeEach(() => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-
-    // Create router
-    router = createRouter({
-      history: createWebHistory(),
-      routes: [
-        { path: '/tenants/operations-center', name: 'tenant-operations-center', component: { template: '<div></div>' } }
-      ]
-    })
-
-    mockTenantService = {
-      tenants: { value: mockTenants },
-      loading: { value: false },
-      error: { value: null },
-      dashboardStats: { value: mockDashboardStats },
-      performanceMetrics: { value: mockPerformanceMetrics },
-      fetchTenants: vi.fn().mockResolvedValue(undefined),
-      fetchDashboardStats: vi.fn().mockResolvedValue(undefined),
-      fetchPerformanceMetrics: vi.fn().mockResolvedValue(undefined),
-      refreshData: vi.fn().mockResolvedValue(undefined),
-      createTenantExpress: vi.fn(),
-      cleanup: vi.fn()
-    } as any
-
-    vi.mocked(useTenantOperationsService).mockReturnValue(mockTenantService)
+  const mountView = async (query: Record<string, string> = {}) => {
+    state.route = reactive({ query })
 
     wrapper = mount(TenantOperationsCenterView, {
       global: {
-        plugins: [pinia, router],
+        mocks: { $t: (key: string) => key },
         stubs: {
-          'ExpressTenantCreationModal': true,
-          'TenantTemplatesModal': true
+          ExpressTenantCreationModal: true,
+          TenantTemplatesModal: true,
+          BulkOperationsModal: true,
+          AdvancedFilterSidebar: true,
+          Teleport: true
         }
       }
     })
+    await flushPromises()
+  }
+
+  beforeEach(async () => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    state.service = {
+      tenants: ref(mockTenants),
+      dashboardStats: ref(mockDashboardStats),
+      performanceMetrics: ref(mockPerformanceMetrics),
+      fetchTenants: vi.fn().mockResolvedValue(undefined),
+      fetchDashboardStats: vi.fn().mockResolvedValue(undefined),
+      refreshData: vi.fn().mockResolvedValue(undefined),
+      startRealTimeUpdates: vi.fn(),
+      stopRealTimeUpdates: vi.fn()
+    }
+    state.bulk = {
+      selectedTenants: ref<string[]>([]),
+      hasSelection: ref(false),
+      selectionCount: ref(0),
+      toggleTenantSelection: vi.fn(),
+      selectAllTenants: vi.fn(),
+      clearSelection: vi.fn(),
+      isTenantSelected: vi.fn(() => false)
+    }
+    state.filtering = {
+      hasActiveFilters: ref(false),
+      activeFilterCount: ref(0)
+    }
+
+    await mountView()
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    wrapper.unmount()
+    vi.restoreAllMocks()
   })
 
-  it('should render operations center correctly', () => {
-    expect(wrapper.find('[data-testid="operations-center"]').exists()).toBe(true)
-    expect(wrapper.find('h1').text()).toBe('tenant.operationsCenter.title')
+  it('renders the operations center header', () => {
+    expect(wrapper.text()).toContain('tenant.operationsCenter.title')
+    expect(wrapper.text()).toContain('tenant.operationsCenter.subtitle')
   })
 
-  it('should display dashboard stats', () => {
-    const statsCards = wrapper.findAll('[data-testid^="stat-card"]')
-    expect(statsCards.length).toBe(mockDashboardStats.length)
-
-    expect(wrapper.text()).toContain('12') // Total Organizations value
-    expect(wrapper.text()).toContain('10') // Active Tenants value
-    expect(wrapper.text()).toContain('+2.3%') // Change percentage
+  it('displays dashboard stats', () => {
+    expect(wrapper.text()).toContain('Total Organizations')
+    expect(wrapper.text()).toContain('12')
+    expect(wrapper.text()).toContain('Active Tenants')
+    expect(wrapper.text()).toContain('10')
+    expect(wrapper.text()).toContain('+2.3%')
+    expect(wrapper.text()).toContain('+1.2%')
   })
 
-  it('should display performance metrics', () => {
-    const metricsCards = wrapper.findAll('[data-testid^="metric-card"]')
-    expect(metricsCards.length).toBe(mockPerformanceMetrics.length)
-
-    expect(wrapper.text()).toContain('142ms') // Response time
-    expect(wrapper.text()).toContain('99.97%') // Uptime
+  it('displays performance metrics', () => {
+    expect(wrapper.text()).toContain('Average Response Time')
+    expect(wrapper.text()).toContain('142ms')
+    expect(wrapper.text()).toContain('99.97%')
   })
 
-  it('should display tenant list', () => {
-    const tenantRows = wrapper.findAll('[data-testid^="tenant-row"]')
-    expect(tenantRows.length).toBe(mockTenants.length)
+  it('displays one row per tenant with name, domain and users', () => {
+    const rows = wrapper.findAll('[data-testid^="tenant-row"]')
+    expect(rows).toHaveLength(mockTenants.length)
 
-    expect(wrapper.text()).toContain('Test Organization 1')
-    expect(wrapper.text()).toContain('Test Organization 2')
-    expect(wrapper.text()).toContain('test-org-1')
-    expect(wrapper.text()).toContain('Professional')
+    expect(rows[0].text()).toContain('Test Organization 1')
+    expect(rows[0].text()).toContain('test-org-1.maagi.com')
+    expect(rows[0].text()).toContain('23/50')
+    expect(rows[1].text()).toContain('Test Organization 2')
+    expect(rows[1].text()).toContain('8/10')
   })
 
-  it('should show express creation button', () => {
-    const expressButton = wrapper.find('[data-testid="express-creation-button"]')
-    expect(expressButton.exists()).toBe(true)
-    expect(expressButton.text()).toContain('tenant.expressCreation.title')
+  it('displays the translated status of each tenant', () => {
+    const rows = wrapper.findAll('[data-testid^="tenant-row"]')
+    expect(rows[0].text()).toContain('tenant.status.active')
+    expect(rows[1].text()).toContain('tenant.status.trial')
   })
 
-  it('should open express creation modal when button clicked', async () => {
-    const expressButton = wrapper.find('[data-testid="express-creation-button"]')
-    await expressButton.trigger('click')
+  it('displays rounded health scores with a color matching the score', () => {
+    const rows = wrapper.findAll('[data-testid^="tenant-row"]')
+    expect(rows[0].text()).toContain('94%')
+    expect(rows[1].text()).toContain('76%')
+    expect(rows[0].find('svg.text-green-500').exists()).toBe(true)
+    expect(rows[1].find('svg.text-yellow-500').exists()).toBe(true)
+  })
+
+  it('loads data and starts real-time updates on mount', () => {
+    expect(state.service.fetchTenants).toHaveBeenCalled()
+    expect(state.service.fetchDashboardStats).toHaveBeenCalled()
+    expect(state.service.startRealTimeUpdates).toHaveBeenCalled()
+  })
+
+  it('stops real-time updates on unmount', () => {
+    wrapper.unmount()
+
+    expect(state.service.stopRealTimeUpdates).toHaveBeenCalled()
+  })
+
+  it('opens the express creation modal from the header button', async () => {
+    expect(wrapper.findComponent(ExpressTenantCreationModal).exists()).toBe(false)
+
+    await buttonByText('tenant.actions.createExpress')!.trigger('click')
+
+    expect(wrapper.vm.showCreateModal).toBe(true)
+    expect(wrapper.findComponent(ExpressTenantCreationModal).exists()).toBe(true)
+  })
+
+  it('opens the express creation modal from quick actions', async () => {
+    await buttonByText('tenant.expressCreation.title')!.trigger('click')
 
     expect(wrapper.vm.showCreateModal).toBe(true)
   })
 
-  it('should open templates modal when button clicked', async () => {
-    const templatesButton = wrapper.find('[data-testid="templates-button"]')
-    await templatesButton.trigger('click')
+  it('opens the templates modal from quick actions', async () => {
+    await buttonByText('tenant.templates.title')!.trigger('click')
 
     expect(wrapper.vm.showTemplatesModal).toBe(true)
+    expect(wrapper.findComponent(TenantTemplatesModal).exists()).toBe(true)
   })
 
-  it('should refresh data when refresh button clicked', async () => {
-    const refreshButton = wrapper.find('[data-testid="refresh-button"]')
-    await refreshButton.trigger('click')
-
-    expect(mockTenantService.refreshData).toHaveBeenCalled()
-  })
-
-  it('should filter tenants by search query', async () => {
-    const searchInput = wrapper.find('[data-testid="search-input"]')
-    await searchInput.setValue('Test Organization 1')
-
-    await wrapper.vm.$nextTick()
-
-    // Should show only matching tenant
-    const visibleTenants = wrapper.vm.filteredTenants
-    expect(visibleTenants.length).toBe(1)
-    expect(visibleTenants[0].name).toBe('Test Organization 1')
-  })
-
-  it('should filter tenants by status', async () => {
-    const statusFilter = wrapper.find('[data-testid="status-filter"]')
-    await statusFilter.setValue('active')
-
-    await wrapper.vm.$nextTick()
-
-    const visibleTenants = wrapper.vm.filteredTenants
-    expect(visibleTenants.every(t => t.status === 'active')).toBe(true)
-  })
-
-  it('should display correct status badges', () => {
-    const statusBadges = wrapper.findAll('[data-testid^="status-badge"]')
-    expect(statusBadges.length).toBe(mockTenants.length)
-
-    // Check for active status
-    expect(wrapper.text()).toContain('tenant.status.active')
-    expect(wrapper.text()).toContain('tenant.status.trial')
-  })
-
-  it('should display health scores with correct styling', () => {
-    const healthScores = wrapper.findAll('[data-testid^="health-score"]')
-    expect(healthScores.length).toBe(mockTenants.length)
-
-    // High score should be green, lower score should be yellow/red
-    expect(wrapper.text()).toContain('94') // Good health score
-    expect(wrapper.text()).toContain('76') // Lower health score
-  })
-
-  it('should load data on mount', () => {
-    expect(mockTenantService.fetchTenants).toHaveBeenCalled()
-    expect(mockTenantService.fetchDashboardStats).toHaveBeenCalled()
-  })
-
-  it('should handle express creation modal close', async () => {
+  it('closes the express creation modal when it emits close', async () => {
     wrapper.vm.showCreateModal = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    wrapper.vm.handleCreateModalClose()
+    wrapper.findComponent(ExpressTenantCreationModal).vm.$emit('close')
+    await nextTick()
 
     expect(wrapper.vm.showCreateModal).toBe(false)
   })
 
-  it('should handle tenant creation success', async () => {
-    const mockNewTenant = {
-      tenant_id: 'new-tenant',
-      organization_name: 'New Organization'
-    }
+  it('closes the modal and refreshes data when a tenant is created', async () => {
+    wrapper.vm.showCreateModal = true
+    await nextTick()
 
-    wrapper.vm.handleTenantCreated(mockNewTenant)
+    wrapper.findComponent(ExpressTenantCreationModal).vm.$emit('created', { tenant_id: 'new-tenant' })
+    await flushPromises()
 
-    expect(mockTenantService.fetchTenants).toHaveBeenCalled()
     expect(wrapper.vm.showCreateModal).toBe(false)
+    expect(state.service.refreshData).toHaveBeenCalled()
   })
 
-  it('should handle template selection', async () => {
-    const mockTemplate = {
-      id: 'real-estate',
-      name: 'Real Estate Agency'
-    }
+  it('opens the creation modal after a template is selected', async () => {
+    wrapper.vm.showTemplatesModal = true
+    await nextTick()
 
-    wrapper.vm.handleTemplateSelected(mockTemplate)
+    wrapper.findComponent(TenantTemplatesModal).vm.$emit('template-selected', { id: 'real-estate' })
+    await nextTick()
 
-    expect(wrapper.vm.selectedTemplate).toBe('real-estate')
     expect(wrapper.vm.showTemplatesModal).toBe(false)
     expect(wrapper.vm.showCreateModal).toBe(true)
   })
 
-  it('should show loading state', async () => {
-    mockTenantService.loading.value = true
-    await wrapper.vm.$nextTick()
+  it('refreshes data when the refresh button is clicked', async () => {
+    await wrapper.find('[data-testid="refresh-button"]').trigger('click')
+    await flushPromises()
 
-    expect(wrapper.find('[data-testid="loading-state"]').exists()).toBe(true)
+    expect(state.service.refreshData).toHaveBeenCalled()
   })
 
-  it('should show error state', async () => {
-    mockTenantService.error.value = 'Failed to load data'
-    await wrapper.vm.$nextTick()
+  it('disables the refresh button while refreshing', async () => {
+    state.service.refreshData.mockImplementation(() => new Promise(() => {}))
 
-    expect(wrapper.find('[data-testid="error-state"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Failed to load data')
+    await wrapper.find('[data-testid="refresh-button"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="refresh-button"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="refresh-button"] svg').classes()).toContain('animate-spin')
   })
 
-  it('should update last updated timestamp', () => {
+  it('shows the last updated time', () => {
     expect(wrapper.vm.lastUpdated).toBeTruthy()
-    expect(wrapper.text()).toContain('tenant.operationsCenter.lastUpdated')
+    expect(wrapper.text()).toContain('tenant.health.details.lastUpdated')
   })
 
-  it('should cleanup on unmount', () => {
+  it('filters tenants by name from the search query', async () => {
+    await wrapper.find('[data-testid="search-input"]').setValue('Organization 1')
+
+    expect(wrapper.vm.filteredTenants).toHaveLength(1)
+    expect(wrapper.vm.filteredTenants[0].name).toBe('Test Organization 1')
+    expect(wrapper.findAll('[data-testid^="tenant-row"]')).toHaveLength(1)
+  })
+
+  it('filters tenants by domain and admin email', async () => {
+    const search = wrapper.find('[data-testid="search-input"]')
+
+    await search.setValue('test-org-2')
+    expect(wrapper.vm.filteredTenants.map((t: any) => t.id)).toEqual(['2'])
+
+    await search.setValue('admin1@')
+    expect(wrapper.vm.filteredTenants.map((t: any) => t.id)).toEqual(['1'])
+  })
+
+  it('shows a no results message when the search matches nothing', async () => {
+    await wrapper.find('[data-testid="search-input"]').setValue('does-not-exist')
+
+    expect(wrapper.findAll('[data-testid^="tenant-row"]')).toHaveLength(0)
+    expect(wrapper.text()).toContain('tenant.list.search.noResults')
+  })
+
+  it('shows the empty state when there are no tenants', async () => {
+    state.service.tenants.value = []
+    await nextTick()
+
+    expect(wrapper.text()).toContain('tenant.list.empty.description')
+  })
+
+  it('exports tenant data from quick actions', async () => {
+    await buttonByText('tenant.actions.export')!.trigger('click')
+
+    expect(console.log).toHaveBeenCalledWith('Export tenant data')
+  })
+
+  it('navigates to the tenant details and health pages', async () => {
+    const pushSpy = state.router.push
+    const row = wrapper.find('[data-testid="tenant-row-1"]')
+
+    await row.find('button[title="tenant.list.actions.view"]').trigger('click')
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'tenant-detail', params: { id: '1' } })
+
+    await row.find('button[title="tenant.list.actions.health"]').trigger('click')
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'tenant-health-monitoring', query: { tenant: '1' } })
+  })
+
+  it('toggles tenant selection from the row checkbox', async () => {
+    await wrapper.find('[data-testid="tenant-checkbox-1"]').trigger('change')
+
+    expect(state.bulk.toggleTenantSelection).toHaveBeenCalledWith('1')
+  })
+
+  it('selects all filtered tenants from the header checkbox', async () => {
+    await wrapper.find('[data-testid="select-all-checkbox"]').trigger('change')
+
+    expect(state.bulk.selectAllTenants).toHaveBeenCalledWith(['1', '2'])
+  })
+
+  it('shows the bulk operations button when tenants are selected', async () => {
+    expect(wrapper.find('[data-testid="bulk-operations-button"]').exists()).toBe(false)
+
+    state.bulk.hasSelection.value = true
+    state.bulk.selectionCount.value = 2
+    await nextTick()
+
+    const button = wrapper.find('[data-testid="bulk-operations-button"]')
+    expect(button.exists()).toBe(true)
+    expect(button.text()).toContain('(2)')
+  })
+
+  it('disables the data reset action for the system tenant', async () => {
+    state.service.tenants.value = [
+      ...mockTenants,
+      { ...mockTenants[0], id: SYSTEM_TENANT_ID, name: 'System' }
+    ]
+    await nextTick()
+
+    const systemRow = wrapper.find(`[data-testid="tenant-row-${SYSTEM_TENANT_ID}"]`)
+    const resetButton = systemRow.find('button[title="tenant.resetData.systemTenantDisabled"]')
+    expect(resetButton.attributes('disabled')).toBeDefined()
+
+    const normalRow = wrapper.find('[data-testid="tenant-row-1"]')
+    expect(normalRow.find('button[title="tenant.resetData.button"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('requires a reason and the tenant name before a data reset can be confirmed', async () => {
+    await wrapper.find('[data-testid="tenant-row-1"] button[title="tenant.resetData.button"]').trigger('click')
+
+    expect(wrapper.text()).toContain('tenant.resetData.title')
+    expect(wrapper.vm.canReset).toBe(false)
+
+    wrapper.vm.resetReason = 'Cleanup'
+    wrapper.vm.resetConfirmation = 'Test Organization 1'
+    await nextTick()
+
+    expect(wrapper.vm.canReset).toBe(true)
+  })
+
+  it('resets tenant data, notifies and refreshes after confirmation', async () => {
+    state.resetTenantData.mockResolvedValue({ tables_reset: 7 })
+
+    await wrapper.find('[data-testid="tenant-row-1"] button[title="tenant.resetData.button"]').trigger('click')
+    wrapper.vm.resetReason = 'Cleanup'
+    wrapper.vm.resetConfirmation = 'Test Organization 1'
+    await nextTick()
+
+    await wrapper.vm.executeReset()
+    await flushPromises()
+
+    expect(state.resetTenantData).toHaveBeenCalledWith('1', 'Cleanup', 'Test Organization 1')
+    expect(state.toast.success).toHaveBeenCalled()
+    expect(state.service.refreshData).toHaveBeenCalled()
+    expect(wrapper.vm.showResetModal).toBe(false)
+  })
+
+  it('opens the creation modal when mounted with the express-create quick action', async () => {
     wrapper.unmount()
-    expect(mockTenantService.cleanup).toHaveBeenCalled()
-  })
-
-  it('should handle quick action from route query', async () => {
-    // Simulate navigation with express-create action
-    await router.push('/tenants/operations-center?action=express-create')
-    await wrapper.vm.$nextTick()
+    await mountView({ action: 'express-create' })
 
     expect(wrapper.vm.showCreateModal).toBe(true)
   })
 
-  it('should display tenant count and pagination info', () => {
-    expect(wrapper.text()).toContain('tenant.list.showing')
-    expect(wrapper.text()).toContain(mockTenants.length.toString())
-  })
+  it('opens the creation modal when the express-create quick action is navigated to', async () => {
+    expect(wrapper.vm.showCreateModal).toBe(false)
 
-  it('should export data when export button clicked', async () => {
-    const exportButton = wrapper.find('[data-testid="export-button"]')
-    if (exportButton.exists()) {
-      await exportButton.trigger('click')
-      // Should trigger export functionality
-      expect(wrapper.vm.handleExport).toBeDefined()
-    }
-  })
+    state.route.query.action = 'express-create'
+    await flushPromises()
 
-  it('should display action buttons for each tenant', () => {
-    const actionButtons = wrapper.findAll('[data-testid^="tenant-actions"]')
-    expect(actionButtons.length).toBe(mockTenants.length)
-  })
-
-  it('should show metric trend indicators', () => {
-    // Should display trend arrows and percentages
-    expect(wrapper.text()).toContain('+2.3%')
-    expect(wrapper.text()).toContain('+1.2%')
+    expect(wrapper.vm.showCreateModal).toBe(true)
   })
 })

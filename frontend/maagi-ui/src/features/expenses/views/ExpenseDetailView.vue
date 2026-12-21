@@ -91,6 +91,38 @@
           </div>
         </dl>
 
+        <!-- How it was paid -->
+        <dl
+          v-if="hasPaymentInfo"
+          class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-gray-100 pt-4 text-sm"
+          data-testid="expense-payment-info"
+        >
+          <div v-if="expense.purpose">
+            <dt class="text-gray-500">{{ t('expenses.payment.purpose') }}</dt>
+            <dd class="text-gray-800">{{ t(`expenses.purpose.${expense.purpose}`) }}</dd>
+          </div>
+          <div v-if="expense.funded_by">
+            <dt class="text-gray-500">{{ t('expenses.payment.fundedBy') }}</dt>
+            <dd class="text-gray-800">{{ t(`expenses.fundedBy.${expense.funded_by}`) }}</dd>
+          </div>
+          <div v-if="expense.channel">
+            <dt class="text-gray-500">{{ t('expenses.payment.channelLabel') }}</dt>
+            <dd class="text-gray-800">
+              {{ channelLabel(expense.channel) }}<template v-if="expense.channel_detail"> &mdash; {{ expense.channel_detail }}</template>
+            </dd>
+          </div>
+          <div v-if="expense.payment_reference">
+            <dt class="text-gray-500">{{ t('expenses.payment.paymentReference') }}</dt>
+            <dd class="text-gray-800">{{ expense.payment_reference }}</dd>
+          </div>
+          <div v-if="expense.recipient_type">
+            <dt class="text-gray-500">{{ t('expenses.payment.recipient') }}</dt>
+            <dd class="text-gray-800">
+              {{ t(`expenses.recipientType.${expense.recipient_type}`) }}<template v-if="expense.recipient_name"> &mdash; {{ expense.recipient_name }}</template>
+            </dd>
+          </div>
+        </dl>
+
         <!-- Action buttons -->
         <div class="mt-5 border-t border-gray-100 pt-4" aria-live="polite">
           <ExpenseApprovalActions
@@ -163,39 +195,7 @@
     </div>
 
     <!-- Mark Paid dialog -->
-    <div
-      v-if="showPaidDialog"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      role="dialog"
-      :aria-label="t('expenses.dialogs.paidTitle')"
-      aria-modal="true"
-    >
-      <div class="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full mx-4">
-        <h3 class="text-base font-semibold text-gray-900 mb-3">{{ t('expenses.dialogs.paidTitle') }}</h3>
-        <label for="paid-at" class="block text-sm text-gray-700 mb-1">
-          {{ t('expenses.dialogs.paidAt') }}
-          <span class="text-red-500">*</span>
-        </label>
-        <input
-          id="paid-at"
-          v-model="paidAt"
-          type="date"
-          class="block w-full rounded-md border border-gray-300 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-        />
-        <div class="mt-4 flex justify-end gap-2">
-          <button class="btn-secondary text-sm" @click="showPaidDialog = false">
-            {{ t('common.cancel') }}
-          </button>
-          <button
-            :disabled="!paidAt"
-            class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm disabled:opacity-50"
-            @click="handleMarkPaid"
-          >
-            {{ t('expenses.actions.markPaid') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ExpensePayDialog v-model="showPaidDialog" :submit="payExpense" />
 
     <!-- Void dialog -->
     <div
@@ -245,6 +245,8 @@ import ExpenseApprovalActions from '../components/ExpenseApprovalActions.vue'
 import ExpenseTimeline from '../components/ExpenseTimeline.vue'
 import ReceiptDropzone from '../components/ReceiptDropzone.vue'
 import ReceiptThumbnailGrid from '../components/ReceiptThumbnailGrid.vue'
+import { usePaymentMethodsStore } from '@/stores/paymentMethods'
+import ExpensePayDialog, { type ExpensePayDetails } from '../components/ExpensePayDialog.vue'
 import { formatMoney } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { apiClient, handleApiResponse } from '@/services/apiClient'
@@ -266,10 +268,23 @@ const showRejectDialog = ref(false)
 const showPaidDialog = ref(false)
 const showVoidDialog = ref(false)
 const rejectReason = ref('')
-const paidAt = ref(new Date().toISOString().split('T')[0])
 const voidReason = ref('')
 
+const paymentMethodsStore = usePaymentMethodsStore()
+const channelOptions = computed(() => paymentMethodsStore.options(locale.value.startsWith('fr') ? 'fr' : 'en'))
+
+/** Human label for a payment-method code (falls back to the code). */
+function channelLabel(code: string): string {
+  return channelOptions.value.find((m) => m.value === code)?.label ?? code
+}
+
+const hasPaymentInfo = computed(() => {
+  const e = expense.value
+  return !!e && !!(e.purpose || e.funded_by || e.channel || e.payment_reference || e.recipient_type)
+})
+
 onMounted(async () => {
+  paymentMethodsStore.load().catch(() => { /* optional; falls back to the raw code */ })
   const id = route.params.id as string
   await store.fetchOne(id)
   // Resolve property and unit names from IDs
@@ -315,10 +330,10 @@ async function handleReject() {
   rejectReason.value = ''
 }
 
-async function handleMarkPaid() {
-  if (!expense.value || !paidAt.value) return
-  await store.markPaid(expense.value.id, `${paidAt.value}T00:00:00Z`)
-  showPaidDialog.value = false
+async function payExpense(paidAt: string, details: ExpensePayDetails): Promise<void> {
+  if (!expense.value) return
+  // The store rethrows; the dialog turns the error into a sentence.
+  await store.markPaid(expense.value.id, paidAt, details)
 }
 
 async function handleVoid() {

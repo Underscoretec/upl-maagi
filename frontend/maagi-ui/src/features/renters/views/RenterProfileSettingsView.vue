@@ -80,7 +80,7 @@
             </div>
             <div>
               <h2 class="text-xl font-semibold text-gray-900">
-                {{ profile.first_name }} {{ profile.last_name }}
+                {{ titledPartyName(profile, t) }}
               </h2>
               <p class="text-sm text-gray-500">{{ profile.email }}</p>
               <div class="flex items-center gap-2 mt-1">
@@ -350,6 +350,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { UserIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'

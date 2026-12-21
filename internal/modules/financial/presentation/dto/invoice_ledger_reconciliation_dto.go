@@ -13,6 +13,7 @@ type ReconciliationRowResponse struct {
 	LeaseID            string           `json:"lease_id"`
 	RenterAccountID    string           `json:"renter_account_id"`
 	RenterName         string           `json:"renter_name,omitempty"`
+	RenterSalutation   string           `json:"renter_salutation,omitempty"`
 	LedgerBalance      MoneyResponseDTO `json:"ledger_balance"`
 	InvoiceOutstanding MoneyResponseDTO `json:"invoice_outstanding"`
 	CreditBalance      MoneyResponseDTO `json:"credit_balance"`
@@ -43,6 +44,7 @@ func ReconciliationResultToResponse(result services.ReconciliationResult) Reconc
 			LeaseID:            row.LeaseID.String(),
 			RenterAccountID:    row.RenterAccountID.String(),
 			RenterName:         row.RenterName,
+			RenterSalutation:   row.RenterSalutation,
 			LedgerBalance:      moneyToResponseDTO(row.LedgerBalance),
 			InvoiceOutstanding: moneyToResponseDTO(row.InvoiceOutstanding),
 			CreditBalance:      moneyToResponseDTO(row.CreditBalance),

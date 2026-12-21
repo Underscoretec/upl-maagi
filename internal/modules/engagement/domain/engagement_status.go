@@ -1,21 +1,28 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+
+	sharedDomain "maagi/internal/shared/domain"
+)
 
 // EngagementStatus represents the lifecycle status of an engagement.
 type EngagementStatus string
 
 const (
-	EngagementStatusDraft  EngagementStatus = "draft"
-	EngagementStatusActive EngagementStatus = "active"
-	EngagementStatusPaused EngagementStatus = "paused"
-	EngagementStatusClosed EngagementStatus = "closed"
+	EngagementStatusDraft EngagementStatus = "draft"
+	// EngagementStatusScheduled waits for its start date; the daily handover job
+	// then activates it and closes the engagement it replaces.
+	EngagementStatusScheduled EngagementStatus = "scheduled"
+	EngagementStatusActive    EngagementStatus = "active"
+	EngagementStatusPaused    EngagementStatus = "paused"
+	EngagementStatusClosed    EngagementStatus = "closed"
 )
 
 // IsValid returns true if the status is a recognized value.
 func (s EngagementStatus) IsValid() bool {
 	switch s {
-	case EngagementStatusDraft, EngagementStatusActive, EngagementStatusPaused, EngagementStatusClosed:
+	case EngagementStatusDraft, EngagementStatusScheduled, EngagementStatusActive, EngagementStatusPaused, EngagementStatusClosed:
 		return true
 	}
 	return false
@@ -30,7 +37,10 @@ func (s EngagementStatus) String() string {
 func (s EngagementStatus) CanTransitionTo(target EngagementStatus) bool {
 	switch s {
 	case EngagementStatusDraft:
-		return target == EngagementStatusActive || target == EngagementStatusClosed
+		return target == EngagementStatusActive || target == EngagementStatusScheduled || target == EngagementStatusClosed
+	case EngagementStatusScheduled:
+		// Back to draft (cancel the schedule), on to active (its start date), or closed.
+		return target == EngagementStatusDraft || target == EngagementStatusActive || target == EngagementStatusClosed
 	case EngagementStatusActive:
 		return target == EngagementStatusPaused || target == EngagementStatusClosed
 	case EngagementStatusPaused:
@@ -45,7 +55,7 @@ func (s EngagementStatus) CanTransitionTo(target EngagementStatus) bool {
 func ParseEngagementStatus(s string) (EngagementStatus, error) {
 	status := EngagementStatus(s)
 	if !status.IsValid() {
-		return "", fmt.Errorf("invalid engagement status: %s", s)
+		return "", sharedDomain.NewDomainError("ENGAGEMENT_STATUS_INVALID", fmt.Sprintf("invalid engagement status: %s", s))
 	}
 	return status, nil
 }

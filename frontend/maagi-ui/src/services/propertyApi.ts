@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/searchKey'
 import { createApiClient, uploadFiles, buildQueryParams, handleApiResponse, type MAAGIApiError } from './apiClient'
 import { getDefaultCurrency } from '@/utils/currency'
 import type { AxiosInstance } from 'axios'
@@ -81,6 +82,7 @@ class PropertyApiService {
       currency: backendProperty.current_value?.currency || getDefaultCurrency(),
       ownerId: backendProperty.owner_id || '',
       ownerName: backendProperty.owner_name || backendProperty.ownerName,
+      ownerSalutation: backendProperty.owner_salutation || undefined,
       address: this.parseAddress(backendProperty.address)?.street || '',
       city: this.parseAddress(backendProperty.address)?.city || backendProperty.city || '',
       region: this.parseAddress(backendProperty.address)?.region || backendProperty.region || '',
@@ -381,9 +383,11 @@ class PropertyApiService {
       furnishing: backendUnit.furnishing || 'unfurnished',
       ownerId: backendUnit.owner_id || backendUnit.ownerId,
       ownerName: backendUnit.owner_name || backendUnit.ownerName,
+      ownerSalutation: backendUnit.owner_salutation || undefined,
       currentLeaseId: backendUnit.current_lease_id || backendUnit.currentLeaseId,
       currentRenterId: backendUnit.current_renter_id || backendUnit.currentRenterId,
       currentRenterName: backendUnit.current_renter_name || backendUnit.currentRenterName,
+      currentRenterSalutation: backendUnit.current_renter_salutation || undefined,
       createdAt: backendUnit.created_at || backendUnit.createdAt || new Date().toISOString(),
       updatedAt: backendUnit.updated_at || backendUnit.updatedAt || new Date().toISOString()
     }
@@ -936,7 +940,7 @@ class PropertyApiService {
       }
       if (filters.city) {
         filteredProperties = filteredProperties.filter(p => 
-          p.city.toLowerCase().includes(filters.city!.toLowerCase())
+          matchesSearch(p.city, filters.city)
         )
       }
       if (filters.minPrice && filters.maxPrice) {
@@ -947,9 +951,9 @@ class PropertyApiService {
       if (filters.search) {
         const search = filters.search.toLowerCase()
         filteredProperties = filteredProperties.filter(p => 
-          p.title.toLowerCase().includes(search) ||
-          p.description.toLowerCase().includes(search) ||
-          p.city.toLowerCase().includes(search)
+          matchesSearch(p.title, search) ||
+          matchesSearch(p.description, search) ||
+          matchesSearch(p.city, search)
         )
       }
     }

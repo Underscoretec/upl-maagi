@@ -13,12 +13,17 @@ package services
 //   - Net position       = commission_earned + fees_earned - operating_outflow
 //
 // A single aggregation query is used — no N+1.
+//
+// Cash flow (from the agency cash bucket's entries; see AgencyCashFlow): the
+// trust cash held before the period, the money in and out per category, and the
+// cash held at its end. Opening + in - out = closing.
 
 import (
 	"context"
 	"fmt"
 	"time"
 
+	"maagi/internal/modules/financial/domain"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -28,6 +33,7 @@ import (
 // the business mapping (net position, response shaping).
 type agencyPeriodReader interface {
 	AgencyPeriodTotals(ctx context.Context, tenantID sharedDomain.ID, from, to time.Time) (commissionEarned, feesEarned, operatingOutflow int64, currency string, err error)
+	AgencyCashFlow(ctx context.Context, tenantID sharedDomain.ID, from, to time.Time) (domain.AgencyCashFlow, error)
 }
 
 // AgencyPeriodSummaryRequest describes the period for which the agency summary
@@ -46,6 +52,25 @@ type AgencyPeriodSummaryResponse struct {
 	NetPosition      moneyKPI `json:"net_position"`
 	PeriodStart      string   `json:"period_start"`
 	PeriodEnd        string   `json:"period_end"`
+	// CashFlow is the trust cash movement over the period.
+	CashFlow agencyCashFlowKPI `json:"cash_flow"`
+}
+
+// agencyCashFlowKPI is the trust cash movement over a period. MoneyIn and
+// MoneyOut are positive totals of their lines.
+type agencyCashFlowKPI struct {
+	OpeningCash moneyKPI          `json:"opening_cash"`
+	MoneyIn     moneyKPI          `json:"money_in"`
+	MoneyOut    moneyKPI          `json:"money_out"`
+	ClosingCash moneyKPI          `json:"closing_cash"`
+	InLines     []cashFlowLineKPI `json:"in_lines"`
+	OutLines    []cashFlowLineKPI `json:"out_lines"`
+}
+
+// cashFlowLineKPI is one ledger category of money in or out.
+type cashFlowLineKPI struct {
+	Category string   `json:"category"`
+	Amount   moneyKPI `json:"amount"`
 }
 
 // AgencyPeriodSummaryService computes period-scoped aggregates for the agency tab.
@@ -77,6 +102,11 @@ func (s *AgencyPeriodSummaryService) GetAgencyPeriodSummary(
 		return nil, fmt.Errorf("GetAgencyPeriodSummary: query failed: %w", err)
 	}
 
+	flow, err := s.reader.AgencyCashFlow(ctx, tenantID, req.DateFrom, req.DateTo)
+	if err != nil {
+		return nil, fmt.Errorf("GetAgencyPeriodSummary: cash flow query failed: %w", err)
+	}
+
 	// Net position is the agency's P&L for the period: both revenue streams
 	// (commission + fees) net of operating outflow.
 	netPosition := commissionEarned + feesEarned - operatingOutflow
@@ -88,5 +118,28 @@ func (s *AgencyPeriodSummaryService) GetAgencyPeriodSummary(
 		NetPosition:      moneyKPI{Amount: netPosition, Currency: currency},
 		PeriodStart:      req.DateFrom.Format("2006-01-02"),
 		PeriodEnd:        req.DateTo.Format("2006-01-02"),
+		CashFlow:         cashFlowKPI(flow, currency),
 	}, nil
+}
+
+func cashFlowKPI(flow domain.AgencyCashFlow, currency string) agencyCashFlowKPI {
+	lines := func(in []domain.AgencyCashFlowLine) ([]cashFlowLineKPI, int64) {
+		out := make([]cashFlowLineKPI, 0, len(in))
+		var total int64
+		for _, l := range in {
+			out = append(out, cashFlowLineKPI{Category: l.Category, Amount: moneyKPI{Amount: l.Amount, Currency: currency}})
+			total += l.Amount
+		}
+		return out, total
+	}
+	inLines, moneyIn := lines(flow.MoneyIn)
+	outLines, moneyOut := lines(flow.MoneyOut)
+	return agencyCashFlowKPI{
+		OpeningCash: moneyKPI{Amount: flow.OpeningCash, Currency: currency},
+		MoneyIn:     moneyKPI{Amount: moneyIn, Currency: currency},
+		MoneyOut:    moneyKPI{Amount: moneyOut, Currency: currency},
+		ClosingCash: moneyKPI{Amount: flow.ClosingCash, Currency: currency},
+		InLines:     inLines,
+		OutLines:    outLines,
+	}
 }

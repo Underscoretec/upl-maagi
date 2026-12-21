@@ -110,13 +110,15 @@ func (a *ReceiptGeneratorAdapter) GenerateReceipt(ctx context.Context, tenantID,
 	}
 
 	_, err = a.genService.GenerateDocument(rlsCtx, documentsServices.GenerateDocumentRequest{
-		TenantID:      tenantID,
-		DocumentType:  documentDomain.TypeReceipt,
-		Language:      settings.DefaultDocumentLanguage,
-		EntityRef:     &leaseEntityRef,
-		RelatedEntity: relatedEntity,
-		GeneratedBy:   systemUserID,
-		Data:          data,
+		// Nobody waits: the PDF renders as a background job.
+		RenderInBackground: true,
+		TenantID:           tenantID,
+		DocumentType:       documentDomain.TypeReceipt,
+		Language:           settings.DefaultDocumentLanguage,
+		EntityRef:          &leaseEntityRef,
+		RelatedEntity:      relatedEntity,
+		GeneratedBy:        systemUserID,
+		Data:               data,
 	})
 	if err != nil {
 		a.logger.Error("ReceiptGeneratorAdapter: failed to generate receipt",

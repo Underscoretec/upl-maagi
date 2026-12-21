@@ -146,6 +146,43 @@
     "delete": "Supprimer",
     "ariaLabel": "Actions sur la dépense"
   },
+  "purpose": {
+    "owner_cost": "Charge propriétaire",
+    "paid_on_owner_behalf": "Payé pour le compte du propriétaire",
+    "renter_refund": "Remboursement locataire",
+    "reserve_held": "Provision conservée",
+    "rent_received_by_owner": "Loyer encaissé par le propriétaire",
+    "agency_cost": "Charge agence",
+    "renter_charge": "Refacturé au locataire"
+  },
+  "fundedBy": {
+    "owner_funds": "Fonds du propriétaire",
+    "agency_advance": "Avance de l'agence",
+    "agency_loan": "Prêt de l'agence"
+  },
+  "recipientType": {
+    "owner": "Propriétaire",
+    "third_party": "Tiers (sur instruction du propriétaire)",
+    "vendor": "Prestataire",
+    "renter": "Locataire"
+  },
+  "payment": {
+    "title": "Mode de paiement",
+    "purpose": "Objet de la dépense",
+    "fundedBy": "Payé avec",
+    "channel": "Payé par",
+    "channelNone": "Non précisé",
+    "channelDetail": "Détail du canal",
+    "channelDetailPlaceholder": "ex. Orange Money, Wave",
+    "paymentReference": "Référence de paiement",
+    "recipientType": "Payé à",
+    "recipientNone": "Non précisé",
+    "recipientName": "Nom du bénéficiaire",
+    "advanceBadge": "Avance de l'agence",
+    "loanBadge": "Prêt de l'agence",
+    "recipient": "Bénéficiaire",
+    "channelLabel": "Canal"
+  },
   "dialogs": {
     "rejectTitle": "Rejeter la dépense",
     "rejectReason": "Motif du rejet (obligatoire)",
@@ -198,7 +235,15 @@
     "bearer_id_required_for_owner_bearer_expense": "Un propriétaire doit être sélectionné avant que cette dépense à charge du propriétaire puisse être approuvée.",
     "vendor_not_found": "Le fournisseur sélectionné est introuvable.",
     "contractor_must_use_contractor_endpoint": "Les prestataires doivent être gérés depuis l'écran Maintenance → Prestataires, pas ici.",
-    "network_error": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+    "network_error": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "invalid_purpose": "L'objet sélectionné n'est pas valide.",
+    "purpose_bearer_mismatch": "Cet objet ne correspond pas à la personne qui supporte la dépense.",
+    "invalid_funded_by": "L'origine des fonds sélectionnée n'est pas valide.",
+    "funded_by_not_owner_share": "L'origine des fonds ne s'applique qu'aux dépenses à la charge du propriétaire.",
+    "invalid_recipient_type": "Le type de bénéficiaire sélectionné n'est pas valide.",
+    "recipient_type_required": "Indiquez qui a été payé lorsque vous saisissez un nom de bénéficiaire.",
+    "invalid_channel": "Le canal de paiement sélectionné n'est pas disponible pour votre agence.",
+    "channel_validation_unavailable": "Les canaux de paiement n'ont pas pu être vérifiés pour le moment. Veuillez réessayer."
   },
   "bulk": {
     "selected": "{count} dépense(s) sélectionnée(s)",

@@ -3,7 +3,6 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import axios from 'axios'
 import { 
   createApiClient, 
   createApiClientWithRetry, 
@@ -14,32 +13,43 @@ import {
 } from '@/services/apiClient'
 import type { AxiosResponse } from 'axios'
 
-// Mock axios
-vi.mock('axios')
-const mockedAxios = vi.mocked(axios)
-const mockAxiosInstance = {
-  create: vi.fn(),
-  request: vi.fn(),
-  get: vi.fn(),
-  post: vi.fn(),
-  put: vi.fn(),
-  delete: vi.fn(),
-  patch: vi.fn(),
-  interceptors: {
-    request: { use: vi.fn() },
-    response: { use: vi.fn() }
-  },
-  defaults: {
-    headers: {
-      common: {}
+// Mock axios (hoisted: apiClient.ts calls axios.create() at module load)
+const { mockAxiosInstance, mockCreate } = vi.hoisted(() => {
+  const instance = {
+    create: vi.fn(),
+    request: vi.fn(),
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+    patch: vi.fn(),
+    interceptors: {
+      request: { use: vi.fn() },
+      response: { use: vi.fn() }
+    },
+    defaults: {
+      headers: {
+        common: {}
+      }
     }
   }
-}
+  return { mockAxiosInstance: instance, mockCreate: vi.fn(() => instance) }
+})
+
+vi.mock('axios', () => ({
+  default: {
+    create: mockCreate,
+    Cancel: class Cancel extends Error {},
+    isAxiosError: () => false
+  }
+}))
+
+const mockedAxios = { create: mockCreate }
 
 describe('API Client', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(mockedAxios.create).mockReturnValue(mockAxiosInstance as any)
+    mockCreate.mockReturnValue(mockAxiosInstance)
     
     // Mock localStorage
     Object.defineProperty(window, 'localStorage', {
@@ -62,6 +72,7 @@ describe('API Client', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    mockCreate.mockReturnValue(mockAxiosInstance)
   })
 
   describe('createApiClient', () => {
@@ -71,6 +82,7 @@ describe('API Client', () => {
       expect(mockedAxios.create).toHaveBeenCalledWith({
         baseURL: '/api/v1',
         timeout: 30000,
+        withCredentials: true,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
@@ -89,6 +101,7 @@ describe('API Client', () => {
       expect(mockedAxios.create).toHaveBeenCalledWith({
         baseURL: 'https://api.example.com',
         timeout: 5000,
+        withCredentials: true,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
@@ -183,14 +196,14 @@ describe('API Client', () => {
       expect(result.get('active')).toBe('true')
     })
 
-    it('should handle array values', () => {
+    it('should join array values with commas', () => {
       const params = {
         categories: ['cat1', 'cat2', 'cat3']
       }
       
       const result = buildQueryParams(params)
       
-      expect(result.getAll('categories[]')).toEqual(['cat1', 'cat2', 'cat3'])
+      expect(result.get('categories')).toBe('cat1,cat2,cat3')
     })
 
     it('should ignore null, undefined, and empty string values', () => {

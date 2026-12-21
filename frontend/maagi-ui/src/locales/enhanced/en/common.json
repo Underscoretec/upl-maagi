@@ -439,5 +439,26 @@
   "bulkOperations": "Bulk Operations",
   "verified": "Verified",
   "yes": "Yes",
-  "no": "No"
+  "no": "No",
+  "confirmDialog": {
+    "title": "Please confirm",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "sign": "Sign",
+    "reset": "Reset",
+    "cancelTransferOrder": "Cancel transfer order {number}?",
+    "cancelTransferOrderConfirm": "Cancel the order",
+    "deleteUser": "Delete this user? They will no longer be able to sign in.",
+    "deleteNotification": "Delete this notification?",
+    "deleteSchedule": "Delete the schedule \"{name}\"? This cannot be undone."
+  },
+  "notice": {
+    "actionFailed": "That could not be saved. Please try again.",
+    "verificationEmailSent": "Verification email sent. Please check your inbox.",
+    "verificationEmailFailed": "The email could not be sent. Please try again.",
+    "locationUnavailable": "Your location is not available. Enter a location instead.",
+    "comingSoon": "This is not available yet.",
+    "noDataToExport": "There is nothing to export.",
+    "onlyCsv": "Only CSV files can be imported."
+  }
 }

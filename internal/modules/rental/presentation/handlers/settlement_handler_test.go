@@ -105,105 +105,26 @@ func (m *mockLeaseRepository) GetLeaseStats(ctx context.Context, tenantID domain
 	return &rentalDomain.LeaseStats{}, nil
 }
 
-// mockRentPaymentRepository implements rentalDomain.RentPaymentRepository for tests
-type mockRentPaymentRepository struct {
-	payments []*rentalDomain.RentPayment
+// leaseOutstanding is the lease's invoice outstanding for settlement tests.
+type leaseOutstanding struct{ amount int64 }
+
+func (o *leaseOutstanding) OutstandingForLease(_ context.Context, _, _ domain.ID) (domain.Money, error) {
+	return domain.NewMoneyFromMinorUnits(o.amount, "XOF"), nil
 }
 
-func (m *mockRentPaymentRepository) FindByLease(ctx context.Context, leaseID, tenantID domain.ID) ([]*rentalDomain.RentPayment, error) {
-	return m.payments, nil
-}
-
-// Implement remaining interface methods as no-ops
-func (m *mockRentPaymentRepository) Create(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockRentPaymentRepository) GetByID(ctx context.Context, id domain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) Update(ctx context.Context, payment *rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockRentPaymentRepository) Delete(ctx context.Context, id domain.ID) error { return nil }
-func (m *mockRentPaymentRepository) GetByIDWithTenant(ctx context.Context, id, tenantID domain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindByLeaseAndStatus(ctx context.Context, leaseID domain.ID, status rentalDomain.PaymentStatus, tenantID domain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindOverduePayments(ctx context.Context, tenantID domain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindPendingPayments(ctx context.Context, tenantID domain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindPaymentsDueInRange(ctx context.Context, startDate, endDate time.Time, tenantID domain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) GetTotalCollected(ctx context.Context, tenantID domain.ID, startDate, endDate time.Time) (domain.Money, error) {
-	return domain.Money{}, nil
-}
-func (m *mockRentPaymentRepository) GetTotalOutstanding(ctx context.Context, tenantID domain.ID, startDate, endDate time.Time) (domain.Money, error) {
-	return domain.Money{}, nil
-}
-func (m *mockRentPaymentRepository) GetCollectionRate(ctx context.Context, tenantID domain.ID, startDate, endDate time.Time) (float64, error) {
-	return 0, nil
-}
-func (m *mockRentPaymentRepository) CreateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockRentPaymentRepository) UpdateMultiple(ctx context.Context, payments []*rentalDomain.RentPayment) error {
-	return nil
-}
-func (m *mockRentPaymentRepository) List(ctx context.Context, tenantID domain.ID, offset, limit int) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) Count(ctx context.Context, tenantID domain.ID) (int64, error) {
-	return 0, nil
-}
-func (m *mockRentPaymentRepository) Search(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) SearchCount(ctx context.Context, criteria rentalDomain.PaymentSearchCriteria) (int64, error) {
-	return 0, nil
-}
-func (m *mockRentPaymentRepository) FindByLeaseAndDueDate(ctx context.Context, leaseID domain.ID, dueDate time.Time, tenantID domain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindOpeningBalanceByLease(ctx context.Context, leaseID domain.ID, tenantID domain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-
-func (m *mockRentPaymentRepository) FindFirstPaymentByLease(_ context.Context, _, _ domain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindRecurringByIndex(_ context.Context, _ domain.ID, _ int, _ string, _ []rentalDomain.PaymentStatus, _ domain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindOldestUnpaidRecurring(_ context.Context, _ domain.ID, _ string, _ domain.ID) (*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindApplicationByReceiptID(_ context.Context, _ domain.ID, _ string, _ domain.ID) ([]rentalDomain.ApplicationLocation, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) GetLeasePaymentSummary(ctx context.Context, leaseID, tenantID domain.ID, from, to time.Time) (*rentalDomain.LeasePaymentSummary, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) UpdatePendingAmounts(ctx context.Context, leaseID, tenantID domain.ID, newAmount domain.Money) error {
-	return nil
-}
-func (m *mockRentPaymentRepository) FindByImportJobID(ctx context.Context, importJobID string, tenantID domain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
-}
-func (m *mockRentPaymentRepository) FindByLedgerStatus(ctx context.Context, ledgerStatus string, tenantID domain.ID) ([]*rentalDomain.RentPayment, error) {
-	return nil, nil
+func (o *leaseOutstanding) OutstandingByLeases(_ context.Context, _ domain.ID, ids []domain.ID) (map[string]domain.Money, error) {
+	out := map[string]domain.Money{}
+	for _, id := range ids {
+		out[id.String()] = domain.NewMoneyFromMinorUnits(o.amount, "XOF")
+	}
+	return out, nil
 }
 
 // setupSettlementTest creates a gin test router with the settlement handler
-func setupSettlementTest(leaseRepo *mockLeaseRepository, paymentRepo *mockRentPaymentRepository) (*gin.Engine, *SettlementHandler) {
+func setupSettlementTest(leaseRepo *mockLeaseRepository, outstanding *leaseOutstanding) (*gin.Engine, *SettlementHandler) {
 	gin.SetMode(gin.TestMode)
 
-	service := rentalServices.NewSettlementService(leaseRepo, paymentRepo, nil)
+	service := rentalServices.NewSettlementService(leaseRepo, nil).WithInvoiceOutstandingReader(outstanding)
 	handler := NewSettlementHandler(service)
 
 	router := gin.New()
@@ -255,9 +176,9 @@ func TestSettlementHandler_CalculateSettlement_Success(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/calculate", nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -274,9 +195,9 @@ func TestSettlementHandler_CalculateSettlement_Success(t *testing.T) {
 
 func TestSettlementHandler_CalculateSettlement_LeaseNotFound(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+domain.NewID().String()+"/settlement/calculate", nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -292,9 +213,9 @@ func TestSettlementHandler_CalculateSettlement_LeaseNotTerminated(t *testing.T) 
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/calculate", nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -309,9 +230,9 @@ func TestSettlementHandler_CalculateSettlement_WithExitDate(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	body := `{"exit_inventory_date": "2026-03-15"}`
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/calculate",
@@ -328,9 +249,9 @@ func TestSettlementHandler_CalculateSettlement_InvalidExitDate(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	body := `{"exit_inventory_date": "not-a-date"}`
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/calculate",
@@ -344,9 +265,9 @@ func TestSettlementHandler_CalculateSettlement_InvalidExitDate(t *testing.T) {
 
 func TestSettlementHandler_CalculateSettlement_InvalidLeaseID(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/invalid-id/settlement/calculate", nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -361,9 +282,9 @@ func TestSettlementHandler_GetSettlement_Success(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	req, _ := http.NewRequest("GET", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement", nil)
 	w := httptest.NewRecorder()
@@ -382,9 +303,9 @@ func TestSettlementHandler_FinalizeSettlement_Success(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/finalize", nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -404,9 +325,9 @@ func TestSettlementHandler_AddDeduction_Success(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	body := `{"type": "repair_cost", "description": "Wall repair", "amount": 50000, "currency": "XOF"}`
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/deductions",
@@ -428,9 +349,9 @@ func TestSettlementHandler_AddDeduction_MissingFields(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{
 		lease.GetID().String(): lease,
 	}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	body := `{"type": "repair_cost"}`
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/deductions",
@@ -448,18 +369,10 @@ func TestSettlementHandler_CalculateSettlement_WithOutstandingPayments(t *testin
 		lease.GetID().String(): lease,
 	}}
 
-	// Create unpaid payment
-	unpaidPayment, _ := rentalDomain.NewRentPayment(
-		lease.GetID(),
-		domain.NewMoneyFromMinorUnits(300000, "XOF"),
-		time.Now().AddDate(0, -1, 0),
-		domain.NewID(),
-		domain.NewID(),
-	)
+	// The lease has 300 000 outstanding on its invoices.
+	outstanding := &leaseOutstanding{amount: 300000}
 
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{unpaidPayment}}
-
-	router, _ := setupSettlementTest(leaseRepo, paymentRepo)
+	router, _ := setupSettlementTest(leaseRepo, outstanding)
 
 	req, _ := http.NewRequest("POST", "/api/v1/rental/leases/"+lease.GetID().String()+"/settlement/calculate", nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -480,10 +393,10 @@ func TestSettlementHandler_CalculateSettlement_WithOutstandingPayments(t *testin
 
 func TestSettlementHandler_NoAuthContext(t *testing.T) {
 	leaseRepo := &mockLeaseRepository{leases: map[string]*rentalDomain.Lease{}}
-	paymentRepo := &mockRentPaymentRepository{payments: []*rentalDomain.RentPayment{}}
+	outstanding := &leaseOutstanding{}
 
 	gin.SetMode(gin.TestMode)
-	service := rentalServices.NewSettlementService(leaseRepo, paymentRepo, nil)
+	service := rentalServices.NewSettlementService(leaseRepo, nil).WithInvoiceOutstandingReader(outstanding)
 	handler := NewSettlementHandler(service)
 
 	router := gin.New()

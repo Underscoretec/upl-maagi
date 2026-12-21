@@ -60,6 +60,7 @@ func SetupPropertyRoutes(
 	{
 		properties.POST("", propertyHandler.CreateProperty)
 		properties.GET("", propertyHandler.ListProperties)
+		properties.GET("/stats", propertyHandler.GetPropertyStats)      // tenant-wide status counts; before /:id
 		properties.GET("/export", propertyHandler.ExportPropertiesCSV) // Export must be before /:id to avoid conflict
 		properties.GET("/:id", propertyHandler.GetProperty)
 		properties.PUT("/:id", propertyHandler.UpdateProperty)

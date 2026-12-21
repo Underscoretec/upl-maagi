@@ -92,6 +92,9 @@ func (r *InvoiceRepository) getByNumberSQLC(ctx context.Context, invoiceNumber s
 				return err
 			}
 			inv.Items = invoiceItemRowsToDomain(items)
+			if err := fillInvoiceClientSalutations(ctx, financialsqlc.NewQuerier(tx), inv.TenantID, inv); err != nil {
+				return err
+			}
 			result = inv
 			return nil
 		})
@@ -112,7 +115,7 @@ func (r *InvoiceRepository) findByNumberSQLC(ctx context.Context, tenantID share
 	userRole := database.UserRoleFromContext(ctx)
 
 	var result *domain.Invoice
-	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			row, err := financialsqlc.NewQuerier(tx).GetInvoiceByNumber(ctx, invoiceNumber)
 			if err != nil {
@@ -136,7 +139,11 @@ func (r *InvoiceRepository) findByExternalIDSQLC(ctx context.Context, tenantID s
 	userRole := database.UserRoleFromContext(ctx)
 
 	var result *domain.Invoice
-	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
+	// InTenantTx, like the by-number and by-lease-period lookups: the import's
+	// idempotency and collision checks must see invoices created earlier in the same
+	// job (one ambient tx, uncommitted). On a separate connection they missed them and
+	// the import tried to create the invoice again (uq_invoice_lease_role_period).
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			row, err := financialsqlc.NewQuerier(tx).FindInvoiceByExternalID(ctx, pgText(externalID))
 			if err != nil {
@@ -148,6 +155,9 @@ func (r *InvoiceRepository) findByExternalIDSQLC(ctx context.Context, tenantID s
 				return err
 			}
 			inv.Items = invoiceItemRowsToDomain(items)
+			if err := fillInvoiceClientSalutations(ctx, financialsqlc.NewQuerier(tx), inv.TenantID, inv); err != nil {
+				return err
+			}
 			result = inv
 			return nil
 		})
@@ -177,6 +187,9 @@ func (r *InvoiceRepository) getByDocumentIDSQLC(ctx context.Context, documentID,
 				return err
 			}
 			inv.Items = invoiceItemRowsToDomain(items)
+			if err := fillInvoiceClientSalutations(ctx, financialsqlc.NewQuerier(tx), inv.TenantID, inv); err != nil {
+				return err
+			}
 			result = inv
 			return nil
 		})
@@ -197,7 +210,7 @@ func (r *InvoiceRepository) findRecurringInvoiceForLeasePeriodSQLC(ctx context.C
 	userRole := database.UserRoleFromContext(ctx)
 
 	var result *domain.Invoice
-	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			row, err := financialsqlc.NewQuerier(tx).FindRecurringInvoiceForLeasePeriod(ctx, financialdb.FindRecurringInvoiceForLeasePeriodParams{
 				LeaseID: idToPgUUID(leaseID),
@@ -233,5 +246,8 @@ func (r *InvoiceRepository) loadInvoiceAggregateOnTx(ctx context.Context, tx pgx
 		return nil, err
 	}
 	inv.Items = invoiceItemRowsToDomain(items)
+	if err := fillInvoiceClientSalutations(ctx, q, inv.TenantID, inv); err != nil {
+		return nil, err
+	}
 	return inv, nil
 }

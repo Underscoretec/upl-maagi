@@ -16,10 +16,13 @@ import (
 // a persistence driver.
 type ConsolidatedTaxService struct {
 	store *repositories.ConsolidatedTaxStore
+	// dueStore is the narrow port used by the daily installment-due sweep
+	// (MarkInstallmentsDue); it is the same store in production.
+	dueStore installmentDueStore
 }
 
 func NewConsolidatedTaxService(store *repositories.ConsolidatedTaxStore) *ConsolidatedTaxService {
-	return &ConsolidatedTaxService{store: store}
+	return &ConsolidatedTaxService{store: store, dueStore: store}
 }
 
 // Tax Account Service Methods
@@ -275,6 +278,7 @@ type TaxDeclarationResponse struct {
 	Balance         sharedDomain.Money       `json:"balance"`
 	OwnerCode       string                   `json:"owner_code,omitempty"`
 	OwnerName       string                   `json:"owner_name,omitempty"`
+	OwnerSalutation string                   `json:"owner_salutation,omitempty"`
 	TaxCenter       string                   `json:"tax_center,omitempty"`
 	Notes           string                   `json:"notes"`
 	CreatedAt       time.Time                `json:"created_at"`
@@ -480,37 +484,70 @@ type QuarterlyStatusSummary struct {
 	DueDate        string  `json:"due_date"`
 }
 
-// TaxDeclarationWithInstallments represents a declaration with its quarterly installments
+// TaxDeclarationWithInstallments is one row of the Declarations screen: a declaration with the
+// quarterly installments of its tax account for the year. owner_name and owner_salutation are
+// always present (salutation empty for a company or other non-individual owner).
 type TaxDeclarationWithInstallments struct {
-	ID                 sharedDomain.ID           `json:"id"`
-	TaxAccountID       sharedDomain.ID           `json:"tax_account_id"`
-	AccountNumber      string                    `json:"account_number,omitempty"`       // NCC/Tax account number (masked: ****1234)
-	HasAccountNumber   bool                      `json:"has_account_number"`             // Whether account has a number set
-	AccountNumberLast4 string                    `json:"account_number_last4,omitempty"` // Last 4 digits for masked display
-	FilingReference    string                    `json:"filing_reference"`
-	TaxYear            int                       `json:"tax_year"`
-	DeclaredAmount     sharedDomain.Money        `json:"declared_amount"`
-	PreviousArrears    sharedDomain.Money        `json:"previous_arrears"`
-	Penalties          sharedDomain.Money        `json:"penalties"`
-	TotalDue           sharedDomain.Money        `json:"total_due"`
-	TotalPaid          sharedDomain.Money        `json:"total_paid"`
-	Balance            sharedDomain.Money        `json:"balance"`
-	Status             domain.DeclarationStatus  `json:"status"`
-	OwnerCode          string                    `json:"owner_code,omitempty"`
-	OwnerName          string                    `json:"owner_name,omitempty"`
-	TaxCenter          string                    `json:"tax_center,omitempty"`
-	PropertyID         *sharedDomain.ID          `json:"property_id,omitempty"`
-	PropertyCode       string                    `json:"property_code,omitempty"`
-	PropertyName       string                    `json:"property_name,omitempty"`
-	Installments       []*TaxInstallmentResponse `json:"installments"`
-	CreatedAt          time.Time                 `json:"created_at"`
+	ID                    sharedDomain.ID           `json:"id"`
+	TaxAccountID          sharedDomain.ID           `json:"tax_account_id"`
+	AccountNumber         string                    `json:"account_number,omitempty"`       // NCC/Tax account number (masked: ****1234)
+	HasAccountNumber      bool                      `json:"has_account_number"`             // Whether account has a number set
+	AccountNumberLast4    string                    `json:"account_number_last4,omitempty"` // Last 4 digits for masked display
+	DeclarationNumber     string                    `json:"declaration_number,omitempty"`
+	FilingReference       string                    `json:"filing_reference"`
+	TaxYear               int                       `json:"tax_year"`
+	DeclaredAmount        sharedDomain.Money        `json:"declared_amount"`
+	PreviousArrears       sharedDomain.Money        `json:"previous_arrears"`
+	Penalties             sharedDomain.Money        `json:"penalties"`
+	TotalDue              sharedDomain.Money        `json:"total_due"`
+	TotalPaid             sharedDomain.Money        `json:"total_paid"`
+	Balance               sharedDomain.Money        `json:"balance"`
+	Status                domain.DeclarationStatus  `json:"status"`
+	PaymentStatus         string                    `json:"payment_status"` // paid | partial | due | overdue (domain.DeclarationPaymentStatus)
+	OwnerCode             string                    `json:"owner_code,omitempty"`
+	OwnerName             string                    `json:"owner_name"`
+	OwnerSalutation       string                    `json:"owner_salutation"`
+	OwnerDeclarationCount int64                     `json:"owner_declaration_count"` // declarations of this owner matching the filters
+	TaxCenter             string                    `json:"tax_center,omitempty"`
+	PropertyID            *sharedDomain.ID          `json:"property_id,omitempty"`
+	PropertyCode          string                    `json:"property_code,omitempty"`
+	PropertyName          string                    `json:"property_name,omitempty"`
+	HasLegalProceeding    bool                      `json:"has_legal_proceeding"`
+	LegalProceedingType   string                    `json:"legal_proceeding_type,omitempty"` // case type of the latest active proceeding
+	Installments          []*TaxInstallmentResponse `json:"installments"`
+	CreatedAt             time.Time                 `json:"created_at"`
 }
 
-// ListTaxDeclarationsFilters contains filters for listing declarations
+// ListTaxDeclarationsFilters selects one page of the Declarations screen. Empty strings and a
+// zero Quarter mean "not filtered"; a zero AsOf means now.
 type ListTaxDeclarationsFilters struct {
-	Year   int `json:"year"`
-	Limit  int `json:"limit"`
-	Offset int `json:"offset"`
+	Year        int       `json:"year"`
+	Limit       int       `json:"limit"`
+	Offset      int       `json:"offset"`
+	Search      string    `json:"search,omitempty"`
+	Status      string    `json:"status,omitempty"`       // paid | partial | due | overdue
+	Quarter     int       `json:"quarter,omitempty"`      // 1-4
+	TaxCenter   string    `json:"tax_center,omitempty"`   // exact match
+	LegalStatus string    `json:"legal_status,omitempty"` // none | a legal proceeding case type
+	OwnerCode   string    `json:"owner_code,omitempty"`   // exact match
+	AsOf        time.Time `json:"-"`
+}
+
+// ListTaxDeclarationsResult is one page plus the numbers the screen's summary needs.
+type ListTaxDeclarationsResult struct {
+	Items        []*TaxDeclarationWithInstallments
+	Total        int64
+	StatusCounts DeclarationStatusCounts
+	TaxCenters   []string
+}
+
+// DeclarationStatusCounts counts the year's declarations per payment status over every filter
+// except status (the screen's summary chips).
+type DeclarationStatusCounts struct {
+	Paid    int64 `json:"paid"`
+	Partial int64 `json:"partial"`
+	Due     int64 `json:"due"`
+	Overdue int64 `json:"overdue"`
 }
 
 // lookupOwnerNameByCode looks up owner name by owner code from the owner schema.
@@ -519,6 +556,14 @@ func (s *ConsolidatedTaxService) lookupOwnerNameByCode(ctx context.Context, tena
 		return ""
 	}
 	return s.store.LookupOwnerName(ctx, tenantID, ownerCode)
+}
+
+// lookupOwnerSalutationByCode looks up the owner's title code (none for a company).
+func (s *ConsolidatedTaxService) lookupOwnerSalutationByCode(ctx context.Context, tenantID sharedDomain.ID, ownerCode string) string {
+	if ownerCode == "" {
+		return ""
+	}
+	return s.store.LookupOwnerSalutation(ctx, tenantID, ownerCode)
 }
 
 // lookupPropertyNameByID looks up property name by property ID from the property schema.

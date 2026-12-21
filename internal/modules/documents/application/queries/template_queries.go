@@ -284,7 +284,7 @@ func (h *PreviewTemplateQueryHandler) Handle(ctx context.Context, query PreviewT
 	// Generate preview
 	htmlPreview, err := h.renderingService.PreviewTemplate(
 		ctx,
-		version.HTMLTemplate,
+		version.RenderableHTML(),
 		query.SampleData,
 		branding,
 		language,

@@ -1,11 +1,49 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { mount, VueWrapper } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import TenantHealthDashboard from '../TenantHealthDashboard.vue'
-import { createApp } from 'vue'
+import { ref } from 'vue'
 
-// Mock the composable
-const mockSystemOverview = {
+const translations: Record<string, string> = {
+  'tenant.health.overview.totalTenants': 'Total Tenants',
+  'tenant.health.overview.healthyTenants': 'Healthy Tenants',
+  'tenant.health.overview.warningTenants': 'Warning Tenants',
+  'tenant.health.overview.criticalTenants': 'Critical Tenants',
+  'tenant.health.overview.averageHealthScore': 'Average Health Score',
+  'tenant.health.overview.averageHealthScoreDescription': 'Overall average health score of all active tenants',
+  'tenant.health.overview.trend24h': '24h Trend',
+  'tenant.health.alerts.activeAlerts': 'Active Alerts',
+  'tenant.health.alerts.acknowledgeAll': 'Acknowledge All',
+  'tenant.health.alerts.exportReport': 'Export Report',
+  'tenant.health.alerts.noAlerts': 'No Active Alerts',
+  'tenant.health.alerts.noAlertsDescription': 'All tenants are operating normally',
+  'tenant.health.alerts.acknowledge': 'Acknowledge',
+  'tenant.health.alerts.resolve': 'Resolve',
+  'tenant.health.alerts.dismiss': 'Dismiss',
+  'tenant.health.alerts.tenant': 'Tenant',
+  'tenant.health.alerts.showMore': 'Show {count} more',
+  'tenant.health.alerts.showLess': 'Show less',
+  'tenant.health.alerts.severity.critical': 'Critical',
+  'tenant.health.alerts.severity.warning': 'Warning',
+  'tenant.health.alerts.severity.info': 'Info',
+  'tenant.health.lastUpdated': 'Last Updated',
+  'common.never': 'Never'
+}
+
+// The component renders with the global $t, so the translations are provided as a global mock
+const $t = (key: string, params?: Record<string, unknown>) => {
+  let result = translations[key] || key
+  if (params) {
+    Object.keys(params).forEach(param => {
+      result = result.replace(`{${param}}`, String(params[param]))
+    })
+  }
+  return result
+}
+
+const mountDashboard = () => mount(TenantHealthDashboard, { global: { mocks: { $t } } })
+
+const baseOverview = {
   totalTenants: 10,
   healthyTenants: 6,
   warningTenants: 3,
@@ -18,7 +56,7 @@ const mockSystemOverview = {
   }
 }
 
-const mockAlerts = [
+const baseAlerts = [
   {
     id: 'alert-1',
     tenantId: 'tenant-1',
@@ -54,81 +92,34 @@ const mockAlerts = [
   }
 ]
 
+const mockHealth = vi.hoisted(() => ({
+  current: null as any
+}))
+
+vi.mock('../../composables/useTenantHealthMonitoring', () => ({
+  useTenantHealthMonitoring: () => mockHealth.current
+}))
+
 const mockUseTenantHealthMonitoring = {
-  systemOverview: { value: mockSystemOverview },
-  alerts: { value: [...mockAlerts] },
-  unacknowledgedCount: { value: 2 },
-  lastUpdated: { value: new Date('2024-01-01T10:30:00Z') },
+  systemOverview: ref({ ...baseOverview }),
+  alerts: ref<any[]>([...baseAlerts]),
+  unacknowledgedCount: ref(2),
+  lastUpdated: ref(new Date('2024-01-01T10:30:00Z')),
   acknowledgeAlert: vi.fn(),
   resolveAlert: vi.fn(),
   acknowledgeAllAlerts: vi.fn(),
   dismissAlert: vi.fn(),
   exportHealthReport: vi.fn()
 }
-
-vi.mock('../composables/useTenantHealthMonitoring', () => ({
-  useTenantHealthMonitoring: () => mockUseTenantHealthMonitoring
-}))
-
-// Mock vue-i18n
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: (key: string, params?: any) => {
-      const translations: Record<string, string> = {
-        'tenant.health.overview.totalTenants': 'Total Tenants',
-        'tenant.health.overview.healthyTenants': 'Healthy Tenants',
-        'tenant.health.overview.warningTenants': 'Warning Tenants',
-        'tenant.health.overview.criticalTenants': 'Critical Tenants',
-        'tenant.health.overview.averageHealthScore': 'Average Health Score',
-        'tenant.health.overview.averageHealthScoreDescription': 'Overall average health score of all active tenants',
-        'tenant.health.overview.trend24h': '24h Trend',
-        'tenant.health.alerts.activeAlerts': 'Active Alerts',
-        'tenant.health.alerts.acknowledgeAll': 'Acknowledge All',
-        'tenant.health.alerts.exportReport': 'Export Report',
-        'tenant.health.alerts.noAlerts': 'No Active Alerts',
-        'tenant.health.alerts.noAlertsDescription': 'All tenants are operating normally',
-        'tenant.health.alerts.acknowledge': 'Acknowledge',
-        'tenant.health.alerts.resolve': 'Resolve',
-        'tenant.health.alerts.dismiss': 'Dismiss',
-        'tenant.health.alerts.tenant': 'Tenant',
-        'tenant.health.alerts.showMore': 'Show {count} more',
-        'tenant.health.alerts.showLess': 'Show less',
-        'tenant.health.alerts.severity.critical': 'Critical',
-        'tenant.health.alerts.severity.warning': 'Warning',
-        'tenant.health.alerts.severity.info': 'Info',
-        'tenant.health.lastUpdated': 'Last Updated',
-        'common.never': 'Never'
-      }
-
-      let result = translations[key] || key
-      if (params) {
-        Object.keys(params).forEach(param => {
-          result = result.replace(`{${param}}`, params[param])
-        })
-      }
-      return result
-    }
-  })
-}))
-
-// Mock Heroicons
-vi.mock('@heroicons/vue/24/outline', () => ({
-  BuildingOfficeIcon: { name: 'BuildingOfficeIcon' },
-  CheckCircleIcon: { name: 'CheckCircleIcon' },
-  ExclamationTriangleIcon: { name: 'ExclamationTriangleIcon' },
-  XCircleIcon: { name: 'XCircleIcon' },
-  ChevronUpIcon: { name: 'ChevronUpIcon' },
-  ChevronDownIcon: { name: 'ChevronDownIcon' },
-  CheckIcon: { name: 'CheckIcon' },
-  ArrowDownTrayIcon: { name: 'ArrowDownTrayIcon' },
-  ShieldExclamationIcon: { name: 'ShieldExclamationIcon' },
-  ClockIcon: { name: 'ClockIcon' }
-}))
+mockHealth.current = mockUseTenantHealthMonitoring
 
 describe('TenantHealthDashboard', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    mockUseTenantHealthMonitoring.systemOverview.value = { ...baseOverview }
+    mockUseTenantHealthMonitoring.alerts.value = [...baseAlerts]
+    mockUseTenantHealthMonitoring.unacknowledgedCount.value = 2
   })
 
   afterEach(() => {
@@ -136,12 +127,12 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should render the component with correct test id', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
     expect(wrapper.find('[data-testid="tenant-health-dashboard"]').exists()).toBe(true)
   })
 
   it('should display system overview metrics correctly', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     // Check that all overview cards are present
     expect(wrapper.text()).toContain('Total Tenants')
@@ -155,7 +146,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should calculate and display percentages correctly', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     // Healthy percentage: (6/10) * 100 = 60%
     expect(wrapper.text()).toContain('60%')
@@ -166,19 +157,19 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should display average health score', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
     expect(wrapper.text()).toContain('Average Health Score')
     expect(wrapper.text()).toContain('75%') // averageHealthScore
   })
 
   it('should display trend indicators', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
     expect(wrapper.text()).toContain('24h Trend')
     expect(wrapper.text()).toContain('2.5%') // positive trend
   })
 
   it('should display active alerts section', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     expect(wrapper.text()).toContain('Active Alerts')
     expect(wrapper.text()).toContain('2') // unacknowledged count badge
@@ -187,7 +178,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should show acknowledge all button when there are unacknowledged alerts', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const acknowledgeAllButton = wrapper.find('[data-testid="acknowledge-all-button"]')
     expect(acknowledgeAllButton.exists()).toBe(true)
@@ -195,7 +186,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should show export report button', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const exportButton = wrapper.find('[data-testid="export-report-button"]')
     expect(exportButton.exists()).toBe(true)
@@ -203,7 +194,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should call acknowledgeAlert when acknowledge button is clicked', async () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const acknowledgeButton = wrapper.find('[data-testid="acknowledge-alert-1"]')
     expect(acknowledgeButton.exists()).toBe(true)
@@ -213,7 +204,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should call resolveAlert when resolve button is clicked', async () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const resolveButton = wrapper.find('[data-testid="resolve-alert-1"]')
     expect(resolveButton.exists()).toBe(true)
@@ -223,7 +214,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should call dismissAlert when dismiss button is clicked', async () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const dismissButton = wrapper.find('[data-testid="dismiss-alert-1"]')
     expect(dismissButton.exists()).toBe(true)
@@ -233,7 +224,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should call acknowledgeAllAlerts when acknowledge all button is clicked', async () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const acknowledgeAllButton = wrapper.find('[data-testid="acknowledge-all-button"]')
     await acknowledgeAllButton.trigger('click')
@@ -242,7 +233,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should call exportHealthReport when export button is clicked', async () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const exportButton = wrapper.find('[data-testid="export-report-button"]')
     await exportButton.trigger('click')
@@ -251,7 +242,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should display correct alert severity badges', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     // Should show critical alert
     const criticalAlert = wrapper.find('[data-testid="alert-alert-1"]')
@@ -265,7 +256,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should sort alerts by severity and timestamp', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const alertElements = wrapper.findAll('[data-testid^="alert-"]')
     expect(alertElements).toHaveLength(3)
@@ -279,7 +270,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should show acknowledged alerts with reduced opacity', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const acknowledgedAlert = wrapper.find('[data-testid="alert-alert-3"]')
     expect(acknowledgedAlert.exists()).toBe(true)
@@ -287,7 +278,7 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should not show acknowledge button for already acknowledged alerts', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const acknowledgeButton = wrapper.find('[data-testid="acknowledge-alert-3"]')
     expect(acknowledgeButton.exists()).toBe(false)
@@ -309,7 +300,7 @@ describe('TenantHealthDashboard', () => {
 
     mockUseTenantHealthMonitoring.alerts.value = manyAlerts
 
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     const showMoreButton = wrapper.find('[data-testid="show-more-alerts"]')
     expect(showMoreButton.exists()).toBe(true)
@@ -323,14 +314,14 @@ describe('TenantHealthDashboard', () => {
     mockUseTenantHealthMonitoring.alerts.value = []
     mockUseTenantHealthMonitoring.unacknowledgedCount.value = 0
 
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     expect(wrapper.text()).toContain('No Active Alerts')
     expect(wrapper.text()).toContain('All tenants are operating normally')
   })
 
   it('should display last updated time', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     expect(wrapper.text()).toContain('Last Updated')
     // Should format the date
@@ -339,20 +330,20 @@ describe('TenantHealthDashboard', () => {
 
   it('should handle zero percentages correctly', () => {
     mockUseTenantHealthMonitoring.systemOverview.value = {
-      ...mockSystemOverview,
+      ...baseOverview,
       totalTenants: 0,
       healthyTenants: 0,
       warningTenants: 0,
       criticalTenants: 0
     }
 
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     expect(wrapper.text()).toContain('0%')
   })
 
   it('should apply correct color classes for health scores', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     // The health score of 75% should get yellow/warning color class
     const healthScoreElement = wrapper.find('.text-3xl')
@@ -360,14 +351,14 @@ describe('TenantHealthDashboard', () => {
   })
 
   it('should format timestamps correctly', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     // Should show formatted timestamp for alerts
     expect(wrapper.text()).toMatch(/\d{1,2}\/\d{1,2}\/\d{4}.*\d{1,2}:\d{2}:\d{2}/)
   })
 
   it('should show tenant names in alerts', () => {
-    const wrapper = mount(TenantHealthDashboard)
+    const wrapper = mountDashboard()
 
     expect(wrapper.text()).toContain('Tenant: Tenant 1')
     expect(wrapper.text()).toContain('Tenant: Tenant 2')

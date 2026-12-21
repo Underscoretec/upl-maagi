@@ -12,6 +12,20 @@ import type {
   UserSession 
 } from '@/types/auth'
 
+const { mockAxiosInstance } = vi.hoisted(() => ({
+  mockAxiosInstance: {
+    post: vi.fn(),
+    get: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+    defaults: {
+      headers: {
+        common: {}
+      }
+    }
+  }
+}))
+
 // Mock the createApiClient
 vi.mock('@/services/apiClient', () => ({
   createApiClient: vi.fn(() => mockAxiosInstance),
@@ -23,17 +37,24 @@ vi.mock('@/services/apiClient', () => ({
   }
 }))
 
-const mockAxiosInstance = {
-  post: vi.fn(),
-  get: vi.fn(),
-  put: vi.fn(),
-  delete: vi.fn(),
-  defaults: {
-    headers: {
-      common: {}
-    }
-  }
-}
+const sessionUser = {
+  id: 'user-1',
+  email: 'test@example.com',
+  firstName: 'John',
+  lastName: 'Doe',
+  userType: 'admin',
+  status: 'active',
+  tenantId: 'tenant-1',
+  preferredLanguage: 'en',
+  roles: [],
+  permissions: {}
+} as unknown as User
+
+// Unsigned JWT-shaped token with the given expiry (seconds since epoch)
+const tokenExpiringAt = (expSeconds: number) =>
+  `h.${btoa(JSON.stringify({ exp: expSeconds }))}.s`
+const validToken = () => tokenExpiringAt(Math.floor(Date.now() / 1000) + 3600)
+const expiredToken = () => tokenExpiringAt(Math.floor(Date.now() / 1000) - 3600)
 
 describe('AuthApi Service', () => {
   beforeEach(() => {
@@ -54,6 +75,11 @@ describe('AuthApi Service', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    // The service is a singleton holding session state; most methods
+    // require an active session (ensureValidToken).
+    authApi.updateSession(sessionUser, validToken(), 'refresh-token')
+    vi.mocked(localStorage.setItem).mockClear()
   })
 
   afterEach(() => {
@@ -91,8 +117,14 @@ describe('AuthApi Service', () => {
       
       const result = await authApi.login(credentials)
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/auth/login', credentials)
-      expect(result).toEqual(mockLoginResponse)
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith(
+        '/auth/login',
+        credentials,
+        expect.objectContaining({ skipAuth: true, skipAuthRedirect: true })
+      )
+      expect(result.accessToken).toBe('mock-access-token')
+      expect(result.refreshToken).toBe('mock-refresh-token')
+      expect(result.user.email).toBe('test@example.com')
       expect(localStorage.setItem).toHaveBeenCalledWith('maagi_access_token', 'mock-access-token')
       expect(localStorage.setItem).toHaveBeenCalledWith('maagi_refresh_token', 'mock-refresh-token')
     })
@@ -138,7 +170,8 @@ describe('AuthApi Service', () => {
       const result = await authApi.register(registerData)
       
       expect(mockAxiosInstance.post).toHaveBeenCalledWith('/auth/register', registerData)
-      expect(result).toEqual(mockRegisterResponse)
+      expect(result.accessToken).toBe('mock-access-token')
+      expect(result.user.email).toBe('new@example.com')
     })
 
     it('should handle registration failure', async () => {
@@ -155,7 +188,11 @@ describe('AuthApi Service', () => {
       
       await authApi.logout()
       
-      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/auth/logout', expect.any(Object))
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith(
+        '/auth/logout',
+        { refresh_token: 'refresh-token' },
+        expect.objectContaining({ timeout: 3000, skipAuthRedirect: true })
+      )
       expect(localStorage.removeItem).toHaveBeenCalledWith('maagi_access_token')
       expect(localStorage.removeItem).toHaveBeenCalledWith('maagi_refresh_token')
     })
@@ -184,55 +221,54 @@ describe('AuthApi Service', () => {
       permissions: {}
     }
 
-    it('should get current user successfully', async () => {
-      mockAxiosInstance.get.mockResolvedValue({
-        data: { data: mockUser }
-      })
-
+    it('should return the cached session user without calling the API', async () => {
       const result = await authApi.getCurrentUser()
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/users/profile')
-      expect(result).toEqual(mockUser)
+      expect(mockAxiosInstance.get).not.toHaveBeenCalled()
+      expect(result.id).toBe(mockUser.id)
     })
 
-    it('should throw when API fails and no cached user', async () => {
-      mockAxiosInstance.get.mockRejectedValue(new Error('Network error'))
+    it('should throw when there is no active session', async () => {
+      authApi.clearAuthToken()
 
-      await expect(authApi.getCurrentUser()).rejects.toThrow('Network error')
+      await expect(authApi.getCurrentUser()).rejects.toThrow('No active session')
+      expect(mockAxiosInstance.get).not.toHaveBeenCalled()
     })
   })
 
   describe('refreshToken', () => {
-    it('should refresh token successfully', async () => {
-      const mockResponse = {
-        accessToken: 'new-access-token',
-        refreshToken: 'new-refresh-token'
-      }
-      
-      // Mock session data
-      vi.spyOn(authApi, 'getSession').mockReturnValue({
-        user: {} as User,
-        accessToken: 'old-token',
-        refreshToken: 'old-refresh-token',
-        expiresAt: Date.now() + 1000000,
-        lastActivity: Date.now()
-      })
-      
-      mockAxiosInstance.post.mockResolvedValue({
-        data: { data: mockResponse }
-      })
-      
+    it('should return the current token when it is still valid', async () => {
+      const token = validToken()
+      authApi.updateSession(sessionUser, token, 'refresh-token')
+
       const result = await authApi.refreshToken()
-      
+
+      expect(mockAxiosInstance.post).not.toHaveBeenCalled()
+      expect(result.accessToken).toBe(token)
+    })
+
+    it('should refresh an expired token using the snake_case backend response', async () => {
+      authApi.updateSession(sessionUser, expiredToken(), 'old-refresh-token')
+      mockAxiosInstance.post.mockResolvedValue({
+        data: {
+          data: { access_token: 'new-access-token', refresh_token: 'new-refresh-token' }
+        }
+      })
+
+      const result = await authApi.refreshToken()
+
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/auth/refresh', {
+        refresh_token: 'old-refresh-token'
+      })
       expect(result.accessToken).toBe('new-access-token')
+      expect(result.refreshToken).toBe('new-refresh-token')
     })
   })
 
   describe('hasPermission', () => {
     beforeEach(() => {
       // Mock session with permissions
-      vi.spyOn(authApi, 'getSession').mockReturnValue({
-        user: {
+      authApi.updateSession({
           id: 'test-user',
           email: 'test@example.com',
           firstName: 'Test',
@@ -247,11 +283,7 @@ describe('AuthApi Service', () => {
             properties: ['read']
           },
           roles: []
-        },
-        accessToken: 'token',
-        expiresAt: Date.now() + 1000000,
-        lastActivity: Date.now()
-      })
+        } as unknown as User, validToken())
     })
 
     it('should return true for valid permission', () => {
@@ -273,8 +305,7 @@ describe('AuthApi Service', () => {
   describe('hasRole', () => {
     beforeEach(() => {
       // Mock session with roles
-      vi.spyOn(authApi, 'getSession').mockReturnValue({
-        user: {
+      authApi.updateSession({
           id: 'test-user',
           email: 'test@example.com',
           firstName: 'Test',
@@ -289,11 +320,7 @@ describe('AuthApi Service', () => {
             { id: '1', name: 'Admin', description: 'Admin role', permissions: [] },
             { id: '2', name: 'Manager', description: 'Manager role', permissions: [] }
           ]
-        },
-        accessToken: 'token',
-        expiresAt: Date.now() + 1000000,
-        lastActivity: Date.now()
-      })
+        } as unknown as User, validToken())
     })
 
     it('should return true for valid role', () => {
@@ -314,20 +341,15 @@ describe('AuthApi Service', () => {
 
   describe('isAuthenticated', () => {
     it('should return true when session is valid', () => {
-      vi.spyOn(authApi, 'getSession').mockReturnValue({
-        user: {} as User,
-        accessToken: 'valid-token',
-        expiresAt: Date.now() + 1000000,
-        lastActivity: Date.now()
-      })
-      
+      authApi.updateSession(sessionUser, validToken())
+
       const result = authApi.isAuthenticated()
       expect(result).toBe(true)
     })
 
     it('should return false when no session', () => {
-      vi.spyOn(authApi, 'getSession').mockReturnValue(null)
-      
+      authApi.clearAuthToken()
+
       const result = authApi.isAuthenticated()
       expect(result).toBe(false)
     })

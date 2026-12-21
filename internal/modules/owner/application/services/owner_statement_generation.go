@@ -83,21 +83,6 @@ func (s *OwnerStatementService) GenerateStatement(
 		return nil, fmt.Errorf("failed to create statement: %w", err)
 	}
 
-	// Update statement status to issued
-	if err := statement.UpdateStatus(ownerDomain.StatementStatusIssued, &request.GeneratedBy, "Statement generated", ""); err != nil {
-		s.logger.Warn("Failed to update statement status",
-			domain.Field{Key: "statement_id", Value: statement.ID},
-			domain.Field{Key: "error", Value: err.Error()},
-		)
-	} else {
-		if err := s.financialRepo.UpdateStatement(ctx, statement); err != nil {
-			s.logger.Warn("Failed to save statement status update",
-				domain.Field{Key: "statement_id", Value: statement.ID},
-				domain.Field{Key: "error", Value: err.Error()},
-			)
-		}
-	}
-
 	// Publish domain events
 	if err := s.publishStatementEvents(ctx, statement); err != nil {
 		s.logger.Warn("Failed to publish statement events",
@@ -112,19 +97,37 @@ func (s *OwnerStatementService) GenerateStatement(
 		domain.Field{Key: "amount_due", Value: statement.AmountDue.Amount},
 	)
 
-	// Generate PDF via Documents Module (async, non-blocking). The document
-	// service self-scopes each read/write to request.TenantID (it runs on the pgx
-	// TxManager), and the statement's document-path write establishes its own
-	// background RLS transaction inside the writer — so the goroutine needs no
-	// ambient RLS context of its own.
-	if s.documentService != nil {
+	// Review by exception: the new draft is finalized (ready to send) when no
+	// review rule trips, else held for review with its reasons. It used to be
+	// set to the legacy status 'issued' here, which the review step refuses,
+	// so no generated statement was ever settled.
+	reasons, settleErr := s.settleGenerated(ctx, statement, request.GeneratedBy)
+	if settled, err := s.financialRepo.GetStatementByID(ctx, statement.TenantID, statement.ID); err == nil {
+		statement = settled
+	}
+
+	// The PDF renders in a background render job (bounded concurrency). Without
+	// a render queue, or if queuing fails, it renders in a goroutine as before:
+	// the document service self-scopes each read/write to the statement's tenant,
+	// so the goroutine needs no ambient RLS context of its own.
+	if s.documentService != nil && !s.queueStatementPDF(ctx, statement) {
 		go func() {
-			s.generateStatementPDF(context.Background(), statement, owner)
+			s.generateStatementPDF(context.Background(), statement)
 		}()
 	}
 
 	response := &GenerateStatementResponse{
-		Statement: statement,
+		Statement:     statement,
+		ReviewReasons: reasons,
+	}
+
+	if settleErr != nil {
+		// The statement exists as a draft; the agency reviews it by hand.
+		s.logger.Error("Owner statement generated but not settled; it stays a draft",
+			domain.Field{Key: "statement_id", Value: statement.ID},
+			domain.Field{Key: "error", Value: settleErr.Error()},
+		)
+		return response, fmt.Errorf("%w: %v", ErrStatementNotSettled, settleErr)
 	}
 
 	return response, nil

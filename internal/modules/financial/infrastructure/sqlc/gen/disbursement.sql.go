@@ -19,16 +19,21 @@ WHERE tenant_id = $1
   AND ($2::text IS NULL OR payee_type = $2)
   AND ($3::uuid IS NULL OR payee_id = $3)
   AND ($4::text IS NULL OR status = $4)
-  AND ($5::text IS NULL OR method = $5)
-  AND ($6::timestamptz IS NULL OR created_at >= $6)
-  AND ($7::timestamptz IS NULL OR created_at <= $7)
-  AND ($8::bigint IS NULL OR (amount->>'amount')::bigint >= $8)
-  AND ($9::bigint IS NULL OR (amount->>'amount')::bigint <= $9)
-  AND ($10::text IS NULL OR (
-        notes ILIKE '%' || $10::text || '%'
-        OR reference ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'name' ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'code' ILIKE '%' || $10::text || '%'
+  AND ($5::text[] IS NULL OR status = ANY($5::text[]))
+  AND ($6::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) >= $6::timestamptz)
+  AND ($7::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) <= $7::timestamptz)
+  AND ($8::text IS NULL OR method = $8)
+  AND ($9::timestamptz IS NULL OR created_at >= $9)
+  AND ($10::timestamptz IS NULL OR created_at <= $10)
+  AND ($11::bigint IS NULL OR (amount->>'amount')::bigint >= $11)
+  AND ($12::bigint IS NULL OR (amount->>'amount')::bigint <= $12)
+  AND ($13::text IS NULL OR (
+        app.search_key(notes) LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern($13::text) || '%'
       ))
 `
 
@@ -37,6 +42,9 @@ type CountDisbursementsFilteredParams struct {
 	PayeeType pgtype.Text        `json:"payee_type"`
 	PayeeID   pgtype.UUID        `json:"payee_id"`
 	Status    pgtype.Text        `json:"status"`
+	Statuses  []string           `json:"statuses"`
+	LeftFrom  pgtype.Timestamptz `json:"left_from"`
+	LeftTo    pgtype.Timestamptz `json:"left_to"`
 	Method    pgtype.Text        `json:"method"`
 	DateFrom  pgtype.Timestamptz `json:"date_from"`
 	DateTo    pgtype.Timestamptz `json:"date_to"`
@@ -52,6 +60,9 @@ func (q *Queries) CountDisbursementsFiltered(ctx context.Context, arg CountDisbu
 		arg.PayeeType,
 		arg.PayeeID,
 		arg.Status,
+		arg.Statuses,
+		arg.LeftFrom,
+		arg.LeftTo,
 		arg.Method,
 		arg.DateFrom,
 		arg.DateTo,
@@ -317,19 +328,24 @@ WHERE tenant_id = $1
   AND ($2::text IS NULL OR payee_type = $2)
   AND ($3::uuid IS NULL OR payee_id = $3)
   AND ($4::text IS NULL OR status = $4)
-  AND ($5::text IS NULL OR method = $5)
-  AND ($6::timestamptz IS NULL OR created_at >= $6)
-  AND ($7::timestamptz IS NULL OR created_at <= $7)
-  AND ($8::bigint IS NULL OR (amount->>'amount')::bigint >= $8)
-  AND ($9::bigint IS NULL OR (amount->>'amount')::bigint <= $9)
-  AND ($10::text IS NULL OR (
-        notes ILIKE '%' || $10::text || '%'
-        OR reference ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'name' ILIKE '%' || $10::text || '%'
-        OR payee_snapshot->>'code' ILIKE '%' || $10::text || '%'
+  AND ($5::text[] IS NULL OR status = ANY($5::text[]))
+  AND ($6::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) >= $6::timestamptz)
+  AND ($7::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) <= $7::timestamptz)
+  AND ($8::text IS NULL OR method = $8)
+  AND ($9::timestamptz IS NULL OR created_at >= $9)
+  AND ($10::timestamptz IS NULL OR created_at <= $10)
+  AND ($11::bigint IS NULL OR (amount->>'amount')::bigint >= $11)
+  AND ($12::bigint IS NULL OR (amount->>'amount')::bigint <= $12)
+  AND ($13::text IS NULL OR (
+        app.search_key(notes) LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern($13::text) || '%'
       ))
 ORDER BY created_at DESC
-LIMIT $12 OFFSET $11
+LIMIT $15 OFFSET $14
 `
 
 type ListDisbursementsFilteredParams struct {
@@ -337,6 +353,9 @@ type ListDisbursementsFilteredParams struct {
 	PayeeType pgtype.Text        `json:"payee_type"`
 	PayeeID   pgtype.UUID        `json:"payee_id"`
 	Status    pgtype.Text        `json:"status"`
+	Statuses  []string           `json:"statuses"`
+	LeftFrom  pgtype.Timestamptz `json:"left_from"`
+	LeftTo    pgtype.Timestamptz `json:"left_to"`
 	Method    pgtype.Text        `json:"method"`
 	DateFrom  pgtype.Timestamptz `json:"date_from"`
 	DateTo    pgtype.Timestamptz `json:"date_to"`
@@ -358,6 +377,9 @@ func (q *Queries) ListDisbursementsFiltered(ctx context.Context, arg ListDisburs
 		arg.PayeeType,
 		arg.PayeeID,
 		arg.Status,
+		arg.Statuses,
+		arg.LeftFrom,
+		arg.LeftTo,
 		arg.Method,
 		arg.DateFrom,
 		arg.DateTo,
@@ -457,6 +479,102 @@ func (q *Queries) SumPendingOwnerDisbursements(ctx context.Context, arg SumPendi
 	var i SumPendingOwnerDisbursementsRow
 	err := row.Scan(&i.Total, &i.Currency)
 	return i, err
+}
+
+const summarizeDisbursementsFiltered = `-- name: SummarizeDisbursementsFiltered :many
+SELECT status::text AS status,
+       payee_type::text AS payee_type,
+       COUNT(*)::bigint AS n,
+       COALESCE(SUM((amount->>'amount')::bigint), 0)::bigint AS total,
+       COALESCE(MAX(amount->>'currency'), '')::text AS currency
+FROM financial.disbursement
+WHERE tenant_id = $1
+  AND ($2::text IS NULL OR payee_type = $2)
+  AND ($3::uuid IS NULL OR payee_id = $3)
+  AND ($4::text IS NULL OR status = $4)
+  AND ($5::text[] IS NULL OR status = ANY($5::text[]))
+  AND ($6::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) >= $6::timestamptz)
+  AND ($7::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) <= $7::timestamptz)
+  AND ($8::text IS NULL OR method = $8)
+  AND ($9::timestamptz IS NULL OR created_at >= $9)
+  AND ($10::timestamptz IS NULL OR created_at <= $10)
+  AND ($11::bigint IS NULL OR (amount->>'amount')::bigint >= $11)
+  AND ($12::bigint IS NULL OR (amount->>'amount')::bigint <= $12)
+  AND ($13::text IS NULL OR (
+        app.search_key(notes) LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern($13::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern($13::text) || '%'
+      ))
+GROUP BY status, payee_type
+`
+
+type SummarizeDisbursementsFilteredParams struct {
+	TenantID  pgtype.UUID        `json:"tenant_id"`
+	PayeeType pgtype.Text        `json:"payee_type"`
+	PayeeID   pgtype.UUID        `json:"payee_id"`
+	Status    pgtype.Text        `json:"status"`
+	Statuses  []string           `json:"statuses"`
+	LeftFrom  pgtype.Timestamptz `json:"left_from"`
+	LeftTo    pgtype.Timestamptz `json:"left_to"`
+	Method    pgtype.Text        `json:"method"`
+	DateFrom  pgtype.Timestamptz `json:"date_from"`
+	DateTo    pgtype.Timestamptz `json:"date_to"`
+	AmountMin pgtype.Int8        `json:"amount_min"`
+	AmountMax pgtype.Int8        `json:"amount_max"`
+	Q         pgtype.Text        `json:"q"`
+}
+
+type SummarizeDisbursementsFilteredRow struct {
+	Status    string `json:"status"`
+	PayeeType string `json:"payee_type"`
+	N         int64  `json:"n"`
+	Total     int64  `json:"total"`
+	Currency  string `json:"currency"`
+}
+
+// Count and total per status and payee type for the same filters as ListDisbursementsFiltered:
+// the Payment Center step cards and the History total. Exact, whatever the number of rows.
+func (q *Queries) SummarizeDisbursementsFiltered(ctx context.Context, arg SummarizeDisbursementsFilteredParams) ([]SummarizeDisbursementsFilteredRow, error) {
+	rows, err := q.db.Query(ctx, summarizeDisbursementsFiltered,
+		arg.TenantID,
+		arg.PayeeType,
+		arg.PayeeID,
+		arg.Status,
+		arg.Statuses,
+		arg.LeftFrom,
+		arg.LeftTo,
+		arg.Method,
+		arg.DateFrom,
+		arg.DateTo,
+		arg.AmountMin,
+		arg.AmountMax,
+		arg.Q,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SummarizeDisbursementsFilteredRow{}
+	for rows.Next() {
+		var i SummarizeDisbursementsFilteredRow
+		if err := rows.Scan(
+			&i.Status,
+			&i.PayeeType,
+			&i.N,
+			&i.Total,
+			&i.Currency,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateDisbursement = `-- name: UpdateDisbursement :execrows

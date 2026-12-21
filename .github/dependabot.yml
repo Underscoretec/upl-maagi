@@ -1,0 +1,51 @@
+version: 2
+# Image versions follow docs/proposals/operations/platform-image-versions:
+# - patch updates are grouped into one weekly PR;
+# - each minor update gets its own PR, because infra minors (Temporal, Traefik,
+#   OTel, ...) are reviewed and deployed one at a time;
+# - major versions of stateful services are planned upgrades and are ignored.
+# Dependabot names official images both "postgres" and "library/postgres"
+# (from docker.io/library/postgres), so ignore rules list both forms.
+updates:
+  - package-ecosystem: docker
+    directories:
+      - /docker/backend
+      - /docker/backup
+      - /docker/frontend
+      - /docker/frontend-final
+      - /docker/ocr
+    schedule:
+      interval: weekly
+    groups:
+      docker-base-images-patch:
+        update-types: [patch]
+    ignore:
+      # The OCR image's Python moves with the OCR plan (phase 4, RapidOCR PoC):
+      # PaddlePaddle constrains the version.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: library/python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      compose-images-patch:
+        update-types: [patch]
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+      - dependency-name: library/postgres
+        update-types: [version-update:semver-major]
+      - dependency-name: redis
+        update-types: [version-update:semver-major]
+      - dependency-name: library/redis
+        update-types: [version-update:semver-major]
+      - dependency-name: nats
+        update-types: [version-update:semver-major]
+      - dependency-name: library/nats
+        update-types: [version-update:semver-major]
+      - dependency-name: hashicorp/vault
+        update-types: [version-update:semver-major]

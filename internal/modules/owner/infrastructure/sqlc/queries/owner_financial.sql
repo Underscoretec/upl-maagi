@@ -59,7 +59,7 @@ WHERE tenant_id = $1 AND owner_id = $2 AND status = 'paid' AND deleted_at IS NUL
 SELECT COALESCE(SUM((amount_due->>'amount')::bigint), 0)::bigint
 FROM owner.owner_statements
 WHERE tenant_id = $1 AND owner_id = $2
-  AND status IN ('issued','sent','viewed') AND deleted_at IS NULL;
+  AND status IN ('issued','finalized','sent','viewed') AND deleted_at IS NULL;
 
 -- name: BalancePendingExpenses :one
 SELECT COALESCE(SUM((e.amount->>'amount')::bigint), 0)::bigint

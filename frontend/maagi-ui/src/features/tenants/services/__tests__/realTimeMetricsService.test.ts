@@ -44,8 +44,10 @@ describe('useRealTimeMetrics', () => {
     realTimeMetrics.connect()
     realTimeMetrics.connect() // Second call should be ignored
 
-    expect(consoleSpy).toHaveBeenCalledTimes(1)
-    expect(consoleSpy).toHaveBeenCalledWith('🔌 Connecting to real-time metrics service...')
+    const connectingLogs = consoleSpy.mock.calls.filter(
+      ([msg]) => msg === '🔌 Connecting to real-time metrics service...'
+    )
+    expect(connectingLogs).toHaveLength(1)
   })
 
   it('should disconnect and clear connection status', () => {
@@ -84,7 +86,7 @@ describe('useRealTimeMetrics', () => {
   })
 
   it('should initialize system performance with default values', () => {
-    const systemPerformance = realTimeMetrics.getSystemPerformance()
+    const systemPerformance = realTimeMetrics.systemPerformance
 
     expect(systemPerformance).toMatchObject({
       response_time: expect.any(Number),
@@ -97,7 +99,7 @@ describe('useRealTimeMetrics', () => {
   })
 
   it('should initialize user activity with default values', () => {
-    const userActivity = realTimeMetrics.getUserActivity()
+    const userActivity = realTimeMetrics.userActivity
 
     expect(userActivity).toMatchObject({
       active_users: expect.any(Number),
@@ -154,7 +156,8 @@ describe('useRealTimeMetrics', () => {
     vi.advanceTimersByTime(5000)
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('📊 Metrics updated at')
+      expect.stringContaining('📊 Metrics updated at'),
+      expect.any(String)
     )
   })
 
@@ -177,27 +180,37 @@ describe('useRealTimeMetrics', () => {
     const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+
     realTimeMetrics.connect()
 
-    // Simulate error by forcing an exception in the update cycle
-    // This is a bit tricky to test directly, so we'll test the error handling pattern
+    // Force an exception in the update cycle
+    vi.spyOn(Math, 'random').mockImplementation(() => {
+      throw new Error('boom')
+    })
 
-    // After max retries, should disconnect
-    vi.advanceTimersByTime(5000 * 6) // Trigger multiple failed attempts
+    // Trigger a failed update, then let the backoff retries exhaust
+    vi.advanceTimersByTime(5000)
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Failed to simulate metric updates:',
+      expect.any(Error)
+    )
+    expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Connection error, retry 1/5'))
 
-    // Should log warnings about retries or errors
-    expect(consoleWarnSpy).toHaveBeenCalled() || expect(consoleErrorSpy).toHaveBeenCalled()
+    vi.advanceTimersByTime(5 * 30000)
+
+    // After max retries, the service disconnects itself
+    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('Max connection retries reached'))
+    expect(realTimeMetrics.getConnectionStatus().connected).toBe(false)
   })
 
   it('should update metrics with random variations', () => {
     realTimeMetrics.connect()
 
-    const initialSystemPerformance = { ...realTimeMetrics.getSystemPerformance() }
-
     // Trigger update
     vi.advanceTimersByTime(5000)
 
-    const updatedSystemPerformance = realTimeMetrics.getSystemPerformance()
+    const updatedSystemPerformance = realTimeMetrics.systemPerformance
 
     // Values should have changed (with random variations)
     // We can't predict exact values, but they should be within reasonable ranges
@@ -210,8 +223,12 @@ describe('useRealTimeMetrics', () => {
   it('should calculate tenant health scores correctly', () => {
     realTimeMetrics.connect()
 
+    // Initial mock data is seeded; scores are recalculated on each update cycle
+    vi.advanceTimersByTime(5000)
+
     const tenantHealth = realTimeMetrics.getTenantHealth('1')
 
+    expect(tenantHealth).not.toBeNull()
     if (tenantHealth) {
       const { metrics } = tenantHealth
       const expectedScore = Math.round(

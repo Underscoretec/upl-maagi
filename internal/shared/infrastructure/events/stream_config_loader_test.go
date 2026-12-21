@@ -294,6 +294,9 @@ func TestStreamConfigLoader_validateConfiguration(t *testing.T) {
 }
 
 func TestStreamConfigLoader_mergeWithDefaults(t *testing.T) {
+	// The defaults under test; a NATS_STREAM_MAX_BYTES exported in the shell
+	// would override them.
+	t.Setenv("NATS_STREAM_MAX_BYTES", "")
 	testLogger := logger.NewTestDomainLogger()
 	loader := NewStreamConfigLoader("", testLogger)
 
@@ -336,6 +339,9 @@ func TestStreamConfigLoader_mergeWithDefaults(t *testing.T) {
 }
 
 func TestStreamConfigLoader_mergeWithDefaults_PreservesExisting(t *testing.T) {
+	// The defaults under test; a NATS_STREAM_MAX_BYTES exported in the shell
+	// would override them.
+	t.Setenv("NATS_STREAM_MAX_BYTES", "")
 	testLogger := logger.NewTestDomainLogger()
 	loader := NewStreamConfigLoader("", testLogger)
 

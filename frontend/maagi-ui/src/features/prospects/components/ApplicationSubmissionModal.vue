@@ -126,14 +126,11 @@
         </div>
 
         <div class="form-group">
-          <label class="text-gray-800 font-medium">{{ t('common.phone') }} *</label>
-          <input
+          <label for="application-emergency-phone" class="text-gray-800 font-medium">{{ t('common.phone') }} *</label>
+          <PhoneInput
+            id="application-emergency-phone"
             v-model="formData.personal_info.emergency_contact.phone_number"
-            type="tel"
             required
-            class="form-input"
-            @invalid.prevent="(e: Event) => (e.target as HTMLInputElement).setCustomValidity(t('prospects.validation.required', 'Ce champ est obligatoire'))"
-            @input="(e: Event) => (e.target as HTMLInputElement).setCustomValidity('')"
           />
         </div>
 
@@ -179,14 +176,11 @@
         </div>
 
         <div class="form-group">
-          <label class="text-gray-800 font-medium">{{ t('common.phone') }} *</label>
-          <input
+          <label for="application-employer-phone" class="text-gray-800 font-medium">{{ t('common.phone') }} *</label>
+          <PhoneInput
+            id="application-employer-phone"
             v-model="formData.employment_info.employer_contact.phone_number"
-            type="tel"
             required
-            class="form-input"
-            @invalid.prevent="(e: Event) => (e.target as HTMLInputElement).setCustomValidity(t('prospects.validation.required', 'Ce champ est obligatoire'))"
-            @input="(e: Event) => (e.target as HTMLInputElement).setCustomValidity('')"
           />
         </div>
 
@@ -263,14 +257,11 @@
           </div>
 
           <div class="form-group">
-            <label class="text-gray-800 font-medium">{{ t('common.phone') }} *</label>
-            <input
+            <label :for="`application-reference-phone-${index}`" class="text-gray-800 font-medium">{{ t('common.phone') }} *</label>
+            <PhoneInput
+              :id="`application-reference-phone-${index}`"
               v-model="reference.phone"
-              type="tel"
               required
-              class="form-input"
-              @invalid.prevent="(e: Event) => (e.target as HTMLInputElement).setCustomValidity(t('prospects.validation.required', 'Ce champ est obligatoire'))"
-              @input="(e: Event) => (e.target as HTMLInputElement).setCustomValidity('')"
             />
           </div>
         </div>
@@ -321,6 +312,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { useProspects } from '@/composables/useProspects'
 import { propertyApi } from '@/services/propertyApi'
 import type { ReferenceSubmission } from '@/types/prospect'

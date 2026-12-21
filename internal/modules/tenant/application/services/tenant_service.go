@@ -210,6 +210,8 @@ func tablesForReset() []tableRef {
 		{"financial", "ledger_adjustments"},
 		{"financial", "owner_advance_recoupments"},
 		{"financial", "owner_advances"},
+		{"financial", "review_items"},
+		{"financial", "disbursement_bills"}, // references expenses
 		{"financial", "expenses"},
 		{"financial", "vendor_accounts"},
 		{"financial", "vendors"},
@@ -221,12 +223,16 @@ func tablesForReset() []tableRef {
 		{"financial", "payments"},
 		{"financial", "invoices"},
 		{"financial", "expense_categories"},
-		{"financial", "bank_accounts"},
 		{"financial", "historical_commission_rates"},
+		{"financial", "owner_recovery_plan_instalments"},
+		{"financial", "owner_recovery_plans"},
+		{"financial", "payment_exception_assignments"},
 		{"financial", "payment_batch_rows"},
 		{"financial", "payment_batches"},
+		{"financial", "payout_notices"},
 		{"financial", "disbursement"},
-		{"financial", "payment_destination"},
+		{"financial", "party_account_changes"},
+		{"financial", "party_accounts"},
 		{"financial", "invoice_html_templates"},
 		// Keep the agency default (scope = 'tenant'): tenant configuration.
 		{"financial", "commission_rules"},
@@ -242,8 +248,6 @@ func tablesForReset() []tableRef {
 		{"maintenance", "maintenance_requests"},
 		{"maintenance", "preventive_schedules"},
 		{"maintenance", "contractors"},
-		{"rental", "rent_payment_events"},
-		{"rental", "rent_payments"},
 		{"rental", "lease_renewals"},
 		{"rental", "lease_settlement_lines"},
 		{"rental", "lease_settlements"},
@@ -304,7 +308,6 @@ func tablesForReset() []tableRef {
 		{"owner", "owner_adjustments"},
 		{"owner", "owner_expenses"},
 		{"owner", "owner_statements"},
-		{"owner", "owner_financial_accounts"},
 		{"owner", "legal_documents"},
 		{"owner", "agreement_amendments"},
 		{"owner", "agreement_metrics"},
@@ -677,18 +680,17 @@ func (s *TenantService) getTemplateConfig(templateName string) TenantTemplate {
 	}
 }
 
-// buildLocalizationConfig creates localization configuration
-func (s *TenantService) buildLocalizationConfig(language, timezone, currency string) tenantDomain.Localization {
-	// Set defaults
-	if language == "" {
-		language = "fr"
+// buildLocalizationConfig creates the localization of a new agency: the
+// request's values, else the country's, else the platform fallbacks (no time
+// zone fallback).
+func (s *TenantService) buildLocalizationConfig(country, language, timezone, currency string) tenantDomain.Localization {
+	if l, ok := domain.LocalizationForCountry(country); ok {
+		language = firstNonEmpty(language, l.Language)
+		timezone = firstNonEmpty(timezone, l.Timezone)
+		currency = firstNonEmpty(currency, l.Currency)
 	}
-	if timezone == "" {
-		timezone = "Africa/Dakar"
-	}
-	if currency == "" {
-		currency = "XOF"
-	}
+	language = firstNonEmpty(language, tenantDomain.FallbackLanguage)
+	currency = firstNonEmpty(currency, tenantDomain.FallbackCurrency)
 
 	localization := tenantDomain.Localization{
 		PrimaryLanguage: language,
@@ -717,4 +719,13 @@ func (s *TenantService) buildLocalizationConfig(language, timezone, currency str
 	}
 
 	return localization
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
 }

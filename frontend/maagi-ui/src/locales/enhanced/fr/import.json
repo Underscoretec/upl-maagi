@@ -240,7 +240,16 @@
       "latestDueDate": "Dernière échéance",
       "suppressedLeases": "Baux avec calendrier supprimé",
       "rejectionReasons": "Motifs de rejet",
-      "warnings": "Avertissements"
+      "warnings": "Avertissements",
+      "row": "Ligne {row}",
+      "warningTypes": {
+        "warning_property_title_missing": "Le bien {legacy_property_id} n'a pas de nom dans le fichier : il serait nommé « {title} ». Ajoutez son nom dans le fichier avant l'import.",
+        "warning_owner_salutation_unknown": "La civilité « {value} » de la colonne {column} n'est pas reconnue, elle est laissée vide. Utilisez M., Mme, Mlle, Dr, Me ou Pr.",
+        "warning_owner_manager_salutation_unknown": "La civilité « {value} » de la colonne {column} n'est pas reconnue, elle est laissée vide. Utilisez M., Mme, Mlle, Dr, Me ou Pr.",
+        "warning_renter_salutation_unknown": "La civilité « {value} » de la colonne {column} n'est pas reconnue, elle est laissée vide. Utilisez M., Mme, Mlle, Dr, Me ou Pr.",
+        "warning_owner_salutation_ignored": "La civilité de ce propriétaire est ignorée : il est représenté par son gérant. Indiquez la civilité dans la colonne de civilité du gérant.",
+        "warning_owner_manager_salutation_ignored": "La civilité du gérant est ignorée car la ligne n'a pas de nom de gérant."
+      }
     },
     "zipInstructions": {
       "title": "Comment Préparer Votre Archive ZIP",

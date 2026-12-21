@@ -1,0 +1,31 @@
+meta {
+  name: SCENARIO phone sign-in — a right code for an unknown phone says no account uses it
+  type: http
+  seq: 19
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "session_id": "{{sc_ps_s3}}",
+    "code": "{{sc_ps_c3}}"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq no_account_for_phone
+}

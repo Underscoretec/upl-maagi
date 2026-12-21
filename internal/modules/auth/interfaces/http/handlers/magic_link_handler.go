@@ -163,6 +163,9 @@ func (h *MagicLinkHandler) VerifyMagicLink(c *gin.Context) {
 		if sendPortalNotAvailable(c, err) {
 			return
 		}
+		if sendTenantNotActive(c, err) {
+			return
+		}
 		// Check error type for appropriate response
 		switch e := err.(type) {
 		case *domain.ValidationError:

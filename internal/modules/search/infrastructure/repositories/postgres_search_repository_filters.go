@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"maagi/internal/modules/search/domain"
+	"maagi/internal/shared/searchsql"
 )
 
 func (r *PostgreSQLSearchRepository) applyPropertyFilters(c *sqlCond, query domain.SearchQuery, alias string) {
@@ -74,13 +75,13 @@ func (r *PostgreSQLSearchRepository) applyLocationFilters(c *sqlCond, query doma
 	}
 	loc := query.Location
 	if loc.City != "" {
-		c.add(fmt.Sprintf("%s.city ILIKE ?", alias), "%"+loc.City+"%")
+		c.add(searchsql.Contains(alias+".city", "?"), loc.City)
 	}
 	if loc.Region != "" {
-		c.add(fmt.Sprintf("%s.region ILIKE ?", alias), "%"+loc.Region+"%")
+		c.add(searchsql.Contains(alias+".region", "?"), loc.Region)
 	}
 	if loc.Neighborhood != "" {
-		c.add(fmt.Sprintf("%s.neighborhood ILIKE ?", alias), "%"+loc.Neighborhood+"%")
+		c.add(searchsql.Contains(alias+".neighborhood", "?"), loc.Neighborhood)
 	}
 	if loc.GPS != nil && loc.GPS.RadiusKM > 0 {
 		gps := loc.GPS
@@ -186,19 +187,19 @@ func (r *PostgreSQLSearchRepository) applyOwnerFilters(c *sqlCond, searchQuery d
 	}
 	o := searchQuery.Owner
 	if o.FirstName != "" {
-		c.add("o.first_name ILIKE ?", "%"+o.FirstName+"%")
+		c.add(searchsql.Contains("o.first_name", "?"), o.FirstName)
 	}
 	if o.LastName != "" {
-		c.add("o.last_name ILIKE ?", "%"+o.LastName+"%")
+		c.add(searchsql.Contains("o.last_name", "?"), o.LastName)
 	}
 	if o.FullName != "" {
-		c.add("CONCAT(o.first_name, ' ', o.last_name) ILIKE ?", "%"+o.FullName+"%")
+		c.add(searchsql.Contains("CONCAT(o.first_name, ' ', o.last_name)", "?"), o.FullName)
 	}
 	if o.Email != "" {
-		c.add("o.email ILIKE ?", "%"+o.Email+"%")
+		c.add(searchsql.Contains("o.email", "?"), o.Email)
 	}
 	if o.Phone != "" {
-		c.add("o.phone ILIKE ?", "%"+o.Phone+"%")
+		c.add(searchsql.Contains("o.phone", "?"), o.Phone)
 	}
 	if len(o.OwnerStatus) > 0 {
 		c.add("o.status = ANY(?)", o.OwnerStatus)
@@ -207,7 +208,7 @@ func (r *PostgreSQLSearchRepository) applyOwnerFilters(c *sqlCond, searchQuery d
 		c.add("o.owner_type = ANY(?)", o.OwnerType)
 	}
 	if o.CompanyName != "" {
-		c.add("o.company_name ILIKE ?", "%"+o.CompanyName+"%")
+		c.add(searchsql.Contains("o.company_name", "?"), o.CompanyName)
 	}
 	if o.TaxID != "" {
 		c.add("o.tax_id = ?", o.TaxID)
@@ -264,19 +265,19 @@ func (r *PostgreSQLSearchRepository) applyRenterFilters(c *sqlCond, searchQuery 
 	}
 	rn := searchQuery.Renter
 	if rn.FirstName != "" {
-		c.add("u.first_name ILIKE ?", "%"+rn.FirstName+"%")
+		c.add(searchsql.Contains("u.first_name", "?"), rn.FirstName)
 	}
 	if rn.LastName != "" {
-		c.add("u.last_name ILIKE ?", "%"+rn.LastName+"%")
+		c.add(searchsql.Contains("u.last_name", "?"), rn.LastName)
 	}
 	if rn.FullName != "" {
-		c.add("CONCAT(u.first_name, ' ', u.last_name) ILIKE ?", "%"+rn.FullName+"%")
+		c.add(searchsql.Contains("CONCAT(u.first_name, ' ', u.last_name)", "?"), rn.FullName)
 	}
 	if rn.Email != "" {
-		c.add("u.email ILIKE ?", "%"+rn.Email+"%")
+		c.add(searchsql.Contains("u.email", "?"), rn.Email)
 	}
 	if rn.Phone != "" {
-		c.add("u.phone ILIKE ?", "%"+rn.Phone+"%")
+		c.add(searchsql.Contains("u.phone", "?"), rn.Phone)
 	}
 	if len(rn.RenterStatus) > 0 {
 		c.add("u.status = ANY(?)", rn.RenterStatus)

@@ -304,12 +304,16 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useScheduleStore } from '@/stores/scheduling'
+import { useI18n } from 'vue-i18n'
 import ScheduleStatusBadge from './components/ScheduleStatusBadge.vue'
 import ExecutionHistory from './ExecutionHistory.vue'
 import type { Schedule } from '@/types/scheduling/schedule.types'
 import { formatDateTime as _formatDateTime, formatCalendarDate } from '@/utils/date'
+
+const { t } = useI18n()
 
 interface Props {
   scheduleId: string
@@ -435,7 +439,7 @@ function handleEdit() {
 async function handleDelete() {
   if (!schedule.value) return
 
-  const confirmed = confirm(`Are you sure you want to delete the schedule "${schedule.value.name}"? This action cannot be undone.`)
+  const confirmed = await confirmDialog({ message: t('common.confirmDialog.deleteSchedule', { name: schedule.value.name }), tone: 'danger' })
   if (!confirmed) return
 
   isActionInProgress.value = true

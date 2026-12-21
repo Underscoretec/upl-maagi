@@ -19,6 +19,7 @@ export interface MoveEvent {
   notes: string
   /** Display-only, populated on the queue list via a join. */
   renter_name?: string
+  renter_salutation?: string
   property_title?: string
   created_at: string
   updated_at: string
@@ -216,6 +217,8 @@ export interface LeaseSettlement {
   renter_id: string
   property_id: string
   security_deposit: Money
+  /** Who holds the deposit (from the lease). */
+  deposit_custody?: string
   lines: SettlementLine[]
   resources_total: Money
   expenses_total: Money

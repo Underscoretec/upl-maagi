@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -18,9 +19,11 @@ import (
 
 // ScheduledStatementRun reports the per-tenant outcome of a scheduled run.
 type ScheduledStatementRun struct {
-	Generated int // new statements issued
-	Skipped   int // owners that already had a statement for the period
-	Failed    int // owners whose generation errored (run continues)
+	Generated   int `json:"generated"`     // new statements issued
+	ReadyToSend int `json:"ready_to_send"` // of those, finalized: no review rule tripped
+	NeedsReview int `json:"needs_review"`  // of those, held for review with their reasons
+	Skipped     int `json:"skipped"`       // owners that already had a statement for the period
+	Failed      int `json:"failed"`        // owners whose generation errored (run continues)
 }
 
 // GenerateScheduledStatements issues a monthly statement for every active owner in
@@ -33,6 +36,18 @@ func (s *OwnerStatementService) GenerateScheduledStatements(
 	tenantID domain.ID,
 	period ownerDomain.StatementPeriod,
 	generatedBy domain.ID,
+) (ScheduledStatementRun, error) {
+	return s.generateForOwners(ctx, tenantID, period, generatedBy, nil)
+}
+
+// generateForOwners is the monthly run, limited to onlyOwners when given (the
+// active owners among them).
+func (s *OwnerStatementService) generateForOwners(
+	ctx context.Context,
+	tenantID domain.ID,
+	period ownerDomain.StatementPeriod,
+	generatedBy domain.ID,
+	onlyOwners map[domain.ID]bool,
 ) (ScheduledStatementRun, error) {
 	var run ScheduledStatementRun
 
@@ -47,6 +62,9 @@ func (s *OwnerStatementService) GenerateScheduledStatements(
 
 	for i := range owners.Owners {
 		owner := owners.Owners[i]
+		if onlyOwners != nil && !onlyOwners[owner.ID] {
+			continue
+		}
 
 		exists, exErr := s.statementExistsForPeriod(ctx, tenantID, owner.ID, period)
 		if exErr != nil {
@@ -62,22 +80,33 @@ func (s *OwnerStatementService) GenerateScheduledStatements(
 			continue
 		}
 
-		if _, gErr := s.GenerateStatement(ctx, GenerateStatementRequest{
+		resp, gErr := s.GenerateStatement(ctx, GenerateStatementRequest{
 			OwnerID:       owner.ID,
 			TenantID:      tenantID,
 			GeneratedBy:   generatedBy,
 			StatementType: ownerDomain.StatementTypeMonthly,
 			Period:        period,
 			IncludeEmpty:  true, // scheduled run is a full audit — include zero-rent active-lease properties
-		}); gErr != nil {
+		})
+		// GenerateStatement settles the statement (review by exception). One it
+		// could not settle exists as a draft (logged there) and needs review.
+		switch {
+		case errors.Is(gErr, ErrStatementNotSettled):
+			run.Generated++
+			run.NeedsReview++
+		case gErr != nil:
 			s.logger.Warn("scheduled owner statement: generation failed",
 				domain.Field{Key: "owner_id", Value: owner.ID},
 				domain.Field{Key: "error", Value: gErr.Error()},
 			)
 			run.Failed++
-			continue
+		case len(resp.ReviewReasons) == 0:
+			run.Generated++
+			run.ReadyToSend++
+		default:
+			run.Generated++
+			run.NeedsReview++
 		}
-		run.Generated++
 	}
 
 	return run, nil
@@ -96,12 +125,18 @@ func (s *OwnerStatementService) statementExistsForPeriod(
 		PeriodStart: &ps,
 		PeriodEnd:   &pe,
 		Page:        1,
-		Limit:       1,
+		Limit:       20,
 	})
-	if err != nil {
+	if err != nil || res == nil {
 		return false, err
 	}
-	return res != nil && len(res.Statements) > 0, nil
+	// A discarded or superseded statement leaves the month open for a new one.
+	for _, st := range res.Statements {
+		if statementCounts(st.Status) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // MonthlyStatementPeriod builds a full-calendar-month StatementPeriod (UTC) for

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createTestingPinia } from '@pinia/testing'
@@ -10,8 +10,10 @@ const i18n = createI18n({
   messages: {
     en: {
       navigation: {
+        quickActionsMenu: {
+          toggle: 'Open quick actions menu'
+        },
         quickActions: {
-          toggle: 'Open quick actions menu',
           addClient: 'Add Client',
           analytics: 'View Analytics',
           bulkProcess: 'Bulk Process'
@@ -21,9 +23,9 @@ const i18n = createI18n({
   }
 })
 
-// Mock the useUserContext composable
-vi.mock('@/composables/useUserContext', () => ({
-  useUserContext: () => ({
+// The component checks permissions through useRolePermissions
+vi.mock('@/composables/useRolePermissions', () => ({
+  useRolePermissions: () => ({
     hasPermission: vi.fn(() => true)
   })
 }))
@@ -52,14 +54,24 @@ vi.mock('@/config/quickActionsConfig', () => ({
 }))
 
 describe('QuickActionsDropdown', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
   const createWrapper = (props = {}) => {
     return mount(QuickActionsDropdown, {
+      attachTo: document.body, // focus assertions need a real document
       props: {
         section: 'property-owners',
         ...props
       },
       global: {
-        plugins: [i18n, createTestingPinia()]
+        plugins: [createTestingPinia()],
+        // The global test setup replaces VTU's default stubs, so stub Transition
+        // explicitly to make v-if removal immediate
+        stubs: { transition: true },
+        // The global test setup installs its own i18n; route $t to this test's messages
+        mocks: { $t: (...args: any[]) => (i18n.global.t as any)(...args) }
       }
     })
   }

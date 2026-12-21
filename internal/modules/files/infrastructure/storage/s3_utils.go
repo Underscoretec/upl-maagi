@@ -8,9 +8,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/aws/aws-sdk-go/aws/awserr"
-	"github.com/aws/aws-sdk-go/aws/request"
-	"github.com/aws/aws-sdk-go/service/s3"
+	"github.com/aws/smithy-go"
+	smithyhttp "github.com/aws/smithy-go/transport/http"
 
 	"maagi/internal/shared/domain"
 )
@@ -39,12 +38,18 @@ func RetryableError(err error) bool {
 		return false
 	}
 
-	// AWS SDK errors
-	if aerr, ok := err.(awserr.Error); ok {
-		switch aerr.Code() {
+	// The request never got an answer, or the answer couldn't be read
+	var sendErr *smithyhttp.RequestSendError
+	var decodeErr *smithy.DeserializationError
+	if errors.As(err, &sendErr) || errors.As(err, &decodeErr) {
+		return true
+	}
+
+	// Errors the service answered with
+	var apiErr smithy.APIError
+	if errors.As(err, &apiErr) {
+		switch apiErr.ErrorCode() {
 		case
-			request.ErrCodeRequestError,
-			request.ErrCodeSerialization,
 			"RequestTimeout",
 			"ServiceUnavailable",
 			"InternalError",
@@ -142,18 +147,19 @@ func (h *S3ErrorHandler) HandleError(err error, operation string, context map[st
 		fields = append(fields, domain.Field{Key: k, Value: v})
 	}
 
-	if aerr, ok := err.(awserr.Error); ok {
-		fields = append(fields, domain.Field{Key: "aws_error_code", Value: aerr.Code()})
-		fields = append(fields, domain.Field{Key: "aws_error_message", Value: aerr.Message()})
+	var apiErr smithy.APIError
+	if errors.As(err, &apiErr) {
+		fields = append(fields, domain.Field{Key: "aws_error_code", Value: apiErr.ErrorCode()})
+		fields = append(fields, domain.Field{Key: "aws_error_message", Value: apiErr.ErrorMessage()})
 
-		switch aerr.Code() {
-		case s3.ErrCodeNoSuchBucket:
+		switch apiErr.ErrorCode() {
+		case "NoSuchBucket":
 			if h.logger != nil {
 				h.logger.Error("Bucket does not exist", fields...)
 			}
 			return fmt.Errorf("bucket does not exist: %w", err)
 
-		case s3.ErrCodeNoSuchKey:
+		case "NoSuchKey", "NotFound":
 			if h.logger != nil {
 				h.logger.Error("Object does not exist", fields...)
 			}

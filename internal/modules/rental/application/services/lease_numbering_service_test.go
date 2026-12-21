@@ -73,14 +73,14 @@ func (m *mockLeaseNumberingRepo) FindLeaseNumberConflicts(ctx context.Context, t
 
 func validScheme(tenantID domain.ID) *rentalDomain.LeaseNumberingScheme {
 	return &rentalDomain.LeaseNumberingScheme{
-		ID:           domain.NewID(),
-		TenantID:     tenantID,
-		Template:     "{PREFIX}-{YYYY}-{SEQ:4}",
-		Prefix:       "LSE",
-		SeqResetMode: rentalDomain.SeqResetYearly,
-		SeqPadding:   4,
+		ID:            domain.NewID(),
+		TenantID:      tenantID,
+		Template:      "{PREFIX}-{YYYY}-{SEQ:4}",
+		Prefix:        "LSE",
+		SeqResetMode:  rentalDomain.SeqResetYearly,
+		SeqPadding:    4,
 		EffectiveFrom: time.Now(),
-		CreatedBy:    domain.NewID(),
+		CreatedBy:     domain.NewID(),
 	}
 }
 

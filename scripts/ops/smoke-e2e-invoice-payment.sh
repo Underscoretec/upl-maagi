@@ -6,10 +6,8 @@
 # Exercises the exact path the agency "Record Payment" modal uses for an
 # invoice-mode lease, guarding two recently-fixed bugs:
 #
-#   1) GET /api/v1/rent-payments?lease_id=… must return each invoice-backed row
-#      WITH a non-empty `invoice_id`. Without it the FE modal falls back to the
-#      schedule-mode processRentPayment(row.id) path, which 404s with
-#      "Payment not found" (row.id is the invoice id, not a rent_payments row).
+#   1) GET /api/v1/leases/:id/payments must return each invoice-backed row
+#      WITH a non-empty `invoice_id`: the modal settles against it.
 #
 #   2) POST /api/v1/payments/invoice-settlement must settle the invoice AND the
 #      invoice must STAY settled (status=paid / outstanding=0). The earlier #6
@@ -105,7 +103,7 @@ if [[ -z "$LEASE_ID" ]]; then
     LEASES_RESP=$(curl_json GET "$API_BASE/api/v1/leases?limit=100")
     mapfile -t CANDIDATES < <(jq -r '(.data.leases // .data.items // .data // [])[].id // empty' <<<"$(http_body "$LEASES_RESP")")
     for cand in "${CANDIDATES[@]}"; do
-        RP=$(curl_json GET "$API_BASE/api/v1/rent-payments?lease_id=$cand")
+        RP=$(curl_json GET "$API_BASE/api/v1/leases/$cand/payments")
         [[ "$(http_status "$RP")" == "200" ]] || continue
         ROW=$(pick_invoice_row "$(http_body "$RP")")
         if [[ -n "$ROW" ]]; then LEASE_ID="$cand"; break; fi
@@ -115,10 +113,10 @@ fi
 pass "Target lease: $LEASE_ID"
 
 # ----- assertion 1: the row carries invoice_id (THE fix) ---------------------
-step "GET /rent-payments — invoice_id must be present"
-RP_RESP=$(curl_json GET "$API_BASE/api/v1/rent-payments?lease_id=$LEASE_ID")
+step "GET /leases/:id/payments — invoice_id must be present"
+RP_RESP=$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID/payments")
 RP_STATUS=$(http_status "$RP_RESP"); RP_BODY=$(http_body "$RP_RESP")
-[[ "$RP_STATUS" == "200" ]] || fail "GET /rent-payments returned $RP_STATUS"
+[[ "$RP_STATUS" == "200" ]] || fail "GET /leases/$LEASE_ID/payments returned $RP_STATUS"
 
 ROW=$(pick_invoice_row "$RP_BODY")
 [[ -n "$ROW" ]] || fail "No invoice-backed row returned for lease $LEASE_ID (is it invoice-mode with an open invoice?)"
@@ -130,7 +128,7 @@ DUE=$(jq -r '.amount_due.amount // 0' <<<"$ROW")
 PAID=$(jq -r '.amount_paid.amount // 0' <<<"$ROW")
 OUTSTANDING=$(( DUE - PAID ))
 
-[[ -n "$INVOICE_ID" ]] || fail "Row is MISSING invoice_id → FE modal would 404 with 'Payment not found' (regression)."
+[[ -n "$INVOICE_ID" ]] || fail "Row is MISSING invoice_id: the payment modal cannot settle it (regression)."
 pass "Row carries invoice_id=$INVOICE_ID ($INVOICE_NUMBER), status=$ROW_STATUS, outstanding=$OUTSTANDING"
 
 if $CHECK_ONLY; then
@@ -167,7 +165,7 @@ pass "Payment recorded (receipt $RECEIPT)"
 step "Re-read — invoice must be paid AND stay paid (no PDF-render clobber)"
 # small settle time; the clobber (if present) lands ~1-2s later via the async render.
 sleep 3
-RP2=$(curl_json GET "$API_BASE/api/v1/rent-payments?lease_id=$LEASE_ID")
+RP2=$(curl_json GET "$API_BASE/api/v1/leases/$LEASE_ID/payments")
 ROW2=$(jq -c --arg id "$INVOICE_ID" '
     (.data.payments // .data.items // .data // [])
     | map(select(.invoice_id==$id)) | .[0] // empty' <<<"$(http_body "$RP2")")

@@ -1,0 +1,36 @@
+meta {
+  name: SCENARIO phone sign-in — the same code opens the chosen account
+  type: http
+  seq: 15
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/auth/otp/verify
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "session_id": "{{sc_ps_s2}}",
+    "code": "{{sc_ps_c2}}",
+    "user_id": "{{sc_ps_u2}}"
+  }
+}
+
+script:post-response {
+  if (res.body?.data?.user?.id !== bru.getVar("sc_ps_u2")) throw new Error("ps: did not open the chosen account");
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.access_token: isDefined
+}

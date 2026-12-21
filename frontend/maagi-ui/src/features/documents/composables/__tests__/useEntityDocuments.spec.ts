@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { nextTick } from 'vue'
 
-const { mockGetFilesByEntity, mockGetDownloadUrl, mockDeleteFile } = vi.hoisted(() => ({
+const { mockGetFilesByEntity, mockGetDownloadUrl, mockDeleteFile, mockSearchFiles } = vi.hoisted(() => ({
+  mockSearchFiles: vi.fn(),
   mockGetFilesByEntity: vi.fn(),
   mockGetDownloadUrl: vi.fn(),
   mockDeleteFile: vi.fn(),
@@ -10,6 +11,7 @@ const { mockGetFilesByEntity, mockGetDownloadUrl, mockDeleteFile } = vi.hoisted(
 vi.mock('@/services/entityFileApi', () => ({
   entityFileApi: {
     getFilesByEntity: mockGetFilesByEntity,
+    searchFiles: mockSearchFiles,
     getDownloadUrl: mockGetDownloadUrl,
     deleteFile: mockDeleteFile,
   },
@@ -73,9 +75,9 @@ describe('useEntityDocuments', () => {
   describe('filteredFiles', () => {
     it('should filter by category', async () => {
       const mockFiles = [
-        createMockFile({ id: '1', file_category: 'contract_document' }),
-        createMockFile({ id: '2', file_category: 'property_image' }),
-        createMockFile({ id: '3', file_category: 'contract_document' }),
+        createMockFile({ id: '1', file_name: 'doc-1.pdf', original_name: 'doc-1.pdf', file_category: 'contract_document' }),
+        createMockFile({ id: '2', file_name: 'doc-2.pdf', original_name: 'doc-2.pdf', file_category: 'property_image' }),
+        createMockFile({ id: '3', file_name: 'doc-3.pdf', original_name: 'doc-3.pdf', file_category: 'contract_document' }),
       ]
       mockGetFilesByEntity.mockResolvedValue(mockFiles)
 
@@ -97,7 +99,10 @@ describe('useEntityDocuments', () => {
     })
 
     it('should return all when no category selected', async () => {
-      const mockFiles = [createMockFile({ id: '1' }), createMockFile({ id: '2' })]
+      const mockFiles = [
+        createMockFile({ id: '1', file_name: 'doc-1.pdf', original_name: 'doc-1.pdf' }),
+        createMockFile({ id: '2', file_name: 'doc-2.pdf', original_name: 'doc-2.pdf' }),
+      ]
       mockGetFilesByEntity.mockResolvedValue(mockFiles)
 
       const { filteredFiles, selectedCategory, fetchFiles } = useEntityDocuments(
@@ -189,5 +194,38 @@ describe('useEntityDocuments', () => {
       expect(formatFileSize(1048576)).toBe('1.0 MB')
       expect(formatFileSize(1073741824)).toBe('1.0 GB')
     })
+  })
+})
+
+describe('useEntityDocuments without an entity (documents hub)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('asks the server for the page and keeps its total', async () => {
+    mockSearchFiles.mockResolvedValue({ files: [createMockFile()], total: 4099 })
+    const query = { limit: 20, offset: 40, q: 'helene', sort: 'date' as const, order: 'desc' as const }
+    const { fetchFiles, files, total } = useEntityDocuments(undefined, undefined, undefined, undefined, undefined, () => query)
+
+    await fetchFiles()
+
+    expect(mockSearchFiles).toHaveBeenCalledWith(query)
+    expect(files.value).toHaveLength(1)
+    expect(total.value).toBe(4099)
+  })
+
+  it('keeps the newest request when replies arrive out of order', async () => {
+    let releaseFirst: (v: unknown) => void = () => {}
+    mockSearchFiles
+      .mockReturnValueOnce(new Promise((resolve) => { releaseFirst = resolve }))
+      .mockResolvedValueOnce({ files: [createMockFile({ id: 'new' })], total: 1 })
+    const { fetchFiles, files, total } = useEntityDocuments(undefined, undefined, undefined, undefined, undefined, () => ({ limit: 20, offset: 0 }))
+
+    const first = fetchFiles()
+    await fetchFiles()
+    releaseFirst({ files: [createMockFile({ id: 'old' }), createMockFile({ id: 'old2' })], total: 2 })
+    await first
+    await nextTick()
+
+    expect(files.value.map((f) => f.id)).toEqual(['new'])
+    expect(total.value).toBe(1)
   })
 })

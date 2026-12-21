@@ -125,7 +125,7 @@
                       </thead>
                       <tbody>
                         <tr v-for="tenant in prop.tenants" :key="tenant.name" class="border-b border-gray-100 last:border-0">
-                          <td class="py-1">{{ tenant.name }}</td>
+                          <td class="py-1">{{ titledName(tenant.name, tenant.salutation, t) }}</td>
                           <td class="py-1 text-right">{{ formatMoney(tenant.monthly_rent) }}</td>
                           <td class="py-1 text-right text-green-700">{{ formatMoney(tenant.amount_recovered) }}</td>
                           <td class="py-1 text-right" :class="tenant.arrears.amount > 0 ? 'text-red-600' : 'text-gray-400'">
@@ -456,6 +456,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   DocumentTextIcon,
   ExclamationTriangleIcon,
@@ -473,6 +474,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { ownerPortalService } from '@/services/ownerPortalService'
 import { apiClient } from '@/services/apiClient'
+import { loadPreparedDocument } from '@/utils/preparedDocument'
 import { formatMoney } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { useToast } from '@/composables/useToast'
@@ -640,7 +642,7 @@ const pdfLoading = ref<string | null>(null)
 
 const fetchPdfBlob = async (stmtId: string, inline: boolean): Promise<Blob> => {
   const url = `/owners/me/statements/${stmtId}/pdf${inline ? '?inline=true' : ''}`
-  const resp = await apiClient.get(url, { responseType: 'blob' })
+  const resp = await loadPreparedDocument(() => apiClient.get(url, { responseType: 'blob' }))
   return resp.data
 }
 

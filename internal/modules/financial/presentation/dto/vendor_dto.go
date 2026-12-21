@@ -6,7 +6,8 @@ import (
 	"maagi/internal/modules/financial/domain"
 )
 
-// VendorBankDetailsDTO carries banking information in requests.
+// VendorBankDetailsDTO carries banking information. In responses account_number,
+// iban and routing_code are masked to their last 4 characters ("••••0008").
 type VendorBankDetailsDTO struct {
 	BankName      string `json:"bank_name,omitempty"`
 	AccountNumber string `json:"account_number,omitempty"`
@@ -110,11 +111,11 @@ func VendorToResponse(v *domain.Vendor) *VendorResponse {
 	if v.BankDetails != nil {
 		resp.BankDetails = &VendorBankDetailsDTO{
 			BankName:      v.BankDetails.BankName,
-			AccountNumber: v.BankDetails.AccountNumber,
+			AccountNumber: maskNumber(v.BankDetails.AccountNumber),
 			AccountHolder: v.BankDetails.AccountHolder,
 			SwiftCode:     v.BankDetails.SwiftCode,
-			IBAN:          v.BankDetails.IBAN,
-			RoutingCode:   v.BankDetails.RoutingCode,
+			IBAN:          maskNumber(v.BankDetails.IBAN),
+			RoutingCode:   maskNumber(v.BankDetails.RoutingCode),
 		}
 	}
 	if v.Metadata != nil {
@@ -126,13 +127,24 @@ func VendorToResponse(v *domain.Vendor) *VendorResponse {
 // VendorAccountToResponse converts a domain VendorAccount to its HTTP response.
 func VendorAccountToResponse(a *domain.VendorAccount) *VendorAccountResponse {
 	return &VendorAccountResponse{
-		ID:       a.ID.String(),
-		TenantID: a.TenantID.String(),
-		VendorID: a.VendorID.String(),
-		Balance:  moneyToResponseDTO(a.Balance),
-		Currency: a.Currency,
-		Status:   string(a.Status),
+		ID:        a.ID.String(),
+		TenantID:  a.TenantID.String(),
+		VendorID:  a.VendorID.String(),
+		Balance:   moneyToResponseDTO(a.Balance),
+		Currency:  a.Currency,
+		Status:    string(a.Status),
 		CreatedAt: a.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt: a.UpdatedAt.UTC().Format(time.RFC3339),
 	}
+}
+
+// maskNumber shows a bank number's last four characters ("••••0008"), as
+// payment destinations do (domain.MaskedDetailKeys); "" stays "". The full
+// numbers are GET /payment-destinations/{id}/details, a recorded read. A
+// masked value sent back on update keeps the stored number.
+func maskNumber(v string) string {
+	if v == "" {
+		return ""
+	}
+	return domain.MaskTail(v)
 }

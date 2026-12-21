@@ -195,7 +195,9 @@
         "pmSortOrder": "Ordre d'affichage",
         "addPaymentMethod": "Ajouter un moyen de paiement",
         "removePaymentMethod": "Retirer",
-        "paymentMethodsEmpty": "Aucun moyen de paiement pour l'instant."
+        "paymentMethodsEmpty": "Aucun moyen de paiement pour l'instant.",
+        "preferredPhoneCountries": "Pays proposés en premier dans les champs téléphone",
+        "preferredPhoneCountriesHint": "Codes ISO, par ex. CI, SN, ML, BF, FR. Le pays de l'agence vient toujours en premier."
       },
       "taxEditor": {
         "needsReview": "À revoir (provisoire - non appliqué)",

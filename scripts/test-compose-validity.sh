@@ -262,6 +262,18 @@ else
     skip "traefik.yml not found"
 fi
 
+# The staging stack creates the network itself: without a fixed name compose
+# prefixes it, traefik.yml's name no longer matches, and Traefik may pick a
+# network it can't reach for containers on two.
+VPS_COMPOSE="${REPO_ROOT}/docker-compose.vps.yml"
+if [ -f "${VPS_COMPOSE}" ]; then
+    if awk '/^networks:/{n=1} n && /^  maagi-network:/{m=1; next} m && /^  [^ ]/{exit} m && /name: maagi-network$/{found=1} END{exit !found}' "${VPS_COMPOSE}"; then
+        pass "Staging compose names its network maagi-network"
+    else
+        fail "Staging compose network has no fixed name (compose would create maagi_maagi-network)"
+    fi
+fi
+
 echo ""
 echo "=== Results: ${PASS} passed, ${FAIL} failed, ${SKIP} skipped ==="
 

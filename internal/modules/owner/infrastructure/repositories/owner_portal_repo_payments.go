@@ -75,6 +75,7 @@ func (r *OwnerPortalRepository) GetPaymentStatusByID(ctx context.Context, tenant
 			}
 			ps := paymentStatusFromRow(row)
 			result = &ps
+			enrichRenterSalutations(ctx, tx, []domain.RenterPaymentStatus{ps}, func(i int, sal string) { result.RenterSalutation = sal })
 			return nil
 		})
 	if err != nil {
@@ -137,6 +138,7 @@ func (r *OwnerPortalRepository) GetPaymentStatusesByOwner(ctx context.Context, t
 			for _, row := range rows {
 				out = append(out, paymentStatusFromRow(ownerdb.GetPaymentStatusByIDRow(row)))
 			}
+			enrichRenterSalutations(ctx, tx, out, func(i int, sal string) { out[i].RenterSalutation = sal })
 			return nil
 		})
 	if err != nil {
@@ -219,4 +221,25 @@ func (r *OwnerPortalRepository) GetOverduePayments(ctx context.Context, tenantID
 		return nil, fmt.Errorf("failed to get overdue payments: %w", err)
 	}
 	return payments, nil
+}
+
+// enrichRenterSalutations reads the title of each payment status's renter (a person's
+// title code; none for a company) and hands it to set. Best-effort: a failed read
+// leaves the titles empty rather than failing the portal read.
+func enrichRenterSalutations(ctx context.Context, tx pgx.Tx, items []domain.RenterPaymentStatus, set func(i int, salutation string)) {
+	if len(items) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(items))
+	for _, it := range items {
+		ids = append(ids, it.RenterID.String())
+	}
+	byID := readSalutations(ctx, tx, `
+		SELECT r.id::text,
+		       COALESCE(CASE WHEN COALESCE(r.renter_type,'individual') = 'individual' THEN NULLIF(r.salutation,'') END, '')
+		FROM rental.renters r
+		WHERE r.id = ANY($1::uuid[])`, ids)
+	for i, it := range items {
+		set(i, byID[it.RenterID.String()])
+	}
 }

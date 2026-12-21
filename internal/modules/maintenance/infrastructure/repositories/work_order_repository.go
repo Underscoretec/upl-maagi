@@ -439,7 +439,7 @@ func (r *workOrderRepository) Search(ctx context.Context, criteria domain.WorkOr
 		params.WarrantyCutoff = pgTimestamptz(time.Now().AddDate(0, 0, *criteria.WarrantyExpiring))
 	}
 	if criteria.SearchText != nil {
-		params.Search = pgText("%" + *criteria.SearchText + "%")
+		params.Search = pgText(*criteria.SearchText)
 	}
 	if criteria.SortBy != "" {
 		params.SortBy = pgText(criteria.SortBy)

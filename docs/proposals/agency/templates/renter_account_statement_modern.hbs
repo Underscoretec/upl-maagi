@@ -305,7 +305,7 @@
         <div class="info-group-title">Locataire</div>
         <div class="info-row">
           <span class="info-label">Nom &amp; Pr&eacute;noms</span>
-          <span class="info-value">{{data.renter.name}}</span>
+          <span class="info-value">{{#if data.renter.display_name}}{{data.renter.display_name}}{{else}}{{data.renter.name}}{{/if}}</span>
         </div>
         {{#if data.renter.code}}
         <div class="info-row">

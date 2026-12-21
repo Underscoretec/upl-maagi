@@ -1,0 +1,46 @@
+meta {
+  name: SCENARIO invited renter — create a renter with a phone
+  type: http
+  seq: 1
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/renters
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+script:pre-request {
+  // A fresh number each run: a number gets one code a minute and three an hour.
+  bru.setVar("sc_irp_phone", "+22501" + String(Math.floor(10000000 + Math.random() * 89999999)));
+  bru.setVar("sc_irp_email", "e2e-invited-renter-" + Date.now() + "@smoke.maagi.test");
+  // MailHog receives the invitation email and the mock SMS (an email to <digits>@sms.local).
+  bru.setVar("sc_irp_mailhog", bru.getProcessEnv("MAAGI_TEST_MAILHOG_URL") || "http://localhost:8025");
+}
+
+body:json {
+  {
+    "renter_type": "individual",
+    "first_name": "Mariam",
+    "last_name": "Touré",
+    "email": "{{sc_irp_email}}",
+    "phone": "{{sc_irp_phone}}"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.renter?.id;
+  if (!id) throw new Error("irp: renter id missing");
+  bru.setVar("sc_irp_renterId", id);
+}
+
+assert {
+  res.status: eq 201
+}

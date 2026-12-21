@@ -104,15 +104,16 @@
         </div>
       </div>
 
-      <!-- Owner Financial Reports -->
+      <!-- Insights — Reports home (owner and tax reports are linked from it).
+           Hidden until permissions resolve; never fail open. -->
       <router-link
-        :to="{ name: 'owner-financial-reports' }"
+        v-if="canViewInsights"
+        :to="{ name: 'insights-reports' }"
         class="nav-item group"
-        :class="{ 'nav-item-active': isActiveRoute('owner-financial-reports') }"
+        :class="{ 'nav-item-active': isActiveRoute('insights-reports') || isActiveRoute('insights-reports-submit') || isActiveRoute('insights-reports-detail') }"
       >
         <div class="nav-icon"><ArrowTrendingUpIcon class="h-5 w-5 text-gray-400" /></div>
-        <span class="nav-label">Owner Reports</span>
-        <div class="nav-badge bg-purple-100 text-purple-800">{{ badges.reports }}</div>
+        <span class="nav-label">{{ $t('navigation.insightsReports') }}</span>
       </router-link>
 
       <!-- Account Ledger -->
@@ -149,6 +150,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChartBarIcon, CreditCardIcon, ClipboardDocumentListIcon, ClipboardDocumentCheckIcon, ArrowsRightLeftIcon, ArrowTrendingUpIcon, BookOpenIcon, Cog6ToothIcon, BoltIcon, ChevronDownIcon, ChevronRightIcon, DocumentTextIcon } from '@heroicons/vue/24/outline'
 import { useBadgeService } from '@/services/badgeService'
+import { useRolePermissions } from '@/composables/useRolePermissions'
 
 interface NavigationConfig {
   id: string
@@ -195,6 +197,13 @@ const isQuickActionsOpen = ref(false)
 const hasRecentUpdates = ref(false)
 const lastUpdateTime = ref<Date>(new Date())
 const refreshIntervalId = ref<ReturnType<typeof setInterval> | null>(null)
+
+// Insights gate — fail CLOSED while permissions load.
+const { hasPermission, getAllPermissions } = useRolePermissions()
+const canViewInsights = computed(() => {
+  const resolved = Object.keys(getAllPermissions()).length > 0
+  return resolved && hasPermission('insights', 'view')
+})
 
 // Financial-specific badge data - now connected to real service
 const badges = computed(() => ({

@@ -18,7 +18,7 @@ WHERE ($1::text IS NULL OR status = $1)
   AND ($2::text IS NULL OR frequency = $2)
   AND ($3::uuid IS NULL OR property_id = $3)
   AND ($4::uuid IS NULL OR vendor_id = $4)
-  AND ($5::text IS NULL OR name ILIKE $5)
+  AND ($5::text IS NULL OR app.search_key(name) LIKE '%' || app.search_pattern($5) || '%')
 `
 
 type CountRecurringExpenseSchedulesFilteredParams struct {
@@ -288,7 +288,7 @@ WHERE ($1::text IS NULL OR status = $1)
   AND ($2::text IS NULL OR frequency = $2)
   AND ($3::uuid IS NULL OR property_id = $3)
   AND ($4::uuid IS NULL OR vendor_id = $4)
-  AND ($5::text IS NULL OR name ILIKE $5)
+  AND ($5::text IS NULL OR app.search_key(name) LIKE '%' || app.search_pattern($5) || '%')
 ORDER BY created_at DESC
 LIMIT $7 OFFSET $6
 `

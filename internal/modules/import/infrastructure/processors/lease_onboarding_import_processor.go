@@ -127,6 +127,14 @@ func (p *LeaseOnboardingImportProcessor) GetTemplate() *importDomain.ProcessorTe
 				Example:     "Fatou Sow",
 			},
 			{
+				Name:        "renter_salutation",
+				DisplayName: "Renter Title",
+				Required:    false,
+				DataType:    "string",
+				Description: "Title of the renter when a person, or of the contact person when the renter is a company: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). An unknown value is left empty with a warning.",
+				Example:     "M.",
+			},
+			{
 				Name:        "renter_email",
 				DisplayName: "Renter Email",
 				Required:    false,
@@ -182,6 +190,22 @@ func (p *LeaseOnboardingImportProcessor) GetTemplate() *importDomain.ProcessorTe
 				DataType:    "date",
 				Description: "Lease end date (YYYY-MM-DD)",
 				Example:     "2024-12-31",
+			},
+			{
+				Name:        "withholds_tax",
+				DisplayName: "Renter Withholds Tax",
+				Required:    false,
+				DataType:    "boolean",
+				Description: "yes when the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself. Only renters the country allows (not individuals); otherwise the lease is created without it, with a warning.",
+				Example:     "no",
+			},
+			{
+				Name:        "withholding_from",
+				DisplayName: "Withholding From",
+				Required:    false,
+				DataType:    "date",
+				Description: "First day the renter withholds (YYYY-MM-DD). Defaults to the lease start date.",
+				Example:     "2026-01-01",
 			},
 			{
 				Name:        "payment_day",
@@ -493,7 +517,7 @@ func (p *LeaseOnboardingImportProcessor) ProcessRecord(
 	fmt.Printf("[LeaseOnboarding] Property resolved: %s -> %s\n", propertyCode, propertyResolution.PropertyID.String())
 
 	// 2. Find or create renter
-	renter, created, err := p.findOrCreateRenter(ctx, record, tenantID, userID)
+	renter, created, err := p.findOrCreateRenter(ctx, record, tenantID, userID, result)
 	if err != nil {
 		fmt.Printf("[LeaseOnboarding] Renter creation failed for %s: %v\n", propertyCode, err)
 		result.ProcessingErrors = []importDomain.ProcessingError{
@@ -514,7 +538,19 @@ func (p *LeaseOnboardingImportProcessor) ProcessRecord(
 	leaseReq := p.buildLeaseRequest(record, propertyResolution, renter.ID)
 	fmt.Printf("[LeaseOnboarding] Creating lease for property %s, renter %s\n", propertyResolution.PropertyID.String(), renter.ID.String())
 
-	leaseResponse, err := p.leaseService.CreateLease(ctx, leaseReq, tenantID, userID)
+	withholding, wErr := importedRentWithholding(record, leaseReq.StartDate)
+	if wErr != nil {
+		result.ProcessingErrors = []importDomain.ProcessingError{
+			{Code: importDomain.ProcessingErrorValidation, Message: wErr.Error()},
+		}
+		return result, nil
+	}
+	leaseReq.RentWithholding = withholding
+
+	leaseResponse, withholdingWarning, err := createLeaseWithWithholding(ctx, p.leaseService, leaseReq, tenantID, userID)
+	if withholdingWarning != "" {
+		result.Metadata[warningRentWithholding] = withholdingWarning
+	}
 	if err != nil {
 		fmt.Printf("[LeaseOnboarding] Lease creation failed for %s: %v\n", propertyCode, err)
 		// Check for duplicate
@@ -639,14 +675,19 @@ func (p *LeaseOnboardingImportProcessor) findOrCreateRenter(
 	ctx context.Context,
 	record map[string]string,
 	tenantID, userID domain.ID,
+	result *importDomain.ProcessResult,
 ) (*rentalDomain.RenterProfile, bool, error) {
 	email := strings.TrimSpace(record["renter_email"])
 	phone := strings.TrimSpace(record["renter_phone"])
+	// renter_salutation: a bad value warns and is dropped; a renter that already
+	// exists takes the file's salutation.
+	salutation := importRenterSalutation(record, result)
 
 	// Try to find by email first
 	if email != "" {
 		renter, err := p.lookupRenterByEmail(ctx, email, tenantID)
 		if err == nil && renter != nil {
+			applyRenterSalutationToExisting(ctx, p.renterService, renter.ID, tenantID, userID, salutation)
 			return renter, false, nil
 		}
 	}
@@ -655,6 +696,7 @@ func (p *LeaseOnboardingImportProcessor) findOrCreateRenter(
 	if phone != "" {
 		renter, err := p.lookupRenterByPhone(ctx, phone, tenantID)
 		if err == nil && renter != nil {
+			applyRenterSalutationToExisting(ctx, p.renterService, renter.ID, tenantID, userID, salutation)
 			return renter, false, nil
 		}
 	}
@@ -670,6 +712,7 @@ func (p *LeaseOnboardingImportProcessor) findOrCreateRenter(
 		RenterType: renterType,
 		Email:      email,
 		Phone:      phone,
+		Salutation: salutation,
 	}
 
 	// Set type-specific fields

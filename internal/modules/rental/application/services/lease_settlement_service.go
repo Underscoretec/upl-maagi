@@ -66,17 +66,17 @@ type chargeScheduleStore interface {
 
 // LeaseSettlementService runs the solde-de-tout-compte workspace.
 type LeaseSettlementService struct {
-	repo      domain.LeaseSettlementRepository
-	moveRepo  domain.MoveEventRepository
-	leases    settlementLeaseReader
+	repo        domain.LeaseSettlementRepository
+	moveRepo    domain.MoveEventRepository
+	leases      settlementLeaseReader
 	calc        depositCalculator
 	charges     chargeScheduleResolverPort
 	chargeStore chargeScheduleStore
 	repairs     repairCreator
 	publisher   eventPublisher
-	logger    sharedDomain.Logger
-	newID     func() sharedDomain.ID
-	now       func() time.Time
+	logger      sharedDomain.Logger
+	newID       func() sharedDomain.ID
+	now         func() time.Time
 }
 
 // NewLeaseSettlementService builds the service.
@@ -213,7 +213,7 @@ func (s *LeaseSettlementService) CreateRepairForLine(ctx context.Context, tenant
 		return LeaseSettlementResponse{}, moveInvalid("settlement line not found")
 	}
 	if sett.Lines[idx].WorkOrderID != nil {
-		return toSettlementResponse(sett, true), nil // already has a repair
+		return s.respond(ctx, sett, true), nil // already has a repair
 	}
 	title := sett.Lines[idx].Label
 	if title == "" {
@@ -230,7 +230,7 @@ func (s *LeaseSettlementService) CreateRepairForLine(ctx context.Context, tenant
 	if err := s.repo.Upsert(ctx, sett); err != nil {
 		return LeaseSettlementResponse{}, err
 	}
-	return toSettlementResponse(sett, true), nil
+	return s.respond(ctx, sett, true), nil
 }
 
 // WithLogger wires a logger.
@@ -242,14 +242,14 @@ func (s *LeaseSettlementService) WithLogger(l sharedDomain.Logger) *LeaseSettlem
 // ── DTOs ─────────────────────────────────────────────────────────────────────
 
 type SettlementLineDTO struct {
-	ID             string              `json:"id,omitempty"`
-	Section        string              `json:"section"`
-	Label          string              `json:"label"`
-	Amount         sharedDomain.Money  `json:"amount"`
-	Source         string              `json:"source,omitempty"`
-	BaremeRef      string              `json:"bareme_ref,omitempty"`
-	EvidenceFileID *string             `json:"evidence_file_id,omitempty"`
-	WorkOrderID    *string             `json:"work_order_id,omitempty"`
+	ID             string             `json:"id,omitempty"`
+	Section        string             `json:"section"`
+	Label          string             `json:"label"`
+	Amount         sharedDomain.Money `json:"amount"`
+	Source         string             `json:"source,omitempty"`
+	BaremeRef      string             `json:"bareme_ref,omitempty"`
+	EvidenceFileID *string            `json:"evidence_file_id,omitempty"`
+	WorkOrderID    *string            `json:"work_order_id,omitempty"`
 }
 
 type SaveSettlementRequest struct {
@@ -260,22 +260,25 @@ type SaveSettlementRequest struct {
 }
 
 type LeaseSettlementResponse struct {
-	ID              string              `json:"id"`
-	LeaseID         string              `json:"lease_id"`
-	MoveEventID     *string             `json:"move_event_id,omitempty"`
-	RenterID        string              `json:"renter_id"`
-	PropertyID      string              `json:"property_id"`
-	SecurityDeposit sharedDomain.Money  `json:"security_deposit"`
-	Lines           []SettlementLineDTO `json:"lines"`
-	ResourcesTotal  sharedDomain.Money  `json:"resources_total"`
-	ExpensesTotal   sharedDomain.Money  `json:"expenses_total"`
-	Solde           sharedDomain.Money  `json:"solde"`
-	Direction       string              `json:"direction"`
-	Status          string              `json:"status"`
-	RefundDeadline  *string             `json:"refund_deadline,omitempty"`
-	ExitInspectionRef string            `json:"exit_inspection_ref,omitempty"`
-	Notes           string              `json:"notes,omitempty"`
-	Persisted       bool                `json:"persisted"`
+	ID              string             `json:"id"`
+	LeaseID         string             `json:"lease_id"`
+	MoveEventID     *string            `json:"move_event_id,omitempty"`
+	RenterID        string             `json:"renter_id"`
+	PropertyID      string             `json:"property_id"`
+	SecurityDeposit sharedDomain.Money `json:"security_deposit"`
+	// DepositCustody says who holds the deposit (held_by_agency | held_by_owner |
+	// previously_satisfied | no_deposit_required), from the lease.
+	DepositCustody    string              `json:"deposit_custody,omitempty"`
+	Lines             []SettlementLineDTO `json:"lines"`
+	ResourcesTotal    sharedDomain.Money  `json:"resources_total"`
+	ExpensesTotal     sharedDomain.Money  `json:"expenses_total"`
+	Solde             sharedDomain.Money  `json:"solde"`
+	Direction         string              `json:"direction"`
+	Status            string              `json:"status"`
+	RefundDeadline    *string             `json:"refund_deadline,omitempty"`
+	ExitInspectionRef string              `json:"exit_inspection_ref,omitempty"`
+	Notes             string              `json:"notes,omitempty"`
+	Persisted         bool                `json:"persisted"`
 }
 
 // ── Methods ──────────────────────────────────────────────────────────────────
@@ -292,13 +295,13 @@ func (s *LeaseSettlementService) GetOrDraft(ctx context.Context, tenantID, moveE
 		return LeaseSettlementResponse{}, err
 	}
 	if existing != nil {
-		return toSettlementResponse(existing, true), nil
+		return s.respond(ctx, existing, true), nil
 	}
 	draft, err := s.buildDraft(ctx, tenantID, moveOut.LeaseID, moveOut, actorID)
 	if err != nil {
 		return LeaseSettlementResponse{}, err
 	}
-	return toSettlementResponse(draft, false), nil
+	return s.respond(ctx, draft, false), nil
 }
 
 // Save persists the settlement (creating it on first save), replacing its lines.
@@ -337,7 +340,7 @@ func (s *LeaseSettlementService) Save(ctx context.Context, tenantID, moveEventID
 	if err := s.repo.Upsert(ctx, sett); err != nil {
 		return LeaseSettlementResponse{}, err
 	}
-	return toSettlementResponse(sett, true), nil
+	return s.respond(ctx, sett, true), nil
 }
 
 // Finalize locks the settlement and emits the settlement event (signed net).
@@ -354,7 +357,7 @@ func (s *LeaseSettlementService) Finalize(ctx context.Context, tenantID, moveEve
 		return LeaseSettlementResponse{}, ErrSettlementNotFound
 	}
 	if sett.IsTerminal() {
-		return toSettlementResponse(sett, true), nil // idempotent
+		return s.respond(ctx, sett, true), nil // idempotent
 	}
 	now := s.now().UTC()
 	sett.Status = domain.SettlementStatusFinalized
@@ -365,7 +368,7 @@ func (s *LeaseSettlementService) Finalize(ctx context.Context, tenantID, moveEve
 		return LeaseSettlementResponse{}, err
 	}
 	s.publishFinalized(ctx, sett, actorID)
-	return toSettlementResponse(sett, true), nil
+	return s.respond(ctx, sett, true), nil
 }
 
 // ── internals ────────────────────────────────────────────────────────────────
@@ -520,6 +523,15 @@ func sectionForDeduction(t domain.DeductionType) domain.SettlementSection {
 	default:
 		return domain.SettlementSectionOther
 	}
+}
+
+// respond builds the settlement response with the lease's deposit holder.
+func (s *LeaseSettlementService) respond(ctx context.Context, sett *domain.LeaseSettlement, persisted bool) LeaseSettlementResponse {
+	resp := toSettlementResponse(sett, persisted)
+	if lease, err := s.leases.GetByIDWithTenant(ctx, sett.LeaseID, sett.TenantID); err == nil && lease != nil {
+		resp.DepositCustody = string(lease.DepositCustody)
+	}
+	return resp
 }
 
 func toSettlementResponse(s *domain.LeaseSettlement, persisted bool) LeaseSettlementResponse {

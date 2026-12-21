@@ -127,7 +127,7 @@ func (suite *RenterProfileTestSuite) TestNewRenterProfile_ValidationErrors() {
 func (suite *RenterProfileTestSuite) TestNewRenterProfileFromProspect_Success() {
 	// Create an approved prospect first
 	prospect := suite.createApprovedProspect()
-	
+
 	userID := domain.NewID()
 	conversionNotes := "Converted from prospect"
 

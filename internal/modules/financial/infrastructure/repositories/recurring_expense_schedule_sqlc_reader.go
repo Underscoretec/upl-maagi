@@ -91,7 +91,7 @@ func (r *RecurringExpenseScheduleRepository) listSQLC(
 	vendorID := optionalPgUUID(filter.VendorID)
 	var search pgtype.Text
 	if filter.Search != "" {
-		search = pgtype.Text{String: "%" + filter.Search + "%", Valid: true}
+		search = pgtype.Text{String: filter.Search, Valid: true}
 	}
 
 	var (

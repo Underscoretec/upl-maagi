@@ -236,6 +236,10 @@ func (h *TaxReportsHandler) GenerateOwnerStatement(c *gin.Context) {
 		return
 	}
 
+	if result.Status == "rendering" {
+		presentation.HandleSuccess(c, http.StatusAccepted, "The PDF is being prepared", result)
+		return
+	}
 	presentation.HandleSuccess(c, http.StatusCreated, "Owner statement generated successfully", result)
 }
 
@@ -295,6 +299,10 @@ func (h *TaxReportsHandler) GenerateYearlySummary(c *gin.Context) {
 		return
 	}
 
+	if result.Status == "rendering" {
+		presentation.HandleSuccess(c, http.StatusAccepted, "The PDF is being prepared", result)
+		return
+	}
 	presentation.HandleSuccess(c, http.StatusCreated, "Yearly summary generated successfully", result)
 }
 

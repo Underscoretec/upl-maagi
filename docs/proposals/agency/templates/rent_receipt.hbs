@@ -181,16 +181,12 @@
 
     /* ── Side Watermark ── */
     .side-watermark {
+      /* One rotated line centred on the page's right edge; works in every
+         PDF engine (writing-mode is not supported by all of them). */
       position: fixed;
-      right: 6px;
-      top: 0;
-      bottom: 0;
-      width: 20px;
-      writing-mode: vertical-rl;
-      text-orientation: mixed;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      right: 16px;
+      top: 50%;
+      transform: translate(50%, -50%) rotate(90deg);
       font-size: 8px;
       color: #aaa;
       white-space: nowrap;
@@ -247,7 +243,7 @@
     <div class="info-left">
       <div class="info-row">
         <span class="info-label">Locataire :</span>
-        <span class="info-value">{{data.tenantName}}</span>
+        <span class="info-value">{{#if data.customer.civility}}{{data.customer.civility}} {{/if}}{{data.tenantName}}</span>
       </div>
       <div class="info-row">
         <span class="info-label">Situation :</span>
@@ -334,6 +330,7 @@
 
   <!-- Footer -->
   <div class="footer">
+    {{#if agency.legal.line}}{{agency.legal.line}}<br>{{/if}}
     {{#if branding.company_address}}
     {{branding.company_name}} — {{branding.company_address}}<br>
     {{/if}}

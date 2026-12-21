@@ -1,0 +1,38 @@
+meta {
+  name: SCENARIO invited renter — accept the invitation
+  type: http
+  seq: 4
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+post {
+  url: {{baseUrl}}/invitations/accept
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "token": "{{sc_irp_token}}",
+    "first_name": "Mariam",
+    "last_name": "Touré",
+    "password": "Invited-Renter-2026!"
+  }
+}
+
+script:post-response {
+  const id = res.body?.data?.user?.id;
+  if (!id) throw new Error("irp: no account in the accept response");
+  bru.setVar("sc_irp_userId", id);
+}
+
+assert {
+  res.status: lt 300
+}

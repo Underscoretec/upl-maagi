@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 
@@ -112,4 +113,24 @@ func TestLegacyInvoiceImportPgxIntegration(t *testing.T) {
 		`SELECT count(*) FROM financial.invoices WHERE tenant_id=$1 AND external_id=$2`,
 		tenantA, "LEG-0001").Scan(&count))
 	require.Equal(t, 1, count, "no duplicate after the idempotent hit")
+
+	// Inside an import job: the whole job runs in one ambient tx, so the invoice the
+	// first row created is uncommitted when a later row of the same file (a second
+	// payment on that invoice) upserts it again. The idempotency read must see it;
+	// on a separate connection it missed it and the re-create hit
+	// uq_invoice_lease_role_period (KCRA re-import).
+	jobLease := sharedDomain.NewID()
+	jobSpec := spec
+	jobSpec.LegacyID = "LEG-0002"
+	jobSpec.LeaseID = &jobLease
+	require.NoError(t, database.RunInTenantTx(ctx, pool, tenantA, "", func(jobCtx context.Context, _ pgx.Tx) error {
+		first, err := writer.UpsertLegacyInvoice(jobCtx, jobSpec, opts)
+		require.NoError(t, err)
+		require.False(t, first.AlreadyPresent)
+		again, err := writer.UpsertLegacyInvoice(jobCtx, jobSpec, opts)
+		require.NoError(t, err, "a second row for the same legacy invoice must not re-create it")
+		require.True(t, again.AlreadyPresent, "the invoice created earlier in the job is found")
+		require.Equal(t, first.Invoice.ID, again.Invoice.ID)
+		return nil
+	}))
 }

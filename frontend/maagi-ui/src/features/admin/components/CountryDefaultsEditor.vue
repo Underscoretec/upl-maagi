@@ -165,6 +165,18 @@
           <p class="mt-1 text-xs text-gray-400">{{ t('admin.config.country.defaultsEditor.dialCodeHint') }}</p>
         </div>
         <div>
+          <label for="cde-preferred-phone-countries" class="block text-sm font-medium text-gray-700">{{ t('admin.config.country.defaultsEditor.preferredPhoneCountries') }}</label>
+          <input
+            id="cde-preferred-phone-countries"
+            v-model="preferredPhoneCountries"
+            type="text"
+            data-testid="cde-preferred-phone-countries"
+            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
+            @input="emitUpdate"
+          />
+          <p class="mt-1 text-xs text-gray-400">{{ t('admin.config.country.defaultsEditor.preferredPhoneCountriesHint') }}</p>
+        </div>
+        <div>
           <label for="cde-invoice-tax-line" class="block text-sm font-medium text-gray-700">{{ t('admin.config.country.defaultsEditor.invoiceTaxLine') }}</label>
           <select
             id="cde-invoice-tax-line"
@@ -422,6 +434,8 @@ const prepaidRentMonths = ref('')
 const feeCodes = ref<string[]>([])
 const currency = ref('')
 const defaultDialCode = ref('')
+// Countries listed first in phone pickers, typed as ISO codes: "CI, SN, FR".
+const preferredPhoneCountries = ref('')
 const invoiceTaxLine = ref('auto')
 const feeCatalog = ref<FeeRow[]>([])
 const paymentMethods = ref<PaymentMethodRow[]>([])
@@ -447,6 +461,7 @@ function initFromModelValue() {
 
   currency.value = typeof mv.currency === 'string' ? mv.currency : ''
   defaultDialCode.value = typeof mv.default_dial_code === 'string' ? mv.default_dial_code : ''
+  preferredPhoneCountries.value = Array.isArray(mv.preferred_phone_countries) ? (mv.preferred_phone_countries as string[]).join(', ') : ''
   invoiceTaxLine.value = typeof mv.invoice_tax_line === 'string' ? mv.invoice_tax_line : 'auto'
 
   feeCatalog.value = Array.isArray(mv.fee_catalog)
@@ -555,6 +570,10 @@ function emitUpdate() {
     payment_profile: paymentProfile,
     currency: currency.value,
     default_dial_code: defaultDialCode.value,
+    preferred_phone_countries: preferredPhoneCountries.value
+      .split(/[\s,;]+/)
+      .map((c) => c.trim().toUpperCase())
+      .filter((c) => /^[A-Z]{2}$/.test(c)),
     invoice_tax_line: invoiceTaxLine.value,
     fee_catalog: feeCatalog.value.map(f => ({ ...f })),
     payment_methods: paymentMethods.value.map(m => ({ ...m })),

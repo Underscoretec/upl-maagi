@@ -237,6 +237,23 @@ func (u *User) UpdateProfile(firstName, lastName string, phone domain.Phone) err
 	return nil
 }
 
+// AdoptPhoneIfEmpty gives an account without a phone number the phone of the
+// renter or owner record it is linked to, so the person can sign in by phone.
+// A phone the account already has is never replaced, and an invalid number is
+// ignored. Reports whether the account changed.
+func (u *User) AdoptPhoneIfEmpty(raw string) bool {
+	if !u.Phone.IsEmpty() {
+		return false
+	}
+	phone, err := domain.NewPhone(raw)
+	if err != nil {
+		return false
+	}
+	u.Phone = phone
+	u.IncrementVersion()
+	return true
+}
+
 // SetPreferredLanguage sets the user's own UI language preference. This is the
 // per-user override — it wins over the tenant/country-pack default. Only the
 // supported locales are accepted.

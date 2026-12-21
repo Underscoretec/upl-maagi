@@ -238,7 +238,7 @@
       required: true
       schema:
         type: string
-        enum: [invoice, renter_statement, receipt, lease]
+        enum: [invoice, renter_statement, receipt, lease, owner_statement, engagement]
       description: |
         The document type whose numbering scheme is managed. `lease` was added by
         consolidation Phase 0 — lease numbering now lives in this generic
@@ -267,7 +267,11 @@
           schema: { $ref: '../components/schemas/config.yaml#/NumberingScheme' }
     responses:
       '200': { description: Scheme saved }
-      '400': { description: Invalid scheme (template/padding/reset-mode) }
+      '400':
+        description: |
+          Invalid scheme (template/padding/reset-mode), or a template token not
+          available for the document type (code `NUMBERING_TOKEN_NOT_AVAILABLE`,
+          details `{token, document_type}`).
 
 /numbering/{documentType}/history:
   get:
@@ -280,7 +284,7 @@
       required: true
       schema:
         type: string
-        enum: [invoice, renter_statement, receipt, lease]
+        enum: [invoice, renter_statement, receipt, lease, owner_statement, engagement]
     responses:
       '200':
         description: Success
@@ -310,7 +314,7 @@
       required: true
       schema:
         type: string
-        enum: [invoice, renter_statement, receipt, lease]
+        enum: [invoice, renter_statement, receipt, lease, owner_statement, engagement]
     requestBody:
       required: true
       content:
@@ -346,7 +350,7 @@
       required: true
       schema:
         type: string
-        enum: [invoice, renter_statement, receipt, lease]
+        enum: [invoice, renter_statement, receipt, lease, owner_statement, engagement]
     requestBody:
       required: false
       content:
@@ -562,3 +566,192 @@
                 success: { type: boolean }
                 data: { $ref: '../components/schemas/config.yaml#/ConfigLayer' }
       '404': { description: No country pack covers this code }
+
+  patch:
+    tags: [Config, Admin]
+    summary: Set or clear one country (L1) config section
+    description: |
+      Replaces or clears one whole top-level section of the country's own profile row
+      (`config.country_profiles.config`). Provide `value` (a JSON object) to set; omit it or send `null` to clear.
+      When `section` is `defaults` and the value carries `payment_profile`, it is validated against the typed knob
+      registry. Every write appends a whole-row version snapshot (see history / rollback). SystemAdminOnly.
+      A justification is mandatory: `reason` in the body or the `X-Change-Reason` header (else 400 CONFIG_CHANGE_REASON_REQUIRED).
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string }, description: 'ISO country code (e.g. CI).' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [section]
+            properties:
+              section: { type: string, enum: [defaults, workflows, ui_schemas, tax] }
+              value: { type: [object, 'null'], description: 'Section content; absent or null clears the section.' }
+              reason: { type: string, description: 'Change justification (alternative to the X-Change-Reason header).' }
+    responses:
+      '200':
+        description: Section set or cleared
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    country: { type: string }
+                    section: { type: string }
+                    cleared: { type: boolean }
+                    version: { type: integer, description: 'New profile version.' }
+      '400': { description: "CONFIG_COUNTRY_REQUIRED / CONFIG_INVALID_BODY / CONFIG_INVALID_SECTION / CONFIG_INVALID_VALUE / CONFIG_INVALID_PAYMENT_PROFILE / CONFIG_CHANGE_REASON_REQUIRED" }
+      '403': { description: Not a platform admin }
+      '404': { description: CONFIG_COUNTRY_NOT_FOUND }
+      '501': { description: Country config write not available }
+
+/admin/config/countries/{code}/raw:
+  get:
+    tags: [Config, Admin]
+    summary: Country (L1) profile row, raw
+    description: |
+      The country's OWN profile row verbatim (config sub-trees, jurisdictional columns, current version) — the editable
+      surface the country editor binds to. Distinct from `GET /admin/config/countries/{code}`, which returns the merged,
+      per-composite layer view. SystemAdminOnly.
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    responses:
+      '200':
+        description: Raw country profile
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data:
+                  type: object
+                  properties:
+                    country_code: { type: string }
+                    region: { type: string }
+                    currency: { type: string }
+                    legal_system: { type: string }
+                    language: { type: string }
+                    version: { type: integer }
+                    config: { type: object, additionalProperties: true, description: 'Top-level sections: defaults, workflows, ui_schemas, tax.' }
+      '400': { description: CONFIG_COUNTRY_REQUIRED }
+      '403': { description: Not a platform admin }
+      '404': { description: CONFIG_COUNTRY_NOT_FOUND }
+      '501': { description: Country config read not available }
+
+/admin/config/countries/{code}/history:
+  get:
+    tags: [Config, Admin]
+    summary: Country (L1) config version history
+    description: "Whole-row version snapshots of the country profile, newest first. SystemAdminOnly."
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    responses:
+      '200':
+        description: Version history
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data:
+                  type: object
+                  properties:
+                    country: { type: string }
+                    count: { type: integer }
+                    versions:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          version: { type: integer }
+                          config: { type: object, additionalProperties: true }
+                          currency: { type: string }
+                          legal_system: { type: string }
+                          language: { type: string }
+                          countries: { type: array, items: { type: string } }
+                          changed_by: { type: string, format: uuid }
+                          reason: { type: string }
+                          change_kind: { type: string, description: 'e.g. set, rollback' }
+                          rolled_back_from: { type: integer }
+                          created_at: { type: string, format: date-time }
+      '400': { description: CONFIG_COUNTRY_REQUIRED }
+      '403': { description: Not a platform admin }
+      '404': { description: CONFIG_COUNTRY_NOT_FOUND }
+      '501': { description: Country config history not available }
+
+/admin/config/countries/{code}/rollback:
+  post:
+    tags: [Config, Admin]
+    summary: Roll a country (L1) profile back to a prior version
+    description: |
+      Restores the whole profile row to `to_version` and appends a new `rollback` version (history is never mutated).
+      A justification is mandatory (`reason` in the body or `X-Change-Reason` header). SystemAdminOnly.
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [to_version]
+            properties:
+              to_version: { type: integer, minimum: 1 }
+              reason: { type: string }
+    responses:
+      '200':
+        description: Rolled back
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    country: { type: string }
+                    to_version: { type: integer }
+                    version: { type: integer, description: 'New (rollback) version.' }
+      '400': { description: "CONFIG_COUNTRY_REQUIRED / CONFIG_INVALID_BODY / CONFIG_CHANGE_REASON_REQUIRED" }
+      '403': { description: Not a platform admin }
+      '404': { description: "CONFIG_COUNTRY_NOT_FOUND / CONFIG_VERSION_NOT_FOUND" }
+      '501': { description: Country config rollback not available }
+
+/admin/config/countries/{code}/first-invoice:
+  get:
+    tags: [Config, Admin]
+    summary: Country first-invoice simulator
+    description: |
+      Composes a sample first invoice from the country's L0→L1 effective config (no tenant, nothing persisted).
+      Omit `rent` for the rules-only view (profile + fee rules + provenance, no amounts); supply a positive `rent`
+      for the computed composition. SystemAdminOnly.
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+      - { name: rent, in: query, required: false, schema: { type: integer, format: int64, minimum: 1 }, description: 'Monthly rent, minor units.' }
+      - { name: currency, in: query, required: false, schema: { type: string, default: XOF } }
+      - { name: lease_type, in: query, required: false, schema: { type: string, default: residential } }
+      - { name: composition_choice, in: query, required: false, schema: { type: string } }
+    responses:
+      '200':
+        description: Country first-invoice preview
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data: { $ref: '../components/schemas/config.yaml#/FirstInvoicePreview' }
+      '400': { description: "CONFIG_COUNTRY_REQUIRED, or rent not a positive integer" }
+      '403': { description: Not a platform admin }
+      '500': { description: Failed to compose preview }
+      '501': { description: Preview not available }

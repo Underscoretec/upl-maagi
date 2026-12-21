@@ -99,6 +99,11 @@
             <VendorAccountBalance :vendor-id="vendor.id" />
           </template>
 
+          <!-- Payment accounts: where vendor payments are paid into -->
+          <template v-else-if="activeTab === 'payment-accounts'">
+            <VendorPaymentAccounts :vendor-id="vendor.id" :vendor-name="vendor.display_name" />
+          </template>
+
           <!-- Expense history -->
           <template v-else-if="activeTab === 'expenses'">
             <div v-if="expensesLoading" class="flex justify-center py-8" aria-live="polite">
@@ -130,6 +135,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { vendorsApiClient } from '../services/vendorApi'
 import VendorAccountBalance from '../components/VendorAccountBalance.vue'
+import VendorPaymentAccounts from '../components/VendorPaymentAccounts.vue'
 import ExpenseCard from '../components/ExpenseCard.vue'
 import type { Vendor } from '../types/vendor'
 import type { Expense } from '../types/expense'
@@ -140,13 +146,14 @@ const { t } = useI18n()
 const vendor = ref<Vendor | null>(null)
 const isLoading = ref(false)
 const error = ref<string | null>(null)
-const activeTab = ref('overview')
+const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'overview')
 const vendorExpenses = ref<Expense[]>([])
 const expensesLoading = ref(false)
 
 const tabs = [
   { id: 'overview', label: 'vendors.tabs.overview' },
   { id: 'account', label: 'vendors.tabs.account' },
+  { id: 'payment-accounts', label: 'vendors.tabs.paymentAccounts' },
   { id: 'expenses', label: 'vendors.tabs.expenses' },
 ]
 

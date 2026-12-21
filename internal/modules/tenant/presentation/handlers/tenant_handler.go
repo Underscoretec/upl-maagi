@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	"maagi/internal/shared/config"
 	"maagi/internal/shared/domain"
+	"maagi/internal/shared/numbering"
 	"maagi/internal/shared/presentation"
 
 	"github.com/gin-gonic/gin"
@@ -247,6 +249,39 @@ func (h *TenantHandler) GetCurrentTenant(c *gin.Context) {
 	}
 
 	presentation.SendSuccessResponse(c, http.StatusOK, "Current tenant retrieved successfully", tenant)
+}
+
+// SetAgencyCode sets the current agency's short code (the {TENANT_CODE}
+// numbering token). PUT /api/v1/tenants/current/agency-code
+func (h *TenantHandler) SetAgencyCode(c *gin.Context) {
+	tenantIDValue, exists := c.Get("tenant_id")
+	if !exists {
+		presentation.SendErrorResponse(c, http.StatusUnauthorized, "Tenant ID not found in context", nil)
+		return
+	}
+	tenantID, ok := tenantIDValue.(domain.ID)
+	if !ok {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Invalid tenant ID type", nil)
+		return
+	}
+	var req struct {
+		ShortCode string `json:"short_code"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid request payload", err)
+		return
+	}
+	tenant, err := h.tenantService.SetAgencyShortCode(c.Request.Context(), tenantID, req.ShortCode)
+	if err != nil {
+		if errors.Is(err, services.ErrInvalidAgencyShortCode) {
+			presentation.SendErrorResponseWithDetails(c, http.StatusBadRequest, numbering.CodeAgencyShortCodeInvalid,
+				"Agency code must be 2-10 characters: letters, digits and hyphens", map[string]string{"field": "short_code"})
+			return
+		}
+		h.handleError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Agency code updated", tenant)
 }
 
 // UpdateTenant updates an existing tenant

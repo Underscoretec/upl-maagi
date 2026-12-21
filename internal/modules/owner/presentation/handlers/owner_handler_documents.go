@@ -226,14 +226,6 @@ func (h *OwnerHandler) ListDocuments(c *gin.Context) {
 				  JOIN property.properties p ON p.id = l.property_id
 				  WHERE p.owner_id = $5::uuid
 				)
-				-- Or linked to a payment on owner's property lease
-				OR d.related_entity IN (
-				  SELECT CONCAT('payment:', rp.id::text)
-				  FROM rental.rent_payments rp
-				  JOIN rental.leases l ON l.id = rp.lease_id
-				  JOIN property.properties p ON p.id = l.property_id
-				  WHERE p.owner_id = $6::uuid
-				)
 			  )
 		) sub
 		WHERE 1=1%s`
@@ -241,7 +233,7 @@ func (h *OwnerHandler) ListDocuments(c *gin.Context) {
 	ownerEntityRef := fmt.Sprintf("owner:%s", ownerID.String())
 	args := []interface{}{
 		ownerID.String(), tenantIDParsed.String(), tenantIDParsed.String(),
-		ownerEntityRef, ownerID.String(), ownerID.String(),
+		ownerEntityRef, ownerID.String(),
 	}
 
 	extraWhere := ""

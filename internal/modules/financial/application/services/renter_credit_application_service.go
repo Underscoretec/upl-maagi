@@ -310,12 +310,14 @@ func (s *RenterCreditApplicationService) postOneApplication(
 			}
 		} else {
 			ownerAccountID = ownerAcct.GetID().String()
-			if commissionable, has := inv.CommissionablePortion(applied); has && commissionable.Amount > 0 {
+			if commissionable, has := inv.CommissionablePortion(applied, inv.PaidAmount); has && commissionable.Amount > 0 {
+				// Commission is on the full rent, renter withholding included (RentCommissionBase).
+				commissionable = inv.RentCommissionBase(commissionable)
 				commissionMinor = int64(math.Round(float64(commissionable.Amount) * ownerAcct.CommissionRate / 100))
 				// Authored commission rule (if any) wins over the owner-account rate —
 				// brings per-unit/per-lease overrides and fixed amounts online (§14).
-				// commissionable is both the recovered and the base here, so a fixed
-				// rule recognises its full amount. Legacy rate unchanged when no rule.
+				// Fixed and tiered rules are prorated against the lease's monthly rent.
+				// Legacy rate unchanged when no rule.
 				if s.commissionResolver != nil {
 					chain := domain.CommissionScopeChain{LeaseID: inv.LeaseID, PropertyID: inv.PropertyID}
 					if rule, rerr := s.commissionResolver.Resolve(txCtx, tenantID, chain, domain.CommissionKindManagement, applyAt); rerr != nil {
@@ -325,7 +327,7 @@ func (s *RenterCreditApplicationService) postOneApplication(
 								sharedDomain.Field{Key: "error", Value: rerr.Error()})
 						}
 					} else if rule != nil {
-						commissionMinor = rule.Compute(commissionable.Amount, commissionable.Amount)
+						commissionMinor = s.commissionResolver.Commission(txCtx, tenantID, rule, inv.LeaseID, commissionable.Amount)
 					}
 				}
 			}
@@ -362,6 +364,7 @@ func (s *RenterCreditApplicationService) postOneApplication(
 		SourceType:      "renter_credit_application",
 		SourceID:        &invoiceID,
 	}
+	backdateTransaction(&txReq, applyAt)
 	createdTx, txErr := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, by)
 	if txErr != nil {
 		return fmt.Errorf("create credit application transaction: %w", txErr)

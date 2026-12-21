@@ -1,0 +1,14 @@
+# Current rendering path for the PoC baseline: the API runtime base (alpine +
+# chromium, as in docker/backend/Dockerfile) with the pdfpoc tool, which calls
+# the documents rendering package (ChromeDPPDFConverter).
+#
+#   GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o tools/pdfpoc/bin/pdfpoc-linux ./tools/pdfpoc
+#   podman build -t localhost/pdfpoc-chromium:poc -f tools/pdfpoc/Dockerfile.chromium tools/pdfpoc
+FROM docker.io/library/alpine:3.24
+RUN apk --no-cache add ca-certificates chromium
+ENV CHROME_BIN=/usr/bin/chromium-browser CHROMEDP_NO_SANDBOX=true
+RUN addgroup -g 1001 -S appgroup && adduser -S appuser -u 1001 -G appgroup
+COPY bin/pdfpoc-linux /usr/local/bin/pdfpoc
+USER appuser
+WORKDIR /work
+ENTRYPOINT ["/usr/local/bin/pdfpoc"]

@@ -152,7 +152,7 @@
             <tbody class="bg-white divide-y divide-gray-200">
               <tr v-for="tp in renterRows" :key="tp.id">
                 <td class="px-4 py-3 text-sm text-gray-900 font-medium max-w-[180px] truncate" :title="tp.renter_display_name">
-                  {{ tp.renter_display_name }}
+                  {{ titledName(tp.renter_display_name, tp.renter_salutation, t) }}
                 </td>
                 <td class="px-4 py-3 text-sm text-gray-600">
                   {{ formatDate(tp.lease_start_date) }} — {{ formatDate(tp.lease_end_date) }}
@@ -275,6 +275,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   ChevronRightIcon,
   BuildingOfficeIcon,
@@ -344,6 +345,7 @@ const renterRows = computed(() => {
       owner_id: '',
       property_id: propertyId.value,
       renter_display_name: lease.tenant_display_name,
+      renter_salutation: lease.tenant_salutation,
       lease_start_date: lease.lease_start_date,
       lease_end_date: lease.lease_end_date,
       monthly_rent_amount: lease.monthly_rent?.amount || 0,

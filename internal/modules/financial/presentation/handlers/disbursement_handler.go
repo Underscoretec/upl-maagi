@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -28,14 +29,50 @@ type DisbursementServiceInterface interface {
 	List(ctx context.Context, filters domain.DisbursementFilters, tenantID sharedDomain.ID) ([]*domain.Disbursement, int64, error)
 	Transition(ctx context.Context, id sharedDomain.ID, action services.TransitionAction, payload services.TransitionPayload, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
 	UpdateDraft(ctx context.Context, id sharedDomain.ID, edits services.UpdateDraftFields, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
+	RecordPayment(ctx context.Context, id sharedDomain.ID, in domain.PaymentInput, tenantID, userID sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error)
+	ListPayments(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error)
 }
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
 
 // DisbursementHandler handles HTTP requests for the Disbursement resource.
 type DisbursementHandler struct {
-	service             DisbursementServiceInterface
-	clearedFundsReader  services.OwnerClearedFundsReader // nil-safe; wired via WithClearedFundsReader
+	service            DisbursementServiceInterface
+	clearedFundsReader services.OwnerClearedFundsReader   // nil-safe; wired via WithClearedFundsReader
+	fundingReader      services.DisbursementFundingReader // nil-safe; wired via WithFundingReader
+	detailReader       services.DisbursementDetailReader  // nil-safe; wired via WithDetailReader
+	summarizer         services.DisbursementSummarizer    // nil-safe; wired via WithSummarizer
+	billsReader        disbursementBillsReader            // nil-safe; wired via WithBillsReader
+}
+
+// disbursementBillsReader returns the bills each vendor payment pays. Implemented by
+// *services.DisbursementService.
+type disbursementBillsReader interface {
+	BillsFor(ctx context.Context, tenantID sharedDomain.ID, ids []sharedDomain.ID) (map[string][]services.DisbursementBill, error)
+}
+
+// WithBillsReader adds the bills a vendor payment pays to the list and the detail.
+func (h *DisbursementHandler) WithBillsReader(r disbursementBillsReader) *DisbursementHandler {
+	h.billsReader = r
+	return h
+}
+
+// WithSummarizer makes the KPIs and the list total exact (one aggregate query, no row cap).
+func (h *DisbursementHandler) WithSummarizer(r services.DisbursementSummarizer) *DisbursementHandler {
+	h.summarizer = r
+	return h
+}
+
+// WithDetailReader adds the ledger entries and owner statement to a single disbursement read.
+func (h *DisbursementHandler) WithDetailReader(r services.DisbursementDetailReader) *DisbursementHandler {
+	h.detailReader = r
+	return h
+}
+
+// WithFundingReader adds each listed disbursement's funding (source, advance, batch) to the list.
+func (h *DisbursementHandler) WithFundingReader(r services.DisbursementFundingReader) *DisbursementHandler {
+	h.fundingReader = r
+	return h
 }
 
 // NewDisbursementHandler creates a new DisbursementHandler.
@@ -69,7 +106,10 @@ func mapDisbursementError(c *gin.Context, err error) {
 		switch domainErr.Type {
 		case "disbursement_not_found", "payment_destination_not_found":
 			presentation.SendErrorResponseWithCode(c, http.StatusNotFound, toUpperSnake(string(domainErr.Type)), domainErr.Message, nil)
-		case "invalid_disbursement_transition", "disbursement_not_editable":
+		case "invalid_disbursement_transition", "disbursement_not_editable",
+			"disbursement_not_payable", "disbursement_has_payments", "payment_exceeds_remaining",
+			"disbursement_sent_with_batch", "bill_payment_in_progress", "bill_not_approved",
+			"disbursement_pays_bills_in_full":
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict, toUpperSnake(string(domainErr.Type)), domainErr.Message, nil)
 		case "missing_deposit_reference", "missing_confirmation_reference",
 			"invalid_payee_type", "invalid_disbursement_method", "invalid_amount",
@@ -130,6 +170,9 @@ func (h *DisbursementHandler) Create(c *gin.Context) {
 		Method:        req.Method,
 		Notes:         req.Notes,
 		PayeeNameHint: req.PayeeNameHint,
+		// An owner is paid from what they have available (owner funds read model, locked), as in a
+		// batch; more than that goes through a batch with an agency advance.
+		EnforceAvailable: req.PayeeType == string(domain.PayeeTypeOwner),
 	}
 
 	if req.DestinationID != nil {
@@ -152,6 +195,15 @@ func (h *DisbursementHandler) Create(c *gin.Context) {
 
 	if req.LinkedArtefactType != "" {
 		svcReq.LinkedArtefactType = req.LinkedArtefactType
+	}
+
+	for _, raw := range req.BillIDs {
+		billID, parseErr := sharedDomain.ParseID(raw)
+		if parseErr != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_BILL_ID", "bill_ids must be valid UUIDs", nil)
+			return
+		}
+		svcReq.BillIDs = append(svcReq.BillIDs, billID)
 	}
 
 	if req.ReferencePeriodStart != nil {
@@ -216,9 +268,18 @@ func (h *DisbursementHandler) List(c *gin.Context) {
 		Q:        c.Query("q"),
 	}
 
+	// status takes one status, or several separated by commas (a Payment Center tab's steps).
 	if s := c.Query("status"); s != "" {
-		st := domain.DisbursementStatus(s)
-		filters.Status = &st
+		if strings.Contains(s, ",") {
+			for _, part := range strings.Split(s, ",") {
+				if part = strings.TrimSpace(part); part != "" {
+					filters.Statuses = append(filters.Statuses, domain.DisbursementStatus(part))
+				}
+			}
+		} else {
+			st := domain.DisbursementStatus(s)
+			filters.Status = &st
+		}
 	}
 	if pt := c.Query("payee_type"); pt != "" {
 		ptt := domain.PayeeType(pt)
@@ -235,6 +296,18 @@ func (h *DisbursementHandler) List(c *gin.Context) {
 	if m := c.Query("method"); m != "" {
 		method := domain.DisbursementMethod(m)
 		filters.Method = &method
+	}
+	// paid_from / paid_to (YYYY-MM-DD): the day the money left or the payment was stopped.
+	if pf := c.Query("paid_from"); pf != "" {
+		if t, parseErr := time.Parse("2006-01-02", pf); parseErr == nil {
+			filters.LeftFrom = &t
+		}
+	}
+	if pt := c.Query("paid_to"); pt != "" {
+		if t, parseErr := time.Parse("2006-01-02", pt); parseErr == nil {
+			end := t.Add(24*time.Hour - time.Nanosecond)
+			filters.LeftTo = &end
+		}
 	}
 	if df := c.Query("date_from"); df != "" {
 		t, parseErr := time.Parse(time.RFC3339, df)
@@ -259,6 +332,23 @@ func (h *DisbursementHandler) List(c *gin.Context) {
 	for _, d := range items {
 		responses = append(responses, dto.DisbursementToResponse(d))
 	}
+	h.addFunding(c, tenantID, items, responses)
+
+	// The total of every row matching the filters (not just this page), for the History period.
+	var amountTotal *int64
+	currency := ""
+	if h.summarizer != nil {
+		if rows, err := h.summarizer.Summarize(c.Request.Context(), filters, tenantID); err == nil {
+			var sum int64
+			for _, r := range rows {
+				sum += r.Total
+				if currency == "" {
+					currency = r.Currency
+				}
+			}
+			amountTotal = &sum
+		}
+	}
 
 	totalPages := 0
 	if pageSize > 0 {
@@ -273,7 +363,55 @@ func (h *DisbursementHandler) List(c *gin.Context) {
 		TotalPages:  totalPages,
 		HasNext:     page < totalPages,
 		HasPrevious: page > 1,
+		AmountTotal: amountTotal,
+		Currency:    currency,
 	})
+}
+
+// kpisFromSummary answers GET /disbursements/kpis from one aggregate query: exact counts and totals
+// per step, optionally for one payee type (payee_type), as the Payables cards show them.
+func (h *DisbursementHandler) kpisFromSummary(c *gin.Context, tenantID sharedDomain.ID) {
+	filters := domain.DisbursementFilters{}
+	if pt := c.Query("payee_type"); pt != "" {
+		ptt := domain.PayeeType(pt)
+		filters.PayeeType = &ptt
+	}
+	rows, err := h.summarizer.Summarize(c.Request.Context(), filters, tenantID)
+	if err != nil {
+		mapDisbursementError(c, err)
+		return
+	}
+	kpi := dto.DisbursementKPIResponse{Currency: "XOF"}
+	var biggest int64
+	for _, r := range rows {
+		n := int(r.Count)
+		switch domain.DisbursementStatus(r.Status) {
+		case domain.DisbursementStatusDraft:
+			kpi.PendingSignatureCount += n
+			kpi.PendingSignatureTotal += r.Total
+		case domain.DisbursementStatusPendingSignature:
+			kpi.PendingDepositCount += n
+			kpi.PendingDepositTotal += r.Total
+		case domain.DisbursementStatusDeposited:
+			kpi.PendingConfirmationCount += n
+			kpi.PendingConfirmationTotal += r.Total
+		}
+		if r.Total > biggest && r.Currency != "" {
+			biggest, kpi.Currency = r.Total, r.Currency
+		}
+	}
+	// Due within 7 days keeps its existing meaning: awaiting signature, created in the last 7 days.
+	since := time.Now().UTC().Add(-7 * 24 * time.Hour)
+	pending := domain.DisbursementStatusPendingSignature
+	recent := filters
+	recent.Status, recent.DateFrom = &pending, &since
+	if due, err := h.summarizer.Summarize(c.Request.Context(), recent, tenantID); err == nil {
+		for _, r := range due {
+			kpi.DueWithin7dCount += int(r.Count)
+			kpi.DueWithin7dTotal += r.Total
+		}
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Disbursement KPIs retrieved successfully", kpi)
 }
 
 // ─── GET /api/v1/disbursements/kpis ──────────────────────────────────────────
@@ -302,11 +440,16 @@ func (h *DisbursementHandler) GetKPIs(c *gin.Context) {
 	ctx := c.Request.Context()
 	kpi := dto.DisbursementKPIResponse{}
 
+	if h.summarizer != nil {
+		h.kpisFromSummary(c, tenantID)
+		return
+	}
+
 	// Each KPI bucket counts rows AWAITING the named action — i.e. rows in the
 	// state immediately BEFORE the action would transition them forward. Example:
-	// "PendingValidation" counts rows in status=Confirmed (already confirmed,
-	// next action is Validate), NOT status=Validated (which is the terminal
-	// success state and counts as "done", not "pending").
+	// "PendingConfirmation" counts rows in status=Deposited (sent, next action
+	// is Confirm), NOT status=Confirmed (Paid, the terminal success state,
+	// which counts as "done", not "pending").
 	statusBuckets := []struct {
 		status domain.DisbursementStatus
 		setFn  func(count int, total int64)
@@ -325,11 +468,6 @@ func (h *DisbursementHandler) GetKPIs(c *gin.Context) {
 			// To confirm → deposit posted, awaiting confirmation from bank.
 			domain.DisbursementStatusDeposited,
 			func(n int, t int64) { kpi.PendingConfirmationCount = n; kpi.PendingConfirmationTotal = t },
-		},
-		{
-			// To validate → confirmed, awaiting final operator validation.
-			domain.DisbursementStatusConfirmed,
-			func(n int, t int64) { kpi.PendingValidationCount = n; kpi.PendingValidationTotal = t },
 		},
 	}
 
@@ -476,7 +614,20 @@ func (h *DisbursementHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	presentation.SendSuccessResponse(c, http.StatusOK, "Disbursement retrieved successfully", dto.DisbursementToResponse(disbursement))
+	resp := []dto.DisbursementResponse{dto.DisbursementToResponse(disbursement)}
+	h.addFunding(c, tenantID, []*domain.Disbursement{disbursement}, resp)
+	// History detail: what it posted and the owner statement it is on. A failed read leaves the
+	// section out rather than failing the drawer.
+	if h.detailReader != nil {
+		if entries, err := h.detailReader.LedgerEntries(c.Request.Context(), tenantID, id); err == nil {
+			resp[0].LedgerEntries = entries
+		}
+		if st, err := h.detailReader.OwnerStatement(c.Request.Context(), tenantID, id); err == nil {
+			resp[0].OwnerStatement = st
+		}
+	}
+
+	presentation.SendSuccessResponse(c, http.StatusOK, "Disbursement retrieved successfully", resp[0])
 }
 
 // ─── PATCH /api/v1/disbursements/:id ─────────────────────────────────────────
@@ -691,4 +842,148 @@ func toUpperSnake(s string) string {
 		out = append(out, ch)
 	}
 	return string(out)
+}
+
+// ─── Payments ─────────────────────────────────────────────────────────────────
+
+// ListPayments lists the payments of a payout with what is paid and still owed.
+// @Summary List disbursement payments
+// @Tags Disbursements
+// @Produce json
+// @Param id path string true "Disbursement ID"
+// @Success 200 {object} presentation.SuccessResponse{data=dto.DisbursementPaymentsResponse}
+// @Failure 404 {object} presentation.APIErrorResponse
+// @Security BearerAuth
+// @Router /api/v1/disbursements/{id}/payments [get]
+func (h *DisbursementHandler) ListPayments(c *gin.Context) {
+	tenantID, _, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	id, err := sharedDomain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ID", "id must be a valid UUID", nil)
+		return
+	}
+	d, err := h.service.GetByID(c.Request.Context(), id, tenantID)
+	if err != nil {
+		mapDisbursementError(c, err)
+		return
+	}
+	ps, err := h.service.ListPayments(c.Request.Context(), id, tenantID)
+	if err != nil {
+		mapDisbursementError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Disbursement payments retrieved successfully", dto.DisbursementPaymentsToResponse(d, ps))
+}
+
+// CreatePayment records one payment against a signed payout. A payout can be
+// paid in several payments; it is deposited when they add up to its amount.
+// @Summary Record a disbursement payment
+// @Tags Disbursements
+// @Accept json
+// @Produce json
+// @Param id path string true "Disbursement ID"
+// @Param request body dto.RecordDisbursementPaymentRequest true "Payment"
+// @Success 201 {object} presentation.SuccessResponse{data=dto.RecordDisbursementPaymentResponse}
+// @Failure 400 {object} presentation.APIErrorResponse
+// @Failure 404 {object} presentation.APIErrorResponse
+// @Failure 409 {object} presentation.APIErrorResponse
+// @Security BearerAuth
+// @Router /api/v1/disbursements/{id}/payments [post]
+func (h *DisbursementHandler) CreatePayment(c *gin.Context) {
+	tenantID, userID, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	id, err := sharedDomain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ID", "id must be a valid UUID", nil)
+		return
+	}
+	var req dto.RecordDisbursementPaymentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "VALIDATION_ERROR", err.Error(), nil)
+		return
+	}
+	in := domain.PaymentInput{
+		Amount:        moneyDTOToMoney(req.Amount),
+		Channel:       req.Channel,
+		ChannelDetail: req.ChannelDetail,
+		RecipientType: domain.PaymentRecipient(req.RecipientType),
+		RecipientName: req.RecipientName,
+		Reference:     req.Reference,
+	}
+	if req.PaidAt != "" {
+		paidAt, perr := dto.ParseFlexibleDate(req.PaidAt)
+		if perr != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_PAID_AT", "paid_at must be RFC3339 or YYYY-MM-DD", nil)
+			return
+		}
+		in.PaidAt = paidAt
+	}
+	if req.DocumentID != nil {
+		docID, derr := sharedDomain.ParseID(*req.DocumentID)
+		if derr != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_DOCUMENT_ID", "document_id must be a valid UUID", nil)
+			return
+		}
+		in.DocumentID = &docID
+	}
+	d, p, err := h.service.RecordPayment(c.Request.Context(), id, in, tenantID, userID)
+	if err != nil {
+		mapDisbursementError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusCreated, "Disbursement payment recorded successfully", dto.RecordDisbursementPaymentResponse{
+		Payment:      dto.DisbursementPaymentToResponse(p),
+		Disbursement: dto.DisbursementToResponse(d),
+	})
+}
+
+// addFunding fills each row's funding. A failed lookup leaves the source worked out from the
+// payee type, so the list still answers.
+func (h *DisbursementHandler) addFunding(c *gin.Context, tenantID sharedDomain.ID, items []*domain.Disbursement, responses []dto.DisbursementResponse) {
+	byID := map[string]services.DisbursementFunding{}
+	if h.fundingReader != nil && len(items) > 0 {
+		ids := make([]sharedDomain.ID, 0, len(items))
+		for _, d := range items {
+			ids = append(ids, d.ID)
+		}
+		if got, err := h.fundingReader.ForDisbursements(c.Request.Context(), tenantID, ids); err == nil {
+			byID = got
+		}
+	}
+	for i, d := range items {
+		f, ok := byID[d.ID.String()]
+		if !ok {
+			f = services.DisbursementFunding{Source: services.DisbursementFundingSource(string(d.PayeeType))}
+		}
+		responses[i].Funding = &f
+	}
+	h.addBills(c, tenantID, items, responses)
+}
+
+// addBills fills the bills each vendor payment pays. A failed lookup leaves them out.
+func (h *DisbursementHandler) addBills(c *gin.Context, tenantID sharedDomain.ID, items []*domain.Disbursement, responses []dto.DisbursementResponse) {
+	if h.billsReader == nil {
+		return
+	}
+	ids := make([]sharedDomain.ID, 0, len(items))
+	for _, d := range items {
+		if d.PayeeType == domain.PayeeTypeVendor {
+			ids = append(ids, d.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	byID, err := h.billsReader.BillsFor(c.Request.Context(), tenantID, ids)
+	if err != nil {
+		return
+	}
+	for i, d := range items {
+		responses[i].Bills = byID[d.ID.String()]
+	}
 }

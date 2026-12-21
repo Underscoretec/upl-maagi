@@ -8,7 +8,7 @@ package integration_tests
 // renter-AR-only G4 coverage in invoice_ledger_posting_g4_test.go: after the
 // renter payment leg posts (Cr renter AR), InvoiceLedgerPoster.
 // PostPaymentForAllocation also posts the owner-payable + agency-commission
-// legs, cash-basis, proportional to the amount actually collected, rent
+// legs, cash-basis, on the amount actually collected (rent lines first), rent
 // portion only — against the real, migrated Postgres testcontainer.
 //
 // Run with:
@@ -274,8 +274,8 @@ func TestInvoiceLedgerPosting_OwnerAgencyLegs_MixedInvoice_PostsOnRentPortion(t 
 	ctx := database.ContextWithTenant(context.Background(), tenantID.String())
 	require.NoError(t, poster.PostCharge(ctx, inv.ID, tenantID, actorID))
 
-	// Pay 100k. Rent portion = 100k × (100k rent / 200k lines) = 50k; the
-	// deposit portion gets no owner/agency leg.
+	// Pay 100k. A payment covers the rent lines first, so the rent portion is
+	// the full 100k; the deposit stays open and gets no owner/agency leg.
 	alloc := financialDomain.NewPaymentAllocation(sharedDomain.NewID(), inv.ID, tenantID, actorID,
 		sharedDomain.NewMoneyFromMinorUnits(100_000, "XOF"), time.Now().UTC())
 	require.NoError(t, poster.PostPaymentForAllocation(ctx, tenantID, actorID, inv, alloc))
@@ -285,8 +285,8 @@ func TestInvoiceLedgerPosting_OwnerAgencyLegs_MixedInvoice_PostsOnRentPortion(t 
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), updatedRenter.Balance.Amount, "renter leg posts the full charge/payment")
 
-	// Owner/agency legs post on the 50k rent portion: commission 8% = 4_000,
-	// owner = 46_000.
+	// Owner/agency legs post on the 100k rent portion: commission 8% = 8_000,
+	// owner = 92_000.
 	existsOwner, err := ledgerRepo.ExistsBySource(ctx, "owner_rent_collection", alloc.ID, tenantID)
 	require.NoError(t, err)
 	assert.True(t, existsOwner, "mixed invoice gets an owner leg on the rent portion")
@@ -296,13 +296,13 @@ func TestInvoiceLedgerPosting_OwnerAgencyLegs_MixedInvoice_PostsOnRentPortion(t 
 
 	ownerAcct, err := financialRepos.NewOwnerAccountRepository(sharedPilotPool).GetByOwnerID(ctx, ownerID, tenantID)
 	require.NoError(t, err)
-	assert.Equal(t, int64(46_000), ownerAcct.Balance.Amount, "owner credited the rent portion net of commission")
+	assert.Equal(t, int64(92_000), ownerAcct.Balance.Amount, "owner credited the rent portion net of commission")
 
 	// M2: assert the commission BUCKET (the single agency row's scalar now mixes
 	// in the deposit portion); the commission on the rent portion is the bucket.
 	agencyBal, err := financialRepos.NewAgencyBucketBalanceReader(sharedPilotPool).BucketBalances(ctx, tenantID, "XOF")
 	require.NoError(t, err)
-	assert.Equal(t, int64(4_000), agencyBal.Commission.Amount, "agency credited the commission on the rent portion")
+	assert.Equal(t, int64(8_000), agencyBal.Commission.Amount, "agency credited the commission on the rent portion")
 }
 
 // ---------------------------------------------------------------------------

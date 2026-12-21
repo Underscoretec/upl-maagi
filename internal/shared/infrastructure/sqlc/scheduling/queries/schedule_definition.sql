@@ -68,9 +68,9 @@ WHERE (sqlc.narg('category')::text IS NULL OR category = sqlc.narg('category'))
   AND (sqlc.narg('is_system')::boolean IS NULL OR is_system_schedule = sqlc.narg('is_system'))
   AND (
     sqlc.narg('search')::text IS NULL
-    OR name ILIKE '%' || sqlc.narg('search') || '%'
-    OR description ILIKE '%' || sqlc.narg('search') || '%'
-    OR schedule_type ILIKE '%' || sqlc.narg('search') || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(schedule_type) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
   )
 ORDER BY
   CASE WHEN sqlc.arg('sort_by')::text IN ('name','schedule_type','category') AND sqlc.arg('sort_order')::text = 'desc'
@@ -89,9 +89,9 @@ WHERE (sqlc.narg('category')::text IS NULL OR category = sqlc.narg('category'))
   AND (sqlc.narg('is_system')::boolean IS NULL OR is_system_schedule = sqlc.narg('is_system'))
   AND (
     sqlc.narg('search')::text IS NULL
-    OR name ILIKE '%' || sqlc.narg('search') || '%'
-    OR description ILIKE '%' || sqlc.narg('search') || '%'
-    OR schedule_type ILIKE '%' || sqlc.narg('search') || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
+    OR app.search_key(schedule_type) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'
   );
 
 -- name: ListScheduleDefinitionsByIDs :many

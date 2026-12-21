@@ -101,6 +101,9 @@ func TestRecordInvoicePayment_CreatesPaymentAndSettles(t *testing.T) {
 	assert.Equal(t, domain.PaymentStatusCompleted, pc.created[0].Status)
 	assert.False(t, res.PaymentID.IsEmpty())
 	assert.Equal(t, pc.created[0].ID, res.PaymentID)
+	recorder, ok := pc.created[0].RecordedBy()
+	assert.True(t, ok, "a payment entered by a user records who entered it")
+	assert.Equal(t, by, recorder)
 
 	// And correlated to the open invoice.
 	require.Len(t, res.Correlation.Allocations, 1)
@@ -275,4 +278,35 @@ func TestRecordInvoicePayment_NoOpenInvoicesBecomesCredit(t *testing.T) {
 	require.Len(t, pc.created, 1)               // payment still recorded
 	assert.Empty(t, res.Correlation.Allocations) // nothing to settle
 	assert.Equal(t, int64(75_000), res.Correlation.Credit.Amount)
+}
+
+// TestRecordInvoicePayment_Imported_HasNoRecorder — an imported payment is
+// tagged as such and shows no "recorded by": the importing user did not take it.
+func TestRecordInvoicePayment_Imported_HasNoRecorder(t *testing.T) {
+	tenantID, clientID, by := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	inv := issuedInvoice(t, clientID, tenantID, by, 200_000)
+	corr := NewPaymentCorrelationService(&fakeOpenInvoiceRepo{open: []*domain.Invoice{inv}}, &fakeAllocRepo{}, &fakeCreditPort{}, inlineTx{})
+	pc := &fakePaymentCreator{}
+	svc := NewInvoicePaymentService(pc, corr, inlineTx{})
+
+	_, err := svc.RecordInvoicePayment(context.Background(), RecordInvoicePaymentInput{
+		TenantID: tenantID, ClientID: clientID, By: by,
+		Amount: xof(200_000), Method: "cash", ReceiptRef: "R-IMP", PaidAt: time.Now().UTC(),
+		AlreadyCleared: true, Imported: true,
+	})
+	require.NoError(t, err)
+	require.Len(t, pc.created, 1)
+	assert.True(t, pc.created[0].IsImported())
+	_, ok := pc.created[0].RecordedBy()
+	assert.False(t, ok, "an imported payment shows no recorder")
+
+	pcU := &fakePaymentCreator{}
+	svcU := NewInvoicePaymentService(pcU, corr, inlineTx{})
+	_, err = svcU.RecordUnlinkedPayment(context.Background(), RecordInvoicePaymentInput{
+		TenantID: tenantID, ClientID: clientID, By: by,
+		Amount: xof(1_000), Method: "cash", ReceiptRef: "R-IMP-UNL", Imported: true,
+	}, "no invoice reference on payment row")
+	require.NoError(t, err)
+	require.Len(t, pcU.created, 1)
+	assert.True(t, pcU.created[0].IsImported(), "an imported unattributed payment is tagged too")
 }

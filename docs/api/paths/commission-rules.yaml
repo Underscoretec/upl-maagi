@@ -1,0 +1,136 @@
+# Commission rules (financial.commission_rules): dedicated, effective-dated
+# commission overrides per scope (tenant default / engagement / property / unit / lease).
+# Access: reads need leases:read or commissions:read; writes need leases:write or
+# commissions:write. The tenant-scope (agency default) is writable by the agency
+# administrator only (403 COMMISSION_RULE_AGENCY_DEFAULT_ADMIN_ONLY).
+
+/commission-rules:
+  post:
+    summary: Create commission rule
+    description: "Creates a rule. `percentage` needs `rate_percent` (0-100), `fixed` needs a positive `amount`; a non-tenant scope requires `scope_id`, tenant scope must not carry one."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/CommissionRuleRequest
+    responses:
+      '201':
+        description: Created. `data` is a CommissionRule.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid body, or COMMISSION_RULE_INVALID_SCOPE_ID / COMMISSION_RULE_TENANT_SCOPE_NO_ID / COMMISSION_RULE_SCOPE_ID_REQUIRED / COMMISSION_RULE_INVALID_SCOPE / COMMISSION_RULE_INVALID_KIND / COMMISSION_RULE_RATE_REQUIRED / COMMISSION_RULE_RATE_TOO_HIGH / COMMISSION_RULE_AMOUNT_REQUIRED / COMMISSION_RULE_INVALID_CALC_TYPE / COMMISSION_RULE_WINDOW_INVERTED"}
+      '401': {description: Unauthorized}
+      '403': {description: "Forbidden / COMMISSION_RULE_AGENCY_DEFAULT_ADMIN_ONLY"}
+    tags:
+    - Commission Rules
+
+  get:
+    summary: List commission rules
+    description: "`data` is an array of CommissionRule. Expired rules are excluded unless include_expired=true."
+    parameters:
+    - {name: scope, in: query, required: false, schema: {type: string, enum: [tenant, engagement, property, unit, lease]}}
+    - {name: scope_id, in: query, required: false, schema: {type: string, format: uuid}}
+    - {name: kind, in: query, required: false, schema: {type: string, enum: [management, renewal]}}
+    - {name: include_expired, in: query, required: false, schema: {type: boolean, default: false}}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid scope_id"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+    tags:
+    - Commission Rules
+
+/commission-rules/effective:
+  get:
+    summary: Preview the effective commission rule
+    description: "The single authored rule the posting path would apply for a lease's scope chain. `data` is a CommissionRule, or null when no authored rule applies (the caller falls back to the engagement / owner-account rate)."
+    parameters:
+    - {name: lease_id, in: query, required: false, schema: {type: string, format: uuid}}
+    - {name: unit_id, in: query, required: false, schema: {type: string, format: uuid}}
+    - {name: property_id, in: query, required: false, schema: {type: string, format: uuid}}
+    - {name: engagement_id, in: query, required: false, schema: {type: string, format: uuid}}
+    - {name: kind, in: query, required: false, schema: {type: string, enum: [management, renewal]}}
+    - {name: as_of, in: query, required: false, schema: {type: string, format: date-time}, description: "RFC3339; defaults to now."}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid id parameter or as_of"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+    tags:
+    - Commission Rules
+
+/commission-rules/{id}:
+  get:
+    summary: Get commission rule
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Success. `data` is a CommissionRule.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid commission rule id"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "COMMISSION_RULE_NOT_FOUND"}
+    tags:
+    - Commission Rules
+
+  patch:
+    summary: Update commission rule
+    description: "Partial update of the mutable fields (calc_type, rate_percent, amount, basis, trigger, effective window, notes); scope and kind are immutable. Switching to fixed clears the rate; switching to percentage clears the amount."
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/financial.yaml#/CommissionRuleRequest
+    responses:
+      '200':
+        description: Success. `data` is a CommissionRule.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid body or a COMMISSION_RULE_* validation code (see create)"}
+      '401': {description: Unauthorized}
+      '403': {description: "Forbidden / COMMISSION_RULE_AGENCY_DEFAULT_ADMIN_ONLY"}
+      '404': {description: "COMMISSION_RULE_NOT_FOUND"}
+    tags:
+    - Commission Rules
+
+  delete:
+    summary: Delete commission rule
+    description: "Returns 200 with `data: {id}`."
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: Deleted
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "Invalid commission rule id"}
+      '401': {description: Unauthorized}
+      '403': {description: "Forbidden / COMMISSION_RULE_AGENCY_DEFAULT_ADMIN_ONLY"}
+      '404': {description: "COMMISSION_RULE_NOT_FOUND"}
+    tags:
+    - Commission Rules

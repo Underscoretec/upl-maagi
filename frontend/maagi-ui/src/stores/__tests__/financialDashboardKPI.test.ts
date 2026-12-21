@@ -19,10 +19,7 @@ vi.mock('@/services/ownerPaymentService', () => ({
     getFinancialDashboardKPI: vi.fn(),
     getPaymentCenterKPI: vi.fn(),
     getFinancialDashboard: vi.fn().mockResolvedValue({}),
-    createPaymentBatch: vi.fn(),
     generateStatement: vi.fn(),
-    calculateCommission: vi.fn(),
-    processPaymentBatch: vi.fn(),
   },
 }))
 

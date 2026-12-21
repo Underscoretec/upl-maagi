@@ -3,9 +3,8 @@
  * Tests all tenant schedule API operations
  */
 
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { tenantScheduleService } from '../tenantSchedule.service'
-import { createApiClient } from '../../apiClient'
 import type {
   TenantSchedule,
   CreateScheduleRequest,
@@ -14,29 +13,29 @@ import type {
   TestNotificationRequest,
 } from '@/types/scheduling/schedule.types'
 
-// Mock the API client
-vi.mock('../../apiClient', () => ({
-  createApiClient: vi.fn(() => ({
+// Mock the API client: the service creates its client once at import time,
+// so the tests must share that same instance.
+const { mockClient } = vi.hoisted(() => ({
+  mockClient: {
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
     delete: vi.fn(),
-  })),
+  },
+}))
+
+vi.mock('../../apiClient', () => ({
+  createApiClient: vi.fn(() => mockClient),
   handleApiResponse: vi.fn((response) => response.data.data),
   buildQueryParams: vi.fn((params) => new URLSearchParams(params)),
 }))
 
 describe('TenantScheduleService', () => {
-  let mockClient: any
-
   beforeEach(() => {
-    // Get the mock client instance
-    mockClient = (createApiClient as any)()
-    vi.clearAllMocks()
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
+    mockClient.get.mockReset()
+    mockClient.post.mockReset()
+    mockClient.put.mockReset()
+    mockClient.delete.mockReset()
   })
 
   describe('createSchedule', () => {

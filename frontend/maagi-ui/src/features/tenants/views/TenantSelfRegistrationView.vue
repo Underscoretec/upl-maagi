@@ -178,18 +178,17 @@
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label for="registration-phone" class="block text-sm font-medium text-gray-700 mb-2">
               Phone Number <span class="text-red-500">*</span>
             </label>
-            <input
+            <PhoneInput
+              id="registration-phone"
               v-model="formData.phone"
-              type="tel"
-              class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              :class="errors.phone ? 'border-red-500' : 'border-gray-300'"
-              placeholder="+1 (555) 123-4567"
-              @blur="validateField('phone')"
+              defaults-scope="platform"
+              required
+              @update:valid="phoneValid = $event"
             />
-            <p v-if="errors.phone" class="mt-1 text-sm text-red-600">
+            <p v-if="errors.phone && phoneValid" class="mt-1 text-sm text-red-600">
               {{ errors.phone }}
             </p>
           </div>
@@ -747,6 +746,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { useRouter } from 'vue-router'
 import { CheckIcon, CheckCircleIcon, ExclamationCircleIcon } from '@heroicons/vue/24/solid'
 
@@ -873,7 +873,8 @@ const validateField = (field: keyof RegistrationData) => {
     case 'phone':
       if (!formData.value.phone.trim()) {
         errors.value[field] = 'Phone number is required'
-      } else if (!/^[\d\s\-\+\(\)]+$/.test(formData.value.phone)) {
+      } else if (!phoneValid.value) {
+        // PhoneInput shows the specific message under the field.
         errors.value[field] = 'Please enter a valid phone number'
       }
       break
@@ -968,6 +969,9 @@ const validateStep = (step: number): boolean => {
 }
 
 // Can Proceed to Next Step
+// Reported by PhoneInput (libphonenumber check against the chosen country).
+const phoneValid = ref(true)
+
 const canProceedToNextStep = computed(() => {
   switch (currentStep.value) {
     case 1:
@@ -982,6 +986,7 @@ const canProceedToNextStep = computed(() => {
         formData.value.contactName &&
         formData.value.email &&
         formData.value.phone &&
+        phoneValid.value &&
         formData.value.country &&
         formData.value.addressLine1 &&
         formData.value.city &&

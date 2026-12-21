@@ -885,11 +885,7 @@ func deriveFieldsFromTemplateHTML(html string) []FieldMetadata {
 	// Create a lightweight rendering service just for extraction
 	// Create a default domain logger for extraction only (no PDF generation required)
 	domainLogger := sharedLogger.NewDefaultDomainLogger()
-	renderingSvc, err := rendering.NewRenderingService(domainLogger)
-	if err != nil {
-		// Fallback to empty if rendering service cannot init (e.g., chromedp issues); extractor does not require PDF
-		return []FieldMetadata{}
-	}
+	renderingSvc := rendering.NewRenderingServiceWithEngine(nil, domainLogger) // extraction only, no PDF
 
 	names := renderingSvc.ExtractDataFieldNames(html)
 	kinds := renderingSvc.ExtractFieldKinds(html)

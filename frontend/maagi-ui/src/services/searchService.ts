@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/searchKey'
 import type { Property, PropertyFilters } from '@/types/property'
 import { createApiClient, handleApiResponse } from './apiClient'
 import type { ApiResponse } from '@/types/api'
@@ -468,7 +469,7 @@ export class SearchService {
     ]
     
     return allLocations.filter(location => 
-      location.name.toLowerCase().includes(query.toLowerCase())
+      matchesSearch(location.name, query.toLowerCase())
     )
   }
 

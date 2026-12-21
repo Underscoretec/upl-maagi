@@ -24,6 +24,8 @@ import type {
   BulkUpdateStatusResponse,
   LeaseMonthlyInvoicePreview,
   LeasePaymentSummary,
+  RentWithholding,
+  RentWithholdingRule,
 } from '@/types/lease'
 import type {
   LeaseAmendment,
@@ -50,6 +52,18 @@ export interface LeaseListResponse {
 
 import { fromMinorUnits, toMinorUnits, getDefaultCurrency } from '@/utils/currency'
 import { toRFC3339 } from '@/utils/date'
+
+/** The PATCH body of a withholding period: { from, to? } as RFC3339, or { from: null } to clear it. */
+function rentWithholdingPayload(value: RentWithholding | null) {
+  if (!value) return { from: null }
+  return { from: toRFC3339(value.from), ...(value.to ? { to: toRFC3339(value.to) } : {}) }
+}
+
+/** Backend rent_withholding ({from, to} as RFC3339) to YYYY-MM-DD dates; undefined when none. */
+function toRentWithholding(raw: { from?: string; to?: string } | null | undefined): RentWithholding | undefined {
+  if (!raw?.from) return undefined
+  return { from: raw.from.slice(0, 10), ...(raw.to ? { to: raw.to.slice(0, 10) } : {}) }
+}
 
 /**
  * Merge the per-lease cadence override (`settings.payment_profile`) with the first-invoice
@@ -115,6 +129,7 @@ export function buildCreateLeasePayload(leaseData: CreateLeaseRequest): Record<s
           company_name: leaseData.newRenter.companyName || undefined,
           registration_number: leaseData.newRenter.registrationNumber || undefined,
           contact_person_name: leaseData.newRenter.contactPersonName || undefined,
+          salutation: leaseData.newRenter.salutation || undefined,
           email: leaseData.newRenter.email,
           phone: leaseData.newRenter.phone,
           secondary_phone: leaseData.newRenter.secondaryPhone || undefined,
@@ -132,6 +147,10 @@ export function buildCreateLeasePayload(leaseData: CreateLeaseRequest): Record<s
       currency: getDefaultCurrency(),
     },
     deposit_custody: leaseData.depositCustody || undefined,
+    // Renter withholding: a null start clears it on a draft's terms; a new lease ignores it.
+    rent_withholding: {
+      from: leaseData.rentWithholdingFrom ? toISODateTime(leaseData.rentWithholdingFrom) : null,
+    },
     // Per-lease cadence/mode override (merged over tenant/platform defaults by
     // the backend LeaseSettingsResolver). Sent as { payment_profile: {...} }.
     settings: buildLeaseSettings(leaseData),
@@ -269,6 +288,19 @@ class LeaseApiService {
   }
 
   /**
+   * The agency's country rule for renter withholding on a day (YYYY-MM-DD), or null when the country
+   * has none.
+   */
+  async getRentWithholdingRule(date?: string): Promise<RentWithholdingRule | null> {
+    const query = date ? `?${buildQueryParams({ date })}` : ''
+    const response = await this.client.get<ApiResponse<{ available: boolean; rule?: RentWithholdingRule }>>(
+      `/leases/withholding-rule${query}`,
+    )
+    const data = handleApiResponse(response)
+    return data?.available && data.rule ? data.rule : null
+  }
+
+  /**
    * Get leases with filtering and pagination
    */
   async getLeases(filters?: LeaseFilters): Promise<LeaseListResponse> {
@@ -326,6 +358,7 @@ class LeaseApiService {
           unitNumber: backendLease.unit_number || '',
           renterId: backendLease.renter_id,
           renterName: backendLease.renter_name || '',
+          renterSalutation: backendLease.renter_salutation || undefined,
           tenantId: backendLease.renter_id || backendLease.tenant_id,
           tenantName: backendLease.renter_name || '',
           tenantEmail: backendLease.renter_email || '',
@@ -379,6 +412,7 @@ class LeaseApiService {
           // config) + paid/outstanding/settled — drives the activation panel.
           initialObligation: backendLease.initial_obligation || undefined,
           depositCustody: backendLease.deposit_custody || undefined,
+          rentWithholding: toRentWithholding(backendLease.rent_withholding),
           type: (backendLease.lease_type || 'residential') as LeaseType,
           terms: {
             duration: 12, // Default
@@ -450,6 +484,7 @@ class LeaseApiService {
         return {
           id: backendLease.id,
           leaseNumber: backendLease.lease_number,
+          billingMode: backendLease.billing_mode || undefined,
           propertyId: backendLease.property_id,
           propertyName: backendLease.property_name || '', // Don't use lease_number as fallback
           propertyAddress: backendLease.property_address || '',
@@ -458,6 +493,7 @@ class LeaseApiService {
           unitNumber: backendLease.unit_number || '',
           renterId: backendLease.renter_id,
           renterName: backendLease.renter_name || '',
+          renterSalutation: backendLease.renter_salutation || undefined,
           tenantId: backendLease.renter_id || backendLease.tenant_id,
           tenantName: backendLease.renter_name || '',
           tenantEmail: backendLease.renter_email || '',
@@ -511,6 +547,7 @@ class LeaseApiService {
           // config) + paid/outstanding/settled — drives the activation panel.
           initialObligation: backendLease.initial_obligation || undefined,
           depositCustody: backendLease.deposit_custody || undefined,
+          rentWithholding: toRentWithholding(backendLease.rent_withholding),
           type: (backendLease.lease_type || 'residential') as LeaseType,
           terms: {
             duration: 12,
@@ -581,6 +618,7 @@ class LeaseApiService {
           unitNumber: backendLease.unit_number || '',
           renterId: backendLease.renter_id,
           renterName: backendLease.renter_name || '',
+          renterSalutation: backendLease.renter_salutation || undefined,
           tenantId: backendLease.renter_id || backendLease.tenant_id,
           tenantName: backendLease.renter_name || '',
           tenantEmail: backendLease.renter_email || '',
@@ -686,6 +724,10 @@ class LeaseApiService {
 
       // Classification + portal
       if (src.type !== undefined) backendPayload.lease_type = src.type
+      // Renter withholding: { from, to? } sets it, null clears it.
+      if (src.rentWithholding !== undefined) {
+        backendPayload.rent_withholding = rentWithholdingPayload(src.rentWithholding)
+      }
       if (src.sendPortalInvite !== undefined)
         backendPayload.send_portal_invite = src.sendPortalInvite
 
@@ -738,6 +780,17 @@ class LeaseApiService {
       console.warn('Update lease API call failed, returning mock data for demo:', error.message)
       return this.getMockLease(id)
     }
+  }
+
+  /**
+   * Set (or, with null, clear) the renter's withholding period. Unlike updateLease, a refusal is thrown
+   * so the caller can show why (rental.lease.withholding_not_allowed / _dates_invalid).
+   */
+  async setRentWithholding(id: string, value: RentWithholding | null): Promise<Lease> {
+    const response = await this.client.patch<ApiResponse<Lease>>(`/leases/${id}`, {
+      rent_withholding: rentWithholdingPayload(value),
+    })
+    return handleApiResponse(response)
   }
 
   /**
@@ -986,25 +1039,6 @@ class LeaseApiService {
     } catch (error: any) {
       console.warn('Get payments API call failed, returning mock data for demo:', error.message)
       return this.getMockPayments(leaseId)
-    }
-  }
-
-  /**
-   * Record a lease payment
-   */
-  async recordPayment(
-    leaseId: string,
-    payment: Omit<LeasePayment, 'id' | 'leaseId'>,
-  ): Promise<LeasePayment> {
-    try {
-      const response = await this.client.post<ApiResponse<LeasePayment>>(
-        `/leases/${leaseId}/payments`,
-        payment,
-      )
-      return handleApiResponse(response)
-    } catch (error: any) {
-      console.warn('Record payment API call failed, returning mock data for demo:', error.message)
-      return this.getMockPayment(leaseId)
     }
   }
 
@@ -1479,17 +1513,6 @@ class LeaseApiService {
     ]
   }
 
-  private getMockPayment(leaseId: string): LeasePayment {
-    return {
-      id: `payment-${Date.now()}`,
-      leaseId,
-      amount: 2000,
-      dueDate: new Date().toISOString(),
-      status: 'pending',
-      type: 'rent',
-    }
-  }
-
   private getMockStatistics(): LeaseStatistics {
     return {
       total: 45,
@@ -1712,7 +1735,6 @@ export const LeaseService = {
   uploadLeaseDocuments: (leaseId: string, files: File[], onProgress?: any) =>
     leaseApi.uploadLeaseDocuments(leaseId, files, onProgress),
   getLeasePayments: (leaseId: string) => leaseApi.getLeasePayments(leaseId),
-  recordPayment: (leaseId: string, payment: any) => leaseApi.recordPayment(leaseId, payment),
   getLeaseStatistics: () => leaseApi.getLeaseStatistics(),
   getExpiringLeases: (daysAhead?: number) => leaseApi.getExpiringLeases(daysAhead),
   sendRenewalReminder: (leaseId: string) => leaseApi.sendRenewalReminder(leaseId),

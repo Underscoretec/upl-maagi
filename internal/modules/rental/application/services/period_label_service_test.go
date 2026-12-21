@@ -23,12 +23,12 @@ func TestPeriodLabel_Render(t *testing.T) {
 	svc := services.NewPeriodLabelService()
 
 	cases := []struct {
-		name       string
-		anchor     string
-		freq       rentalDomain.PaymentFrequency
-		idx        int
-		locale     string
-		want       string
+		name   string
+		anchor string
+		freq   rentalDomain.PaymentFrequency
+		idx    int
+		locale string
+		want   string
 	}{
 		// Monthly — anchor Jan 5 2025
 		{"monthly EN P1", "2025-01-05", rentalDomain.PaymentFrequencyMonthly, 1, "en", "Jan 2025"},

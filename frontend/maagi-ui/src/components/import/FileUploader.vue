@@ -79,7 +79,12 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
+
+const { t } = useI18n()
+const notify = useToast()
 
 const emit = defineEmits<{
   fileSelected: [file: File]
@@ -107,7 +112,7 @@ const handleFileSelect = (e: Event) => {
 
 const handleFile = (selectedFile: File) => {
   if (!selectedFile.name.endsWith('.csv')) {
-    alert('Only CSV files are supported')
+    notify.warning(t('common.notice.onlyCsv'))
     return
   }
   file.value = selectedFile

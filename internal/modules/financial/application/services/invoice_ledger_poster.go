@@ -67,7 +67,34 @@ type InvoiceLedgerPoster struct {
 	// scope chain, the poster uses the legacy rate path unchanged. See
 	// commission-resolution.md §14 (authored-first shim).
 	commissionResolver *CommissionResolver
+
+	// advances recovers open owner advances from the owner's share once it is
+	// credited (after commission; capped by the owner's balance so the period's
+	// costs come first). Optional: unset, no advance is recovered here.
+	advances advanceRecoverer
+
+	// depositCustody says who holds a lease's deposit; an owner-held deposit is
+	// credited to the owner instead of the agency's deposit bucket. Optional.
+	depositCustody LeaseDepositCustodyReader
 }
+
+// advanceRecoverer is the port over OwnerAdvanceService.RecoverFromCollection.
+type advanceRecoverer interface {
+	RecoverFromCollection(ctx context.Context, ownerID sharedDomain.ID, credited sharedDomain.Money, sourceID sharedDomain.ID, collectedAt time.Time, tenantID, actorID sharedDomain.ID) (sharedDomain.Money, error)
+}
+
+// SetAdvanceRecoverer wires advance recovery into rent collection.
+func (p *InvoiceLedgerPoster) SetAdvanceRecoverer(r advanceRecoverer) { p.advances = r }
+
+// LeaseDepositCustodyReader reads who holds a lease's security deposit
+// (held_by_agency | held_by_owner | previously_satisfied | no_deposit_required).
+type LeaseDepositCustodyReader interface {
+	LeaseDepositCustody(ctx context.Context, leaseID, tenantID sharedDomain.ID) (string, error)
+}
+
+// SetDepositCustodyReader wires the lease custody read. Unset, every collected
+// deposit is held by the agency.
+func (p *InvoiceLedgerPoster) SetDepositCustodyReader(r LeaseDepositCustodyReader) { p.depositCustody = r }
 
 // SetEngagementReader wires the optional active-rental-engagement reader used to
 // resolve the per-property rental commission rate (#1171). When unset, the poster
@@ -214,20 +241,6 @@ func (p *InvoiceLedgerPoster) postChargeForInvoice(ctx context.Context, invoice 
 		return nil
 	}
 
-	// IF-9 — per-lease ledger-feeder exclusivity: this poster only owns
-	// accounts whose billing_mode is "invoice". A "schedule" account (the
-	// default) is fed by the legacy 4-leg projection instead — posting here
-	// too would double-count renter_accounts. This is what stops inline-import
-	// invoices (maybeSettleInlineInvoice) from double-posting against a
-	// legacy, schedule-fed lease that happens to also carry an invoice.
-	if account.BillingMode != domain.BillingModeInvoice {
-		p.info("invoice ledger posting: account is schedule-mode, skipping charge leg (owned by the schedule feeder)",
-			sharedDomain.Field{Key: "invoice_id", Value: invoiceID.String()},
-			sharedDomain.Field{Key: "renter_account_id", Value: account.GetID().String()},
-			sharedDomain.Field{Key: "billing_mode", Value: string(account.BillingMode)})
-		return nil
-	}
-
 	sourceID := invoiceID
 	if _, err := p.ledger.PostChargeToRenter(ctx, PostChargeToRenterRequest{
 		AccountID:   account.GetID(),
@@ -283,18 +296,6 @@ func (p *InvoiceLedgerPoster) PostPaymentForAllocation(
 		p.warn("invoice ledger posting: could not resolve renter account for allocation, skipping",
 			sharedDomain.Field{Key: "allocation_id", Value: alloc.ID.String()},
 			sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()})
-		return nil
-	}
-
-	// IF-9 — per-lease ledger-feeder exclusivity: see the identical gate in
-	// PostCharge above. A "schedule" account's payment leg is posted by the
-	// schedule-driven feeders (PaymentReceivedEventHandler / the import
-	// matcher hook), not here.
-	if account.BillingMode != domain.BillingModeInvoice {
-		p.info("invoice ledger posting: account is schedule-mode, skipping payment leg (owned by the schedule feeder)",
-			sharedDomain.Field{Key: "allocation_id", Value: alloc.ID.String()},
-			sharedDomain.Field{Key: "renter_account_id", Value: account.GetID().String()},
-			sharedDomain.Field{Key: "billing_mode", Value: string(account.BillingMode)})
 		return nil
 	}
 
@@ -432,12 +433,12 @@ func (p *InvoiceLedgerPoster) postOwnerAgencyLegsForAllocation(
 		return
 	}
 	// IF-4-rem — the owner/agency legs apply to the RENT portion of the
-	// allocation only (rent + prepaid_rent, proportional to the amount
-	// collected). Deposit is a held liability and standalone fees are agency
+	// allocation only (rent + prepaid_rent; a payment covers the rent lines
+	// first, see Invoice.SplitPayment). Deposit is a held liability and standalone fees are agency
 	// revenue booked separately (doc 10 G4 scope, doc 11 Option A) — neither is
 	// owner-shared or rent-commissionable. A pure deposit/fee invoice has no
 	// rent portion and is skipped entirely (the renter-AR leg is unaffected).
-	rentPortion, hasRent := invoice.CommissionablePortion(alloc.Amount)
+	rentPortion, hasRent := invoice.CommissionablePortion(alloc.Amount, appliedBefore(invoice, alloc))
 	if !hasRent {
 		p.info("invoice ledger posting: allocation has no rent portion, skipping owner/agency legs",
 			sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()},
@@ -516,6 +517,17 @@ func (p *InvoiceLedgerPoster) postOwnerAgencyLegsForAllocation(
 			sharedDomain.Field{Key: "allocation_id", Value: alloc.ID.String()},
 			sharedDomain.Field{Key: "owner_account_id", Value: ownerAccount.GetID().String()},
 			sharedDomain.Field{Key: "error", Value: err.Error()})
+		return
+	}
+
+	// The owner's share is credited: recover what open advances are due.
+	if p.advances != nil {
+		if _, err := p.advances.RecoverFromCollection(ctx, renterAccount.OwnerID, ownerAmount, alloc.ID, alloc.AppliedAt, tenantID, postedBy); err != nil {
+			p.warn("invoice ledger posting: advance recovery failed; it will be retried with the next collection",
+				sharedDomain.Field{Key: "allocation_id", Value: alloc.ID.String()},
+				sharedDomain.Field{Key: "owner_id", Value: renterAccount.OwnerID.String()},
+				sharedDomain.Field{Key: "error", Value: err.Error()})
+		}
 	}
 }
 
@@ -573,6 +585,17 @@ const (
 	sourceTypeRenterCreditCreated = "renter_credit_created"
 )
 
+// appliedBefore is what the invoice had received before this allocation. The
+// caller posts right after settling, so the invoice's paid amount already
+// includes the allocation (paid = the sum of its allocations).
+func appliedBefore(invoice *domain.Invoice, alloc domain.PaymentAllocation) sharedDomain.Money {
+	before := invoice.PaidAmount.Amount - alloc.Amount.Amount
+	if before < 0 {
+		before = 0
+	}
+	return sharedDomain.NewMoneyFromMinorUnits(before, alloc.Amount.Currency)
+}
+
 // postItemTypeRecognitionForAllocation recognises the NON-rent portions of a
 // settlement allocation (B-collect-2 / Model B 2b) so the trust identity holds
 // (agency_cash = Σ owner + Σ deposit_liability + agency(commission + fee − opex)):
@@ -597,9 +620,14 @@ func (p *InvoiceLedgerPoster) postItemTypeRecognitionForAllocation(
 	}
 	sourceID := alloc.ID
 
-	// Deposit portion → deposit_liability (agency-held custody).
+	// Deposit portion → deposit_liability (agency-held custody), or the owner's
+	// balance when the owner holds the deposit (the agency passes it on).
 	var depositAmt int64
-	if depositPortion, ok := invoice.DepositPortion(alloc.Amount); ok {
+	applied := appliedBefore(invoice, alloc)
+	if depositPortion, ok := invoice.DepositPortion(alloc.Amount, applied); ok && p.depositHeldByOwner(ctx, invoice, tenantID) {
+		depositAmt = depositPortion.Amount
+		p.postOwnerHeldDeposit(ctx, tenantID, postedBy, invoice, alloc, depositPortion)
+	} else if ok {
 		depositAmt = depositPortion.Amount
 		if err := p.ledger.PostAgencyCashIn(ctx, PostAgencyCashInRequest{
 			Amount:      depositPortion,
@@ -619,7 +647,7 @@ func (p *InvoiceLedgerPoster) postItemTypeRecognitionForAllocation(
 
 	// Remainder (everything not rent and not deposit) → agency fee revenue.
 	var rentAmt int64
-	if rentPortion, ok := invoice.CommissionablePortion(alloc.Amount); ok {
+	if rentPortion, ok := invoice.CommissionablePortion(alloc.Amount, applied); ok {
 		rentAmt = rentPortion.Amount
 	}
 	remainder := alloc.Amount.Amount - rentAmt - depositAmt
@@ -648,3 +676,71 @@ func (p *InvoiceLedgerPoster) postItemTypeRecognitionForAllocation(
 // chargeCategoryForInvoiceType mapping returned invalid ledger categories
 // ("rent"/"maintenance"/…) that fell through to manual_adjustment and were
 // dropped — see InvoiceService.autoPostChargeForInvoice for the sibling path.
+
+// sourceTypeOwnerDepositCollection keys the owner credit for a deposit the owner
+// holds — distinct from the rent leg so each is independently idempotent.
+const sourceTypeOwnerDepositCollection = "owner_deposit_collection"
+
+// depositHeldByOwner reports whether the invoice's lease deposit is held by the
+// owner. Unknown (no lease, no reader, read error) is agency-held, as before.
+func (p *InvoiceLedgerPoster) depositHeldByOwner(ctx context.Context, invoice *domain.Invoice, tenantID sharedDomain.ID) bool {
+	if p.depositCustody == nil || invoice.LeaseID == nil {
+		return false
+	}
+	custody, err := p.depositCustody.LeaseDepositCustody(ctx, *invoice.LeaseID, tenantID)
+	if err != nil {
+		p.warn("invoice ledger posting: could not read deposit custody; treating the deposit as held by the agency",
+			sharedDomain.Field{Key: "lease_id", Value: invoice.LeaseID.String()},
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+		return false
+	}
+	return custody == "held_by_owner"
+}
+
+// postOwnerHeldDeposit credits a collected deposit to the owner, with no
+// commission (a deposit is not rent), so it is paid out on the next statement.
+// Advances are not recovered from it: the deposit may have to be refunded.
+func (p *InvoiceLedgerPoster) postOwnerHeldDeposit(
+	ctx context.Context,
+	tenantID, postedBy sharedDomain.ID,
+	invoice *domain.Invoice,
+	alloc domain.PaymentAllocation,
+	deposit sharedDomain.Money,
+) {
+	if p.ownerAccounts == nil {
+		return
+	}
+	exists, err := p.ledgerRepo.ExistsBySource(ctx, sourceTypeOwnerDepositCollection, alloc.ID, tenantID)
+	if err != nil || exists {
+		return
+	}
+	renterAccount, ok := p.resolveRenterAccount(ctx, invoice, tenantID)
+	if !ok {
+		p.warn("invoice ledger posting: could not resolve renter account for an owner-held deposit, skipping",
+			sharedDomain.Field{Key: "allocation_id", Value: alloc.ID.String()})
+		return
+	}
+	ownerAccount, err := p.ownerAccounts.GetByOwnerID(ctx, renterAccount.OwnerID, tenantID)
+	if err != nil {
+		p.warn("invoice ledger posting: could not resolve owner account for an owner-held deposit, skipping",
+			sharedDomain.Field{Key: "owner_id", Value: renterAccount.OwnerID.String()},
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+		return
+	}
+	sourceID := alloc.ID
+	if _, err := p.ledger.PostRentCollectionSplit(ctx, PostRentCollectionSplitRequest{
+		OwnerAccountID:   ownerAccount.GetID(),
+		OwnerAmount:      deposit,
+		CommissionAmount: sharedDomain.NewMoneyFromMinorUnits(0, deposit.Currency),
+		Description:      fmt.Sprintf("Security deposit passed on to the owner — invoice #%s", invoice.InvoiceNumber),
+		OwnerSourceType:  sourceTypeOwnerDepositCollection,
+		AgencySourceType: sourceTypeOwnerDepositCollection,
+		SourceID:         &sourceID,
+		OccurredAt:       alloc.AppliedAt,
+		PropertyID:       invoice.PropertyID,
+	}, tenantID, postedBy); err != nil {
+		p.warn("invoice ledger posting: failed to credit an owner-held deposit",
+			sharedDomain.Field{Key: "allocation_id", Value: alloc.ID.String()},
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+	}
+}

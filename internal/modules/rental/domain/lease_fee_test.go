@@ -35,7 +35,7 @@ func (suite *LeaseFeeTestSuite) SetupTest() {
 		&renterID, // Pass as pointer
 		tenantID,
 		createdBy,
-		domain.Money{Amount: 500000, Currency: "XOF"}, // Monthly rent
+		domain.Money{Amount: 500000, Currency: "XOF"},  // Monthly rent
 		domain.Money{Amount: 1000000, Currency: "XOF"}, // Security deposit
 		time.Now(),
 		time.Now().AddDate(1, 0, 0),
@@ -140,11 +140,11 @@ func (suite *LeaseFeeTestSuite) TestCalculateMoveInCost() {
 
 func (suite *LeaseFeeTestSuite) TestAddOneTimeFee() {
 	fee := RentalFee{
-		ID:          "fee-1",
-		Name:        "Cleaning Deposit",
-		Amount:      domain.Money{Amount: 30000, Currency: "XOF"},
-		Refundable:  true,
-		Mandatory:   true,
+		ID:         "fee-1",
+		Name:       "Cleaning Deposit",
+		Amount:     domain.Money{Amount: 30000, Currency: "XOF"},
+		Refundable: true,
+		Mandatory:  true,
 	}
 
 	updatedBy := domain.NewID()

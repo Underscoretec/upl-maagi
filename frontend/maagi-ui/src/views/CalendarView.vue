@@ -158,6 +158,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -239,7 +240,7 @@ async function fetchUpcoming() {
 
     for (const l of expiring ?? []) {
       if (!l.endDate || !inWindow(l.endDate)) continue
-      const who = l.renterName || l.tenantName || l.leaseNumber || ''
+      const who = titledName(l.renterName || l.tenantName, l.renterSalutation, t) || l.leaseNumber || ''
       const where = [l.propertyName, l.unitNumber].filter(Boolean).join(' · ')
       items.push(makeItem(`exp-${l.id}`, l.endDate, who || l.leaseNumber || 'Lease', where, 'expiring'))
     }
@@ -370,7 +371,7 @@ const calendarOptions = computed(() => ({
             if (!l.endDate) continue
             const ms = new Date(l.endDate).getTime()
             if (ms < startMs || ms > endMs) continue
-            const who = l.renterName || l.tenantName || l.leaseNumber || 'Lease'
+            const who = titledName(l.renterName || l.tenantName, l.renterSalutation, t) || l.leaseNumber || 'Lease'
             const where = [l.propertyName, l.unitNumber].filter(Boolean).join(' · ')
             fcEvents.push({
               id: `lease-exp-${l.id}`,

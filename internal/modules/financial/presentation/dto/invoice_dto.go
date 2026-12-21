@@ -58,18 +58,19 @@ type MarkInvoicePaidRequest struct {
 
 // InvoiceResponse represents an invoice in the response
 type InvoiceResponse struct {
-	ID             string `json:"id"`
-	InvoiceNumber  string `json:"invoice_number"`
-	ClientID       string `json:"client_id"`
-	ClientName     string `json:"client_name"`
-	ClientEmail    string `json:"client_email,omitempty"`
-	Title          string `json:"title"`
-	Description    string `json:"description,omitempty"`
-	Status         string `json:"status"`
-	Currency       string `json:"currency"`
-	SubtotalAmount int64  `json:"subtotal_amount"`
-	TaxAmount      int64  `json:"tax_amount"`
-	TotalAmount    int64  `json:"total_amount"`
+	ID               string `json:"id"`
+	InvoiceNumber    string `json:"invoice_number"`
+	ClientID         string `json:"client_id"`
+	ClientName       string `json:"client_name"`
+	ClientSalutation string `json:"client_salutation,omitempty"`
+	ClientEmail      string `json:"client_email,omitempty"`
+	Title            string `json:"title"`
+	Description      string `json:"description,omitempty"`
+	Status           string `json:"status"`
+	Currency         string `json:"currency"`
+	SubtotalAmount   int64  `json:"subtotal_amount"`
+	TaxAmount        int64  `json:"tax_amount"`
+	TotalAmount      int64  `json:"total_amount"`
 	// PaidAmount / OutstandingAmount are the invoice's authoritative stored
 	// settlement figures (SUM of allocations, incl. credit). The detail view
 	// reads these for "Amount paid"/"Balance due" rather than summing the
@@ -167,6 +168,7 @@ func ToInvoiceResponse(invoice *domain.Invoice) InvoiceResponse {
 		InvoiceNumber:     invoice.InvoiceNumber,
 		ClientID:          invoice.ClientID.String(),
 		ClientName:        invoice.ClientName,
+		ClientSalutation:  invoice.ClientSalutation,
 		ClientEmail:       invoice.ClientEmail,
 		Title:             invoice.Title,
 		Description:       invoice.Description,

@@ -205,6 +205,51 @@ describe('paymentDestinationApi', () => {
       expect(apiClientMock.get).toHaveBeenCalledWith('/payment-destinations/dest-uuid-1')
       expect(result.id).toBe('dest-uuid-1')
       expect(result.destinationKind).toBe('bank_account')
+      expect(result.numberChangedAt).toBeNull()
+    })
+
+    it('maps number_changed_at', async () => {
+      apiClientMock.get.mockResolvedValue({})
+      handleApiResponseMock.mockReturnValue({ ...rawDestination, number_changed_at: '2026-12-01T09:30:00Z' })
+
+      const result = await paymentDestinationApi.getById('dest-uuid-1')
+
+      expect(result.numberChangedAt).toBe('2026-12-01T09:30:00Z')
+    })
+  })
+
+  // ─── history / details ────────────────────────────────────────────────────
+
+  describe('history', () => {
+    it('maps the entries to camelCase, empty when null', async () => {
+      apiClientMock.get.mockResolvedValue({})
+      handleApiResponseMock.mockReturnValue([
+        { id: 'c2', action: 'viewed', changed_by: 'u1', changed_by_name: 'Awa Koné', changed_at: '2026-12-13T10:00:00Z', changes: {} },
+        { id: 'c1', action: 'updated', changed_at: '2026-12-12T10:00:00Z', changes: { account_number: { from: '••••0008', to: '••••1234' } } },
+      ])
+
+      const result = await paymentDestinationApi.history('dest-uuid-1')
+
+      expect(apiClientMock.get).toHaveBeenCalledWith('/payment-destinations/dest-uuid-1/history')
+      expect(result[0]).toEqual({ id: 'c2', action: 'viewed', changedBy: 'u1', changedByName: 'Awa Koné', changedAt: '2026-12-13T10:00:00Z', changes: {} })
+      expect(result[1].changedBy).toBeNull()
+      expect(result[1].changedByName).toBe('')
+      expect(result[1].changes.account_number).toEqual({ from: '••••0008', to: '••••1234' })
+
+      handleApiResponseMock.mockReturnValue(null)
+      expect(await paymentDestinationApi.history('dest-uuid-1')).toEqual([])
+    })
+  })
+
+  describe('getDetails', () => {
+    it('returns the full details', async () => {
+      apiClientMock.get.mockResolvedValue({})
+      handleApiResponseMock.mockReturnValue({ id: 'dest-uuid-1', details: { account_number: '0012345678' } })
+
+      const result = await paymentDestinationApi.getDetails('dest-uuid-1')
+
+      expect(apiClientMock.get).toHaveBeenCalledWith('/payment-destinations/dest-uuid-1/details')
+      expect(result).toEqual({ account_number: '0012345678' })
     })
   })
 

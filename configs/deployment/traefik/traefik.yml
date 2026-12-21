@@ -28,6 +28,10 @@
 api:
   dashboard: true
   insecure: false
+  # The dashboard and its API are served under /traefik (the router rule is
+  # PathPrefix(`/traefik`)). Without it the dashboard page asks for /api/...,
+  # which reaches the MAAGI backend, so it shows no data.
+  basePath: /traefik
 
 # Entry points
 entryPoints:

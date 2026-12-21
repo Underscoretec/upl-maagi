@@ -117,8 +117,8 @@
     "ownerPaymentsDesc": "Gérer les paiements bi-mensuels (11 et 20 du mois)",
     "financialStatements": "Relevés Financiers",
     "financialStatementsDesc": "Générer et gérer les relevés financiers des propriétaires",
-    "commissionCalculator": "Calculateur de Commission",
-    "commissionCalculatorDesc": "Calculer les commissions pour les propriétés et les baux",
+    "commissionRules": "Règles de commission",
+    "commissionRulesDesc": "Définir le taux de commission par défaut de l'agence",
     "transferOrders": "Ordres de Virement",
     "transferOrdersDesc": "Créer et gérer les ordres de virement bancaire"
   },
@@ -156,5 +156,10 @@
       "sendSuccess": "Avis d'échéance envoyé à {email}.",
       "sendFailed": "Échec de l'envoi de l'avis d'échéance."
     }
+  },
+  "ownerPicker": {
+    "searchPlaceholder": "Rechercher un propriétaire par nom, e-mail ou téléphone…",
+    "none": "Aucun propriétaire trouvé",
+    "change": "Changer"
   }
 }

@@ -64,6 +64,7 @@ components:
       party_type: { type: string, enum: [owner, renter, vendor] }
       party_id: { type: string }
       party_name: { type: string }
+      salutation: { type: [string, "null"], description: 'Title code (mr, mrs, miss, dr, me, pr) of a renter who is a person; omitted when none or for a company' }
       party_code: { type: string }
       period_start: { type: [string, "null"], format: date-time }
       period_end: { type: [string, "null"], format: date-time }

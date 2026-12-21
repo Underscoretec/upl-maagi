@@ -228,3 +228,34 @@ func TestGenerateDocument_NewVersion_SkipsDedup(t *testing.T) {
 
 	assert.Equal(t, 0, repo.lookupCalls, "a new version must not be collapsed onto the existing document")
 }
+
+// A rent notice rendered again (ReplaceExisting) goes past the guard to render the existing document
+// in place, instead of handing back the stored one unchanged.
+func TestGenerateDocument_ReplaceExisting_RendersAgain(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	userID := sharedDomain.NewID()
+	relatedEntity := "invoice:" + sharedDomain.NewID().String()
+	existing := makeExistingDoc(t, tenantID, userID, relatedEntity)
+	repo := &stubDocumentRepoForDedup{existing: existing}
+	svc := docServices.NewDocumentGenerationService(repo, nil, nil, nil, nil, nil, "", noopLoggerForDedup{})
+
+	var resp *docServices.GenerateDocumentResponse
+	func() {
+		defer func() { _ = recover() }() // no template repo past the guard
+		resp, _ = svc.GenerateDocument(context.Background(), docServices.GenerateDocumentRequest{
+			TenantID:        tenantID,
+			DocumentType:    domain.TypeRentNotice,
+			Title:           "Avis",
+			Language:        "fr",
+			RelatedEntity:   relatedEntity,
+			GeneratedBy:     userID,
+			Data:            map[string]interface{}{"k": "v"},
+			ReplaceExisting: true,
+		})
+	}()
+
+	assert.Equal(t, 1, repo.lookupCalls, "the existing document is looked up")
+	assert.Nil(t, resp, "the stored document is not handed back as is")
+	assert.False(t, repo.createCalled, "no second document")
+	assert.Equal(t, 0, repo.getNextSequenceCalls, "no new number is drawn")
+}

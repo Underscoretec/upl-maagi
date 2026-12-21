@@ -165,9 +165,19 @@ func (s *LeaseNumberingService) PreviewScheme(
 	previewRepo := &previewSequenceRepo{counter: counter}
 	previewGen := rentalDomain.NewTemplateLeaseNumberGenerator(previewRepo)
 
+	// Realistic samples for the context tokens; the agency code is the real one.
+	sampleCtx := rentalDomain.LeaseNumberContext{
+		PropertyCode: "Y5CW4-2PR5N-J", UnitCode: "A12", OwnerCode: "P-XXXXX",
+	}
+	if r, ok := s.repo.(rentalDomain.LeaseNumberContextResolver); ok {
+		if real, rErr := r.ResolveLeaseNumberContext(ctx, tenantID, domain.ID{}); rErr == nil {
+			sampleCtx.TenantCode = real.TenantCode
+		}
+	}
+
 	const sampleCount = 3
 	for i := 0; i < sampleCount; i++ {
-		sample, genErr := previewGen.Generate(ctx, previewScheme, tenantID, "", "")
+		sample, genErr := previewGen.GenerateWithContext(ctx, previewScheme, tenantID, sampleCtx)
 		if genErr != nil {
 			return nil, nil, fmt.Errorf("lease numbering: failed to generate preview sample %d: %w", i+1, genErr)
 		}

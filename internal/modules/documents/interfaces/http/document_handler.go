@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"time"
@@ -28,6 +29,12 @@ type DocumentPDFReader interface {
 	GetDocumentPDF(ctx context.Context, documentID, tenantID sharedDomain.ID) ([]byte, error)
 }
 
+// DocumentRevisionLister lists a document's revisions, newest first, scoped to
+// the tenant. Satisfied by DocumentGenerationService.DocumentRevisions.
+type DocumentRevisionLister interface {
+	DocumentRevisions(ctx context.Context, tenantID, documentID sharedDomain.ID) ([]*domain.DocumentRevision, error)
+}
+
 // DocumentHandler handles HTTP requests for documents
 type DocumentHandler struct {
 	generateDocumentHandler    *commands.GenerateDocumentHandler
@@ -42,6 +49,7 @@ type DocumentHandler struct {
 	logger                     sharedDomain.Logger
 	paymentIntegrator          interfaces.DocumentPaymentIntegrator
 	pdfReader                  DocumentPDFReader
+	revisions                  DocumentRevisionLister
 }
 
 // NewDocumentHandler creates a new document handler
@@ -82,6 +90,68 @@ func (h *DocumentHandler) SetDocumentPDFReader(r DocumentPDFReader) {
 	h.pdfReader = r
 }
 
+// SetDocumentRevisionLister wires the revision history
+// (GET /documents/:id/revisions).
+func (h *DocumentHandler) SetDocumentRevisionLister(l DocumentRevisionLister) {
+	h.revisions = l
+}
+
+// documentRevisionResponse is one render of a document. The render input is
+// not returned: it holds the document's full data and stays server-side.
+type documentRevisionResponse struct {
+	Revision        int     `json:"revision"`
+	Status          string  `json:"status"`
+	Reason          string  `json:"reason"`
+	TemplateVersion int     `json:"template_version"`
+	Engine          string  `json:"engine"`
+	Renderer        string  `json:"renderer,omitempty"`
+	PDFSHA256       string  `json:"pdf_sha256,omitempty"`
+	PDFSize         int64   `json:"pdf_size,omitempty"`
+	FailureCode     string  `json:"failure_code,omitempty"`
+	CreatedBy       *string `json:"created_by,omitempty"`
+	CreatedAt       string  `json:"created_at"`
+	UpdatedAt       string  `json:"updated_at"`
+}
+
+// ListDocumentRevisions handles GET /api/v1/documents/:id/revisions: the
+// document's renders, newest first.
+func (h *DocumentHandler) ListDocumentRevisions(c *gin.Context) {
+	tenantID, err := extractTenantID(c)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusUnauthorized, "Unauthorized", err)
+		return
+	}
+	documentID, err := sharedDomain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid document ID", err)
+		return
+	}
+	if h.revisions == nil {
+		presentation.SendErrorResponse(c, http.StatusServiceUnavailable, "Document history is not available", nil)
+		return
+	}
+	revs, err := h.revisions.DocumentRevisions(c.Request.Context(), tenantID, documentID)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list document revisions", err)
+		return
+	}
+	out := make([]documentRevisionResponse, 0, len(revs))
+	for _, r := range revs {
+		item := documentRevisionResponse{
+			Revision: r.Revision, Status: string(r.Status), Reason: string(r.Reason),
+			TemplateVersion: r.TemplateVersion, Engine: string(r.Engine), Renderer: r.Renderer,
+			PDFSHA256: r.PDFSHA256, PDFSize: r.PDFSize, FailureCode: r.FailureCode,
+			CreatedAt: r.CreatedAt.UTC().Format(time.RFC3339), UpdatedAt: r.UpdatedAt.UTC().Format(time.RFC3339),
+		}
+		if r.CreatedBy != nil {
+			by := r.CreatedBy.String()
+			item.CreatedBy = &by
+		}
+		out = append(out, item)
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Document revisions", map[string]interface{}{"revisions": out})
+}
+
 // GenerateDocumentRequest represents the HTTP request for generating a document
 type GenerateDocumentRequest struct {
 	DocumentType   string                 `json:"document_type"`
@@ -97,12 +167,17 @@ type GenerateDocumentRequest struct {
 
 // GenerateDocumentResponse represents the HTTP response for document generation
 type GenerateDocumentResponse struct {
-	DocumentID          string  `json:"document_id"`
-	DocumentNumber      string  `json:"document_number"`
-	PDFPath             string  `json:"pdf_path"`
-	HTMLPreview         string  `json:"html_preview,omitempty"`
-	DownloadURL         *string `json:"download_url,omitempty"`
+	DocumentID           string  `json:"document_id"`
+	DocumentNumber       string  `json:"document_number"`
+	PDFPath              string  `json:"pdf_path"`
+	HTMLPreview          string  `json:"html_preview,omitempty"`
+	DownloadURL          *string `json:"download_url,omitempty"`
 	DownloadURLExpiresAt *string `json:"download_url_expires_at,omitempty"`
+	// Status is "ready" when the PDF is there, "rendering" while it is still
+	// being prepared (202); the user is notified when it is ready.
+	Status string `json:"status"`
+	// Revision is the document revision this render produces.
+	Revision int `json:"revision,omitempty"`
 }
 
 // ListDocumentsResponse represents the HTTP response for listing documents
@@ -175,16 +250,28 @@ func (h *DocumentHandler) GenerateDocument(c *gin.Context) {
 	// Execute command
 	result, err := h.generateDocumentHandler.Handle(c.Request.Context(), cmd)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to generate document", err)
+		sendRenderError(c, "Failed to generate document", err)
 		return
 	}
+	h.sendRenderResult(c, tenantID, result, http.StatusCreated, "Document generated successfully")
+}
 
-	// Return response
+// sendRenderResult answers a generate or regenerate: the document with its
+// download link when the PDF is ready (readyStatus), or 202 while its job is
+// still preparing it.
+func (h *DocumentHandler) sendRenderResult(c *gin.Context, tenantID sharedDomain.ID, result *commands.GenerateDocumentResult, readyStatus int, readyMessage string) {
 	response := GenerateDocumentResponse{
 		DocumentID:     result.DocumentID.String(),
 		DocumentNumber: result.DocumentNumber,
 		PDFPath:        result.PDFPath,
 		HTMLPreview:    result.HTMLPreview,
+		Status:         "ready",
+		Revision:       result.Revision,
+	}
+	if result.Rendering {
+		response.Status = "rendering"
+		presentation.SendSuccessResponse(c, http.StatusAccepted, "The PDF is being prepared", response)
+		return
 	}
 
 	// Generate presigned download URL (best-effort, non-fatal)
@@ -198,8 +285,23 @@ func (h *DocumentHandler) GenerateDocument(c *gin.Context) {
 		expiresAt := time.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339)
 		response.DownloadURLExpiresAt = &expiresAt
 	}
+	presentation.SendSuccessResponse(c, readyStatus, readyMessage, response)
+}
 
-	presentation.SendSuccessResponse(c, http.StatusCreated, "Document generated successfully", response)
+// sendRenderError answers a failed generate or regenerate with a code the
+// frontend translates where one applies.
+func sendRenderError(c *gin.Context, message string, err error) {
+	switch {
+	case errors.Is(err, domain.ErrRegenerateNeedsInput):
+		presentation.SendErrorResponseWithCode(c, http.StatusConflict, "document_regenerate_unavailable", "This document can't be regenerated here", err)
+	case presentation.SendDocumentRenderUnavailable(c, err):
+	case errors.Is(err, domain.ErrRentNoticeUnnumbered):
+		presentation.SendErrorResponseWithCode(c, http.StatusUnprocessableEntity, "rent_notice_unnumbered", "A rent notice is issued from its invoice", err)
+	case errors.Is(err, domain.ErrRenderFailed):
+		presentation.SendErrorResponseWithCode(c, http.StatusUnprocessableEntity, "document_render_failed", "The PDF could not be prepared", err)
+	default:
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, message, err)
+	}
 }
 
 // GetDocument handles GET /api/v1/documents/:id
@@ -367,6 +469,9 @@ func (h *DocumentHandler) GetDocumentPresignedURL(c *gin.Context) {
 	}
 
 	url, err := h.getPresignedURLHandler.Handle(c.Request.Context(), q)
+	if presentation.SendDocumentRenderUnavailable(c, err) {
+		return
+	}
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to generate presigned URL", err)
 		return
@@ -401,31 +506,10 @@ func (h *DocumentHandler) RegenerateDocument(c *gin.Context) {
 	// Execute command
 	result, err := h.regenerateDocumentHandler.Handle(c.Request.Context(), cmd)
 	if err != nil {
-		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to regenerate document", err)
+		sendRenderError(c, "Failed to regenerate document", err)
 		return
 	}
-
-	// Return response
-	response := GenerateDocumentResponse{
-		DocumentID:     result.DocumentID.String(),
-		DocumentNumber: result.DocumentNumber,
-		PDFPath:        result.PDFPath,
-		HTMLPreview:    result.HTMLPreview,
-	}
-
-	// Generate presigned download URL (best-effort, non-fatal)
-	q := queries.GetDocumentPresignedURLQuery{
-		DocumentID: result.DocumentID,
-		TenantID:   tenantID,
-		ExpiresIn:  1 * time.Hour,
-	}
-	if downloadURL, err := h.getPresignedURLHandler.Handle(c.Request.Context(), q); err == nil {
-		response.DownloadURL = &downloadURL
-		expiresAt := time.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339)
-		response.DownloadURLExpiresAt = &expiresAt
-	}
-
-	presentation.SendSuccessResponse(c, http.StatusOK, "Document regenerated successfully", response)
+	h.sendRenderResult(c, tenantID, result, http.StatusOK, "Document regenerated successfully")
 }
 
 // SendDocumentRequest represents the HTTP request for sending a document
@@ -588,6 +672,9 @@ func (h *DocumentHandler) DownloadDocument(c *gin.Context) {
 	}
 
 	url, err := h.getPresignedURLHandler.Handle(c.Request.Context(), q)
+	if presentation.SendDocumentRenderUnavailable(c, err) {
+		return
+	}
 	if err != nil {
 		h.logger.Error("Failed to generate presigned URL for download",
 			sharedDomain.Field{Key: "error", Value: err.Error()},
@@ -631,6 +718,9 @@ func (h *DocumentHandler) GetDocumentContent(c *gin.Context) {
 	}
 
 	pdf, err := h.pdfReader.GetDocumentPDF(c.Request.Context(), documentID, tenantID)
+	if presentation.SendDocumentRenderUnavailable(c, err) {
+		return
+	}
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusNotFound, "Document not found", err)
 		return

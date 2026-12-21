@@ -7,9 +7,9 @@ import (
 	"time"
 
 	financialHandlers "maagi/internal/modules/financial/presentation/handlers"
+	notificationInterfaces "maagi/internal/modules/notifications/application/interfaces"
 	propertyDomain "maagi/internal/modules/property/domain"
 	rentalDomain "maagi/internal/modules/rental/domain"
-	notificationInterfaces "maagi/internal/modules/notifications/application/interfaces"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -57,31 +57,6 @@ func (a statementEnrichmentAdapter) ResolveClientName(ctx context.Context, tenan
 	}
 	renter, err := a.renters.GetByIDWithTenant(ctx, clientID, tenantID)
 	if err != nil || renter == nil {
-		return ""
-	}
-	if renter.FullName != "" {
-		return renter.FullName
-	}
-	var name string
-	if renter.FirstName != nil {
-		name = *renter.FirstName
-	}
-	if renter.LastName != nil {
-		if name != "" {
-			name += " "
-		}
-		name += *renter.LastName
-	}
-	if name != "" {
-		return name
-	}
-	return renter.Email
-}
-
-// renterFullName derives a renter's display name from a profile, best-effort:
-// FullName, then First+Last, then email.
-func renterFullName(renter *rentalDomain.RenterProfile) string {
-	if renter == nil {
 		return ""
 	}
 	if renter.FullName != "" {
@@ -155,10 +130,20 @@ func (a renterContactAdapter) ResolveRenterContact(ctx context.Context, renterPr
 		locale = a.lang.GetPrimaryLanguage(ctx, tenantID)
 	}
 	return financialHandlers.RenterContact{
-		Email:  profile.Email,
-		Name:   renterFullName(profile),
-		Locale: locale,
+		Email:      profile.Email,
+		Name:       profile.AddressedAs(contactLanguage(locale), sharedDomain.PartyTitlesShown(ctx, tenantID)),
+		Salutation: renterPersonSalutation(profile),
+		Locale:     locale,
 	}, nil
+}
+
+// contactLanguage is the language a renter is addressed in: the agency's
+// English, else French.
+func contactLanguage(locale string) string {
+	if strings.HasPrefix(strings.ToLower(locale), "en") {
+		return "en"
+	}
+	return "fr"
 }
 
 // avisEmailAdapter implements financialHandlers.AvisNotificationSender over the
@@ -243,4 +228,16 @@ func formatAvisPeriod(periodStart *time.Time, locale string) string {
 		return strings.TrimSpace(label)
 	}
 	return label
+}
+
+// renterPersonSalutation is the renter's title code: set for an individual,
+// empty for a company or any other non-individual renter.
+func renterPersonSalutation(renter *rentalDomain.RenterProfile) string {
+	if renter == nil || renter.Salutation == nil {
+		return ""
+	}
+	if renter.RenterType != rentalDomain.RenterTypeIndividual && renter.RenterType != "" {
+		return ""
+	}
+	return *renter.Salutation
 }

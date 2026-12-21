@@ -495,6 +495,80 @@
             type: object
     tags:
     - Tenant Onboarding
+/tenants/current/agency-code:
+  put:
+    summary: Set the agency short code (agency-admin only)
+    description: |
+      Sets (or, with an empty `short_code`, clears) the agency's short code
+      (`company_info.short_code`), the value of the `{TENANT_CODE}` numbering token.
+      Normalized to upper case; 2-10 characters of A-Z, 0-9 and `-`. When unset a
+      stable code derived from the tenant id applies. Invalid codes are rejected
+      with code `AGENCY_SHORT_CODE_INVALID`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [short_code]
+            properties:
+              short_code: {type: string, example: Y5CW4}
+    responses:
+      '200':
+        description: Agency updated (the tenant, with `company_info.short_code`)
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid short code (code `AGENCY_SHORT_CODE_INVALID`)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+    tags:
+    - Tenant Onboarding
+/tenants/current/legal-details:
+  put:
+    summary: Replace the agency's legal details (agency-admin only)
+    description: |
+      Replaces `company_info.legal` with `values`, keyed by the field keys of the
+      agency's country form `business_registration` (GET /settings/ui-schemas/business_registration).
+      Validated on the server: required fields, `applies_when` (a field hidden by
+      another field's value is neither required nor stored), patterns, options and
+      ranges; keys the form does not declare are dropped. Documents print them as
+      `agency.legal.*`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [values]
+            properties:
+              values:
+                type: object
+                additionalProperties: true
+                example: {legal_form: sarl, share_capital: 1000000, identification: separate, rccm: CI-ABJ-2020-B-12345, dfe: DFE-0001, ncc: 1234567A}
+    responses:
+      '200':
+        description: Legal details saved (the tenant, with `company_info.legal`)
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (code `invalid_request`)
+      '403':
+        description: Not an agency administrator
+      '422':
+        description: |
+          `legal_details_invalid` — `details.fields` lists the rejected fields as
+          `{field, code}` (`required`, `invalid_format`, `invalid_option`,
+          `out_of_range`, `invalid_type`); `legal_details_unavailable` — the
+          agency's country has no legal details form.
+    tags:
+    - Tenant Onboarding
 /tenants/current/subscription:
   put:
     summary: Select / upgrade subscription plan (agency-admin only)
@@ -789,203 +863,6 @@
             type: object
     tags:
     - Tenant Settings
-/tenants/regulatory-profiles:
-  get:
-    summary: List regulatory profiles
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    tags:
-    - Tenant Settings
-  post:
-    summary: Create regulatory profile
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-    tags:
-    - Tenant Settings
-/tenants/regulatory-profiles/{id}:
-  get:
-    summary: Get regulatory profile
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    tags:
-    - Tenant Settings
-  put:
-    summary: Update regulatory profile
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-    tags:
-    - Tenant Settings
-/tenants/regulatory-profiles/{id}/history:
-  get:
-    summary: Get regulatory profile history
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    tags:
-    - Tenant Settings
-/tenants/regulatory-profiles/{id}/payment-profile:
-  patch:
-    summary: Update regulatory profile payment profile
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-    tags:
-    - Tenant Settings
-/tenants/regulatory-profiles/{id}/rollback:
-  post:
-    summary: Rollback regulatory profile
-    responses:
-      '200':
-        description: Success
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
-      '401':
-        description: Unauthorized
-      '403':
-        description: Forbidden
-      '404':
-        description: Not Found
-      '500':
-        description: Internal Server Error
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-    tags:
-    - Tenant Settings
 /settings/accounting-settings:
   patch:
     summary: Update tenant accounting settings
@@ -1132,6 +1009,12 @@
 /tenants/current/lease-numbering:
   get:
     summary: Get active lease numbering scheme
+    description: |
+      Deprecated in favour of `GET /numbering/lease`. The scheme carries
+      `available_tokens` (the tokens a lease number may use: base tokens plus
+      `{PROP}`/`{PROP_CODE}`, `{UNIT}`, `{TENANT_CODE}`, `{OWNER_CODE}`), same shape
+      as the generic numbering scheme. A template using any other token is rejected
+      by PUT/preview with code `NUMBERING_TOKEN_NOT_AVAILABLE`.
     responses:
       '200':
         description: Success
@@ -1394,3 +1277,56 @@
             type: object
     tags:
     - Tenant Settings
+/entitlements/usage:
+  get:
+    summary: Get entitlement usage
+    description: Returns the current tenant's storage usage and the subscription plan's count-quota limits. A null limit means unlimited.
+    operationId: getEntitlementUsage
+    tags:
+    - Subscriptions
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Entitlement usage
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      storage:
+                        type: object
+                        properties:
+                          used_bytes:
+                            type: integer
+                            format: int64
+                          limit_bytes:
+                            type: [integer, 'null']
+                            format: int64
+                            description: Null when unlimited
+                          unlimited:
+                            type: boolean
+                          percent_used:
+                            type: number
+                            description: 0 when unlimited
+                      quotas:
+                        type: object
+                        description: Keyed by users, properties, owners, renters, vendors, custom_roles.
+                        additionalProperties:
+                          type: object
+                          properties:
+                            limit:
+                              type: [integer, 'null']
+                              format: int64
+                              description: Null when unlimited
+                            unlimited:
+                              type: boolean
+      '401':
+        description: Tenant context missing (entitlement.tenant_context_missing)
+      '500':
+        description: Could not read usage (entitlement.usage_failed)

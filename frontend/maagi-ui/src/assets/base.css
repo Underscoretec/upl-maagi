@@ -36,19 +36,10 @@
   --section-gap: 160px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: var(--vt-c-black);
-    --color-background-soft: var(--vt-c-black-soft);
-    --color-background-mute: var(--vt-c-black-mute);
-
-    --color-border: var(--vt-c-divider-dark-2);
-    --color-border-hover: var(--vt-c-divider-dark-1);
-
-    --color-heading: var(--vt-c-text-dark-1);
-    --color-text: var(--vt-c-text-dark-2);
-  }
-}
+/* The app has a light theme only: no dark-mode override of these colours.
+   One used to switch the default text to a pale grey when the OS was in dark
+   mode, so any text without its own colour class (amounts in the statement
+   tables, among others) turned pale grey on the white cards. */
 
 *,
 *::before,

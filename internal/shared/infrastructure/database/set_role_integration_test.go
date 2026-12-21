@@ -32,11 +32,11 @@ func getTestDSN() string {
 	if port == "" {
 		port = "5432"
 	}
-	user := os.Getenv("DB_USER")
-	if user == "" {
-		user = "maagi_app"
-	}
-	password := os.Getenv("DB_PASSWORD")
+	// These tests assert the connection starts as the app login role, so they
+	// always connect as maagi_app: DB_USER (often a superuser in a dev shell)
+	// would make them fail. MAAGI_APP_DB_PASSWORD overrides its password.
+	user := "maagi_app"
+	password := os.Getenv("MAAGI_APP_DB_PASSWORD")
 	if password == "" {
 		password = "maagi_password"
 	}

@@ -79,12 +79,7 @@
 
                   <div class="sm:col-span-3">
                     <label for="phone" class="block text-sm font-medium text-gray-700">{{ $t('settings.profile.phone') }}</label>
-                    <input
-                      id="phone"
-                      v-model="userSettings.profile.phone"
-                      type="tel"
-                      class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                    />
+                    <PhoneInput v-model="userSettings.profile.phone" id="phone" />
                   </div>
 
                   <div class="sm:col-span-3">
@@ -436,6 +431,7 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

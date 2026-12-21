@@ -143,6 +143,8 @@ export interface MonthlyStatement {
   statementNumber: string // e.g., "2025-02-001"
   // Backend camelCase aliases for API responses:
   statement_number?: string
+  owner_name?: string
+  owner_salutation?: string | null
   period?: { start_date?: string; end_date?: string; month?: number; year?: number }
   statement_type?: string
   gross_rental_income?: Money
@@ -200,7 +202,9 @@ export interface RentDetail {
   propertyAddress: string
   tenantId: string
   tenantName: string
-  
+  /** The renter's title code; none for a company. */
+  tenantSalutation?: string
+
   // Rent information
   monthlyRent: Money
   amountCollected: Money
@@ -619,6 +623,8 @@ export interface RentalIncome {
   // Tenant information
   tenantUserId?: string
   tenantName?: string
+  renter_name?: string
+  renter_salutation?: string | null
 
   // Commission
   commissionType: CommissionType
@@ -838,7 +844,7 @@ export interface PaymentBatchDetail {
 }
 
 /**
- * Response from POST /api/v1/payment-batches/{id}/complete (P7).
+ * Response from PATCH /api/v1/payment-batches/{id} {"action":"complete"} (P7).
  */
 export interface MarkBatchCompletedResponse {
   batch_id: string
@@ -848,7 +854,7 @@ export interface MarkBatchCompletedResponse {
 }
 
 /**
- * Response from POST /api/v1/payment-batches/{id}/retry-failed.
+ * Response from PATCH /api/v1/payment-batches/{id} {"action":"retry_failed"}.
  */
 export interface RetryFailedResponse {
   retried_count: number

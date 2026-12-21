@@ -38,7 +38,7 @@
                   </svg>
                 </button>
                 <h1 class="text-2xl font-bold text-gray-900">
-                  {{ currentProspect.first_name }} {{ currentProspect.last_name }}
+                  {{ titledPartyName(currentProspect, t) }}
                 </h1>
                 <span
                   :class="statusBadgeClass(currentProspect.status)"
@@ -492,7 +492,7 @@
                   entity-type="prospect"
                   :entity-id="prospectId"
                   :title="t('prospects.documentSections.invoices', 'Factures')"
-                  :exclude-name-prefixes="['REC-']"
+                  :exclude-document-types="['receipts']"
                   :empty-message="
                     t('prospects.documentSections.noInvoices', 'Aucune facture générée')
                   "
@@ -502,7 +502,7 @@
                   entity-type="prospect"
                   :entity-id="prospectId"
                   :title="t('prospects.documentSections.receipts', 'Quittances')"
-                  :name-filter="'REC-'"
+                  :document-types="['receipts']"
                   :empty-message="
                     t('prospects.documentSections.noReceipts', 'Aucune quittance générée')
                   "
@@ -588,7 +588,7 @@
       :initial-title="visitEventInitialTitle"
       :initial-location="visitEventInitialLocation"
       :initial-event-type="'viewing'"
-      :initial-description="`Prospect: ${currentProspect?.first_name} ${currentProspect?.last_name}`"
+      :initial-description="`Prospect: ${titledPartyName(currentProspect, t)}`"
       @close="showVisitScheduleModal = false"
       @created="handleVisitEventCreated"
     />
@@ -910,6 +910,7 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -1466,7 +1467,7 @@ async function handleVisitPropertiesSelected(properties: SelectedProperty[]) {
 
   // Store selected properties for the scheduling step, then open the calendar modal
   pendingVisitProperties.value = properties
-  visitEventInitialTitle.value = `Visite: ${properties[0]?.propertyTitle || ''} - ${currentProspect.value?.first_name} ${currentProspect.value?.last_name}`
+  visitEventInitialTitle.value = `Visite: ${properties[0]?.propertyTitle || ''} - ${titledPartyName(currentProspect.value, t)}`
   visitEventInitialLocation.value = properties[0]?.propertyTitle || ''
   showVisitScheduleModal.value = true
 }

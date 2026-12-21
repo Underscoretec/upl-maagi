@@ -270,14 +270,19 @@ NumberingScheme:
     tenant_id: {type: string, format: uuid}
     document_type:
       type: string
-      enum: [invoice, renter_statement, receipt, lease]
+      enum: [invoice, renter_statement, receipt, lease, owner_statement, engagement]
     template:
       type: string
       example: LSE-{YYYY}{MM}{DD}-{RAND}
       description: |
-        Tokens — {PREFIX} {YYYY} {YY} {MM} {DD} {RAND} {SEQ} {SEQ:N} plus
-        context tokens ({RENTER_CODE}, {PROP}, {UNIT}, …). Must contain at least
-        one uniqueness token ({SEQ}/{SEQ:N} or {RAND}).
+        Tokens — {PREFIX} {YYYY} {YY} {MM} {DD} {RAND} {SEQ} {SEQ:N} plus the
+        context tokens available for the document type (see `available_tokens`):
+        {TENANT_CODE} (agency short code), {RENTER_CODE}/{CLIENT_CODE},
+        {LEASE_CODE}, {OWNER_CODE}, {PROP_CODE} (property code; {PROP} is its
+        alias for leases) and {UNIT} (leases). Must contain at least one
+        uniqueness token ({SEQ}/{SEQ:N} or {RAND}). A token not available for the
+        document type is rejected with code `NUMBERING_TOKEN_NOT_AVAILABLE`
+        (details: `token`, `document_type`).
     prefix: {type: string, maxLength: 20}
     seq_reset_mode:
       type: string
@@ -285,4 +290,34 @@ NumberingScheme:
     seq_padding: {type: integer, minimum: 1, maximum: 10}
     confirmed: {type: boolean}
     effective_from: {type: string, format: date-time}
+    samples:
+      type: array
+      items: {type: string}
+      description: Sample numbers rendered from the scheme (GET only).
+    available_tokens:
+      type: array
+      description: Template tokens usable for this document type (response only).
+      items: {$ref: '#/NumberingToken'}
+    agency_code:
+      type: string
+      description: |
+        The agency's effective code, the value of {TENANT_CODE}: its
+        `company_info.short_code`, or a stable code derived from the tenant id when
+        none is set (GET only).
   required: [document_type, template]
+
+NumberingToken:
+  type: object
+  properties:
+    token:
+      type: string
+      example: TENANT_CODE
+      description: Bare token name, without braces.
+    context:
+      type: boolean
+      description: false for date/prefix/sequence tokens, true for tokens filled from the document's context.
+    applies_to:
+      type: array
+      items: {type: string}
+      description: Every document type that supports the token.
+  required: [token, context, applies_to]

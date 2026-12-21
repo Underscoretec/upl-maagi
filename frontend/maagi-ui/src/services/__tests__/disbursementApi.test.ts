@@ -358,15 +358,14 @@ describe('disbursementApi', () => {
 
       const result = await disbursementApi.getKPIs()
 
-      expect(apiClientMock.get).toHaveBeenCalledWith('/disbursements/kpis')
+      expect(apiClientMock.get).toHaveBeenCalledWith('/disbursements/kpis', undefined)
       expect(result.pendingSignatureCount).toBe(3)
       expect(result.pendingSignatureTotal).toBe(1500000)
       expect(result.pendingDepositCount).toBe(2)
       expect(result.pendingDepositTotal).toBe(800000)
       expect(result.pendingConfirmationCount).toBe(1)
       expect(result.pendingConfirmationTotal).toBe(400000)
-      expect(result.pendingValidationCount).toBe(5)
-      expect(result.pendingValidationTotal).toBe(2000000)
+      expect(result).not.toHaveProperty('pendingValidationCount')
       expect(result.dueWithin7dCount).toBe(4)
       expect(result.dueWithin7dTotal).toBe(1200000)
       expect(result.currency).toBe('XOF')

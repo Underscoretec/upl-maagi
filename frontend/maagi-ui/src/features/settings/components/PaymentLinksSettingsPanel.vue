@@ -61,7 +61,7 @@
     </div>
 
     <div class="px-5 py-3 border-t border-gray-100 flex items-center justify-end gap-3">
-      <span v-if="saved" class="text-sm text-green-600" data-testid="plset-saved">{{ t('accountingSettings.saveSuccess', 'Saved') }}</span>
+      <span v-if="saved" class="text-sm text-green-600" data-testid="plset-saved">{{ t('configuration.saved') }}</span>
       <span v-if="error" class="text-sm text-red-600" data-testid="plset-error">{{ error }}</span>
       <button type="button" data-testid="plset-save"
         class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"

@@ -10,7 +10,6 @@ import (
 	engagementDomain "maagi/internal/modules/engagement/domain"
 	financialServices "maagi/internal/modules/financial/application/services"
 	importDomain "maagi/internal/modules/import/domain"
-	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/shared/domain"
 )
 
@@ -444,15 +443,6 @@ func (p *LegacyComboImportProcessor) processFullLease(
 			renterName = strings.TrimSpace(fn + " " + ln)
 		}
 
-		// The lease was just created in this job's GORM tx, so the renter-account
-		// service's pgx billing-mode reader can't see it. Pass the mode we created
-		// it with (invoice when payment-schedule generation is suppressed, i.e.
-		// invoice-first) as an internal-only hint so the account lands in the
-		// correct mode and the invoice-first ledger poster actually posts.
-		billingModeHint := string(rentalDomain.BillingModeSchedule)
-		if options.SkipPaymentSchedule {
-			billingModeHint = string(rentalDomain.BillingModeInvoice)
-		}
 		renterAccountReq := financialServices.CreateRenterAccountRequest{
 			RenterID:        renterID,
 			LeaseID:         leaseID,
@@ -465,7 +455,6 @@ func (p *LegacyComboImportProcessor) processFullLease(
 			RenterName:      renterName,
 			RenterEmail:     strings.TrimSpace(record["renter_email"]),
 			RenterPhone:     strings.TrimSpace(record["renter_phone"]),
-			BillingModeHint: billingModeHint,
 		}
 		renterAccountResp, renterAccountErr := p.renterAccountService.CreateRenterAccount(ctx, renterAccountReq, tenantID, userID)
 		if renterAccountErr != nil {

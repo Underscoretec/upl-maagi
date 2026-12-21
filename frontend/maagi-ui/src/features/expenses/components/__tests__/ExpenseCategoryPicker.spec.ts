@@ -62,12 +62,12 @@ describe('ExpenseCategoryPicker', () => {
     expect(emitted![0][0]).toBe('agency')
   })
 
-  it('emits renter as defaultBearer for renter_damage category', async () => {
+  it('emits renter as defaultBearer for damage category', async () => {
     const wrapper = mount(ExpenseCategoryPicker, {
       props: { modelValue: null },
     })
     const select = wrapper.find('select')
-    await select.setValue('renter_damage')
+    await select.setValue('damage')
     const emitted = wrapper.emitted('update:defaultBearer')
     expect(emitted![0][0]).toBe('renter')
   })

@@ -3,14 +3,14 @@ package services
 // PaymentCenterService implements the ad-hoc payment recording endpoints and
 // the KPI dashboard for the Payment Center page.
 //
-// Ad-hoc endpoints (P6c):
-//   POST /api/v1/payments/vendor         — RecordVendorPayment
+// Ad-hoc endpoint (P6c):
 //   POST /api/v1/payments/renter-refund  — RecordRenterRefund
+// (A vendor is paid through a disbursement naming the bills it pays; see disbursement_bills.go.)
 //
 // KPI dashboard (P0a):
 //   GET  /api/v1/payments/center-kpi    — GetPaymentCenterKPI
 //
-// Both write methods run in sync-projection mode: they call
+// The write method runs in sync-projection mode: they call
 // TransactionService.CreateTransaction which saves the outbox event, then the
 // LedgerProjector.ProjectInline is called inside the same DB transaction so that
 // ledger entries are visible before the HTTP response returns.
@@ -146,29 +146,6 @@ func (s *PaymentCenterService) GetPaymentCenterKPI(
 	return resp, nil
 }
 
-// RecordVendorPaymentRequest is the payload for POST /api/v1/payments/vendor.
-type RecordVendorPaymentRequest struct {
-	// VendorID is the UUID of the vendor receiving the payment.
-	VendorID        sharedDomain.ID    `json:"vendor_id"`
-	VendorName      string             `json:"vendor_name"`
-	// Amount of the payment.
-	Amount          sharedDomain.Money `json:"amount"`
-	// ReferenceNumber is an optional external invoice or PO reference.
-	ReferenceNumber string             `json:"reference_number,omitempty"`
-	// Notes is free-form context captured at recording time.
-	Notes           string             `json:"notes,omitempty"`
-	// PropertyID is optional — links payment to a specific property.
-	PropertyID      *sharedDomain.ID   `json:"property_id,omitempty"`
-}
-
-// RecordVendorPaymentResponse is returned by POST /api/v1/payments/vendor.
-type RecordVendorPaymentResponse struct {
-	TransactionID string             `json:"transaction_id"`
-	VendorID      string             `json:"vendor_id"`
-	Amount        sharedDomain.Money `json:"amount"`
-	Status        string             `json:"status"`
-}
-
 // RecordRenterRefundRequest is the payload for POST /api/v1/payments/renter-refund.
 type RecordRenterRefundRequest struct {
 	// RenterID is the UUID of the renter receiving the refund.
@@ -220,8 +197,8 @@ type PaymentCenterService struct {
 	tx persistence.TxManager
 }
 
-// WithTxManager wires the unit-of-work boundary the RecordVendorPayment /
-// RecordRenterRefund write paths run on. Returns the receiver for chaining.
+// WithTxManager wires the unit-of-work boundary the RecordRenterRefund write
+// path runs on. Returns the receiver for chaining.
 func (s *PaymentCenterService) WithTxManager(tx persistence.TxManager) *PaymentCenterService {
 	s.tx = tx
 	return s
@@ -240,95 +217,6 @@ func NewPaymentCenterService(
 		kpiReader:          kpiReader,
 		logger:             logger,
 	}
-}
-
-// RecordVendorPayment records an ad-hoc vendor payment and materialises the
-// paired ledger entries synchronously.
-//
-//   POST /api/v1/payments/vendor
-//
-// Payload shape:
-//
-//	{
-//	  "vendor_id":        "<uuid>",
-//	  "vendor_name":      "Acme Plumbing",
-//	  "amount":           {"amount": 150000, "currency": "XOF"},
-//	  "reference_number": "INV-2026-042",   // optional
-//	  "notes":            "Bathroom repair", // optional
-//	  "property_id":      "<uuid>"           // optional
-//	}
-func (s *PaymentCenterService) RecordVendorPayment(
-	ctx context.Context,
-	req RecordVendorPaymentRequest,
-	tenantID sharedDomain.ID,
-	recordedBy sharedDomain.ID,
-) (*RecordVendorPaymentResponse, error) {
-	if req.VendorName == "" {
-		return nil, sharedDomain.NewDomainError("validation_error", "vendor_name is required")
-	}
-	if req.Amount.Amount <= 0 {
-		return nil, sharedDomain.NewDomainError("validation_error", "amount must be greater than zero")
-	}
-	if req.Amount.Currency == "" {
-		return nil, sharedDomain.NewDomainError("validation_error", "amount.currency is required")
-	}
-
-	// Resolve property ID for the transaction (use tenant as placeholder when absent).
-	propertyID := tenantID
-	if req.PropertyID != nil {
-		propertyID = *req.PropertyID
-	}
-
-	description := fmt.Sprintf("Vendor payment to %s", req.VendorName)
-	if req.ReferenceNumber != "" {
-		description += fmt.Sprintf(" (ref: %s)", req.ReferenceNumber)
-	}
-
-	txReq := CreateTransactionRequest{
-		TransactionType: "vendor_payment",
-		Category:        domain.CategoryVendorPayment,
-		Description:     description,
-		Amount:          req.Amount,
-		ClientID:        req.VendorID,
-		ClientName:      req.VendorName,
-		AgentID:         recordedBy,
-		AgentName:       "agency",
-		PropertyID:      propertyID,
-		PropertyTitle:   "N/A",
-		SourceType:      "manual_vendor_payment",
-		Notes:           req.Notes,
-	}
-
-	var createdTxID string
-
-	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
-		transaction, err := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, recordedBy)
-		if err != nil {
-			return fmt.Errorf("create transaction: %w", err)
-		}
-		createdTxID = transaction.ID.String()
-
-		if s.ledgerProjector != nil {
-			if projErr := s.ledgerProjector.ProjectInlineCtx(txCtx, transaction); projErr != nil {
-				s.logger.Warn("vendor payment ledger projection failed (non-fatal)",
-					sharedDomain.Field{Key: "transaction_id", Value: transaction.ID},
-					sharedDomain.Field{Key: "error", Value: projErr.Error()},
-				)
-				// non-fatal: ledger will be materialised async by the outbox worker
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return &RecordVendorPaymentResponse{
-		TransactionID: createdTxID,
-		VendorID:      req.VendorID.String(),
-		Amount:        req.Amount,
-		Status:        "recorded",
-	}, nil
 }
 
 // RecordRenterRefund records an ad-hoc renter refund and materialises the

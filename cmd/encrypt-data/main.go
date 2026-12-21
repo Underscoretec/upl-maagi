@@ -24,7 +24,7 @@ func main() {
 		dryRun      = flag.Bool("dry-run", false, "Show what would be done without making changes")
 		verify      = flag.Bool("verify", false, "Only verify encryption status without migrating")
 		verbose     = flag.Bool("verbose", false, "Verbose output")
-		table       = flag.String("table", "all", "Table to migrate (all, financial_accounts, owners)")
+		table       = flag.String("table", "all", "Table to migrate (all, owners)")
 	)
 
 	flag.Parse()
@@ -137,12 +137,6 @@ func main() {
 
 	var migrationErr error
 	switch *table {
-	case "financial_accounts":
-		stats, err := migrationService.MigrateOwnerFinancialAccounts(ctx)
-		migrationErr = err
-		if stats != nil {
-			printMigrationStats("Owner Financial Accounts", stats)
-		}
 	case "owners":
 		stats, err := migrationService.MigrateOwnerIdentity(ctx)
 		migrationErr = err
@@ -217,9 +211,6 @@ func printFullMigrationReport(report *ownerEncryption.FullMigrationReport) {
 	fmt.Printf("Duration: %s\n", report.EndTime.Sub(report.StartTime).Round(time.Second))
 	fmt.Printf("Success: %v\n", report.Success)
 
-	if report.FinancialAccountStats != nil {
-		printMigrationStats("Financial Accounts", report.FinancialAccountStats)
-	}
 	if report.OwnerIdentityStats != nil {
 		printMigrationStats("Owner Identity", report.OwnerIdentityStats)
 	}

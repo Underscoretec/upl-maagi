@@ -61,7 +61,7 @@ func (n *InvoiceNumberer) ResolveClientCode(ctx context.Context, tenantID, clien
 // reservation run on that ambient tx (gap-free on rollback); the pure
 // TemplateGenerator formats the number. The client code must be pre-resolved with
 // ResolveClientCode (a cross-module read done outside the tx) and passed in.
-func (n *InvoiceNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, code string) (string, error) {
+func (n *InvoiceNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, code string, ref ...numbering.DocumentRef) (string, error) {
 	tx := database.PgxTxFromContext(ctx)
 	if tx == nil {
 		return "", fmt.Errorf("invoice numberer: no transaction in context (call within WithinTenantTx)")
@@ -74,7 +74,10 @@ func (n *InvoiceNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, co
 	if scheme == nil {
 		scheme = numbering.DefaultScheme(numbering.DocumentTypeInvoice)
 	}
-	tokens := map[string]string{"RENTER_CODE": code, "CLIENT_CODE": code}
+	tokens, err := n.tokens(ctx, tx, tenantID, code, ref)
+	if err != nil {
+		return "", err
+	}
 	return numbering.NewTemplateGenerator(pgxRepo).Generate(ctx, scheme, tenantID, tokens)
 }
 
@@ -92,4 +95,26 @@ func (n *InvoiceNumberer) clientCode(ctx context.Context, tenantID, clientID sha
 		raw = raw[:6]
 	}
 	return raw
+}
+
+// tokens builds the full token map: the entity code plus the agency/lease/
+// property/owner context tokens resolved from ref (TENANT_CODE is always set).
+func (n *InvoiceNumberer) tokens(ctx context.Context, q numbering.RowQuerier, tenantID sharedDomain.ID, code string, ref []numbering.DocumentRef) (map[string]string, error) {
+	return numbering.BuildTokens(ctx, q, tenantID, map[string]string{"RENTER_CODE": code, "CLIENT_CODE": code}, ref)
+}
+
+// docRef builds the numbering context reference from optional ids (nil/zero ids
+// are simply unknown): lease, property, owner.
+func docRef(lease, property, owner *sharedDomain.ID) numbering.DocumentRef {
+	var ref numbering.DocumentRef
+	if lease != nil {
+		ref.LeaseID = *lease
+	}
+	if property != nil {
+		ref.PropertyID = *property
+	}
+	if owner != nil {
+		ref.OwnerID = *owner
+	}
+	return ref
 }

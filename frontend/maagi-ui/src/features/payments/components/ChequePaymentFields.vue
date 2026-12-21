@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bankCatalogApi, type BankCatalogEntry } from '@/services/bankCatalogApi'
@@ -237,7 +238,7 @@ const scanInputId = `cheque-scan-${Math.random().toString(36).slice(2, 9)}`
 onMounted(async () => {
   banksLoading.value = true
   try {
-    banks.value = await bankCatalogApi.listBanks('CI')
+    banks.value = await bankCatalogApi.listBanks()
   } catch {
     // Silently fail — user can still type manually via "Other"
   } finally {
@@ -345,7 +346,7 @@ async function runOCR(fileId: string): Promise<void> {
       const matchedBank = banks.value.find(
         (b) =>
           b.short_name.toLowerCase() === (bankField.value as string).toLowerCase() ||
-          b.full_name.toLowerCase().includes((bankField.value as string).toLowerCase())
+          matchesSearch(b.full_name, bankField.value as string)
       )
       if (matchedBank) {
         useOtherBank.value = false

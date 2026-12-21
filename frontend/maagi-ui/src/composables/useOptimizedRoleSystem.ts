@@ -345,10 +345,11 @@ export function useOptimizedRoleSystem(config: OptimizedRoleConfig = {}) {
 }
 
 /**
- * Simple object hash function for caching
+ * Stable cache key for an object. Uses the full serialization: a truncated
+ * hash collides for contexts that differ only in trailing fields.
  */
 function hashObject(obj: any): string {
-  return btoa(JSON.stringify(obj)).replace(/[^a-zA-Z0-9]/g, '').substring(0, 16)
+  return JSON.stringify(obj)
 }
 
 /**

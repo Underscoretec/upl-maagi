@@ -208,14 +208,12 @@
                     <label for="phone-number" class="block text-sm font-medium text-gray-700 mb-2">
                       {{ $t('renter.payment.methods.phoneNumber') }}
                     </label>
-                    <input
+                    <PhoneInput
                       id="phone-number"
                       v-model="formData.phone_number"
-                      type="tel"
                       required
-                      class="block w-full rounded-lg border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                      :class="{ 'border-red-300': errors.phone_number }"
                       placeholder="+221 77 123 4567"
+                      @update:valid="phoneValid = $event"
                     />
                     <p v-if="errors.phone_number" class="mt-1 text-xs text-red-600">{{ errors.phone_number }}</p>
                   </div>
@@ -333,6 +331,7 @@ import {
   ExclamationTriangleIcon
 } from '@heroicons/vue/24/outline'
 import { useI18n } from 'vue-i18n'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import type { PaymentMethodDetails } from '@/types/payments'
 
 interface Props {
@@ -374,6 +373,7 @@ const formData = ref<any>({
 // Form state
 const errors = ref<Record<string, string>>({})
 const submitting = ref(false)
+const phoneValid = ref(true)
 const submitError = ref<string | null>(null)
 
 // Computed properties
@@ -444,6 +444,9 @@ const validateForm = (): boolean => {
   } else if (['orange_money', 'wave', 'mtn_momo'].includes(formData.value.method)) {
     if (!formData.value.phone_number) {
       newErrors.phone_number = t('renter.payment.methods.errors.phoneRequired')
+    } else if (!phoneValid.value) {
+      // PhoneInput shows its own message; the empty entry only blocks the save.
+      newErrors.phone_number = ''
     }
     
     if (!formData.value.account_holder_name) {

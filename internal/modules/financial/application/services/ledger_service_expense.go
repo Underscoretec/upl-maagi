@@ -215,6 +215,9 @@ func (s *LedgerService) postExpensePaymentLegacy(
 				return fmt.Errorf("failed to create single-leg agency payment entry: %w", err)
 			}
 			agencyEntry.WithSource("expense_payment", req.ExpenseID)
+			// Trust cash leaves here, as it does on the vendor path's agency leg.
+			cashBucket := domain.AgencyBucketCash
+			agencyEntry.AgencyBucket = &cashBucket
 
 			entries = []*domain.LedgerEntry{agencyEntry}
 

@@ -57,31 +57,31 @@ const (
 type SettlementLine struct {
 	domain.BaseEntity
 
-	SettlementID    domain.ID            `json:"settlement_id"`
-	Section         SettlementSection    `json:"section"`
-	Label           string               `json:"label"`
-	Amount          domain.Money         `json:"amount"`
-	Source          SettlementLineSource `json:"source"`
-	BaremeRef       string               `json:"bareme_ref,omitempty"`
-	EvidenceFileID  *domain.ID           `json:"evidence_file_id,omitempty"`
-	WorkOrderID     *domain.ID           `json:"work_order_id,omitempty"`
+	SettlementID   domain.ID            `json:"settlement_id"`
+	Section        SettlementSection    `json:"section"`
+	Label          string               `json:"label"`
+	Amount         domain.Money         `json:"amount"`
+	Source         SettlementLineSource `json:"source"`
+	BaremeRef      string               `json:"bareme_ref,omitempty"`
+	EvidenceFileID *domain.ID           `json:"evidence_file_id,omitempty"`
+	WorkOrderID    *domain.ID           `json:"work_order_id,omitempty"`
 }
 
 // LeaseSettlement is the persisted solde de tout compte aggregate.
 type LeaseSettlement struct {
 	domain.BaseEntity
 
-	LeaseID         domain.ID        `json:"lease_id"`
-	MoveEventID     *domain.ID       `json:"move_event_id,omitempty"`
-	RenterID        domain.ID        `json:"renter_id"`
-	PropertyID      domain.ID        `json:"property_id"`
-	SecurityDeposit domain.Money     `json:"security_deposit"` // the sole Ressource
-	Lines           []SettlementLine `json:"lines"`
-	Status          SettlementStatus `json:"status"`
-	RefundDeadline  *time.Time       `json:"refund_deadline,omitempty"`
-	ExitInspectionRef string         `json:"exit_inspection_ref,omitempty"`
-	Notes           string           `json:"notes,omitempty"`
-	FinalizedAt     *time.Time       `json:"finalized_at,omitempty"`
+	LeaseID           domain.ID        `json:"lease_id"`
+	MoveEventID       *domain.ID       `json:"move_event_id,omitempty"`
+	RenterID          domain.ID        `json:"renter_id"`
+	PropertyID        domain.ID        `json:"property_id"`
+	SecurityDeposit   domain.Money     `json:"security_deposit"` // the sole Ressource
+	Lines             []SettlementLine `json:"lines"`
+	Status            SettlementStatus `json:"status"`
+	RefundDeadline    *time.Time       `json:"refund_deadline,omitempty"`
+	ExitInspectionRef string           `json:"exit_inspection_ref,omitempty"`
+	Notes             string           `json:"notes,omitempty"`
+	FinalizedAt       *time.Time       `json:"finalized_at,omitempty"`
 }
 
 // Currency returns the settlement currency (deposit's, defaulting XOF).

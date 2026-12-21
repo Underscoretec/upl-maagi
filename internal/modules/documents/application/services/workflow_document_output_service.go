@@ -103,12 +103,14 @@ func (s *WorkflowDocumentOutputService) ProcessStageOutputs(
 
 		ref := entityRef
 		req := GenerateDocumentRequest{
-			TenantID:      tenantID,
-			DocumentType:  domain.DocumentType(output.DocumentType),
-			EntityRef:     &ref,
-			RelatedEntity: entityRef,
-			Language:      "fr", // Default language; can be made configurable later.
-			GeneratedBy:   generatedBy,
+			// Nobody waits: the PDF renders as a background job.
+			RenderInBackground: true,
+			TenantID:           tenantID,
+			DocumentType:       domain.DocumentType(output.DocumentType),
+			EntityRef:          &ref,
+			RelatedEntity:      entityRef,
+			Language:           "fr", // Default language; can be made configurable later.
+			GeneratedBy:        generatedBy,
 		}
 
 		// If a specific template is pinned on the output, honour it.
@@ -174,12 +176,14 @@ func (s *WorkflowDocumentOutputService) ProcessProformaAgreed(
 			}
 			ref := entityRef
 			req := GenerateDocumentRequest{
-				TenantID:      tenantID,
-				DocumentType:  domain.TypeProposalInvoice,
-				EntityRef:     &ref,
-				RelatedEntity: entityRef,
-				Language:      "fr",
-				GeneratedBy:   generatedBy,
+				// Nobody waits: the PDF renders as a background job.
+				RenderInBackground: true,
+				TenantID:           tenantID,
+				DocumentType:       domain.TypeProposalInvoice,
+				EntityRef:          &ref,
+				RelatedEntity:      entityRef,
+				Language:           "fr",
+				GeneratedBy:        generatedBy,
 				// Each agreed version is its own document (a rejected/revised negotiation agrees again).
 				NewVersion: true,
 			}

@@ -9,7 +9,7 @@
 # and that each advertised successor GET is reachable (2xx).
 #
 # Covers the resources whose GET is bespoke or lacks a pgx read path
-# (properties, maintenance requests/work-orders/contractors, rent-payments) plus
+# (properties, maintenance requests/work-orders/contractors) plus
 # leases + renters (which also have their own dedicated query smokes:
 # smoke-e2e-lease-search.sh / smoke-e2e-renter-search.sh). This script asserts
 # ONLY the deprecation contract — it creates no data, so no cleanup is needed.
@@ -55,7 +55,6 @@ pass "Authenticated as $USER_EMAIL"
 MATRIX=(
     "leases|/api/v1/leases/search|/api/v1/leases"
     "renters|/api/v1/renters/search|/api/v1/renters"
-    "rent-payments|/api/v1/rent-payments/search|/api/v1/rent-payments"
     "properties|/api/v1/properties/search|/api/v1/properties"
     "maintenance-requests|/api/v1/maintenance/requests/search|/api/v1/maintenance/requests"
     "maintenance-work-orders|/api/v1/maintenance/work-orders/search|/api/v1/maintenance/work-orders"

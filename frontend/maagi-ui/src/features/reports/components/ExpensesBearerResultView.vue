@@ -245,6 +245,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
@@ -346,8 +347,8 @@ const filteredRows = computed(() => {
   const arr = props.result.bearers.filter((b) => {
     if (bearerTypeFilter.value && b.bearer_type !== bearerTypeFilter.value) return false
     if (!q) return true
-    if (b.bearer_name?.toLowerCase().includes(q)) return true
-    return b.bearer_type?.toLowerCase().includes(q)
+    if (matchesSearch(b.bearer_name, q)) return true
+    return matchesSearch(b.bearer_type, q)
   })
   const dir = sortDir.value === 'asc' ? 1 : -1
   return arr.slice().sort((a, b) => {

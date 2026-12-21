@@ -26,6 +26,19 @@ export interface SendOTPResponse {
 export interface VerifyOTPRequest {
   session_id: string
   code: string
+  /** The account chosen when several accounts share the phone number. */
+  user_id?: string
+}
+
+/** One account a person can sign in to with a phone number several accounts share. */
+export interface PhoneAccountOption {
+  user_id: string
+  first_name: string
+  last_name: string
+  tenant_id: string
+  tenant_name: string
+  user_role?: string
+  user_role_slug?: string
 }
 
 export interface VerifyOTPResponse {
@@ -61,7 +74,21 @@ export interface OTPVerificationResult {
   attemptsRemaining?: number
   message?: string
   tenantName?: string
+  /** Set when the code is right and several accounts share the phone: choose one. */
+  accounts?: PhoneAccountOption[]
+  /** The backend's error code when the code is right but no account can sign in. */
+  errorCode?: string
 }
+
+/** Error codes for a correct code that opens no account; the form localizes them. */
+const SIGN_IN_REFUSED_CODES = [
+  'no_account_for_phone',
+  'account_inactive',
+  'tenant_suspended',
+  'tenant_inactive',
+  'phone_sign_in_unavailable',
+  'portal_not_available'
+]
 
 class OTPService {
   private client: AxiosInstance
@@ -178,7 +205,7 @@ class OTPService {
   /**
    * Verify OTP code
    */
-  async verifyOTP(code: string): Promise<OTPVerificationResult> {
+  async verifyOTP(code: string, userId?: string): Promise<OTPVerificationResult> {
     if (!this.currentSession) {
       throw new Error('No active OTP session. Please request a new code.')
     }
@@ -188,7 +215,8 @@ class OTPService {
         '/auth/otp/verify',
         {
           session_id: this.currentSession.sessionId,
-          code
+          code,
+          ...(userId ? { user_id: userId } : {})
         } as VerifyOTPRequest,
         {
           skipAuth: true,
@@ -235,6 +263,21 @@ class OTPService {
           success: false,
           attemptsRemaining: responseData.details?.attempts_remaining,
           message: responseData.message || 'Invalid verification code'
+        }
+      }
+
+      if (responseData?.code === 'account_selection_required') {
+        return {
+          success: false,
+          accounts: responseData.details?.accounts ?? []
+        }
+      }
+
+      if (SIGN_IN_REFUSED_CODES.includes(responseData?.code)) {
+        return {
+          success: false,
+          errorCode: responseData.code,
+          message: responseData.message
         }
       }
 

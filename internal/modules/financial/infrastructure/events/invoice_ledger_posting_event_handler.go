@@ -3,10 +3,12 @@ package events
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	financialDomain "maagi/internal/modules/financial/domain"
@@ -136,10 +138,17 @@ func (h *InvoiceLedgerPostingHandler) Handle(ctx context.Context, event domain.D
 		// flag-gated; re-entrant (applies only the CURRENT balance to the CURRENT
 		// outstanding).
 		if h.creditApplier != nil {
-			if _, err := h.creditApplier.ApplyAvailableCredit(rlsCtx, data.TenantID, data.ClientID, data.CreatedBy, data.CreatedAt); err != nil && h.logger != nil {
-				h.logger.Warn("invoice.created: auto-apply credit failed (best-effort; charge already posted)",
-					domain.Field{Key: "invoice_id", Value: data.InvoiceID.String()},
-					domain.Field{Key: "error", Value: err.Error()})
+			if err := h.applyCreditYielding(rlsCtx, data); err != nil && h.logger != nil {
+				if isLockTimeout(err) {
+					// Expected while an import holds the account rows: the credit is
+					// applied by the next invoice or the reconciliation drain.
+					h.logger.Info("invoice.created: credit not applied yet (accounts busy); the next invoice or the reconciliation drain applies it",
+						domain.Field{Key: "invoice_id", Value: data.InvoiceID.String()})
+				} else {
+					h.logger.Warn("invoice.created: auto-apply credit failed (best-effort; charge already posted)",
+						domain.Field{Key: "invoice_id", Value: data.InvoiceID.String()},
+						domain.Field{Key: "error", Value: err.Error()})
+				}
 			}
 		}
 		return nil
@@ -172,6 +181,38 @@ func (h *InvoiceLedgerPostingHandler) Handle(ctx context.Context, event domain.D
 	)
 }
 
+// creditApplyLockTimeout bounds how long the auto-apply waits for a row lock. It is
+// below Postgres's default deadlock_timeout (1s), so when the auto-apply and a running
+// import wait on each other's account rows (an import holds the agency accounts for
+// its whole job transaction), the auto-apply gives up first and the import row goes
+// through. A credit left unapplied is applied by the next invoice for the renter or by
+// the reconciliation drain.
+const creditApplyLockTimeout = "500ms"
+
+// applyCreditYielding runs the auto-apply in its own tenant tx with a short
+// lock_timeout; the service's WithinTenantTx enlists in it. The empty role matches the
+// service's own transaction manager.
+func (h *InvoiceLedgerPostingHandler) applyCreditYielding(ctx context.Context, data *sharedEvents.InvoiceCreatedEvent) error {
+	if h.pilotPool == nil {
+		_, err := h.creditApplier.ApplyAvailableCredit(ctx, data.TenantID, data.ClientID, data.CreatedBy, data.CreatedAt)
+		return err
+	}
+	return database.RunInTenantTx(ctx, h.pilotPool, data.TenantID.String(), "",
+		func(txCtx context.Context, tx pgx.Tx) error {
+			if _, err := tx.Exec(txCtx, "SET LOCAL lock_timeout = '"+creditApplyLockTimeout+"'"); err != nil {
+				return fmt.Errorf("set lock_timeout: %w", err)
+			}
+			_, err := h.creditApplier.ApplyAvailableCredit(txCtx, data.TenantID, data.ClientID, data.CreatedBy, data.CreatedAt)
+			return err
+		})
+}
+
 func (h *InvoiceLedgerPostingHandler) extractPayload(event domain.DomainEvent) (*sharedEvents.InvoiceCreatedEvent, error) {
 	return decodeInvoiceCreated(event)
+}
+
+// isLockTimeout reports a Postgres lock_timeout cancellation (SQLSTATE 55P03).
+func isLockTimeout(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "55P03"
 }

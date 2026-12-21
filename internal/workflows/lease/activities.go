@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	rentalServices "maagi/internal/modules/rental/application/services"
-	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/shared/domain"
 )
 
@@ -20,77 +19,28 @@ import (
 // inbox/dedup patterns (e.g. PortalInviteEventHandler), idempotency is
 // already enforced at that layer.
 type ActivationActivities struct {
-	LeaseSvc       *rentalServices.LeaseService
-	PaymentRepo    rentalDomain.RentPaymentRepository
+	LeaseSvc *rentalServices.LeaseService
 
 	// PortalInviteFn + RenterStatusFn + NotifyFn delegate to the existing
 	// event-handler implementations. Kept as funcs (not direct handler
 	// dependencies) so the workflow package doesn't pull the handler
 	// import graph in — the bootstrap wires the right closures.
-	PortalInviteFn  func(ctx context.Context, tenantID, leaseID domain.ID, renterIDs []domain.ID) (int, error)
-	RenterStatusFn  func(ctx context.Context, tenantID domain.ID, renterIDs []domain.ID) (int, error)
-	NotifyFn        func(ctx context.Context, tenantID, leaseID domain.ID) (bool, error)
+	PortalInviteFn func(ctx context.Context, tenantID, leaseID domain.ID, renterIDs []domain.ID) (int, error)
+	RenterStatusFn func(ctx context.Context, tenantID domain.ID, renterIDs []domain.ID) (int, error)
+	NotifyFn       func(ctx context.Context, tenantID, leaseID domain.ID) (bool, error)
 }
 
-// EnsurePaymentScheduleGenerated checks that the recurring schedule
-// already exists for the lease and returns immediately. Schedule
-// generation happens at lease creation today (lease_service.go:708);
-// this activity exists so the workflow can verify the precondition
-// rather than assume it. If schedule generation is ever moved to the
-// activation step, this is the seam to extend.
-func (a *ActivationActivities) EnsurePaymentScheduleGenerated(ctx context.Context, in EnsureScheduleInput) (EnsureScheduleOutput, error) {
-	leaseID, err := domain.ParseID(in.LeaseID)
-	if err != nil {
-		return EnsureScheduleOutput{}, fmt.Errorf("invalid lease id: %w", err)
-	}
-	tenantID, err := domain.ParseID(in.TenantID)
-	if err != nil {
-		return EnsureScheduleOutput{}, fmt.Errorf("invalid tenant id: %w", err)
-	}
-
-	// Count existing recurring payment rows. If non-zero, schedule existed.
-	payments, err := a.PaymentRepo.FindByLeaseAndStatus(ctx, leaseID, rentalDomain.PaymentStatusPending, tenantID)
-	if err != nil {
-		return EnsureScheduleOutput{}, fmt.Errorf("failed to query existing schedule: %w", err)
-	}
-	if len(payments) > 0 {
-		return EnsureScheduleOutput{Existed: true}, nil
-	}
-	// Phase 0 leaves schedule generation to lease creation (existing
-	// behavior); if a lease somehow lacks one, the workflow surfaces it.
-	// Phase 1+ may move generation here behind a feature flag.
-	return EnsureScheduleOutput{Existed: false}, nil
+// EnsurePaymentScheduleGenerated and VerifyFirstPaymentCollected stay
+// registered so activation workflows already in Temporal history replay
+// unchanged. There is no payment schedule to check any more: rent is
+// billed by invoices, generated on their own schedule, and the first-payment
+// gate runs in the lease service before the lease is activated.
+func (a *ActivationActivities) EnsurePaymentScheduleGenerated(context.Context, EnsureScheduleInput) (EnsureScheduleOutput, error) {
+	return EnsureScheduleOutput{Existed: true}, nil
 }
 
-// VerifyFirstPaymentCollected re-runs the activation gate. The lease
-// has already been activated at the service layer when the workflow
-// runs, but this defends against the workflow being triggered for a
-// lease whose first payment was reversed between activation and the
-// workflow's first scheduling slot.
-func (a *ActivationActivities) VerifyFirstPaymentCollected(ctx context.Context, in VerifyFirstPaymentInput) (VerifyFirstPaymentOutput, error) {
-	leaseID, err := domain.ParseID(in.LeaseID)
-	if err != nil {
-		return VerifyFirstPaymentOutput{}, fmt.Errorf("invalid lease id: %w", err)
-	}
-	tenantID, err := domain.ParseID(in.TenantID)
-	if err != nil {
-		return VerifyFirstPaymentOutput{}, fmt.Errorf("invalid tenant id: %w", err)
-	}
-
-	fp, err := a.PaymentRepo.FindFirstPaymentByLease(ctx, leaseID, tenantID)
-	if err != nil {
-		return VerifyFirstPaymentOutput{}, fmt.Errorf("failed to query first payment: %w", err)
-	}
-	if fp == nil {
-		// Legacy lease without a first-payment row — gate considered open.
-		return VerifyFirstPaymentOutput{Collected: true}, nil
-	}
-	if fp.Status != rentalDomain.PaymentStatusPaid && fp.Status != rentalDomain.PaymentStatusOverpaid {
-		return VerifyFirstPaymentOutput{
-			Collected: false,
-			Reason:    fmt.Sprintf("status=%s", fp.Status),
-		}, nil
-	}
+// VerifyFirstPaymentCollected: see EnsurePaymentScheduleGenerated.
+func (a *ActivationActivities) VerifyFirstPaymentCollected(context.Context, VerifyFirstPaymentInput) (VerifyFirstPaymentOutput, error) {
 	return VerifyFirstPaymentOutput{Collected: true}, nil
 }
 

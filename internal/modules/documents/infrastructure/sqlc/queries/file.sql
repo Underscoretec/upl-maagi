@@ -36,13 +36,6 @@ WHERE uploaded_by = $1 AND tenant_id = $2 AND file_status = $3
 ORDER BY created_at DESC
 LIMIT $4 OFFSET $5;
 
--- name: ListFilesByTenant :many
--- Mirrors FileRepository.ListByTenant.
-SELECT * FROM storage.files
-WHERE tenant_id = $1 AND file_status = $2
-ORDER BY created_at DESC
-LIMIT $3 OFFSET $4;
-
 -- name: GetExpiredFiles :many
 -- Mirrors FileRepository.GetExpiredFiles (RLS scopes to the ctx tenant, exactly
 -- as the GORM request path did).
@@ -81,7 +74,7 @@ INSERT INTO storage.files (
     scan_result, checksum, created_at, updated_at, created_by, updated_by,
     is_encrypted, encryption_iv, encryption_key_version, encryption_algorithm,
     original_file_size, security_classification, classification_reason,
-    classification_set_by, classification_set_at, metadata
+    classification_set_by, classification_set_at, metadata, in_documents_hub
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $11, $12,
@@ -91,7 +84,7 @@ INSERT INTO storage.files (
     $31, $32, $33, $34, $35, $36,
     $37, $38, $39, $40,
     $41, $42, $43,
-    $44, $45, $46
+    $44, $45, $46, $47
 );
 
 -- name: UpdateFile :execrows
@@ -156,3 +149,56 @@ WHERE id = $1;
 -- Mirrors FileRepository.HardDelete (Unscoped delete by id; RLS scopes tenant).
 DELETE FROM storage.files
 WHERE id = $1;
+
+-- name: SearchFilesByTenant :many
+-- One page of a tenant's active files: the Documents Hub's (files flagged
+-- in_documents_hub), or one entity's files when entity_type is set; searched
+-- by name
+-- and by the people and places they concern (accent-insensitive, see
+-- app.search_key), filtered by the type of the document a file is the PDF of,
+-- sorted server-side. A generated PDF is named after its document number
+-- (unique per tenant). type_mode '' keeps all files, 'in' keeps the PDFs of
+-- documents of doc_types, 'other' keeps every file that is not one. The
+-- document numbers are an uncorrelated subquery: hashed once per query (a
+-- correlated EXISTS behind the OR priced the generic plan into JIT, 0.5 s).
+SELECT f.* FROM storage.files f
+WHERE f.tenant_id = sqlc.arg('tenant_id') AND f.file_status = sqlc.arg('file_status')
+  AND (sqlc.arg('entity_type')::text = ''
+       OR (f.entity_type = sqlc.arg('entity_type')::text AND f.entity_id = sqlc.narg('entity_id')::uuid))
+  AND (sqlc.arg('entity_type')::text <> '' OR f.in_documents_hub)
+  AND (sqlc.arg('type_mode')::text = ''
+       OR (sqlc.arg('type_mode')::text = 'in') = (
+            regexp_replace(COALESCE(NULLIF(f.original_name, ''), f.file_name), '\.pdf$', '') IN (
+                SELECT d.document_number FROM documents.documents d
+                WHERE d.tenant_id = sqlc.arg('tenant_id') AND d.document_type = ANY (sqlc.arg('doc_types')::text[]))))
+  AND (sqlc.arg('query')::text = ''
+       OR app.search_key(COALESCE(NULLIF(f.original_name, ''), f.file_name)) LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'person_name') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'property_name') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'lease_number') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%')
+ORDER BY
+  CASE WHEN sqlc.arg('sort_by')::text = 'name' AND sqlc.arg('sort_asc')::boolean THEN f.file_name END ASC,
+  CASE WHEN sqlc.arg('sort_by')::text = 'name' AND NOT sqlc.arg('sort_asc')::boolean THEN f.file_name END DESC,
+  CASE WHEN sqlc.arg('sort_by')::text = 'size' AND sqlc.arg('sort_asc')::boolean THEN f.file_size END ASC,
+  CASE WHEN sqlc.arg('sort_by')::text = 'size' AND NOT sqlc.arg('sort_asc')::boolean THEN f.file_size END DESC,
+  CASE WHEN sqlc.arg('sort_by')::text = 'date' AND sqlc.arg('sort_asc')::boolean THEN f.created_at END ASC,
+  f.created_at DESC, f.id DESC
+LIMIT sqlc.arg('row_limit') OFFSET sqlc.arg('row_offset');
+
+-- name: CountFilesByTenantSearch :one
+-- Total behind SearchFilesByTenant (same filters).
+SELECT count(*) FROM storage.files f
+WHERE f.tenant_id = sqlc.arg('tenant_id') AND f.file_status = sqlc.arg('file_status')
+  AND (sqlc.arg('entity_type')::text = ''
+       OR (f.entity_type = sqlc.arg('entity_type')::text AND f.entity_id = sqlc.narg('entity_id')::uuid))
+  AND (sqlc.arg('entity_type')::text <> '' OR f.in_documents_hub)
+  AND (sqlc.arg('type_mode')::text = ''
+       OR (sqlc.arg('type_mode')::text = 'in') = (
+            regexp_replace(COALESCE(NULLIF(f.original_name, ''), f.file_name), '\.pdf$', '') IN (
+                SELECT d.document_number FROM documents.documents d
+                WHERE d.tenant_id = sqlc.arg('tenant_id') AND d.document_type = ANY (sqlc.arg('doc_types')::text[]))))
+  AND (sqlc.arg('query')::text = ''
+       OR app.search_key(COALESCE(NULLIF(f.original_name, ''), f.file_name)) LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'person_name') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'property_name') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%'
+       OR app.search_key(f.metadata->'entity_context'->>'lease_number') LIKE '%' || app.search_pattern(sqlc.arg('query')::text) || '%');

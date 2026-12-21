@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -11,8 +12,10 @@ import (
 	"maagi/internal/modules/owner/application/services/aggregator"
 	ownerDomain "maagi/internal/modules/owner/domain"
 	"maagi/internal/shared/application/persistence"
+	"maagi/internal/shared/documentrender"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
+	"maagi/internal/shared/numbering"
 )
 
 // StatementPersister is the statement persist / event-flush unit-of-work the
@@ -42,7 +45,7 @@ type OwnerStatementService struct {
 	eventBus      domain.EventBus
 	logger        domain.Logger
 	config        StatementConfig
-	outboxStore outbox.Writer
+	outboxStore   outbox.Writer
 	// stmtTxWriter owns the persist+outbox / background-RLS units-of-work for the
 	// statement lifecycle, keeping the service free of a persistence driver. In
 	// production this is the pgx *OwnerStatementTxWriter; unit tests inject a mock.
@@ -67,7 +70,17 @@ type OwnerStatementService struct {
 	// ownerDomain.FallbackStatementNumber (legacy, not gap-free — tests only,
 	// every production write path wires this).
 	numberer *OwnerStatementNumberer
-	tx       persistence.TxManager
+	// mailer emails statement PDFs to owners. Nil until SetStatementMailer.
+	mailer StatementMailer
+	// renderQueue renders statement PDFs in background render jobs. Nil until
+	// SetRenderQueue; then GenerateStatement renders in a goroutine as before.
+	renderQueue documentrender.Queue
+	// Review by exception (SetReviewRules). Nil: default rules; held-or-adjusted then always asks for review.
+	reviewRules ReviewRulesReader
+	attention   StatementAttentionReader
+	// statementPDFLoader replaces statementPDF in unit tests (no document service).
+	statementPDFLoader func(context.Context, *ownerDomain.OwnerStatement) ([]byte, error)
+	tx                 persistence.TxManager
 }
 
 // StatementConfig holds configuration for statement operations
@@ -149,6 +162,43 @@ func (s *OwnerStatementService) SetAggregator(agg aggregator.OwnerStatementAggre
 	s.stmtAggregator = agg
 }
 
+// SetRenderQueue makes new statements' PDFs render in background render jobs
+// (documentrender.KindOwnerStatement, run by RenderStatementPDF), so a month
+// generated for every owner renders a bounded number at a time.
+func (s *OwnerStatementService) SetRenderQueue(q documentrender.Queue) {
+	s.renderQueue = q
+}
+
+// queueStatementPDF queues the statement's PDF render. Reports whether it was
+// queued; when not, the caller renders it itself.
+func (s *OwnerStatementService) queueStatementPDF(ctx context.Context, statement *ownerDomain.OwnerStatement) bool {
+	if s.renderQueue == nil {
+		return false
+	}
+	err := s.renderQueue.Enqueue(ctx, documentrender.Request{
+		Kind: documentrender.KindOwnerStatement, TenantID: statement.TenantID, EntityID: statement.ID,
+		Label: statement.StatementNumber,
+	})
+	if err != nil {
+		s.logger.Warn("Could not queue the statement PDF; rendering it now",
+			domain.Field{Key: "statement_id", Value: statement.ID},
+			domain.Field{Key: "error", Value: err.Error()})
+		return false
+	}
+	return true
+}
+
+// RenderStatementPDF is the render task of documentrender.KindOwnerStatement:
+// it renders the PDF of statement req.EntityID and records its download link.
+// Errors are returned so the job retries.
+func (s *OwnerStatementService) RenderStatementPDF(ctx context.Context, req documentrender.Request) error {
+	statement, err := s.financialRepo.GetStatementByID(ctx, req.TenantID, req.EntityID)
+	if err != nil {
+		return fmt.Errorf("owner statement render: load statement %s: %w", req.EntityID, err)
+	}
+	return s.renderStatementPDF(ctx, statement)
+}
+
 // SetAttributionModeProvider wires the per-tenant attribution-mode lookup (F2).
 // If never called, every aggregator call uses the zero-value AggregateOptions{}
 // which maps to AttributionModeClearance — preserving Phase A behaviour.
@@ -192,7 +242,7 @@ func (s *OwnerStatementService) persistNewStatement(ctx context.Context, stateme
 	}
 	ownerCode := s.numberer.ResolveOwnerCode(ctx, statement.TenantID, statement.OwnerID)
 	return s.tx.WithinTenantTx(ctx, statement.TenantID.String(), func(ctx context.Context) error {
-		number, err := s.numberer.Next(ctx, statement.TenantID, ownerCode)
+		number, err := s.numberer.Next(ctx, statement.TenantID, ownerCode, numbering.DocumentRef{OwnerID: statement.OwnerID})
 		if err != nil {
 			return fmt.Errorf("failed to reserve owner statement number: %w", err)
 		}
@@ -276,7 +326,15 @@ type GenerateStatementResponse struct {
 	Statement      *ownerDomain.OwnerStatement `json:"statement"`
 	GeneratedFiles []GeneratedFile             `json:"generated_files,omitempty"`
 	DeliveryStatus DeliveryStatus              `json:"delivery_status,omitempty"`
+	// ReviewReasons: why the statement is held for review; empty when it was
+	// finalized (ready to send).
+	ReviewReasons []ReviewReason `json:"review_reasons,omitempty"`
 }
+
+// ErrStatementNotSettled: the statement was generated and saved, but the
+// review step could not finalize it or hold it for review; it stays a draft.
+// GenerateStatement returns it with the response.
+var ErrStatementNotSettled = errors.New("statement_not_settled")
 
 // BulkGenerateStatementResponse represents the response from bulk generation
 type BulkGenerateStatementResponse struct {
@@ -772,9 +830,23 @@ func (s *OwnerStatementService) publishStatementEvents(ctx context.Context, stat
 	return s.stmtTxWriter.FlushEvents(ctx, statement)
 }
 
-// generateStatementPDF generates a PDF document for the owner statement via Documents Module
-// This is called asynchronously after statement creation to avoid blocking the API response
-func (s *OwnerStatementService) generateStatementPDF(ctx context.Context, statement *ownerDomain.OwnerStatement, owner *ownerDomain.Owner) {
+// generateStatementPDF renders the statement's PDF and logs a failure. Used
+// when no render queue is wired (or queuing failed); errors are not returned.
+func (s *OwnerStatementService) generateStatementPDF(ctx context.Context, statement *ownerDomain.OwnerStatement) {
+	if err := s.renderStatementPDF(ctx, statement); err != nil {
+		s.logger.Error("Failed to generate statement PDF via Documents Module",
+			domain.Field{Key: "statement_id", Value: statement.ID},
+			domain.Field{Key: "error", Value: err.Error()},
+		)
+	}
+}
+
+// renderStatementPDF generates the statement's PDF via the Documents module and
+// stores its download link on the statement.
+func (s *OwnerStatementService) renderStatementPDF(ctx context.Context, statement *ownerDomain.OwnerStatement) error {
+	if s.documentService == nil {
+		return fmt.Errorf("owner statement render: documents module not wired")
+	}
 	s.logger.Info("Generating PDF for owner statement via Documents Module",
 		domain.Field{Key: "statement_id", Value: statement.ID},
 		domain.Field{Key: "statement_number", Value: statement.StatementNumber},
@@ -782,7 +854,7 @@ func (s *OwnerStatementService) generateStatementPDF(ctx context.Context, statem
 
 	// Use EntityRef to let the assembler build full template data (properties, leases, tenants)
 	entityRef := fmt.Sprintf("owner:%s", statement.OwnerID.String())
-	periodOption := statement.Period.StartDate.Format("2006-01")
+	periodOption := statement.Period.MonthKey()
 
 	// Generate document via Documents Module using entity-driven assembly
 	doc, err := s.documentService.GenerateDocument(ctx, documentsServices.GenerateDocumentRequest{
@@ -798,13 +870,8 @@ func (s *OwnerStatementService) generateStatementPDF(ctx context.Context, statem
 		RelatedEntity: fmt.Sprintf("owner_statement:%s", statement.ID.String()),
 		GeneratedBy:   statement.CreatedBy,
 	})
-
 	if err != nil {
-		s.logger.Error("Failed to generate statement PDF via Documents Module",
-			domain.Field{Key: "statement_id", Value: statement.ID},
-			domain.Field{Key: "error", Value: err.Error()},
-		)
-		return
+		return fmt.Errorf("owner statement render: %w", err)
 	}
 
 	// Store the download API URL so the frontend can download the PDF directly
@@ -816,6 +883,7 @@ func (s *OwnerStatementService) generateStatementPDF(ctx context.Context, statem
 		domain.Field{Key: "document_id", Value: doc.Document.ID},
 		domain.Field{Key: "download_url", Value: downloadURL},
 	)
+	return nil
 }
 
 // buildStatementTemplateData builds template data for statement PDF generation.
@@ -867,8 +935,8 @@ func (s *OwnerStatementService) buildStatementTemplateData(statement *ownerDomai
 		"owner": map[string]interface{}{
 			"name":          statement.OwnerName,
 			"code":          ownerCode,
-			"phone":         owner.Phone,
-			"email":         statement.OwnerEmail,
+			"phone":         domain.MaskPhone(owner.Phone),
+			"email":         domain.MaskEmail(statement.OwnerEmail),
 			"propertyCount": propertyCount,
 		},
 

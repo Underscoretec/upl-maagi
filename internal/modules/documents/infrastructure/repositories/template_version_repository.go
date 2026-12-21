@@ -46,6 +46,7 @@ func (r *templateVersionRepository) Create(ctx context.Context, version *domain.
 			PublishedAt:   pgTimestampFromPtr(version.PublishedAt),
 			CreatedAt:     pgTimestamp(version.CreatedAt),
 			CreatedBy:     idToPgUUID(version.CreatedBy),
+			Engine:        string(version.EngineOrDefault()),
 		})
 	})
 	if err != nil {
@@ -67,6 +68,7 @@ func (r *templateVersionRepository) Update(ctx context.Context, version *domain.
 			Status:        pgText(string(version.Status)),
 			PublishedAt:   pgTimestampFromPtr(version.PublishedAt),
 			CreatedBy:     idToPgUUID(version.CreatedBy),
+			Engine:        string(version.EngineOrDefault()),
 		})
 		rows = n
 		return err
@@ -187,6 +189,7 @@ func templateVersionRowToDomain(row documentsdb.DocumentsTemplateVersion) *domai
 		VersionNumber: int(row.VersionNumber),
 		HTMLTemplate:  row.HtmlTemplate,
 		CSSContent:    textVal(row.CssContent),
+		Engine:        domain.TemplateEngine(row.Engine),
 		// header_template/footer_template are not DB columns — in-memory only.
 		HeaderTemplate: "",
 		FooterTemplate: "",

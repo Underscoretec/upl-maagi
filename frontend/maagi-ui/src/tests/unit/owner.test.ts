@@ -8,6 +8,7 @@ import { useOwnerStore, type Owner, type CreateOwnerRequest, type UpdateOwnerReq
 
 // Mock the apiClient
 vi.mock('@/services/apiClient', () => ({
+  isSessionExpiredRedirect: vi.fn(() => false),
   apiClient: {
     get: vi.fn(),
     post: vi.fn(),
@@ -88,7 +89,7 @@ describe('Owner Store', () => {
       const result = await ownerStore.fetchOwners()
 
       expect(mockApiClient.get).toHaveBeenCalledWith('/owners', {
-        params: { limit: 100, page: 1 }
+        params: { page_size: 100, page: 1 }
       })
       expect(result).toHaveLength(1)
       expect(result[0].id).toBe(mockOwner.id)
@@ -199,6 +200,7 @@ describe('Owner Store', () => {
       expect(mockApiClient.post).toHaveBeenCalledWith('/owners', {
         email: createRequest.email,
         phone: createRequest.phone,
+        secondary_phone: '',
         owner_type: createRequest.ownerType,
         status: 'active',
         send_invitation: true,
@@ -225,7 +227,7 @@ describe('Owner Store', () => {
         lastName: '',
         companyName: 'Test Corp',
         managerName: 'Manager Name',
-        ownerType: 'corporate'
+        ownerType: 'company'
       }
 
       const createdOwner = {
@@ -234,7 +236,7 @@ describe('Owner Store', () => {
         email: createRequest.email,
         companyName: createRequest.companyName,
         managerName: createRequest.managerName,
-        ownerType: 'corporate' as const
+        ownerType: 'company' as const
       }
 
       const createResponse = {
@@ -258,6 +260,7 @@ describe('Owner Store', () => {
       expect(mockApiClient.post).toHaveBeenCalledWith('/owners', {
         email: createRequest.email,
         phone: undefined,
+        secondary_phone: '',
         owner_type: createRequest.ownerType,
         status: 'active',
         send_invitation: true,
@@ -272,7 +275,7 @@ describe('Owner Store', () => {
         manager_name: createRequest.managerName
       })
 
-      expect(result.ownerType).toBe('corporate')
+      expect(result.ownerType).toBe('company')
       expect(result.companyName).toBe(createRequest.companyName)
     })
 
@@ -373,7 +376,7 @@ describe('Owner Store', () => {
           success: true,
           data: {
             ...mockOwner,
-            address: updateRequest.address,
+            address: { ...updateRequest.address, postal_code: updateRequest.address?.postalCode },
             tax_info: {
               tax_management_preference: updateRequest.taxInfo?.taxManagementPreference,
               default_commission_type: updateRequest.taxInfo?.defaultCommissionType,
@@ -500,7 +503,7 @@ describe('Owner Store', () => {
       const owners: Owner[] = [
         { ...mockOwner, id: '1', status: 'active', ownerType: 'individual' },
         { ...mockOwner, id: '2', status: 'inactive', ownerType: 'individual' },
-        { ...mockOwner, id: '3', status: 'active', ownerType: 'corporate' }
+        { ...mockOwner, id: '3', status: 'active', ownerType: 'company' }
       ]
       ownerStore.owners = owners
     })
@@ -521,7 +524,7 @@ describe('Owner Store', () => {
 
     it('should filter corporate owners correctly', () => {
       expect(ownerStore.corporateOwners).toHaveLength(1)
-      expect(ownerStore.corporateOwners.every(o => o.ownerType === 'corporate' || o.ownerType === 'company')).toBe(true)
+      expect(ownerStore.corporateOwners.every(o => o.ownerType === 'company')).toBe(true)
     })
   })
 })

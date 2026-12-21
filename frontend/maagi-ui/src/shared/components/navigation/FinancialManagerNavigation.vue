@@ -74,7 +74,7 @@
         />
         
         <NavItem 
-          :to="{ name: 'owner-statements', params: { ownerId: selectedOwner.id } }"
+          :to="{ name: 'owner-statements', params: { id: selectedOwner.id } }"
           route-name="owner-statements"
           :label="`📄 ${$t('navigation.statements')}`"
           emoji="📄"

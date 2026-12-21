@@ -13,13 +13,20 @@ vi.mock('@/services/onboarding.service', () => ({
     updateAgencyBasics: vi.fn(),
     selectSubscriptionPlan: vi.fn(),
     getOnboardingState: vi.fn(),
-    completeOnboarding: vi.fn()
+    completeOnboarding: vi.fn(),
+    streamCompletion: vi.fn()
   }
+}))
+
+const mockInitializeFromWizardSignup = vi.hoisted(() => vi.fn())
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: () => ({ initializeFromWizardSignup: mockInitializeFromWizardSignup })
 }))
 
 describe('useOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.clear()
   })
 
   describe('wizard state management', () => {
@@ -43,8 +50,9 @@ describe('useOnboarding', () => {
       nextStep()
       expect(currentStep.value).toBe('team_size')
 
+      // team_size is the last step of the 3-step wizard
       nextStep()
-      expect(currentStep.value).toBe('complete')
+      expect(currentStep.value).toBe('team_size')
     })
 
     it('should navigate to previous step', () => {
@@ -78,17 +86,17 @@ describe('useOnboarding', () => {
       nextStep()
       nextStep()
 
-      expect(currentStep.value).toBe('complete')
+      expect(currentStep.value).toBe('team_size')
       expect(canGoNext.value).toBe(false)
 
       nextStep()
-      expect(currentStep.value).toBe('complete')
+      expect(currentStep.value).toBe('team_size')
     })
   })
 
   describe('updateAgencyBasics', () => {
-    it('should successfully update agency basics', async () => {
-      const { updateAgencyBasics, isLoading, error } = useOnboarding()
+    it('should store agency basics locally without calling the API', async () => {
+      const { updateAgencyBasics, isLoading, error, wizardState } = useOnboarding()
 
       const basics = {
         agencyName: 'Test Agency',
@@ -96,83 +104,100 @@ describe('useOnboarding', () => {
         lastName: 'Doe'
       }
 
-      vi.mocked(onboardingService.updateAgencyBasics).mockResolvedValue({ agencyName: 'Test Agency' })
-
-      expect(isLoading.value).toBe(false)
-
-      const promise = updateAgencyBasics(basics)
-      expect(isLoading.value).toBe(true)
-
-      await promise
+      await updateAgencyBasics(basics)
 
       expect(isLoading.value).toBe(false)
       expect(error.value).toBeNull()
-      expect(onboardingService.updateAgencyBasics).toHaveBeenCalledWith(basics)
-    })
-
-    it('should handle update errors', async () => {
-      const { updateAgencyBasics, isLoading, error } = useOnboarding()
-
-      const basics = {
-        agencyName: 'Test Agency',
-        firstName: 'John',
-        lastName: 'Doe'
-      }
-
-      const errorMessage = 'Failed to update'
-      vi.mocked(onboardingService.updateAgencyBasics).mockRejectedValue(new Error(errorMessage))
-
-      await expect(updateAgencyBasics(basics)).rejects.toThrow()
-
-      expect(isLoading.value).toBe(false)
-      expect(error.value).toContain(errorMessage)
+      expect(wizardState.value.agencyBasics).toEqual(basics)
+      expect(wizardState.value.completedSteps).toContain('agency_basics')
+      expect(onboardingService.updateAgencyBasics).not.toHaveBeenCalled()
     })
   })
 
   describe('selectSubscriptionPlan', () => {
-    it('should successfully select subscription plan', async () => {
-      const { selectSubscriptionPlan, isLoading, error } = useOnboarding()
-
-      vi.mocked(onboardingService.selectSubscriptionPlan).mockResolvedValue({ plan: 'professional' })
+    it('should store the selected plan locally without calling the API', async () => {
+      const { selectSubscriptionPlan, isLoading, error, wizardState } = useOnboarding()
 
       await selectSubscriptionPlan('professional')
 
       expect(isLoading.value).toBe(false)
       expect(error.value).toBeNull()
-      expect(onboardingService.selectSubscriptionPlan).toHaveBeenCalledWith('professional')
+      expect(wizardState.value.selectedPlan).toBe('professional')
+      expect(wizardState.value.completedSteps).toContain('plan_selection')
+      expect(onboardingService.selectSubscriptionPlan).not.toHaveBeenCalled()
     })
   })
 
   describe('savePreferences', () => {
-    it('should successfully save setup preferences', async () => {
-      const { savePreferences, isLoading, error } = useOnboarding()
+    it('should store setup preferences locally without calling the API', async () => {
+      const { savePreferences, isLoading, error, wizardState } = useOnboarding()
 
       const prefs = {
         teamSize: 'solo' as const,
         hasMigrationData: false
       }
 
-      vi.mocked(onboardingService.saveSetupPreferences).mockResolvedValue({ recommendedPath: 'solo_first' })
-
       await savePreferences(prefs)
 
       expect(isLoading.value).toBe(false)
       expect(error.value).toBeNull()
-      expect(onboardingService.saveSetupPreferences).toHaveBeenCalledWith(prefs)
+      expect(wizardState.value.setupPreferences).toEqual(prefs)
+      expect(wizardState.value.completedSteps).toContain('team_size')
+      expect(onboardingService.saveSetupPreferences).not.toHaveBeenCalled()
     })
   })
 
   describe('completeOnboarding', () => {
-    it('should successfully complete onboarding', async () => {
-      const { completeOnboarding, isLoading, error } = useOnboarding()
+    it('should submit wizard data, stream completion and initialize auth', async () => {
+      const { completeOnboarding, updateAgencyBasics, selectSubscriptionPlan, savePreferences, isLoading, error, provisioningProgress } = useOnboarding()
 
-      vi.mocked(onboardingService.completeOnboarding).mockResolvedValue({ status: 'active' })
+      sessionStorage.setItem('magic_link_token', 'tok')
+      sessionStorage.setItem('magic_link_email', 'a@b.com')
+
+      const basics = { agencyName: 'Test Agency', firstName: 'John', lastName: 'Doe' }
+      const prefs = { teamSize: 'solo' as const, hasMigrationData: false }
+      await updateAgencyBasics(basics)
+      await selectSubscriptionPlan('professional')
+      await savePreferences(prefs)
+
+      const user = { id: 'u1' }
+      vi.mocked(onboardingService.completeOnboarding).mockResolvedValue({ correlationId: 'corr-1' } as any)
+      vi.mocked(onboardingService.streamCompletion).mockResolvedValue({
+        accessToken: 'at',
+        refreshToken: 'rt',
+        expiresIn: 900,
+        user
+      } as any)
 
       await completeOnboarding()
 
       expect(isLoading.value).toBe(false)
       expect(error.value).toBeNull()
-      expect(onboardingService.completeOnboarding).toHaveBeenCalled()
+      expect(onboardingService.completeOnboarding).toHaveBeenCalledWith({
+        magicLinkToken: 'tok',
+        email: 'a@b.com',
+        agencyBasics: basics,
+        subscriptionPlan: 'professional',
+        setupPreferences: prefs
+      })
+      expect(onboardingService.streamCompletion).toHaveBeenCalledWith(
+        'corr-1',
+        expect.any(Function),
+        expect.any(Function),
+        expect.any(Function)
+      )
+      expect(mockInitializeFromWizardSignup).toHaveBeenCalledWith(user, 'at', 'rt', 900)
+      expect(provisioningProgress.value).toBe(10)
+      expect(sessionStorage.getItem('magic_link_token')).toBeNull()
+    })
+
+    it('should fail when the magic link token or email is missing', async () => {
+      const { completeOnboarding, error } = useOnboarding()
+
+      await expect(completeOnboarding()).rejects.toThrow('Missing magic link token or email')
+
+      expect(error.value).toContain('Missing magic link token or email')
+      expect(onboardingService.completeOnboarding).not.toHaveBeenCalled()
     })
   })
 
@@ -213,7 +238,7 @@ describe('useOnboarding', () => {
       vi.mocked(onboardingService.updateAgencyBasics).mockResolvedValue({ agencyName: 'Test' })
       await updateAgencyBasics({ agencyName: 'Test', firstName: 'John', lastName: 'Doe' })
 
-      expect(completionProgress.value).toBe(25) // 1 of 4 steps
+      expect(completionProgress.value).toBe(33) // 1 of 3 steps
     })
   })
 })

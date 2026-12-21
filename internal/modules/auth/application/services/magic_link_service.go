@@ -225,21 +225,6 @@ func (s *MagicLinkService) ValidateMagicLink(ctx context.Context, token string) 
 			"Please complete the agency signup wizard to create your account")
 	}
 
-	// For existing user login: mark as used and save
-	if err := magicLink.Validate(); err != nil {
-		s.logger.Warn("Magic link validation failed",
-			domain.Field{Key: "email", Value: magicLink.Email.String()},
-			domain.Field{Key: "error", Value: err.Error()})
-		return nil, err
-	}
-
-	// Update magic link to mark as used
-	if err := s.magicLinkRepo.Save(ctx, magicLink); err != nil {
-		s.logger.Error("Failed to update magic link",
-			domain.Field{Key: "error", Value: err.Error()})
-		return nil, fmt.Errorf("failed to update magic link: %w", err)
-	}
-
 	// Existing user login flow - find user by email and tenant
 	user, err = s.userRepo.FindByEmail(ctx, magicLink.Email, *magicLink.TenantID)
 	if err != nil {
@@ -255,6 +240,28 @@ func (s *MagicLinkService) ValidateMagicLink(ctx context.Context, token string) 
 			domain.Field{Key: "user_id", Value: user.GetID().String()},
 			domain.Field{Key: "status", Value: string(user.GetStatus())})
 		return nil, domain.NewBusinessLogicError("user_inactive", "user account is not active")
+	}
+
+	// Refuse sign-in for suspended/inactive tenants (fails closed)
+	if user.GetTenantID() != (domain.ID{}) {
+		if _, tErr := s.authService.resolveTenantForSignIn(ctx, user.GetTenantID(), magicLink.Email.String()); tErr != nil {
+			return nil, tErr
+		}
+	}
+
+	// Every check passed: use the link up now. A link refused above (no account,
+	// inactive account, suspended or deactivated agency) stays usable until it
+	// expires, for when the account or agency is active again.
+	if err := magicLink.Validate(); err != nil {
+		s.logger.Warn("Magic link validation failed",
+			domain.Field{Key: "email", Value: magicLink.Email.String()},
+			domain.Field{Key: "error", Value: err.Error()})
+		return nil, err
+	}
+	if err := s.magicLinkRepo.Save(ctx, magicLink); err != nil {
+		s.logger.Error("Failed to update magic link",
+			domain.Field{Key: "error", Value: err.Error()})
+		return nil, fmt.Errorf("failed to update magic link: %w", err)
 	}
 
 	// Generate JWT tokens using existing auth service

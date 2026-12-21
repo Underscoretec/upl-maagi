@@ -136,21 +136,9 @@
                   </p>
                   <p v-if="event.detail" class="text-xs text-gray-500">{{ event.detail }}</p>
                   <p class="text-xs text-gray-400">{{ formatDateTime(event.at) }}<span v-if="event.actor"> · {{ event.actor }}</span></p>
-                  <button
-                    v-if="event.canClear"
-                    type="button"
-                    class="mt-1 self-start inline-flex items-center px-2 py-0.5 text-xs font-medium rounded text-indigo-700 bg-indigo-50 hover:bg-indigo-100"
-                    :data-testid="`timeline-clear-event-${event.eventId}`"
-                    @click="$emit('clearEvent', payment!, event.eventId!)"
-                  >
-                    {{ t('lease.payment.action.mark_this_cleared') }}
-                  </button>
                 </div>
               </li>
             </ol>
-            <p v-if="hasMultiplePending" class="mt-3 text-xs text-gray-500 italic">
-              {{ t('lease.payment.timeline.multi_pending_clear_all_note') }}
-            </p>
           </section>
 
           <!-- Notes -->
@@ -198,7 +186,7 @@ import { useI18n } from 'vue-i18n'
 import { formatCalendarDate as formatDate, formatDateTime as _formatDateTime } from '@/utils/date'
 import { formatPaymentMethod as _formatPaymentMethod } from '@/utils/paymentMethod'
 import { paymentApi } from '@/features/renters/services/paymentApi'
-import type { RentPayment, RentPaymentEvent } from '@/types/payments'
+import type { RentPayment } from '@/types/payments'
 
 const props = defineProps<{
   modelValue: boolean
@@ -214,7 +202,6 @@ const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'clear', p: RentPayment): void
   (e: 'reverse', p: RentPayment): void
-  (e: 'clearEvent', p: RentPayment, eventId: string): void
 }>()
 
 const { t, locale } = useI18n()
@@ -317,14 +304,6 @@ const badgeLabel = computed(() => {
   return translated === key ? status : translated
 })
 
-// True when more than one pending_recorded event is staged. The current Clear
-// action settles ALL pending intent on the row in one go — there's no
-// per-cheque selective clearance yet. Surfacing the note as an honest UX
-// caveat so operators don't expect cheque-by-cheque marking.
-const hasMultiplePending = computed(() => {
-  return serverEvents.value.filter((e) => e.event_type === 'pending_recorded').length > 1
-})
-
 // Icon stubs — Heroicons-style inline SVG paths
 const iconCheck = () => h('path', { 'fill-rule': 'evenodd', d: 'M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z', 'clip-rule': 'evenodd' })
 const iconClock = () => h('path', { 'fill-rule': 'evenodd', d: 'M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z', 'clip-rule': 'evenodd' })
@@ -352,163 +331,13 @@ type TimelineEvent = {
 // (rental.rent_payment_events). When unavailable (legacy payments, network
 // error, or pre-Wave-2 rows), the drawer falls back to row-derived events
 // composed from the rent_payment columns.
-const serverEvents = ref<RentPaymentEvent[]>([])
-const eventsLoading = ref(false)
-const eventsError = ref<string | null>(null)
-
-// In-flight version guard: when multiple fetches race (rapid clicks +
-// refreshes), only the most recent one is allowed to mutate state. Without
-// this, an earlier slow response can overwrite a later fresh one and the
-// timeline shows stale data even though we fetched correctly.
-let fetchVersion = 0
-
-async function loadServerEvents(paymentId: string) {
-  const myVersion = ++fetchVersion
-  eventsLoading.value = true
-  eventsError.value = null
-  try {
-    const events = await paymentApi.getPaymentEvents(paymentId)
-    if (myVersion !== fetchVersion) return // stale; ignore
-    serverEvents.value = events
-  } catch (err: any) {
-    if (myVersion !== fetchVersion) return
-    serverEvents.value = []
-    eventsError.value = err?.message || 'fetch failed'
-    console.warn('[payment-timeline] failed to fetch server events:', err)
-  } finally {
-    if (myVersion === fetchVersion) {
-      eventsLoading.value = false
-    }
-  }
-}
-
-// Public — parent calls this after any mutation to guarantee a refetch
-// regardless of whether Vue's prop reactivity caught the change.
-function refresh() {
-  if (props.payment?.id) {
-    loadServerEvents(props.payment.id)
-  }
-}
+// The timeline is built from the row itself (invoice rows carry their
+// settlement journal in applications[]), so nothing is fetched. refresh() is
+// kept for the parent, which calls it after a mutation; the computed timeline
+// already follows the row.
+function refresh() {}
 
 defineExpose({ refresh })
-
-// Refetch when the drawer opens, when the payment row updates (updated_at
-// bumps on every transition), OR when the parent bumps refreshKey (e.g.
-// after loadPayments() returns following a sibling modal's submit). The
-// refreshKey hop is a safety net for cases where Vue's reactivity doesn't
-// detect the underlying payment-object change quickly enough.
-watch(
-  () => [
-    props.modelValue,
-    props.payment?.id,
-    props.payment?.updated_at,
-    props.refreshKey,
-  ] as const,
-  ([open, id]) => {
-    if (open && typeof id === 'string' && id) {
-      loadServerEvents(id)
-    }
-  },
-  { immediate: true },
-)
-
-// ---- Server-event → TimelineEvent mapping ----
-
-function mapServerEvent(ev: RentPaymentEvent): TimelineEvent {
-  const formatAmt = (n: number) => formatCurrency(n)
-  switch (ev.event_type) {
-    case 'payment_recorded':
-      return {
-        kind: 'payment_recorded',
-        at: ev.occurred_at,
-        label: t('lease.payment.timeline.event.payment_recorded_with_method', { method: formatPaymentMethod(ev.payment_method) }),
-        amount: formatAmt(ev.amount),
-        amountClass: 'text-green-700 font-medium',
-        detail: chequeDetailForEvent(ev),
-        actor: null,
-        iconClass: 'bg-green-100 text-green-700',
-        iconPath: iconCheck,
-      }
-    case 'pending_recorded':
-      return {
-        kind: 'pending_recorded',
-        at: ev.occurred_at,
-        label: t('lease.payment.timeline.event.pending_recorded_with_method', { method: formatPaymentMethod(ev.payment_method) }),
-        amount: formatAmt(ev.amount),
-        amountClass: 'text-amber-700 font-medium',
-        detail: chequeDetailForEvent(ev),
-        actor: null,
-        iconClass: 'bg-amber-100 text-amber-700',
-        iconPath: iconClock,
-        // Only unsettled pending events can be cleared individually. The BE
-        // stamps cleared_at on the event when the operator clears it.
-        canClear: !ev.cleared_at,
-        eventId: ev.id,
-      }
-    case 'cleared':
-      return {
-        kind: 'cleared',
-        at: ev.occurred_at,
-        label: t('lease.payment.timeline.event.cleared'),
-        amount: formatAmt(ev.amount),
-        amountClass: 'text-green-700 font-medium',
-        detail: ev.clearance_reference ? t('lease.payment.timeline.event.reference', { ref: ev.clearance_reference }) : undefined,
-        actor: null,
-        iconClass: 'bg-green-100 text-green-700',
-        iconPath: iconCheck,
-      }
-    case 'reversed':
-      return {
-        kind: 'reversed',
-        at: ev.occurred_at,
-        label: t('lease.payment.timeline.event.reversed'),
-        detail: ev.reversal_reason || undefined,
-        actor: null,
-        iconClass: 'bg-red-100 text-red-700',
-        iconPath: iconX,
-      }
-    case 'refunded':
-      return {
-        kind: 'refunded',
-        at: ev.occurred_at,
-        label: t('lease.payment.timeline.event.refunded'),
-        amount: formatAmt(ev.amount),
-        amountClass: 'text-red-700 font-medium',
-        detail: ev.reversal_reason || undefined,
-        actor: null,
-        iconClass: 'bg-red-100 text-red-700',
-        iconPath: iconX,
-      }
-    case 'late_fee_applied':
-      return {
-        kind: 'late_fee_applied',
-        at: ev.occurred_at,
-        label: t('lease.payment.timeline.event.late_fee_applied'),
-        amount: formatAmt(ev.amount),
-        amountClass: 'text-orange-700 font-medium',
-        actor: null,
-        iconClass: 'bg-orange-100 text-orange-700',
-        iconPath: iconPlus,
-      }
-    default:
-      return {
-        kind: ev.event_type,
-        at: ev.occurred_at,
-        label: ev.event_type,
-        actor: null,
-        iconClass: 'bg-gray-100 text-gray-600',
-        iconPath: iconPlus,
-      }
-  }
-}
-
-function chequeDetailForEvent(ev: RentPaymentEvent): string | undefined {
-  if (!ev.cheque_bank && !ev.cheque_number) return undefined
-  const parts: string[] = []
-  if (ev.cheque_bank) parts.push(ev.cheque_bank)
-  if (ev.cheque_number) parts.push('#' + ev.cheque_number)
-  return parts.join(' ')
-}
 
 const timelineEvents = computed<TimelineEvent[]>(() => {
   const p = props.payment
@@ -524,12 +353,6 @@ const timelineEvents = computed<TimelineEvent[]>(() => {
     actor: (p as any).created_by_name || null,
     iconClass: 'bg-gray-100 text-gray-600',
     iconPath: iconPlus,
-  }
-
-  // Prefer server events when available (per-transition audit, multi-payment).
-  if (serverEvents.value.length > 0) {
-    const mapped = serverEvents.value.map(mapServerEvent)
-    return [created, ...mapped].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
   }
 
   // Invoice-mode rows carry their settlement journal in applications[] (there

@@ -549,3 +549,47 @@
         type: string
     tags:
     - Notification Templates
+/notifications/channels:
+  get:
+    summary: List message channels
+    description: Read-only, secret-free status of the platform's message channels (email, SMS, WhatsApp) for the agency Integrations screen. Providers are platform-wide, not per agency. Any signed-in tenant staff member may read it.
+    operationId: getNotificationChannels
+    tags:
+    - Notifications
+    security:
+    - BearerAuth: []
+    responses:
+      '200':
+        description: Message channels
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            channel:
+                              type: string
+                              enum:
+                              - email
+                              - sms
+                              - whatsapp
+                            provider:
+                              type: string
+                            configured:
+                              type: boolean
+                            test_mode:
+                              type: boolean
+                              description: True for the mock provider or a local SMTP sink
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error

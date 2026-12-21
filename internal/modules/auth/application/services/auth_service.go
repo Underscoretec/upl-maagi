@@ -43,6 +43,14 @@ func NewAuthService(
 	}
 }
 
+// SetTenantReader wires the RLS-bypassing tenant reader into the inner
+// AuthenticationService used by the HTTP login/refresh path. Without it, tenant
+// status checks and membership discovery would run under RLS with no tenant
+// context.
+func (s *AuthService) SetTenantReader(reader tenantLoginReader) {
+	s.authenticationSvc.SetTenantReader(reader)
+}
+
 // Login delegates to AuthenticationService
 func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*AuthResponse, error) {
 	return s.authenticationSvc.Login(ctx, req)

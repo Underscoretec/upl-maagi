@@ -199,12 +199,14 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('source_type')::text IS NULL OR source_type = sqlc.narg('source_type'))
   AND (sqlc.narg('source_id')::uuid IS NULL OR source_id = sqlc.narg('source_id'))
   AND (sqlc.narg('incurred_from')::date IS NULL OR incurred_date >= sqlc.narg('incurred_from'))
+  AND (sqlc.narg('paid_from')::date IS NULL OR paid_date >= sqlc.narg('paid_from'))
+  AND (sqlc.narg('paid_to')::date IS NULL OR paid_date <= sqlc.narg('paid_to'))
   AND (sqlc.narg('incurred_to')::date IS NULL OR incurred_date <= sqlc.narg('incurred_to'))
   AND (sqlc.narg('min_amount')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('min_amount'))
   AND (sqlc.narg('max_amount')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('max_amount'))
   AND (sqlc.narg('search')::text IS NULL OR (
-        description ILIKE '%' || sqlc.narg('search')::text || '%'
-        OR reference ILIKE '%' || sqlc.narg('search')::text || '%'
+        app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
       ))
 ORDER BY incurred_date DESC, created_at DESC
 LIMIT sqlc.arg('lim') OFFSET sqlc.arg('off');
@@ -222,12 +224,14 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('source_type')::text IS NULL OR source_type = sqlc.narg('source_type'))
   AND (sqlc.narg('source_id')::uuid IS NULL OR source_id = sqlc.narg('source_id'))
   AND (sqlc.narg('incurred_from')::date IS NULL OR incurred_date >= sqlc.narg('incurred_from'))
+  AND (sqlc.narg('paid_from')::date IS NULL OR paid_date >= sqlc.narg('paid_from'))
+  AND (sqlc.narg('paid_to')::date IS NULL OR paid_date <= sqlc.narg('paid_to'))
   AND (sqlc.narg('incurred_to')::date IS NULL OR incurred_date <= sqlc.narg('incurred_to'))
   AND (sqlc.narg('min_amount')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('min_amount'))
   AND (sqlc.narg('max_amount')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('max_amount'))
   AND (sqlc.narg('search')::text IS NULL OR (
-        description ILIKE '%' || sqlc.narg('search')::text || '%'
-        OR reference ILIKE '%' || sqlc.narg('search')::text || '%'
+        app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
       ));
 
 -- Phase B — WRITES (Bundle 3: expense leaf, GORM removed entirely). Column set
@@ -247,7 +251,8 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- name: CreateExpense :exec
 -- Mirrors ExpenseRepository.Create (plain db.Create(expense); no BeforeCreate/
 -- BeforeUpdate hooks on Expense). All 37 columns (everything but version) are
--- always written.
+-- always written, plus the seven statement-line
+-- attribute columns.
 INSERT INTO financial.expenses (
     id, tenant_id, category, subcategory, description, reference,
     amount, tax_amount, total_amount,
@@ -259,7 +264,9 @@ INSERT INTO financial.expenses (
     approved_by, approved_at, rejected_by, rejected_at, rejection_note,
     accrual_transaction_id, payment_transaction_id, void_transaction_id,
     receipts, recurring_schedule_id, metadata,
-    created_at, updated_at, created_by, updated_by
+    created_at, updated_at, created_by, updated_by,
+    purpose, funded_by, channel, channel_detail, payment_reference,
+    recipient_type, recipient_name
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9,
@@ -271,7 +278,9 @@ INSERT INTO financial.expenses (
     $23, $24, $25, $26, $27,
     $28, $29, $30,
     $31, $32, $33,
-    $34, $35, $36, $37
+    $34, $35, $36, $37,
+    $38, $39, $40, $41, $42,
+    $43, $44
 );
 
 -- name: UpdateExpense :execrows
@@ -292,10 +301,39 @@ UPDATE financial.expenses SET
     approved_by = $23, approved_at = $24, rejected_by = $25, rejected_at = $26, rejection_note = $27,
     accrual_transaction_id = $28, payment_transaction_id = $29, void_transaction_id = $30,
     receipts = $31, recurring_schedule_id = $32, metadata = $33,
-    updated_at = $34, updated_by = $35
+    updated_at = $34, updated_by = $35,
+    purpose = $36, funded_by = $37, channel = $38, channel_detail = $39,
+    payment_reference = $40, recipient_type = $41, recipient_name = $42
 WHERE id = $1 AND tenant_id = $2;
 
 -- name: DeleteExpense :exec
 -- Mirrors ExpenseRepository.Delete (plain db.Where(...).Delete(&Expense{})).
 DELETE FROM financial.expenses
 WHERE id = $1 AND tenant_id = $2;
+
+-- name: SummarizeExpensesFiltered :one
+-- Count and total (minor units) of every expense matching the same filters as ListExpensesFiltered:
+-- the Payment Center bills card and the History total for paid bills.
+SELECT COUNT(*)::bigint AS n,
+       COALESCE(SUM((total_amount->>'amount')::bigint), 0)::bigint AS total,
+       COALESCE(MAX(total_amount->>'currency'), '')::text AS currency
+FROM financial.expenses
+WHERE tenant_id = sqlc.arg('tenant_id')
+  AND (sqlc.narg('category')::text IS NULL OR category = sqlc.narg('category'))
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
+  AND (sqlc.narg('property_id')::uuid IS NULL OR property_id = sqlc.narg('property_id'))
+  AND (sqlc.narg('vendor_id')::uuid IS NULL OR vendor_id = sqlc.narg('vendor_id'))
+  AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
+  AND (sqlc.narg('source_type')::text IS NULL OR source_type = sqlc.narg('source_type'))
+  AND (sqlc.narg('source_id')::uuid IS NULL OR source_id = sqlc.narg('source_id'))
+  AND (sqlc.narg('incurred_from')::date IS NULL OR incurred_date >= sqlc.narg('incurred_from'))
+  AND (sqlc.narg('paid_from')::date IS NULL OR paid_date >= sqlc.narg('paid_from'))
+  AND (sqlc.narg('paid_to')::date IS NULL OR paid_date <= sqlc.narg('paid_to'))
+  AND (sqlc.narg('incurred_to')::date IS NULL OR incurred_date <= sqlc.narg('incurred_to'))
+  AND (sqlc.narg('min_amount')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('min_amount'))
+  AND (sqlc.narg('max_amount')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('max_amount'))
+  AND (sqlc.narg('search')::text IS NULL OR (
+        app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+      ));

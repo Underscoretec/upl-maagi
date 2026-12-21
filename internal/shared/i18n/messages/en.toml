@@ -24,6 +24,21 @@ other = "Lease agreement for property {{.ID}}"
 [LeaseAgreementDateRange]
 other = "Lease agreement from {{.Start}} to {{.End}}"
 
+[TerminationNoticeTitle]
+other = "Termination Notice - {{.ID}}"
+
+[RenewalOfferTitle]
+other = "Lease Renewal Offer - {{.ID}}"
+
+[RenewalOfferSubject]
+other = "Offer to renew your lease"
+
+[RenewalOfferBody]
+other = "<p>Your lease ends on {{.CurrentEnd}}. We are pleased to offer you a renewal until {{.ProposedEnd}}.</p><p>Proposed monthly rent: {{.Rent}}.</p><p>Please reply before {{.Deadline}} to accept this offer.</p>"
+
+[TerminationNoticeDepositInfo]
+other = "Your security deposit will be processed according to the lease terms."
+
 # ── Settlement / Ledger ──
 
 [SettlementDeduction]

@@ -167,6 +167,11 @@
   "myTaxPayments": "Mes Paiements Fiscaux",
   "myTaxReports": "Mes Rapports Fiscaux",
   "taxAccounts": "Comptes Fiscaux",
+  "taxOverview": "Vue d'ensemble",
+  "taxDeclarations": "Déclarations",
+  "taxFiles": "Dossiers fiscaux",
+  "taxTaxpayers": "Contribuables",
+  "taxReports": "Rapports",
   "maintenanceOverview": "Aperçu de la Maintenance",
   "myHomeDashboard": "Tableau de Bord Maison",
   "profileSettings": "Paramètres de Profil",
@@ -214,6 +219,7 @@
   "batchOperations": "Opérations Groupées",
   "financialReports": "Rapports Financiers",
   "paymentCenter": "Centre de Paiement",
+  "ownerAdvances": "Avances aux propriétaires",
   "transferManagement": "Gestion des Virements",
   "byOwner": "Par Propriétaire",
   "taxStatus": "Statut Fiscal",
@@ -227,7 +233,8 @@
     "operations": "Opérations",
     "settings": "Paramètres",
     "sales": "Vente",
-    "tax": "Fiscalité"
+    "tax": "Fiscalité",
+    "insights": "Pilotage"
   },
   "overview": "Aperçu",
   "myWork": "Mon travail",
@@ -292,5 +299,7 @@
   },
   "expenses": "Dépenses",
   "vendors": "Fournisseurs",
-  "comingSoon": "Bientôt"
+  "comingSoon": "Bientôt",
+  "insightsReports": "Rapports",
+  "taxWithholding": "Retenue des locataires"
 }

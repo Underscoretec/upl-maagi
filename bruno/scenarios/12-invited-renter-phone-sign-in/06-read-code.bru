@@ -1,0 +1,30 @@
+meta {
+  name: SCENARIO invited renter — read the code from the SMS sink
+  type: http
+  seq: 6
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+get {
+  url: {{sc_irp_mailhog}}/api/v2/search?kind=to&query={{sc_irp_to}}&limit=1
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  bru.setVar("sc_irp_to", bru.getVar("sc_irp_phone").replace(/\D/g, "") + "@sms.local");
+}
+
+script:post-response {
+  const body = res.body?.items?.[0]?.Content?.Body ?? "";
+  const m = body.match(/(\d{6})/);
+  if (!m) throw new Error("irp: no code in the SMS sink for " + bru.getVar("sc_irp_to"));
+  bru.setVar("sc_irp_code", m[1]);
+}
+
+assert {
+  res.status: eq 200
+}

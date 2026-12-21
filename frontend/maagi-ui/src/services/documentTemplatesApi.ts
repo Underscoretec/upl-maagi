@@ -1,6 +1,7 @@
 import { createApiClient, handleApiResponse, buildQueryParams, type MAAGIApiError } from './apiClient'
 import type { AxiosInstance } from 'axios'
 import type { ApiResponse } from '@/types/api'
+import { documentDownloadUrl, waitForDocumentReady } from './documentRender'
 
 // Document Template Types
 export interface DocumentTemplate {
@@ -115,6 +116,17 @@ export interface GenerateDocumentResponse {
   pdf_path: string
   download_url: string
   download_url_expires_at: string
+  /** "ready", or "rendering" while the PDF is still being prepared (HTTP 202) */
+  status?: 'ready' | 'rendering'
+  /** The document revision this render produces */
+  revision?: number
+}
+
+export interface GenerateDocumentOptions {
+  /** Called when the PDF needs more than a moment, to show "Preparing the PDF…". */
+  onPreparing?: () => void
+  /** How long the screen waits for the PDF (default one minute). */
+  waitMs?: number
 }
 
 // Preview Template
@@ -373,15 +385,39 @@ class DocumentTemplatesApiService {
   }
 
   /**
+   * Waits for a document still rendering (202) and returns it with its
+   * download link. Throws DocumentStillPreparingError when the PDF takes
+   * longer than the screen waits, DocumentRenderFailedError when it failed.
+   */
+  private async whenReady(result: GenerateDocumentResponse, options?: GenerateDocumentOptions): Promise<GenerateDocumentResponse> {
+    if (result.status !== 'rendering') return result
+    options?.onPreparing?.()
+    await waitForDocumentReady(
+      { documentId: result.document_id, documentNumber: result.document_number, revision: result.revision },
+      options?.waitMs
+    )
+    const url = await documentDownloadUrl(result.document_id)
+    return { ...result, status: 'ready', download_url: url }
+  }
+
+  /**
+   * Render a document again from the data recorded with it, as a new revision.
+   */
+  async regenerateDocument(documentId: string, options?: GenerateDocumentOptions): Promise<GenerateDocumentResponse> {
+    const response = await this.client.post<ApiResponse<GenerateDocumentResponse>>(`/documents/${documentId}/regenerate`)
+    return this.whenReady(handleApiResponse(response), options)
+  }
+
+  /**
    * Generate a document (with optional entity-driven data assembly)
    */
-  async generateDocument(payload: GenerateDocumentPayload): Promise<GenerateDocumentResponse> {
+  async generateDocument(payload: GenerateDocumentPayload, options?: GenerateDocumentOptions): Promise<GenerateDocumentResponse> {
     try {
       const response = await this.client.post<ApiResponse<GenerateDocumentResponse>>(
         '/documents/generate',
         payload
       )
-      return handleApiResponse(response)
+      return await this.whenReady(handleApiResponse(response), options)
     } catch (error: any) {
       console.error('Generate document API call failed:', error.message)
       throw error

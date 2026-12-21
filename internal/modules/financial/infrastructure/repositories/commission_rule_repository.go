@@ -29,7 +29,7 @@ func NewCommissionRuleRepository(pool *pgxpool.Pool) *CommissionRuleRepository {
 }
 
 const commissionRuleCols = `id::text, tenant_id::text, scope, scope_id::text, kind, calc_type, ` +
-	`COALESCE(rate_bp, 0), amount_json, tiers_json, basis, trigger, effective_from, effective_to, ` +
+	`COALESCE(rate_bp, 0), amount_json, tiers_json, tier_mode, basis, trigger, effective_from, effective_to, ` +
 	`COALESCE(notes, ''), created_at, updated_at, version`
 
 type commissionRuleRow interface {
@@ -38,12 +38,12 @@ type commissionRuleRow interface {
 
 func scanCommissionRule(s commissionRuleRow) (*domain.CommissionRule, error) {
 	var r domain.CommissionRule
-	var scope, kind, calc, basis, trig string
+	var scope, kind, calc, tierMode, basis, trig string
 	var scopeID *string
 	var amountRaw, tiersRaw []byte
 	if err := s.Scan(
 		&r.ID, &r.TenantID, &scope, &scopeID, &kind, &calc,
-		&r.RateBP, &amountRaw, &tiersRaw, &basis, &trig, &r.EffectiveFrom, &r.EffectiveTo,
+		&r.RateBP, &amountRaw, &tiersRaw, &tierMode, &basis, &trig, &r.EffectiveFrom, &r.EffectiveTo,
 		&r.Notes, &r.CreatedAt, &r.UpdatedAt, &r.Version,
 	); err != nil {
 		return nil, err
@@ -51,6 +51,7 @@ func scanCommissionRule(s commissionRuleRow) (*domain.CommissionRule, error) {
 	r.Scope = domain.CommissionScope(scope)
 	r.Kind = domain.CommissionKind(kind)
 	r.CalcType = domain.CommissionCalcType(calc)
+	r.TierMode = domain.CommissionTierMode(tierMode)
 	r.Basis = domain.CommissionBasis(basis)
 	r.Trigger = trig
 	if scopeID != nil && *scopeID != "" {
@@ -86,6 +87,14 @@ func tiersJSON(rule *domain.CommissionRule) ([]byte, error) {
 		return nil, fmt.Errorf("marshal commission tiers: %w", err)
 	}
 	return b, nil
+}
+
+// tierModeOrDefault is the stored tier mode: flat_by_band unless the rule says otherwise.
+func tierModeOrDefault(rule *domain.CommissionRule) string {
+	if rule.TierMode == "" {
+		return string(domain.CommissionTierFlatByBand)
+	}
+	return string(rule.TierMode)
 }
 
 // InEffectRules returns the tenant's commission rules for the kind whose effective
@@ -156,11 +165,12 @@ func (r *CommissionRuleRepository) Create(ctx context.Context, rule *domain.Comm
 			_, err := tx.Exec(ctx,
 				`INSERT INTO financial.commission_rules
 					(id, tenant_id, scope, scope_id, kind, calc_type, rate_bp, amount_json, tiers_json,
-					 basis, trigger, effective_from, effective_to, notes, created_at, updated_at)
-				 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$15)`,
+					 basis, trigger, effective_from, effective_to, notes, created_at, updated_at, tier_mode)
+				 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$15,$16)`,
 				rule.ID.String(), rule.TenantID.String(), string(rule.Scope), scopeID, string(rule.Kind),
 				string(rule.CalcType), nullableRateBP(rule), amountJSON, tiersRaw,
 				string(rule.Basis), rule.Trigger, rule.EffectiveFrom, rule.EffectiveTo, rule.Notes, now,
+				tierModeOrDefault(rule),
 			)
 			if err != nil {
 				return fmt.Errorf("create commission rule: %w", err)
@@ -260,11 +270,11 @@ func (r *CommissionRuleRepository) Update(ctx context.Context, rule *domain.Comm
 				`UPDATE financial.commission_rules
 				 SET calc_type = $3, rate_bp = $4, amount_json = $5, tiers_json = $6, basis = $7, trigger = $8,
 				     effective_from = $9, effective_to = $10, notes = $11,
-				     updated_at = $12, version = version + 1
+				     updated_at = $12, tier_mode = $13, version = version + 1
 				 WHERE id = $1 AND tenant_id = $2`,
 				rule.ID.String(), rule.TenantID.String(), string(rule.CalcType), nullableRateBP(rule),
 				amountJSON, tiersRaw, string(rule.Basis), rule.Trigger, rule.EffectiveFrom, rule.EffectiveTo,
-				rule.Notes, time.Now().UTC())
+				rule.Notes, time.Now().UTC(), tierModeOrDefault(rule))
 			if err != nil {
 				return fmt.Errorf("update commission rule: %w", err)
 			}

@@ -34,7 +34,7 @@ echo "gen-sqlc-schema: starting throwaway postgres ($RT) on 127.0.0.1:$PORT"
 
 echo "gen-sqlc-schema: waiting for postgres..."
 for _ in $(seq 1 60); do
-  "$RT" exec "$CONTAINER" pg_isready -U "$USER" -d "$DB" >/dev/null 2>&1 && break
+  "$RT" exec "$CONTAINER" pg_isready -h 127.0.0.1 -U "$USER" -d "$DB" >/dev/null 2>&1 && break
   sleep 1
 done
 

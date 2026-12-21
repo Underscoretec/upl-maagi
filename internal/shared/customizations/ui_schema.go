@@ -107,6 +107,10 @@ type UISchemaValidation struct {
 type UISchemaFieldOption struct {
 	Value    string `json:"value"`
 	LabelKey string `json:"label_key,omitempty"`
+	// Translations is the option's printed name per language ({"en": …,
+	// "fr": …}), for server-side output such as documents (e.g. the legal
+	// form on a contract). The UI resolves LabelKey instead.
+	Translations map[string]string `json:"translations,omitempty"`
 }
 
 // UISchemaSet is the top-level "map of schemas" as it lives inside the

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"maagi/internal/modules/tax/domain"
+	"maagi/internal/modules/tax/infrastructure/repositories"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -168,12 +169,13 @@ func (s *ConsolidatedTaxService) GetTaxDeclaration(ctx context.Context, id share
 	}
 
 	// Get owner info and tax center from PropertyTaxAccount
-	var ownerCode, ownerName, taxCenter string
+	var ownerCode, ownerName, ownerSalutation, taxCenter string
 	propTaxAccount, err := s.store.Tax.GetPropertyTaxAccountByID(ctx, declaration.TaxAccountID, tenantID)
 	if err == nil && propTaxAccount != nil {
 		if propTaxAccount.OwnerCode != nil {
 			ownerCode = *propTaxAccount.OwnerCode
 			ownerName = s.lookupOwnerNameByCode(ctx, tenantID, ownerCode)
+			ownerSalutation = s.lookupOwnerSalutationByCode(ctx, tenantID, ownerCode)
 		}
 		if propTaxAccount.TaxCenter != nil {
 			taxCenter = *propTaxAccount.TaxCenter
@@ -189,6 +191,7 @@ func (s *ConsolidatedTaxService) GetTaxDeclaration(ctx context.Context, id share
 	resp := s.mapTaxDeclarationToResponse(declaration, totalPaid, balance)
 	resp.OwnerCode = ownerCode
 	resp.OwnerName = ownerName
+	resp.OwnerSalutation = ownerSalutation
 	resp.TaxCenter = taxCenter
 	resp.PropertyName = propertyName
 	return resp, nil
@@ -335,111 +338,128 @@ func (s *ConsolidatedTaxService) BulkDeleteTaxDeclarations(ctx context.Context, 
 	return deleted, errors
 }
 
-// ListTaxDeclarations retrieves paginated tax declarations with installments
-func (s *ConsolidatedTaxService) ListTaxDeclarations(ctx context.Context, filters ListTaxDeclarationsFilters, tenantID sharedDomain.ID) ([]*TaxDeclarationWithInstallments, int64, error) {
-	// Set defaults
+// ListTaxDeclarations returns one page of the Declarations screen: the declarations of a tax
+// year that match the filters, ordered by owner, with the number of matches, the per-status
+// counts (every filter except status) and the year's tax centres. Filtering, counting and
+// paging happen in SQL (ListTaxDeclarationsPage); the payment status rule is
+// domain.DeclarationPaymentStatus. The page's installments load in one batch.
+func (s *ConsolidatedTaxService) ListTaxDeclarations(ctx context.Context, filters ListTaxDeclarationsFilters, tenantID sharedDomain.ID) (*ListTaxDeclarationsResult, error) {
 	if filters.Limit <= 0 {
 		filters.Limit = 20
+	}
+	if filters.Offset < 0 {
+		filters.Offset = 0
 	}
 	if filters.Year <= 0 {
 		filters.Year = time.Now().Year()
 	}
+	asOf := filters.AsOf
+	if asOf.IsZero() {
+		asOf = time.Now()
+	}
 
-	// Get declarations for the year
-	allDeclarations, err := s.store.Declaration.FindByTenantIDAndYear(ctx, tenantID, filters.Year)
+	page, err := s.store.Declaration.ListPage(ctx, repositories.DeclarationListFilter{
+		TenantID:    tenantID,
+		Year:        filters.Year,
+		AsOf:        asOf,
+		Search:      filters.Search,
+		Status:      filters.Status,
+		Quarter:     filters.Quarter,
+		TaxCenter:   filters.TaxCenter,
+		LegalStatus: filters.LegalStatus,
+		OwnerCode:   filters.OwnerCode,
+		Limit:       filters.Limit,
+		Offset:      filters.Offset,
+	})
 	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get declarations: %w", err)
+		return nil, fmt.Errorf("failed to list declarations: %w", err)
 	}
 
-	total := int64(len(allDeclarations))
-
-	// Apply pagination
-	start := filters.Offset
-	end := filters.Offset + filters.Limit
-	if start > int(total) {
-		start = int(total)
-	}
-	if end > int(total) {
-		end = int(total)
+	taxCenters, err := s.store.Declaration.ListTaxCenters(ctx, tenantID, filters.Year)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list tax centers: %w", err)
 	}
 
-	pageDeclarations := allDeclarations[start:end]
+	accountIDs := make([]sharedDomain.ID, 0, len(page.Rows))
+	seen := make(map[sharedDomain.ID]bool, len(page.Rows))
+	for _, row := range page.Rows {
+		if !seen[row.TaxAccountID] {
+			seen[row.TaxAccountID] = true
+			accountIDs = append(accountIDs, row.TaxAccountID)
+		}
+	}
+	installmentsByAccount, err := s.store.Installment.FindByTaxAccountsAndYear(ctx, tenantID, filters.Year, accountIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load installments: %w", err)
+	}
 
-	// Build response with installments
-	results := make([]*TaxDeclarationWithInstallments, len(pageDeclarations))
-	for i, decl := range pageDeclarations {
-		// Get installments for this declaration's tax account
-		installments, _ := s.GetInstallmentsByTaxAccountAndYear(ctx, decl.TaxAccountID, filters.Year, tenantID)
-
-		// Calculate totals
+	items := make([]*TaxDeclarationWithInstallments, 0, len(page.Rows))
+	for _, row := range page.Rows {
+		installments := make([]*TaxInstallmentResponse, 0, 4)
 		var totalPaid int64
-		for _, inst := range installments {
+		for _, inst := range installmentsByAccount[row.TaxAccountID] {
+			installments = append(installments, s.mapTaxInstallmentToResponse(inst))
 			totalPaid += inst.PaidAmount.Amount
 		}
 
-		// Get PropertyTaxAccount to populate OwnerCode and AccountNumber
-		var ownerCode string
-		var ownerName string
-		var accountNumber string
-		var hasAccountNumber bool
-		var accountNumberLast4 string
-		propTaxAccount, err := s.store.Tax.GetPropertyTaxAccountByID(ctx, decl.TaxAccountID, tenantID)
-		if err == nil && propTaxAccount != nil {
-			if propTaxAccount.OwnerCode != nil {
-				ownerCode = *propTaxAccount.OwnerCode
-				// Look up owner name by owner code
-				ownerName = s.lookupOwnerNameByCode(ctx, tenantID, ownerCode)
-			}
-			// Decrypt and show masked account number with last 4 digits
-			if propTaxAccount.HasAccountNumber() {
-				hasAccountNumber = true
-				// Decrypt account number to get last 4 digits
-				if err := s.store.Tax.DecryptAccountNumber(propTaxAccount); err == nil {
-					accountNumberLast4 = propTaxAccount.GetAccountNumberLast4()
-					accountNumber = propTaxAccount.GetMaskedAccountNumber() // ****XXXX format
-				} else {
-					// Fallback if decryption fails
-					accountNumber = "****"
-				}
+		// Masked account number: the number is encrypted at rest, so only its last 4
+		// characters are shown, after decryption.
+		var accountNumber, accountNumberLast4 string
+		hasAccountNumber := len(row.AccountNumberEncrypted) > 0
+		if hasAccountNumber {
+			acct := &domain.PropertyTaxAccount{AccountNumberEncrypted: row.AccountNumberEncrypted}
+			if err := s.store.Tax.DecryptAccountNumber(acct); err == nil {
+				accountNumberLast4 = acct.GetAccountNumberLast4()
+				accountNumber = acct.GetMaskedAccountNumber()
+			} else {
+				accountNumber = "****"
 			}
 		}
 
-		// TaxCenter comes from the declaration (property-specific), not the account
-		taxCenter := decl.TaxCenter
-
-		// Look up property name if property ID exists
-		var propertyName string
-		if decl.PropertyID != nil {
-			propertyName = s.lookupPropertyNameByID(ctx, tenantID, *decl.PropertyID)
-		}
-
-		results[i] = &TaxDeclarationWithInstallments{
-			ID:                 decl.ID,
-			TaxAccountID:       decl.TaxAccountID,
-			AccountNumber:      accountNumber,
-			HasAccountNumber:   hasAccountNumber,
-			AccountNumberLast4: accountNumberLast4,
-			FilingReference:    decl.FilingReference,
-			TaxYear:            decl.TaxYear,
-			DeclaredAmount:     decl.DeclaredAmount,
-			PreviousArrears:    decl.PreviousArrears,
-			Penalties:          decl.Penalties,
-			TotalDue:           decl.AssessedAmount,
-			TotalPaid:          sharedDomain.Money{Amount: totalPaid, Currency: decl.DeclaredAmount.Currency},
-			Balance:            sharedDomain.Money{Amount: decl.AssessedAmount.Amount - totalPaid, Currency: decl.DeclaredAmount.Currency},
-			Status:             decl.Status,
-			OwnerCode:          ownerCode,
-			OwnerName:          ownerName,
-			TaxCenter:          taxCenter,
-			PropertyID:         decl.PropertyID,
-			PropertyCode:       decl.PropertyCode,
-			PropertyName:       propertyName,
-			Installments:       installments,
-			CreatedAt:          decl.CreatedAt,
-		}
+		currency := row.DeclaredAmount.Currency
+		items = append(items, &TaxDeclarationWithInstallments{
+			ID:                    row.ID,
+			TaxAccountID:          row.TaxAccountID,
+			AccountNumber:         accountNumber,
+			HasAccountNumber:      hasAccountNumber,
+			AccountNumberLast4:    accountNumberLast4,
+			DeclarationNumber:     row.DeclarationNumber,
+			FilingReference:       row.FilingReference,
+			TaxYear:               row.TaxYear,
+			DeclaredAmount:        row.DeclaredAmount,
+			PreviousArrears:       row.PreviousArrears,
+			Penalties:             row.Penalties,
+			TotalDue:              row.AssessedAmount,
+			TotalPaid:             sharedDomain.Money{Amount: totalPaid, Currency: currency},
+			Balance:               sharedDomain.Money{Amount: row.AssessedAmount.Amount - totalPaid, Currency: currency},
+			Status:                row.Status,
+			PaymentStatus:         row.PaymentStatus,
+			OwnerCode:             row.OwnerCode,
+			OwnerName:             row.OwnerName,
+			OwnerSalutation:       row.OwnerSalutation,
+			OwnerDeclarationCount: row.OwnerDeclarationCount,
+			TaxCenter:             row.TaxCenter,
+			PropertyID:            row.PropertyID,
+			PropertyCode:          row.PropertyCode,
+			PropertyName:          row.PropertyName,
+			HasLegalProceeding:    row.LegalCaseType != "",
+			LegalProceedingType:   row.LegalCaseType,
+			Installments:          installments,
+			CreatedAt:             row.CreatedAt,
+		})
 	}
 
-	return results, total, nil
+	if taxCenters == nil {
+		taxCenters = []string{}
+	}
+	return &ListTaxDeclarationsResult{
+		Items: items,
+		Total: page.Total,
+		StatusCounts: DeclarationStatusCounts{
+			Paid: page.Counts.Paid, Partial: page.Counts.Partial, Due: page.Counts.Due, Overdue: page.Counts.Overdue,
+		},
+		TaxCenters: taxCenters,
+	}, nil
 }
 
 // FindTaxDeclarationByNumber looks up a declaration by declaration_number or filing_reference

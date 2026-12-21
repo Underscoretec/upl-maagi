@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -123,8 +124,16 @@ func (h *OwnerFinancialHandler) GenerateStatement(c *gin.Context) {
 	}
 	req.GeneratedBy = currentUserID
 
+	// GenerateStatement settles the statement (review by exception): ready to
+	// send, or held for review with its reasons.
 	statement, err := h.statementService.GenerateStatement(c.Request.Context(), req)
 	if err != nil {
+		if errors.Is(err, ownerServices.ErrStatementNotSettled) {
+			// The statement exists as a draft; the agency reviews it by hand.
+			presentation.SendErrorResponseWithCode(c, http.StatusInternalServerError, ownerServices.ErrStatementNotSettled.Error(),
+				"The statement was saved as a draft but could not be checked for review", nil)
+			return
+		}
 		if domainErr, ok := err.(*sharedDomain.DomainError); ok {
 			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, string(domainErr.Type), domainErr.Message, nil)
 			return
@@ -132,7 +141,6 @@ func (h *OwnerFinancialHandler) GenerateStatement(c *gin.Context) {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to generate statement", err)
 		return
 	}
-
 	presentation.SendSuccessResponse(c, http.StatusCreated, "Statement generated successfully", statement.Statement)
 }
 
@@ -322,13 +330,16 @@ func (h *OwnerFinancialHandler) DownloadStatementPDF(c *gin.Context) {
 
 	// Get a presigned URL (generates PDF on demand if the existing document is missing)
 	presignedURL, err := h.statementService.GetStatementPDFURL(c.Request.Context(), statementID, tenantID)
+	if presentation.SendDocumentRenderUnavailable(c, err) {
+		return
+	}
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to get statement PDF", err)
 		return
 	}
 
 	// Proxy the PDF from S3 through the API server to avoid CORS issues.
-	// This works with any S3-compatible storage (AWS, Garage, MinIO) regardless
+	// This works with any S3-compatible storage (AWS, Garage) regardless
 	// of their CORS configuration.
 	resp, err := http.Get(presignedURL)
 	if err != nil {
@@ -912,6 +923,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 	type ownerBreakdown struct {
 		OwnerID    string   `json:"owner_id"`
 		OwnerName  string   `json:"owner_name"`
+		OwnerSalutation string `json:"owner_salutation,omitempty"`
 		Rent       moneyDTO `json:"rent_collected"`
 		Commission moneyDTO `json:"commission"`
 		Expenses   moneyDTO `json:"expenses"`
@@ -921,6 +933,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 	type statementSummary struct {
 		ID              string   `json:"id"`
 		OwnerName       string   `json:"owner_name"`
+		OwnerSalutation string   `json:"owner_salutation,omitempty"`
 		StatementNumber string   `json:"statement_number"`
 		Status          string   `json:"status"`
 		AmountDue       moneyDTO `json:"amount_due"`
@@ -955,6 +968,8 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 		case ownerDomain.StatementStatusPaid:
 			completedCount++
 		case ownerDomain.StatementStatusDraft, ownerDomain.StatementStatusIssued,
+			ownerDomain.OwnerStatementStatusPendingReview, ownerDomain.OwnerStatementStatusReopened,
+			ownerDomain.OwnerStatementStatusFinalized,
 			ownerDomain.StatementStatusSent, ownerDomain.StatementStatusViewed:
 			pendingCount++
 		}
@@ -964,6 +979,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 		breakdowns = append(breakdowns, ownerBreakdown{
 			OwnerID:    stmt.OwnerID.String(),
 			OwnerName:  stmt.OwnerName,
+			OwnerSalutation: stmt.OwnerSalutation,
 			Rent:       moneyDTO{Amount: stmt.GrossRentalIncome.Amount, Currency: currency},
 			Commission: moneyDTO{Amount: stmt.AgencyCommission.Amount, Currency: currency},
 			Expenses:   moneyDTO{Amount: stmt.TotalExpenses.Amount, Currency: currency},
@@ -975,6 +991,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 		summary := statementSummary{
 			ID:              stmt.ID.String(),
 			OwnerName:       stmt.OwnerName,
+			OwnerSalutation: stmt.OwnerSalutation,
 			StatementNumber: stmt.StatementNumber,
 			Status:          string(stmt.Status),
 			AmountDue:       moneyDTO{Amount: stmt.AmountDue.Amount, Currency: currency},

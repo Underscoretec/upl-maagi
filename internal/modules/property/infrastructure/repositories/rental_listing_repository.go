@@ -14,6 +14,7 @@ import (
 	propertyDomain "maagi/internal/modules/property/domain"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // RentalListingRepository is the pgx implementation over the RLS-fenced pilot
@@ -363,6 +364,10 @@ func (r *RentalListingRepository) SearchListings(ctx context.Context, criteria p
 		args = append(args, val)
 		clauses = append(clauses, fmt.Sprintf(cond, len(args)))
 	}
+	addContains := func(col, val string) {
+		args = append(args, val)
+		clauses = append(clauses, searchsql.Contains(col, fmt.Sprintf("$%d", len(args))))
+	}
 	if criteria.PropertyType != nil {
 		add("p.property_type = $%d", string(*criteria.PropertyType))
 	}
@@ -394,18 +399,17 @@ func (r *RentalListingRepository) SearchListings(ctx context.Context, criteria p
 		add("p.total_area <= $%d", *criteria.MaxArea)
 	}
 	if criteria.City != nil {
-		add("LOWER(p.city) LIKE LOWER($%d)", "%"+*criteria.City+"%")
+		addContains("p.city", *criteria.City)
 	}
 	if criteria.Neighborhood != nil {
-		add("LOWER(p.neighborhood) LIKE LOWER($%d)", "%"+*criteria.Neighborhood+"%")
+		addContains("p.neighborhood", *criteria.Neighborhood)
 	}
 	if criteria.AgentID != nil {
 		add("rl.listed_by = $%d", criteria.AgentID.String())
 	}
 	if criteria.Keywords != nil && *criteria.Keywords != "" {
-		args = append(args, "%"+strings.ToLower(*criteria.Keywords)+"%")
-		i := len(args)
-		clauses = append(clauses, fmt.Sprintf("(LOWER(rl.description) LIKE $%d OR LOWER(p.title) LIKE $%d OR LOWER(p.description) LIKE $%d)", i, i, i))
+		args = append(args, *criteria.Keywords)
+		clauses = append(clauses, searchsql.AnyContains([]string{"rl.description", "p.title", "p.description"}, fmt.Sprintf("$%d", len(args))))
 	}
 	where := strings.Join(clauses, " AND ")
 	from := " FROM property.rental_listings rl JOIN property.properties p ON p.id = rl.property_id WHERE " + where

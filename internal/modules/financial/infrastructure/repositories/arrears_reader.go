@@ -39,6 +39,9 @@ const arrearsSelectSQL = `
             NULLIF(r.company_name, ''),
             ''
         )::text AS renter_name,
+        COALESCE(MAX(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual'
+                           AND TRIM(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) <> ''
+                          THEN NULLIF(r.salutation, '') END), '')::text AS renter_salutation,
         COALESCE(MAX(prop.title), MAX(prop.property_code), '')::text AS property_title,
         COUNT(DISTINCT l.property_id)::bigint AS property_count,
         COALESCE(SUM((inv.outstanding_amount->>'amount')::bigint), 0)::bigint AS outstanding_amount,
@@ -71,10 +74,11 @@ const arrearsSelectSQL = `
       AND (inv.outstanding_amount->>'amount')::bigint > 0
       AND (
             $2::text IS NULL
-            OR r.first_name ILIKE '%' || $2 || '%'
-            OR r.last_name ILIKE '%' || $2 || '%'
-            OR r.company_name ILIKE '%' || $2 || '%'
-            OR prop.title ILIKE '%' || $2 || '%'
+            OR app.search_key(r.first_name) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(r.last_name) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(r.company_name) LIKE '%' || app.search_pattern($2) || '%'
+            OR app.search_key(prop.title) LIKE '%' || app.search_pattern($2) || '%'
           )
     GROUP BY r.id, r.first_name, r.last_name, r.company_name
     HAVING COALESCE(SUM((inv.outstanding_amount->>'amount')::bigint), 0) > 0
@@ -97,10 +101,11 @@ const arrearsCountSQL = `
           AND (inv.outstanding_amount->>'amount')::bigint > 0
           AND (
                 $2::text IS NULL
-                OR r.first_name ILIKE '%' || $2 || '%'
-                OR r.last_name ILIKE '%' || $2 || '%'
-                OR r.company_name ILIKE '%' || $2 || '%'
-                OR prop.title ILIKE '%' || $2 || '%'
+                OR app.search_key(r.first_name) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(r.last_name) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(r.company_name) LIKE '%' || app.search_pattern($2) || '%'
+                OR app.search_key(prop.title) LIKE '%' || app.search_pattern($2) || '%'
               )
         GROUP BY r.id
         HAVING COALESCE(SUM((inv.outstanding_amount->>'amount')::bigint), 0) > 0
@@ -248,7 +253,7 @@ func (r *ArrearsReader) ListArrears(ctx context.Context, tenantID sharedDomain.I
 					promiseStatus   *string
 				)
 				if scanErr := rows.Scan(
-					&c.RenterID, &c.RenterName, &c.PropertyTitle, &propertyCount,
+					&c.RenterID, &c.RenterName, &c.RenterSalutation, &c.PropertyTitle, &propertyCount,
 					&c.OutstandingAmount, &c.Currency, &overdueCount, &oldestDue,
 					&promiseID, &promiseAmount, &promiseCurrency, &promiseDate, &promiseStatus,
 				); scanErr != nil {

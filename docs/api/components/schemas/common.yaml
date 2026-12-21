@@ -73,6 +73,20 @@ PaginatedData:
       type: boolean
       description: Whether there is a previous page
       example: false
+Salutation:
+  type: [string, "null"]
+  enum:
+  - mr
+  - mrs
+  - miss
+  - dr
+  - me
+  - pr
+  - null
+  description: |
+    Title (civilité) as a language-neutral code, printed per document language:
+    French M., Mme, Mlle, Dr, Me, Pr; English Mr, Mrs, Miss, Dr, (none for `me`), Prof.
+    `null` when none. An unknown code is refused with `400` and `code: invalid_salutation`.
 ErrorResponse:
   type: object
   properties:
@@ -87,6 +101,12 @@ ErrorResponse:
       type: string
       description: Error code or type
       example: NOT_FOUND
+    code:
+      type: string
+      description: Machine-readable error code; the frontend translates it
+      example: document_renderer_busy
+    details:
+      description: Underlying error or structured details
 Theme:
   type: string
   enum:

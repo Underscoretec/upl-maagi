@@ -71,6 +71,14 @@ type OwnerAdvance struct {
 	// Ledger linkage
 	DisbursementTransactionID *sharedDomain.ID `json:"disbursement_transaction_id,omitempty"`
 
+	// Register terms (see owner_advance_terms.go)
+	Kind          AdvanceKind          `json:"kind"`
+	FundingSource AdvanceFundingSource `json:"funding_source"`
+	// RecoveryStart is the first month rent may recover the advance; nil means
+	// the next settlement. Often agreed verbally — AgreementNote records it.
+	RecoveryStart *time.Time `json:"recovery_start,omitempty"`
+	AgreementNote string     `json:"agreement_note,omitempty"`
+
 	// Context
 	Reason            string            `json:"reason"`
 	Notes             string            `json:"notes,omitempty"`
@@ -124,6 +132,8 @@ func NewOwnerAdvance(
 		Currency:          principalAmount.Currency,
 		Status:            AdvanceRequested,
 		RequestedAt:       now,
+		Kind:              AdvanceKindAdvance,
+		FundingSource:     FundingAgencyFunds,
 		RecoupmentMode:    recoupmentMode,
 		RecoupmentRate:    recoupmentRate,
 		RecoupmentFixed:   recoupmentFixed,

@@ -356,6 +356,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -450,12 +451,12 @@ const filteredProperties = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   if (q) {
     result = result.filter((p: any) =>
-      (p.title || '').toLowerCase().includes(q) ||
-      (p.property_type || '').toLowerCase().includes(q) ||
-      (p.status || '').toLowerCase().includes(q) ||
-      (p.address?.city || '').toLowerCase().includes(q) ||
-      (p.address?.street || '').toLowerCase().includes(q) ||
-      (p.property_code || '').toLowerCase().includes(q)
+      matchesSearch(p.title, q) ||
+      matchesSearch(p.property_type, q) ||
+      matchesSearch(p.status, q) ||
+      matchesSearch(p.address?.city, q) ||
+      matchesSearch(p.address?.street, q) ||
+      matchesSearch(p.property_code, q)
     )
   }
 
@@ -467,7 +468,7 @@ const filteredProperties = computed(() => {
   }
   if (filters.value.city) {
     const cityQ = filters.value.city.toLowerCase()
-    result = result.filter((p: any) => (p.address?.city || '').toLowerCase().includes(cityQ))
+    result = result.filter((p: any) => matchesSearch(p.address?.city, cityQ))
   }
 
   return result

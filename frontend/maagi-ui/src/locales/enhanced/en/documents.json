@@ -1,10 +1,67 @@
 {
+  "renderFailures": {
+    "titleOne": "1 document could not be rendered",
+    "titleOther": "{count} documents could not be rendered",
+    "description": "Their PDF failed several times. Retry once the cause is fixed; a document that renders disappears from this list.",
+    "reload": "Refresh",
+    "retry": "Retry",
+    "queued": "Retry queued",
+    "noLabel": "Document without a number",
+    "loadFailed": "The list could not be loaded. Try again.",
+    "retryFailed": "The document could not be queued again. Try again.",
+    "columns": { "document": "Document", "reason": "Reason", "failedAt": "Last failure" },
+    "kinds": {
+      "invoice_notice": "Rent notice",
+      "payment_receipt": "Payment receipt",
+      "owner_statement": "Owner statement",
+      "rental_document": "Lease document",
+      "other": "Document",
+      "document": "Document"
+    },
+    "reasons": {
+      "render_timeout": "Rendering took too long",
+      "render_failed": "Rendering failed",
+      "render_unknown_kind": "This type of document cannot be rendered automatically",
+      "render_template_error": "The document's template contains an error. Fix the template, then retry."
+    }
+  },
+  "rendering": {
+    "preparing": "Preparing the PDF…",
+    "stillPreparing": "The PDF is taking longer than usual. You'll see a message here when it's ready.",
+    "readyTitle": "{name} is ready",
+    "readyMessage": "Its PDF has been prepared.",
+    "failedTitle": "{name} could not be prepared",
+    "download": "Download PDF",
+    "thisDocument": "The document",
+    "history": {
+      "show": "Version history",
+      "hide": "Hide history",
+      "loadFailed": "The history couldn't be loaded. Try again.",
+      "version": "Version {n}",
+      "current": "Current",
+      "status": {
+        "rendering": "Being prepared",
+        "ready": "Ready",
+        "failed": "Failed"
+      },
+      "reason": {
+        "first_issue": "First issue",
+        "regenerate": "Regenerated",
+        "existing": "Issued before version history"
+      }
+    }
+  },
+  "preview": {
+    "printOrSave": "Print or save as PDF",
+    "printFailed": "The document could not be printed. Try again."
+  },
   "hub": {
     "title": "Documents Hub",
     "description": "Browse and manage all imported documents across your entities",
     "allDocuments": "All Documents",
     "filters": {
       "all": "All",
+      "rentNotices": "Rent notices",
       "invoices": "Invoices",
       "receipts": "Receipts",
       "statements": "Statements",

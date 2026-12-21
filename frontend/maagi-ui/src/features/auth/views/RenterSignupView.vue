@@ -85,12 +85,10 @@
 
             <div>
               <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-              <input
+              <PhoneInput
                 id="phone"
                 v-model="form.phone"
-                type="tel"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
-                placeholder="Enter your phone number"
+                defaults-scope="platform"
               />
             </div>
 
@@ -323,12 +321,11 @@
                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                   placeholder="Full name"
                 />
-                <input
+                <PhoneInput
                   id="emergencyContactPhone"
                   v-model="form.emergencyContactPhone"
-                  type="tel"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
-                  placeholder="Phone number"
+                  defaults-scope="platform"
+                  required
                 />
               </div>
             </div>
@@ -387,6 +384,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 

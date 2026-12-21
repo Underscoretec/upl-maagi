@@ -355,3 +355,16 @@ func TestUser_SetPreferredLanguage(t *testing.T) {
 		assert.Equal(t, before, u.PreferredLanguage)
 	})
 }
+
+func TestUser_AdoptPhoneIfEmpty(t *testing.T) {
+	u := &User{}
+	if u.AdoptPhoneIfEmpty("123") {
+		t.Fatal("an invalid number is ignored")
+	}
+	if !u.AdoptPhoneIfEmpty("+225 07 07 08 00 21") || u.Phone.String() != "+2250707080021" {
+		t.Fatalf("expected the phone adopted, got %q", u.Phone.String())
+	}
+	if u.AdoptPhoneIfEmpty("+2250102030405") || u.Phone.String() != "+2250707080021" {
+		t.Fatal("a phone the account has is never replaced")
+	}
+}

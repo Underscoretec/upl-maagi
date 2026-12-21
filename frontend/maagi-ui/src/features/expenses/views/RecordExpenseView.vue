@@ -281,6 +281,7 @@
           <!-- Vendor -->
           <VendorAutocomplete
             v-model="form.vendor_id"
+            :initial-name="selectedVendorName"
             @vendor-selected="selectedVendorName = $event.display_name"
             @create-vendor="handleCreateVendor"
           />
@@ -356,7 +357,7 @@
                             {{ [prop.neighborhood, prop.city || prop.address?.city].filter(Boolean).join(', ') }}
                           </span>
                           <span v-if="prop.owner_name || prop.ownerName">
-                            {{ prop.owner_name || prop.ownerName }}
+                            {{ titledName(prop.owner_name || prop.ownerName, prop.owner_salutation || prop.ownerSalutation, t) }}
                           </span>
                         </div>
                       </div>
@@ -422,6 +423,16 @@
               </div>
             </div>
           </div>
+
+          <!-- How it was paid (statement-line attributes) -->
+          <ExpensePaymentFields
+            v-model="statementLine"
+            :bearer-type="form.bearer_type"
+            :vendor-id="form.vendor_id"
+            :vendor-name="selectedVendorName"
+          />
+
+          <div v-if="submitError" class="text-sm text-red-600" role="alert">{{ submitError }}</div>
 
           <div class="flex justify-between">
             <button type="button" class="btn-secondary text-sm" @click="prevStep">
@@ -493,13 +504,20 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { ArrowLeftIcon, CheckIcon } from '@heroicons/vue/24/outline'
 import { useExpensesStore } from '../stores/expensesStore'
 import ExpenseCategoryPicker from '../components/ExpenseCategoryPicker.vue'
 import ExpenseBearerPicker from '../components/ExpenseBearerPicker.vue'
 import VendorAutocomplete from '../components/VendorAutocomplete.vue'
+import ExpensePaymentFields from '../components/ExpensePaymentFields.vue'
+import {
+  buildStatementLinePayload,
+  emptyStatementLineForm,
+  statementLineErrorMessage,
+} from '../utils/statementLine'
 import ReceiptDropzone from '../components/ReceiptDropzone.vue'
 import ReceiptThumbnailGrid from '../components/ReceiptThumbnailGrid.vue'
 import OCRUploader from '@/shared/components/ocr/OCRUploader.vue'
@@ -507,6 +525,7 @@ import { createApiClient, handleApiResponse } from '@/services/apiClient'
 import type { ExpenseCategory, ExpenseBearerType } from '../types/expense'
 
 const router = useRouter()
+const route = useRoute()
 const { t, locale } = useI18n()
 const store = useExpensesStore()
 
@@ -549,6 +568,14 @@ const form = ref<FormState>({
 })
 
 const selectedVendorName = ref('')
+
+// Opened for a vendor (Record a bill, from New Disbursement): the vendor is already chosen.
+if (typeof route.query.vendor_id === 'string' && route.query.vendor_id) {
+  form.value.vendor_id = route.query.vendor_id
+  selectedVendorName.value = typeof route.query.vendor_name === 'string' ? route.query.vendor_name : ''
+}
+
+const statementLine = ref(emptyStatementLineForm())
 const pendingReceipts = ref<string[]>([])
 const submitError = ref('')
 
@@ -902,6 +929,7 @@ async function submitForm(asDraftOnly: boolean) {
         currency: form.value.currency,
       },
       incurred_date: form.value.incurred_date,
+      ...buildStatementLinePayload(statementLine.value, bearerType),
     })
 
     // Attach any uploaded receipts
@@ -911,7 +939,11 @@ async function submitForm(asDraftOnly: boolean) {
 
     router.push({ name: 'expenses-detail', params: { id: expense.id } })
   } catch (err: unknown) {
-    submitError.value = err instanceof Error ? err.message : t('expenses.record.submitError')
+    submitError.value =
+      statementLineErrorMessage(err, t) ??
+      (err instanceof Error ? err.message : t('expenses.record.submitError'))
+    // Statement-line errors live in step 2; bring the user back to the section.
+    if (statementLineErrorMessage(err, t)) currentStep.value = 2
   }
 }
 </script>

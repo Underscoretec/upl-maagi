@@ -145,29 +145,38 @@ func initializeModules(app *bootstrap.Application) error {
 				disbursementSvc != nil, ownerSvcForPayee != nil)
 		}
 
-		// Bank account → payment destination syncer. Closes the gap between
-		// owner-create (which writes owner.owner_financial_accounts) and the
-		// Payment Center (which reads financial.payment_destination). Without
-		// it, bank accounts captured on owner create stay invisible to the
-		// Payment Destinations tab and the disbursement modal.
-		paymentDestinationSvc := financialModule.GetPaymentDestinationService()
-		bankAccountSvc := ownerModuleForPayee.GetBankAccountService()
-		if bankAccountSvc != nil && paymentDestinationSvc != nil {
-			bankAccountSvc.SetDestinationSyncer(modules.NewBankAccountDestinationSyncer(paymentDestinationSvc))
-			if ownerSvcForPayee != nil {
-				bankAccountSvc.SetOwnerLookup(func(ctx context.Context, tenantID, ownerID domain.ID) (string, error) {
-					o, err := ownerSvcForPayee.GetOwner(ctx, tenantID, ownerID)
-					if err != nil || o == nil {
-						return "", err
-					}
-					return o.GetFullName(), nil
-				})
-			}
-			log.Println("✅ BankAccount→Destination syncer wired")
-		} else {
-			log.Printf("⚠️ BankAccount→Destination syncer NOT wired — bankAccountSvc=%v paymentDestinationSvc=%v",
-				bankAccountSvc != nil, paymentDestinationSvc != nil)
+		// Owner bank accounts live in the financial module's party accounts.
+		// The owner module's adapter gets the service now that both modules
+		// have registered their routes; the account holder's name comes from
+		// the owner.
+		partyAccountSvc := financialModule.GetPartyAccountService()
+		ownerAccounts := ownerModuleForPayee.GetOwnerPartyAccounts()
+		if partyAccountSvc == nil || ownerAccounts == nil {
+			return fmt.Errorf("owner bank accounts not wired: partyAccountSvc=%v ownerAccounts=%v",
+				partyAccountSvc != nil, ownerAccounts != nil)
 		}
+		ownerAccounts.Wire(partyAccountSvc, func(ctx context.Context, tenantID, ownerID domain.ID) (string, error) {
+			if ownerSvcForPayee == nil {
+				return "", nil
+			}
+			o, err := ownerSvcForPayee.GetOwner(ctx, tenantID, ownerID)
+			if err != nil || o == nil {
+				return "", err
+			}
+			return o.GetFullName(), nil
+		})
+		log.Println("✅ Owner bank accounts wired to party accounts")
+
+		// Documents print the agency's legal details and collection accounts.
+		tenantModule := app.ModuleRegistry.GetModule("Tenant").(*modules.TenantModule)
+		documentsModule := app.ModuleRegistry.GetModule("Documents").(*modules.DocumentsModule)
+		agencyDetails := documentsModule.GetAgencyDocumentDetails()
+		if agencyDetails == nil || tenantModule.GetTenantService() == nil || tenantModule.GetUISchemaResolver() == nil || tenantModule.GetTenantRepository() == nil {
+			return fmt.Errorf("agency document details not wired: provider=%v tenantService=%v schemas=%v tenantRepo=%v",
+				agencyDetails != nil, tenantModule.GetTenantService() != nil, tenantModule.GetUISchemaResolver() != nil, tenantModule.GetTenantRepository() != nil)
+		}
+		agencyDetails.Wire(tenantModule.GetTenantService(), tenantModule.GetUISchemaResolver(), partyAccountSvc, tenantModule.GetTenantRepository())
+		log.Println("✅ Documents wired to the agency's legal details and collection accounts")
 	}
 
 	// Phase 7 (API namespace cleanup): wire the financial reporting-read handler
@@ -225,26 +234,6 @@ func initializeModules(app *bootstrap.Application) error {
 		} else {
 			log.Printf("⚠️ Disbursement LedgerProjector NOT wired — disbursementSvc=%v projector=%v",
 				disbursementSvc != nil, projector != nil)
-		}
-	}
-
-	// Wave 2 — wire OwnerStatementSuperseder onto the rental PaymentService so
-	// that Reverse() can supersede published owner statements when a cleared
-	// cheque bounces. Both modules must already be registered at this point.
-	// The rental package's OwnerStatementSuperseder interface declares
-	// Supersede returning (interface{}, error) to avoid importing the owner
-	// SupersedeResult type. A thin adapter bridges the real signature.
-	{
-		rentalMod := app.ModuleRegistry.GetModule("Rental").(*modules.RentalModule)
-		ownerMod := app.ModuleRegistry.GetModule("Owner").(*modules.OwnerModule)
-		rentalPaymentSvc := rentalMod.GetPaymentService()
-		ownerStmtSvc := ownerMod.GetOwnerStatementService()
-		if rentalPaymentSvc != nil && ownerStmtSvc != nil {
-			rentalPaymentSvc.SetOwnerStatementSuperseder(&ownerStatementSupersederAdapter{svc: ownerStmtSvc})
-			log.Println("✅ Rental PaymentService OwnerStatementSuperseder wired")
-		} else {
-			log.Printf("⚠️ Rental PaymentService OwnerStatementSuperseder NOT wired — rentalPaymentSvc=%v ownerStmtSvc=%v",
-				rentalPaymentSvc != nil, ownerStmtSvc != nil)
 		}
 	}
 

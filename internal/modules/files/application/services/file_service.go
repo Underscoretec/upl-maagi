@@ -38,6 +38,7 @@ type FileService struct {
 	maxFileSize    int64
 	tx             persistence.TxManager // Optional; RLS-scoped unit-of-work for background operations
 	storage        StorageReserver       // Optional; nil disables plan storage enforcement (fail-open)
+	blobDecryptor  BlobDecryptor         // Optional; reads import files stored encrypted
 }
 
 // FileServiceConfig represents file service configuration
@@ -97,6 +98,12 @@ type UploadFileRequest struct {
 	BucketName   string
 	ProcessImage bool
 	Metadata     sharedDomain.JSONMap // Optional metadata (e.g., entity_context for document hub)
+	// InDocumentsHub shows the file in the Documents Hub: generated document
+	// PDFs, ZIP-imported documents, disbursement attachments. Off by default.
+	InDocumentsHub bool
+	// SelfDescribingEncryption: Content is already an encrypted blob in the
+	// self-describing format (the import encryption); reads decrypt it.
+	SelfDescribingEncryption bool
 }
 
 // UploadFileResponse represents a file upload response
@@ -187,16 +194,23 @@ func (s *FileService) UploadFile(ctx context.Context, req UploadFileRequest) (*U
 
 	// Create file entity
 	file, err := domain.NewFile(req.FileName, uniqueFileName, fileSize, req.ContentType,
-		req.UploadedBy, req.TenantID, domain.StorageProviderMinIO)
+		req.UploadedBy, req.TenantID, s.storageProvider())
 	if err != nil {
 		return nil, fmt.Errorf("failed to create file entity: %w", err)
 	}
 
-	// Set category and entity association
+	// Set category and entity association. A file without an entity keeps
+	// the category it was uploaded with.
 	if req.EntityID != nil && req.EntityType != "" {
 		if err := file.SetCategory(req.Category, req.EntityType, *req.EntityID); err != nil {
 			return nil, fmt.Errorf("failed to set file category: %w", err)
 		}
+	} else if req.Category != "" {
+		file.FileCategory = req.Category
+	}
+	file.InDocumentsHub = req.InDocumentsHub
+	if req.SelfDescribingEncryption {
+		file.MarkSelfDescribingEncryption()
 	}
 
 	// Set metadata if provided (e.g., entity_context for document hub display)
@@ -309,7 +323,7 @@ func (s *FileService) UploadFile(ctx context.Context, req UploadFileRequest) (*U
 
 	// Update file with storage information
 	// Storage backends already include the bucket in the returned path
-	// (S3: "s3://bucket/key", MinIO: "bucket/key"), so use it directly
+	// (S3: "s3://bucket/key"), so use it directly
 	storagePath := uploadResult.StoragePath
 	if err := file.UpdateStorageInfo(storagePath, uploadResult.URL); err != nil {
 		return nil, fmt.Errorf("failed to update storage info: %w", err)
@@ -386,6 +400,12 @@ func (s *FileService) GetFileURL(ctx context.Context, fileID sharedDomain.ID, ex
 		return file.StorageURL, nil
 	}
 
+	// An encrypted blob can't be served by the storage directly: the API
+	// streams it decrypted (the inline route, authenticated by query token).
+	if file.HasSelfDescribingEncryption() {
+		return fmt.Sprintf("/api/v1/files/%s/inline", file.ID.String()), nil
+	}
+
 	// Generate presigned URL for private files
 	return s.storageService.GetFileURL(ctx, file.StoragePath, expiry)
 }
@@ -439,15 +459,16 @@ func (s *FileService) GetFilesByEntity(ctx context.Context, entityType string, e
 	return s.fileRepo.GetByEntity(ctx, entityType, entityID, tenantID)
 }
 
-// ListByTenant lists all files for a tenant with pagination
-func (s *FileService) ListByTenant(ctx context.Context, tenantID sharedDomain.ID, limit, offset int) ([]*domain.File, error) {
-	if limit <= 0 || limit > 200 {
-		limit = 50
+// SearchByTenant returns one page of a tenant's active files (at most 200, 50
+// by default) and the total matching the search.
+func (s *FileService) SearchByTenant(ctx context.Context, tenantID sharedDomain.ID, search domain.FileSearch) ([]*domain.File, int64, error) {
+	if search.Limit <= 0 || search.Limit > 200 {
+		search.Limit = 50
 	}
-	if offset < 0 {
-		offset = 0
+	if search.Offset < 0 {
+		search.Offset = 0
 	}
-	return s.fileRepo.ListByTenant(ctx, tenantID, limit, offset)
+	return s.fileRepo.SearchByTenant(ctx, tenantID, search)
 }
 
 // GetUsageStats gets file usage statistics for a tenant
@@ -476,6 +497,15 @@ func (s *FileService) DownloadFile(ctx context.Context, fileID sharedDomain.ID) 
 	reader, err := s.storageService.DownloadFile(ctx, file.StoragePath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to download file from storage: %w", err)
+	}
+	if file.HasSelfDescribingEncryption() {
+		if s.blobDecryptor == nil {
+			_ = reader.Close()
+			return nil, fmt.Errorf("file %s is encrypted and no decryptor is configured", fileID)
+		}
+		if reader, err = s.blobDecryptor(ctx, reader); err != nil {
+			return nil, fmt.Errorf("failed to decrypt file: %w", err)
+		}
 	}
 
 	// Update last accessed timestamp synchronously (fast operation, no need for goroutine)
@@ -612,4 +642,23 @@ func (s *FileService) sanitizeMetadataValue(value string) string {
 		}
 	}
 	return result.String()
+}
+
+// storageProvider names the backend the files are stored in, as the storage
+// service reports it (S3 when it doesn't say).
+func (s *FileService) storageProvider() domain.StorageProvider {
+	if named, ok := s.storageService.(interface{ ProviderName() string }); ok {
+		return domain.StorageProvider(named.ProviderName())
+	}
+	return domain.StorageProviderS3
+}
+
+// BlobDecryptor reads a self-describing encrypted blob back to plaintext (a
+// blob without the encryption header is returned as it is).
+type BlobDecryptor func(ctx context.Context, r io.ReadCloser) (io.ReadCloser, error)
+
+// SetBlobDecryptor wires the decryptor for files stored encrypted in the
+// self-describing format (import files).
+func (s *FileService) SetBlobDecryptor(d BlobDecryptor) {
+	s.blobDecryptor = d
 }

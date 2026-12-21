@@ -267,6 +267,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -385,8 +386,8 @@ const filteredTenants = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(tenant =>
-      tenant.name.toLowerCase().includes(query) ||
-      tenant.domain.toLowerCase().includes(query)
+      matchesSearch(tenant.name, query) ||
+      matchesSearch(tenant.domain, query)
     )
   }
 

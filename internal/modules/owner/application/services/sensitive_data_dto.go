@@ -100,6 +100,8 @@ type RedactedOwnerResponse struct {
 	LastName           string                   `json:"last_name"`
 	CompanyName        string                   `json:"company_name,omitempty"`
 	ManagerName        string                   `json:"manager_name,omitempty"`
+	Salutation         *string                  `json:"salutation"`
+	ManagerSalutation  *string                  `json:"manager_salutation"`
 	Email              string                   `json:"email"`
 	Phone              string                   `json:"phone"`
 	SecondaryPhone     string                   `json:"secondary_phone,omitempty"`

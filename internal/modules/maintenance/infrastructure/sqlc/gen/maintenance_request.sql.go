@@ -91,7 +91,7 @@ WHERE tenant_id = $1
   AND ($25::boolean IS NOT TRUE OR (status = 'completed' AND satisfaction_rating IS NULL))
   AND ($26::int IS NULL OR satisfaction_rating >= $26)
   AND ($27::int IS NULL OR satisfaction_rating <= $27)
-  AND ($28::text IS NULL OR (title ILIKE $28 OR description ILIKE $28))
+  AND ($28::text IS NULL OR (app.search_key(title) LIKE '%' || app.search_pattern($28) || '%' OR app.search_key(description) LIKE '%' || app.search_pattern($28) || '%'))
   AND ($29::uuid[] IS NULL OR requestor_id = ANY($29::uuid[]) OR unit_id = ANY($30::uuid[]))
 `
 
@@ -3825,7 +3825,7 @@ WHERE tenant_id = $1
   AND ($25::boolean IS NOT TRUE OR (status = 'completed' AND satisfaction_rating IS NULL))
   AND ($26::int IS NULL OR satisfaction_rating >= $26)
   AND ($27::int IS NULL OR satisfaction_rating <= $27)
-  AND ($28::text IS NULL OR (title ILIKE $28 OR description ILIKE $28))
+  AND ($28::text IS NULL OR (app.search_key(title) LIKE '%' || app.search_pattern($28) || '%' OR app.search_key(description) LIKE '%' || app.search_pattern($28) || '%'))
   AND ($29::uuid[] IS NULL OR requestor_id = ANY($29::uuid[]) OR unit_id = ANY($30::uuid[]))
 ORDER BY
   CASE WHEN $31::text = 'requested_at' AND $32::text <> 'desc' THEN requested_at END ASC NULLS LAST,

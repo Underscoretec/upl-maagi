@@ -191,14 +191,30 @@
       country pack, e.g. `{ "dial_code": "+225" }`. An empty string
       (`{ "dial_code": "" }`) is a valid 200 response meaning the pack makes no
       contribution — consumers treat it as "no default; start the picker at
-      International", NOT an error.
+      International", NOT an error. Also returns the tenant's `country` (ISO 3166)
+      and `preferred_countries`, the countries phone pickers list first: the
+      tenant's own country, then its country pack's
+      `preferred_phone_countries` (else the platform's
+      `localization.preferred_phone_countries`).
     responses:
       '200':
         description: Success
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/common.yaml#/APIResponse
+              type: object
+              properties:
+                success: {type: boolean}
+                message: {type: string}
+                data:
+                  type: object
+                  properties:
+                    dial_code: {type: string, description: 'E.164 dial code, e.g. +225; empty when none is configured.', example: '+225'}
+                    country: {type: string, description: 'Tenant ISO 3166 country (agency endpoint only; omitted when unknown).'}
+                    preferred_countries:
+                      type: array
+                      items: {type: string}
+                      description: 'ISO country codes phone pickers list first; empty array when none.'
       '400':
         description: Bad Request
       '401':
@@ -207,6 +223,36 @@
         description: Not Found
       '500':
         description: Internal Server Error
+
+/phone-defaults:
+  get:
+    tags:
+    - Customizations
+    summary: Platform phone defaults (public, before sign-in)
+    description: |
+      The platform's phone defaults for screens shown before any agency is known
+      (the sign-in screen): `dial_code` (`localization.default_dial_code`) and
+      `preferred_countries` (`localization.preferred_phone_countries`). Both are
+      empty when the platform sets none. No authentication.
+    security: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: {type: boolean}
+                message: {type: string}
+                data:
+                  type: object
+                  properties:
+                    dial_code: {type: string, description: 'E.164 dial code, e.g. +225; empty when none is configured.', example: '+225'}
+                    preferred_countries:
+                      type: array
+                      items: {type: string}
+                      description: 'ISO country codes phone pickers list first; empty array when none.'
 
 # ─── Component schemas ──────────────────────────────────────────────────────
 #

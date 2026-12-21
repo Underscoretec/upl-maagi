@@ -92,6 +92,8 @@ export interface Prospect {
   first_name: string
   last_name: string
   phone_number?: string
+  // Title code (mr, mrs, miss, dr, me, pr), null when none
+  salutation?: string | null
   status: ProspectStatus
   status_history: StatusTransition[]
   source: ProspectSource
@@ -120,6 +122,8 @@ export interface CreateProspectRequest {
   first_name: string
   last_name: string
   phone_number: string
+  // Title code (mr, mrs, miss, dr, me, pr); omitted when none
+  salutation?: string
   source: ProspectSource
   engagement_type?: ProspectEngagementType
   interested_properties?: string[]
@@ -130,6 +134,8 @@ export interface CreateProspectRequest {
 }
 
 export interface UpdateProspectRequest {
+  // Title code; omitted = unchanged, '' clears
+  salutation?: string
   first_name?: string
   last_name?: string
   phone_number?: string

@@ -12,6 +12,7 @@ import (
 	"maagi/internal/modules/search/domain"
 	shared "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // PostgreSQLSearchRepository implements advanced search using PostgreSQL (pgx)
@@ -117,8 +118,8 @@ func (r *PostgreSQLSearchRepository) SearchProperties(ctx context.Context, query
 	r.applyFinancialFilters(c, query, "p")
 	r.applyDateFilters(c, query, "p")
 	if query.Query != "" {
-		sq := "%" + strings.TrimSpace(query.Query) + "%"
-		c.add("(p.title ILIKE ? OR p.description ILIKE ? OR p.city ILIKE ? OR p.neighborhood ILIKE ?)", sq, sq, sq, sq)
+		sq := strings.TrimSpace(query.Query)
+		c.add(searchsql.AnyContains([]string{"p.title", "p.property_code", "p.description", "p.city", "p.neighborhood"}, "?"), sq, sq, sq, sq, sq)
 	}
 	if query.Options != nil && !query.Options.IncludeInactive {
 		c.add("p.property_status != 'inactive'")
@@ -285,8 +286,8 @@ func (r *PostgreSQLSearchRepository) SearchOwners(ctx context.Context, query dom
 	r.applyOwnerFilters(c, query)
 	r.applyDateFilters(c, query, "o")
 	if query.Query != "" && query.Options != nil && query.Options.FullTextSearch {
-		sq := "%" + strings.TrimSpace(query.Query) + "%"
-		c.add("(o.first_name ILIKE ? OR o.last_name ILIKE ? OR o.email ILIKE ? OR o.company_name ILIKE ?)", sq, sq, sq, sq)
+		sq := strings.TrimSpace(query.Query)
+		c.add(searchsql.AnyContains([]string{"o.first_name", "o.last_name", "COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')", "o.email", "o.company_name"}, "?"), sq, sq, sq, sq, sq)
 	}
 
 	var (
@@ -349,8 +350,8 @@ func (r *PostgreSQLSearchRepository) SearchRenters(ctx context.Context, query do
 	r.applyRenterFilters(c, query)
 	r.applyDateFilters(c, query, "u")
 	if query.Query != "" && query.Options != nil && query.Options.FullTextSearch {
-		sq := "%" + strings.TrimSpace(query.Query) + "%"
-		c.add("(u.first_name ILIKE ? OR u.last_name ILIKE ? OR u.email ILIKE ?)", sq, sq, sq)
+		sq := strings.TrimSpace(query.Query)
+		c.add(searchsql.AnyContains([]string{"u.first_name", "u.last_name", "COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')", "u.email"}, "?"), sq, sq, sq, sq)
 	}
 
 	const from = "rental.renters rp JOIN identity.users u ON rp.id = u.id"
@@ -717,7 +718,7 @@ func (r *PostgreSQLSearchRepository) getCurrentTenantID(ctx context.Context) sha
 func (r *PostgreSQLSearchRepository) getLocationSuggestions(ctx context.Context, partialQuery string, limit int) []domain.SearchSuggestion {
 	var suggestions []domain.SearchSuggestion
 	_ = r.runRead(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		rows, e := tx.Query(ctx, "SELECT DISTINCT city FROM property.properties WHERE city ILIKE $1 LIMIT $2", partialQuery+"%", limit)
+		rows, e := tx.Query(ctx, "SELECT DISTINCT city FROM property.properties WHERE "+searchsql.StartsWith("city", "$1")+" LIMIT $2", partialQuery, limit)
 		if e != nil {
 			return e
 		}

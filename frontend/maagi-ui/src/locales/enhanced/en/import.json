@@ -240,7 +240,16 @@
       "latestDueDate": "Latest due date",
       "suppressedLeases": "Leases with schedule suppressed",
       "rejectionReasons": "Rejection reasons",
-      "warnings": "Warnings"
+      "warnings": "Warnings",
+      "row": "Row {row}",
+      "warningTypes": {
+        "warning_property_title_missing": "Property {legacy_property_id} has no title in the file, so it would be named \"{title}\". Add its name in the file before importing.",
+        "warning_owner_salutation_unknown": "The title \"{value}\" in the column {column} is not recognised, so it is left empty. Use M., Mme, Mlle, Dr, Me or Pr.",
+        "warning_owner_manager_salutation_unknown": "The title \"{value}\" in the column {column} is not recognised, so it is left empty. Use M., Mme, Mlle, Dr, Me or Pr.",
+        "warning_renter_salutation_unknown": "The title \"{value}\" in the column {column} is not recognised, so it is left empty. Use M., Mme, Mlle, Dr, Me or Pr.",
+        "warning_owner_salutation_ignored": "The title of this owner is ignored: it is represented by its manager. Put the title in the manager title column instead.",
+        "warning_owner_manager_salutation_ignored": "The manager title is ignored because the row has no manager name."
+      }
     },
     "zipInstructions": {
       "title": "How to Prepare Your ZIP Archive",

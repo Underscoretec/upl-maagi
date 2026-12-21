@@ -88,7 +88,7 @@
                 class="mt-2 flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg"
               >
                 <div>
-                  <p class="font-medium text-gray-900">{{ selectedRenter.full_name || `${selectedRenter.first_name} ${selectedRenter.last_name}` }}</p>
+                  <p class="font-medium text-gray-900">{{ renterLabel(selectedRenter) }}</p>
                   <p class="text-sm text-gray-600">{{ selectedRenter.email }}</p>
                 </div>
                 <button type="button" @click="clearRenter" class="text-red-600 hover:text-red-800">
@@ -107,7 +107,7 @@
                     @click="selectRenter(renter)"
                     class="px-4 py-2 hover:bg-gray-100 cursor-pointer"
                   >
-                    <p class="font-medium text-gray-900">{{ renter.full_name || `${renter.first_name} ${renter.last_name}` }}</p>
+                    <p class="font-medium text-gray-900">{{ renterLabel(renter) }}</p>
                     <p class="text-sm text-gray-500">{{ renter.email }}</p>
                   </li>
                   <li v-if="filteredRenters.length === 0" class="px-4 py-2 text-gray-500">
@@ -142,9 +142,15 @@
             </div>
 
             <div v-if="newRenter.renterType === 'individual'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="label">{{ t('leases.wizard.parties.firstName') }} <span class="text-red-500">*</span></label>
-                <input v-model="newRenter.firstName" type="text" class="input" />
+              <div class="flex gap-4">
+                <div class="w-32 shrink-0">
+                  <label for="new-renter-salutation" class="label">{{ t('salutation.label') }}</label>
+                  <SalutationSelect id="new-renter-salutation" v-model="newRenter.salutation" class="input" data-testid="new-renter-salutation" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <label class="label">{{ t('leases.wizard.parties.firstName') }} <span class="text-red-500">*</span></label>
+                  <input v-model="newRenter.firstName" type="text" class="input" />
+                </div>
               </div>
               <div>
                 <label class="label">{{ t('leases.wizard.parties.lastName') }} <span class="text-red-500">*</span></label>
@@ -161,9 +167,15 @@
                 <label class="label">{{ t('leases.wizard.parties.registrationNumber') }}</label>
                 <input v-model="newRenter.registrationNumber" type="text" class="input" />
               </div>
-              <div>
-                <label class="label">{{ t('leases.wizard.parties.contactPersonName') }}</label>
-                <input v-model="newRenter.contactPersonName" type="text" class="input" />
+              <div class="sm:col-span-2 flex gap-4">
+                <div class="w-32 shrink-0">
+                  <label for="new-renter-contact-salutation" class="label">{{ t('salutation.label') }}</label>
+                  <SalutationSelect id="new-renter-contact-salutation" v-model="newRenter.salutation" class="input" data-testid="new-renter-contact-salutation" />
+                </div>
+                <div class="flex-1">
+                  <label class="label">{{ t('leases.wizard.parties.contactPersonName') }}</label>
+                  <input v-model="newRenter.contactPersonName" type="text" class="input" />
+                </div>
               </div>
             </div>
 
@@ -173,8 +185,8 @@
                 <input v-model="newRenter.email" type="email" class="input" />
               </div>
               <div>
-                <label class="label">{{ t('leases.wizard.parties.phone') }} <span class="text-red-500">*</span></label>
-                <input v-model="newRenter.phone" type="tel" class="input" />
+                <label for="new-renter-phone" class="label">{{ t('leases.wizard.parties.phone') }} <span class="text-red-500">*</span></label>
+                <PhoneInput id="new-renter-phone" v-model="newRenter.phone" required @update:valid="newRenterPhoneValid = $event" />
               </div>
             </div>
 
@@ -266,7 +278,7 @@
                         :key="renter.id"
                         :value="renter.id"
                       >
-                        {{ renter.full_name || `${renter.first_name} ${renter.last_name}` }}
+                        {{ renterLabel(renter) }}
                       </option>
                     </select>
                   </div>
@@ -303,6 +315,9 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
+import SalutationSelect from '@/components/common/SalutationSelect.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -366,6 +381,7 @@ const newRenter = ref<NewRenterInput>({
   companyName: '',
   registrationNumber: '',
   contactPersonName: '',
+  salutation: '',
   email: '',
   phone: '',
   idType: '',
@@ -399,8 +415,13 @@ const filteredRenters = computed(() => {
   }).slice(0, 10)
 })
 
+// Renter as shown: a person with their title, a company by its name.
+function renterLabel(r: any): string {
+  return titledPartyName(r, t) || r.full_name || ''
+}
+
 function prospectLabel(p: Prospect): string {
-  const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || p.email
+  const name = titledPartyName(p, t) || p.email
   return p.email && p.email !== name ? `${name} · ${p.email}` : name
 }
 
@@ -486,18 +507,19 @@ function syncParty() {
   delete base.newRenter
   delete base.prospectId
   let renterDisplayName = ''
+  let renterType = ''
 
   if (createAsDraft.value) {
     base.status = 'draft'
   } else if (partyMode.value === 'existing') {
     base.renterId = localData.value.renterId || undefined
     const r = renters.value.find(x => x.id === localData.value.renterId)
-    renterDisplayName = r ? (r.full_name || `${r.first_name} ${r.last_name}`) : ''
+    renterDisplayName = r ? renterLabel(r) : ''
+    renterType = r?.renter_type || r?.renterType || ''
   } else if (partyMode.value === 'new') {
     base.newRenter = { ...newRenter.value }
-    renterDisplayName = newRenter.value.renterType === 'individual'
-      ? `${newRenter.value.firstName ?? ''} ${newRenter.value.lastName ?? ''}`.trim()
-      : (newRenter.value.companyName ?? '')
+    renterDisplayName = titledPartyName(newRenter.value, t)
+    renterType = newRenter.value.renterType
   } else if (partyMode.value === 'prospect') {
     base.prospectId = selectedProspectId.value || undefined
     const p = approvedProspects.value.find(x => x.id === selectedProspectId.value)
@@ -505,9 +527,13 @@ function syncParty() {
   }
 
   localData.value = base
-  emit('update:modelValue', { ...base, parties: additionalParties.value.filter(p => p.renterId), _renterName: renterDisplayName } as any)
+  emit('update:modelValue', { ...base, parties: additionalParties.value.filter(p => p.renterId), _renterName: renterDisplayName, _renterType: renterType } as any)
   validate()
 }
+
+// PhoneInput reports whether the number fits the chosen country.
+const newRenterPhoneValid = ref(true)
+watch(newRenterPhoneValid, () => validate())
 
 function validate(): boolean {
   let isValid: boolean
@@ -520,7 +546,7 @@ function validate(): boolean {
     const identity = n.renterType === 'individual'
       ? !!(n.firstName && n.lastName)
       : !!n.companyName
-    isValid = !!(n.renterType && n.email && n.phone && identity)
+    isValid = !!(n.renterType && n.email && n.phone && newRenterPhoneValid.value && identity)
   } else {
     isValid = !!selectedProspectId.value
   }

@@ -363,6 +363,172 @@
         description: Not Found
       '500':
         description: Internal Server Error
+  patch:
+    summary: Update a maintenance request or perform a lifecycle action
+    description: >-
+      PATCH-with-action dispatcher. Without `action` performs a partial field update (same as PUT). With `action` (approve, reject, assign, complete, cancel) performs that transition; supersedes the POST /maintenance/requests/{id}/{approve,reject,assign,complete,cancel} routes. An unknown action returns 400. If approved_by, rejected_by or assigned_by is omitted the server uses the authenticated user.
+    tags:
+    - Maintenance Requests
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Maintenance request ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - title: Field update (no action)
+              type: object
+              description: Partial update; only provided fields change. Same body as PUT.
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                category:
+                  type: string
+                priority:
+                  type: string
+                unit_id:
+                  type: string
+                  format: uuid
+                location_type:
+                  type: string
+                cost_allocation:
+                  type: string
+                location:
+                  type: string
+                access_instructions:
+                  type: string
+                preferred_date:
+                  type: string
+                  format: date-time
+                preferred_time_slot:
+                  type: string
+                urgent_by:
+                  type: string
+                  format: date-time
+                before_images:
+                  type: array
+                  items:
+                    type: string
+            - title: action approve
+              type: object
+              required:
+              - action
+              - approved_by
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - approve
+                approved_by:
+                  type: string
+                  format: uuid
+                estimated_cost:
+                  $ref: ../components/schemas/common.yaml#/Money
+                notes:
+                  type: string
+            - title: action reject
+              type: object
+              required:
+              - action
+              - rejected_by
+              - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - reject
+                rejected_by:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                notes:
+                  type: string
+            - title: action assign
+              type: object
+              required:
+              - action
+              - assigned_to
+              - assigned_by
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - assign
+                assigned_to:
+                  type: string
+                  format: uuid
+                assigned_by:
+                  type: string
+                  format: uuid
+                estimated_cost:
+                  $ref: ../components/schemas/common.yaml#/Money
+                notes:
+                  type: string
+                create_work_order:
+                  type: boolean
+            - title: action complete
+              type: object
+              required:
+              - action
+              - completion_notes
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - complete
+                completion_notes:
+                  type: string
+                actual_cost:
+                  $ref: ../components/schemas/common.yaml#/Money
+                after_images:
+                  type: array
+                  items:
+                    type: string
+                work_performed:
+                  type: string
+            - title: action cancel
+              type: object
+              required:
+              - action
+              - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - cancel
+                reason:
+                  type: string
+    responses:
+      '200':
+        description: Maintenance request updated or transitioned
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid ID, invalid payload, or unknown action
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '409':
+        description: Transition not allowed from the current status
+      '500':
+        description: Internal Server Error
 /maintenance/requests/{id}/approve:
   post:
     deprecated: true
@@ -716,6 +882,196 @@
         description: Forbidden
       '404':
         description: Not Found
+      '500':
+        description: Internal Server Error
+  patch:
+    summary: Update a work order or perform a lifecycle action
+    description: >-
+      PATCH-with-action dispatcher. Without `action` performs a partial field update (same as PUT). With `action` (assign, schedule, start, complete, cancel, suspend, resume) performs that transition; supersedes the POST /maintenance/work-orders/{id}/{assign,schedule,start,complete,cancel,suspend,resume} routes. An unknown action returns 400. If assigned_by or started_by is omitted the server uses the authenticated user.
+    tags:
+    - Work Orders
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Work order ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - title: Field update (no action)
+              type: object
+              description: Partial update; only provided fields change. Same body as PUT.
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                category:
+                  type: string
+                priority:
+                  type: string
+                location:
+                  type: string
+                access_instructions:
+                  type: string
+                contact_person:
+                  type: string
+                contact_phone:
+                  type: string
+                estimated_cost:
+                  $ref: ../components/schemas/common.yaml#/Money
+                warranty_period:
+                  type: integer
+                warranty_notes:
+                  type: string
+            - title: action assign
+              type: object
+              required:
+              - action
+              - contractor_id
+              - assigned_by
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - assign
+                contractor_id:
+                  type: string
+                  format: uuid
+                assigned_by:
+                  type: string
+                  format: uuid
+                notes:
+                  type: string
+            - title: action schedule
+              type: object
+              required:
+              - action
+              - scheduled_start_date
+              - scheduled_end_date
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - schedule
+                scheduled_start_date:
+                  type: string
+                  format: date-time
+                scheduled_end_date:
+                  type: string
+                  format: date-time
+                notes:
+                  type: string
+            - title: action start
+              type: object
+              required:
+              - action
+              - started_by
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - start
+                started_by:
+                  type: string
+                  format: uuid
+                notes:
+                  type: string
+            - title: action complete
+              type: object
+              required:
+              - action
+              - work_performed
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - complete
+                work_performed:
+                  type: string
+                materials_used:
+                  type: array
+                  items:
+                    type: object
+                actual_cost:
+                  $ref: ../components/schemas/common.yaml#/Money
+                completion_notes:
+                  type: string
+                after_images:
+                  type: array
+                  items:
+                    type: string
+                document_urls:
+                  type: array
+                  items:
+                    type: string
+                follow_up_required:
+                  type: boolean
+                follow_up_date:
+                  type: string
+                  format: date-time
+                follow_up_notes:
+                  type: string
+            - title: action cancel
+              type: object
+              required:
+              - action
+              - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - cancel
+                reason:
+                  type: string
+            - title: action suspend
+              type: object
+              required:
+              - action
+              - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - suspend
+                reason:
+                  type: string
+            - title: action resume
+              type: object
+              required:
+              - action
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - resume
+                notes:
+                  type: string
+    responses:
+      '200':
+        description: Work order updated or transitioned
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid ID, invalid payload, or unknown action
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '409':
+        description: Transition not allowed from the current status
       '500':
         description: Internal Server Error
 /maintenance/work-orders/{id}/assign:
@@ -1313,6 +1669,163 @@
         description: Forbidden
       '404':
         description: Not Found
+      '500':
+        description: Internal Server Error
+  patch:
+    summary: Update a contractor or perform a status transition
+    description: >-
+      PATCH-with-action dispatcher. Without `action` performs a partial field update (same as PUT). With `action` (activate, deactivate, suspend, blacklist) performs that status transition; supersedes the POST /maintenance/contractors/{id}/{activate,deactivate,suspend,blacklist} routes. An unknown action returns 400.
+    tags:
+    - Contractors
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Contractor ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - title: Field update (no action)
+              type: object
+              description: Partial update; only provided fields change. Same body as PUT.
+              properties:
+                company_name:
+                  type: string
+                contact_name:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                alternate_phone:
+                  type: string
+                website:
+                  type: string
+                license_number:
+                  type: string
+                license_expiry:
+                  type: string
+                  format: date-time
+                tax_id:
+                  type: string
+                business_type:
+                  type: string
+                emergency_available:
+                  type: boolean
+                hourly_rate:
+                  type: number
+                minimum_charge:
+                  type: number
+                payment_terms:
+                  type: string
+                contract_start_date:
+                  type: string
+                  format: date-time
+                contract_end_date:
+                  type: string
+                  format: date-time
+                preferred_vendor:
+                  type: boolean
+                preferred_contact_method:
+                  type: string
+                notes:
+                  type: string
+                specialties:
+                  type: array
+                  items:
+                    type: string
+                service_areas:
+                  type: array
+                  items:
+                    type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+                address:
+                  type: object
+                insurance_info:
+                  type: object
+                availability_schedule:
+                  type: object
+                certifications:
+                  type: array
+                  items:
+                    type: object
+                documents:
+                  type: array
+                  items:
+                    type: object
+            - title: action activate
+              type: object
+              required:
+              - action
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - activate
+            - title: action deactivate
+              type: object
+              required:
+              - action
+              - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - deactivate
+                reason:
+                  type: string
+            - title: action suspend
+              type: object
+              required:
+              - action
+              - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - suspend
+                reason:
+                  type: string
+            - title: action blacklist
+              type: object
+              required:
+              - action
+              - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - blacklist
+                reason:
+                  type: string
+    responses:
+      '200':
+        description: Contractor updated or status changed
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid ID, invalid payload, or unknown action
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found
+      '409':
+        description: Transition not allowed from the current status
       '500':
         description: Internal Server Error
 /maintenance/contractors/{id}/activate:

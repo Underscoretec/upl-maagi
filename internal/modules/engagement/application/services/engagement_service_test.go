@@ -112,7 +112,7 @@ func TestCreateEngagement_Success(t *testing.T) {
 	tenantID, propertyID, ownerID, userID := newTestIDs()
 
 	repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeRental, tenantID).
-		Return(nil, nil)
+		Return(nil, nil).Maybe()
 	repo.On("Create", ctx, mock.AnythingOfType("*domain.Engagement")).
 		Return(nil)
 
@@ -140,7 +140,7 @@ func TestCreateEngagement_WithOptionalFields(t *testing.T) {
 	tenantID, propertyID, ownerID, userID := newTestIDs()
 
 	repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeTax, tenantID).
-		Return(nil, nil)
+		Return(nil, nil).Maybe()
 	repo.On("Create", ctx, mock.AnythingOfType("*domain.Engagement")).
 		Return(nil)
 
@@ -182,27 +182,20 @@ func TestCreateEngagement_InvalidType(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestCreateEngagement_DuplicateActive(t *testing.T) {
+func TestCreateEngagement_WhileAnotherIsActive(t *testing.T) {
+	// A replacement can be prepared as a draft while the current engagement runs.
 	repo := new(MockEngagementRepository)
 	svc := NewEngagementService(repo)
 	ctx := context.Background()
 	tenantID, propertyID, ownerID, userID := newTestIDs()
+	repo.On("Create", ctx, mock.AnythingOfType("*domain.Engagement")).Return(nil)
 
-	existing := newTestEngagement(propertyID, ownerID, tenantID, userID, engagementDomain.EngagementTypeRental)
-	repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeRental, tenantID).
-		Return(existing, nil)
-
-	req := CreateEngagementRequest{
-		PropertyID:     propertyID,
-		OwnerID:        ownerID,
-		EngagementType: "rental",
-	}
-
-	_, err := svc.CreateEngagement(ctx, tenantID, userID, req)
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "already exists")
-
-	repo.AssertExpectations(t)
+	resp, err := svc.CreateEngagement(ctx, tenantID, userID, CreateEngagementRequest{
+		PropertyID: propertyID, OwnerID: ownerID, EngagementType: "rental",
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, "draft", resp.Status)
+	repo.AssertNotCalled(t, "FindActiveByPropertyAndType", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
 func TestCreateEngagement_RepoError(t *testing.T) {
@@ -212,7 +205,7 @@ func TestCreateEngagement_RepoError(t *testing.T) {
 	tenantID, propertyID, ownerID, userID := newTestIDs()
 
 	repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeRental, tenantID).
-		Return(nil, nil)
+		Return(nil, nil).Maybe()
 	repo.On("Create", ctx, mock.AnythingOfType("*domain.Engagement")).
 		Return(fmt.Errorf("db error"))
 
@@ -347,6 +340,45 @@ func TestCloseEngagement_Success(t *testing.T) {
 	assert.Equal(t, "closed", resp.Status)
 
 	repo.AssertExpectations(t)
+}
+
+func TestCloseEngagementOn_SetsEndDate(t *testing.T) {
+	repo := new(MockEngagementRepository)
+	svc := NewEngagementService(repo)
+	svc.now = func() time.Time { return time.Date(2026, 11, 27, 22, 0, 0, 0, time.UTC) }
+	ctx := context.Background()
+	tenantID, propertyID, ownerID, userID := newTestIDs()
+
+	eng := newTestEngagement(propertyID, ownerID, tenantID, userID, engagementDomain.EngagementTypeRental)
+	_ = eng.Activate(userID)
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	eng.StartDate = &start
+	repo.On("FindByID", ctx, eng.ID, tenantID).Return(eng, nil)
+	repo.On("Update", ctx, eng).Return(nil)
+
+	resp, err := svc.CloseEngagementOn(ctx, tenantID, eng.ID, userID, nil)
+	assert.NoError(t, err)
+	assert.Equal(t, "closed", resp.Status)
+	assert.Equal(t, "2026-11-27", resp.EndDate.Format("2006-01-02"))
+}
+
+func TestCloseEngagementOn_RejectsFutureDate(t *testing.T) {
+	repo := new(MockEngagementRepository)
+	svc := NewEngagementService(repo)
+	svc.now = func() time.Time { return time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC) }
+	ctx := context.Background()
+	tenantID, propertyID, ownerID, userID := newTestIDs()
+
+	eng := newTestEngagement(propertyID, ownerID, tenantID, userID, engagementDomain.EngagementTypeRental)
+	_ = eng.Activate(userID)
+	repo.On("FindByID", ctx, eng.ID, tenantID).Return(eng, nil)
+
+	future := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	_, err := svc.CloseEngagementOn(ctx, tenantID, eng.ID, userID, &future)
+	var de *sharedDomain.DomainError
+	assert.ErrorAs(t, err, &de)
+	assert.Equal(t, "ENGAGEMENT_CLOSE_DATE_IN_FUTURE", de.Type)
+	repo.AssertNotCalled(t, "Update")
 }
 
 func TestCloseEngagement_FromClosed(t *testing.T) {
@@ -606,4 +638,87 @@ func TestUpdateEngagement_CommissionSyncFailureLeavesEngagement(t *testing.T) {
 	_, err := svc.UpdateEngagement(ctx, tenantID, eng.ID, userID, UpdateEngagementRequest{CommissionRate: &rate})
 	assert.Error(t, err)
 	repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
+}
+
+func f64(v float64) *float64 { return &v }
+
+// TestCreateEngagement_TieredCommission stores the bands and hands them to the
+// commission rule sync.
+func TestCreateEngagement_TieredCommission(t *testing.T) {
+	repo := new(MockEngagementRepository)
+	sync := &recordingCommissionSync{}
+	svc := NewEngagementService(repo).WithCommissionSync(sync)
+	ctx := context.Background()
+	tenantID, propertyID, ownerID, userID := newTestIDs()
+	repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeRental, tenantID).Return(nil, nil).Maybe()
+	repo.On("Create", ctx, mock.AnythingOfType("*domain.Engagement")).Return(nil)
+
+	tiers := []engagementDomain.CommissionBand{{UpTo: f64(500_000), Rate: 8}, {Rate: 5}}
+	resp, err := svc.CreateEngagement(ctx, tenantID, userID, CreateEngagementRequest{
+		PropertyID: propertyID, OwnerID: ownerID, EngagementType: "rental",
+		CommissionType: "tiered", CommissionTiers: tiers, CommissionTierMode: "progressive",
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, "tiered", resp.CommissionType)
+	assert.Equal(t, tiers, resp.CommissionTiers)
+	if assert.Len(t, sync.calls, 1) {
+		assert.Equal(t, "tiered", sync.calls[0].Type)
+		assert.Equal(t, tiers, sync.calls[0].Tiers)
+		assert.Equal(t, "progressive", sync.calls[0].TierMode)
+	}
+}
+
+// TestCreateEngagement_CommissionValidation refuses commissions the rule engine
+// can't charge, with a code the screen translates.
+func TestCreateEngagement_CommissionValidation(t *testing.T) {
+	cases := []struct {
+		name string
+		req  CreateEngagementRequest
+		code string
+	}{
+		{"unknown type", CreateEngagementRequest{CommissionType: "flat"}, "ENGAGEMENT_COMMISSION_TYPE_INVALID"},
+		{"rate over 100", CreateEngagementRequest{CommissionRate: f64(120)}, "ENGAGEMENT_COMMISSION_RATE_INVALID"},
+		{"negative fixed", CreateEngagementRequest{CommissionType: "fixed", CommissionAmount: f64(-1)}, "ENGAGEMENT_COMMISSION_AMOUNT_INVALID"},
+		{"tiered without bands", CreateEngagementRequest{CommissionType: "tiered"}, "ENGAGEMENT_COMMISSION_TIERS_REQUIRED"},
+		{"tiered not ascending", CreateEngagementRequest{CommissionType: "tiered",
+			CommissionTiers: []engagementDomain.CommissionBand{{UpTo: f64(500_000), Rate: 8}, {UpTo: f64(300_000), Rate: 6}, {Rate: 5}}}, "ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING"},
+		{"tiered last band closed", CreateEngagementRequest{CommissionType: "tiered",
+			CommissionTiers: []engagementDomain.CommissionBand{{UpTo: f64(500_000), Rate: 8}}}, "ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			repo := new(MockEngagementRepository)
+			svc := NewEngagementService(repo)
+			ctx := context.Background()
+			tenantID, propertyID, ownerID, userID := newTestIDs()
+			repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeRental, tenantID).Return(nil, nil).Maybe()
+			c.req.PropertyID, c.req.OwnerID, c.req.EngagementType = propertyID, ownerID, "rental"
+
+			_, err := svc.CreateEngagement(ctx, tenantID, userID, c.req)
+			var de *sharedDomain.DomainError
+			if assert.ErrorAs(t, err, &de) {
+				assert.Equal(t, c.code, de.Type)
+			}
+			repo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+		})
+	}
+}
+
+// TestCreateEngagement_ZeroFixedFee accepts a fee of zero (a tax engagement the
+// agency runs without charging).
+func TestCreateEngagement_ZeroFixedFee(t *testing.T) {
+	repo := new(MockEngagementRepository)
+	sync := &recordingCommissionSync{}
+	svc := NewEngagementService(repo).WithCommissionSync(sync)
+	ctx := context.Background()
+	tenantID, propertyID, ownerID, userID := newTestIDs()
+	repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeTax, tenantID).Return(nil, nil).Maybe()
+	repo.On("Create", ctx, mock.AnythingOfType("*domain.Engagement")).Return(nil)
+
+	_, err := svc.CreateEngagement(ctx, tenantID, userID, CreateEngagementRequest{
+		PropertyID: propertyID, OwnerID: ownerID, EngagementType: "tax",
+		CommissionType: "fixed", CommissionAmount: f64(0),
+	})
+	assert.NoError(t, err)
+	assert.Len(t, sync.calls, 1)
 }

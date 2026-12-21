@@ -11,7 +11,7 @@
         </p>
       </div>
       <button
-        v-if="ownerAccounts.length === 0"
+        v-if="canManageTax && ownerAccounts.length === 0"
         @click="showCreateModal = true"
         class="inline-flex items-center px-3 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
         :aria-label="$t('tax.propertyTaxAccount.actions.create')"
@@ -55,6 +55,7 @@
       </p>
       <div class="mt-4">
         <button
+          v-if="canManageTax"
           @click="showCreateModal = true"
           class="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
         >
@@ -143,6 +144,7 @@
               </svg>
             </button>
             <button
+              v-if="canManageTax"
               @click="editAccount(account)"
               class="p-2 text-gray-400 hover:text-gray-600 rounded-md hover:bg-gray-100"
               :title="$t('tax.propertyTaxAccount.actions.edit')"
@@ -189,6 +191,7 @@
 </template>
 
 <script setup lang="ts">
+import { useTaxPermissions } from '@/features/property-tax/composables/useTaxPermissions'
 import { ref, onMounted, computed } from 'vue'
 import { usePropertyTaxAccount } from '@/composables/usePropertyTaxAccount'
 import type { PropertyTaxAccountResponse } from '@/types/propertyTaxAccount'
@@ -216,6 +219,7 @@ const emit = defineEmits<Emits>()
 
 const { t } = useI18n()
 const toast = useToast()
+const { canManageTax } = useTaxPermissions()
 
 // Composables
 const {

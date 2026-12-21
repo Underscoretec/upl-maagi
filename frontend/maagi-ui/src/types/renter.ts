@@ -88,6 +88,8 @@ export interface RenterLease {
 export interface Renter {
   id: string
   name: string
+  // Title code (mr, mrs, miss, dr, me, pr), null when none
+  salutation?: string | null
   email: string
   phone?: string
   secondaryPhone?: string

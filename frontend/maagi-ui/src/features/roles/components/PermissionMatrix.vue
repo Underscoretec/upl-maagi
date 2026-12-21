@@ -257,6 +257,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import {
   ArrowLeftIcon,
@@ -288,8 +289,8 @@ const filteredRoles = computed(() => {
   
   const query = searchQuery.value.toLowerCase()
   return roles.value.filter(role =>
-    role.name.toLowerCase().includes(query) ||
-    role.description.toLowerCase().includes(query)
+    matchesSearch(role.name, query) ||
+    matchesSearch(role.description, query)
   )
 })
 
@@ -303,9 +304,9 @@ const filteredPermissions = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(p =>
-      p.name.toLowerCase().includes(query) ||
-      p.resource.toLowerCase().includes(query) ||
-      p.action.toLowerCase().includes(query)
+      matchesSearch(p.name, query) ||
+      matchesSearch(p.resource, query) ||
+      matchesSearch(p.action, query)
     )
   }
 

@@ -295,7 +295,7 @@ func enforceOwnerAccess(c *gin.Context, userID interface{}, userRoles []string) 
 // Helper functions to check user roles
 func isSystemAdmin(roles []string) bool {
 	for _, role := range roles {
-		if role == "Platform Administrator" || role == "platform_administrator" ||
+		if role == "Platform Administrator" || role == "platform_administrator" || role == "platform_admin" ||
 			role == "System Admin" || role == "system_admin" ||
 			role == "System Administrator" || role == "system_administrator" {
 			return true

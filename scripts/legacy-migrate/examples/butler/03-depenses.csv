@@ -1,213 +1,213 @@
-#,,,,,,,,,
-#,,,,,,,40033750,,
-idpro,proprietaire,idreleve,datereleve,idproprio,idsavedep,libelle,montant,idbien,nomrecepteur
-63,ADJO Christelle Flora,4792,2026-09-10,63,19542,Acompte Impôt 2026,162000,329,Melindji Kanga Elodie Marie-Angela
-63,ADJO Christelle Flora,4792,2026-09-10,63,19540,Commission Agire Group,33000,329,AGIRE Group
-63,ADJO Christelle Flora,4734,2026-08-12,63,19350,Commission Agire Group,33000,329,AGIRE Group
+#,,,,,,,,,,
+#,,,,idpro (not used),,,40033750,,,
+idpro,nomp,idreleve,datereleve,idproprio,idsavedep,libelle,montant,idbien,nomrecepteur,categorie_depense
+63,ADJO Christelle Flora,4792,2026-09-10,63,19542,Acompte Impôt 2026,162000,329,Melindji Kanga Elodie Marie-Angela,Impôt
+63,ADJO Christelle Flora,4792,2026-09-10,63,19540,Commission Agire Group,33000,329,AGIRE Group,Commission
+63,ADJO Christelle Flora,4734,2026-08-12,63,19350,Commission Agire Group,33000,329,AGIRE Group,Commission
 63,ADJO Christelle Flora,4676,2026-07-10,63,19157,"Acompte Impôt 26
-",162000,329,Youan Tatiana
-63,ADJO Christelle Flora,4676,2026-07-10,63,19155,Commission Agire Group,33000,,AGIRE Group
-63,ADJO Christelle Flora,4618,2026-06-10,63,18970,Acompte Impôt 2026,162000,329,Youan Tatiana
-63,ADJO Christelle Flora,4618,2026-06-10,63,18968,Commission Agire Group,33000,329,AGIRE Group
-63,ADJO Christelle Flora,4536,2026-05-10,63,18669,Commission Agire Group,33000,329,AGIRE Group
-63,ADJO Christelle Flora,4482,2026-04-10,63,18506,Commission Agire Group,33000,329,AGIRE Group
+",162000,329,Youan Tatiana,Impôt
+63,ADJO Christelle Flora,4676,2026-07-10,63,19155,Commission Agire Group,33000,,AGIRE Group,Commission
+63,ADJO Christelle Flora,4618,2026-06-10,63,18970,Acompte Impôt 2026,162000,329,Youan Tatiana,Impôt
+63,ADJO Christelle Flora,4618,2026-06-10,63,18968,Commission Agire Group,33000,329,AGIRE Group,Commission
+63,ADJO Christelle Flora,4536,2026-05-10,63,18669,Commission Agire Group,33000,329,AGIRE Group,Commission
+63,ADJO Christelle Flora,4482,2026-04-10,63,18506,Commission Agire Group,33000,329,AGIRE Group,Commission
 63,ADJO Christelle Flora,4413,2026-03-09,63,18204,"Acompte Impôt 26
-",162000,329,Youan Tatiana
-63,ADJO Christelle Flora,4413,2026-03-09,63,18202,Commission Agire Group,33000,329,AGIRE Group
-63,ADJO Christelle Flora,4412,2026-02-24,63,18201,Travaux de plomberie effectué par M. ABOUA Abouya le 31/12/25,20000,329,OKA CHRISTIAN DANIEL
-63,ADJO Christelle Flora,4412,2026-02-24,63,18200,Règlement Facture CIE Période d'Aoùt à Oct 25 Par M. ABOUA Abouya,3000,329,OKA CHRISTIAN DANIEL
-63,ADJO Christelle Flora,4412,2026-02-24,63,18199,Règlement Facture CIE Période du 01/10/2025 au 04/12/2025 Par M. ABOUA Abouya,19000,329,OKA CHRISTIAN DANIEL
-63,ADJO Christelle Flora,4412,2026-02-24,63,18197,Commission Agire Group,33000,329,AGIRE Group
-63,ADJO Christelle Flora,4411,2026-01-07,63,18196,Le montant a été encaissé par le propriétaire le 01 novembre 2025.,2200000,329,ADJO Christelle Flora
-63,ADJO Christelle Flora,4411,2026-01-07,63,18194,Commission Agire Group,33000,329,AGIRE Group
+",162000,329,Youan Tatiana,Impôt
+63,ADJO Christelle Flora,4413,2026-03-09,63,18202,Commission Agire Group,33000,329,AGIRE Group,Commission
+63,ADJO Christelle Flora,4412,2026-02-24,63,18201,Travaux de plomberie effectué par M. ABOUA Abouya le 31/12/25,20000,329,OKA CHRISTIAN DANIEL,Travaux
+63,ADJO Christelle Flora,4412,2026-02-24,63,18200,Règlement Facture CIE Période d'Aoùt à Oct 25 Par M. ABOUA Abouya,3000,329,OKA CHRISTIAN DANIEL,Facture
+63,ADJO Christelle Flora,4412,2026-02-24,63,18199,Règlement Facture CIE Période du 01/10/2025 au 04/12/2025 Par M. ABOUA Abouya,19000,329,OKA CHRISTIAN DANIEL,Facture
+63,ADJO Christelle Flora,4412,2026-02-24,63,18197,Commission Agire Group,33000,329,AGIRE Group,Commission
+63,ADJO Christelle Flora,4411,2026-01-07,63,18196,Le montant a été encaissé par le propriétaire le 01 novembre 2025.,2200000,329,ADJO Christelle Flora,autre
+63,ADJO Christelle Flora,4411,2026-01-07,63,18194,Commission Agire Group,33000,329,AGIRE Group,Commission
 38,AFFOUMOU Gnangoran Blaise,4816,2026-09-11,38,19624,"Charges Locatives Sept26 M. KONE Sanga
-",10000,217,KOUADIO ULRICH
-38,AFFOUMOU Gnangoran Blaise,4816,2026-09-11,38,19622,Commission Agire Group,32000,217,AGIRE Group
-38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19476,Acompte impôt Bingerville/EMPT,378000,217,Youan Tatiana
-38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19475,Provision Charges locatives août 2026,10000,217,KOUADIO ULRICH
-38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19474,Provision Charges locatives  Sep - Oct 2026,40000,217,KOUADIO ULRICH
-38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19472,Commission Agire Group,88000,217,AGIRE Group
-38,AFFOUMOU Gnangoran Blaise,4611,2026-05-20,38,18951,Charges locatives Juin - juillet KONE Sanga,20000,217,KOUADIO ULRICH
-38,AFFOUMOU Gnangoran Blaise,4611,2026-05-20,38,18949,Commission Agire Group,64000,217,AGIRE Group
-24,AGBEDJRO Pierre,4637,2026-05-30,24,19038,Commission Agire Group,10000,5,AGIRE Group
-24,AGBEDJRO Pierre,4483,2026-04-10,24,18508,Commission Agire Group,20000,5,AGIRE Group
-24,AGBEDJRO Pierre,4391,2026-03-10,24,18130,Commission Agire Group,30000,5,AGIRE Group
-2,AKPA Akpess Niagne Corentin,4485,2026-04-10,2,18515,Enrôlement affaire tribunal,50000,108,Youan Tatiana
-2,AKPA Akpess Niagne Corentin,4485,2026-04-10,2,18513,Commission Agire Group,50000,108,AGIRE Group
+",10000,217,KOUADIO ULRICH,Provision
+38,AFFOUMOU Gnangoran Blaise,4816,2026-09-11,38,19622,Commission Agire Group,32000,217,AGIRE Group,Commission
+38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19476,Acompte impôt Bingerville/EMPT,378000,217,Youan Tatiana,Impôt
+38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19475,Provision Charges locatives août 2026,10000,217,KOUADIO ULRICH,Provision
+38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19474,Provision Charges locatives  Sep - Oct 2026,40000,217,KOUADIO ULRICH,Provision
+38,AFFOUMOU Gnangoran Blaise,4769,2026-08-17,38,19472,Commission Agire Group,88000,217,AGIRE Group,Commission
+38,AFFOUMOU Gnangoran Blaise,4611,2026-05-20,38,18951,Charges locatives Juin - juillet KONE Sanga,20000,217,KOUADIO ULRICH,Provision
+38,AFFOUMOU Gnangoran Blaise,4611,2026-05-20,38,18949,Commission Agire Group,64000,217,AGIRE Group,Commission
+24,AGBEDJRO Pierre,4637,2026-05-30,24,19038,Commission Agire Group,10000,5,AGIRE Group,Commission
+24,AGBEDJRO Pierre,4483,2026-04-10,24,18508,Commission Agire Group,20000,5,AGIRE Group,Commission
+24,AGBEDJRO Pierre,4391,2026-03-10,24,18130,Commission Agire Group,30000,5,AGIRE Group,Commission
+2,AKPA Akpess Niagne Corentin,4485,2026-04-10,2,18515,Enrôlement affaire tribunal,50000,108,Youan Tatiana,Procedure
+2,AKPA Akpess Niagne Corentin,4485,2026-04-10,2,18513,Commission Agire Group,50000,108,AGIRE Group,Commission
 2,AKPA Akpess Niagne Corentin,4442,2026-04-02,2,18333,"Frais VISA CANADA
-",950000,108,MONNET FRANCK
-2,AKPA Akpess Niagne Corentin,4442,2026-04-02,2,18331,Commission Agire Group,50000,108,AGIRE Group
-104,ANEY Jean-Marc,4691,2026-07-10,104,19201,Commission Agire Group,45000,475,AGIRE Group
-104,ANEY Jean-Marc,4644,2026-06-11,104,19059,Commission Agire Group,45000,475,AGIRE Group
-104,ANEY Jean-Marc,4553,2026-05-11,104,18716,Commission Agire Group,45000,475,AGIRE Group
-104,ANEY Jean-Marc,4486,2026-04-10,104,18516,Commission Agire Group,45000,475,AGIRE Group
-104,ANEY Jean-Marc,4383,2026-03-09,104,18111,Commission Agire Group,45000,475,AGIRE Group
-104,ANEY Jean-Marc,4294,2026-02-09,104,17777,Commission Agire Group,45000,475,AGIRE Group
+",950000,108,MONNET FRANCK,autre
+2,AKPA Akpess Niagne Corentin,4442,2026-04-02,2,18331,Commission Agire Group,50000,108,AGIRE Group,Commission
+104,ANEY Jean-Marc,4691,2026-07-10,104,19201,Commission Agire Group,45000,475,AGIRE Group,Commission
+104,ANEY Jean-Marc,4644,2026-06-11,104,19059,Commission Agire Group,45000,475,AGIRE Group,Commission
+104,ANEY Jean-Marc,4553,2026-05-11,104,18716,Commission Agire Group,45000,475,AGIRE Group,Commission
+104,ANEY Jean-Marc,4486,2026-04-10,104,18516,Commission Agire Group,45000,475,AGIRE Group,Commission
+104,ANEY Jean-Marc,4383,2026-03-09,104,18111,Commission Agire Group,45000,475,AGIRE Group,Commission
+104,ANEY Jean-Marc,4294,2026-02-09,104,17777,Commission Agire Group,45000,475,AGIRE Group,Commission
 104,ANEY Jean-Marc,4228,2026-01-08,104,17560,"Provision Charges locatives Oct à Déc 25 Mme AMICHIA Gnima Epse DIALLO
-",135000,475,
-104,ANEY Jean-Marc,4228,2026-01-08,104,17558,Commission Agire Group,45000,475,AGIRE Group
-69,ASQUET Henri-Pierre,4729,2026-07-21,69,19340,Charges locatives Décembre 2026 M. OUMAR KEBE,10000,368,KOUADIO ULRICH
-69,ASQUET Henri-Pierre,4729,2026-07-21,69,19339,Acompte Impôt Mai - Juin - Juil 2026,387000,368,Youan Tatiana
-69,ASQUET Henri-Pierre,4729,2026-07-21,69,19338,Travaux de peinture,175500,368,OKA CHRISTIAN DANIEL
-69,ASQUET Henri-Pierre,4729,2026-07-21,69,19337,Travaux d'étanchéité,826000,368,OKA CHRISTIAN DANIEL
-69,ASQUET Henri-Pierre,4729,2026-07-21,69,19335,Commission Agire Group,200000,368,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4789,2026-09-09,3,19534,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4732,2026-08-10,3,19346,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4671,2026-07-07,3,19139,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4613,2026-06-09,3,18954,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4528,2026-05-07,3,18646,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4495,2026-04-14,3,18553,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4372,2026-03-06,3,18084,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4289,2026-02-09,3,17764,Commission Agire Group,12000,115,AGIRE Group
-3,ASSOUMOU Yaba Louise Epse SOL LOZA,4230,2026-01-09,3,17563,Commission Agire Group,12000,115,AGIRE Group
-74,ATTOUNGBRE (Soeur Mme LASSIE),,2026-07-27,74,,Commission Agire Group,13000,,AGIRE Group
-74,ATTOUNGBRE (Soeur Mme LASSIE),,2026-07-27,74,,Commission Agire Group,13000,,AGIRE Group
-74,ATTOUNGBRE (Soeur Mme LASSIE),,2026-07-27,74,,Commission Agire Group,15000,,AGIRE Group
-74,ATTOUNGBRE (Soeur Mme LASSIE),,2026-07-27,74,,Commission Agire Group,15000,,AGIRE Group
-74,ATTOUNGBRE (Soeur Mme LASSIE),,2026-07-27,74,,Commission Agire Group,15000,,AGIRE Group
+",135000,475,,Provision
+104,ANEY Jean-Marc,4228,2026-01-08,104,17558,Commission Agire Group,45000,475,AGIRE Group,Commission
+69,ASQUET Henri-Pierre,4729,2026-07-21,69,19340,Charges locatives Décembre 2026 M. OUMAR KEBE,10000,368,KOUADIO ULRICH,Provision
+69,ASQUET Henri-Pierre,4729,2026-07-21,69,19339,Acompte Impôt Mai - Juin - Juil 2026,387000,368,Youan Tatiana,Impôt
+69,ASQUET Henri-Pierre,4729,2026-07-21,69,19338,Travaux de peinture,175500,368,OKA CHRISTIAN DANIEL,Travaux
+69,ASQUET Henri-Pierre,4729,2026-07-21,69,19337,Travaux d'étanchéité,826000,368,OKA CHRISTIAN DANIEL,Travaux
+69,ASQUET Henri-Pierre,4729,2026-07-21,69,19335,Commission Agire Group,200000,368,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4789,2026-09-09,3,19534,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4732,2026-08-10,3,19346,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4671,2026-07-07,3,19139,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4613,2026-06-09,3,18954,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4528,2026-05-07,3,18646,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4495,2026-04-14,3,18553,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4372,2026-03-06,3,18084,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4289,2026-02-09,3,17764,Commission Agire Group,12000,115,AGIRE Group,Commission
+3,ASSOUMOU Yaba Louise Epse SOL LOZA,4230,2026-01-09,3,17563,Commission Agire Group,12000,115,AGIRE Group,Commission
+74,ATTOUNGBRE (Soeur Mme LASSIE),99219,2026-07-27,74,,Commission Agire Group,13000,,AGIRE Group,Commission
+74,ATTOUNGBRE (Soeur Mme LASSIE),99219,2026-07-27,74,,Commission Agire Group,13000,,AGIRE Group,Commission
+74,ATTOUNGBRE (Soeur Mme LASSIE),99219,2026-07-27,74,,Commission Agire Group,15000,,AGIRE Group,Commission
+74,ATTOUNGBRE (Soeur Mme LASSIE),99219,2026-07-27,74,,Commission Agire Group,15000,,AGIRE Group,Commission
+74,ATTOUNGBRE (Soeur Mme LASSIE),99219,2026-07-27,74,,Commission Agire Group,15000,,AGIRE Group,Commission
 74,ATTOUNGBRE (Soeur Mme LASSIE),4527,2026-04-28,74,18645,"Orange Money au N° 07 09 03 24 75
-",252000,,KOUADIO ULRICH
-74,ATTOUNGBRE (Soeur Mme LASSIE),4527,2026-04-28,74,18643,Commission Agire Group,28000,,AGIRE Group
+",252000,,KOUADIO ULRICH,versement Orange money
+74,ATTOUNGBRE (Soeur Mme LASSIE),4527,2026-04-28,74,18643,Commission Agire Group,28000,,AGIRE Group,Commission
 74,ATTOUNGBRE (Soeur Mme LASSIE),4438,2026-03-26,74,18319,"Orange Money au N° 07 07 67 09 02
-",414000,,Cyrille Kouadio
-74,ATTOUNGBRE (Soeur Mme LASSIE),4438,2026-03-26,74,18317,Commission Agire Group,46000,,AGIRE Group
-90,Ayants droit Bouaké TIOTE,,2026-09-09,,,Commission Agire Group,35000,424,AGIRE Group
-90,Ayants droit Bouaké TIOTE,,2026-09-09,,,Acompte (8) Impôt 26,50500,424,Youan Tatiana
-90,Ayants droit Bouaké TIOTE,,2026-08-11,,,Commission Agire Group,35000,424,AGIRE Group
-90,Ayants droit Bouaké TIOTE,,2026-08-11,,,Acompte (7) Impôt 26,50500,424,Youan Tatiana
-90,Ayants droit Bouaké TIOTE,,2026-07-07,,,Commission Agire Group,35000,424,AGIRE Group
-90,Ayants droit Bouaké TIOTE,,2026-07-07,,,Acompte (6) Impôt 26,50500,424,Youan Tatiana
+",414000,,Cyrille Kouadio,versement Orange money
+74,ATTOUNGBRE (Soeur Mme LASSIE),4438,2026-03-26,74,18317,Commission Agire Group,46000,,AGIRE Group,Commission
+90,Ayants droit Bouaké TIOTE,99216,2026-09-09,,,Commission Agire Group,35000,424,AGIRE Group,Commission
+90,Ayants droit Bouaké TIOTE,99216,2026-09-09,,,Acompte (8) Impôt 26,50500,424,Youan Tatiana,Impôt
+90,Ayants droit Bouaké TIOTE,99217,2026-08-11,,,Commission Agire Group,35000,424,AGIRE Group,Commission
+90,Ayants droit Bouaké TIOTE,99217,2026-08-11,,,Acompte (7) Impôt 26,50500,424,Youan Tatiana,Impôt
+90,Ayants droit Bouaké TIOTE,99218,2026-07-07,,,Commission Agire Group,35000,424,AGIRE Group,Commission
+90,Ayants droit Bouaké TIOTE,99218,2026-07-07,,,Acompte (6) Impôt 26,50500,424,Youan Tatiana,Impôt
 90,Ayants droit Bouaké TIOTE,4615,2026-06-09,90,18961,"Acompte (5) Impôt 26
-",50500,424,Youan Tatiana
-90,Ayants droit Bouaké TIOTE,4615,2026-06-09,90,18959,Commission Agire Group,35000,424,AGIRE Group
+",50500,424,Youan Tatiana,Impôt
+90,Ayants droit Bouaké TIOTE,4615,2026-06-09,90,18959,Commission Agire Group,35000,424,AGIRE Group,Commission
 90,Ayants droit Bouaké TIOTE,4614,2026-05-06,90,18958,"Acompte (4) Impôt 26
-",50500,424,Youan Tatiana
-90,Ayants droit Bouaké TIOTE,4614,2026-05-06,90,18956,Commission Agire Group,35000,424,AGIRE Group
+",50500,424,Youan Tatiana,Impôt
+90,Ayants droit Bouaké TIOTE,4614,2026-05-06,90,18956,Commission Agire Group,35000,424,AGIRE Group,Commission
 90,Ayants droit Bouaké TIOTE,4450,2026-04-08,90,18377,"Acompte (3) Impôt 26
-",50500,424,Youan Tatiana
-90,Ayants droit Bouaké TIOTE,4450,2026-04-08,90,18375,Commission Agire Group,35000,424,AGIRE Group
+",50500,424,Youan Tatiana,Impôt
+90,Ayants droit Bouaké TIOTE,4450,2026-04-08,90,18375,Commission Agire Group,35000,424,AGIRE Group,Commission
 90,Ayants droit Bouaké TIOTE,4367,2026-03-05,90,18059,"Acompte (2) Impôt 26
-",50500,424,Melindji Kanga Elodie Marie-Angela
-90,Ayants droit Bouaké TIOTE,4367,2026-03-05,90,18057,Commission Agire Group,35000,424,AGIRE Group
+",50500,424,Melindji Kanga Elodie Marie-Angela,Impôt
+90,Ayants droit Bouaké TIOTE,4367,2026-03-05,90,18057,Commission Agire Group,35000,424,AGIRE Group,Commission
 90,Ayants droit Bouaké TIOTE,4280,2026-02-05,90,17708,"Acompte Impôt 26
-",50500,424,Melindji Kanga Elodie Marie-Angela
-90,Ayants droit Bouaké TIOTE,4280,2026-02-05,90,17706,Commission Agire Group,35000,424,AGIRE Group
-90,Ayants droit Bouaké TIOTE,4224,2026-01-07,90,17549,Commission Agire Group,35000,424,AGIRE Group
-117,Ayants droit DOSSO,,2026-08-20,,,Commission Agire Group,720000,540,AGIRE Group
-117,Ayants droit DOSSO,,2026-08-20,,,Règlement facture sodeci- villa basse-cocody riviera 3 sideci- consommation de mars 2025/juin 2025/septembre 2025,16400,540,OKA CHRISTIAN DANIEL
-117,Ayants droit DOSSO,,2026-08-20,,,Impôt Annuel 2026,72000,540,Youan Tatiana
+",50500,424,Melindji Kanga Elodie Marie-Angela,Impôt
+90,Ayants droit Bouaké TIOTE,4280,2026-02-05,90,17706,Commission Agire Group,35000,424,AGIRE Group,Commission
+90,Ayants droit Bouaké TIOTE,4224,2026-01-07,90,17549,Commission Agire Group,35000,424,AGIRE Group,Commission
+117,Ayants droit DOSSO,99220,2026-08-20,,,Commission Agire Group,720000,540,AGIRE Group,Commission
+117,Ayants droit DOSSO,99220,2026-08-20,,,Règlement facture sodeci- villa basse-cocody riviera 3 sideci- consommation de mars 2025/juin 2025/septembre 2025,16400,540,OKA CHRISTIAN DANIEL,Facture
+117,Ayants droit DOSSO,99220,2026-08-20,,,Impôt Annuel 2026,72000,540,Youan Tatiana,Impôt
 117,Ayants droit DOSSO,4331,2026-02-04,117,17891,"Avance  ( Travaux de remise en etat)
-",1093000,540,OKA CHRISTIAN DANIEL
+",1093000,540,OKA CHRISTIAN DANIEL,Travaux
 117,Ayants droit DOSSO,4331,2026-02-04,117,17890,"Avance  ( Impôt 25 Villa)
-",57600,540,Melindji Kanga Elodie Marie-Angela
-117,Ayants droit DOSSO,4331,2026-02-04,117,17888,Commission Agire Group,720000,540,AGIRE Group
-62,DIABY MORY,4813,2026-09-11,62,19616,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4761,2026-08-14,62,19452,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4760,2026-07-14,62,19450,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4649,2026-06-13,62,19070,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4534,2026-05-10,62,18665,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4487,2026-04-10,62,18518,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4399,2026-03-10,62,18152,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4306,2026-02-09,62,17811,Commission Agire Group,25000,328,AGIRE Group
-62,DIABY MORY,4262,2026-01-12,62,17645,Commission Agire Group,25000,328,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-24,,,Provision ( Montant à virer sur compte NSIA OLIVIA),1500000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-24,,,Provision Charges LocativesJanv-Fev-Mars 26,45000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-24,,,Commission Agire Group,115500,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-31,,,Acompte Impôt Mars 26,160000,,Youan Tatiana
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-31,,,Provision Ramassage ordures Juillet 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-31,,,Provision Prestataire Femme de ménage Juillet 26 Mme AMANI,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-31,,,Commission Agire Group,86800,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-14,,,Acompte Impôt Mars 26,160000,,Youan Tatiana
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-14,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-14,,,Provision Ramassage ordures Juillet 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-14,,,Provision Prestataire Femme de ménage Juillet 26 Mme AMANI,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-08-14,,,Commission Agire Group,99400,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,,2026-07-08,,,Acompte Impôt Fév 26,160000,,Youan Tatiana
-32,AYEPA Youn Renée Epouse N'ZI,,2026-07-08,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-07-08,,,Provision Ramassage ordures Juin 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-07-08,,,Provision Prestataire Femme de ménage Juillet 26 Mme AMANI,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-07-08,,,Commission Agire Group,97300,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,,2026-06-02,,,Acompte Impôt Janv 26,160000,,Youan Tatiana
-32,AYEPA Youn Renée Epouse N'ZI,,2026-06-02,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-06-02,,,Provision Ramassage ordures Mai 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-06-02,,,Provision Prestataire Femme de ménage Mai 26 Mme AMANI,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-06-02,,,Commission Agire Group,97300,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,,2026-04-28,,,Acompte Impôt Déc 25,160000,,Youan Tatiana
-32,AYEPA Youn Renée Epouse N'ZI,,2026-04-28,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),500000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-04-28,,,Règlement Facture CIE période du 04/1/26 Au 03/3/26 ( Partie commune),11450,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,,2026-04-28,,,Provision Ramassage ordures Avril 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-04-28,,,Provision Prestataire Femme de ménage Avril 26 Mme AMANI,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-04-28,,,Commission Agire Group,84700,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18948,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18947,Provision Acompte Impôt Nov 25,160000,,Youan Tatiana
+",57600,540,Melindji Kanga Elodie Marie-Angela,Impôt
+117,Ayants droit DOSSO,4331,2026-02-04,117,17888,Commission Agire Group,720000,540,AGIRE Group,Commission
+62,DIABY MORY,4813,2026-09-11,62,19616,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4761,2026-08-14,62,19452,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4760,2026-07-14,62,19450,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4649,2026-06-13,62,19070,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4534,2026-05-10,62,18665,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4487,2026-04-10,62,18518,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4399,2026-03-10,62,18152,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4306,2026-02-09,62,17811,Commission Agire Group,25000,328,AGIRE Group,Commission
+62,DIABY MORY,4262,2026-01-12,62,17645,Commission Agire Group,25000,328,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,99221,2026-08-24,,,Provision ( Montant à virer sur compte NSIA OLIVIA),1500000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99221,2026-08-24,,,Provision Charges LocativesJanv-Fev-Mars 26,45000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99221,2026-08-24,,,Commission Agire Group,115500,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,99222,2026-08-31,,,Acompte Impôt Mars 26,160000,,Youan Tatiana,Impôt
+32,AYEPA Youn Renée Epouse N'ZI,99222,2026-08-31,,,Provision Ramassage ordures Juillet 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99222,2026-08-31,,,Provision Prestataire Femme de ménage Juillet 26 Mme AMANI,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99222,2026-08-31,,,Commission Agire Group,86800,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,99223,2026-08-14,,,Acompte Impôt Mars 26,160000,,Youan Tatiana,Impôt
+32,AYEPA Youn Renée Epouse N'ZI,99223,2026-08-14,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99223,2026-08-14,,,Provision Ramassage ordures Juillet 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99223,2026-08-14,,,Provision Prestataire Femme de ménage Juillet 26 Mme AMANI,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99223,2026-08-14,,,Commission Agire Group,99400,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,99224,2026-07-08,,,Acompte Impôt Fév 26,160000,,Youan Tatiana,Impôt
+32,AYEPA Youn Renée Epouse N'ZI,99224,2026-07-08,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99224,2026-07-08,,,Provision Ramassage ordures Juin 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99224,2026-07-08,,,Provision Prestataire Femme de ménage Juillet 26 Mme AMANI,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99224,2026-07-08,,,Commission Agire Group,97300,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,99225,2026-06-02,,,Acompte Impôt Janv 26,160000,,Youan Tatiana,Impôt
+32,AYEPA Youn Renée Epouse N'ZI,99225,2026-06-02,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99225,2026-06-02,,,Provision Ramassage ordures Mai 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99225,2026-06-02,,,Provision Prestataire Femme de ménage Mai 26 Mme AMANI,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99225,2026-06-02,,,Commission Agire Group,97300,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,99226,2026-04-28,,,Acompte Impôt Déc 25,160000,,Youan Tatiana,Impôt
+32,AYEPA Youn Renée Epouse N'ZI,99226,2026-04-28,,,Provision ( Montant à virer sur compte NSIA Mme N'ZI),500000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99226,2026-04-28,,,Règlement Facture CIE période du 04/1/26 Au 03/3/26 ( Partie commune),11450,,OKA CHRISTIAN DANIEL,Facture
+32,AYEPA Youn Renée Epouse N'ZI,99226,2026-04-28,,,Provision Ramassage ordures Avril 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99226,2026-04-28,,,Provision Prestataire Femme de ménage Avril 26 Mme AMANI,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,99226,2026-04-28,,,Commission Agire Group,84700,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18948,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18947,Provision Acompte Impôt Nov 25,160000,,Youan Tatiana,Provision
 32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18946,"Prestataire Femme de ménage Mme AMANI Mars 26 
-",30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18945,Provision Ramassage ordures Mars 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18944,Avance (Règlement Facture CIE période du 04/11/25 Au 04/1/26 ( Partie commune)),12000,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18943,Com. Loyer Mars 26 IVOIRIENNE DE COMMERCE D'AFFAIRE et SERIES,11200,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18941,Commission Agire Group,97300,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18940,Provision Ramassage ordures Fév 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18939,Provision Prestataire Femme de ménage Fév 26 Mme AMANI ,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18938,Provision Charges Locatives Oct à Déc 25,45000,,ULRICH KOUADIO
+",30000,,ULRICH KOUADIO,Paiement prestataire
+32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18945,Provision Ramassage ordures Mars 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18944,Avance (Règlement Facture CIE période du 04/11/25 Au 04/1/26 ( Partie commune)),12000,,OKA CHRISTIAN DANIEL,Facture
+32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18943,Com. Loyer Mars 26 IVOIRIENNE DE COMMERCE D'AFFAIRE et SERIES,11200,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,4610,2026-04-03,32,18941,Commission Agire Group,97300,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18940,Provision Ramassage ordures Fév 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18939,Provision Prestataire Femme de ménage Fév 26 Mme AMANI ,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18938,Provision Charges Locatives Oct à Déc 25,45000,,ULRICH KOUADIO,Provision
 32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18936,"Travaux de menuiserie Appartement M. TAKAORA
-",332000,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18935,Provision ( Montant à virer sur compte NSIA OLIVIA),1500000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18934,Travaux de carrelage Appartement M. MOSAID,111500,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18933,Loyer Fév 26 M. OUEDRAOGO Chamsedine ( Travaux plomberie),280000,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18931,Commission Agire Group,180600,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,,2026-02-03,,,Travaux de carrelage Appartement M. MOSAID,111500,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,,2026-02-03,,,Travaux de menuiserie Appartement M. TAKORA,332000,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,,2026-02-03,,,Loyer Fév 26 M. OUEDRAOGO Chamsedine ( Travaux plomberie),280000,,OKA CHRISTIAN DANIEL
-32,AYEPA Youn Renée Epouse N'ZI,,2026-02-03,,,Provision Ramassage ordures Fév 26,1500,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-02-03,,,Provision Prestataire Femme de ménage Fév 26 Mme AMANI,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,,2026-02-03,,,Commission Agire Group,65100,,AGIRE Group
-32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18922,Provision Prestataire Femme de ménage Janv 26 Mme AMANI ,30000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18923,Provision Ramassage ordures Janv 26,1500,,ULRICH KOUADIO
+",332000,,OKA CHRISTIAN DANIEL,Travaux
+32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18935,Provision ( Montant à virer sur compte NSIA OLIVIA),1500000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18934,Travaux de carrelage Appartement M. MOSAID,111500,,OKA CHRISTIAN DANIEL,Travaux
+32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18933,Loyer Fév 26 M. OUEDRAOGO Chamsedine ( Travaux plomberie),280000,,OKA CHRISTIAN DANIEL,Travaux
+32,AYEPA Youn Renée Epouse N'ZI,4609,2026-03-10,32,18931,Commission Agire Group,180600,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,9999,2026-02-03,,,Travaux de carrelage Appartement M. MOSAID,111500,,OKA CHRISTIAN DANIEL,Travaux
+32,AYEPA Youn Renée Epouse N'ZI,9999,2026-02-03,,,Travaux de menuiserie Appartement M. TAKORA,332000,,OKA CHRISTIAN DANIEL,Travaux
+32,AYEPA Youn Renée Epouse N'ZI,9999,2026-02-03,,,Loyer Fév 26 M. OUEDRAOGO Chamsedine ( Travaux plomberie),280000,,OKA CHRISTIAN DANIEL,Travaux
+32,AYEPA Youn Renée Epouse N'ZI,9999,2026-02-03,,,Provision Ramassage ordures Fév 26,1500,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,9999,2026-02-03,,,Provision Prestataire Femme de ménage Fév 26 Mme AMANI,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,9999,2026-02-03,,,Commission Agire Group,65100,,AGIRE Group,Commission
+32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18922,Provision Prestataire Femme de ménage Janv 26 Mme AMANI ,30000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18923,Provision Ramassage ordures Janv 26,1500,,ULRICH KOUADIO,Provision
 32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18921,"Acompte Impôt Oct 25
-",160000,,Melindji Kanga Elodie Marie-Angela
-32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18920,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO
-32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18918,Commission Agire Group,107100,,AGIRE Group
-28,BALDE Néné,,2026-09-11,,,Loyer Sept 2026 Appatement Zone 4,660000,,MONNET FRANCK
-28,BALDE Néné,,2026-09-11,,,Commission Agire Group,170000,,AGIRE Group
-28,BALDE Néné,,2026-08-31,,,Loyer Mai - Juin 2026 Appatement Zone 4,1320000,,MONNET FRANCK
-28,BALDE Néné,,2026-08-31,,,TRAVAUX DE CARRELAGE ET PEINTURE- VILLA DUPLEX- COCODY AGHIEN - GEX TRAVAUX,555000,,OKA CHRISTIAN DANIEL
-28,BALDE Néné,,2026-08-31,,,Acompte impôt Akouaba,1000000,,Youan Tatiana
-28,BALDE Néné,,2026-08-31,,,Acompte impôt 2 plateaux,1000000,,Youan Tatiana
-28,BALDE Néné,,2026-08-31,,,Loyer Août 2026 Appartement Zone 4,660000,,MONNET FRANCK
-28,BALDE Néné,,2026-08-31,,,Impôt Loyer Juil-Août-Sep 26 AGEROUTE (6P),356400,,Youan Tatiana
-28,BALDE Néné,,2026-08-31,,,Impôt Loyer Juil-Août-Sep 26 AGEROUTE (4P),151200,,Youan Tatiana
-28,BALDE Néné,,2026-08-31,,,Impôt Loyer Avr-Mai-Juin 26 AGEROUTE (6P),356400,,Youan Tatiana
-28,BALDE Néné,,2026-08-31,,,Impôt Loyer Avr-Mai-Juin 26 AGEROUTE (4P),151200,,Youan Tatiana
-28,BALDE Néné,,2026-08-31,,,Règlement de facture CIE- Maison de madame Baldé- Marcory- Consommation de 04/05/2026 au 04/07/2026,90250,,OKA CHRISTIAN DANIEL
-28,BALDE Néné,,2026-08-31,,,Loyer Juillet 2026 Appatement Zone 4 ,660000,,MONNET FRANCK
-28,BALDE Néné,,2026-08-31,,,Paiement Impôt (Dépôt OM et WAVE à M. KOUAME),590000,,KOUADIO ULRICH
-28,BALDE Néné,,2026-08-31,,,Versement  à Mme BALDE,500000,,KOUADIO ULRICH
-28,BALDE Néné,,2026-08-31,,,Trop perçu lors du virement de juin 2026 (1 719 750 Au lieu de 1 179 750),540000,,AGIRE Group
-28,BALDE Néné,,2026-08-31,,,Commission Agire Group,1186000,,AGIRE Group
-28,BALDE Néné,4627,2026-06-10,28,19011,TRAVAUX DE CARRELAGE ET PEINTURE- VILLA DUPLEX- COCODY AGHIEN,246000,,OKA CHRISTIAN DANIEL
-28,BALDE Néné,4627,2026-06-10,28,19010,Facture CIE  du 04/03/2026 au 04/05/2026 Maison Mme BALDE ,104250,,OKA CHRISTIAN DANIEL
-28,BALDE Néné,4627,2026-06-10,28,19008,Commission Agire Group,170000,,AGIRE Group
-28,BALDE Néné,4590,2026-05-12,28,18849,Impôt Loyer Oct-Nov-Déc 25 AGEROUTE (4P),151200,,Youan Tatiana
+",160000,,Melindji Kanga Elodie Marie-Angela,Impôt
+32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18920,Provision ( Montant à virer sur compte NSIA Mme N'ZI),1000000,,ULRICH KOUADIO,Provision
+32,AYEPA Youn Renée Epouse N'ZI,4607,2026-01-30,32,18918,Commission Agire Group,107100,,AGIRE Group,Commission
+28,BALDE Néné,99214,2026-09-11,,,Loyer Sept 2026 Appatement Zone 4,660000,,MONNET FRANCK,Loyer
+28,BALDE Néné,99214,2026-09-11,,,Commission Agire Group,170000,,AGIRE Group,Commission
+28,BALDE Néné,99215,2026-08-31,,,Loyer Mai - Juin 2026 Appatement Zone 4,1320000,,MONNET FRANCK,Loyer
+28,BALDE Néné,99215,2026-08-31,,,TRAVAUX DE CARRELAGE ET PEINTURE- VILLA DUPLEX- COCODY AGHIEN - GEX TRAVAUX,555000,,OKA CHRISTIAN DANIEL,Travaux
+28,BALDE Néné,99215,2026-08-31,,,Acompte impôt Akouaba,1000000,,Youan Tatiana,Impôt
+28,BALDE Néné,99215,2026-08-31,,,Acompte impôt 2 plateaux,1000000,,Youan Tatiana,Impôt
+28,BALDE Néné,99215,2026-08-31,,,Loyer Août 2026 Appartement Zone 4,660000,,MONNET FRANCK,Loyer
+28,BALDE Néné,99215,2026-08-31,,,Impôt Loyer Juil-Août-Sep 26 AGEROUTE (6P),356400,,Youan Tatiana,Impôt
+28,BALDE Néné,99215,2026-08-31,,,Impôt Loyer Juil-Août-Sep 26 AGEROUTE (4P),151200,,Youan Tatiana,Impôt
+28,BALDE Néné,99215,2026-08-31,,,Impôt Loyer Avr-Mai-Juin 26 AGEROUTE (6P),356400,,Youan Tatiana,Impôt
+28,BALDE Néné,99215,2026-08-31,,,Impôt Loyer Avr-Mai-Juin 26 AGEROUTE (4P),151200,,Youan Tatiana,Impôt
+28,BALDE Néné,99215,2026-08-31,,,Règlement de facture CIE- Maison de madame Baldé- Marcory- Consommation de 04/05/2026 au 04/07/2026,90250,,OKA CHRISTIAN DANIEL,Facture
+28,BALDE Néné,99215,2026-08-31,,,Loyer Juillet 2026 Appatement Zone 4 ,660000,,MONNET FRANCK,Loyer
+28,BALDE Néné,99215,2026-08-31,,,Paiement Impôt (Dépôt OM et WAVE à M. KOUAME),590000,,KOUADIO ULRICH,Impôt
+28,BALDE Néné,99215,2026-08-31,,,Versement  à Mme BALDE,500000,,KOUADIO ULRICH,Versement
+28,BALDE Néné,99215,2026-08-31,,,Trop perçu lors du virement de juin 2026 (1 719 750 Au lieu de 1 179 750),540000,,AGIRE Group,autre
+28,BALDE Néné,99215,2026-08-31,,,Commission Agire Group,1186000,,AGIRE Group,Commission
+28,BALDE Néné,4627,2026-06-10,28,19011,TRAVAUX DE CARRELAGE ET PEINTURE- VILLA DUPLEX- COCODY AGHIEN,246000,,OKA CHRISTIAN DANIEL,Travaux
+28,BALDE Néné,4627,2026-06-10,28,19010,Facture CIE  du 04/03/2026 au 04/05/2026 Maison Mme BALDE ,104250,,OKA CHRISTIAN DANIEL,Facture
+28,BALDE Néné,4627,2026-06-10,28,19008,Commission Agire Group,170000,,AGIRE Group,Commission
+28,BALDE Néné,4590,2026-05-12,28,18849,Impôt Loyer Oct-Nov-Déc 25 AGEROUTE (4P),151200,,Youan Tatiana,Impôt
 28,BALDE Néné,4590,2026-05-12,28,18848,"Avance (Pénalité de retard Facture SODECI Litigieuse)
-",36700,,KOUADIO ULRICH
-28,BALDE Néné,4590,2026-05-12,28,18847,Impôt Loyer Janv-Fév-Mars 26 AGEROUTE (6P),356400,,Youan Tatiana
-28,BALDE Néné,4590,2026-05-12,28,18846,Impôt Loyer Janv-Fév-Mars 26 AGEROUTE (4P),151200,,Youan Tatiana
-28,BALDE Néné,4590,2026-05-12,28,18844,Commission Agire Group,593000,,AGIRE Group
+",36700,,KOUADIO ULRICH,Avance facture
+28,BALDE Néné,4590,2026-05-12,28,18847,Impôt Loyer Janv-Fév-Mars 26 AGEROUTE (6P),356400,,Youan Tatiana,Impôt
+28,BALDE Néné,4590,2026-05-12,28,18846,Impôt Loyer Janv-Fév-Mars 26 AGEROUTE (4P),151200,,Youan Tatiana,Impôt
+28,BALDE Néné,4590,2026-05-12,28,18844,Commission Agire Group,593000,,AGIRE Group,Commission
 28,BALDE Néné,4589,2026-04-21,28,18843,"Loyer Mars 26 Appartement Zone 4 (Mme BALDE)
-",660000,,MONNET FRANCK
+",660000,,MONNET FRANCK,Loyer
 28,BALDE Néné,4589,2026-04-21,28,18842,"Règlement Facture CIE Période du 04/01/26 Au 04/03/26 ( villa Mme BALDE Néné)
-",98800,,OKA CHRISTIAN DANIEL
+",98800,,OKA CHRISTIAN DANIEL,Facture
 28,BALDE Néné,4589,2026-04-21,28,18841,"Loyer Avril 26 Appartement Zone 4 (Mme BALDE)
-",660000,,MONNET FRANCK
-28,BALDE Néné,4589,2026-04-21,28,18839,Dépôt Orange Money au N° 07 08 29 02 75,303000,,KOUADIO ULRICH
-28,BALDE Néné,4589,2026-04-21,28,18840,Règlement Facture SODECI (GLOBAL EXPERTISE),364400,,OKA CHRISTIAN DANIEL
-28,BALDE Néné,4589,2026-04-21,28,18837,Commission Agire Group,340000,,AGIRE Group
+",660000,,MONNET FRANCK,Loyer
+28,BALDE Néné,4589,2026-04-21,28,18839,Dépôt Orange Money au N° 07 08 29 02 75,303000,,KOUADIO ULRICH,versement Orange money
+28,BALDE Néné,4589,2026-04-21,28,18840,Règlement Facture SODECI (GLOBAL EXPERTISE),364400,,OKA CHRISTIAN DANIEL,Facture
+28,BALDE Néné,4589,2026-04-21,28,18837,Commission Agire Group,340000,,AGIRE Group,Commission
 28,BALDE Néné,4588,2026-02-20,28,18836,"Loyer Janv 26 Appartement Zone 4 (Mme BALDE)
-",660000,,MONNET FRANCK
+",660000,,MONNET FRANCK,Loyer
 28,BALDE Néné,4588,2026-02-20,28,18835,"Réparation deuxième fuite VBEST TECHNOLOGIES
-",20300,,OKA CHRISTIAN DANIEL
+",20300,,OKA CHRISTIAN DANIEL,Travaux
 28,BALDE Néné,4588,2026-02-20,28,18834,"Règlement Facture CIE Période du 04/11/25 Au 04/01/26 ( villa Mme BALDE Néné)
-",86300,,OKA CHRISTIAN DANIEL
+",86300,,OKA CHRISTIAN DANIEL,Facture
 28,BALDE Néné,4588,2026-02-20,28,18833,"Loyer Fév 26 Appartement Zone 4 (Mme BALDE)
-",660000,,MONNET FRANCK
-28,BALDE Néné,4588,2026-02-20,28,18831,Commission Agire Group,340000,,AGIRE Group
+",660000,,MONNET FRANCK,Loyer
+28,BALDE Néné,4588,2026-02-20,28,18831,Commission Agire Group,340000,,AGIRE Group,Commission

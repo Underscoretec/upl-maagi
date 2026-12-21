@@ -78,7 +78,7 @@ func (n *OwnerStatementNumberer) ResolveOwnerCode(ctx context.Context, tenantID,
 // (or database.RunInTenantTx / database.InTenantTx) so it carries SET LOCAL
 // ROLE + app.current_tenant_id, matching the tenant-scoped RLS on the
 // numbering tables.
-func (n *OwnerStatementNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, ownerCode string) (string, error) {
+func (n *OwnerStatementNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, ownerCode string, ref ...numbering.DocumentRef) (string, error) {
 	tx := database.PgxTxFromContext(ctx)
 	if tx == nil {
 		return "", fmt.Errorf("owner statement numberer: no transaction in context (call within a tenant tx)")
@@ -91,7 +91,10 @@ func (n *OwnerStatementNumberer) Next(ctx context.Context, tenantID sharedDomain
 	if scheme == nil {
 		scheme = numbering.DefaultScheme(numbering.DocumentTypeOwnerStatement)
 	}
-	tokens := map[string]string{"OWNER_CODE": ownerCode}
+	tokens, err := n.tokens(ctx, tx, tenantID, ownerCode, ref)
+	if err != nil {
+		return "", err
+	}
 	// The pure TemplateGenerator formats the number; the pgx repo reserves the
 	// {SEQ} counter on the ambient tx.
 	return numbering.NewTemplateGenerator(pgxRepo).Generate(ctx, scheme, tenantID, tokens)
@@ -140,4 +143,10 @@ func (r *OwnerRepoCodeResolver) ResolveOwnerCode(ctx context.Context, tenantID, 
 		return *owner.OwnerCode, nil
 	}
 	return "", nil
+}
+
+// tokens builds the full token map: the entity code plus the agency/lease/
+// property/owner context tokens resolved from ref (TENANT_CODE is always set).
+func (n *OwnerStatementNumberer) tokens(ctx context.Context, q numbering.RowQuerier, tenantID sharedDomain.ID, ownerCode string, ref []numbering.DocumentRef) (map[string]string, error) {
+	return numbering.BuildTokens(ctx, q, tenantID, map[string]string{"OWNER_CODE": ownerCode}, ref)
 }

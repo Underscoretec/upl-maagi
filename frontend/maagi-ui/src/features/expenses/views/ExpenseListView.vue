@@ -187,6 +187,22 @@
                 <div v-if="expense.vendor_name" class="text-xs text-gray-500 mt-0.5">
                   {{ expense.vendor_name }}
                 </div>
+                <div
+                  v-if="expense.purpose || expense.funded_by || expense.channel"
+                  class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-gray-500"
+                  data-testid="expense-payment-summary"
+                >
+                  <span v-if="expense.purpose">{{ t(`expenses.purpose.${expense.purpose}`) }}</span>
+                  <span
+                    v-if="expense.funded_by === 'agency_advance' || expense.funded_by === 'agency_loan'"
+                    class="inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-800"
+                    data-testid="funded-by-badge"
+                  >
+                    {{ t(expense.funded_by === 'agency_loan' ? 'expenses.payment.loanBadge' : 'expenses.payment.advanceBadge') }}
+                  </span>
+                  <span v-else-if="expense.funded_by">&middot; {{ t(`expenses.fundedBy.${expense.funded_by}`) }}</span>
+                  <span v-if="expense.channel">&middot; {{ channelLabel(expense.channel) }}</span>
+                </div>
               </td>
 
               <!-- Category -->
@@ -327,6 +343,7 @@ import { useExpenseFilters } from '../composables/useExpenseFilters'
 import { useExpensePermissions } from '../composables/useExpensePermissions'
 import ExpenseFilterBar from '../components/ExpenseFilterBar.vue'
 import ExpenseStatusBadge from '../components/ExpenseStatusBadge.vue'
+import { usePaymentMethodsStore } from '@/stores/paymentMethods'
 import { formatMoney } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 
@@ -338,6 +355,11 @@ const props = defineProps<{
 const { t, te, locale } = useI18n()
 const router = useRouter()
 const store = useExpensesStore()
+const paymentMethodsStore = usePaymentMethodsStore()
+const channelOptions = computed(() => paymentMethodsStore.options(locale.value.startsWith('fr') ? 'fr' : 'en'))
+function channelLabel(code: string): string {
+  return channelOptions.value.find((m) => m.value === code)?.label ?? code
+}
 const { filters, clearFilters } = useExpenseFilters()
 const { canCreate } = useExpensePermissions()
 
@@ -447,7 +469,10 @@ async function reload() {
   store.fetchStatistics().catch(() => undefined)
 }
 
-onMounted(reload)
+onMounted(() => {
+  paymentMethodsStore.load().catch(() => { /* optional; falls back to the raw code */ })
+  reload()
+})
 
 watch(filters, reload, { deep: true })
 

@@ -1,0 +1,91 @@
+{
+  "agency": {
+    "name": "Kouamé & Associés Immobilier",
+    "legalForm": "SARL",
+    "capital": "10 000 000 FCFA",
+    "registeredOffice": "Abidjan-Cocody Riviera 3, Rue des Jardins",
+    "rccm": "CI-ABJ-2019-B-12345",
+    "postalBox": "01 BP 1234 Abidjan 01",
+    "phone": "+225 27 22 41 00 00",
+    "mobile": "+225 07 09 02 40 24",
+    "email": "contact@kouame-immo.ci",
+    "representative": "Monsieur Jean-Marc KOUAMÉ",
+    "representativeTitle": "Gérant",
+    "agrementNumber": "1800044/MCLU/CAB/CAPPI/DK",
+    "agrementDate": "31/07/2024"
+  },
+  "owner": {
+    "name": "Monsieur YAO Kouadio Bernard"
+  },
+  "tenant": {
+    "kind": "company",
+    "name": "ATELIER AWA COUTURE",
+    "abbreviation": "AAC",
+    "legalForm": "Société à Responsabilité Limitée unipersonnelle",
+    "capital": "1 000 000",
+    "capitalWords": "un million",
+    "registeredOffice": "Abidjan-Cocody Riviera Palmeraie, 20 BP 320 Abidjan 20",
+    "rccm": "CI-ABJ-03-2024-B12-04856",
+    "uniqueId": "2404856 K",
+    "phone": "+225 07 48 12 33 90",
+    "email": "contact@awacouture.ci",
+    "representative": "Madame KONÉ Awa",
+    "representativeTitle": "Gérante"
+  },
+  "property": {
+    "premises": "Le magasin n° 1 situé au premier étage d'un immeuble R+1",
+    "location": "Cocody Riviera Palmeraie, rue I 45",
+    "composition": [
+      "Un local d'une pièce",
+      "Une salle d'eau"
+    ]
+  },
+  "lease": {
+    "contractCode": "BAIL-PRO-2026-0007",
+    "activity": "salon de couture",
+    "inspectionDate": "9 juillet 2026",
+    "startDate": "2026-07-10",
+    "rentWords": "deux cent mille",
+    "rent": "200 000",
+    "currency": "Francs CFA",
+    "dueDay": "05",
+    "penaltyRate": "dix pour cent (10 %)",
+    "bouncedChequeFee": "11 000 F CFA",
+    "revisionPeriod": "deux (02) ans",
+    "durationMonths": 12
+  },
+  "payment": {
+    "cashAt": "l'Agence, Cocody Riviera 3",
+    "chequePayee": "Kouamé & Associés Immobilier",
+    "mobileMoney": "+225 07 09 02 40 24",
+    "bank": {
+      "holder": "Kouamé & Associés Immobilier",
+      "name": "BICICI",
+      "branch": "agence Riviera 3",
+      "bankCode": "CI006",
+      "branchCode": "01234",
+      "accountNumber": "000123456789",
+      "ribKey": "12"
+    }
+  },
+  "deposit": {
+    "months": "deux (02)",
+    "amountWords": "quatre cent mille",
+    "amount": "400 000"
+  },
+  "advance": {
+    "months": "deux (02)",
+    "amountWords": "quatre cent mille",
+    "amount": "400 000"
+  },
+  "fees": {
+    "registrationRate": "2,5 %",
+    "renewalFeeRate": "1,5 % HT"
+  },
+  "execution": {
+    "place": "Abidjan",
+    "copies": "triple exemplaire original",
+    "date": "9 juillet 2026",
+    "mention": "lu et approuvé"
+  }
+}

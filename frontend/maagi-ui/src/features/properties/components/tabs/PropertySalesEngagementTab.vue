@@ -253,8 +253,8 @@
               <input v-model="viewingForm.viewer_name" type="text" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm" />
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('engagements.sales.viewerPhone') }}</label>
-              <input v-model="viewingForm.viewer_phone" type="tel" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm" />
+              <label for="viewer-phone" class="block text-sm font-medium text-gray-700 mb-1">{{ t('engagements.sales.viewerPhone') }}</label>
+              <PhoneInput id="viewer-phone" v-model="viewingForm.viewer_phone" @update:valid="viewerPhoneValid = $event" />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('engagements.sales.scheduledAt') }} <span class="text-red-500">*</span></label>
@@ -284,7 +284,7 @@
             </button>
             <button
               @click="handleSubmitViewing"
-              :disabled="schedulingViewing || !viewingForm.viewer_name || !viewingForm.scheduled_at"
+              :disabled="schedulingViewing || !viewerPhoneValid || !viewingForm.viewer_name || !viewingForm.scheduled_at"
               class="inline-flex items-center gap-1.5 px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50"
             >
               <CalendarDaysIcon class="h-4 w-4" />
@@ -556,6 +556,7 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PauseIcon, XCircleIcon, CalendarDaysIcon, CheckCircleIcon, CheckIcon, XMarkIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
@@ -737,8 +738,10 @@ const handleWithdrawListing = async () => {
   }
 }
 
+const viewerPhoneValid = ref(true)
+
 const handleSubmitViewing = async () => {
-  if (!listing.value) return
+  if (!listing.value || !viewerPhoneValid.value) return
   schedulingViewing.value = true
   try {
     await salesApi.scheduleViewing({

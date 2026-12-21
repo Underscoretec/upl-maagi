@@ -3,6 +3,7 @@ package rendering
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"time"
 
@@ -15,17 +16,46 @@ import (
 // ChromeDPPDFConverter converts HTML to PDF using ChromeDP
 type ChromeDPPDFConverter struct {
 	logger domain.Logger
+	gate   *RenderGate
 }
 
-// NewChromeDPPDFConverter creates a new ChromeDP-based PDF converter
+// NewChromeDPPDFConverter creates a new ChromeDP-based PDF converter. Every
+// render goes through the process-wide render gate (PDF_RENDER_CONCURRENCY).
 func NewChromeDPPDFConverter(logger domain.Logger) (*ChromeDPPDFConverter, error) {
 	return &ChromeDPPDFConverter{
 		logger: logger,
+		gate:   ProcessRenderGate(),
 	}, nil
 }
 
-// GeneratePDF converts HTML to PDF using Chrome/Chromium
+// GeneratePDF converts HTML to PDF using Chrome/Chromium, once a render slot is
+// free (see RenderGate).
 func (c *ChromeDPPDFConverter) GeneratePDF(ctx context.Context, html string, options PDFGenerationOptions) ([]byte, error) {
+	mode := renderMode(IsBulkRender(ctx))
+	waitStart := time.Now()
+	release, err := c.gate.Acquire(ctx)
+	pdfRenderWaitSeconds.WithLabelValues(mode).Observe(time.Since(waitStart).Seconds())
+	if err != nil {
+		reason := "timeout"
+		if errors.Is(err, ErrRenderBusy) {
+			reason = "busy"
+		}
+		pdfRenderFailuresTotal.WithLabelValues(mode, reason).Inc()
+		return nil, err
+	}
+	defer release()
+
+	startTime := time.Now()
+	pdfBytes, err := c.render(ctx, html, options)
+	pdfRenderDurationSeconds.WithLabelValues(mode).Observe(time.Since(startTime).Seconds())
+	if err != nil {
+		pdfRenderFailuresTotal.WithLabelValues(mode, "error").Inc()
+	}
+	return pdfBytes, err
+}
+
+// render starts a Chromium, prints the HTML to PDF and stops it.
+func (c *ChromeDPPDFConverter) render(ctx context.Context, html string, options PDFGenerationOptions) ([]byte, error) {
 	startTime := time.Now()
 
 	// Create Chrome context with timeout

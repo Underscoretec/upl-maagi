@@ -23,9 +23,6 @@ type SensitiveDataServiceInterface interface {
 	// Financial account operations
 	GetFinancialAccountsMasked(ctx context.Context, accessCtx services.SensitiveDataAccessContext, ownerID domain.ID) ([]*services.OwnerFinancialAccountResponse, error)
 	GetFinancialAccountsFull(ctx context.Context, accessCtx services.SensitiveDataAccessContext, ownerID domain.ID) ([]*services.FullBankAccountResponse, error)
-	GetSingleFinancialAccountMasked(ctx context.Context, accessCtx services.SensitiveDataAccessContext, accountID domain.ID) (*services.OwnerFinancialAccountResponse, error)
-	GetSingleFinancialAccountFull(ctx context.Context, accessCtx services.SensitiveDataAccessContext, accountID domain.ID) (*services.FullBankAccountResponse, error)
-	CreateFinancialAccount(ctx context.Context, accessCtx services.SensitiveDataAccessContext, ownerID domain.ID, request *services.CreateBankAccountRequest) (*services.OwnerFinancialAccountResponse, error)
 	HasFullAccessPermission(ctx context.Context, accessCtx services.SensitiveDataAccessContext) bool
 	// Owner profile operations
 	GetOwnerMasked(ctx context.Context, accessCtx services.SensitiveDataAccessContext, ownerResponse *services.OwnerResponse) *services.RedactedOwnerResponse
@@ -55,12 +52,16 @@ type OwnerDocumentService interface {
 }
 
 // BankAccountServiceInterface defines the interface for bank account operations
+// Every method checks the owner belongs to the caller's agency (tenantID) and,
+// for one account, that the account belongs to the owner; it returns
+// services.ErrBankAccountNotFound otherwise.
 type BankAccountServiceInterface interface {
+	RequireOwner(ctx context.Context, tenantID, ownerID domain.ID) error
 	CreateBankAccount(ctx context.Context, req services.CreateBankAccountRequest, ownerID, tenantID, userID domain.ID) (*services.BankAccountResponse, error)
-	GetBankAccountsByOwner(ctx context.Context, ownerID domain.ID) ([]*services.BankAccountResponse, error)
-	GetBankAccount(ctx context.Context, accountID domain.ID) (*services.BankAccountResponse, error)
-	UpdateBankAccount(ctx context.Context, accountID domain.ID, req services.UpdateBankAccountRequest, userID domain.ID) (*services.BankAccountResponse, error)
-	DeleteBankAccount(ctx context.Context, accountID domain.ID) error
+	GetBankAccountsByOwner(ctx context.Context, tenantID, ownerID domain.ID) ([]*services.BankAccountResponse, error)
+	GetBankAccount(ctx context.Context, tenantID, ownerID, accountID domain.ID) (*services.BankAccountResponse, error)
+	UpdateBankAccount(ctx context.Context, tenantID, ownerID, accountID domain.ID, req services.UpdateBankAccountRequest, userID domain.ID) (*services.BankAccountResponse, error)
+	DeleteBankAccount(ctx context.Context, tenantID, ownerID, accountID domain.ID) error
 }
 
 // OwnerAnalyticsProvider is the interface for fetching owner analytics (from the portal service).

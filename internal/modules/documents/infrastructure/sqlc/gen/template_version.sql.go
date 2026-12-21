@@ -14,10 +14,12 @@ import (
 const createTemplateVersion = `-- name: CreateTemplateVersion :exec
 INSERT INTO documents.template_versions (
     id, template_id, version_number, html_template, css_content,
-    changelog, status, published_at, created_at, created_by
+    changelog, status, published_at, created_at, created_by,
+    engine
 ) VALUES (
     $1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10
+    $6, $7, $8, $9, $10,
+    $11
 )
 `
 
@@ -32,6 +34,7 @@ type CreateTemplateVersionParams struct {
 	PublishedAt   pgtype.Timestamp `json:"published_at"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
 	CreatedBy     pgtype.UUID      `json:"created_by"`
+	Engine        string           `json:"engine"`
 }
 
 func (q *Queries) CreateTemplateVersion(ctx context.Context, arg CreateTemplateVersionParams) error {
@@ -46,6 +49,7 @@ func (q *Queries) CreateTemplateVersion(ctx context.Context, arg CreateTemplateV
 		arg.PublishedAt,
 		arg.CreatedAt,
 		arg.CreatedBy,
+		arg.Engine,
 	)
 	return err
 }
@@ -66,7 +70,7 @@ func (q *Queries) DeleteTemplateVersion(ctx context.Context, id pgtype.UUID) (in
 
 const findTemplateVersionByID = `-- name: FindTemplateVersionByID :one
 
-SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by FROM documents.template_versions
+SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by, engine FROM documents.template_versions
 WHERE id = $1
 `
 
@@ -93,12 +97,13 @@ func (q *Queries) FindTemplateVersionByID(ctx context.Context, id pgtype.UUID) (
 		&i.DeprecatedAt,
 		&i.CreatedAt,
 		&i.CreatedBy,
+		&i.Engine,
 	)
 	return i, err
 }
 
 const findTemplateVersionByTemplateAndVersion = `-- name: FindTemplateVersionByTemplateAndVersion :one
-SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by FROM documents.template_versions
+SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by, engine FROM documents.template_versions
 WHERE template_id = $1 AND version_number = $2
 `
 
@@ -122,12 +127,13 @@ func (q *Queries) FindTemplateVersionByTemplateAndVersion(ctx context.Context, a
 		&i.DeprecatedAt,
 		&i.CreatedAt,
 		&i.CreatedBy,
+		&i.Engine,
 	)
 	return i, err
 }
 
 const findTemplateVersionsByTemplateID = `-- name: FindTemplateVersionsByTemplateID :many
-SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by FROM documents.template_versions
+SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by, engine FROM documents.template_versions
 WHERE template_id = $1
 ORDER BY version_number DESC
 `
@@ -153,6 +159,7 @@ func (q *Queries) FindTemplateVersionsByTemplateID(ctx context.Context, template
 			&i.DeprecatedAt,
 			&i.CreatedAt,
 			&i.CreatedBy,
+			&i.Engine,
 		); err != nil {
 			return nil, err
 		}
@@ -165,7 +172,7 @@ func (q *Queries) FindTemplateVersionsByTemplateID(ctx context.Context, template
 }
 
 const getLatestPublishedTemplateVersion = `-- name: GetLatestPublishedTemplateVersion :one
-SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by FROM documents.template_versions
+SELECT id, template_id, version_number, html_template, css_content, changelog, status, published_at, deprecated_at, created_at, created_by, engine FROM documents.template_versions
 WHERE template_id = $1 AND status = 'published'
 ORDER BY version_number DESC
 LIMIT 1
@@ -186,6 +193,7 @@ func (q *Queries) GetLatestPublishedTemplateVersion(ctx context.Context, templat
 		&i.DeprecatedAt,
 		&i.CreatedAt,
 		&i.CreatedBy,
+		&i.Engine,
 	)
 	return i, err
 }
@@ -199,7 +207,8 @@ SET
     changelog = $5,
     status = $6,
     published_at = $7,
-    created_by = $8
+    created_by = $8,
+    engine = $9
 WHERE id = $1
 `
 
@@ -212,6 +221,7 @@ type UpdateTemplateVersionParams struct {
 	Status        pgtype.Text      `json:"status"`
 	PublishedAt   pgtype.Timestamp `json:"published_at"`
 	CreatedBy     pgtype.UUID      `json:"created_by"`
+	Engine        string           `json:"engine"`
 }
 
 // Mirrors TemplateVersionRepository.Update (WHERE id; full-column SET minus the
@@ -226,6 +236,7 @@ func (q *Queries) UpdateTemplateVersion(ctx context.Context, arg UpdateTemplateV
 		arg.Status,
 		arg.PublishedAt,
 		arg.CreatedBy,
+		arg.Engine,
 	)
 	if err != nil {
 		return 0, err

@@ -1,5 +1,5 @@
 # Multi-stage build for Vue.js frontend
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 # Set working directory
 WORKDIR /app
@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/root/.npm \
     npm run build-only
 
 # Production stage
-FROM nginx:alpine
+FROM nginx:1.31-alpine
 
 # Copy built application from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html

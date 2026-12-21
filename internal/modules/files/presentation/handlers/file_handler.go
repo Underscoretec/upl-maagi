@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -253,7 +254,26 @@ func (h *FileHandler) DeleteFile(c *gin.Context) {
 	presentation.SendSuccessResponse(c, http.StatusOK, "File deleted successfully", nil)
 }
 
-// ListFiles lists all files for the current tenant with pagination
+// listFilesResponse is one page of the tenant's files and the total matching
+// the search.
+type listFilesResponse struct {
+	Files  []*domain.File `json:"files"`
+	Total  int64          `json:"total"`
+	Limit  int            `json:"limit"`
+	Offset int            `json:"offset"`
+}
+
+// ListFiles handles GET /api/v1/files: one page of the tenant's files (the
+// documents hub), searched, filtered and sorted server-side.
+//
+//	limit, offset          page (limit at most 200, default 50)
+//	q                      search on the name and the person, property and lease
+//	type                   rent_notices, invoices, receipts, statements or other
+//	                       (repeatable: any of them)
+//	exclude_type           files that are none of these (repeatable)
+//	entity_type, entity_id one entity's files
+//	sort                   date (default), name or size
+//	order                  desc (default) or asc
 func (h *FileHandler) ListFiles(c *gin.Context) {
 	userClaims := middleware.GetUserClaimsFromContext(c)
 	if userClaims == nil {
@@ -261,27 +281,49 @@ func (h *FileHandler) ListFiles(c *gin.Context) {
 		return
 	}
 
-	limit := 50
-	offset := 0
-	if v := c.Query("limit"); v != "" {
-		if parsed, err := strconv.Atoi(v); err == nil {
-			limit = parsed
-		}
+	search := domain.FileSearch{
+		Limit:                 50,
+		Query:                 strings.TrimSpace(c.Query("q")),
+		DocumentGroups:        c.QueryArray("type"),
+		ExcludeDocumentGroups: c.QueryArray("exclude_type"),
+		EntityType:            c.Query("entity_type"),
+		SortBy:                c.DefaultQuery("sort", domain.FileSortDate),
+		SortAsc:               c.Query("order") == "asc",
 	}
-	if v := c.Query("offset"); v != "" {
-		if parsed, err := strconv.Atoi(v); err == nil {
-			offset = parsed
+	if !domain.ValidFileGroups(search.DocumentGroups) || !domain.ValidFileGroups(search.ExcludeDocumentGroups) {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_file_type", "unknown document type", nil)
+		return
+	}
+	if search.EntityType != "" {
+		id, err := sharedDomain.ParseID(c.Query("entity_id"))
+		if err != nil {
+			presentation.SendErrorResponse(c, http.StatusBadRequest, "invalid entity ID", nil)
+			return
 		}
+		search.EntityID = id
+	}
+	if v, err := strconv.Atoi(c.Query("limit")); err == nil {
+		search.Limit = v
+	}
+	if v, err := strconv.Atoi(c.Query("offset")); err == nil {
+		search.Offset = v
 	}
 
-	files, err := h.fileService.ListByTenant(c.Request.Context(), userClaims.TenantID, limit, offset)
+	files, total, err := h.fileService.SearchByTenant(c.Request.Context(), userClaims.TenantID, search)
 	if err != nil {
 		h.logError("Failed to list files", err)
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "failed to list files", nil)
 		return
 	}
-
-	presentation.SendSuccessResponse(c, http.StatusOK, "Files retrieved successfully", files)
+	if files == nil {
+		files = []*domain.File{}
+	}
+	if search.Limit <= 0 || search.Limit > 200 {
+		search.Limit = 50
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Files retrieved successfully", listFilesResponse{
+		Files: files, Total: total, Limit: search.Limit, Offset: max(search.Offset, 0),
+	})
 }
 
 // GetFilesByEntity gets files associated with an entity

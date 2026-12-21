@@ -120,6 +120,14 @@ var registry = []ConfigDef{
 		Impact:      "Shifts the owner-statement run for new periods.",
 		Default:     json.RawMessage(`{"mode":"absolute","absolute_day":28}`),
 		MinRole:     RoleAgencyAdmin,
+	}, {
+		Key:         "statements.owner.review_rules",
+		Type:        KnobJSON,
+		Group:       GroupFinancial,
+		Description: "Which generated owner statements wait for review; the others are finalized as ready to send.",
+		Impact:      "Changes how many statements staff review before sending; sending stays manual.",
+		Default:     json.RawMessage(`{"owner_owes_agency":true,"net_change_percent":30,"held_or_adjusted":true,"no_rent":false,"always":false}`),
+		MinRole:     RoleAgencyAdmin,
 	},
 
 	// ── First-invoice / lease-defaults payment profile (the knobs the Settings
@@ -138,6 +146,52 @@ var registry = []ConfigDef{
 		Description: "Days a proforma sent to a prospect stays valid. When it lapses without agreement, the proforma expires and the unit is released.",
 		Impact:      "Applies to proformas sent from now on; the agent can still extend one.",
 		Default:     15, Min: f(1), Max: f(90), MinRole: RoleAgencyAdmin,
+	},
+	{
+		// ── Billing ── the month the agency started billing in MAAGI (go-live)
+		Key: "billing.go_live_month", Type: KnobString, Group: GroupFinancial,
+		Description: "The first month MAAGI bills renters (YYYY-MM), for an agency that moved from another system, or \"hold\" while its import is being validated. No invoice is issued automatically for a period starting before the month, and none at all on hold. Set by the legacy import, not in the agency's Settings.",
+		Impact:      "Applies to invoices generated from now on.",
+		Default:     "", MinRole: RoleAgencyAdmin,
+	},
+	{
+		// ── Tax ── what the agency charges owners to declare their property taxes
+		Key: "tax.declaration_fee.policy", Type: KnobEnum, Group: GroupFinancial,
+		Description: "How the agency charges owners its property tax declaration fee: the full legal scale, the scale less a percentage, or nothing. The legal scale is a cap: an agency can charge less, never more.",
+		Impact:      "Applies to fee previews and the forgone fees report from now on; an owner can have their own setting.",
+		Default:     "scale", Enum: []string{"scale", "discount", "waived"}, MinRole: RoleAgencyAdmin,
+	},
+	{
+		// ── Tax ── the agency's own reminders and targets around the declaration cycle (never a legal deadline)
+		Key: "tax.declaration.reminder_days", Type: KnobJSON, Group: GroupFinancial,
+		Description: "How many days before a declaration deadline or internal target the agency is reminded (a list of days, for example 30, 15, 7 and 1).",
+		Impact:      "Applies to reminders scheduled from now on. Legal deadlines do not change.",
+		Default:     json.RawMessage(`[30,15,7,1]`), MinRole: RoleAgencyAdmin,
+	},
+	{
+		Key: "tax.supplementary_declaration.internal_days", Type: KnobInt, Group: GroupFinancial,
+		Description: "Days the agency gives itself to review a change that may need a supplementary property tax declaration. It is an internal target, not a legal deadline.",
+		Impact:      "Applies to review tasks created from now on.",
+		Default:     30, Min: f(1), Max: f(365), MinRole: RoleAgencyAdmin,
+	},
+	{
+		Key: "tax.declaration.internal_target_overrides", Type: KnobJSON, Group: GroupFinancial,
+		Description: "The agency's own dates for the declaration cycle (review, preparation, approval and filing), replacing the country's defaults. Keys look like individual.review or legal_entity.filing; a value is a month and day (MM-DD) or a number of days before the legal deadline.",
+		Impact:      "Applies to tasks planned from now on. Legal deadlines do not change.",
+		Default:     json.RawMessage(`{}`), MinRole: RoleAgencyAdmin,
+	},
+	{
+		Key: "tax.declaration_fee.discount_percent", Type: KnobInt, Group: GroupFinancial,
+		Description: "Percentage taken off the legal declaration fee scale when the policy is a discount (0 to 100).",
+		Impact:      "Used only when the declaration fee policy is a discount.",
+		Default:     0, Min: f(0), Max: f(100), MinRole: RoleAgencyAdmin,
+	},
+	{
+		// ── Leasing ── who holds a new lease's security deposit
+		Key: "leasing.deposit_custody_default", Type: KnobEnum, Group: GroupOperations,
+		Description: "Who holds the security deposit of a new lease: the agency (in trust) or the owner (the agency passes it on). A lease can still say otherwise.",
+		Impact:      "Applies to leases created from now on, including imported ones.",
+		Default:     "held_by_agency", Enum: []string{"held_by_agency", "held_by_owner"}, MinRole: RoleAgencyAdmin,
 	},
 	{
 		Key: "billing.payment_schedule.billing_basis", Type: KnobEnum, Group: GroupFinancial,
@@ -271,10 +325,29 @@ var registry = []ConfigDef{
 		Default:     "", MinRole: RoleAgencyAdmin,
 	},
 	{
+		Key: "localization.default_dial_code", Type: KnobString, Group: GroupOperations,
+		Description: "Default phone dial code (E.164, e.g. +225) for numbers typed without one.",
+		Impact:      "Pre-selects the country in phone fields and on sign-in; numbers already saved keep their own.",
+		Default:     "", MinRole: RolePlatformAdmin,
+	},
+	{
+		Key: "localization.preferred_phone_countries", Type: KnobJSON, Group: GroupOperations,
+		Description: "Countries listed first in the phone country picker (ISO 3166 codes, e.g. [\"CI\",\"SN\",\"FR\"]).",
+		Impact:      "Only the order of the picker changes; every country stays available.",
+		Default:     []string{}, MinRole: RolePlatformAdmin,
+	},
+	{
 		Key: "localization.default_timezone", Type: KnobString, Group: GroupOperations,
 		Description: "Agency time zone (IANA name, e.g. Africa/Abidjan).",
 		Impact:      "Affects how dates/times are presented.",
 		Default:     "UTC", MinRole: RoleAgencyAdmin,
+	},
+	{
+		// ── Localization ── whether people are named with their title (M., Mme…)
+		Key: "localization.party_titles", Type: KnobBool, Group: GroupBranding,
+		Description: "Name renters, owners and prospects with their title (M., Mme…) on screens, documents and messages.",
+		Impact:      "Screens change at once; documents generated from now on. Documents already generated keep their content.",
+		Default:     true, MinRole: RoleAgencyAdmin,
 	},
 	{
 		Key: "localization.primary_language", Type: KnobEnum, Group: GroupBranding,
@@ -325,6 +398,21 @@ var registry = []ConfigDef{
 		Description: "Default renter-facing document mode: notice_first (avis before invoice) or invoice_first.",
 		Impact:      "Country-adaptive forms contract; jurisdictional (L1). No per-tenant override today.",
 		Default:     "notice_first", Enum: []string{"notice_first", "invoice_first"}, MinRole: RolePlatformAdmin,
+	},
+	// ── Documents — what the agency's documents print about the agency. Read by the
+	//    documents' agency details (cmd/api/bootstrap/modules/agency_document_details.go);
+	//    the templates already skip a block whose data is empty. ──
+	{
+		Key: "documents.print.legal_line", Type: KnobBool, Group: GroupBranding,
+		Description: "Print the agency's legal details (legal form, capital, registration and tax numbers, licence) in document footers.",
+		Impact:      "Applies to documents generated from now on; documents already generated keep their content.",
+		Default:     true, MinRole: RoleAgencyAdmin,
+	},
+	{
+		Key: "documents.print.payment_details", Type: KnobBool, Group: GroupBranding,
+		Description: "Print how to pay (the agency's collection accounts and the payment reference) on rent notices, invoices and pro formas.",
+		Impact:      "Applies to documents generated from now on; documents already generated keep their content.",
+		Default:     true, MinRole: RoleAgencyAdmin,
 	},
 	// ── Accounting — month-end period-close checklist policy (CFG.3 composite #6).
 	//    Composite {enabled, task_keys}; L2 over an in-code default (enabled=true, all

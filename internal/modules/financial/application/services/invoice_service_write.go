@@ -191,7 +191,7 @@ func (s *InvoiceService) createInvoiceOnPgx(
 
 	if err := s.tx.WithinTenantTx(ctx, tenantID.String(),
 		func(ctx context.Context) error {
-			number, err := s.numberer.Next(ctx, tenantID, clientCode)
+			number, err := s.numberer.Next(ctx, tenantID, clientCode, docRef(invoice.LeaseID, invoice.PropertyID, nil))
 			if err != nil {
 				return fmt.Errorf("failed to assign invoice number (pgx): %w", err)
 			}

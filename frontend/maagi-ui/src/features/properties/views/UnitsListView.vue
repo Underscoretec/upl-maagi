@@ -67,7 +67,7 @@
                 <td class="px-5 py-3 text-gray-600 tabular-nums">{{ u.floor ?? '—' }}</td>
                 <td class="px-5 py-3 text-gray-600 tabular-nums">{{ u.bedrooms }} / {{ u.bathrooms }}</td>
                 <td class="px-5 py-3 text-right text-gray-900 tabular-nums">{{ formatRent(u) }}</td>
-                <td class="px-5 py-3 text-gray-600">{{ u.currentRenterName || u.ownerName || '—' }}</td>
+                <td class="px-5 py-3 text-gray-600">{{ (u.currentRenterName ? titledName(u.currentRenterName, u.currentRenterSalutation, t) : titledName(u.ownerName, u.ownerSalutation, t)) || '—' }}</td>
               </tr>
             </tbody>
           </table>
@@ -109,6 +109,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { ArrowLeftIcon, ArrowRightIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 import { unitApi, type UnitWithProperty } from '@/services/unitApi'
 

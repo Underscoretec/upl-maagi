@@ -84,8 +84,6 @@ type DisbursementKPISummary struct {
 	PendingDepositTotal      int64
 	PendingConfirmationCount int64
 	PendingConfirmationTotal int64
-	PendingValidationCount   int64
-	PendingValidationTotal   int64
 	BlockedCount             int64
 	BlockedTotal             int64
 	Currency                 string

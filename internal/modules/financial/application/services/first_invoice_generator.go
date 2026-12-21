@@ -223,7 +223,7 @@ func (g *FirstInvoiceGenerator) generateOnTx(ctx context.Context, in GenerateFir
 		if err != nil {
 			return err
 		}
-		num, err := g.numberer.Next(ctx, in.TenantID, clientCode)
+		num, err := g.numberer.Next(ctx, in.TenantID, clientCode, docRef(&in.LeaseID, &in.PropertyID, &in.OwnerID))
 		if err != nil {
 			return fmt.Errorf("assign first invoice number: %w", err)
 		}

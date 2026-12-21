@@ -114,12 +114,14 @@ func (h *RentPaymentRecordedHandler) Handle(ctx context.Context, event domain.Do
 			// Generate receipt document — pass paymentID so the assembler knows which payment
 			entityRef := fmt.Sprintf("lease:%s", paymentEvent.LeaseID.String())
 			_, err = h.genService.GenerateDocument(ctx, documentsServices.GenerateDocumentRequest{
-				TenantID:      tenantID,
-				DocumentType:  documentDomain.TypeReceipt,
-				Language:      settings.DefaultDocumentLanguage,
-				EntityRef:     &entityRef,
-				RelatedEntity: entityRef,
-				GeneratedBy:   systemUserID,
+				// Nobody waits: the PDF renders as a background job.
+				RenderInBackground: true,
+				TenantID:           tenantID,
+				DocumentType:       documentDomain.TypeReceipt,
+				Language:           settings.DefaultDocumentLanguage,
+				EntityRef:          &entityRef,
+				RelatedEntity:      entityRef,
+				GeneratedBy:        systemUserID,
 				Data: map[string]interface{}{
 					"paymentID": paymentEvent.PaymentID.String(),
 					"agentName": paymentEvent.AgentName,
@@ -236,12 +238,14 @@ func (h *LeaseActivatedHandler) Handle(ctx context.Context, event domain.DomainE
 			// Generate invoice document
 			entityRef := fmt.Sprintf("lease:%s", leaseEvent.LeaseID.String())
 			_, err = h.genService.GenerateDocument(ctx, documentsServices.GenerateDocumentRequest{
-				TenantID:      tenantID,
-				DocumentType:  documentDomain.TypeInvoice,
-				Language:      settings.DefaultDocumentLanguage,
-				EntityRef:     &entityRef,
-				RelatedEntity: entityRef,
-				GeneratedBy:   systemUserID,
+				// Nobody waits: the PDF renders as a background job.
+				RenderInBackground: true,
+				TenantID:           tenantID,
+				DocumentType:       documentDomain.TypeInvoice,
+				Language:           settings.DefaultDocumentLanguage,
+				EntityRef:          &entityRef,
+				RelatedEntity:      entityRef,
+				GeneratedBy:        systemUserID,
 			})
 			if err != nil {
 				if h.logger != nil {
@@ -378,12 +382,14 @@ func (h *OverduePaymentHandler) Handle(ctx context.Context, event domain.DomainE
 			// Generate notice document
 			entityRef := fmt.Sprintf("lease:%s", overdueEvent.LeaseID.String())
 			_, err = h.genService.GenerateDocument(ctx, documentsServices.GenerateDocumentRequest{
-				TenantID:      tenantID,
-				DocumentType:  documentDomain.TypeNotice,
-				Language:      settings.DefaultDocumentLanguage,
-				EntityRef:     &entityRef,
-				RelatedEntity: entityRef,
-				GeneratedBy:   systemUserID,
+				// Nobody waits: the PDF renders as a background job.
+				RenderInBackground: true,
+				TenantID:           tenantID,
+				DocumentType:       documentDomain.TypeNotice,
+				Language:           settings.DefaultDocumentLanguage,
+				EntityRef:          &entityRef,
+				RelatedEntity:      entityRef,
+				GeneratedBy:        systemUserID,
 			})
 			if err != nil {
 				if h.logger != nil {

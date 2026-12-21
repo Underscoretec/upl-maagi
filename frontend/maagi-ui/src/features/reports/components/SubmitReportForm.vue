@@ -508,10 +508,10 @@ async function handleSubmit(): Promise<void> {
 
     if (inlined) {
       // Fast path: navigate directly to the detail view
-      router.push({ name: 'analytics-reports-detail', params: { id: job.job_id } })
+      router.push({ name: 'insights-reports-detail', params: { id: job.job_id } })
     } else {
       toast.success(t('reports.submit.queued_toast'))
-      router.push({ name: 'analytics-reports' })
+      router.push({ name: 'insights-reports' })
     }
   } catch (err: unknown) {
     const anyErr = err as { status?: number; response?: { headers?: Record<string, string> } }

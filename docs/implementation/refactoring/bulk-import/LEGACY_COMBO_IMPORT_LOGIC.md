@@ -35,6 +35,8 @@ This document describes the import logic used by the legacy combo CSV import pro
 | `owner_company_name` | **Conditional** | string | Required for `company`, `trust`, `partnership`, `joint_tenancy` owners. |
 | `owner_status` | No | string | `active` (default), `inactive`. |
 | `owner_manager_name` | No | string | Property manager name (for companies/trusts). |
+| `owner_salutation` | No | string | Title of the owner when a person (M., Mme, Mlle, Dr, Me, Pr). Ignored, with a warning, for a company or other represented owner. |
+| `owner_manager_salutation` | No | string | Title of the owner's manager (`owner_manager_name`). Ignored, with a warning, when the row has no manager name. |
 | `owner_secondary_phone` | No | string | Alternative phone number. |
 | `owner_address_street` | No | string | Street address. |
 | `owner_address_city` | No | string | City. |
@@ -104,6 +106,7 @@ This document describes the import logic used by the legacy combo CSV import pro
 | `renter_company_name` | **Conditional** | string | Required for `company`, `association`, `government` renters. |
 | `renter_registration_number` | No | string | Company registration number. |
 | `renter_contact_person` | No | string | |
+| `renter_salutation` | No | string | Title of the renter when a person, or of the contact person when the renter is a company (M., Mme, Mlle, Dr, Me, Pr). |
 | `renter_secondary_phone` | No | string | |
 | `renter_date_of_birth` | No | date (YYYY-MM-DD) | |
 | `renter_id_type` | No | string | `passport`, `national_id`, `driver_license`, `residence_permit`. |

@@ -9,6 +9,7 @@ import (
 	documentsServices "maagi/internal/modules/documents/application/services"
 	documentsDomain "maagi/internal/modules/documents/domain"
 	"maagi/internal/modules/financial/domain"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 )
@@ -41,7 +42,7 @@ func (s *InvoiceService) renderInvoiceHTML(ctx context.Context, invoice *domain.
 		req.EntityRef = &ref
 		req.Data = data
 	} else {
-		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID))
+		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID), sharedDomain.PartyTitlesShown(ctx, invoice.TenantID))
 	}
 	return s.documentService.PreviewDocumentHTML(ctx, req)
 }
@@ -78,15 +79,23 @@ func (s *InvoiceService) leaseAvisData(invoice *domain.Invoice) (entityRef strin
 	data = map[string]interface{}{
 		"billingMonth":     billingMonth,
 		"invoiceReference": invoice.InvoiceNumber,
+		"language":         invoice.Language,
 	}
 	if len(invoice.Items) > 0 {
-		var curRent, curCharges, curPenalties int64
+		var curRent, curCharges, curPenalties, curWithheld int64
+		withholdingLabel := ""
 		for _, it := range invoice.Items {
 			switch it.Kind {
 			case domain.LineKindRent, domain.LineKindPrepaidRent:
 				curRent += it.TotalPrice.Amount
 			case domain.LineKindPenalty:
 				curPenalties += it.TotalPrice.Amount
+			case domain.LineKindRentWithholding:
+				// Renter withholding: a deduction shown under the rent, not mixed into the charges.
+				curWithheld -= it.TotalPrice.Amount
+				if withholdingLabel == "" {
+					withholdingLabel = it.Description
+				}
 			default:
 				curCharges += it.TotalPrice.Amount
 			}
@@ -94,6 +103,10 @@ func (s *InvoiceService) leaseAvisData(invoice *domain.Invoice) (entityRef strin
 		data["currentRent"] = curRent
 		data["currentCharges"] = curCharges
 		data["currentPenalties"] = curPenalties
+		if curWithheld > 0 {
+			data["currentWithholding"] = curWithheld
+			data["withholdingLabel"] = withholdingLabel
+		}
 	}
 	// Amount already settled on THIS invoice (cash allocations + applied credit).
 	// The avis nets it off the current period so its "to pay now" matches the
@@ -153,7 +166,58 @@ func (s *InvoiceService) EnsureInvoicePDF(ctx context.Context, invoiceID, tenant
 		return nil
 	}
 
+	// A user waiting: the render runs as the invoice's job (the same task an
+	// event queues), at user priority. Inside a render job it runs here.
+	if s.renderQueue != nil && !documentrender.InRenderJob(ctx) {
+		return s.awaitInvoicePDFJob(tctx, invoice)
+	}
 	return s.generateInvoicePDF(tctx, invoice)
+}
+
+// invoicePDFPoll is how often a waiting request reads the invoice.
+const invoicePDFPoll = 250 * time.Millisecond
+
+// awaitInvoicePDFJob queues the invoice's PDF render and waits up to renderWait
+// for the invoice to record its PDF. Returns documentrender.ErrRenderPending
+// when it isn't there yet: the job goes on and the screen catches up.
+func (s *InvoiceService) awaitInvoicePDFJob(ctx context.Context, invoice *domain.Invoice) error {
+	err := s.renderQueue.EnqueueInteractive(ctx, documentrender.Request{
+		Kind: documentrender.KindInvoiceNotice, TenantID: invoice.TenantID, EntityID: invoice.ID,
+		Label: invoice.InvoiceNumber,
+	})
+	if err != nil {
+		return fmt.Errorf("ensure invoice pdf: %w", err)
+	}
+	deadline := time.Now().Add(s.renderWait)
+	for time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(invoicePDFPoll):
+		}
+		current, err := s.GetInvoice(ctx, invoice.ID, invoice.TenantID)
+		if err == nil && s.invoiceHasPDF(current) {
+			return nil
+		}
+	}
+	return fmt.Errorf("invoice %s: %w", invoice.InvoiceNumber, documentrender.ErrRenderPending)
+}
+
+// RegenerateInvoicePDF renders the invoice's rent notice PDF again, even when
+// one exists, so a notice issued before a template or settings change picks
+// the change up. The notice keeps its number (the renderer reads the issued
+// statement); the invoice then points at the new document, and the previous
+// one stays in the agency's documents.
+func (s *InvoiceService) RegenerateInvoicePDF(ctx context.Context, invoiceID, tenantID sharedDomain.ID) (bool, error) {
+	if s.documentService == nil {
+		return false, fmt.Errorf("regenerate invoice pdf: document service not available")
+	}
+	tctx := database.ContextWithTenant(ctx, tenantID.String())
+	invoice, err := s.GetInvoice(tctx, invoiceID, tenantID)
+	if err != nil {
+		return false, fmt.Errorf("regenerate invoice pdf: %w", err)
+	}
+	return s.renderInvoicePDF(tctx, invoice, true)
 }
 
 // invoiceHasPDF reports whether the invoice's metadata already records a
@@ -173,6 +237,16 @@ func (s *InvoiceService) invoiceHasPDF(invoice *domain.Invoice) bool {
 // generateInvoicePDF generates a PDF document for an invoice using the Documents Module.
 // Uses related_entity=lease:{contract_id} when ContractID is set so documents can be listed by lease; payment lookup uses document_id in invoice metadata.
 func (s *InvoiceService) generateInvoicePDF(ctx context.Context, invoice *domain.Invoice) error {
+	_, err := s.renderInvoicePDF(ctx, invoice, false)
+	return err
+}
+
+// renderInvoicePDF renders the invoice's rent notice PDF; again=true renders
+// the existing document again in place (same document and number), as a job
+// the call waits a moment for. It reports true when that job is still
+// rendering: the invoice then keeps pointing at the document, whose earlier
+// PDF serves downloads until the new one is ready.
+func (s *InvoiceService) renderInvoicePDF(ctx context.Context, invoice *domain.Invoice, again bool) (bool, error) {
 	s.logger.Info("Generating invoice PDF via Documents Module",
 		sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()},
 		sharedDomain.Field{Key: "invoice_number", Value: invoice.InvoiceNumber})
@@ -192,6 +266,10 @@ func (s *InvoiceService) generateInvoicePDF(ctx context.Context, invoice *domain
 		Language:      invoice.Language,
 		RelatedEntity: relatedEntity,
 		GeneratedBy:   invoice.CreatedBy,
+		// Regenerate: the same document, rendered again, by a job a user
+		// waits a moment for.
+		ReplaceExisting: again,
+		RenderInJob:     again,
 	}
 	// Drive the persisted avis through the SAME RentalInvoiceAssembler path as the
 	// preview (EntityRef + lease/billing-month options). Without EntityRef the
@@ -202,13 +280,29 @@ func (s *InvoiceService) generateInvoicePDF(ctx context.Context, invoice *domain
 		req.EntityRef = &ref
 		req.Data = data
 	} else {
-		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID))
+		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID), sharedDomain.PartyTitlesShown(ctx, invoice.TenantID))
+	}
+
+	// The notice carries the agency's number: its renter statement's (issued
+	// now if needed), else its invoice's. A regenerated notice keeps its number.
+	if !again {
+		number, err := s.rentNoticeNumber(ctx, invoice)
+		if err != nil {
+			return false, err
+		}
+		req.DocumentNumber = number
 	}
 
 	// Call Documents Module to generate PDF
 	doc, err := s.documentService.GenerateDocument(ctx, req)
 	if err != nil {
-		return fmt.Errorf("failed to generate document: %w", err)
+		return false, fmt.Errorf("failed to generate document: %w", err)
+	}
+	if doc.Rendering {
+		s.logger.Info("Invoice PDF is being prepared",
+			sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()},
+			sharedDomain.Field{Key: "document_id", Value: doc.Document.ID.String()})
+		return true, nil
 	}
 
 	// Update invoice metadata with PDF and document ID (for payment lookup when related_entity is lease:id)
@@ -216,14 +310,14 @@ func (s *InvoiceService) generateInvoicePDF(ctx context.Context, invoice *domain
 		s.logger.Error("Failed to update invoice with PDF info",
 			sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()},
 			sharedDomain.Field{Key: "error", Value: err.Error()})
-		return fmt.Errorf("failed to update invoice: %w", err)
+		return false, fmt.Errorf("failed to update invoice: %w", err)
 	}
 
 	s.logger.Info("Invoice PDF generated successfully",
 		sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()},
 		sharedDomain.Field{Key: "pdf_path", Value: doc.PDFPath})
 
-	return nil
+	return false, nil
 }
 
 // updateInvoiceWithPDFInfo updates invoice metadata with PDF path and document ID (for payment lookup when related_entity is lease:id)
@@ -277,7 +371,12 @@ type invoiceMetadataUpdater interface {
 }
 
 // buildInvoiceTemplateData builds the data structure for invoice template rendering
-func (s *InvoiceService) buildInvoiceTemplateData(invoice *domain.Invoice, country string) map[string]interface{} {
+// titles is the agency's choice of naming the renter with their title.
+func (s *InvoiceService) buildInvoiceTemplateData(invoice *domain.Invoice, country string, titles bool) map[string]interface{} {
+	clientTitle := invoice.ClientSalutation
+	if !titles {
+		clientTitle = ""
+	}
 	// Build line items array
 	items := make([]map[string]interface{}, len(invoice.Items))
 	for i, item := range invoice.Items {
@@ -307,7 +406,8 @@ func (s *InvoiceService) buildInvoiceTemplateData(invoice *domain.Invoice, count
 			"paidAmount":  invoice.PaidAmount.Amount,
 			"amountDue":   invoice.OutstandingAmount.Amount,
 			"customer": map[string]interface{}{
-				"name":  invoice.ClientName,
+				// The renter with their title ("Mme Awa Koné"; a company's name alone).
+				"name":  sharedDomain.PartyDisplayName(invoice.ClientName, clientTitle, "", invoice.Language, false),
 				"email": invoice.ClientEmail,
 				"phone": invoice.ClientPhone,
 			},

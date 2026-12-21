@@ -1507,6 +1507,9 @@ components:
       renter_name:
         type: string
         description: Display-only; populated on the list/queue via a join.
+      renter_salutation:
+        type: [string, "null"]
+        description: "The person's title code (mr, mrs, miss, dr, me, pr); none for a company."
       property_title:
         type: string
         description: Display-only; populated on the list/queue via a join.

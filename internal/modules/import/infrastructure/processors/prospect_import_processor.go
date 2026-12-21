@@ -67,6 +67,14 @@ func (p *ProspectImportProcessor) GetTemplate() *importDomain.ProcessorTemplate 
 				Example:     "+1-555-0123",
 			},
 			{
+				Name:        "prospect_salutation",
+				DisplayName: "Prospect Title",
+				Required:    false,
+				DataType:    "string",
+				Description: "Title of the prospect: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). An unknown value is left empty with a warning.",
+				Example:     "M.",
+			},
+			{
 				Name:        "source",
 				DisplayName: "Source",
 				Required:    false,
@@ -108,6 +116,7 @@ func (p *ProspectImportProcessor) GetTemplate() *importDomain.ProcessorTemplate 
 				"first_name":            "John",
 				"last_name":             "Doe",
 				"phone_number":          "+1-555-0123",
+				"prospect_salutation":   "M.",
 				"source":                "website",
 				"interested_properties": "",
 				"tags":                  "urgent",
@@ -118,6 +127,7 @@ func (p *ProspectImportProcessor) GetTemplate() *importDomain.ProcessorTemplate 
 				"first_name":            "Jane",
 				"last_name":             "Smith",
 				"phone_number":          "+1-555-0456",
+				"prospect_salutation":   "Mme",
 				"source":                "referral",
 				"interested_properties": "",
 				"tags":                  "",
@@ -211,6 +221,8 @@ func (p *ProspectImportProcessor) ProcessRecord(
 
 	// Convert to create request
 	createReq := p.convertToCreateRequest(record)
+	// prospect_salutation: an unknown value is stored empty with a row warning.
+	createReq.Salutation = importProspectSalutation(record, result)
 
 	// Create the prospect using the service
 	response, err := p.prospectService.CreateProspect(ctx, createReq, tenantID, userID)
@@ -242,6 +254,7 @@ func (p *ProspectImportProcessor) ProcessRecord(
 	result.Success = true
 	result.Action = importDomain.ImportActionCreated
 	result.EntityID = &response.Prospect.ID
+	mirrorSalutationWarnings(result)
 
 	return result, nil
 }

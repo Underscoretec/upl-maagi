@@ -852,17 +852,6 @@ func (a *leaseCompositionAdapter) ResolveFirstInvoice(ctx context.Context, lease
 	if err != nil {
 		return empty, false, err
 	}
-	// IF-9 — per-lease ledger-feeder exclusivity: the invoice lifecycle (this
-	// generator, plus InvoiceLedgerPoster) owns exactly the leases marked
-	// BillingModeInvoice; BillingModeSchedule leases are fed by the legacy
-	// schedule-driven projection and must see NO activity from this path at
-	// all — no first invoice, and (IF-13) no renter_account either. Without
-	// this gate, a schedule-mode lease reactivated after the global
-	// IsInvoiceGenerationEnabled flag flips ON would otherwise get a First
-	// Invoice + renter_account it was never meant to have.
-	if lease.BillingMode != rentalDomain.BillingModeInvoice {
-		return empty, false, nil
-	}
 	if lease.RenterID == nil || lease.RenterID.IsEmpty() {
 		return empty, false, nil // no renter on the lease
 	}

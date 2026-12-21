@@ -37,6 +37,9 @@ export interface DisbursementPagination {
   totalPages: number
   hasNext: boolean
   hasPrevious: boolean
+  /** Total of every row matching the filters (minor units), or null when unknown. */
+  amountTotal?: number | null
+  currency?: string
 }
 
 export const useDisbursementsStore = defineStore('disbursements', () => {
@@ -99,6 +102,8 @@ export const useDisbursementsStore = defineStore('disbursements', () => {
         totalPages: result.totalPages,
         hasNext: result.hasNext,
         hasPrevious: result.hasPrevious,
+        amountTotal: result.amountTotal,
+        currency: result.currency,
       }
     } catch (err) {
       handleError(err)
@@ -125,11 +130,12 @@ export const useDisbursementsStore = defineStore('disbursements', () => {
   /**
    * Fetch action-oriented KPI counters for the disbursement center.
    */
-  async function fetchKPIs(): Promise<void> {
+  /** Step counts and totals; payeeType narrows them to one payee type (the Payables cards). */
+  async function fetchKPIs(payeeType?: DisbursementFilters['payeeType']): Promise<void> {
     clearError()
     loading.value = true
     try {
-      kpis.value = await disbursementApi.getKPIs()
+      kpis.value = await disbursementApi.getKPIs(payeeType)
     } catch (err) {
       handleError(err)
     } finally {

@@ -5,10 +5,12 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"maagi/internal/modules/tax/application/interfaces"
 	"maagi/internal/modules/tax/domain"
+	taxsqlc "maagi/internal/modules/tax/infrastructure/sqlc"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
@@ -165,6 +167,23 @@ func (s *ConsolidatedTaxStore) LookupOwnerName(ctx context.Context, tenantID sha
 	return name
 }
 
+// LookupOwnerSalutation returns the owner's title code when the owner is an individual;
+// empty for a company or any other non-individual, or when not found.
+func (s *ConsolidatedTaxStore) LookupOwnerSalutation(ctx context.Context, tenantID sharedDomain.ID, ownerCode string) string {
+	var salutation string
+	err := database.InTenantTx(ctx, s.pool, tenantID.String(), role(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `
+				SELECT COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
+				FROM owner.owners WHERE tenant_id = $1 AND owner_code = $2`,
+				tenantID.String(), ownerCode).Scan(&salutation)
+		})
+	if err != nil {
+		return ""
+	}
+	return salutation
+}
+
 // LookupPropertyName resolves a property title by ID ("" when not found). Tenant-scoped
 // read on property.properties (FORCE RLS) via InTenantTx.
 func (s *ConsolidatedTaxStore) LookupPropertyName(ctx context.Context, tenantID sharedDomain.ID, propertyID sharedDomain.ID) string {
@@ -181,9 +200,39 @@ func (s *ConsolidatedTaxStore) LookupPropertyName(ctx context.Context, tenantID 
 	return title
 }
 
-// FindTaxAccountByID loads a tax account by ID without tenant scoping (used by the background
-// installment-due sweeper). Delegates to the cross-tenant SECURITY DEFINER read on the
-// consolidated repository (RunInSystemTx) — no Bypass-RLS superuser pool.
-func (s *ConsolidatedTaxStore) FindTaxAccountByID(ctx context.Context, id sharedDomain.ID) (*domain.TaxAccount, error) {
-	return s.Tax.GetTaxAccountByIDCrossTenant(ctx, id)
+// FindPendingInstallmentsDueWithin returns every pending installment (all tenants) due within the
+// next withinDays days. Cross-tenant SECURITY DEFINER read under RunInSystemTx (see the installment
+// repository).
+func (s *ConsolidatedTaxStore) FindPendingInstallmentsDueWithin(ctx context.Context, withinDays int) ([]*domain.TaxInstallment, error) {
+	return s.Installment.FindPendingDueWithin(ctx, withinDays)
+}
+
+// FindPropertyTaxAccountsByIDsCrossTenant loads the owner tax registrations
+// (tax.property_tax_accounts — the table tax.tax_installments.tax_account_id references) for the
+// given ids WITHOUT tenant scoping, for the background installment-due sweeper. Reads via the
+// SECURITY DEFINER function tax.list_property_tax_accounts_by_ids under RunInSystemTx (FORCE RLS,
+// no tenant in scope) — no Bypass-RLS pool. Ids that do not resolve are simply absent from the map.
+func (s *ConsolidatedTaxStore) FindPropertyTaxAccountsByIDsCrossTenant(ctx context.Context, ids []sharedDomain.ID) (map[sharedDomain.ID]*domain.PropertyTaxAccount, error) {
+	out := make(map[sharedDomain.ID]*domain.PropertyTaxAccount, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	pgIDs := make([]pgtype.UUID, 0, len(ids))
+	for _, id := range ids {
+		pgIDs = append(pgIDs, idToPgUUID(id))
+	}
+	err := database.RunInSystemTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := taxsqlc.NewQuerier(tx).ListPropertyTaxAccountsByIDs(ctx, pgIDs)
+		if err != nil {
+			return err
+		}
+		for _, acct := range rowsToPropertyTaxAccounts(rows) {
+			out[acct.ID] = acct
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }

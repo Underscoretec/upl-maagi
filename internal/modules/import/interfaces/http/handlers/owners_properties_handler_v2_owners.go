@@ -170,6 +170,7 @@ func (h *OwnersPropertiesImportHandlerV2) ImportOwnersOnly(c *gin.Context) {
 	// Normalize and map headers for known keys
 	created := 0
 	errs := []string{}
+	warnings := []string{}
 
 	for i, rec := range records {
 		// Skip potential preface line like "Liste des proprietaire à ce jour"
@@ -223,6 +224,10 @@ func (h *OwnersPropertiesImportHandlerV2) ImportOwnersOnly(c *gin.Context) {
 				english["secondary_phone"] = strings.TrimSpace(v)
 			case "owner_manager_name":
 				english["manager_name"] = strings.TrimSpace(v)
+			case "owner_salutation", "salutation":
+				english["salutation"] = strings.TrimSpace(v)
+			case "owner_manager_salutation", "manager_salutation":
+				english["manager_salutation"] = strings.TrimSpace(v)
 			case "owner_address_street":
 				english["address_street"] = strings.TrimSpace(v)
 			case "owner_address_city":
@@ -411,17 +416,26 @@ func (h *OwnersPropertiesImportHandlerV2) ImportOwnersOnly(c *gin.Context) {
 			metadata[k] = strings.TrimSpace(v)
 		}
 
+		// Titles (owner_salutation / owner_manager_salutation): bad values are left
+		// empty and reported as warnings; they never reject the row.
+		salutation, managerSalutation, salutationWarnings := importProcessors.ResolveOwnerSalutations(english, ownerType, managerName)
+		for _, w := range salutationWarnings {
+			warnings = append(warnings, fmtError(i, w))
+		}
+
 		req := ownerServices.CreateOwnerRequest{
-			FirstName:      firstName,
-			LastName:       lastName,
-			CompanyName:    companyName,
-			ManagerName:    managerName,
-			Email:          email,
-			Phone:          phone,
-			SecondaryPhone: secondaryPhone,
-			Status:         "active",
-			OwnerType:      ownerType,
-			Metadata:       metadata,
+			Salutation:        salutation,
+			ManagerSalutation: managerSalutation,
+			FirstName:         firstName,
+			LastName:          lastName,
+			CompanyName:       companyName,
+			ManagerName:       managerName,
+			Email:             email,
+			Phone:             phone,
+			SecondaryPhone:    secondaryPhone,
+			Status:            "active",
+			OwnerType:         ownerType,
+			Metadata:          metadata,
 			// Identity documents (will be encrypted by facade)
 			PassportNumber: passportNumber,
 			NationalID:     nationalID,
@@ -450,5 +464,5 @@ func (h *OwnersPropertiesImportHandlerV2) ImportOwnersOnly(c *gin.Context) {
 		created++
 	}
 
-	presentation.SendSuccessResponse(c, 200, "Owners imported successfully", gin.H{"created": created, "errors": errs, "total_rows": len(records)})
+	presentation.SendSuccessResponse(c, 200, "Owners imported successfully", gin.H{"created": created, "errors": errs, "warnings": warnings, "total_rows": len(records)})
 }

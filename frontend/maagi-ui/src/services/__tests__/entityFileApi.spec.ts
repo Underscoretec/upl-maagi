@@ -50,7 +50,7 @@ describe('EntityFileApiService', () => {
       ]
 
       mockGet.mockResolvedValue({
-        data: { success: true, data: mockFiles },
+        data: { success: true, data: { files: mockFiles } },
       })
 
       const result = await entityFileApi.getFilesByEntity('property', 'prop-123')

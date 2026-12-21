@@ -241,6 +241,14 @@
       "allWorkTypes": "Tous les types",
       "allPriorities": "Toutes les priorités",
       "search": "Rechercher…"
+    },
+    "payment": {
+      "advance_approval": "Valider une avance propriétaire",
+      "signature": "Signer un versement",
+      "missing_bank": "Ajouter les coordonnées bancaires d'un versement",
+      "failed_payment": "Traiter un paiement en échec",
+      "waiting_clearance": "Fonds propriétaire en attente d'encaissement",
+      "owes_agency": "Propriétaire débiteur envers l'agence"
     }
   }
 }

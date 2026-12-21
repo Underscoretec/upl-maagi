@@ -61,21 +61,21 @@ func (d *SettlementDeduction) Validate() error {
 // calculation for a terminated lease. It is not persisted — it is computed on demand
 // and published as a domain event when finalized.
 type SettlementCalculation struct {
-	LeaseID            domain.ID            `json:"lease_id"`
-	RenterID           domain.ID            `json:"renter_id"`
-	OwnerID            domain.ID            `json:"owner_id"`
-	PropertyID         domain.ID            `json:"property_id"`
-	UnitID             *domain.ID           `json:"unit_id,omitempty"`
-	TerminationDate    time.Time            `json:"termination_date"`
-	ExitInventoryDate  *time.Time           `json:"exit_inventory_date,omitempty"`
-	SecurityDepositHeld domain.Money        `json:"security_deposit_held"`
-	Deductions         []SettlementDeduction `json:"deductions"`
-	DeductionsTotal    domain.Money         `json:"deductions_total"`
-	NetBalance         domain.Money         `json:"net_balance"`
-	CalculatedBy       domain.ID            `json:"calculated_by"`
-	CalculatedAt       time.Time            `json:"calculated_at"`
-	Notes              string               `json:"notes,omitempty"`
-	Finalized          bool                 `json:"finalized"`
+	LeaseID             domain.ID             `json:"lease_id"`
+	RenterID            domain.ID             `json:"renter_id"`
+	OwnerID             domain.ID             `json:"owner_id"`
+	PropertyID          domain.ID             `json:"property_id"`
+	UnitID              *domain.ID            `json:"unit_id,omitempty"`
+	TerminationDate     time.Time             `json:"termination_date"`
+	ExitInventoryDate   *time.Time            `json:"exit_inventory_date,omitempty"`
+	SecurityDepositHeld domain.Money          `json:"security_deposit_held"`
+	Deductions          []SettlementDeduction `json:"deductions"`
+	DeductionsTotal     domain.Money          `json:"deductions_total"`
+	NetBalance          domain.Money          `json:"net_balance"`
+	CalculatedBy        domain.ID             `json:"calculated_by"`
+	CalculatedAt        time.Time             `json:"calculated_at"`
+	Notes               string                `json:"notes,omitempty"`
+	Finalized           bool                  `json:"finalized"`
 }
 
 // NewSettlementCalculation creates a new settlement calculation for a terminated lease

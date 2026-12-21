@@ -136,5 +136,22 @@
     "card": "Card",
     "credit": "Credit applied",
     "other": "Other"
+  },
+  "notice": {
+    "title": "Rent notice",
+    "ready": "Issued to the renter. The PDF is ready.",
+    "notGenerated": "Issued. The PDF is created when you open it.",
+    "open": "Open",
+    "download": "Download",
+    "send": "Send to renter",
+    "regenerate": "Regenerate",
+    "sendConfirm": "Email {email} that this notice is ready to view in their portal?",
+    "regenerateConfirm": "Create the PDF again with the current templates and document settings? The notice keeps its number.",
+    "sent": "Sent to {email}.",
+    "regenerated": "Notice regenerated.",
+    "noEmail": "The renter has no email address on file, so the notice can't be sent by email. They can still see it in their portal.",
+    "openFailed": "The notice couldn't be opened. Try again.",
+    "sendFailed": "The notice couldn't be sent. Try again.",
+    "regenerateFailed": "The notice couldn't be regenerated. Try again."
   }
 }

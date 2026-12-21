@@ -21,6 +21,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"maagi/internal/modules/tenant/application/resolvers"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 )
@@ -28,7 +29,8 @@ import (
 // dialCodeResolver is the narrow port the handler depends on. Concrete
 // implementation is resolvers.DialCodeResolver, wired in bootstrap.
 type dialCodeResolver interface {
-	Resolve(ctx context.Context, tenantID domain.ID) (string, error)
+	ResolvePhoneDefaults(ctx context.Context, tenantID domain.ID) (resolvers.PhoneDefaults, error)
+	PlatformPhoneDefaults(ctx context.Context) resolvers.PhoneDefaults
 }
 
 // DialCodeHandler serves the dial-code read endpoint.
@@ -45,14 +47,6 @@ func NewDialCodeHandler(resolver dialCodeResolver) *DialCodeHandler {
 	return &DialCodeHandler{resolver: resolver}
 }
 
-// dialCodeResponse is the wire shape (single field so the frontend can
-// extend later — e.g. adding country iso2 — without a breaking change).
-type dialCodeResponse struct {
-	// DialCode is the E.164 dial code (e.g. "+225") or "" when no country
-	// pack contributes. Empty is a valid response, not an error.
-	DialCode string `json:"dial_code"`
-}
-
 // GetDialCode returns the tenant's default dial code.
 // Route: GET /api/v1/customizations/dial-code
 func (h *DialCodeHandler) GetDialCode(c *gin.Context) {
@@ -61,7 +55,7 @@ func (h *DialCodeHandler) GetDialCode(c *gin.Context) {
 		return
 	}
 
-	dial, err := h.resolver.Resolve(c.Request.Context(), tenantID)
+	defaults, err := h.resolver.ResolvePhoneDefaults(c.Request.Context(), tenantID)
 	if err != nil {
 		presentation.SendErrorResponseWithCode(
 			c,
@@ -73,5 +67,12 @@ func (h *DialCodeHandler) GetDialCode(c *gin.Context) {
 		return
 	}
 
-	presentation.SendSuccessResponse(c, http.StatusOK, "Default dial code resolved", dialCodeResponse{DialCode: dial})
+	presentation.SendSuccessResponse(c, http.StatusOK, "Default dial code resolved", defaults)
+}
+
+// GetPublicPhoneDefaults returns the platform's phone defaults for screens
+// shown before sign-in (the dial code and preferred countries; no agency).
+// Route: GET /api/v1/phone-defaults (public)
+func (h *DialCodeHandler) GetPublicPhoneDefaults(c *gin.Context) {
+	presentation.SendSuccessResponse(c, http.StatusOK, "Phone defaults resolved", h.resolver.PlatformPhoneDefaults(c.Request.Context()))
 }

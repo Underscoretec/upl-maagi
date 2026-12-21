@@ -196,7 +196,9 @@
     "addStandard": "Add standard charge…",
     "generateDoc": "Generate statement",
     "createRepair": "Create repair",
-    "repairCreated": "Repair created"
+    "repairCreated": "Repair created",
+    "ownerHeld": "The owner holds this deposit. What it covers is charged to the owner's balance, and any refund is paid from the owner's funds — if they fall short, the owner refunds the renter directly.",
+    "finalizeConfirmOwnerHeld": "The owner holds this deposit: finalizing charges what it covers to the owner's balance and pays any refund from the owner's funds. Finalize? It can no longer be edited."
   },
   "sign": {
     "title": "Sign — {role}",

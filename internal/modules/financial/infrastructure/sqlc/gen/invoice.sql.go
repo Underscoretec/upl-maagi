@@ -2266,7 +2266,7 @@ func (q *Queries) ListInvoicesByTenant(ctx context.Context, arg ListInvoicesByTe
 }
 
 const listLatestRecurringInvoicesForTenant = `-- name: ListLatestRecurringInvoicesForTenant :many
-SELECT DISTINCT ON (lease_id) lease_id, id
+SELECT DISTINCT ON (lease_id) lease_id, id, invoice_number
 FROM financial.invoices
 WHERE tenant_id = $1
   AND billing_role = 'recurring'
@@ -2275,8 +2275,9 @@ ORDER BY lease_id, period_start DESC
 `
 
 type ListLatestRecurringInvoicesForTenantRow struct {
-	LeaseID pgtype.UUID `json:"lease_id"`
-	ID      pgtype.UUID `json:"id"`
+	LeaseID       pgtype.UUID `json:"lease_id"`
+	ID            pgtype.UUID `json:"id"`
+	InvoiceNumber string      `json:"invoice_number"`
 }
 
 // Backs LatestRecurringInvoicesForTenant: DISTINCT ON (lease_id) collapses to
@@ -2290,7 +2291,7 @@ func (q *Queries) ListLatestRecurringInvoicesForTenant(ctx context.Context, tena
 	items := []ListLatestRecurringInvoicesForTenantRow{}
 	for rows.Next() {
 		var i ListLatestRecurringInvoicesForTenantRow
-		if err := rows.Scan(&i.LeaseID, &i.ID); err != nil {
+		if err := rows.Scan(&i.LeaseID, &i.ID, &i.InvoiceNumber); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -3293,6 +3294,52 @@ func (q *Queries) OwnerStatementMonthlyPostedCommissionForLease(ctx context.Cont
 	return items, nil
 }
 
+const ownerStatementMonthlyWithheldForLease = `-- name: OwnerStatementMonthlyWithheldForLease :many
+SELECT EXTRACT(MONTH FROM i.period_start)::int AS month,
+       COALESCE(-SUM((ii.total_price->>'amount')::bigint), 0)::bigint AS withheld
+FROM financial.invoice_items ii
+JOIN financial.invoices i ON i.id = ii.invoice_id
+WHERE i.tenant_id = $1
+  AND (i.lease_id = $2 OR i.contract_id = $2)
+  AND i.status NOT IN ('draft', 'cancelled')
+  AND ii.kind = 'rent_withholding'
+  AND i.period_start >= make_date($3::int, 1, 1)
+  AND i.period_start < make_date($3::int + 1, 1, 1)
+GROUP BY 1
+`
+
+type OwnerStatementMonthlyWithheldForLeaseParams struct {
+	TenantID pgtype.UUID `json:"tenant_id"`
+	LeaseID  pgtype.UUID `json:"lease_id"`
+	Year     int32       `json:"year"`
+}
+
+type OwnerStatementMonthlyWithheldForLeaseRow struct {
+	Month    int32 `json:"month"`
+	Withheld int64 `json:"withheld"`
+}
+
+// The monthly equivalent of OwnerStatementWithheldForLease for a year (months with withholding only).
+func (q *Queries) OwnerStatementMonthlyWithheldForLease(ctx context.Context, arg OwnerStatementMonthlyWithheldForLeaseParams) ([]OwnerStatementMonthlyWithheldForLeaseRow, error) {
+	rows, err := q.db.Query(ctx, ownerStatementMonthlyWithheldForLease, arg.TenantID, arg.LeaseID, arg.Year)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OwnerStatementMonthlyWithheldForLeaseRow{}
+	for rows.Next() {
+		var i OwnerStatementMonthlyWithheldForLeaseRow
+		if err := rows.Scan(&i.Month, &i.Withheld); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ownerStatementPostedCommissionForLease = `-- name: OwnerStatementPostedCommissionForLease :one
 SELECT COALESCE(SUM((le.amount->>'amount')::bigint), 0)::bigint AS posted_commission,
        COUNT(*)::bigint AS leg_count
@@ -3367,6 +3414,39 @@ func (q *Queries) OwnerStatementRecoveredForLease(ctx context.Context, arg Owner
 	var recovered int64
 	err := row.Scan(&recovered)
 	return recovered, err
+}
+
+const ownerStatementWithheldForLease = `-- name: OwnerStatementWithheldForLease :one
+SELECT COALESCE(-SUM((ii.total_price->>'amount')::bigint), 0)::bigint AS withheld
+FROM financial.invoice_items ii
+JOIN financial.invoices i ON i.id = ii.invoice_id
+WHERE i.tenant_id = $1
+  AND (i.lease_id = $2 OR i.contract_id = $2)
+  AND i.status NOT IN ('draft', 'cancelled')
+  AND ii.kind = 'rent_withholding'
+  AND i.period_start >= $3
+  AND i.period_start <= $4
+`
+
+type OwnerStatementWithheldForLeaseParams struct {
+	TenantID    pgtype.UUID `json:"tenant_id"`
+	LeaseID     pgtype.UUID `json:"lease_id"`
+	PeriodStart pgtype.Date `json:"period_start"`
+	PeriodEnd   pgtype.Date `json:"period_end"`
+}
+
+// Renter withholding (property tax redesign §6.2): the rent the renter withheld for the owner's tax on the
+// lease's invoices billed in the period (rent_withholding lines, as a positive amount).
+func (q *Queries) OwnerStatementWithheldForLease(ctx context.Context, arg OwnerStatementWithheldForLeaseParams) (int64, error) {
+	row := q.db.QueryRow(ctx, ownerStatementWithheldForLease,
+		arg.TenantID,
+		arg.LeaseID,
+		arg.PeriodStart,
+		arg.PeriodEnd,
+	)
+	var withheld int64
+	err := row.Scan(&withheld)
+	return withheld, err
 }
 
 const recurringInvoiceExistsForLeasePeriod = `-- name: RecurringInvoiceExistsForLeasePeriod :one

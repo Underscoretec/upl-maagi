@@ -47,6 +47,8 @@ export interface CollectionsItem {
   /** ISO date/timestamp. */
   date: string
   payer_name: string
+  /** The payer's title code; none for a company or when unknown. */
+  payer_salutation?: string
   property_unit: string
   channel: string
   reference: string

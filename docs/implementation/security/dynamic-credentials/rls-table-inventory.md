@@ -1,6 +1,22 @@
 # MAAGI Database Table Inventory — RLS Status
 
+Rev 47 (2026-12-19, **PENDING APPLY**: verified by the tax repository integration test and the RLS coverage test; applies with the deploy of this branch): new table `tax.tax_notice_lines` (`20261219105831_tax_notice_lines.sql`): one amount line per tax of a DGI notice. `tenant_id NOT NULL`, RLS enabled + FORCE, policy `tenant_isolation` on `tenant_id = app.current_tenant()`, grants from the schema defaults. `tax.tax_notices` loses its fixed `irf_amount`, `ipf_amount`, `tvha_amount` and `penalties_amount` columns (moved into lines). **No new SECURITY DEFINER functions.**
+
+Rev 46 (2026-12-19, **PENDING APPLY**: verified by the tax repository integration test under the testbed role; applies with the deploy of this branch): two new tax tables (`20261219072036_tax_fiscal_years_and_dossiers.sql`): `tax.fiscal_years` (one per tenant, country and year) and `tax.annual_dossiers` (the yearly tax file of a taxable asset for its 1 January taxpayer). Each has `tenant_id NOT NULL`, RLS enabled + FORCE, policy `tenant_isolation` on `tenant_id = app.current_tenant()`, grants from the schema defaults as for Rev 45. `tax.tax_notices` (DGI notices: `dossier_id`, amounts per tax, `currency`, `source`, `verification`), `tax.tax_installments` (`dossier_id`, `assessment_id`, `source`) and `tax.tax_declarations` (`dossier_id`) gain columns; their policies are unchanged. **No new SECURITY DEFINER functions.**
+
+Rev 45 (2026-12-14, **PENDING APPLY**: verified by the integration lane under `app_user`; applies with the deploy of this branch): three new tax tables (`20261214001632_tax_fiscal_profiles_and_rule_sets.sql`): `tax.property_fiscal_profiles` (effective-dated fiscal facts per property or unit), `tax.taxable_assets` (what the tax authority taxes) and `tax.taxable_asset_properties` (links an asset to MAAGI properties or units). Each has `tenant_id NOT NULL`, RLS enabled + FORCE, policy `tenant_isolation` on `tenant_id = app.current_tenant()`, `GRANT SELECT, INSERT, UPDATE, DELETE → app_user`, `SELECT → app_readonly`. `tax.property_tax_accounts` gains `taxpayer_type`, `tax_regime` and `origin` (existing policy unchanged). **No new SECURITY DEFINER functions.**
+
+Rev 44 (2026-12-04, **PENDING APPLY**: verified by the integration lane under `app_user`; applies with the deploy of this branch): + `documents.document_revisions` (`20261204192411_document_revisions.sql`), one row per render of a document. `tenant_id NOT NULL`, RLS enabled + FORCE, policy `tenant_isolation` USING + WITH CHECK `tenant_id = app.current_tenant()`, `GRANT SELECT, INSERT, UPDATE, DELETE → app_user`, `SELECT → app_readonly`, FK to `documents.documents` ON DELETE CASCADE. Accessed only through the pilot pool inside `InTenantTx`. `documents.documents` gains `current_revision` (existing policy unchanged). Also listed below: `documents.render_failures` (`20261129133100`, same posture), which was missing from this inventory. **No new SECURITY DEFINER functions.**
+
+Rev 43 (2026-11-30): `financial.payment_destination` renamed **`financial.party_accounts`** (`20261130125001_party_accounts.sql`) — the one store of the agency's, owners', vendors' and renters' accounts; RLS FORCE and `tenant_isolation` carried over by the rename. **Dropped:** `owner.owner_financial_accounts` (it had **no `tenant_id` and no RLS**, and its routes never checked the owner's agency — its rows moved to `party_accounts`; isolation is now RLS plus an owner check on every `/owners/{id}/bank-accounts` route) and `financial.bank_accounts` (never used). `financial.vendors.bank_details` column dropped (now the vendor's primary account in `party_accounts`). `owner.payment_schedules.bank_account_id` now references `financial.party_accounts`.
+
 Rev 35 (2026-11-15): + `financial.payment_links`, `financial.renter_payment_preferences` (RLS FORCE, `tenant_isolation`), `20261115113810`; `payment_provider_credentials` gained `settings` + `encrypted_extra_secrets` and accepts provider `pispi` (`20261115095129`).
+
+Last updated: 2026-11-23 (Rev 42 — **PENDING APPLY** (verified by the integration lane; applies to dev with the next deploy of this branch): `20261123180112_close_rls_gaps.sql` closes the coverage gaps listed below. **FORCE** added to `financial.historical_commission_rates`, `financial.payment_batches`, `financial.payment_batch_rows` and `owner.renter_payment_status` (`financial.disbursement` and `financial.payment_destination` were already forced). **Policies corrected** to `tenant_isolation` USING + WITH CHECK `tenant_id = app.current_tenant()`: the payment batch policies read the GUC `app.current_tenant`, which nothing sets, so under `app_user` no batch could be read or written; `historical_commission_rates` cast the GUC without NULLIF and had no WITH CHECK. `reporting.report_executions` now has RLS enabled + FORCE + `tenant_isolation`; its cross-agency result cleanup reads through the new SECURITY DEFINER `reporting.find_expired_report_results` and clears each result under its own agency. A new integration test (`migrations/rls_coverage_test.go`) fails on any table with `tenant_id` that is not RLS-enabled, forced and policied, except the audit partitions and the event inbox/outbox. Remaining exemptions: 15 audit partitions (inherit the parent's policy) and the 2 event-bus tables.)
+
+Last updated: 2026-11-21 (Rev 41 — **PENDING APPLY** (verified by the integration lane; applies to dev with the next deploy of this branch): one new FORCE-RLS table, `financial.review_items` (`20261121201140_review_bucket.sql`) — paid lines held in the review bucket until decided. `tenant_id NOT NULL`, RLS enabled + FORCE, policy `tenant_isolation` USING + WITH CHECK `tenant_id = app.current_tenant()`, `GRANT SELECT, INSERT, UPDATE → app_user`, `SELECT → app_readonly`. Accessed only through the pilot pool inside `InTenantTx`. **No new SECURITY DEFINER functions.**)
+
+Last updated: 2026-11-21 (Rev 40 — **PENDING APPLY** (verified on a throwaway database; applies to dev with the next deploy of this branch): one new FORCE-RLS table, `financial.disbursement_payments` (`20261121183527_disbursement_payments.sql`) — the payments that settle a payout (one or several, each with its own channel, recipient, date, reference and ledger transaction). `tenant_id NOT NULL`, RLS enabled + FORCE, policy `tenant_isolation` USING + WITH CHECK `tenant_id = app.current_tenant()`, `GRANT SELECT, INSERT → app_user` (append-only), `SELECT → app_readonly`, FK to `financial.disbursement` ON DELETE CASCADE. Accessed only through the pilot pool inside `InTenantTx`. Also additive columns on `financial.expenses` (`20261121181140`, statement-line attributes; existing policy unchanged). **No new SECURITY DEFINER functions.**)
 
 Last updated: 2026-11-14 (Rev 39 — **APPLIED (local dev DB)**: one new FORCE-RLS table, `rental.prospect_proformas` (`20261114121105_prospect_proformas.sql`) — the versioned proforma of the prospect-to-renter flow (draft / issued / pending_approval / agreed / superseded / expired / withdrawn, snapshot of the composed lines). `tenant_id NOT NULL`, RLS enabled + FORCE, policy `tenant_isolation` USING + WITH CHECK `tenant_id = app.current_tenant()`, `GRANT SELECT, INSERT, UPDATE, DELETE → app_user`, `SELECT → app_readonly`. Accessed only through the pilot pool inside `InTenantTx`; isolation covered by an integration test. **No new SECURITY DEFINER functions.**)
 
@@ -58,11 +74,11 @@ Last updated: 2026-05-22 (Rev 22: P7 auto-statement — migration `2026052220000
 |----------|:-----:|--------|
 | `audit.audit_events_2025_10` … `_2026_12` | 15 | Partitions — inherit RLS from parent `audit.audit_events` |
 | `messaging.event_inbox`, `messaging.event_outbox` | 2 | Cross-tenant event bus (outbox pattern), accessed outside RLS |
-| `reporting.report_executions` | 1 | **⚠ GAP** — carries `tenant_id` but RLS never enabled; should be enabled + forced |
+| `reporting.report_executions` | 1 | ✅ **Closed in Rev 42** (`20261123180112`): RLS enabled + FORCE + `tenant_isolation` |
 
 ### Tables RLS-enabled but missing `FORCE` (6 — coverage gap)
 
-Policy exists and RLS is on, but without `FORCE` the table **owner** (`maagi_user`) silently bypasses isolation. Mostly newer ledger/payout tables added after Rev 22 that omitted the `FORCE` line. A follow-up migration should add `ALTER TABLE … FORCE ROW LEVEL SECURITY` to each. (Tracked in `docs/BACKLOG.md`.)
+Policy exists and RLS is on, but without `FORCE` the table **owner** (`maagi_user`) silently bypasses isolation. Mostly newer ledger/payout tables added after Rev 22 that omitted the `FORCE` line. ✅ **Closed in Rev 42** (`20261123180112_close_rls_gaps.sql`): all six are now forced (two had been forced earlier).
 
 | Table | Schema |
 |-------|--------|
@@ -70,7 +86,7 @@ Policy exists and RLS is on, but without `FORCE` the table **owner** (`maagi_use
 | `historical_commission_rates` | financial |
 | `payment_batch_rows` | financial |
 | `payment_batches` | financial |
-| `payment_destination` | financial |
+| `party_accounts` (was `payment_destination`) | financial |
 | `renter_payment_status` | owner |
 
 ### RLS Coverage by Schema
@@ -317,7 +333,6 @@ documented in `docs/operations/migration-role-bypassrls-fix.md`.
 | agreement_notifications | No | — | — | — | FK to management_agreements |
 | owner_communications | No | — | — | — | FK to owners |
 | owner_expenses | No | — | — | — | FK to owners |
-| owner_financial_accounts | No | — | — | — | FK to owners |
 | owner_payments | No | — | — | — | FK to owners |
 | revenue_sharing_rules | No | — | — | — | FK to owners |
 
@@ -353,7 +368,6 @@ documented in `docs/operations/migration-role-bypassrls-fix.md`.
 | transactions | Yes | Yes | Yes | tenant_isolation | |
 | expense_categories | Yes | Yes | Yes | tenant_isolation | |
 | budgets | Yes | Yes | Yes | tenant_isolation | |
-| bank_accounts | Yes | Yes | Yes | tenant_isolation | |
 | renter_accounts | Yes | Yes | Yes | tenant_isolation | |
 | owner_accounts | Yes | Yes | Yes | tenant_isolation | |
 | ledger_entries | Yes | Yes | Yes | tenant_isolation | |
@@ -371,6 +385,8 @@ documented in `docs/operations/migration-role-bypassrls-fix.md`.
 | owner_advances | Yes | Yes | Yes | tenant_isolation | Added `20260411000014`; Phase 8. OwnerAdvance aggregate — lifecycle: requested → approved → disbursed → partially_recouped → fully_recouped. FIFO recoupment from rent payments. |
 | owner_advance_recoupments | Yes | Yes | Yes | tenant_isolation | Added `20260411000014`; Phase 8. AdvanceRecoupmentEntry — FK to owner_advances ON DELETE CASCADE. Audit trail of each recoupment event. |
 | payment_provider_credentials | Yes | Yes | Yes | tenant_isolation | Added `20260923233315`; mobile-money Phase 0 (P0-1). Per-tenant BYO gateway credentials; `encrypted_*` secret columns are AES-256-GCM (FieldEncryptor), never plaintext. `UNIQUE (tenant_id, provider, environment)`. sqlc/pgx, no GORM. |
+| disbursement_payments | Yes | Yes | Yes | tenant_isolation | Added `20261121183527`. Payments that settle a payout; append-only (`SELECT, INSERT` for app_user). FK to `financial.disbursement` ON DELETE CASCADE. |
+| review_items | Yes | Yes | Yes | tenant_isolation | Added `20261121201140`. Paid lines held in the review bucket until decided (`SELECT, INSERT, UPDATE` for app_user). |
 | payment_links | Yes | Yes | Yes | tenant_isolation | Added `20261115113810`. Links that let a renter pay without signing in; only the SHA-256 of the token is stored (`UNIQUE (token_hash)`). Public requests resolve the tenant via SECURITY DEFINER `financial.lookup_payment_link_by_hash`, then read under RLS. |
 | renter_payment_preferences | Yes | Yes | Yes | tenant_isolation | Added `20261115113810`. How a renter last paid (provider, phone, PI-SPI alias), keyed `(tenant_id, renter_id)`; prefills the portal and payment links. |
 | budget_items | No | — | — | — | FK to budgets |
@@ -418,11 +434,13 @@ documented in `docs/operations/migration-role-bypassrls-fix.md`.
 | audit_events_2025_10 … 2026_12 | Yes | — | — | (inherited) | 15 monthly partitions |
 | authorization_decisions | Yes | Yes | Yes | tenant_isolation | |
 
-### documents_management (5 tables)
+### documents_management (7 tables)
 
 | Table | tenant_id | RLS | FORCE | Policies | Notes |
 |-------|:---------:|:---:|:-----:|----------|-------|
 | documents | Yes | Yes | Yes | tenant_isolation | |
+| document_revisions | Yes | Yes | Yes | tenant_isolation | One row per render (Rev 44); FK to documents, cascade |
+| render_failures | Yes | Yes | Yes | tenant_isolation | Documents whose last render failed (2026-11-29) |
 | templates | Yes | Yes | Yes | tenant_isolation | |
 | brand_settings | Yes | Yes | Yes | tenant_isolation | |
 | document_automation_settings | Yes | Yes | Yes | tenant_isolation | |
@@ -503,7 +521,7 @@ These tables have no `tenant_id` column. They are either global catalogs, juncti
 | financial | budget_items | FK to budgets |
 | health_management | platform_health_aggregates | Platform-wide |
 | messaging | announcement_acknowledgments, conversation_participants, messages, schedule_definitions, schedule_execution_history | FK to tenant-scoped parents |
-| owner | agreement_amendments, agreement_metrics, agreement_notifications, owner_communications, owner_expenses, owner_financial_accounts, owner_payments, revenue_sharing_rules | FK to tenant-scoped parents |
+| owner | agreement_amendments, agreement_metrics, agreement_notifications, owner_communications, owner_expenses, owner_payments, revenue_sharing_rules | FK to tenant-scoped parents |
 | rental | lease_renewals | FK to leases |
 | reporting | platform_analytics_snapshots | Platform-wide |
 | tax | country_configs | Global catalog |
@@ -553,8 +571,8 @@ These functions run with the privileges of the function owner (superuser), allow
 | `user_management.lookup_role_with_permissions(UUID)` | user_management | `user_management.roles`, `user_management.role_permissions`, `user_management.permissions` | Look up role + permissions by ID for cross-tenant membership switch (FORCE RLS on roles blocks cross-tenant lookup) | `20260430000002` | `TenantSwitchingService.applyMembershipRole()` |
 | `tax.list_pending_installments_due_within(TIMESTAMPTZ)` | tax | `tax.tax_installments` | Cross-tenant: pending installments due within a window for the Phase-6 due-sweeper (no tenant in scope) | `20261003074810` | `TaxInstallmentRepository.FindPendingDueWithin()` |
 | `tax.list_installments_for_reminders(TEXT[], TIMESTAMPTZ, TIMESTAMPTZ)` | tax | `tax.tax_installments` | Cross-tenant: installments by status + due-date window for the reminder scheduler | `20261003165402` | `TaxReminderReader` (upcoming/overdue/escalation) |
-| `tax.list_property_tax_accounts_by_ids(UUID[])` | tax | `tax.property_tax_accounts` | Cross-tenant: batch account lookup so the reminder reader attaches owner_id to each installment | `20261003165402` | `TaxReminderReader` |
-| `tax.get_tax_account_by_id(UUID)` | tax | `tax.tax_accounts` | Cross-tenant: single account lookup so the installment-due sweeper populates the due-event payload (no tenant in scope) | `20261003182016` | `ConsolidatedTaxRepository.GetTaxAccountByIDCrossTenant()` |
+| `tax.list_property_tax_accounts_by_ids(UUID[])` | tax | `tax.property_tax_accounts` | Cross-tenant: batch account lookup so the reminder reader attaches owner_id to each installment, and the installment-due sweep resolves tenant/owner/tax centre for the due event | `20261003165402` | `TaxReminderReader`, `ConsolidatedTaxStore.FindPropertyTaxAccountsByIDsCrossTenant()` |
+| `tax.get_tax_account_by_id(UUID)` | tax | `tax.tax_accounts` | Cross-tenant single account lookup — **no production caller since 2026-12-13**: installments reference `tax.property_tax_accounts`, so the sweep now uses `list_property_tax_accounts_by_ids` | `20261003182016` | `ConsolidatedTaxRepository.GetTaxAccountByIDCrossTenant()` (test only) |
 | `messaging.list_scheduled_announcements_due(TIMESTAMPTZ)` | messaging | `messaging.announcements` | Cross-tenant: scheduled announcements due to publish, for the River publish job (no tenant in scope); write-back per-tenant | `20261003214221` | `AnnouncementRepository.GetScheduledForPublishing()` |
 | `messaging.list_expired_published_announcements(TIMESTAMPTZ)` | messaging | `messaging.announcements` | Cross-tenant: published announcements past expiry, for the River expiration job | `20261003214221` | `AnnouncementRepository.GetExpiredPublished()` |
 

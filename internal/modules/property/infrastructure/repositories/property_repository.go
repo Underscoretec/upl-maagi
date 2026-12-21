@@ -16,6 +16,7 @@ import (
 	propertydb "maagi/internal/modules/property/infrastructure/sqlc/gen"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // PropertyRepository is the pgx implementation of the property repository over the
@@ -195,16 +196,16 @@ func pgText(s string) pgtype.Text { return pgtype.Text{String: s, Valid: true} }
 // searchAllowedSortColumns whitelists ORDER BY columns for SearchProperties
 // (the criteria SortBy is caller-supplied — never interpolate it raw).
 var searchAllowedSortColumns = map[string]string{
-	"created_at":     "created_at",
-	"updated_at":     "updated_at",
-	"title":          "title",
-	"city":           "city",
-	"property_code":  "property_code",
-	"bedrooms":       "bedrooms",
-	"bathrooms":      "bathrooms",
-	"total_area":     "total_area",
-	"current_value":  "(current_value->>'amount')::bigint",
-	"property_type":  "property_type",
+	"created_at":      "created_at",
+	"updated_at":      "updated_at",
+	"title":           "title",
+	"city":            "city",
+	"property_code":   "property_code",
+	"bedrooms":        "bedrooms",
+	"bathrooms":       "bathrooms",
+	"total_area":      "total_area",
+	"current_value":   "(current_value->>'amount')::bigint",
+	"property_type":   "property_type",
 	"property_status": "property_status",
 }
 
@@ -598,21 +599,19 @@ func (r *PropertyRepository) SearchProperties(ctx context.Context, criteria prop
 		where = append(where, "total_area <= "+next(*criteria.MaxArea))
 	}
 	if criteria.City != nil {
-		where = append(where, "LOWER(city) LIKE LOWER("+next("%"+*criteria.City+"%")+")")
+		where = append(where, searchsql.Contains("city", next(*criteria.City)))
 	}
 	if criteria.Neighborhood != nil {
-		where = append(where, "LOWER(neighborhood) LIKE LOWER("+next("%"+*criteria.Neighborhood+"%")+")")
+		where = append(where, searchsql.Contains("neighborhood", next(*criteria.Neighborhood)))
 	}
 	if criteria.OwnerID != nil {
 		where = append(where, "owner_id = "+next(criteria.OwnerID.String()))
 	}
 	if criteria.Keywords != nil && *criteria.Keywords != "" {
-		kw := "%" + strings.ToLower(*criteria.Keywords) + "%"
-		ph := next(kw)
-		where = append(where, "(LOWER(title) LIKE "+ph+" OR LOWER(description) LIKE "+ph+" OR LOWER(property_code) LIKE "+ph+
-			" OR LOWER(city) LIKE "+ph+" OR LOWER(neighborhood) LIKE "+ph+
-			" OR EXISTS (SELECT 1 FROM owner.owners o WHERE o.id = p.owner_id AND (LOWER(o.first_name) LIKE "+ph+
-			" OR LOWER(o.last_name) LIKE "+ph+" OR LOWER(o.company_name) LIKE "+ph+")))")
+		ph := next(*criteria.Keywords)
+		where = append(where, "("+searchsql.AnyContains([]string{"title", "description", "property_code", "city", "neighborhood"}, ph)+
+			" OR EXISTS (SELECT 1 FROM owner.owners o WHERE o.id = p.owner_id AND "+
+			searchsql.AnyContains([]string{"o.first_name", "o.last_name", "CONCAT(o.first_name,' ',o.last_name)", "o.company_name"}, ph)+"))")
 	}
 
 	orderBy := searchOrderBy(criteria.SortBy, criteria.SortOrder)
@@ -705,8 +704,8 @@ func (r *PropertyRepository) GetPropertyValueStats(ctx context.Context, tenantID
 	var stats propertyDomain.PropertyValueStats
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx), func(ctx context.Context, tx pgx.Tx) error {
 		var (
-			count                    int64
-			avg, minV, maxV, sumV    float64
+			count                 int64
+			avg, minV, maxV, sumV float64
 		)
 		if e := tx.QueryRow(ctx, `
 			SELECT COUNT(*)::bigint,

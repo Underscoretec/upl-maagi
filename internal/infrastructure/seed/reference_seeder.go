@@ -68,6 +68,10 @@ func (s *ReferenceSeeder) SeedAll(ctx context.Context) error {
 		return fmt.Errorf("seed country profiles: %w", err)
 	} // logs its own inserted/present breakdown (seed-once)
 
+	if _, err := s.seedBankCatalog(ctx); err != nil {
+		return fmt.Errorf("seed bank catalog: %w", err)
+	} // logs its own inserted/present breakdown (seed-once)
+
 	if n, err := s.seedWorkflowDefinitions(ctx); err != nil {
 		return fmt.Errorf("seed workflow definitions: %w", err)
 	} else {

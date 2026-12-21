@@ -20,6 +20,9 @@ type LocalStorage struct {
 	logger   domain.Logger
 }
 
+// ProviderName names the storage backend recorded on each file.
+func (s *LocalStorage) ProviderName() string { return "local" }
+
 // LocalStorageConfig represents local storage configuration
 type LocalStorageConfig struct {
 	BasePath string `json:"base_path"`

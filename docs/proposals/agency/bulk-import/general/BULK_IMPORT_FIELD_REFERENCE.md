@@ -115,6 +115,8 @@ When multiple company-type owners share the same contact email (e.g., managed by
 | `last_name` | Last Name | C | string | Owner's last name (required for individual) | `Konan` |
 | `company_name` | Company Name | C | string | Legal/entity name (required for non-individual types) | `Immobilière du Sud SARL` |
 | `manager_name` | Manager Name | C | string | Manager/representative name (recommended for joint_tenancy) | `Amadou Diallo` |
+| `owner_salutation` | Owner Title | O | string | Title of the owner when a person: M., Mme, Mlle, Dr, Me, Pr (Mr, Mrs, Miss accepted). Ignored with a warning for a represented owner. | `M.` |
+| `owner_manager_salutation` | Manager Title | O | string | Title of the manager (`manager_name`). Ignored with a warning when there is no manager name. | `Mme` |
 | `email` | Email | C | email | Email address - **at least one of `email` or `phone` required** | `kouadio@example.com` |
 | `phone` | Phone | C | string | Primary phone number - **at least one of `email` or `phone` required** | `+225 07 00 00 01` |
 | `secondary_phone` | Secondary Phone | O | string | Alternative phone number | `+225 27 00 00 01` |
@@ -383,6 +385,7 @@ The **primary import format** for active rentals. Creates renters (if not existi
 | `renter_company_name` | Company Name | C | string | Required for company types | `Tech Solutions SARL` |
 | `renter_registration_number` | Registration Number | O | string | RCCM/company registration | `CI-ABJ-2020-B-12345` |
 | `renter_contact_person` | Contact Person | O | string | Who to ask for | `Fatou Sow` |
+| `renter_salutation` | Renter Title | O | string | Title of the renter when a person, or of the contact person when a company: M., Mme, Mlle, Dr, Me, Pr (Mr, Mrs, Miss accepted) | `Mme` |
 
 #### Renter - Identity Documents
 

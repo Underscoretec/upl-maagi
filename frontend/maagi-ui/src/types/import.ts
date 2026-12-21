@@ -132,6 +132,8 @@ export interface ImportPreviewWarning {
   row: number
   type: string
   message: string
+  /** Values for the translated message of `type`, when it has one. */
+  params?: Record<string, string>
 }
 
 /**

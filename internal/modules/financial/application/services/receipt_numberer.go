@@ -65,7 +65,7 @@ func (n *ReceiptNumberer) ResolveCode(ctx context.Context, tenantID, id sharedDo
 // The ambient tx MUST be one produced by database.RunInTenantTx (it carries SET
 // LOCAL ROLE + app.current_tenant_id, so the tenant-scoped RLS on the numbering
 // tables applies).
-func (n *ReceiptNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, code string) (string, error) {
+func (n *ReceiptNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, code string, ref ...numbering.DocumentRef) (string, error) {
 	tx := database.PgxTxFromContext(ctx)
 	if tx == nil {
 		return "", fmt.Errorf("receipt numberer: no transaction in context (call within WithinTenantTx)")
@@ -78,8 +78,17 @@ func (n *ReceiptNumberer) Next(ctx context.Context, tenantID sharedDomain.ID, co
 	if scheme == nil {
 		scheme = numbering.DefaultScheme(numbering.DocumentTypeReceipt)
 	}
-	tokens := map[string]string{"RENTER_CODE": code, "CLIENT_CODE": code}
+	tokens, err := n.tokens(ctx, tx, tenantID, code, ref)
+	if err != nil {
+		return "", err
+	}
 	// The pure TemplateGenerator formats the number; the pgx repo reserves the
 	// {SEQ} counter on the ambient tx.
 	return numbering.NewTemplateGenerator(pgxRepo).Generate(ctx, scheme, tenantID, tokens)
+}
+
+// tokens builds the full token map: the entity code plus the agency/lease/
+// property/owner context tokens resolved from ref (TENANT_CODE is always set).
+func (n *ReceiptNumberer) tokens(ctx context.Context, q numbering.RowQuerier, tenantID sharedDomain.ID, code string, ref []numbering.DocumentRef) (map[string]string, error) {
+	return numbering.BuildTokens(ctx, q, tenantID, map[string]string{"RENTER_CODE": code, "CLIENT_CODE": code}, ref)
 }

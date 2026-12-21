@@ -14,6 +14,7 @@ import (
 	"maagi/internal/modules/owner/domain"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/searchsql"
 )
 
 // agreement_repository.go — pgx implementation of the management-agreement
@@ -355,9 +356,8 @@ func applyAgreementFilters(where string, args []interface{}, filters domain.Agre
 		where += fmt.Sprintf(" AND end_date IS NOT NULL AND end_date <= $%d", len(args))
 	}
 	if filters.Search != "" {
-		args = append(args, "%"+filters.Search+"%")
-		p := len(args)
-		where += fmt.Sprintf(" AND (agreement_number ILIKE $%d OR notes ILIKE $%d OR special_terms ILIKE $%d)", p, p, p)
+		args = append(args, filters.Search)
+		where += " AND " + searchsql.AnyContains([]string{"agreement_number", "notes", "special_terms"}, fmt.Sprintf("$%d", len(args)))
 	}
 	return where, args
 }

@@ -15,7 +15,39 @@
       <div v-if="step === 'identifier'" class="mt-8 space-y-6">
         <form @submit.prevent="handleIdentifierSubmit">
           <div class="rounded-md shadow-sm -space-y-px">
-            <div>
+            <div class="flex gap-2">
+              <!-- A phone number: its country, guessed and one tap to change. -->
+              <template v-if="isPhoneEntry">
+                <label for="sign-in-phone-country" class="sr-only">{{ t('phoneInput.countryLabel') }}</label>
+                <!-- As in the forms' phone field: the closed picker shows only the flag
+                     and dial code; the list underneath keeps the full country names. -->
+                <div
+                  class="relative flex flex-none items-center gap-1 whitespace-nowrap rounded-md border border-gray-300 bg-white pl-3 pr-2 text-sm text-gray-900 focus-within:border-primary-500 focus-within:ring-1 focus-within:ring-primary-500"
+                  :title="phoneCountryInfo ? displayName(phoneCountryInfo) : t('phoneInput.international')"
+                >
+                  <span aria-hidden="true" data-testid="sign-in-phone-country-display">
+                    {{ phoneCountryInfo ? `${phoneCountryInfo.flag} ${phoneCountryInfo.dialCode}` : '🌐 +' }}
+                  </span>
+                  <svg class="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                  </svg>
+                  <select
+                    id="sign-in-phone-country"
+                    v-model="phoneCountry"
+                    class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    data-testid="sign-in-phone-country"
+                    @change="countryChosen = true; clearError()"
+                  >
+                    <option value="">🌐 {{ t('phoneInput.international') }}</option>
+                    <optgroup v-if="preferredCountries.length" :label="t('phoneInput.preferred')">
+                      <option v-for="c in preferredCountries" :key="`p-${c.iso2}`" :value="c.iso2">{{ c.flag }} {{ displayName(c) }} ({{ c.dialCode }})</option>
+                    </optgroup>
+                    <optgroup :label="t('phoneInput.allCountries')">
+                      <option v-for="c in sortedCountries" :key="c.iso2" :value="c.iso2">{{ c.flag }} {{ displayName(c) }} ({{ c.dialCode }})</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </template>
               <label for="identifier" class="sr-only">
                 {{ t('auth.unifiedLogin.identifierLabel') }}
               </label>
@@ -24,8 +56,9 @@
                 v-model="identifier"
                 type="text"
                 autocomplete="email tel"
-                class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500 focus:z-10 sm:text-sm"
+                class="appearance-none rounded-md relative block w-full min-w-0 px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500 focus:z-10 sm:text-sm"
                 :placeholder="t('auth.unifiedLogin.identifierPlaceholder')"
+                data-testid="sign-in-identifier"
                 @input="clearError"
               />
             </div>
@@ -220,7 +253,7 @@
       <!-- Step 3: Phone - OTP Entry -->
       <div v-else-if="step === 'otp'" class="mt-8 space-y-6">
         <OTPVerificationForm
-          :phone-number="identifier"
+          :phone-number="phoneE164"
           @verified="handleOTPVerified"
           @back="goBack"
           @error="handleOTPError"
@@ -294,8 +327,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantStore } from '@/stores/tenant'
@@ -304,16 +337,26 @@ import { passkeyService } from '@/services/passkey.service'
 import { magicLinkService } from '@/services/magicLink.service'
 import ErrorAlert from '@/shared/components/ErrorAlert.vue'
 import OTPVerificationForm from '../components/OTPVerificationForm.vue'
+import type { OTPVerificationResult } from '@/services/otp.service'
 import TenantSelectModal from '../components/TenantSelectModal.vue'
 import { MultiTenantLoginError } from '@/services/authApi'
 import { setLocale } from '@/i18n/enhancedI18n'
 import type { TenantOption } from '@/types/auth'
 import { isSelfSignupEnabled } from '@/router'
 import { mapAuthError } from '@/features/auth/utils/authErrorMessage'
+import { isTenantNotActiveCode } from '@/services/apiClient'
+import { useCountries, type Country } from '@/composables/useCountries'
+import {
+  usePhoneDefaults,
+  lastSignInPhoneCountry,
+  rememberSignInPhoneCountry,
+} from '@/composables/usePhoneDefaults'
+import { countryOfNumber, looksLikePhone, phoneProblem, toE164 } from '@/utils/phone'
 
 type LoginStep = 'identifier' | 'password' | 'otp' | 'magic-link-sent'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 const tenantStore = useTenantStore()
 const { t } = useI18n()
@@ -332,9 +375,59 @@ const showTenantSelect = ref(false)
 const tenantOptions = ref<TenantOption[]>([])
 const selectedTenantId = ref<string | null>(null)
 
+// Phone sign-in: the number's country is guessed (the last phone sign-in on
+// this device, else the platform's default) and shown in front of the number,
+// so a local number needs no "+". The browser's region is not used: phones in
+// francophone Africa are often set to fr-FR, which would guess France.
+const { sortedCountries, getByIso, getByDialCode, displayName } = useCountries()
+const platformPhone = usePhoneDefaults('platform')
+const phoneCountry = ref('')
+const countryChosen = ref(false)
+const phoneE164 = ref('')
+const isPhoneEntry = computed(() => looksLikePhone(identifier.value))
+const preferredCountries = computed<Country[]>(() =>
+  platformPhone.defaults.value.preferred_countries.map((iso) => getByIso(iso)).filter((c): c is Country => !!c),
+)
+const phoneCountryInfo = computed(() => (phoneCountry.value ? getByIso(phoneCountry.value) : undefined))
+
+// The same messages as the forms' phone field.
+function phoneErrorMessage(): string {
+  const country = phoneCountryInfo.value ? displayName(phoneCountryInfo.value) : ''
+  switch (phoneProblem(identifier.value, phoneCountry.value || undefined)) {
+    case 'country_required':
+      return t('phoneInput.errors.countryRequired')
+    case 'too_short':
+      return t('phoneInput.errors.tooShort')
+    case 'too_long':
+      return t('phoneInput.errors.tooLong')
+    default:
+      return country ? t('phoneInput.errors.invalidForCountry', { country }) : t('phoneInput.errors.invalid')
+  }
+}
+
+function guessPhoneCountry(): string {
+  const last = lastSignInPhoneCountry()
+  if (last && getByIso(last)) return last.toUpperCase()
+  return getByDialCode(platformPhone.defaults.value.dial_code)?.iso2 ?? ''
+}
+phoneCountry.value = guessPhoneCountry()
+platformPhone.ready.then(() => {
+  if (!countryChosen.value && !phoneCountry.value) phoneCountry.value = guessPhoneCountry()
+})
+// A number typed with its own "+…" or "00…" shows that country.
+watch(identifier, (value) => {
+  const own = countryOfNumber(value)
+  if (own && getByIso(own)) phoneCountry.value = own
+})
+
 // Check passkey support on mount
 onMounted(async () => {
   passkeySupported.value = passkeyService.isSupported()
+  // Signed out because the organization is suspended or deactivated (see apiClient).
+  const reason = route.query.reason
+  if (isTenantNotActiveCode(reason)) {
+    errorMessage.value = mapAuthError({ code: reason }, t) || t('auth.loginFailed')
+  }
 })
 
 // Helper function to determine redirect route based on UI profile
@@ -374,8 +467,18 @@ function goBack() {
 async function handleIdentifierSubmit() {
   clearError()
 
+  // A phone number goes on in international form, read in its country.
+  if (isPhoneEntry.value) {
+    const e164 = toE164(identifier.value, phoneCountry.value || undefined)
+    if (!e164) {
+      errorMessage.value = phoneErrorMessage()
+      return
+    }
+    phoneE164.value = e164
+  }
+
   // Validate identifier
-  const validation = authDiscoveryService.validateIdentifier(identifier.value)
+  const validation = authDiscoveryService.validateIdentifier(isPhoneEntry.value ? phoneE164.value : identifier.value)
   if (!validation.valid) {
     errorMessage.value = validation.error || t('auth.invalidCredentials')
     return
@@ -385,7 +488,7 @@ async function handleIdentifierSubmit() {
 
   try {
     // Discover available methods
-    discoveryResult.value = await authDiscoveryService.discover(identifier.value)
+    discoveryResult.value = await authDiscoveryService.discover(isPhoneEntry.value ? phoneE164.value : identifier.value)
 
     // Route based on identifier type
     if (discoveryResult.value.identifierType === 'phone') {
@@ -553,14 +656,22 @@ async function sendMagicLink() {
   }
 }
 
-async function handleOTPVerified(result: any) {
-  if (result.user) {
-    // Propagate tenant name from OTP response
+async function handleOTPVerified(result: OTPVerificationResult) {
+  if (result.user && result.accessToken) {
+    // Next time on this device, the same country is pre-selected.
+    rememberSignInPhoneCountry(countryOfNumber(phoneE164.value))
+    // Hand the session to the store directly, as passkey sign-in does:
+    // initialize() returns at once when the store has already started (it has,
+    // on this page), so it would never pick up the new session.
+    authStore.initializeFromWizardSignup(
+      result.user,
+      result.accessToken,
+      result.refreshToken,
+      result.expiresIn
+    )
     if (result.tenantName) {
-      tenantStore.setTenantNameFromLogin(result.tenantName)
+      tenantStore.setTenantNameFromLogin(result.tenantName, authStore.user?.tenantId)
     }
-    // Sync with auth store
-    await authStore.initialize()
     router.push(getRedirectRouteForProfile(authStore.uiProfile ?? null))
   }
 }

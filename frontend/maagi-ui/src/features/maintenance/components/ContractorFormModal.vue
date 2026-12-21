@@ -94,15 +94,14 @@
                   />
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">
+                  <label for="contractor-phone" class="block text-sm font-medium text-gray-700 mb-1">
                     {{ $t('common.phone') }} <span class="text-red-500">*</span>
                   </label>
-                  <input
+                  <PhoneInput
+                    id="contractor-phone"
                     v-model="form.phone"
-                    type="tel"
                     required
-                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                    placeholder="+1 (555) 123-4567"
+                    @update:valid="phoneValid = $event"
                   />
                 </div>
                 <div class="md:col-span-2">
@@ -311,6 +310,7 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Contractor, MaintenanceCategory, CreateContractorRequest, UpdateContractorRequest } from '@/types/maintenance'
@@ -475,12 +475,16 @@ watch(() => props.show, (isShown) => {
   }
 })
 
+// PhoneInput reports whether the number fits the chosen country.
+const phoneValid = ref(true)
+
 const isValid = computed(() => {
   return (
     form.value.name.trim() !== '' &&
     form.value.company.trim() !== '' &&
     form.value.businessType !== '' &&
     form.value.phone.trim() !== '' &&
+    phoneValid.value &&
     form.value.specialties.length > 0
   )
 })

@@ -44,6 +44,15 @@ type Expense struct {
 	VendorID   *sharedDomain.ID `json:"vendor_id,omitempty"`
 	VendorName string           `json:"vendor_name,omitempty"` // denormalized snapshot
 
+	// Statement-line attributes — see statement_line_attributes.go.
+	Purpose          LinePurpose   `json:"purpose"`
+	FundedBy         FundedBy      `json:"funded_by,omitempty"`
+	Channel          string        `json:"channel,omitempty"`
+	ChannelDetail    string        `json:"channel_detail,omitempty"`
+	PaymentReference string        `json:"payment_reference,omitempty"`
+	RecipientType    RecipientType `json:"recipient_type,omitempty"`
+	RecipientName    string        `json:"recipient_name,omitempty"`
+
 	// Lifecycle
 	Status       ExpenseStatus `json:"status"`
 	IncurredDate time.Time     `json:"incurred_date"`
@@ -122,15 +131,42 @@ func NewExpense(
 		TotalAmount:   amount, // no tax by default; caller may set TaxAmount and call RecalculateTotal
 		BearerType:    bearerType,
 		SourceType:    sourceType,
+		Purpose:       DefaultPurposeForBearer(bearerType),
 		Status:        ExpenseStatusDraft,
 		IncurredDate:  incurredDate.UTC(),
 		Receipts:      make([]sharedDomain.ID, 0),
 		Metadata:      make(sharedDomain.JSONMap),
 	}
 
+	if bearerType == ExpenseBearerOwner || bearerType == ExpenseBearerPassthrough {
+		expense.FundedBy = FundedByOwnerFunds
+	}
+
 	expense.AddEvent(NewExpenseCreatedEvent(expense, createdBy))
 
 	return expense, nil
+}
+
+// LineAttributes returns the expense's statement-line attributes.
+func (e *Expense) LineAttributes() LineAttributes {
+	return LineAttributes{
+		Purpose: e.Purpose, FundedBy: e.FundedBy,
+		Channel: e.Channel, ChannelDetail: e.ChannelDetail, PaymentReference: e.PaymentReference,
+		RecipientType: e.RecipientType, RecipientName: e.RecipientName,
+	}
+}
+
+// SetLineAttributes validates and applies statement-line attributes, filling
+// defaults from the bearer (see NormalizeLineAttributes).
+func (e *Expense) SetLineAttributes(a LineAttributes) error {
+	n, err := NormalizeLineAttributes(a, e.BearerType)
+	if err != nil {
+		return err
+	}
+	e.Purpose, e.FundedBy = n.Purpose, n.FundedBy
+	e.Channel, e.ChannelDetail, e.PaymentReference = n.Channel, n.ChannelDetail, n.PaymentReference
+	e.RecipientType, e.RecipientName = n.RecipientType, n.RecipientName
+	return nil
 }
 
 // Submit transitions the expense from draft to pending_approval.

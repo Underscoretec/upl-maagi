@@ -17,6 +17,7 @@ import { resetSessionExpiredFlag, cancelAllRequests, type MAAGIApiError } from '
 import { setLocale } from '@/i18n/enhancedI18n'
 import { useTenantStore } from '@/stores/tenant'
 import router from '@/router'
+import { loadPartyTitles, refreshPartyTitles, resetPartyTitles } from '@/composables/usePartyTitles'
 
 // Token refresh configuration
 const TOKEN_CHECK_INTERVAL = 30 * 1000 // Check every 30 seconds
@@ -283,6 +284,9 @@ export const useAuthStore = defineStore('auth', () => {
         console.warn('Permission loading failed during login, continuing anyway:', error)
       }
 
+      // Whether names carry their title is the agency's choice (not awaited)
+      void refreshPartyTitles()
+
       // Reset idle timer and start the proactive token refresh timer
       lastUserActivity = Date.now()
       startTokenRefreshTimer()
@@ -320,6 +324,9 @@ export const useAuthStore = defineStore('auth', () => {
       } catch (error) {
         console.warn('Permission loading failed during login, continuing anyway:', error)
       }
+
+      // Whether names carry their title is the agency's choice (not awaited)
+      void refreshPartyTitles()
 
       // Reset idle timer and start the proactive token refresh timer
       lastUserActivity = Date.now()
@@ -360,6 +367,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
   
   function clearAuthState(): void {
+    resetPartyTitles()
     user.value = null
     accessToken.value = null
     refreshToken.value = null
@@ -415,6 +423,7 @@ export const useAuthStore = defineStore('auth', () => {
                 console.warn('Permission loading failed during initialization:', permError)
                 // Continue anyway - permissions failure shouldn't clear session
               }
+              void loadPartyTitles()
               break // Success, exit retry loop
             } catch (error: any) {
               lastError = error
@@ -766,6 +775,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = await authApi.getCurrentUser()
       applyUserLocale()
       await loadUserPermissions()
+      void loadPartyTitles()
     } catch (error: any) {
       throw error
     }

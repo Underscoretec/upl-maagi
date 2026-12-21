@@ -21,7 +21,8 @@
   "tabs": {
     "overview": "Aperçu",
     "account": "Solde du compte",
-    "expenses": "Dépenses"
+    "expenses": "Dépenses",
+    "paymentAccounts": "Comptes de paiement"
   },
   "columns": {
     "name": "Nom",
@@ -64,5 +65,19 @@
   },
   "expenses": {
     "empty": "Aucune dépense enregistrée pour ce fournisseur"
+  },
+  "paymentAccounts": {
+    "title": "Comptes de paiement",
+    "hint": "Les comptes bancaires ou mobile money sur lesquels ce fournisseur est payé. Le compte principal est utilisé par défaut.",
+    "add": "Ajouter un compte",
+    "loading": "Chargement…",
+    "loadFailed": "Les comptes n'ont pas pu être chargés.",
+    "empty": "Aucun compte de paiement. Ajoutez-en un pour régler les factures de ce fournisseur par virement ou mobile money.",
+    "makePrimary": "Définir comme principal",
+    "remove": "Supprimer",
+    "removeTitle": "Supprimer ce compte ?",
+    "removeConfirm": "{label} ne sera plus proposé pour payer ce fournisseur.",
+    "save": "Enregistrer le compte",
+    "saved": "Compte enregistré"
   }
 }

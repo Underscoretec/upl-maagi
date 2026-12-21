@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"maagi/internal/modules/financial/application/services"
 	"maagi/internal/modules/financial/domain"
 	"maagi/internal/modules/financial/presentation/dto"
+	"maagi/internal/shared/documentrender"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 )
@@ -29,6 +31,8 @@ type InvoiceServiceInterface interface {
 	PreviewInvoiceHTML(ctx context.Context, invoiceID, tenantID sharedDomain.ID) (string, error)
 	PreviewInvoiceDraftHTML(ctx context.Context, request services.CreateInvoiceRequest, tenantID, createdBy sharedDomain.ID) (string, error)
 	EnsureInvoicePDF(ctx context.Context, invoiceID, tenantID sharedDomain.ID) error
+	// RegenerateInvoicePDF reports true while the new PDF is still rendering.
+	RegenerateInvoicePDF(ctx context.Context, invoiceID, tenantID sharedDomain.ID) (bool, error)
 }
 
 type InvoiceHandler struct {
@@ -859,7 +863,7 @@ func (h *InvoiceHandler) extractInvoiceActionContext(c *gin.Context) (invoiceID,
 
 // PatchInvoiceRequest is the body for the PATCH-with-action invoice dispatcher.
 type PatchInvoiceRequest struct {
-	Action string `json:"action" binding:"required"` // send | mark-paid | cancel
+	Action string `json:"action" binding:"required"` // send | mark-paid | cancel | generate
 
 	// send
 	RecipientEmail string `json:"recipient_email"`
@@ -943,13 +947,20 @@ func (h *InvoiceHandler) PatchInvoice(c *gin.Context) {
 		// Persist the avis (renter statement) PDF on demand. Idempotent —
 		// EnsureInvoicePDF skips when a document already exists, so re-issuing is
 		// safe; the UI gates the button on the invoice already having a document.
-		if err := h.invoiceService.EnsureInvoicePDF(c.Request.Context(), invoiceID, tenantID); err != nil {
+		// A PDF still being prepared by its job answers 202 with the invoice.
+		err := h.invoiceService.EnsureInvoicePDF(c.Request.Context(), invoiceID, tenantID)
+		pending := errors.Is(err, documentrender.ErrRenderPending)
+		if err != nil && !pending {
 			h.handleInvoiceActionError(c, err, "Failed to generate invoice document")
 			return
 		}
 		invoice, err := h.invoiceService.GetInvoice(c.Request.Context(), invoiceID, tenantID)
 		if err != nil {
 			h.handleInvoiceActionError(c, err, "Failed to load invoice after generation")
+			return
+		}
+		if pending {
+			presentation.SendSuccessResponse(c, http.StatusAccepted, "The PDF is being prepared", dto.ToInvoiceResponse(invoice))
 			return
 		}
 		presentation.SendSuccessResponse(c, http.StatusOK, "Invoice document generated successfully", dto.ToInvoiceResponse(invoice))
@@ -962,6 +973,9 @@ func (h *InvoiceHandler) PatchInvoice(c *gin.Context) {
 // handleInvoiceActionError maps invoice service errors to HTTP responses,
 // shared by the PATCH dispatcher branches (mirrors the legacy handlers).
 func (h *InvoiceHandler) handleInvoiceActionError(c *gin.Context, err error, fallback string) {
+	if presentation.SendDocumentRenderUnavailable(c, err) {
+		return
+	}
 	if domainErr, ok := err.(*sharedDomain.DomainError); ok {
 		if domainErr.Type == "invoice_not_found" {
 			presentation.SendErrorResponse(c, http.StatusNotFound, "Invoice not found", err)

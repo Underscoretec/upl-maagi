@@ -42,25 +42,27 @@ func (s *stubBankAccountService) CreateBankAccount(
 	return &services.BankAccountResponse{BankName: req.BankName}, nil
 }
 
+func (s *stubBankAccountService) RequireOwner(_ context.Context, _, _ domain.ID) error { return nil }
+
 func (s *stubBankAccountService) GetBankAccountsByOwner(
-	_ context.Context, _ domain.ID,
+	_ context.Context, _, _ domain.ID,
 ) ([]*services.BankAccountResponse, error) {
 	return []*services.BankAccountResponse{}, nil
 }
 
 func (s *stubBankAccountService) GetBankAccount(
-	_ context.Context, _ domain.ID,
+	_ context.Context, _, _, _ domain.ID,
 ) (*services.BankAccountResponse, error) {
 	return &services.BankAccountResponse{}, nil
 }
 
 func (s *stubBankAccountService) UpdateBankAccount(
-	_ context.Context, _ domain.ID, req services.UpdateBankAccountRequest, _ domain.ID,
+	_ context.Context, _, _, _ domain.ID, req services.UpdateBankAccountRequest, _ domain.ID,
 ) (*services.BankAccountResponse, error) {
 	return &services.BankAccountResponse{}, nil
 }
 
-func (s *stubBankAccountService) DeleteBankAccount(_ context.Context, _ domain.ID) error {
+func (s *stubBankAccountService) DeleteBankAccount(_ context.Context, _, _, _ domain.ID) error {
 	return nil
 }
 
@@ -227,14 +229,14 @@ func TestBankAccountServiceInterface_UpdateAndDeleteMethodsCompile(t *testing.T)
 	t.Run("UpdateBankAccount method exists on interface", func(t *testing.T) {
 		id := domain.NewID()
 		req := services.UpdateBankAccountRequest{BankName: strPtr("SomeBank")}
-		resp, err := svc.UpdateBankAccount(ctx, id, req, domain.NewID())
+		resp, err := svc.UpdateBankAccount(ctx, domain.NewID(), domain.NewID(), id, req, domain.NewID())
 		assert.NoError(t, err)
 		assert.NotNil(t, resp)
 	})
 
 	t.Run("DeleteBankAccount method exists on interface", func(t *testing.T) {
 		id := domain.NewID()
-		err := svc.DeleteBankAccount(ctx, id)
+		err := svc.DeleteBankAccount(ctx, domain.NewID(), domain.NewID(), id)
 		assert.NoError(t, err)
 	})
 }

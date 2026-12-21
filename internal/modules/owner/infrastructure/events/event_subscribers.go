@@ -142,16 +142,6 @@ func (r *EventSubscriberRegistry) registerRentalEventHandlers() error {
 	// Note: Rental event types would need to be imported from rental module
 	// For now, we'll use string constants
 
-	// Payment events from rental module
-	if err := r.eventBus.Subscribe("rental.payment.received", r.rentalEventHandler); err != nil {
-		r.logger.Warn("Failed to subscribe to rental.payment.received", sharedDomain.Field{Key: "error", Value: err})
-		// Non-critical - rental module might not be available
-	}
-
-	if err := r.eventBus.Subscribe("rental.payment.overdue", r.rentalEventHandler); err != nil {
-		r.logger.Warn("Failed to subscribe to rental.payment.overdue", sharedDomain.Field{Key: "error", Value: err})
-	}
-
 	// Lease lifecycle events
 	if err := r.eventBus.Subscribe("rental.lease.activated", r.rentalEventHandler); err != nil {
 		r.logger.Warn("Failed to subscribe to rental.lease.activated", sharedDomain.Field{Key: "error", Value: err})

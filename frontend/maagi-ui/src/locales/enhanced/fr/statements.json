@@ -175,5 +175,32 @@
     "navLabel": "Mon relevé de compte",
     "title": "Mon relevé de compte",
     "subtitle": "Vos charges locatives, paiements et solde courant"
+  },
+  "renters": {
+    "title": "Relevés de compte locataires",
+    "searchPlaceholder": "Rechercher par locataire ou code…",
+    "counts": {
+      "owes": "Doit",
+      "upToDate": "À jour"
+    },
+    "table": {
+      "renter": "Locataire",
+      "leaseSince": "Bail depuis",
+      "outstanding": "Solde dû",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "owes": "Doit",
+      "upToDate": "À jour"
+    },
+    "actions": {
+      "view": "Voir le relevé de compte",
+      "profile": "Ouvrir le locataire"
+    },
+    "empty": "Aucun bail actif",
+    "noMatches": "Aucun locataire ne correspond à votre recherche ou filtre",
+    "loadError": "Impossible de charger les relevés locataires.",
+    "hint": "Une ligne par bail actif : le solde du locataire à ce jour. Les avis d'échéance mensuels sont dans Avis d'échéance."
   }
 }

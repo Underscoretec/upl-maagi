@@ -97,14 +97,6 @@ func TestStatementIssuer_FlagOff_NoIssue(t *testing.T) {
 		"flag off must skip before any write")
 }
 
-func TestStatementIssuer_ScheduleMode_NoIssue(t *testing.T) {
-	acct := &domain.RenterAccount{BillingMode: domain.BillingModeSchedule}
-	inv := stmtTestInvoice()
-	iss := stmtIssuer(inv, acct, nil, true)
-	require.NoError(t, iss.IssueForInvoice(context.Background(), inv.ID, inv.TenantID, sharedDomain.NewID()),
-		"schedule-mode account must skip before any write")
-}
-
 func TestStatementIssuer_OpeningBalance_NoIssue(t *testing.T) {
 	inv := stmtTestInvoice()
 	inv.BillingRole = domain.BillingRoleOpeningBalance

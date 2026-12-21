@@ -20,3 +20,43 @@ func TestTenant_SetCountry(t *testing.T) {
 		}
 	}
 }
+
+// The country fills the localization the agency has not set, and nothing else.
+func TestTenant_SetCountry_FillsEmptyLocalization(t *testing.T) {
+	tn := &Tenant{}
+	if err := tn.SetCountry("CI"); err != nil {
+		t.Fatal(err)
+	}
+	if l := tn.Localization; l.PrimaryLanguage != "fr" || l.Currency != "XOF" || l.Timezone != "Africa/Abidjan" {
+		t.Fatalf("CI localization: %+v", l)
+	}
+
+	tn = &Tenant{Localization: Localization{PrimaryLanguage: "en", Timezone: "UTC"}}
+	if err := tn.SetCountry("CM"); err != nil {
+		t.Fatal(err)
+	}
+	if l := tn.Localization; l.PrimaryLanguage != "en" || l.Timezone != "UTC" || l.Currency != "XAF" {
+		t.Fatalf("existing values must be kept, the rest filled: %+v", l)
+	}
+
+	tn = &Tenant{}
+	if err := tn.SetCountry("ZZ"); err != nil {
+		t.Fatal(err)
+	}
+	tn.ApplyLocalizationFallbacks()
+	if l := tn.Localization; l.PrimaryLanguage != FallbackLanguage || l.Currency != FallbackCurrency || l.Timezone != "" {
+		t.Fatalf("unknown country: platform fallbacks, no time zone: %+v", l)
+	}
+}
+
+// A new agency carries no language, currency or time zone until its country
+// (or the fallbacks) set them.
+func TestNewTenantWithOptions_LocalizationStartsEmpty(t *testing.T) {
+	tn, err := NewTenantWithOptions("Agence Test", "", AgencyTypeIndependent, CompanyInfo{LegalName: "Agence Test SARL"}, SubscriptionPlanStarter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := tn.Localization; l.PrimaryLanguage != "" || l.Currency != "" || l.Timezone != "" {
+		t.Fatalf("expected empty localization, got %+v", l)
+	}
+}

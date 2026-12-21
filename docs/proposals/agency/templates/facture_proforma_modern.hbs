@@ -365,7 +365,7 @@
       </div>
       <div class="prospect-card">
         <div class="card-label" style="text-align: right;">Prospect</div>
-        <div class="name">{{data.prospect.civility}} {{data.prospect.name}}</div>
+        <div class="name">{{#if data.prospect.civility}}{{data.prospect.civility}} {{/if}}{{data.prospect.name}}</div>
         <div class="detail">Tel : {{data.prospect.phone}}</div>
         {{#if data.prospect.email}}
         <div class="detail">{{data.prospect.email}}</div>
@@ -438,6 +438,16 @@
     </div>
     {{/if}}
 
+  {{#if agency.collection.accounts}}
+  <div class="agency-payment" style="margin-top:14px;padding:8px 12px;border:1px solid #d9dee5;border-radius:6px;font-size:10px;line-height:1.5;">
+    <div style="font-weight:700;margin-bottom:2px;">{{#if (eq language "en")}}How to pay{{else}}Modalit&eacute;s de r&egrave;glement{{/if}}</div>
+    {{#if data.invoiceNumber}}<div style="margin-bottom:4px;">{{#if (eq language "en")}}Reference to quote with your payment{{else}}R&eacute;f&eacute;rence &agrave; indiquer lors du paiement{{/if}} : <strong>{{data.invoiceNumber}}</strong></div>{{/if}}
+    {{#each agency.collection.accounts}}
+    <div>{{#if (eq kind "mobile_money")}}<strong>{{label}}</strong> : {{phone}}{{#if account_name}} ({{account_name}}){{/if}}{{else}}<strong>{{#if bank_name}}{{bank_name}}{{else}}{{label}}{{/if}}</strong>{{#if account_name}} &mdash; {{account_name}}{{/if}} &mdash; {{#if rib}}RIB {{rib}}{{else}}{{account_number}}{{/if}}{{#if iban}} &middot; IBAN {{iban}}{{/if}}{{#if swift_code}} &middot; BIC {{swift_code}}{{/if}}{{/if}}</div>
+    {{/each}}
+  </div>
+  {{/if}}
+
     <!-- ═══ 8. SIGNATURE ═══ -->
     <div class="signature-area">
       <div class="sig-name">{{data.signatory.name}}</div>
@@ -454,7 +464,7 @@
 
   <!-- ═══ 9. FOOTER ═══ -->
   <div class="footer">
-    {{data.agency.legalInfo}}
+    {{#if agency.legal.line}}{{agency.legal.line}}{{else}}{{data.agency.legalInfo}}{{/if}}
     {{#if data.agency.website}}<br>{{data.agency.website}}{{/if}}
   </div>
 

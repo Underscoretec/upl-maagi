@@ -111,3 +111,32 @@ func (a engagementCommissionReaderAdapter) ActiveRentalCommission(ctx context.Co
 }
 
 var _ ownerAggregator.EngagementCommissionReader = engagementCommissionReaderAdapter{}
+
+// leaseMonthlyRentAdapter reads a lease's monthly rent for the commission
+// resolver: fixed and tiered commissions are computed on the rent, not on the
+// payment.
+type leaseMonthlyRentAdapter struct {
+	pool *pgxpool.Pool
+}
+
+func (a leaseMonthlyRentAdapter) MonthlyRent(ctx context.Context, leaseID, tenantID sharedDomain.ID) (int64, bool, error) {
+	if a.pool == nil {
+		return 0, false, nil
+	}
+	var rent *int64
+	err := database.InTenantTx(ctx, a.pool, tenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			return tx.QueryRow(ctx,
+				`SELECT round((monthly_rent->>'amount')::numeric)::bigint FROM rental.leases WHERE id = $1`, leaseID.String(),
+			).Scan(&rent)
+		})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && rent == nil) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	return *rent, true, nil
+}
+
+var _ financialServices.LeaseRentReader = leaseMonthlyRentAdapter{}

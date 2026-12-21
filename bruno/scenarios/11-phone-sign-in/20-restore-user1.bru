@@ -1,0 +1,33 @@
+meta {
+  name: SCENARIO phone sign-in — teardown: put back the first user's phone
+  type: http
+  seq: 20
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+patch {
+  url: {{baseUrl}}/users/{{sc_ps_u1}}
+  body: json
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "phone": "{{sc_ps_restore}}"
+  }
+}
+
+script:pre-request {
+  // A phone cannot be cleared through the API: a user who had none keeps an unused test number.
+  bru.setVar("sc_ps_restore", bru.getVar("sc_ps_u1_phone") || bru.getVar("sc_ps_p4"));
+}
+
+assert {
+  res.status: eq 200
+}

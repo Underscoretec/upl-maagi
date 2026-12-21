@@ -391,7 +391,7 @@
                       </div>
                       <div v-if="propertyDetails?.ownerName">
                         <label class="block text-xs font-medium text-gray-500 uppercase">{{ $t('property.owner') || 'Owner' }}</label>
-                        <p class="mt-0.5 text-sm text-gray-900">{{ propertyDetails.ownerName }}</p>
+                        <p class="mt-0.5 text-sm text-gray-900">{{ titledName(propertyDetails.ownerName, propertyDetails.ownerSalutation, t) }}</p>
                       </div>
                       <div v-if="propertyDetails && (propertyDetails.bedrooms > 0 || propertyDetails.bathrooms > 0)">
                         <label class="block text-xs font-medium text-gray-500 uppercase">{{ $t('property.rooms') || 'Rooms' }}</label>
@@ -456,7 +456,7 @@
                   </div>
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <p class="text-sm font-medium text-gray-900 group-hover:text-blue-600 transition-colors">{{ selectedRequest.tenantName }}</p>
+                      <p class="text-sm font-medium text-gray-900 group-hover:text-blue-600 transition-colors">{{ titledName(selectedRequest.tenantName, selectedRequest.tenantSalutation, t) }}</p>
                       <span
                         v-if="renterCode"
                         class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-gray-100 text-gray-600"
@@ -476,7 +476,7 @@
                   </div>
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <p class="text-sm font-medium text-gray-900">{{ selectedRequest.tenantName }}</p>
+                      <p class="text-sm font-medium text-gray-900">{{ titledName(selectedRequest.tenantName, selectedRequest.tenantSalutation, t) }}</p>
                       <span
                         v-if="renterCode"
                         class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-gray-100 text-gray-600"
@@ -868,6 +868,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatTimestamp, formatCalendarDate } from '@/utils/date'
 import { useRoute, useRouter } from 'vue-router'
 import {

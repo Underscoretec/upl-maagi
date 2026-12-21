@@ -7,10 +7,8 @@ import { propertyApi } from '@/services/propertyApi'
 import type { 
   Property, 
   CreatePropertyRequest, 
-  UpdatePropertyRequest, 
-  PropertyFilters 
+  UpdatePropertyRequest
 } from '@/types/property'
-import type { ApiResponse, PaginatedResponse } from '@/types/api'
 
 // Use vi.hoisted so the mock instance is available during vi.mock hoisting
 const { mockAxiosInstance } = vi.hoisted(() => {
@@ -51,41 +49,58 @@ vi.mock('@/services/apiClient', () => {
   }
 })
 
-const mockProperty: Property = {
+// Backend (snake_case) shape returned by the API; the service transforms it to Property
+const backendProperty = {
   id: 'prop-1',
   title: 'Test Property',
   description: 'A test property',
-  type: 'apartment',
-  status: 'available',
-  price: 2000,
-  currency: 'USD',
-  address: '123 Test St',
-  city: 'Test City',
-  region: 'Test Region',
-  postalCode: '12345',
-  bedrooms: 2,
-  bathrooms: 1,
-  area: 1000,
-  yearBuilt: 2020,
-  images: [],
-  documents: [],
+  property_type: 'apartment',
+  property_status: 'available',
+  current_value: { amount: 2000, currency: 'USD' },
+  owner_id: 'owner-1',
+  address: { street: '123 Test St', city: 'Test City', region: 'Test Region', postal_code: '12345' },
   characteristics: {
+    bedrooms: 2,
+    bathrooms: 1,
+    total_area: 1000,
+    year_built: 2020,
+    parking_spaces: 0,
+    features: { has_elevator: true, has_balcony: true, has_air_conditioning: true },
+    furnishing: 'furnished'
+  },
+  tenant_id: 'tenant-1',
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+  created_by: 'user-1'
+}
+
+function expectTransformedProperty(result: Property) {
+  expect(result).toMatchObject({
+    id: 'prop-1',
+    title: 'Test Property',
+    type: 'apartment',
+    status: 'available',
+    price: 2000,
+    currency: 'USD',
+    ownerId: 'owner-1',
+    address: '123 Test St',
+    city: 'Test City',
+    region: 'Test Region',
+    postalCode: '12345',
+    bedrooms: 2,
+    bathrooms: 1,
+    area: 1000,
+    yearBuilt: 2020,
+    tenantId: 'tenant-1',
+    createdBy: 'user-1'
+  })
+  expect(result.characteristics).toMatchObject({
     furnished: true,
-    hasParking: false,
-    hasGarden: false,
-    hasPool: false,
     hasElevator: true,
     hasBalcony: true,
     hasAirConditioning: true,
-    hasHeating: true,
-    hasFireplace: false,
-    hasBasement: false,
-    hasAttic: false
-  },
-  tenantId: 'tenant-1',
-  createdAt: '2024-01-01T00:00:00Z',
-  updatedAt: '2024-01-01T00:00:00Z',
-  createdBy: 'user-1'
+    hasParking: false
+  })
 }
 
 describe('PropertyApi Service', () => {
@@ -110,86 +125,67 @@ describe('PropertyApi Service', () => {
   })
 
   describe('getProperties', () => {
-    const mockPaginatedResponse: PaginatedResponse<Property> = {
-      data: [mockProperty],
-      pagination: {
-        page: 1,
-        limit: 10,
-        total: 1,
-        totalPages: 1,
-        hasNext: false,
-        hasPrev: false
-      },
-      meta: {
-        timestamp: '2024-01-01T00:00:00Z'
-      }
-    }
-
     it('should get properties successfully', async () => {
       const mockResponse = {
         data: {
-          data: mockPaginatedResponse
+          data: { items: [backendProperty], total: 1, page: 1, page_size: 10 }
         }
       }
-      
+
       mockAxiosInstance.get.mockResolvedValue(mockResponse)
-      
+
       const result = await propertyApi.getProperties()
-      
-      expect(result).toEqual({
-        properties: [mockProperty],
-        total: 1,
-        page: 1,
-        limit: 10
-      })
+
+      expect(result.total).toBe(1)
+      expect(result.page).toBe(1)
+      expect(result.limit).toBe(10)
+      expect(result.properties).toHaveLength(1)
+      expectTransformedProperty(result.properties[0])
     })
 
-    it('should return mock data when API fails', async () => {
-      mockAxiosInstance.get.mockRejectedValue(new Error('Network error'))
-      
+    it('should default pagination when the response omits it', async () => {
+      mockAxiosInstance.get.mockResolvedValue({ data: { data: { items: [] } } })
+
       const result = await propertyApi.getProperties()
-      
-      expect(result.properties).toBeDefined()
-      expect(result.total).toBeGreaterThan(0)
-      expect(console.warn).toHaveBeenCalledWith(
-        expect.stringContaining('Properties API call failed, returning mock data for demo'),
-        expect.any(String)
-      )
+
+      expect(result).toEqual({ properties: [], total: 0, page: 1, limit: 20 })
+    })
+
+    it('should rethrow when the API fails', async () => {
+      mockAxiosInstance.get.mockRejectedValue(new Error('Network error'))
+
+      await expect(propertyApi.getProperties()).rejects.toThrow('Network error')
     })
   })
 
   describe('getProperty', () => {
     it('should get single property successfully', async () => {
-      const mockResponse = {
-        data: {
-          data: mockProperty
-        }
-      }
-      
-      mockAxiosInstance.get.mockResolvedValue(mockResponse)
-      
+      mockAxiosInstance.get.mockResolvedValue({ data: { data: backendProperty } })
+
       const result = await propertyApi.getProperty('prop-1')
-      
-      expect(result).toEqual(mockProperty)
+
+      expectTransformedProperty(result)
     })
 
-    it('should return mock data when API fails', async () => {
-      mockAxiosInstance.get.mockRejectedValue(new Error('Not found'))
-      
+    it('should unwrap a property nested under the property key', async () => {
+      mockAxiosInstance.get.mockResolvedValue({ data: { data: { property: backendProperty } } })
+
       const result = await propertyApi.getProperty('prop-1')
-      
-      expect(result).toBeDefined()
-      expect(result.id).toBeDefined()
-      expect(console.warn).toHaveBeenCalledWith(
-        expect.stringContaining('Property API call failed, returning mock data for demo'),
-        expect.any(String)
-      )
+
+      expectTransformedProperty(result)
+    })
+
+    it('should rethrow when the API fails', async () => {
+      mockAxiosInstance.get.mockRejectedValue(new Error('Not found'))
+
+      await expect(propertyApi.getProperty('prop-1')).rejects.toThrow('Not found')
     })
   })
 
   describe('createProperty', () => {
     const createRequest: CreatePropertyRequest = {
       title: 'New Property',
+      ownerId: 'owner-1',
       description: 'A new property',
       type: 'house',
       status: 'available',
@@ -222,7 +218,7 @@ describe('PropertyApi Service', () => {
     it('should create property without images', async () => {
       const mockResponse = {
         data: {
-          data: mockProperty
+          data: backendProperty
         }
       }
       
@@ -230,7 +226,7 @@ describe('PropertyApi Service', () => {
       
       const result = await propertyApi.createProperty(createRequest)
       
-      expect(result).toEqual(mockProperty)
+      expectTransformedProperty(result)
     })
 
     it('should create property with images using FormData', async () => {
@@ -239,7 +235,7 @@ describe('PropertyApi Service', () => {
       
       const mockResponse = {
         data: {
-          data: mockProperty
+          data: backendProperty
         }
       }
       
@@ -247,13 +243,21 @@ describe('PropertyApi Service', () => {
       
       const result = await propertyApi.createProperty(requestWithImages)
       
-      expect(result).toEqual(mockProperty)
+      expectTransformedProperty(result)
     })
 
     it('should handle create property failure', async () => {
       mockAxiosInstance.post.mockRejectedValue(new Error('Create failed'))
       
       await expect(propertyApi.createProperty(createRequest)).rejects.toThrow('Create failed')
+    })
+
+    it('should reject when no owner is selected', async () => {
+      const withoutOwner = { ...createRequest, ownerId: undefined }
+
+      await expect(propertyApi.createProperty(withoutOwner as CreatePropertyRequest))
+        .rejects.toThrow('Property owner must be selected')
+      expect(mockAxiosInstance.post).not.toHaveBeenCalled()
     })
   })
 
@@ -266,7 +270,7 @@ describe('PropertyApi Service', () => {
     it('should update property without images', async () => {
       const mockResponse = {
         data: {
-          data: mockProperty
+          data: backendProperty
         }
       }
       
@@ -274,7 +278,7 @@ describe('PropertyApi Service', () => {
       
       const result = await propertyApi.updateProperty(updateRequest)
       
-      expect(result).toEqual(mockProperty)
+      expectTransformedProperty(result)
     })
 
     it('should update property with images using FormData', async () => {
@@ -283,7 +287,7 @@ describe('PropertyApi Service', () => {
       
       const mockResponse = {
         data: {
-          data: mockProperty
+          data: backendProperty
         }
       }
       
@@ -291,7 +295,7 @@ describe('PropertyApi Service', () => {
       
       const result = await propertyApi.updateProperty(requestWithImages)
       
-      expect(result).toEqual(mockProperty)
+      expectTransformedProperty(result)
     })
   })
 
@@ -434,17 +438,17 @@ describe('PropertyApi Service', () => {
         }
       }
       
-      mockAxiosInstance.put.mockResolvedValue(mockResponse)
+      mockAxiosInstance.patch.mockResolvedValue(mockResponse)
       
       await propertyApi.setPrimaryImage('prop-1', 'img-1')
       
-      expect(mockAxiosInstance.put).toHaveBeenCalled()
+      expect(mockAxiosInstance.patch).toHaveBeenCalledWith('/properties/prop-1/images/img-1/primary')
     })
   })
 
   describe('updatePropertyStatus', () => {
     it('should update property status with reason', async () => {
-      const updatedProperty = { ...mockProperty, status: 'maintenance' as const }
+      const updatedProperty = { ...backendProperty, property_status: 'maintenance' }
       const mockResponse = {
         data: {
           data: updatedProperty
@@ -456,6 +460,10 @@ describe('PropertyApi Service', () => {
       const result = await propertyApi.updatePropertyStatus('prop-1', 'maintenance', 'Repair needed')
       
       expect(result.status).toBe('maintenance')
+      expect(mockAxiosInstance.patch).toHaveBeenCalledWith('/properties/prop-1/status', {
+        status: 'maintenance',
+        reason: 'Repair needed'
+      })
     })
   })
 
@@ -488,13 +496,8 @@ describe('PropertyApi Service', () => {
     })
 
     it('should get cities', async () => {
-      const mockResponse = {
-        data: {
-          data: ['City 1', 'City 2']
-        }
-      }
-      
-      mockAxiosInstance.get.mockResolvedValue(mockResponse)
+      // getCities returns the raw response body (no envelope unwrapping)
+      mockAxiosInstance.get.mockResolvedValue({ data: ['City 1', 'City 2'] })
       
       const cities = await propertyApi.getCities()
       

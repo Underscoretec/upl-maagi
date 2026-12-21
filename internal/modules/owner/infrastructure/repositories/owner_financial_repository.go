@@ -155,6 +155,7 @@ func (r *OwnerFinancialRepository) GetStatementByID(ctx context.Context, tenantI
 				return e
 			}
 			statement = statementFromRow(row)
+			enrichOwnerSalutations(ctx, tx, []domain.OwnerStatement{statement}, func(_ int, sal string) { statement.OwnerSalutation = sal })
 			return nil
 		}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -263,6 +264,7 @@ func (r *OwnerFinancialRepository) GetStatementsByOwner(ctx context.Context, ten
 			for _, row := range rows {
 				statements = append(statements, statementFromRow(ownerdb.GetStatementByIDRow(row)))
 			}
+			enrichOwnerSalutations(ctx, tx, statements, func(i int, sal string) { statements[i].OwnerSalutation = sal })
 			return nil
 		})
 	if err != nil {
@@ -362,6 +364,7 @@ func (r *OwnerFinancialRepository) GetStatementsByTenant(ctx context.Context, te
 			for _, row := range rows {
 				statements = append(statements, statementFromRow(ownerdb.GetStatementByIDRow(row)))
 			}
+			enrichOwnerSalutations(ctx, tx, statements, func(i int, sal string) { statements[i].OwnerSalutation = sal })
 			return nil
 		})
 	if err != nil {
@@ -438,6 +441,7 @@ func (r *OwnerFinancialRepository) GetStatementsByPeriod(ctx context.Context, te
 			for _, row := range rows {
 				statements = append(statements, statementFromRow(ownerdb.GetStatementByIDRow(row)))
 			}
+			enrichOwnerSalutations(ctx, tx, statements, func(i int, sal string) { statements[i].OwnerSalutation = sal })
 			return nil
 		})
 	if err != nil {
@@ -654,6 +658,7 @@ func (r *OwnerFinancialRepository) GetPendingStatements(ctx context.Context, ten
 			for _, row := range rows {
 				statements = append(statements, statementFromRow(ownerdb.GetStatementByIDRow(row)))
 			}
+			enrichOwnerSalutations(ctx, tx, statements, func(i int, sal string) { statements[i].OwnerSalutation = sal })
 			return nil
 		})
 	if err != nil {

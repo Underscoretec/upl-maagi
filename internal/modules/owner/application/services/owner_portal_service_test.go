@@ -801,7 +801,7 @@ func (m *MockOwnerPortalRepository) GetOwnerAgreementByID(ctx context.Context, t
 	}, nil
 }
 
-func (m *MockOwnerPortalRepository) GetEngagementsByOwner(ctx context.Context, tenantID, ownerID domain.ID) ([]ownerDomain.OwnerEngagement, error) {
+func (m *MockOwnerPortalRepository) GetEngagementsByOwner(ctx context.Context, tenantID, ownerID domain.ID, _ ownerDomain.OwnerEngagementFilter) ([]ownerDomain.OwnerEngagement, error) {
 	if m.shouldFailGet {
 		return nil, domain.NewDomainError("get_failed", "Failed to get engagements")
 	}

@@ -8,46 +8,46 @@ import (
 
 // FinancialSummaryResponse represents comprehensive financial summary
 type FinancialSummaryResponse struct {
-	TenantID           string                      `json:"tenant_id"`
-	Period             string                      `json:"period"`
-	GeneratedAt        time.Time                   `json:"generated_at"`
-	TotalRevenue       int64                       `json:"total_revenue"`
-	TotalPayments      int64                       `json:"total_payments"`
-	TotalCommissions   int64                       `json:"total_commissions"`
-	PendingPayments    int64                       `json:"pending_payments"`
-	OverdueInvoices    int64                       `json:"overdue_invoices"`
-	PaymentSuccessRate float64                     `json:"payment_success_rate"`
-	RevenueGrowth      float64                     `json:"revenue_growth"`
-	TopRevenueSource   string                      `json:"top_revenue_source"`
-	TopPaymentMethod   string                      `json:"top_payment_method"`
-	Currency           string                      `json:"currency"`
+	TenantID           string    `json:"tenant_id"`
+	Period             string    `json:"period"`
+	GeneratedAt        time.Time `json:"generated_at"`
+	TotalRevenue       int64     `json:"total_revenue"`
+	TotalPayments      int64     `json:"total_payments"`
+	TotalCommissions   int64     `json:"total_commissions"`
+	PendingPayments    int64     `json:"pending_payments"`
+	OverdueInvoices    int64     `json:"overdue_invoices"`
+	PaymentSuccessRate float64   `json:"payment_success_rate"`
+	RevenueGrowth      float64   `json:"revenue_growth"`
+	TopRevenueSource   string    `json:"top_revenue_source"`
+	TopPaymentMethod   string    `json:"top_payment_method"`
+	Currency           string    `json:"currency"`
 }
 
 // FinancialReportResponse represents comprehensive financial report
 type FinancialReportResponse struct {
-	TenantID         string                      `json:"tenant_id"`
-	ReportType       string                      `json:"report_type"`
-	Period           string                      `json:"period"`
-	GeneratedAt      time.Time                   `json:"generated_at"`
-	Summary          *FinancialSummaryResponse   `json:"summary"`
-	RevenueReport    *RevenueReportResponse      `json:"revenue_report,omitempty"`
-	PaymentStats     *PaymentStatsResponse       `json:"payment_stats,omitempty"`
-	InvoiceStats     *InvoiceStatsResponse       `json:"invoice_stats,omitempty"`
+	TenantID          string                     `json:"tenant_id"`
+	ReportType        string                     `json:"report_type"`
+	Period            string                     `json:"period"`
+	GeneratedAt       time.Time                  `json:"generated_at"`
+	Summary           *FinancialSummaryResponse  `json:"summary"`
+	RevenueReport     *RevenueReportResponse     `json:"revenue_report,omitempty"`
+	PaymentStats      *PaymentStatsResponse      `json:"payment_stats,omitempty"`
+	InvoiceStats      *InvoiceStatsResponse      `json:"invoice_stats,omitempty"`
 	AnomaliesDetected []FinancialAnomalyResponse `json:"anomalies_detected,omitempty"`
-	Recommendations  []string                    `json:"recommendations,omitempty"`
+	Recommendations   []string                   `json:"recommendations,omitempty"`
 }
 
 // FinancialAnomalyResponse represents detected financial anomaly
 type FinancialAnomalyResponse struct {
-	Type        string                     `json:"type"`
-	Severity    string                     `json:"severity"`
-	Description string                     `json:"description"`
-	Amount      int64                      `json:"amount,omitempty"`
-	Currency    string                     `json:"currency,omitempty"`
-	DetectedAt  time.Time                  `json:"detected_at"`
-	EntityID    string                     `json:"entity_id,omitempty"`
-	EntityType  string                     `json:"entity_type,omitempty"`
-	Metadata    map[string]interface{}     `json:"metadata,omitempty"`
+	Type        string                 `json:"type"`
+	Severity    string                 `json:"severity"`
+	Description string                 `json:"description"`
+	Amount      int64                  `json:"amount,omitempty"`
+	Currency    string                 `json:"currency,omitempty"`
+	DetectedAt  time.Time              `json:"detected_at"`
+	EntityID    string                 `json:"entity_id,omitempty"`
+	EntityType  string                 `json:"entity_type,omitempty"`
+	Metadata    map[string]interface{} `json:"metadata,omitempty"`
 }
 
 // AgentPerformanceResponse represents agent performance data
@@ -64,27 +64,27 @@ type AgentPerformanceResponse struct {
 
 // AgentPerformanceRankingResponse represents agent performance ranking
 type AgentPerformanceRankingResponse struct {
-	TenantID      string                      `json:"tenant_id"`
-	Period        string                      `json:"period"`
-	GeneratedAt   time.Time                   `json:"generated_at"`
-	Rankings      []AgentPerformanceResponse  `json:"rankings"`
-	TotalAgents   int                         `json:"total_agents"`
-	TopPerformer  string                      `json:"top_performer"`
-	Currency      string                      `json:"currency"`
+	TenantID     string                     `json:"tenant_id"`
+	Period       string                     `json:"period"`
+	GeneratedAt  time.Time                  `json:"generated_at"`
+	Rankings     []AgentPerformanceResponse `json:"rankings"`
+	TotalAgents  int                        `json:"total_agents"`
+	TopPerformer string                     `json:"top_performer"`
+	Currency     string                     `json:"currency"`
 }
 
 // TransactionStatsResponse represents transaction statistics
 type TransactionStatsResponse struct {
-	TenantID              string                      `json:"tenant_id"`
-	Period                string                      `json:"period"`
-	TotalTransactions     int64                       `json:"total_transactions"`
-	TotalValue            int64                       `json:"total_value"`
-	TotalCommissions      int64                       `json:"total_commissions"`
-	AvgTransactionValue   int64                       `json:"avg_transaction_value"`
-	AvgCommissionRate     float64                     `json:"avg_commission_rate"`
-	ByType                map[string]int64            `json:"by_type"`
-	TopPerformers         []AgentPerformanceResponse `json:"top_performers"`
-	Currency              string                      `json:"currency"`
+	TenantID            string                     `json:"tenant_id"`
+	Period              string                     `json:"period"`
+	TotalTransactions   int64                      `json:"total_transactions"`
+	TotalValue          int64                      `json:"total_value"`
+	TotalCommissions    int64                      `json:"total_commissions"`
+	AvgTransactionValue int64                      `json:"avg_transaction_value"`
+	AvgCommissionRate   float64                    `json:"avg_commission_rate"`
+	ByType              map[string]int64           `json:"by_type"`
+	TopPerformers       []AgentPerformanceResponse `json:"top_performers"`
+	Currency            string                     `json:"currency"`
 }
 
 // CommissionStatsResponse represents commission statistics
@@ -109,12 +109,12 @@ func ToFinancialSummaryResponse(summary *services.FinancialSummary) FinancialSum
 	if len(summary.TopPaymentMethods) > 0 {
 		topPaymentMethod = summary.TopPaymentMethods[0].PaymentMethod
 	}
-	
+
 	topRevenueSource := ""
 	if len(summary.TopTransactionTypes) > 0 {
 		topRevenueSource = summary.TopTransactionTypes[0].TransactionType
 	}
-	
+
 	return FinancialSummaryResponse{
 		TenantID:           summary.TenantID.String(),
 		Period:             summary.ReportingPeriod,
@@ -122,7 +122,7 @@ func ToFinancialSummaryResponse(summary *services.FinancialSummary) FinancialSum
 		TotalRevenue:       summary.TotalRevenue.Amount,
 		TotalPayments:      summary.PaymentValue.Amount,
 		TotalCommissions:   summary.TotalCommissions.Amount,
-		PendingPayments:    summary.UnpaidCommissions.Amount, // Using unpaid commissions as proxy
+		PendingPayments:    summary.UnpaidCommissions.Amount,  // Using unpaid commissions as proxy
 		OverdueInvoices:    summary.OverdueCommissions.Amount, // Using overdue commissions as proxy
 		PaymentSuccessRate: summary.PaymentSuccessRate,
 		RevenueGrowth:      summary.RevenueGrowth,
@@ -135,10 +135,10 @@ func ToFinancialSummaryResponse(summary *services.FinancialSummary) FinancialSum
 // ToFinancialReportResponse converts service report to response DTO
 func ToFinancialReportResponse(report *services.FinancialReport) FinancialReportResponse {
 	response := FinancialReportResponse{
-		TenantID:    report.TenantID.String(),
-		ReportType:  report.ReportType,
-		Period:      report.Period,
-		GeneratedAt: report.GeneratedAt,
+		TenantID:        report.TenantID.String(),
+		ReportType:      report.ReportType,
+		Period:          report.Period,
+		GeneratedAt:     report.GeneratedAt,
 		Recommendations: []string{}, // Default empty recommendations
 	}
 
@@ -171,7 +171,7 @@ func ToFinancialAnomalyResponse(anomaly *services.FinancialAnomaly) FinancialAno
 
 	// Use Value field for Amount (converted to int64)
 	response.Amount = int64(anomaly.Value * 100) // Assuming Value is in major currency units
-	response.Currency = "XOF" // Default currency
+	response.Currency = "XOF"                    // Default currency
 
 	if anomaly.RelatedID != nil {
 		response.EntityID = anomaly.RelatedID.String()

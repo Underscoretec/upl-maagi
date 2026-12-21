@@ -152,7 +152,8 @@ func TestLedgerFilteredSQLCReadIntegration(t *testing.T) {
 		    engagement_id uuid,
 		    leg_index smallint,
 		    metadata jsonb,
-		    agency_bucket character varying(32)
+		    agency_bucket character varying(32),
+		    owner_bucket character varying(32)
 		)`,
 		`ALTER TABLE financial.ledger_entries ENABLE ROW LEVEL SECURITY`,
 		`ALTER TABLE financial.ledger_entries FORCE ROW LEVEL SECURITY`,

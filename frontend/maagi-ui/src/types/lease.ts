@@ -3,6 +3,8 @@ import type { Money } from './api'
 export interface Lease {
   id: string
   leaseNumber?: string
+  /** How the lease is billed: 'invoice' (rent notices) or 'schedule' (legacy rent payments). */
+  billingMode?: 'invoice' | 'schedule'
   propertyId: string
   propertyName?: string
   propertyAddress?: string
@@ -16,6 +18,8 @@ export interface Lease {
   // Note: "renterId" refers to the lessee, NOT the multi-tenancy tenant
   renterId?: string // Primary renter ID (preferred field)
   renterName?: string
+  /** The renter's title code (mr, mrs ...); none for a company. */
+  renterSalutation?: string
   renterEmail?: string
   renterPhone?: string
 
@@ -43,6 +47,8 @@ export interface Lease {
   securityDeposit: number
   // How the deposit is held (read; mirrors backend deposit_custody).
   depositCustody?: DepositCustody
+  // Renter withholding at source (read; backend rent_withholding): YYYY-MM-DD dates, absent = none.
+  rentWithholding?: RentWithholding
   paymentDay: number // Day of month rent is due (cadence override wins over lease_terms.payment_day)
   // Resolved payment frequency — wins from settings.payment_profile.frequency when set,
   // else lease_terms.payment_frequency, else 'monthly'. Use this for display, not
@@ -88,6 +94,7 @@ export interface LeaseParty {
   leaseId: string
   renterId: string
   renterName?: string
+  renterSalutation?: string
   renterEmail?: string
   renterPhone?: string
   role: PartyRole
@@ -256,6 +263,7 @@ export interface NewRenterInput {
   companyName?: string
   registrationNumber?: string
   contactPersonName?: string
+  salutation?: string // title code of the renter, or of the contact person for a company
   email: string // required by backend
   phone: string // required by backend
   secondaryPhone?: string
@@ -296,6 +304,8 @@ export interface CreateLeaseRequest {
   rentAmount: number
   securityDeposit: number
   depositCustody?: DepositCustody // How the deposit is held (defaults from amount)
+  // First day the renter withholds the owner's tax from the rent (YYYY-MM-DD); absent = none.
+  rentWithholdingFrom?: string
   paymentDay: number
   // Resolved cadence for display; the authoritative override travels in `settings`.
   paymentFrequency?: string
@@ -342,6 +352,8 @@ export interface UpdateLeaseRequest {
   specialClauses?: string[]
   notes?: string
   status?: LeaseStatus
+  /** Sets the renter's withholding period; null clears it. */
+  rentWithholding?: RentWithholding | null
 }
 
 export interface LeaseFilters {
@@ -664,4 +676,20 @@ export interface LeaseMonthlyInvoicePreview {
   items: LeaseInvoicePreviewItem[]
   subtotal_amount: Money
   total_amount: Money
+}
+
+/** Period during which the renter withholds the owner's tax instalment from the rent (YYYY-MM-DD). */
+export interface RentWithholding {
+  from: string
+  to?: string
+}
+
+/** The agency's country rule for renter withholding (GET /leases/withholding-rule). */
+export interface RentWithholdingRule {
+  fiscal_year: number
+  renter_types: string[]
+  lease_types: string[]
+  rates: { rate_category: string; rate_bps: number }[]
+  labels: Record<string, string>
+  proofs: { code: string; labels: Record<string, string> }[]
 }

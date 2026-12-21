@@ -191,15 +191,17 @@ func (h *DocumentScheduleActionHandler) generateOne(
 	}
 
 	req := docServices.GenerateDocumentRequest{
-		TenantID:      schedule.TenantID,
-		DocumentType:  docType,
-		Title:         titleWithDate(title),
-		Description:   description,
-		Language:      language,
-		Data:          data,
-		EntityRef:     entityRef,
-		RelatedEntity: related,
-		GeneratedBy:   schedule.CreatedBy,
+		// Nobody waits: the PDF renders as a background job.
+		RenderInBackground: true,
+		TenantID:           schedule.TenantID,
+		DocumentType:       docType,
+		Title:              titleWithDate(title),
+		Description:        description,
+		Language:           language,
+		Data:               data,
+		EntityRef:          entityRef,
+		RelatedEntity:      related,
+		GeneratedBy:        schedule.CreatedBy,
 	}
 	if templateID != nil {
 		req.TemplateID = templateID

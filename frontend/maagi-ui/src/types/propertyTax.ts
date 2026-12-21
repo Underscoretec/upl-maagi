@@ -166,6 +166,7 @@ export interface PropertyTaxSummary {
 export interface OwnerTaxSummary {
   ownerId: string
   ownerName: string
+  ownerSalutation?: string | null
   propertiesCount: number
   totalBilled: number
   totalPaid: number

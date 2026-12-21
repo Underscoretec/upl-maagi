@@ -72,7 +72,7 @@ func (suite *RenterActivationTestSuite) TestNewRenterActivation_ZeroExpirationHo
 	assert.NotPanics(suite.T(), func() {
 		NewRenterActivation(suite.renterProfileID, suite.userID, suite.tenantID, expirationHours, suite.createdBy)
 	})
-	
+
 	// If it succeeds, make sure the activation is still valid
 	if err == nil {
 		assert.NotNil(suite.T(), activation)
@@ -102,7 +102,7 @@ func (suite *RenterActivationTestSuite) TestActivationStatus_IsValid() {
 func (suite *RenterActivationTestSuite) TestActivationCode_UniqueGeneration() {
 	// Create multiple activations and ensure hashes are unique
 	codeHashes := make(map[string]bool)
-	
+
 	for i := 0; i < 10; i++ {
 		activation, err := NewRenterActivation(
 			suite.renterProfileID,
@@ -111,14 +111,14 @@ func (suite *RenterActivationTestSuite) TestActivationCode_UniqueGeneration() {
 			168, // 7 days
 			suite.createdBy,
 		)
-		
+
 		assert.NoError(suite.T(), err)
 		assert.NotNil(suite.T(), activation)
-		
+
 		// Check that the code hash is unique
 		assert.False(suite.T(), codeHashes[activation.ActivationCodeHash], "Activation code hash should be unique")
 		codeHashes[activation.ActivationCodeHash] = true
-		
+
 		// Check that the code hash is not empty and has reasonable length
 		assert.NotEmpty(suite.T(), activation.ActivationCodeHash)
 		assert.GreaterOrEqual(suite.T(), len(activation.ActivationCodeHash), 20, "Activation code hash should be at least 20 characters")

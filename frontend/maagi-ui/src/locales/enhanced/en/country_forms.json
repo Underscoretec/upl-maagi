@@ -18,5 +18,90 @@
     "hint_ci": "Local format e.g. 07 12 34 56 78, or +33… for overseas numbers",
     "label_fr": "Phone",
     "hint_fr": "Local format e.g. 06 12 34 56 78, or +225… for overseas numbers"
+  },
+  "business": {
+    "legal_form": "Legal form",
+    "legal_forms": {
+      "entreprise_individuelle": "Sole proprietorship",
+      "sarl": "SARL (limited liability company)",
+      "sarlu": "SARLU (single-member limited liability company)",
+      "sa_conseil_administration": "SA with a board of directors",
+      "sa_administrateur_general": "SA with a general administrator",
+      "sas": "SAS (simplified joint-stock company)",
+      "sasu": "SASU (single-member SAS)",
+      "gie": "GIE (economic interest group)",
+      "eurl": "EURL (single-member limited liability company)",
+      "sa": "SA (public limited company)",
+      "sci": "SCI (property company)",
+      "other": "Other"
+    },
+    "share_capital": "Share capital",
+    "share_capital_hint_xof": "In FCFA",
+    "share_capital_hint_eur": "In euros",
+    "rccm_ci": "RCCM number",
+    "rccm_ci_hint": "Trade and Personal Property Credit Register, e.g. CI-ABJ-2020-B-12345",
+    "siren_fr": "SIREN number",
+    "rcs_city_fr": "RCS registry city",
+    "rcs_city_fr_hint": "The city of the trade register, e.g. Paris",
+    "vat_number_fr": "VAT number",
+    "representative_name": "Representative",
+    "representative_title": "Representative's title",
+    "representative_title_hint_ohada": "e.g. Manager, Chief Executive Officer, Chairman of the Board",
+    "representative_title_hint_fr": "e.g. Manager, Chairman, Managing Director",
+    "groups": {
+      "representative": "Legal representative",
+      "identification_ci": "Registration and tax identifiers",
+      "licence_ci": "Real estate agent licence (optional)"
+    },
+    "identification_ci": "Identification",
+    "identification_ci_hint": "The Identifiant Unique replaces the RCCM, DFE and NCC numbers when the agency has one",
+    "identifications_ci": {
+      "idu": "Identifiant Unique (IDU)",
+      "separate": "RCCM, DFE and NCC numbers"
+    },
+    "idu_ci": "Identifiant Unique (IDU)",
+    "idu_ci_hint": "14 characters in 5 blocks, e.g. CI-ABJ-2020-B-1234",
+    "dfe_ci": "DFE number",
+    "dfe_ci_hint": "Declaration of tax existence",
+    "ncc_ci": "Taxpayer account number (NCC)",
+    "ncc_ci_hint": "7 digits and a letter, e.g. 1234567A",
+    "cnps_ci": "CNPS registration number",
+    "postal_box_ci": "Post office box",
+    "postal_box_ci_hint": "e.g. 01 BP 1234 Abidjan 01",
+    "licence_number_ci": "Licence order number",
+    "licence_number_ci_hint": "Only if the agency is licensed: the number of the ministerial order, e.g. N°0000000/MCLU/CAB",
+    "licence_date_ci": "Licence order date"
+  },
+  "licence": {
+    "card_number_fr": "Professional card number",
+    "card_number_fr_hint": "e.g. CPI 7501 2018 000 012 345",
+    "card_issuer_fr": "Issued by",
+    "card_issuer_fr_hint": "The chamber of commerce that issued the card",
+    "guarantee_provider_fr": "Financial guarantee provider",
+    "guarantee_amount_fr": "Financial guarantee amount",
+    "liability_insurer_fr": "Professional liability insurer"
+  },
+  "bank": {
+    "account_holder": "Account holder",
+    "bank_code_uemoa": "Bank code",
+    "bank_code_uemoa_hint": "5 characters: 2 letters and 3 digits",
+    "branch_code": "Branch code",
+    "account_number": "Account number",
+    "rib_key": "RIB key",
+    "iban": "IBAN",
+    "swift_code": "BIC / SWIFT",
+    "groups": {
+      "rib": "Bank details (RIB)"
+    },
+    "iban_ci_hint": "28 characters starting with CI, spaces allowed",
+    "swift_code_ci_hint": "8 or 11 characters"
+  },
+  "choose": "Choose…",
+  "errors": {
+    "required": "Required",
+    "invalid_format": "This doesn’t match the expected format",
+    "invalid_option": "Choose one of the options",
+    "out_of_range": "This value is out of range",
+    "invalid_type": "Enter a number"
   }
 }

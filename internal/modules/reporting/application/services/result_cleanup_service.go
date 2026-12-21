@@ -24,8 +24,8 @@ type ExpiredResultStore interface {
 	// has passed and that still reference a blob (output_path set), oldest first.
 	FindExpiredResults(ctx context.Context, limit int) ([]ExpiredResult, error)
 	// ClearResultPointers wipes output_path/output_url on the execution row,
-	// preserving the row for audit.
-	ClearResultPointers(ctx context.Context, executionID string) error
+	// preserving the row for audit. It runs under the execution's agency.
+	ClearResultPointers(ctx context.Context, tenantID, executionID string) error
 }
 
 // purgeBatchLimit caps the number of blobs deleted per cleanup run to avoid
@@ -176,7 +176,7 @@ func (s *ResultCleanupService) PurgeExpiredResults(ctx context.Context) (purged 
 
 		// 2. Clear the pointer columns so the row no longer references the
 		//    deleted blob.  The row itself remains for audit.
-		updateErr := s.store.ClearResultPointers(ctx, row.ID)
+		updateErr := s.store.ClearResultPointers(ctx, row.TenantID, row.ID)
 		if updateErr != nil {
 			s.logger.Error("result cleanup: failed to clear output_path/url after delete",
 				domain.Field{Key: "job_id", Value: row.ID},

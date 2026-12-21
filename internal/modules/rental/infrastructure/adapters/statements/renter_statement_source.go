@@ -182,8 +182,10 @@ func (s *RenterStatementSource) buildStatement(ctx context.Context, tenantID sha
 
 	partyName := ""
 	partyCode := ""
+	salutation := ""
 	if renter, err := s.renters.GetByIDWithTenant(ctx, renterID, tenantID); err == nil && renter != nil {
 		partyName = renter.GetFullName()
+		salutation = renterSalutation(renter)
 		if renter.RenterCode != nil {
 			partyCode = *renter.RenterCode
 		}
@@ -208,6 +210,7 @@ func (s *RenterStatementSource) buildStatement(ctx context.Context, tenantID sha
 		PartyType:   statements.PartyRenter,
 		PartyID:     renterID.String(),
 		PartyName:   partyName,
+		Salutation:  salutation,
 		PartyCode:   partyCode,
 		PeriodStart: &periodStart,
 		Status:      statements.StatusIssued,
@@ -229,8 +232,10 @@ func (s *RenterStatementSource) buildStatementFromBatch(
 
 	partyName := ""
 	partyCode := ""
+	salutation := ""
 	if renter, ok := renters[renterID.String()]; ok && renter != nil {
 		partyName = renter.GetFullName()
+		salutation = renterSalutation(renter)
 		if renter.RenterCode != nil {
 			partyCode = *renter.RenterCode
 		}
@@ -253,12 +258,23 @@ func (s *RenterStatementSource) buildStatementFromBatch(
 		PartyType:   statements.PartyRenter,
 		PartyID:     renterID.String(),
 		PartyName:   partyName,
+		Salutation:  salutation,
 		PartyCode:   partyCode,
 		PeriodStart: &periodStart,
 		Status:      statements.StatusIssued,
 		AmountDue:   amountDue,
 		Currency:    currency,
 	}
+}
+
+// renterSalutation is the title to print before the renter's name: the
+// renter's own when an individual. A company renter's title belongs to its
+// contact person, so the company name stands alone.
+func renterSalutation(r *rentalDomain.Renter) string {
+	if r.Salutation == nil || !r.IsIndividual() {
+		return ""
+	}
+	return *r.Salutation
 }
 
 // periodStartUnix yields a sortable key from the statement's period start,

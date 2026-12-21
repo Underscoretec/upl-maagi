@@ -463,17 +463,11 @@ func (h *RenterProfileHandler) ListDocuments(c *gin.Context) {
 				  FROM rental.leases l
 				  WHERE l.renter_id = ?
 				)
-				OR d.related_entity IN (
-				  SELECT CONCAT('payment:', rp.id::text)
-				  FROM rental.rent_payments rp
-				  JOIN rental.leases l ON l.id = rp.lease_id
-				  WHERE l.renter_id = ?
-				)
 			  )
 		) sub
 		WHERE 1=1 %s`
 
-	baseArgs := []interface{}{renterID.String(), tenantIDParsed.String(), tenantIDParsed.String(), renterEntityRef, renterID.String(), renterID.String()}
+	baseArgs := []interface{}{renterID.String(), tenantIDParsed.String(), tenantIDParsed.String(), renterEntityRef, renterID.String()}
 	allArgs := append(baseArgs, extraArgs...)
 
 	countSQL := rebindPositional(fmt.Sprintf("SELECT COUNT(*) FROM (%s) counted", fmt.Sprintf(unionSQL, extraWhere)))

@@ -112,6 +112,8 @@ func NewImportJob(importType ImportJobType, fileName string, totalRecords int, t
 		ImportJobType("invoices"),                // Standalone invoices import (paid + unpaid/arrears periods)
 		ImportJobType("renter_opening_balances"), // Pre-window renter opening balances (arrears invoice / on-ledger credit)
 		ImportJobType("owner_opening_balances"),  // Pre-window owner opening balances (owner-account credit/debit)
+		ImportJobType("review_items"),            // Statement lines held in the review bucket
+		ImportJobType("owner_advances"),          // Historical owner advances (loans and their paybacks)
 	}
 	isValid := false
 	for _, validType := range validTypes {

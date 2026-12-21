@@ -23,8 +23,11 @@ type Document struct {
 
 	// Content
 	HTMLContent string `json:"html_content,omitempty"` // Rendered HTML
-	PDFPath     string `json:"pdf_path,omitempty"`     // S3/MinIO path to PDF
+	PDFPath     string `json:"pdf_path,omitempty"`     // S3 (Garage) path to the PDF
 	FileSize    int64  `json:"file_size,omitempty"`    // Bytes
+	// CurrentRevision is the revision downloads serve (DocumentRevision.Revision);
+	// 0 for a document issued before revisions existed.
+	CurrentRevision int `json:"current_revision,omitempty"`
 
 	// Status
 	Status      DocumentStatus `json:"status"`
@@ -133,7 +136,11 @@ func (d *Document) SetContent(htmlContent string, pdfPath string, fileSize int64
 	d.HTMLContent = htmlContent
 	d.PDFPath = pdfPath
 	d.FileSize = fileSize
-	d.Status = StatusGenerated
+	// A new render doesn't undo what happened to the document: one already
+	// sent, archived or voided keeps that status.
+	if d.Status != StatusSent && d.Status != StatusArchived && d.Status != StatusVoided {
+		d.Status = StatusGenerated
+	}
 	d.UpdatedAt = time.Now().UTC()
 
 	d.AddEvent(NewDocumentGeneratedEvent(d))

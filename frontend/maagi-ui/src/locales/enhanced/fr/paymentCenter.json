@@ -1,7 +1,6 @@
 {
   "title": "Centre de Paiement",
-  "subtitle": "Lots de versements aux propriétaires, dépenses et remboursements",
-  "newDisbursement": "Nouveau versement",
+  "subtitle": "Ce que les propriétaires peuvent recevoir, les paiements en cours et leur historique",
   "kpi": {
     "lastMonth": "Mois précédent",
     "monthToDate": "Mois en cours",
@@ -30,15 +29,15 @@
       "vendor": "Fournisseur",
       "renter": "Locataire",
       "tax_authority": "Administration fiscale",
-      "other": "Autre"
+      "other": "Autre",
+      "bills": "Factures fournisseurs"
     },
     "status": {
       "all": "Tous",
       "draft": "Brouillon",
       "pending_signature": "À signer",
-      "deposited": "Déposé",
-      "confirmed": "Confirmé",
-      "validated": "Validé",
+      "deposited": "Envoyé",
+      "confirmed": "Payé",
       "cancelled": "Annulé",
       "failed": "Échoué"
     }
@@ -52,18 +51,22 @@
     "status": "Statut",
     "age": "Âge",
     "noDestination": "Aucune destination",
+    "accountNotRecorded": "Compte non enregistré",
     "selectAll": "Tout sélectionner",
-    "actions": "Actions"
+    "actions": "Actions",
+    "ageToday": "< 1 jour",
+    "ageDays": "{count} jour | {count} jours"
   },
   "tabs": {
     "payables": "À payer",
     "owners": "Propriétaires",
     "vendors": "Fournisseurs",
     "batches": "Lots",
-    "approvals": "Approbations",
+    "approvals": "Validations et anomalies",
     "blocked": "Bloqués",
     "history": "Historique",
-    "comingSoon": "Bientôt"
+    "comingSoon": "Bientôt",
+    "funds": "Fonds"
   },
   "empty": "Aucun versement à afficher",
   "emptyTab": "Aucun versement ne correspond à cette vue.",
@@ -85,7 +88,7 @@
     "clear": "Effacer la recherche"
   },
   "wave": {
-    "title": "Préparer une vague",
+    "title": "Préparer un lot",
     "subtitle": "Sélectionnez les propriétaires ayant un solde à payer pour créer des versements brouillons en lot. Les brouillons peuvent ensuite être affinés et envoyés pour signature.",
     "close": "Fermer",
     "minAmountLabel": "Montant minimum",
@@ -124,19 +127,89 @@
     "cancelReasonLabel": "Motif d'annulation",
     "destination": "Destination",
     "noDestination": "Aucune destination enregistrée",
+    "accountNotRecorded": "Le compte crédité n'a pas été enregistré",
+    "noAccountForMethod": "Pas de compte pour ce mode de paiement",
     "source": "Source",
     "sourceType": "Type",
     "linkedArtefact": "Pièce liée",
     "notes": "Notes",
     "actions": "Actions",
+    "payments": {
+      "title": "Paiements",
+      "paid": "Payé",
+      "remaining": "Reste à payer",
+      "empty": "Aucun paiement enregistré pour le moment",
+      "loading": "Chargement des paiements…",
+      "loadFailed": "Les paiements n'ont pas pu être chargés.",
+      "add": "Ajouter un paiement",
+      "save": "Enregistrer le paiement",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "amount": "Montant",
+      "channel": "Payé par",
+      "channelPlaceholder": "Choisir un moyen de paiement",
+      "channelDetail": "Détail du canal",
+      "channelDetailPlaceholder": "ex. Orange Money, Wave",
+      "recipientType": "Payé à",
+      "recipientName": "Nom du bénéficiaire",
+      "paidAt": "Date du paiement",
+      "reference": "Référence",
+      "recipient": "Bénéficiaire",
+      "added": "Paiement enregistré",
+      "validation": {
+        "amountRequired": "Saisissez un montant supérieur à zéro.",
+        "channelRequired": "Indiquez comment le paiement a été effectué."
+      },
+      "recipientTypes": {
+        "owner": "Propriétaire",
+        "third_party": "Tiers (désigné par le propriétaire)",
+        "vendor": "Prestataire",
+        "renter": "Locataire",
+        "other": "Autre"
+      }
+    },
     "events": {
       "created": "Créé",
       "signatureRequested": "Signature demandée",
-      "deposited": "Déposé",
-      "confirmed": "Confirmé",
-      "validated": "Validé",
+      "deposited": "Envoyé",
+      "confirmed": "Payé",
       "cancelled": "Annulé",
       "failed": "Échoué"
+    },
+    "batch": "Lot {reference}",
+    "proof": "Justificatif de paiement",
+    "sentReference": "Référence du paiement",
+    "confirmationReference": "Référence de confirmation",
+    "ownerStatement": "Relevé propriétaire",
+    "paidOn": "Payé le",
+    "ledger": {
+      "title": "Écritures",
+      "date": "Date",
+      "account": "Compte",
+      "out": "Sortie",
+      "in": "Entrée",
+      "accounts": {
+        "owner": "Compte du propriétaire",
+        "agency": "Compte de l'agence",
+        "renter": "Compte du locataire",
+        "vendor": "Compte du fournisseur",
+        "other": "Compte"
+      },
+      "buckets": {
+        "cash": "trésorerie détenue",
+        "commission": "commissions",
+        "owner_advances": "avances propriétaires",
+        "deposits": "dépôts de garantie"
+      },
+      "categories": {
+        "owner_period_payout": "Versement au propriétaire",
+        "owner_advance_disbursement": "Avance versée au propriétaire",
+        "vendor_payment": "Paiement fournisseur",
+        "renter_refund": "Remboursement du locataire",
+        "tax_payment": "Impôt payé",
+        "deposit_application": "Imputation du dépôt",
+        "other": "Paiement"
+      }
     }
   },
   "actions": {
@@ -144,7 +217,7 @@
     "recordVendorPayment": "Enregistrer un paiement prestataire",
     "recordRenterRefund": "Enregistrer un remboursement locataire",
     "generateStatement": "Générer un relevé",
-    "prepareWave": "Préparer une vague",
+    "prepareWave": "Préparer un lot",
     "uploadBankFile": "Téléverser fichier bancaire",
     "uploadBankFileComingSoon": "Bientôt disponible — rapprochement bancaire automatisé (Phase 4)"
   },
@@ -278,7 +351,631 @@
     "BODY_MIXES_TRANSITION_AND_EDIT": "Impossible de combiner une action de transition avec des modifications de champs",
     "DISBURSEMENT_NOT_FOUND": "Versement introuvable",
     "INSUFFICIENT_CLEARED_FUNDS": "Fonds compensés insuffisants pour ce versement",
+    "DISBURSEMENT_NOT_PAYABLE": "Les paiements ne peuvent être ajoutés qu'une fois le versement signé et tant qu'il n'est pas entièrement payé.",
+    "DISBURSEMENT_HAS_PAYMENTS": "Ce versement a déjà des paiements : il ne peut plus être annulé ni marqué comme échoué.",
+    "PAYMENT_EXCEEDS_REMAINING": "Ce paiement dépasse le montant qui reste à payer.",
+    "INVALID_PAYMENT_AMOUNT": "Saisissez un montant supérieur à zéro.",
+    "PAYMENT_CURRENCY_MISMATCH": "La devise du paiement ne correspond pas à celle du versement.",
+    "PAYMENT_CHANNEL_REQUIRED": "Indiquez comment le paiement a été effectué.",
+    "INVALID_RECIPIENT_TYPE": "Le type de bénéficiaire sélectionné n'est pas valide.",
+    "INVALID_CHANNEL": "Le moyen de paiement sélectionné n'est pas disponible pour votre agence.",
+    "CHANNEL_VALIDATION_UNAVAILABLE": "Les moyens de paiement n'ont pas pu être vérifiés pour le moment. Veuillez réessayer.",
+    "INVALID_PAID_AT": "La date du paiement n'est pas valide.",
     "disbursement_cleared_funds_currency_mismatch": "La devise des fonds compensés ne correspond pas à la devise du versement",
-    "unknown": "Une erreur est survenue. Réessayez."
+    "unknown": "Une erreur est survenue. Réessayez.",
+    "VENDOR_BILLS_REQUIRED": "Choisissez les factures approuvées que ce paiement règle.",
+    "BILLS_ONLY_FOR_VENDORS": "Seul un paiement fournisseur peut régler des factures.",
+    "BILL_NOT_FOUND": "Une facture est introuvable. Actualisez et réessayez.",
+    "BILL_NOT_APPROVED": "Seules les factures approuvées peuvent être payées.",
+    "BILL_PAYMENT_IN_PROGRESS": "Un paiement de l'une de ces factures est déjà en cours.",
+    "BILL_VENDOR_MISMATCH": "Toutes les factures doivent être de ce fournisseur.",
+    "BILL_CURRENCY_MISMATCH": "Toutes les factures doivent être dans la devise du paiement.",
+    "BILL_AMOUNT_MISMATCH": "Le montant doit être le total des factures.",
+    "BILL_PAYMENT_UNAVAILABLE": "Les factures ne peuvent pas être payées pour le moment. Réessayez.",
+    "DISBURSEMENT_PAYS_BILLS_IN_FULL": "Un paiement de factures part en une seule fois."
+  },
+  "funds": {
+    "kpi": {
+      "available": "Disponible à reverser",
+      "availableHint": "Encaissements des propriétaires, encaissés effectivement, pas encore reversés ni réservés pour un versement en cours.",
+      "owners": "{count} propriétaire(s)",
+      "inProgress": "Versements en cours",
+      "inProgressHint": "Versements créés mais pas encore envoyés. L'argent leur est réservé.",
+      "notCleared": "Non encore encaissé",
+      "notClearedHint": "Paiements de locataires enregistrés mais pas encore encaissés, comme un chèque en attente. Ils comptent une fois encaissés.",
+      "notClearedSub": "Chèques en attente d'encaissement",
+      "owed": "Dû par les propriétaires",
+      "owedHint": "Propriétaires dont les dépenses dépassent les encaissements. Récupéré sur leurs prochains encaissements."
+    },
+    "search": "Rechercher un propriétaire",
+    "asOf": "Au {date}",
+    "loading": "Chargement des fonds des propriétaires…",
+    "loadFailed": "Les fonds des propriétaires n'ont pas pu être chargés. Veuillez réessayer.",
+    "empty": "Aucun compte propriétaire pour le moment",
+    "col": {
+      "owner": "Propriétaire",
+      "broughtForward": "Report",
+      "collected": "Encaissé",
+      "deductions": "Déductions",
+      "inProgress": "En cours",
+      "notCleared": "Non encaissé",
+      "available": "Disponible",
+      "status": "Statut",
+      "actions": "Actions",
+      "debit": "Solde débiteur",
+      "adjustments": "Ajustements",
+      "balance": "Solde",
+      "properties": "{count} bien | {count} biens"
+    },
+    "status": {
+      "ready": "Prêt à reverser",
+      "in_progress": "Versement en cours",
+      "waiting_clearance": "En attente d'encaissement",
+      "owes_agency": "Doit à l'agence",
+      "nothing_to_pay": "Rien à reverser"
+    },
+    "disburse": "Reverser",
+    "lineKind": {
+      "collection": "Loyer encaissé",
+      "expense": "Dépense à la charge du propriétaire",
+      "advance_recovery": "Avance récupérée",
+      "disbursement": "Versement",
+      "adjustment": "Autre mouvement"
+    },
+    "sheet": {
+      "ariaLabel": "Fonds du propriétaire",
+      "title": "Fonds du propriétaire",
+      "period": "Du {from} au {to}",
+      "broughtForward": "Report",
+      "collected": "Encaissé sur la période (y compris loyers réglés par avoir)",
+      "commission": "− Commission de l'agence",
+      "otherDeductions": "− Dépenses, avances récupérées et versements",
+      "balance": "= Solde du propriétaire",
+      "inProgress": "− Versements en cours",
+      "available": "= Disponible à reverser",
+      "notClearedNote": "{amount} reçus des locataires ne sont pas encore encaissés. Ils compteront une fois encaissés.",
+      "unexplained": "{amount} sur ce compte ne sont pas expliqués par les mouvements listés. Vérifiez le grand livre du propriétaire.",
+      "collections": "Loyers encaissés, par mois de loyer",
+      "col": {
+        "rentMonth": "Mois de loyer",
+        "renter": "Locataire · lot",
+        "received": "Reçu le",
+        "gross": "Payé",
+        "commission": "Commission",
+        "ownerShare": "Part propriétaire"
+      },
+      "otherMovements": "Autres mouvements",
+      "openDisbursements": "Versements en cours",
+      "uncleared": "Paiements de locataires non encore encaissés",
+      "disburse": "Reverser {amount}",
+      "adjustments": "+ Ajustements"
+    },
+    "clearFilter": "Effacer le filtre",
+    "count": "{count} propriétaire(s)",
+    "emptyHint": "Les comptes propriétaires apparaissent ici une fois les propriétaires créés.",
+    "emptyFiltered": "Aucun propriétaire ne correspond",
+    "emptyFilteredHint": "Essayez une autre recherche ou effacez le filtre.",
+    "plusNotCleared": "+ {amount} non encore encaissés",
+    "viewFunds": "Voir les fonds",
+    "viewFundsOf": "Voir les fonds de {name}",
+    "disburseTo": "Reverser à {name}",
+    "chips": {
+      "all": "Tous",
+      "with_funds": "Avec fonds",
+      "debit": "Débiteurs",
+      "zero": "À zéro"
+    },
+    "showBreakdown": "Afficher le détail",
+    "hideBreakdown": "Masquer le détail",
+    "breakdownHint": "Report + encaissé − déductions + ajustements = solde ; solde − en cours = disponible.",
+    "filters": "Filtrer les propriétaires",
+    "asOfLabel": "Au",
+    "amountsIn": "Montants en {currency}",
+    "past": {
+      "banner": "Situation au {date}. Les reversements se font sur la situation du jour.",
+      "backToToday": "Revenir à aujourd'hui"
+    },
+    "statusShort": {
+      "ready": "Prêt",
+      "in_progress": "En cours",
+      "waiting_clearance": "À encaisser",
+      "owes_agency": "Débiteur",
+      "nothing_to_pay": "Soldé"
+    },
+    "select": {
+      "all": "Sélectionner tous les propriétaires avec des fonds",
+      "one": "Sélectionner {name}",
+      "count": "{count} propriétaire sélectionné | {count} propriétaires sélectionnés",
+      "total": "Total à reverser",
+      "clear": "Effacer la sélection",
+      "prepare": "Préparer le lot ({amount})",
+      "owesAgency": "Ce propriétaire doit de l'argent à l'agence et ne peut pas être payé."
+    }
+  },
+  "plan": {
+    "title": "Préparer un lot",
+    "subtitle": "Chaque propriétaire part de son disponible. Augmentez un montant pour ajouter une avance de l'agence, ou reportez un propriétaire à un prochain lot.",
+    "col": {
+      "amount": "À verser",
+      "method": "Moyen"
+    },
+    "noBank": "Aucune coordonnée bancaire",
+    "notCleared": "{amount} non encore encaissés, non inclus",
+    "advance": "Dont une avance de l'agence de {amount}",
+    "advanceHint": "À valider par le dirigeant de l'agence ; récupérée sur les prochains encaissements du propriétaire.",
+    "payAvailable": "Verser le disponible",
+    "defer": "Reporter à un prochain lot",
+    "deferOwner": "Reporter {name} à un prochain lot",
+    "fromFunds": "Sur les fonds des propriétaires",
+    "advances": "Avances de l'agence",
+    "total": "Total",
+    "agencyFunds": "Fonds propres disponibles",
+    "agencyShort": "Ces avances dépassent les fonds propres disponibles. Elles peuvent être demandées, mais pas validées tant que les fonds propres ne suffisent pas.",
+    "notes": "Note (facultatif)",
+    "cancel": "Annuler",
+    "preparing": "Préparation…",
+    "submit": "Préparer le lot : {count} propriétaire, {amount} | Préparer le lot : {count} propriétaires, {amount}",
+    "empty": "Aucun propriétaire dans ce lot. Sélectionnez des propriétaires avec un disponible dans l'onglet Fonds.",
+    "done": {
+      "title": "Lot {reference} préparé",
+      "prepared": "{count} versement en brouillon. | {count} versements en brouillon.",
+      "awaiting": "{count} avance attend la validation du dirigeant. | {count} avances attendent la validation du dirigeant.",
+      "failed": "{count} propriétaire n'a pas pu être ajouté | {count} propriétaires n'ont pas pu être ajoutés",
+      "view": "Voir le lot"
+    },
+    "errors": {
+      "generic": "Ceci n'a pas pu être préparé. Veuillez réessayer.",
+      "insufficient_funds": "Le disponible du propriétaire a changé entre-temps.",
+      "batch_owner_owes_agency": "Un propriétaire du lot doit de l'argent à l'agence.",
+      "batch_owner_not_found": "Un propriétaire du lot n'a pas de compte ouvert.",
+      "batch_invalid_amount": "Chaque montant doit être supérieur à zéro.",
+      "batch_duplicate_owner": "Un propriétaire apparaît deux fois.",
+      "batch_empty": "Ajoutez au moins un propriétaire.",
+      "batch_too_many_rows": "Un lot compte au plus 200 propriétaires.",
+      "batch_invalid_method": "Choisissez un moyen de paiement pour chaque propriétaire.",
+      "trust_funding_not_allowed": "Cette agence ne verse pas d'avances sur les fonds encaissés.",
+      "disbursement_failed": "Le versement n'a pas pu être créé.",
+      "advance_request_failed": "L'avance n'a pas pu être demandée.",
+      "batch_funds_changed": "Le disponible d'un propriétaire a changé depuis l'ouverture de ce lot. Fermez-le et préparez le lot à nouveau."
+    },
+    "nothingAvailable": "Rien de disponible : saisissez un montant pour le payer en avance de l'agence."
+  },
+  "batches": {
+    "loading": "Chargement des lots…",
+    "loadFailed": "Les lots n'ont pas pu être chargés. Veuillez réessayer.",
+    "empty": "Aucun lot pour le moment",
+    "emptyHint": "Sélectionnez des propriétaires dans l'onglet Fonds, puis préparez un lot.",
+    "col": {
+      "batch": "Lot",
+      "owners": "Propriétaires"
+    },
+    "status": {
+      "awaiting_approval": "En attente de validation",
+      "ready": "Prêt à envoyer",
+      "sending": "Envoi en cours",
+      "completed": "Terminé",
+      "failed": "Non préparé",
+      "cancelled": "Annulé"
+    },
+    "issues": "À vérifier",
+    "detailTitle": "Lot de paiements",
+    "awaitingNote": "{count} avance attend la validation du dirigeant. | {count} avances attendent la validation du dirigeant.",
+    "openAdvances": "Ouvrir les avances propriétaires",
+    "advanceStatus": {
+      "requested": "Avance en attente de validation",
+      "approved": "Avance validée",
+      "rejected": "Avance refusée",
+      "disbursed": "Avance versée",
+      "partially_recouped": "Avance versée, en cours de récupération",
+      "fully_recouped": "Avance récupérée",
+      "written_off": "Avance passée en perte"
+    },
+    "payment": "Paiement",
+    "onePayment": "Un seul paiement, avance comprise",
+    "actions": {
+      "requestSignature": "Envoyer à la signature ({count})",
+      "markSent": "Enregistrer l'envoi ({count})",
+      "working": "Enregistrement…"
+    },
+    "sendTitle": "Enregistrer l'envoi des paiements",
+    "sendHint": "Chaque propriétaire reçoit un seul paiement : la part prise sur ses fonds et l'avance éventuelle partent ensemble.",
+    "referenceLabel": "Référence du paiement",
+    "referencePlaceholder": "Référence du virement, du mobile money ou du chèque",
+    "signatureHint": "Les versements signés peuvent être enregistrés comme envoyés.",
+    "result": {
+      "signature": "{count} versement envoyé à la signature. | {count} versements envoyés à la signature.",
+      "sent": "{count} paiement enregistré comme envoyé. | {count} paiements enregistrés comme envoyés.",
+      "nothing": "Rien à mettre à jour."
+    },
+    "notDoneTitle": "Non mis à jour",
+    "notDone": {
+      "advance_awaiting_approval": "L'avance attend sa validation.",
+      "signature_needed": "Envoyez-le d'abord à la signature.",
+      "owner_account_closed": "Le compte du propriétaire est clôturé.",
+      "agency_funds_insufficient": "L'agence n'a pas assez de fonds pour l'avance.",
+      "generic": "N'a pas pu être mis à jour."
+    },
+    "errors": {
+      "batch_reference_required": "Saisissez la référence du paiement.",
+      "generic": "Le lot n'a pas pu être mis à jour. Réessayez."
+    },
+    "instructions": {
+      "title": "Instructions d'envoi",
+      "hint": "Ce qu'il faut faire pour envoyer les paiements restants, par moyen. Chaque propriétaire reçoit un seul montant : ses fonds et l'avance éventuelle ensemble.",
+      "method": {
+        "bank_transfer": "Virements",
+        "mobile_money": "Mobile money",
+        "check": "Chèques",
+        "cash": "Espèces"
+      },
+      "how": {
+        "bank_transfer": "Faites un virement par ligne depuis le compte de l'agence, avec la référence du lot.",
+        "mobile_money": "Envoyez un paiement par ligne depuis le portefeuille de l'agence, avec la référence du lot.",
+        "check": "Établissez un chèque par ligne au nom du propriétaire ; le numéro du chèque est la référence du paiement.",
+        "cash": "Remettez le montant contre un reçu signé."
+      },
+      "count": "{count} paiement | {count} paiements",
+      "download": "Télécharger la liste (CSV)",
+      "noAccount": "Aucun compte enregistré : ajoutez-en un sur la fiche du propriétaire",
+      "csv": {
+        "owner": "Propriétaire",
+        "account": "Compte",
+        "amount": "Montant",
+        "currency": "Devise",
+        "reference": "Référence"
+      }
+    }
+  },
+  "approvals": {
+    "filterLabel": "Filtrer la file",
+    "all": "Tout",
+    "mine": "Qui me sont attribués",
+    "loading": "Chargement des validations et anomalies…",
+    "loadFailed": "Les validations et anomalies n'ont pas pu être chargées. Réessayez.",
+    "empty": "Rien à traiter",
+    "emptyMine": "Rien ne vous est attribué",
+    "unknownPayee": "Bénéficiaire inconnu",
+    "agencyQueue": "File de l'agence",
+    "me": "Moi",
+    "col": {
+      "item": "À traiter",
+      "amount": "Montant",
+      "since": "Depuis",
+      "assignee": "Traité par",
+      "actions": "Actions",
+      "status": "Statut"
+    },
+    "kind": {
+      "advance_approval": "Avance à valider",
+      "signature": "Signature requise",
+      "missing_bank": "Coordonnées bancaires manquantes",
+      "failed_payment": "Paiement en échec",
+      "waiting_clearance": "En attente d'encaissement",
+      "owes_agency": "Doit à l'agence",
+      "recovery_plan": "Plan d'apurement à valider",
+      "statement_line": "Ligne de relevé à traiter"
+    },
+    "hint": {
+      "advance_approval": "Le dirigeant la valide ou la refuse",
+      "signature": "Signez le versement avant son envoi",
+      "missing_bank": "Virement sans compte bancaire de destination",
+      "failed_payment": "Vérifiez le motif et payez à nouveau",
+      "waiting_clearance": "Encaissements enregistrés mais pas encore crédités",
+      "owes_agency": "Récupéré sur les prochains encaissements",
+      "recovery_plan": "Dette du propriétaire en {count} échéance | Dette du propriétaire en {count} échéances",
+      "statement_line": ""
+    },
+    "actions": {
+      "approve": "Valider",
+      "reject": "Refuser",
+      "confirmReject": "Refuser l'avance",
+      "cancel": "Annuler",
+      "open": "Ouvrir"
+    },
+    "errors": {
+      "assignFailed": "L'élément n'a pas pu être attribué. Réessayez.",
+      "noteFailed": "La note n'a pas pu être enregistrée. Réessayez.",
+      "resolveFailed": "L'élément n'a pas pu être mis à jour. Réessayez."
+    },
+    "cards": {
+      "approvals": "Validations",
+      "approvalsSub": "Avances, plans d'apurement et signatures en attente",
+      "exceptions": "Anomalies",
+      "exceptionsSub": "Coordonnées bancaires manquantes, paiements en échec",
+      "mine": "Qui me sont attribués",
+      "mineSub": "Éléments que vous traitez",
+      "receivables": "Créances propriétaires",
+      "receivablesSub": "{count} élément à suivre | {count} éléments à suivre"
+    },
+    "sections": {
+      "label": "Sections",
+      "queue": "À traiter",
+      "monitoring": "Suivi",
+      "closed": "Résolus"
+    },
+    "filters": {
+      "type": "Type",
+      "handler": "Traité par",
+      "anyone": "Tout le monde"
+    },
+    "monitoringHint": "Les propriétaires débiteurs remboursent sur leurs prochains encaissements, et les fonds non encaissés le seront d'eux-mêmes. Aucune action n'est nécessaire sauf problème ; attribuez l'élément à quelqu'un si c'est le cas.",
+    "emptyMonitoring": "Aucun propriétaire ne doit d'argent à l'agence et aucun fonds n'attend d'être encaissé.",
+    "emptyClosed": "Rien n'a été résolu ni écarté.",
+    "selectAll": "Tout sélectionner",
+    "selectOne": "Sélectionner {name}",
+    "primary": {
+      "advance_approval": "Valider",
+      "signature": "Vérifier et signer",
+      "missing_bank": "Ajouter le RIB",
+      "failed_payment": "Ouvrir",
+      "waiting_clearance": "Voir les fonds",
+      "owes_agency": "Voir les fonds",
+      "recovery_plan": "Examiner",
+      "statement_line": "Traiter"
+    },
+    "status": {
+      "advance_approval": "En attente de validation",
+      "signature": "En attente de signature",
+      "missing_bank": "RIB manquant",
+      "failed_payment": "Paiement en échec",
+      "waiting_clearance": "Pas encore encaissé",
+      "owes_agency": "Récupération en cours",
+      "recovery_plan": "En attente de validation",
+      "statement_line": "À traiter"
+    },
+    "resolution": {
+      "resolved": "Résolu",
+      "dismissed": "Écarté"
+    },
+    "menu": {
+      "label": "Autres actions pour {name}",
+      "view": "Voir le détail",
+      "assignMe": "Me l'attribuer",
+      "reassign": "Réattribuer…",
+      "addNote": "Ajouter une note",
+      "editNote": "Modifier la note",
+      "resolve": "Marquer comme résolu",
+      "dismiss": "Écarter",
+      "reopen": "Rouvrir"
+    },
+    "bulk": {
+      "selected": "{count} élément sélectionné | {count} éléments sélectionnés"
+    },
+    "noteDialog": {
+      "title": "Note",
+      "placeholder": "Ce qui a été fait, qui a été appelé, ce qui est attendu…",
+      "save": "Enregistrer la note"
+    },
+    "reassignDialog": {
+      "title": "Réattribuer {count} élément | Réattribuer {count} éléments",
+      "save": "Réattribuer"
+    },
+    "rejectDialog": {
+      "title": "Refuser l'avance",
+      "message": "Refuser l'avance demandée pour {name} ? Indiquez pourquoi ; le motif reste avec l'avance."
+    },
+    "dismissDialog": {
+      "title": "Écarter",
+      "message": "Écarter cet élément ? Il quitte la file jusqu'à ce que son montant change. | Écarter ces {count} éléments ? Ils quittent la file jusqu'à ce que leur montant change."
+    }
+  },
+  "live": {
+    "label": "En direct",
+    "hint": "Se met à jour dès qu'un membre de l'agence enregistre un changement de paiement."
+  },
+  "funding": {
+    "owner_funds": "Fonds du propriétaire",
+    "agency_funds": "Fonds propres",
+    "deposit": "Dépôt de garantie",
+    "tax_withheld": "Retenue fiscale",
+    "advance": "Avance de l'agence",
+    "renter": "Refacturé au locataire",
+    "passthrough": "Payé pour le compte de"
+  },
+  "payables": {
+    "funding": "Financement",
+    "plusAdvance": "+ {amount} d'avance",
+    "bills": {
+      "title": "Factures fournisseurs à payer",
+      "hint": "Factures validées sans paiement, les plus urgentes d'abord.",
+      "total": "{count} facture | {count} factures",
+      "loadFailed": "Les factures fournisseurs n'ont pas pu être chargées.",
+      "noSupplier": "Fournisseur non indiqué",
+      "pay": "Payer",
+      "col": {
+        "supplier": "Fournisseur",
+        "due": "Échéance"
+      },
+      "view": "Voir",
+      "paid": "Facture enregistrée comme payée.",
+      "inProgress": "Paiement en cours · {status}",
+      "closeMenu": "Fermer",
+      "prepare": "Préparer le paiement",
+      "prepareHint": "Payer sur le compte du fournisseur. Passe par la signature et apparaît dans À payer.",
+      "alreadyPaid": "Déjà payée",
+      "alreadyPaidHint": "Espèces ou payée hors de l'application. Saisissez la date, le moyen et la référence."
+    },
+    "steps": {
+      "draft": "À envoyer à la signature",
+      "pending_signature": "En attente de signature",
+      "deposited": "Envoyés, à marquer payés",
+      "bills": "Factures fournisseurs à payer",
+      "count": "{count} paiement | {count} paiements"
+    }
+  },
+  "history": {
+    "period": "Payé entre",
+    "from": "Du",
+    "to": "Au",
+    "clear": "Effacer",
+    "date": "Date",
+    "bills": {
+      "title": "Factures fournisseurs payées",
+      "hint": "Factures payées sur la période, les plus récentes d'abord.",
+      "empty": "Aucune facture fournisseur payée sur cette période.",
+      "more": "Afficher plus ({shown} sur {total})",
+      "summary": "{count} facture fournisseur payée | {count} factures fournisseurs payées",
+      "show": "Afficher",
+      "payments": "{count} paiement | {count} paiements"
+    }
+  },
+  "ownerFundsCheck": {
+    "available": "Disponible à verser :",
+    "owes": "Ce propriétaire doit {amount} à l'agence ; ce montant est récupéré sur ses prochains encaissements. Rien ne peut être versé maintenant.",
+    "shortfallLegend": "Que faire du montant au-delà du disponible",
+    "shortfall": "{amount} de plus que ce dont dispose le propriétaire. Choisissez :",
+    "payAvailable": "Verser le disponible ({amount})",
+    "addAdvance": "Ajouter une avance de l'agence de {amount}, validée par le dirigeant et envoyée avec le paiement",
+    "agencyFunds": "Fonds propres disponibles : {amount}",
+    "agencyShort": "insuffisant",
+    "defer": "Reporter : payer plus tard",
+    "reviewAdvance": "Dont avance de l'agence {amount} — préparé en lot, envoyé après validation"
+  },
+  "newDisbursement": "Nouveau versement",
+  "recovery": {
+    "dueOn": "Échéance",
+    "amount": "Montant",
+    "status": {
+      "requested": "En attente de validation",
+      "approved": "En cours",
+      "completed": "Terminé",
+      "rejected": "Refusé",
+      "cancelled": "Annulé"
+    },
+    "actions": {
+      "approve": "Valider",
+      "reject": "Refuser",
+      "cancel": "Annuler le plan"
+    },
+    "create": {
+      "menu": "Créer un plan d'apurement",
+      "title": "Mettre en place un plan d'apurement",
+      "subtitle": "{name} doit {owed} à l'agence. Saisissez les échéances prévues dans l'accord ; la dette est récupérée sur les encaissements du propriétaire à chaque échéance.",
+      "total": "Montant à étaler",
+      "count": "Échéances",
+      "every": "Tous les",
+      "monthly": "Mois",
+      "quarterly": "Trimestres",
+      "firstDue": "Première échéance",
+      "agreementRef": "Référence de l'accord",
+      "agreementRefPlaceholder": "ex. courrier signé du 12 décembre",
+      "restDueNow": "Le reste, {amount}, reste dû tout de suite et est récupéré sur les prochains encaissements.",
+      "schedule": "Échéancier",
+      "scheduleHint": "Modifiez une date ou un montant pour suivre l'accord.",
+      "spreadEvenly": "Répartir à nouveau",
+      "scheduleTotal": "Total des échéances",
+      "notes": "Notes",
+      "approvalHint": "Le gérant de l'agence valide le plan. D'ici là, toute la dette reste due.",
+      "submit": "Envoyer pour validation"
+    },
+    "problems": {
+      "incomplete": "Chaque échéance doit avoir une date et un montant.",
+      "past": "Une échéance ne peut pas tomber avant aujourd'hui.",
+      "order": "Chaque échéance tombe après la précédente.",
+      "exceeds": "Les échéances dépassent les {owed} dus."
+    },
+    "panel": {
+      "title": "{amount} en {count} échéance | {amount} en {count} échéances",
+      "agreement": "Accord {ref}",
+      "proposed": "Proposé par {name} le {date}",
+      "dueSoFar": "{amount} échu ({done} sur {count})",
+      "next": "Prochaine le {date}",
+      "restDueNow": "Le propriétaire doit {owed} ; le reste, {amount}, reste dû tout de suite.",
+      "reason": "Motif : {reason}",
+      "fallenDue": "échue",
+      "showAll": "Voir les {count}",
+      "showLess": "Voir moins",
+      "dialogTitle": "Plan d'apurement",
+      "onPlan": "Plan d'apurement en cours",
+      "none": "Aucun plan d'apurement.",
+      "sectionTitle": "Plan d'apurement",
+      "sectionHint": "Dette remboursée sur plusieurs versements, selon les échéances d'un accord validé par le gérant de l'agence.",
+      "history": "Plans précédents"
+    },
+    "dialogs": {
+      "reason": "Motif (facultatif)",
+      "approve": {
+        "title": "Valider le plan d'apurement ?",
+        "message": "{name} rembourse {amount} en {count} échéances. Les échéances à venir n'empêchent plus de verser le propriétaire."
+      },
+      "reject": {
+        "title": "Refuser le plan d'apurement ?",
+        "message": "Toute la dette de {name} reste due tout de suite."
+      },
+      "cancel": {
+        "title": "Retirer le plan d'apurement ?",
+        "message": "Le plan de {name} ne sera pas soumis à validation.",
+        "messageApproved": "Toute la dette restante de {name} devient due tout de suite et est récupérée sur les prochains encaissements."
+      }
+    },
+    "errors": {
+      "generic": "Le plan d'apurement n'a pas pu être enregistré. Réessayez.",
+      "recovery_plan_exists": "Ce propriétaire a déjà un plan d'apurement.",
+      "recovery_plan_nothing_owed": "Ce propriétaire ne doit plus rien à l'agence.",
+      "recovery_plan_exceeds_debt": "Le propriétaire doit désormais moins que le plan. Refusez-le et mettez-en place un nouveau.",
+      "recovery_plan_approver_required": "Seul le gérant de l'agence peut le faire.",
+      "recovery_plan_not_pending": "Ce plan a déjà été traité.",
+      "recovery_plan_closed": "Ce plan est déjà clos.",
+      "recovery_plan_instalments_invalid": "Chaque échéance doit avoir une date et un montant.",
+      "recovery_plan_instalment_in_past": "Une échéance ne peut pas tomber avant aujourd'hui.",
+      "recovery_plan_instalments_order": "Chaque échéance tombe après la précédente."
+    }
+  },
+  "sortOut": {
+    "title": "Traiter une ligne de relevé",
+    "question": "Qu'était cette ligne ?",
+    "outcome": {
+      "owner_cost": "Une dépense à la charge du propriétaire",
+      "agency_cost": "Une dépense prise en charge par l'agence",
+      "owner_advance": "Une avance au propriétaire",
+      "owner_payout": "Un versement au propriétaire",
+      "settled_before_go_live": "Déjà réglée avant la mise en service",
+      "duplicate": "Un doublon d'une autre ligne"
+    },
+    "outcomeHint": {
+      "owner_cost": "Déduite de ce qui revient au propriétaire, à la date de la ligne.",
+      "agency_cost": "L'agence la supporte ; le propriétaire n'est pas débité.",
+      "owner_advance": "Récupérée sur les prochains encaissements du propriétaire.",
+      "owner_payout": "Enregistrée comme un versement au propriétaire, à la date de la ligne.",
+      "settled_before_go_live": "Les soldes d'ouverture l'incluent déjà. Rien n'est enregistré.",
+      "duplicate": "La même ligne a été importée deux fois. Rien n'est enregistré."
+    },
+    "owner": "Propriétaire",
+    "category": "Catégorie de dépense",
+    "method": "Mode de versement au propriétaire",
+    "note": "Note (facultatif)",
+    "final": "C'est définitif : la ligne quitte la file et son enregistrement est créé.",
+    "submit": "Traiter",
+    "reason": {
+      "no_rule": "Aucune règle d'import ne correspond à cette ligne.",
+      "purpose_conflict": "L'import a trouvé plusieurs sens possibles pour cette ligne.",
+      "outside_period": "La ligne mentionne une date antérieure à la période d'import.",
+      "statement_total_mismatch": "Les lignes de son relevé ne correspondent pas au total du relevé.",
+      "party_mismatch": "Le propriétaire ou le bien de la ligne ne correspond pas.",
+      "manual": "Mise en attente par l'équipe avant l'existence de cette file.",
+      "other": "L'import n'a pas pu placer cette ligne."
+    },
+    "errors": {
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "review_owner_required": "Choisissez le propriétaire concerné par cette ligne.",
+      "review_item_decided": "Cette ligne a déjà été traitée.",
+      "review_item_not_found": "Cette ligne n'existe plus.",
+      "invalid_review_outcome": "Choisissez ce qu'était cette ligne.",
+      "invalid_disbursement_method": "Choisissez le mode de versement."
+    }
+  },
+  "statementPanel": {
+    "ariaLabel": "Relevés propriétaire",
+    "title": "Relevés",
+    "close": "Fermer",
+    "rowAction": "Relevé",
+    "partyType": "Relevés pour",
+    "owner": "Propriétaire",
+    "searchLabel": "Trouver un propriétaire",
+    "searchPlaceholder": "Rechercher par nom ou code",
+    "noResults": "Aucun propriétaire trouvé.",
+    "searchError": "Impossible de charger les propriétaires. Veuillez réessayer.",
+    "change": "Changer de propriétaire",
+    "selected": "Propriétaire"
   }
 }

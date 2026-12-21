@@ -94,7 +94,7 @@
                 <span v-if="tenant.isVacant">
                   {{ $t('owner.reports.annualStatement.vacant') }}
                 </span>
-                <span v-else>{{ tenant.tenantName }}</span>
+                <span v-else>{{ titledName(tenant.tenantName, tenant.tenantSalutation, t) }}</span>
               </td>
 
               <!-- Monthly rent -->
@@ -174,7 +174,7 @@
             class="flex items-center justify-between text-sm"
           >
             <div>
-              <span class="font-medium text-gray-900">{{ arrear.tenantName }}</span>
+              <span class="font-medium text-gray-900">{{ titledName(arrear.tenantName, arrear.tenantSalutation, t) }}</span>
               <span class="ml-2 text-gray-500">
                 ({{ $t('owner.reports.annualStatement.arrearsOrigin') }}: {{ arrear.originPeriod }})
               </span>
@@ -195,6 +195,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { ChevronRightIcon } from '@heroicons/vue/24/outline'
 import type { PropertyStatement, TenantRow } from '@/types/ownerPortal'
 import { formatMoney } from '@/utils/currency'
@@ -204,6 +205,7 @@ const props = defineProps<{
   currency: string
   arrearsRecovered: {
     tenantName: string
+    tenantSalutation?: string | null
     originPeriod: string
     recoveredMonth: number
     amount: number

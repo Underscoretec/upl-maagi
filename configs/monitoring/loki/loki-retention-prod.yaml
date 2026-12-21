@@ -2,7 +2,7 @@
 #
 # Prod variant — mounted over /otel-lgtm/loki-config.yaml inside the prod
 # observability container. It is a verbatim copy of the bundled
-# config from grafana/otel-lgtm:0.28.0 PLUS the two blocks at the
+# config from grafana/otel-lgtm:0.28.0 (identical in 0.41.2) PLUS the two blocks at the
 # bottom (limits_config + compactor) that enforce a 7-day retention
 # on shipped log streams.
 #

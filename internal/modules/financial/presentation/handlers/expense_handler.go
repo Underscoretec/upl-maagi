@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"time"
@@ -20,6 +21,56 @@ import (
 type ExpenseHandler struct {
 	expenseService services.ExpenseServiceInterface
 	validator      *validator.Validate
+	summarizer     ExpenseSummarizer        // nil-safe; adds amount_total to the list
+	openPayments   expenseOpenPaymentReader // nil-safe; adds payment_in_progress
+}
+
+// expenseOpenPaymentReader finds the vendor payment under way for each bill. Implemented by
+// *repositories.DisbursementBillRepository.
+type expenseOpenPaymentReader interface {
+	OpenPayments(ctx context.Context, tenantID sharedDomain.ID, expenseIDs []sharedDomain.ID) (map[string]services.OpenBillPayment, error)
+}
+
+// WithOpenBillPayments shows, on each bill, the vendor payment under way that pays it.
+func (h *ExpenseHandler) WithOpenBillPayments(r expenseOpenPaymentReader) *ExpenseHandler {
+	h.openPayments = r
+	return h
+}
+
+// addOpenPayments fills payment_in_progress. A failed lookup leaves it out.
+func (h *ExpenseHandler) addOpenPayments(c *gin.Context, tenantID sharedDomain.ID, responses []*dto.ExpenseResponse) {
+	if h.openPayments == nil || len(responses) == 0 {
+		return
+	}
+	ids := make([]sharedDomain.ID, 0, len(responses))
+	for _, r := range responses {
+		if id, err := sharedDomain.ParseID(r.ID); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	open, err := h.openPayments.OpenPayments(c.Request.Context(), tenantID, ids)
+	if err != nil {
+		return
+	}
+	for _, r := range responses {
+		if p, ok := open[r.ID]; ok {
+			p := p
+			r.PaymentInProgress = &p
+		}
+	}
+}
+
+// ExpenseSummarizer totals every expense matching a filter (minor units). Implemented by
+// *repositories.ExpenseRepository.
+type ExpenseSummarizer interface {
+	Summarize(ctx context.Context, tenantID sharedDomain.ID, filter domain.ExpenseFilter) (count, total int64, currency string, err error)
+}
+
+// WithSummarizer adds the total of every matching expense to the list (the Payment Center bills
+// card and History period).
+func (h *ExpenseHandler) WithSummarizer(s ExpenseSummarizer) *ExpenseHandler {
+	h.summarizer = s
+	return h
 }
 
 // NewExpenseHandler creates a new ExpenseHandler.
@@ -103,6 +154,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 		BearerType:   domain.ExpenseBearerType(req.BearerType),
 		IncurredDate: incurredDate,
 		Metadata:     req.Metadata,
+		Line:         req.ExpenseLineDTO.ToDomain(),
 	}
 	if req.TaxAmount != nil {
 		m := mustNewMoney(req.TaxAmount.Amount, req.TaxAmount.Currency)
@@ -180,7 +232,9 @@ func (h *ExpenseHandler) GetExpense(c *gin.Context) {
 		}
 		return
 	}
-	presentation.SendSuccessResponse(c, http.StatusOK, "Expense retrieved successfully", dto.ExpenseToResponse(expense))
+	resp := dto.ExpenseToResponse(expense)
+	h.addOpenPayments(c, tenantID, []*dto.ExpenseResponse{resp})
+	presentation.SendSuccessResponse(c, http.StatusOK, "Expense retrieved successfully", resp)
 }
 
 // ListExpenses lists expenses with filtering and pagination.
@@ -284,6 +338,17 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 		}
 		filter.IncurredTo = &t
 	}
+	// paid_from / paid_to (YYYY-MM-DD): the day a bill was paid (Payment Center History).
+	for param, dst := range map[string]**time.Time{"paid_from": &filter.PaidFrom, "paid_to": &filter.PaidTo} {
+		if v := c.Query(param); v != "" {
+			t, err := time.Parse("2006-01-02", v)
+			if err != nil {
+				presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid "+param+" format", err)
+				return
+			}
+			*dst = &t
+		}
+	}
 	if v := c.Query("min_amount"); v != "" {
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil {
@@ -309,7 +374,23 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 	for i, e := range expenses {
 		responses[i] = dto.ExpenseToResponse(e)
 	}
-	presentation.SendPaginatedResponse(c, "Expenses retrieved successfully", responses, total, page, limit)
+	h.addOpenPayments(c, tenantID, responses)
+	if h.summarizer == nil {
+		presentation.SendPaginatedResponse(c, "Expenses retrieved successfully", responses, total, page, limit)
+		return
+	}
+	resp := expenseListWithTotal{PaginatedData: presentation.NewPaginatedData(responses, total, page, limit)}
+	if _, sum, currency, err := h.summarizer.Summarize(c.Request.Context(), tenantID, filter); err == nil {
+		resp.AmountTotal, resp.Currency = &sum, currency
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Expenses retrieved successfully", resp)
+}
+
+// expenseListWithTotal is the paginated list plus the total of every matching expense.
+type expenseListWithTotal struct {
+	presentation.PaginatedData
+	AmountTotal *int64 `json:"amount_total,omitempty"`
+	Currency    string `json:"currency,omitempty"`
 }
 
 // UpdateExpense updates a draft expense.
@@ -349,6 +430,10 @@ func (h *ExpenseHandler) UpdateExpense(c *gin.Context) {
 		Reference:   req.Reference,
 		Subcategory: req.Subcategory,
 		Metadata:    req.Metadata,
+	}
+	if req.ExpenseLineDTO != nil {
+		line := req.ExpenseLineDTO.ToDomain()
+		svcReq.Line = &line
 	}
 	if req.Amount != nil {
 		m := mustNewMoney(req.Amount.Amount, req.Amount.Currency)
@@ -592,7 +677,12 @@ func (h *ExpenseHandler) MarkExpensePaid(c *gin.Context) {
 	if !ok {
 		return
 	}
-	svcReq := services.MarkExpensePaidRequest{PaidAt: paidAt.UTC()}
+	svcReq := services.MarkExpensePaidRequest{
+		PaidAt:           paidAt.UTC(),
+		Channel:          req.Channel,
+		ChannelDetail:    req.ChannelDetail,
+		PaymentReference: req.PaymentReference,
+	}
 	expense, err := h.expenseService.MarkPaid(c.Request.Context(), expenseID, svcReq, tenantID, userID)
 	if err != nil {
 		if !handleExpenseDomainError(c, err, "Expense not found") {

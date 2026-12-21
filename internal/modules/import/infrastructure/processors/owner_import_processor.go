@@ -210,6 +210,22 @@ func (p *OwnerImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				Example:     "Jane Doe (Property Manager)",
 			},
 			{
+				Name:        "owner_salutation",
+				DisplayName: "Owner Title",
+				Required:    false,
+				DataType:    "string",
+				Description: "Title of the owner when a person: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). Ignored for a company or other represented owner. An unknown value is left empty with a warning.",
+				Example:     "M.",
+			},
+			{
+				Name:        "owner_manager_salutation",
+				DisplayName: "Owner Manager Title",
+				Required:    false,
+				DataType:    "string",
+				Description: "Title of the owner's manager or representative (owner_manager_name): M., Mme, Mlle, Dr, Me or Pr. Ignored when there is no manager name. An unknown value is left empty with a warning.",
+				Example:     "Mme",
+			},
+			{
 				Name:        "phone",
 				DisplayName: "Phone Number",
 				Required:    false,
@@ -576,6 +592,15 @@ func (p *OwnerImportProcessor) ProcessRecord(
 	lastName := strings.TrimSpace(record["last_name"])
 	companyName := strings.TrimSpace(record["company_name"])
 
+	// Salutations (owner_salutation / owner_manager_salutation): bad values warn, never reject.
+	salutation, managerSalutation := importOwnerSalutations(record, ownerType, record["manager_name"], result)
+	// A reused (duplicate) owner takes the file's salutations; other fields stay as stored.
+	refreshExisting := func(id domain.ID) {
+		if !options.DryRun {
+			applyOwnerSalutationsToExisting(ctx, p.getOwnerService(), id, tenantID, userID, salutation, managerSalutation)
+		}
+	}
+
 	// In-file identity de-duplication: the migration CSV repeats the same owner across many rows.
 	// Owners are unique on (first_name,last_name) for individuals, or (company_name) for companies.
 	if key := p.identityKey(ownerType, firstName, lastName, companyName); key != "" && p.seenIdentityKeys != nil {
@@ -619,6 +644,7 @@ func (p *OwnerImportProcessor) ProcessRecord(
 							}
 							result.Action = importDomain.ImportActionSkipped
 							result.EntityID = &existing.ID
+							refreshExisting(existing.ID)
 							result.ProcessingErrors = []importDomain.ProcessingError{{
 								Code:    importDomain.ProcessingErrorDuplicate,
 								Message: "Owner with same identity already exists",
@@ -653,6 +679,7 @@ func (p *OwnerImportProcessor) ProcessRecord(
 					},
 				}
 				result.EntityID = &existingOwner.ID
+				refreshExisting(existingOwner.ID)
 				return result, nil
 			}
 			// If same phone but different identity, continue with import.
@@ -675,6 +702,7 @@ func (p *OwnerImportProcessor) ProcessRecord(
 					Message: fmt.Sprintf("Owner with email %s and same name already exists (ID: %s)", email, existingOwner.ID.String()),
 				}}
 				result.EntityID = &existingOwner.ID
+				refreshExisting(existingOwner.ID)
 				return result, nil
 			}
 			// Same email but different identity: allow import as-is (no synthetic emails).
@@ -683,6 +711,7 @@ func (p *OwnerImportProcessor) ProcessRecord(
 
 	// Convert to create request (no synthetic/dummy emails)
 	createReq := p.convertToCreateRequest(record)
+	createReq.Salutation, createReq.ManagerSalutation = salutation, managerSalutation
 
 	// Create the owner using the service (use getter to always get current facade with encryption)
 	// Retry strategy:
@@ -754,6 +783,8 @@ func (p *OwnerImportProcessor) ProcessRecord(
 	if key := p.identityKey(ownerType, firstName, lastName, companyName); key != "" && p.seenIdentityKeys != nil {
 		p.seenIdentityKeys[key] = response.ID
 	}
+
+	mirrorSalutationWarnings(result)
 
 	// Surface any non-fatal warnings from retries
 	if len(warnings) > 0 {

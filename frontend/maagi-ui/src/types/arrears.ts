@@ -6,6 +6,8 @@ export interface ArrearsCase {
   /** Renter id (string). The case is grouped per renter. */
   renter_id: string
   renter_name: string
+  /** The renter's title code; none for a company. */
+  renter_salutation?: string
   /** Representative property; property_count > 1 means more are in arrears. */
   property_title: string
   property_count: number

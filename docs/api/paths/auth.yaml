@@ -178,27 +178,80 @@
       '200':
         description: Logout successful
 /auth/magic-link/verify:
-  get:
+  post:
     summary: Verify magic link
-    description: Verify magic link token and authenticate user
+    description: Verify a magic link token and authenticate the user.
     tags:
     - Magic Link
     security: []
-    parameters:
-    - name: token
-      in: query
+    requestBody:
       required: true
-      schema:
-        type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - token
+            properties:
+              token:
+                type: string
+                description: Token from the magic link
     responses:
       '200':
         description: Magic link verified, user authenticated
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/auth.yaml#/LoginResponse
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          email:
+                            type: string
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          tenant_id:
+                            type: string
+                          tenant_name:
+                            type: string
+                          status:
+                            type: string
+                          primary_role:
+                            type: [string, 'null']
+                          roles:
+                            type: array
+                            items:
+                              type: string
+                          ui_profile:
+                            type: string
+                      access_token:
+                        type: string
+                      refresh_token:
+                        type: string
+                      expires_in:
+                        type: integer
+                      token_type:
+                        type: string
+                        example: Bearer
       '400':
-        description: Invalid or expired token
+        description: Invalid request payload or validation error
+      '401':
+        description: Invalid or expired magic link, or signup not completed (code signup_incomplete)
+      '403':
+        description: portal_not_available, tenant_suspended or tenant_inactive
+      '500':
+        description: Internal server error
 /auth/activate:
   post:
     summary: Activate user account
@@ -520,7 +573,8 @@
       required: true
       schema:
         type: string
-      description: Full file path
+      description: Remaining file path after /public/files. Served by a catch-all route (gin *filepath), so the value may contain slashes and arrives with a leading slash.
+      allowReserved: true
     responses:
       '200':
         description: File content served
@@ -529,8 +583,14 @@
             schema:
               type: string
               format: binary
+      '400':
+        description: File path is required
+      '403':
+        description: File is not public
       '404':
         description: File not found
+      '500':
+        description: Internal server error
 /auth/discover:
   post:
     summary: Discover authentication methods
@@ -664,7 +724,11 @@
 /auth/otp/verify:
   post:
     summary: Verify OTP
-    description: Verify a one-time password and authenticate the user
+    description: >-
+      Verify a one-time password and sign in. When the phone number belongs to one account
+      that may sign in, the response carries the tokens. When several accounts share it, the
+      response is 409 account_selection_required listing them; send the same code again with
+      the chosen user_id. The code is used up only when a sign-in succeeds.
     tags:
     - OTP
     security: []
@@ -674,9 +738,21 @@
         application/json:
           schema:
             type: object
+            required: [session_id, code]
+            properties:
+              session_id:
+                type: string
+              code:
+                type: string
+                minLength: 6
+                maxLength: 6
+              user_id:
+                type: string
+                format: uuid
+                description: The account chosen from a 409 account_selection_required response.
     responses:
       '200':
-        description: Success
+        description: Signed in
         content:
           application/json:
             schema:
@@ -684,11 +760,19 @@
       '400':
         description: Invalid request
       '401':
-        description: Invalid or expired OTP
+        description: Invalid or expired OTP (VERIFICATION_FAILED, with attempts_remaining)
+      '403':
+        description: The account is inactive (account_inactive), or its agency is suspended (tenant_suspended) or deactivated (tenant_inactive)
       '404':
-        description: Not Found
+        description: No account uses this phone number (no_account_for_phone)
+      '409':
+        description: >-
+          Several accounts use this phone number (account_selection_required). details.accounts
+          lists user_id, first_name, last_name, tenant_id, tenant_name, user_role and user_role_slug.
       '500':
         description: Internal Server Error
+      '503':
+        description: Phone sign-in is not available (phone_sign_in_unavailable)
 /auth/otp/resend:
   post:
     summary: Resend OTP

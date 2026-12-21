@@ -168,7 +168,7 @@
                     <div v-if="income.property_reference" class="text-xs text-gray-500">{{ income.property_reference }}</div>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
-                    <div class="text-sm text-gray-900">{{ income.tenant_name || '-' }}</div>
+                    <div class="text-sm text-gray-900">{{ titledName(income.renter_name ?? income.tenant_name, income.renter_salutation, t) || '-' }}</div>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap text-right text-sm text-gray-900">
                     {{ formatMoney(income.monthly_rent) }}
@@ -402,6 +402,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   ArrowLeftIcon,
   ArrowDownTrayIcon,
@@ -411,6 +412,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { ownerFinancialService } from '@/services/ownerFinancialService'
 import { apiClient } from '@/services/apiClient'
+import { loadPreparedDocument } from '@/utils/preparedDocument'
 import type { MonthlyStatement } from '@/types/ownerFinancial'
 import type { Money } from '@/types/payments'
 import { subscribe, connect, type UnsubscribeFunction } from '@/services/websocket.service'
@@ -513,10 +515,8 @@ const loadStatement = async () => {
 const downloadStatement = async () => {
   if (!statement.value) return
   try {
-    const response = await apiClient.get(
-      `/owners/${ownerId.value}/statements/${statement.value.id}/pdf`,
-      { responseType: 'blob' },
-    )
+    const url = `/owners/${ownerId.value}/statements/${statement.value.id}/pdf`
+    const response = await loadPreparedDocument(() => apiClient.get(url, { responseType: 'blob' }))
     const blobUrl = URL.createObjectURL(response.data)
     const a = document.createElement('a')
     a.href = blobUrl

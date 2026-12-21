@@ -79,6 +79,8 @@ export interface CompanyInfo {
   website?: string
   description?: string
   business_hours?: BusinessHours
+  /** Legal details, keyed by the country's business_registration form fields. */
+  legal?: Record<string, unknown>
 }
 
 export interface BusinessHours {
@@ -175,6 +177,15 @@ class TenantApiService {
       console.error('Get current tenant API call failed:', error.message)
       throw error
     }
+  }
+
+  /**
+   * Replace the agency's legal details (agency admins). 422 legal_details_invalid
+   * carries the rejected fields in details.fields ({ field, code }).
+   */
+  async updateLegalDetails(values: Record<string, unknown>): Promise<Tenant> {
+    const response = await this.client.put<ApiResponse<Tenant>>('/tenants/current/legal-details', { values })
+    return handleApiResponse(response)
   }
 
   /**

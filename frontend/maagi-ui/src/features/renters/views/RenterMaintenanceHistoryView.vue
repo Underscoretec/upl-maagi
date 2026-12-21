@@ -279,6 +279,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -346,9 +347,9 @@ const filteredRequests = computed(() => {
   if (searchQuery.value.trim()) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(r =>
-      r.title.toLowerCase().includes(query) ||
-      r.description.toLowerCase().includes(query) ||
-      r.location.toLowerCase().includes(query)
+      matchesSearch(r.title, query) ||
+      matchesSearch(r.description, query) ||
+      matchesSearch(r.location, query)
     )
   }
   

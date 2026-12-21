@@ -17,7 +17,7 @@ services:
   # -------------------------------------------------------------------------
   traefik:
     logging: *default-logging
-    image: traefik:v3.6
+    image: traefik:v3.8.0
     container_name: maagi-traefik
     restart: unless-stopped
     security_opt:
@@ -50,8 +50,11 @@ services:
       - "traefik.http.routers.dashboard.service=api@internal"
       - "traefik.http.routers.dashboard.entrypoints=websecure"
       - "traefik.http.routers.dashboard.tls.certResolver=${DASHBOARD_CERT_RESOLVER:-tailscale}"
-      - "traefik.http.routers.dashboard.middlewares=strip-traefik,dashboard-auth@file"
-      - "traefik.http.middlewares.strip-traefik.stripprefix.prefixes=/traefik"
+      # api.basePath (traefik.yml) serves the dashboard under /traefik, so no
+      # prefix is stripped. /traefik and /traefik/ redirect to the dashboard page.
+      - "traefik.http.routers.dashboard.middlewares=traefik-dashboard-redirect,dashboard-auth@file"
+      - "traefik.http.middlewares.traefik-dashboard-redirect.redirectregex.regex=^(https?://[^/]+)/traefik/?$$"
+      - "traefik.http.middlewares.traefik-dashboard-redirect.redirectregex.replacement=$${1}/traefik/dashboard/"
       - "traefik.http.services.traefik-maagi.loadbalancer.server.port=80"
 
   # -------------------------------------------------------------------------
@@ -59,7 +62,7 @@ services:
   # -------------------------------------------------------------------------
   redis:
     logging: *default-logging
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     container_name: maagi-redis
     restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD} --maxmemory 256mb --maxmemory-policy allkeys-lru
@@ -80,7 +83,7 @@ services:
   # -------------------------------------------------------------------------
   nats:
     logging: *default-logging
-    image: nats:2-alpine
+    image: nats:2.15.3-alpine
     container_name: maagi-nats
     restart: unless-stopped
     command: "--jetstream --store_dir=/data --http_port=8222"
@@ -101,9 +104,10 @@ services:
   # -------------------------------------------------------------------------
   vault:
     logging: *default-logging
-    image: hashicorp/vault:1.21
+    image: hashicorp/vault:1.21.4
     container_name: maagi-vault
     restart: unless-stopped
+    # No init process here (unlike dev): see BACKLOG "Production Vault init process".
     cap_add:
       - IPC_LOCK
     environment:
@@ -129,7 +133,7 @@ services:
 
   vault-unseal:
     logging: *default-logging
-    image: hashicorp/vault:1.21
+    image: hashicorp/vault:1.21.4
     container_name: maagi-vault-unseal
     restart: unless-stopped
     environment:
@@ -205,7 +209,7 @@ services:
   # -------------------------------------------------------------------------
   observability:
     logging: *default-logging
-    image: grafana/otel-lgtm:0.28.0
+    image: grafana/otel-lgtm:0.41.2
     container_name: maagi-observability
     restart: unless-stopped
     environment:
@@ -286,7 +290,7 @@ services:
   # own components subcommand which exits cleanly when the binary is up.
   otel-collector:
     logging: *default-logging
-    image: otel/opentelemetry-collector-contrib:0.141.0
+    image: otel/opentelemetry-collector-contrib:0.166.0
     container_name: maagi-otel-collector
     restart: unless-stopped
     command: ['--config=/etc/otelcol/otel-collector.yml']
@@ -328,7 +332,7 @@ services:
 
   temporal-schema:
     logging: *default-logging
-    image: temporalio/admin-tools:1.31.0
+    image: temporalio/admin-tools:1.32.2
     container_name: maagi-temporal-schema
     restart: "no"
     environment:
@@ -412,7 +416,7 @@ services:
       component: "workflows"
 
   temporal:
-    image: temporalio/server:1.31.0
+    image: temporalio/server:1.32.2
     container_name: maagi-temporal
     restart: unless-stopped
     depends_on:
@@ -486,7 +490,7 @@ services:
 
   temporal-ui:
     logging: *default-logging
-    image: temporalio/ui:2.51.0
+    image: temporalio/ui:2.58.1
     container_name: maagi-temporal-ui
     restart: unless-stopped
     depends_on:
@@ -529,7 +533,7 @@ services:
   # per-tenant opt-in feature flag (TROCR_ENABLED=true in tenant config).
   maagi-ocr:
     logging: *default-logging
-    image: ghcr.io/ethoscloud/maagi/ocr:latest
+    image: ghcr.io/ethoscloud/maagi/ocr:a79a116  # pinned build (docker/ocr unchanged since)
     container_name: maagi-ocr
     restart: unless-stopped
     environment:
@@ -559,6 +563,54 @@ services:
           cpus: "0.5"
           memory: "768M"
 
+  # -------------------------------------------------------------------------
+  # PDF renderer — WeasyPrint (HTML templates) and Typst (platform templates)
+  # -------------------------------------------------------------------------
+  # Stateless; shared by maagi-api-blue and -green. Only on the internal
+  # maagi-render network (no route out, nothing else on it). Pinned to
+  # docker/pdf-renderer/VERSION. The render routes need PDF_RENDERER_TOKEN
+  # (.env, written by the deploy workflow). Settings validated in the PoC:
+  # docs/proposals/operations/platform-image-versions/pdf-rendering-architecture.md §9.
+  maagi-pdf-renderer:
+    logging: *default-logging
+    image: ghcr.io/ethoscloud/maagi/pdf-renderer:1.0.0
+    container_name: maagi-pdf-renderer
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      PDF_RENDERER_TOKEN: ${PDF_RENDERER_TOKEN:-}
+      POOL_SIZE: "2"
+      RENDER_TIMEOUT_S: "30"
+      WORKER_MEMORY_MB: "1024"
+      MAX_RENDERS_PER_WORKER: "200"
+      MAX_PAGES: "300"
+      RAYON_NUM_THREADS: "1"
+      MALLOC_ARENA_MAX: "2"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    networks:
+      - maagi-render
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: "1G"
+          # Here, not as pids_limit: Compose refuses both together.
+          pids: 128
+        reservations:
+          memory: "256M"
+
 volumes:
   redis-data:
     driver: local
@@ -579,4 +631,6 @@ volumes:
 
 networks:
   maagi-network:
+    external: true
+  maagi-render:
     external: true

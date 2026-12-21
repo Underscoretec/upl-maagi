@@ -369,6 +369,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -536,8 +537,8 @@ function editUnit(unit: Unit) {
   showEditModal.value = true
 }
 
-function confirmDeleteUnit(unit: Unit) {
-  if (confirm(t('properties.units.confirmDelete', { unitNumber: unit.unitNumber }))) {
+async function confirmDeleteUnit(unit: Unit) {
+  if (await confirmDialog({ message: t('properties.units.confirmDelete', { unitNumber: unit.unitNumber }), tone: 'danger' })) {
     deleteUnit(unit.id)
   }
 }

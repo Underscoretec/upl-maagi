@@ -184,7 +184,7 @@
   <!-- ═══════════════ 2. TENANT BOX ═══════════════ -->
   <div class="tenant-box">
     <div class="label">Code locataire : {{data.tenant.code}}</div>
-    <div class="name">{{data.tenant.name}}</div>
+    <div class="name">{{#if data.tenant.civility}}{{data.tenant.civility}} {{/if}}{{data.tenant.name}}</div>
     {{#if data.tenant.phone}}
     <div class="line">Tel : {{data.tenant.phone}}</div>
     {{/if}}
@@ -280,6 +280,16 @@
     Arrete la presente facture a la somme de : <strong>{{data.totalInWords}}</strong>
   </div>
 
+  {{#if agency.collection.accounts}}
+  <div class="agency-payment" style="margin-top:14px;padding:8px 12px;border:1px solid #d9dee5;border-radius:6px;font-size:10px;line-height:1.5;">
+    <div style="font-weight:700;margin-bottom:2px;">{{#if (eq language "en")}}How to pay{{else}}Modalit&eacute;s de r&egrave;glement{{/if}}</div>
+    {{#if data.invoiceNumber}}<div style="margin-bottom:4px;">{{#if (eq language "en")}}Reference to quote with your payment{{else}}R&eacute;f&eacute;rence &agrave; indiquer lors du paiement{{/if}} : <strong>{{data.invoiceNumber}}</strong></div>{{/if}}
+    {{#each agency.collection.accounts}}
+    <div>{{#if (eq kind "mobile_money")}}<strong>{{label}}</strong> : {{phone}}{{#if account_name}} ({{account_name}}){{/if}}{{else}}<strong>{{#if bank_name}}{{bank_name}}{{else}}{{label}}{{/if}}</strong>{{#if account_name}} &mdash; {{account_name}}{{/if}} &mdash; {{#if rib}}RIB {{rib}}{{else}}{{account_number}}{{/if}}{{#if iban}} &middot; IBAN {{iban}}{{/if}}{{#if swift_code}} &middot; BIC {{swift_code}}{{/if}}{{/if}}</div>
+    {{/each}}
+  </div>
+  {{/if}}
+
   <!-- ═══════════════ 8. SIGNATURE AREA ═══════════════ -->
   <div class="signature-area">
     <div class="title">{{#if data.signatureTitle}}{{data.signatureTitle}}{{else}}Service Comptabilite{{/if}}</div>
@@ -298,6 +308,7 @@
   <div class="footer">
     {{#if branding.footer_text}}<p>{{branding.footer_text}}</p>{{/if}}
     <p>{{branding.company_name}}</p>
+    {{#if agency.legal.line}}<p class="agency-legal-line">{{agency.legal.line}}</p>{{/if}}
     {{#if branding.company_address}}<p>Siege social : {{branding.company_address}}</p>{{/if}}
     {{#if branding.company_phone}}<p>Std : {{branding.company_phone}}</p>{{/if}}
     {{#if branding.company_website}}<p>{{branding.company_website}}</p>{{/if}}

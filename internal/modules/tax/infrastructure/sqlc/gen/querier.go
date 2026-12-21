@@ -11,11 +11,29 @@ import (
 )
 
 type Querier interface {
+	CancelAssessment(ctx context.Context, arg CancelAssessmentParams) (int64, error)
+	// Unpaid instalments of a cancelled notice are cancelled; anything already paid stays as it is.
+	CancelUnpaidObligationsOfAssessment(ctx context.Context, arg CancelUnpaidObligationsOfAssessmentParams) (int64, error)
+	ClosePropertyFiscalProfile(ctx context.Context, arg ClosePropertyFiscalProfileParams) (int64, error)
+	CountActiveAssessments(ctx context.Context, arg CountActiveAssessmentsParams) (int64, error)
+	CountFundingPlans(ctx context.Context, arg CountFundingPlansParams) (int64, error)
 	CountPropertyTaxAccountsByTenant(ctx context.Context, tenantID pgtype.UUID) (int64, error)
 	CountPropertyTaxAssessmentsByOwner(ctx context.Context, arg CountPropertyTaxAssessmentsByOwnerParams) (int64, error)
 	CountPropertyTaxAssessmentsByPropertyManager(ctx context.Context, arg CountPropertyTaxAssessmentsByPropertyManagerParams) (int64, error)
 	CountTaxAccountsByOwner(ctx context.Context, arg CountTaxAccountsByOwnerParams) (int64, error)
 	CountTaxAccountsByPropertyManager(ctx context.Context, arg CountTaxAccountsByPropertyManagerParams) (int64, error)
+	CountTaxableAssets(ctx context.Context, arg CountTaxableAssetsParams) (int64, error)
+	CountWithholdingProofs(ctx context.Context, arg CountWithholdingProofsParams) (int64, error)
+	// funding_plan.sql — sqlc queries for tax.funding_plans and tax.funding_plan_versions (property tax
+	// redesign P0.3: the owner-approved deduction plan). Both tables are FORCE RLS on tenant_id.
+	CreateFundingPlan(ctx context.Context, arg CreateFundingPlanParams) error
+	CreateFundingPlanVersion(ctx context.Context, arg CreateFundingPlanVersionParams) error
+	// property_fiscal_profile.sql — sqlc queries for tax.property_fiscal_profiles, the
+	// effective-dated fiscal facts of a property or unit (DGI reference, land title,
+	// cadastral reference, areas, completion date, built or undeveloped, use, exemption
+	// notes). A change closes the open row (effective_to set) and inserts a new one; the
+	// facts of an existing row are never updated, only closed.
+	CreatePropertyFiscalProfile(ctx context.Context, arg CreatePropertyFiscalProfileParams) error
 	// property_tax_account.sql — sqlc queries for tax.property_tax_accounts, the
 	// owner-level property-tax registration aggregate (NCC / tax-id per owner per
 	// jurisdiction). account_number_encrypted is bytea (AES at rest); the repository
@@ -38,6 +56,10 @@ type Querier interface {
 	// filter deleted_at IS NULL (soft delete; no hard delete is live). UpdateTaxAccount uses
 	// optimistic locking (WHERE version = $3, version = version + 1).
 	CreateTaxAccount(ctx context.Context, arg CreateTaxAccountParams) error
+	// tax_credit.sql — sqlc queries for tax.tax_credits (property tax redesign §6.2 part 7, P1.1 WH-d): credits
+	// that reduce what remains to pay on an owner's tax file. FORCE RLS on tenant_id.
+	// One credit per source and fiscal year; a second insert for the same pair changes nothing.
+	CreateTaxCredit(ctx context.Context, arg CreateTaxCreditParams) error
 	// Tax declaration sqlc queries (GORM-exit). tax.tax_declarations is FORCE RLS; every
 	// query runs tenant-scoped inside database.InTenantTx (the id/number/reference reads rely
 	// on RLS for tenant isolation, matching the GORM path). Money columns (declared_amount,
@@ -78,12 +100,25 @@ type Querier interface {
 	// (replacing the GORM AfterFind/BeforeCreate/BeforeUpdate hooks). created_by carries the
 	// processor id (ProcessedBy); the unused wide columns keep their DB defaults.
 	CreateTaxPayment(ctx context.Context, arg CreateTaxPaymentParams) error
+	// taxable_asset.sql — sqlc queries for tax.taxable_assets (what the tax authority taxes:
+	// a parcel, a building or a unit) and tax.taxable_asset_properties (the MAAGI
+	// properties or units an asset covers; an asset can cover several units and a unit can
+	// belong to a larger asset).
+	CreateTaxableAsset(ctx context.Context, arg CreateTaxableAssetParams) error
+	CreateTaxableAssetProperty(ctx context.Context, arg CreateTaxableAssetPropertyParams) error
+	CreateWithholdingProofDocument(ctx context.Context, arg CreateWithholdingProofDocumentParams) error
 	DeletePropertyTaxAccount(ctx context.Context, arg DeletePropertyTaxAccountParams) (int64, error)
+	// Removes the tenant's proof requests no withheld invoice backs any more (for example the invoices were
+	// cancelled), as long as nothing was given or done on them: still expected, no document.
+	DeleteStaleWithholdingProofs(ctx context.Context, arg DeleteStaleWithholdingProofsParams) (int64, error)
 	DeleteTaxDeclaration(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteTaxInstallment(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteTaxLegalProceeding(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteTaxNotice(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteTaxPayment(ctx context.Context, id pgtype.UUID) (int64, error)
+	DeleteTaxableAsset(ctx context.Context, arg DeleteTaxableAssetParams) (int64, error)
+	DeleteTaxableAssetProperty(ctx context.Context, arg DeleteTaxableAssetPropertyParams) (int64, error)
+	DeleteWithholdingProofDocument(ctx context.Context, arg DeleteWithholdingProofDocumentParams) (int64, error)
 	FindActiveTaxLegalProceedings(ctx context.Context, tenantID pgtype.UUID) ([]TaxTaxLegalProceeding, error)
 	// Cross-tenant (reminder scheduler): routed through the SECURITY DEFINER function under
 	// RunInSystemTx. Returns SETOF tax.tax_installments so the repo reuses taxInstallmentToDomain.
@@ -104,6 +139,9 @@ type Querier interface {
 	FindTaxDeclarationsByTaxYear(ctx context.Context, arg FindTaxDeclarationsByTaxYearParams) ([]TaxTaxDeclaration, error)
 	FindTaxDeclarationsByTenantAndYear(ctx context.Context, arg FindTaxDeclarationsByTenantAndYearParams) ([]TaxTaxDeclaration, error)
 	FindTaxDeclarationsByType(ctx context.Context, arg FindTaxDeclarationsByTypeParams) ([]TaxTaxDeclaration, error)
+	// The installments of a set of tax accounts for one year (one page of the Declarations screen),
+	// in the order the screen shows them: by quarter, then installment number and due date.
+	FindTaxInstallmentsByAccountsAndYear(ctx context.Context, arg FindTaxInstallmentsByAccountsAndYearParams) ([]TaxTaxInstallment, error)
 	FindTaxInstallmentsByStatus(ctx context.Context, arg FindTaxInstallmentsByStatusParams) ([]TaxTaxInstallment, error)
 	FindTaxInstallmentsByTaxAccountID(ctx context.Context, taxAccountID pgtype.UUID) ([]TaxTaxInstallment, error)
 	FindTaxInstallmentsByTaxYear(ctx context.Context, arg FindTaxInstallmentsByTaxYearParams) ([]TaxTaxInstallment, error)
@@ -121,8 +159,31 @@ type Querier interface {
 	FindTaxPaymentsByTaxYear(ctx context.Context, arg FindTaxPaymentsByTaxYearParams) ([]TaxTaxPayment, error)
 	FindTenantInstallmentsDueInRange(ctx context.Context, arg FindTenantInstallmentsDueInRangeParams) ([]TaxTaxInstallment, error)
 	FindTenantInstallmentsOverdue(ctx context.Context, arg FindTenantInstallmentsOverdueParams) ([]TaxTaxInstallment, error)
+	GetActiveFundingPlanVersion(ctx context.Context, arg GetActiveFundingPlanVersionParams) (TaxFundingPlanVersion, error)
+	GetAssessment(ctx context.Context, arg GetAssessmentParams) (GetAssessmentRow, error)
+	GetCountryLanguage(ctx context.Context, countryCode pgtype.Text) (pgtype.Text, error)
+	GetDossier(ctx context.Context, arg GetDossierParams) (GetDossierRow, error)
+	// Fiscal years, yearly tax files (dossiers), DGI notices (assessments on tax.tax_notices) and instalments
+	// (obligations on tax.tax_installments) for property tax increment P0.2. Every table is FORCE RLS; every
+	// query runs inside a tenant transaction and also filters on tenant_id.
+	GetFiscalYear(ctx context.Context, arg GetFiscalYearParams) (GetFiscalYearRow, error)
+	GetFiscalYearByID(ctx context.Context, arg GetFiscalYearByIDParams) (GetFiscalYearByIDRow, error)
+	GetFundingPlanByID(ctx context.Context, arg GetFundingPlanByIDParams) (TaxFundingPlan, error)
+	GetFundingPlanByOwnerMandate(ctx context.Context, arg GetFundingPlanByOwnerMandateParams) (TaxFundingPlan, error)
+	GetFundingPlanVersion(ctx context.Context, arg GetFundingPlanVersionParams) (TaxFundingPlanVersion, error)
+	// rent_withholding_read.sql — sqlc reads behind renter withholding (property tax redesign §6.2): the
+	// lease's withholding period with its property owner, and the rent invoices carrying rent_withholding
+	// lines. They read the rental, property, owner and financial tables the tax module does not own, under
+	// the same tenant transaction (RLS) as every tax query.
+	GetLeaseWithholdingOwner(ctx context.Context, arg GetLeaseWithholdingOwnerParams) (GetLeaseWithholdingOwnerRow, error)
+	GetOpenPropertyFiscalProfile(ctx context.Context, arg GetOpenPropertyFiscalProfileParams) (TaxPropertyFiscalProfile, error)
 	GetOwnerTaxSummary(ctx context.Context, arg GetOwnerTaxSummaryParams) (GetOwnerTaxSummaryRow, error)
+	// declaration_fee_report.sql — read side of the declaration fee features: the owner type used to derive
+	// a taxpayer profile's type, and the annual rental value per property for a fiscal year.
+	GetOwnerTypeByID(ctx context.Context, arg GetOwnerTypeByIDParams) (string, error)
+	GetPropertyFiscalProfileByID(ctx context.Context, arg GetPropertyFiscalProfileByIDParams) (TaxPropertyFiscalProfile, error)
 	GetPropertyManagerTaxDashboard(ctx context.Context, arg GetPropertyManagerTaxDashboardParams) (GetPropertyManagerTaxDashboardRow, error)
+	GetPropertyOwnerID(ctx context.Context, arg GetPropertyOwnerIDParams) (pgtype.UUID, error)
 	GetPropertyTaxAccountByID(ctx context.Context, arg GetPropertyTaxAccountByIDParams) (TaxPropertyTaxAccount, error)
 	GetPropertyTaxAccountByOwnerAndJurisdiction(ctx context.Context, arg GetPropertyTaxAccountByOwnerAndJurisdictionParams) (TaxPropertyTaxAccount, error)
 	GetPropertyTaxAccountByOwnerCode(ctx context.Context, arg GetPropertyTaxAccountByOwnerCodeParams) (TaxPropertyTaxAccount, error)
@@ -141,6 +202,9 @@ type Querier interface {
 	GetTaxLegalProceedingByCaseNumber(ctx context.Context, caseNumber string) (TaxTaxLegalProceeding, error)
 	GetTaxLegalProceedingByID(ctx context.Context, id pgtype.UUID) (TaxTaxLegalProceeding, error)
 	GetTaxLegalProceedingStats(ctx context.Context, tenantID pgtype.UUID) (GetTaxLegalProceedingStatsRow, error)
+	// The tax mandate behind a plan: an engagement of type tax. owner_currency is the owner account's currency
+	// when the owner has one.
+	GetTaxMandate(ctx context.Context, arg GetTaxMandateParams) (GetTaxMandateRow, error)
 	GetTaxNoticeByID(ctx context.Context, id pgtype.UUID) (TaxTaxNotice, error)
 	GetTaxNoticeByNoticeNumber(ctx context.Context, noticeNumber string) (TaxTaxNotice, error)
 	GetTaxPaymentByID(ctx context.Context, id pgtype.UUID) (TaxTaxPayment, error)
@@ -148,6 +212,48 @@ type Querier interface {
 	GetTaxPaymentByReference(ctx context.Context, paymentReference pgtype.Text) (TaxTaxPayment, error)
 	GetTaxPaymentSummary(ctx context.Context, arg GetTaxPaymentSummaryParams) (GetTaxPaymentSummaryRow, error)
 	GetTaxRevenueByPeriod(ctx context.Context, arg GetTaxRevenueByPeriodParams) (GetTaxRevenueByPeriodRow, error)
+	GetTaxableAssetByID(ctx context.Context, arg GetTaxableAssetByIDParams) (TaxTaxableAsset, error)
+	GetTaxableAssetProperty(ctx context.Context, arg GetTaxableAssetPropertyParams) (TaxTaxableAssetProperty, error)
+	GetWithholdingProof(ctx context.Context, arg GetWithholdingProofParams) (TaxWithholdingProof, error)
+	InsertAssessment(ctx context.Context, arg InsertAssessmentParams) error
+	// Creates the tax file of an asset for its 1 January taxpayer unless it exists. carried_forward_arrears is
+	// what the same taxpayer still owed on the same asset at the end of the previous fiscal year (its
+	// instalments not paid, plus the arrears it carried in).
+	InsertDossierIfMissing(ctx context.Context, arg InsertDossierIfMissingParams) (int64, error)
+	InsertFiscalYear(ctx context.Context, arg InsertFiscalYearParams) error
+	InsertNoticeLine(ctx context.Context, arg InsertNoticeLineParams) error
+	InsertObligation(ctx context.Context, arg InsertObligationParams) error
+	// Approved versions whose effective_from has been reached, ready to become active.
+	ListApprovedFundingPlanVersionsDue(ctx context.Context, arg ListApprovedFundingPlanVersionsDueParams) ([]TaxFundingPlanVersion, error)
+	ListAssessmentsByDossier(ctx context.Context, arg ListAssessmentsByDossierParams) ([]ListAssessmentsByDossierRow, error)
+	ListDossierProperties(ctx context.Context, arg ListDossierPropertiesParams) ([]ListDossierPropertiesRow, error)
+	// One page of tax files of a fiscal year with what the screens show. search is accent- and
+	// case-insensitive on the owner's name or code, the property's title or code and the asset's label or DGI
+	// reference. notice_state: 'missing' (no DGI notice recorded yet) or 'recorded'.
+	ListDossiers(ctx context.Context, arg ListDossiersParams) ([]ListDossiersRow, error)
+	ListFiscalYears(ctx context.Context, arg ListFiscalYearsParams) ([]ListFiscalYearsRow, error)
+	ListFundingPlanVersions(ctx context.Context, arg ListFundingPlanVersionsParams) ([]TaxFundingPlanVersion, error)
+	ListFundingPlanVersionsByPlans(ctx context.Context, arg ListFundingPlanVersionsByPlansParams) ([]TaxFundingPlanVersion, error)
+	ListFundingPlans(ctx context.Context, arg ListFundingPlansParams) ([]TaxFundingPlan, error)
+	// The lines of the given notices (one amount per tax of the year, and penalties).
+	ListNoticeLines(ctx context.Context, arg ListNoticeLinesParams) ([]ListNoticeLinesRow, error)
+	// Instalments of tax files, with the tax file's owner and asset, for a fiscal year or a tax file. An unpaid
+	// instalment past its due date reads as overdue (nothing has to mark it); status filters on that effective
+	// status. due_before keeps instalments due on or before a date.
+	ListObligations(ctx context.Context, arg ListObligationsParams) ([]ListObligationsRow, error)
+	// The names of a set of owners as screens show them: a company by its name, a person by first and last
+	// names, with the title code of an individual owner (empty for a company).
+	ListOwnerNamesByIDs(ctx context.Context, arg ListOwnerNamesByIDsParams) ([]ListOwnerNamesByIDsRow, error)
+	ListPropertyFiscalProfilesByProperty(ctx context.Context, arg ListPropertyFiscalProfilesByPropertyParams) ([]TaxPropertyFiscalProfile, error)
+	// Annual rental value of a property for a calendar year = the sum, over its leases that were in force
+	// that year (active, renewed, expired or terminated; drafts, pending and cancelled leases excluded), of
+	// the monthly rent times the number of calendar months of the year the lease touches (from start_date to
+	// the termination date or, without one, the end date). Minor units; only leases whose rent is in the
+	// given currency. One query for every property and owner of the tenant: no per-property round trips.
+	// Deleted owners are left out; owner_status lets the report set inactive owners apart. matches_search is
+	// true when the search text (accent- and case-insensitive) is in the owner's name or code or the
+	// property's title or code, or when there is no search text.
+	ListPropertyRentalValuesForYear(ctx context.Context, arg ListPropertyRentalValuesForYearParams) ([]ListPropertyRentalValuesForYearRow, error)
 	// Cross-tenant account resolution for a batch of ids (SECURITY DEFINER); the reader reads owner_id.
 	ListPropertyTaxAccountsByIDs(ctx context.Context, dollar_1 []pgtype.UUID) ([]TaxPropertyTaxAccount, error)
 	ListPropertyTaxAccountsByJurisdiction(ctx context.Context, arg ListPropertyTaxAccountsByJurisdictionParams) ([]TaxPropertyTaxAccount, error)
@@ -158,6 +264,53 @@ type Querier interface {
 	ListPropertyTaxAssessmentsByPropertyManager(ctx context.Context, arg ListPropertyTaxAssessmentsByPropertyManagerParams) ([]TaxPropertyAssessment, error)
 	ListTaxAccountsByOwner(ctx context.Context, arg ListTaxAccountsByOwnerParams) ([]TaxTaxAccount, error)
 	ListTaxAccountsByPropertyManager(ctx context.Context, arg ListTaxAccountsByPropertyManagerParams) ([]TaxTaxAccount, error)
+	ListTaxCreditsBySource(ctx context.Context, arg ListTaxCreditsBySourceParams) ([]TaxTaxCredit, error)
+	// The credits of a tax file: same fiscal year and owner, on a property of the file's taxable asset.
+	ListTaxCreditsForDossier(ctx context.Context, arg ListTaxCreditsForDossierParams) ([]TaxTaxCredit, error)
+	// The distinct tax centres used by a tenant's declarations for a year (the screen's filter list).
+	ListTaxDeclarationTaxCenters(ctx context.Context, arg ListTaxDeclarationTaxCentersParams) ([]string, error)
+	// One page of the Declarations screen for a tenant and tax year, with the totals the screen needs,
+	// in one round trip. Every row repeats the page-independent numbers (total, paid/partial/due/overdue
+	// counts); when the page is empty a single row comes back whose id is NULL, so the numbers are never
+	// lost. tenant_id is filtered explicitly on every table on top of FORCE RLS.
+	//
+	// Payment status of a declaration (mirrors domain.DeclarationPaymentStatus, keep the two in step).
+	// It is computed from the installments of the declaration's tax account for the year, as of @as_of:
+	//   installment: paid     when paid amount >= amount
+	//                overdue  when not paid and due date < as_of
+	//                partial  when something was paid and the due date is not yet reached
+	//                due      when nothing was paid and the due date is within 30 days
+	//                future   otherwise
+	//   declaration: overdue  when any installment is overdue
+	//                partial  when any installment is due and any is paid
+	//                due      when any installment is due and none is paid
+	//                paid     when none is overdue or due and at least one is paid
+	//                due      otherwise (no installment at all, or only partial/future ones)
+	// The counts cover every filter except status; total covers every filter.
+	//
+	// Filters (NULL = not filtered): search (accent-insensitive "contains" on owner name or code,
+	// property title or code, declaration number, filing reference, tax centre); status; quarter (the
+	// declaration's n-th installment exists and is no longer future); tax_center (exact); legal_status
+	// ('none' = no active legal proceeding on the tax account, otherwise an active proceeding of that
+	// case type; active = open, in_progress or appealed); owner_code (exact).
+	// Rows are ordered by owner name (accent-insensitive; no name last), owner code, property code, id,
+	// so an owner's declarations sit together; owner_declaration_count counts them over every filter.
+	ListTaxDeclarationsPage(ctx context.Context, arg ListTaxDeclarationsPageParams) ([]ListTaxDeclarationsPageRow, error)
+	// Active tax engagements whose property has an owner, with the owner's taxpayer profile in the country and
+	// the taxable asset already linked to the property, when there are ones. One row per engagement.
+	ListTaxMandatesForYear(ctx context.Context, arg ListTaxMandatesForYearParams) ([]ListTaxMandatesForYearRow, error)
+	ListTaxableAssetProperties(ctx context.Context, arg ListTaxableAssetPropertiesParams) ([]TaxTaxableAssetProperty, error)
+	ListTaxableAssetPropertiesByAssets(ctx context.Context, arg ListTaxableAssetPropertiesByAssetsParams) ([]TaxTaxableAssetProperty, error)
+	ListTaxableAssets(ctx context.Context, arg ListTaxableAssetsParams) ([]TaxTaxableAsset, error)
+	// Issued rent invoices with rent_withholding lines (amount positive), with the lease's property owner.
+	ListWithheldRent(ctx context.Context, arg ListWithheldRentParams) ([]ListWithheldRentRow, error)
+	ListWithholdingProofDocuments(ctx context.Context, arg ListWithholdingProofDocumentsParams) ([]TaxWithholdingProofDocument, error)
+	ListWithholdingProofRequests(ctx context.Context, arg ListWithholdingProofRequestsParams) ([]TaxWithholdingProofRequest, error)
+	ListWithholdingProofs(ctx context.Context, arg ListWithholdingProofsParams) ([]TaxWithholdingProof, error)
+	LockFundingPlan(ctx context.Context, arg LockFundingPlanParams) (pgtype.UUID, error)
+	MaxFundingPlanVersionNumber(ctx context.Context, arg MaxFundingPlanVersionNumberParams) (int32, error)
+	RecordWithholdingProofRequest(ctx context.Context, arg RecordWithholdingProofRequestParams) error
+	UpdateFundingPlanVersion(ctx context.Context, arg UpdateFundingPlanVersionParams) (int64, error)
 	UpdatePropertyTaxAccount(ctx context.Context, arg UpdatePropertyTaxAccountParams) (int64, error)
 	UpdateTaxAccount(ctx context.Context, arg UpdateTaxAccountParams) (int64, error)
 	UpdateTaxDeclaration(ctx context.Context, arg UpdateTaxDeclarationParams) (int64, error)
@@ -165,6 +318,13 @@ type Querier interface {
 	UpdateTaxLegalProceeding(ctx context.Context, arg UpdateTaxLegalProceedingParams) (int64, error)
 	UpdateTaxNotice(ctx context.Context, arg UpdateTaxNoticeParams) (int64, error)
 	UpdateTaxPayment(ctx context.Context, arg UpdateTaxPaymentParams) (int64, error)
+	UpdateTaxableAsset(ctx context.Context, arg UpdateTaxableAssetParams) (int64, error)
+	UpdateWithholdingProofStatus(ctx context.Context, arg UpdateWithholdingProofStatusParams) error
+	// withholding_proof.sql — sqlc queries for tax.withholding_proofs and tax.withholding_proof_documents
+	// (property tax redesign §6.2 part 5, P1.1 WH-c). Both tables are FORCE RLS on tenant_id.
+	// Creates the proof request of a lease, owner and due date, or refreshes the amount and periods it
+	// covers; status and verification stay as they are.
+	UpsertWithholdingProof(ctx context.Context, arg UpsertWithholdingProofParams) (TaxWithholdingProof, error)
 }
 
 var _ Querier = (*Queries)(nil)

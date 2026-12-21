@@ -111,6 +111,9 @@
                     </dl>
                   </div>
 
+                  <!-- Fiscal profile: taxpayer category, regime, sector, declaration fee policy -->
+                  <TaxAccountFiscalProfile :account="account" @updated="account = $event" />
+
                   <!-- Account Number Section -->
                   <div class="bg-gray-50 rounded-lg p-4">
                     <div class="flex items-center justify-between mb-4">
@@ -192,20 +195,21 @@
                 <div class="mt-6 flex items-center justify-between gap-3 pt-6 border-t border-gray-200">
                   <div class="flex gap-2">
                     <button
-                      v-if="account.status === 'active'"
+                      v-if="canManageTax && account.status === 'active'"
                       @click="confirmSuspend"
                       class="px-4 py-2 text-sm font-medium text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-md hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
                     >
                       {{ $t('tax.propertyTaxAccount.actions.suspend') }}
                     </button>
                     <button
-                      v-if="account.status === 'suspended'"
+                      v-if="canManageTax && account.status === 'suspended'"
                       @click="confirmActivate"
                       class="px-4 py-2 text-sm font-medium text-green-700 bg-green-50 border border-green-200 rounded-md hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
                     >
                       {{ $t('tax.propertyTaxAccount.actions.activate') }}
                     </button>
                     <button
+                      v-if="canManageTax"
                       @click="confirmDelete"
                       class="px-4 py-2 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-md hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
                     >
@@ -214,6 +218,7 @@
                   </div>
                   <div class="flex gap-2">
                     <button
+                      v-if="canManageTax"
                       @click="handleEdit"
                       class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                     >
@@ -282,12 +287,15 @@
 </template>
 
 <script setup lang="ts">
+import { useTaxPermissions } from '@/features/property-tax/composables/useTaxPermissions'
+import { titledPartyName } from '@/utils/partyName'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
 import { usePropertyTaxAccount } from '@/composables/usePropertyTaxAccount'
 import { useRolePermissions } from '@/composables/useRolePermissions'
 import type { PropertyTaxAccountResponse, PropertyTaxAccountFullResponse } from '@/types/propertyTaxAccount'
 import ConfirmationModal from '@/components/common/ConfirmationModal.vue'
+import TaxAccountFiscalProfile from '@/components/tax/TaxAccountFiscalProfile.vue'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from 'vue-i18n'
 import { ownerService } from '@/services/ownerService'
@@ -311,6 +319,7 @@ const emit = defineEmits<Emits>()
 const { t } = useI18n()
 const toast = useToast()
 const { isAgencyAdmin, isFinanceManager, canManageFinancials } = useRolePermissions()
+const { canManageTax } = useTaxPermissions()
 
 const {
   isLoading,
@@ -340,13 +349,7 @@ const showDeleteConfirm = ref(false)
 // Owner display name
 const ownerDisplayName = computed(() => {
   if (owner.value) {
-    if (owner.value.owner_type === 'company' || owner.value.owner_type === 'partnership' || owner.value.owner_type === 'trust') {
-      return owner.value.company_name || 'Unnamed Company'
-    }
-    const firstName = owner.value.first_name || ''
-    const lastName = owner.value.last_name || ''
-    const fullName = `${firstName} ${lastName}`.trim()
-    return fullName || owner.value.email || 'Unnamed Owner'
+    return titledPartyName(owner.value, t) || owner.value.email || 'Unnamed Owner'
   }
   return account.value?.owner_code || '-'
 })

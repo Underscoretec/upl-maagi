@@ -37,9 +37,9 @@ WHERE tenant_id = $1 AND deleted_at IS NULL
   AND ($3::boolean IS NULL OR is_active = $3)
   AND (
     $4::text IS NULL
-    OR name ILIKE '%' || $4 || '%'
-    OR slug ILIKE '%' || $4 || '%'
-    OR COALESCE(description, '') ILIKE '%' || $4 || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(slug) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(COALESCE(description, '')) LIKE '%' || app.search_pattern($4) || '%'
   )
   AND (cardinality($5::text[]) = 0 OR jsonb_exists_any(tags, $5))
 `
@@ -330,9 +330,9 @@ WHERE tenant_id = $1 AND deleted_at IS NULL
   AND ($3::boolean IS NULL OR is_active = $3)
   AND (
     $4::text IS NULL
-    OR name ILIKE '%' || $4 || '%'
-    OR slug ILIKE '%' || $4 || '%'
-    OR COALESCE(description, '') ILIKE '%' || $4 || '%'
+    OR app.search_key(name) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(slug) LIKE '%' || app.search_pattern($4) || '%'
+    OR app.search_key(COALESCE(description, '')) LIKE '%' || app.search_pattern($4) || '%'
   )
   AND (cardinality($5::text[]) = 0 OR jsonb_exists_any(tags, $5))
 ORDER BY name ASC

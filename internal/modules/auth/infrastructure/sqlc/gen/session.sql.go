@@ -100,6 +100,18 @@ func (q *Queries) DeleteSession(ctx context.Context, id pgtype.UUID) (int64, err
 	return result.RowsAffected(), nil
 }
 
+const deleteSessionsByTenant = `-- name: DeleteSessionsByTenant :execrows
+DELETE FROM identity.sessions WHERE tenant_id = $1
+`
+
+func (q *Queries) DeleteSessionsByTenant(ctx context.Context, tenantID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSessionsByTenant, tenantID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteSessionsByUser = `-- name: DeleteSessionsByUser :exec
 DELETE FROM identity.sessions WHERE user_id = $1
 `

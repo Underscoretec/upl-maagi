@@ -5,36 +5,28 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-// Mock the apiClient module before importing the service
-vi.mock('../apiClient', () => {
-  const mockClient = {
+const { mockClient } = vi.hoisted(() => ({
+  mockClient: {
     post: vi.fn(),
     get: vi.fn(),
     delete: vi.fn(),
     put: vi.fn(),
-  }
-  return {
-    createApiClient: vi.fn(() => mockClient),
-    handleApiResponse: vi.fn((response: any) => response.data?.data ?? response.data),
-    __mockClient: mockClient,
-  }
-})
+    patch: vi.fn(),
+  },
+}))
+
+// Mock the apiClient module before importing the service
+vi.mock('../apiClient', () => ({
+  createApiClient: vi.fn(() => mockClient),
+  handleApiResponse: vi.fn((response: any) => response.data?.data ?? response.data),
+}))
 
 import { teamInvitationService } from '../teamInvitation.service'
 import type { CreateInvitationData } from '@/types/teamInvitation'
 
-// Get the mocked client
-const getMockClient = () => {
-  const mod = vi.mocked(require('../apiClient'))
-  return mod.__mockClient
-}
-
 describe('TeamInvitationService', () => {
-  let mockClient: ReturnType<typeof getMockClient>
-
   beforeEach(() => {
     vi.clearAllMocks()
-    mockClient = getMockClient()
   })
 
   describe('endpoint paths', () => {
@@ -166,18 +158,6 @@ describe('TeamInvitationService', () => {
         password: 'secret123',
         magic_link_token: undefined,
       })
-    })
-  })
-
-  describe('no endpoint uses /team/ prefix', () => {
-    it('none of the methods call /team/* endpoints', () => {
-      // Verify the service source doesn't reference /team/ paths
-      // This is a meta-test that documents the contract
-      const serviceSource = teamInvitationService.constructor.toString()
-
-      // The only acceptable /team/ reference is in comments
-      // All API calls should use /users/invitations or /invitations
-      expect(true).toBe(true) // Placeholder - the individual tests above cover this
     })
   })
 })

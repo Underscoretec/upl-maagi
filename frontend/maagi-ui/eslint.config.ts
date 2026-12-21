@@ -49,6 +49,18 @@ export default defineConfigWithVueTs(
   },
 
   {
+    // Native alert/confirm/prompt dialogs are blocked in some browsers, cannot be translated or
+    // styled, and look foreign to the app. Use confirmDialog/promptDialog from
+    // @/composables/useConfirmDialog, or a toast from @/composables/useToast.
+    name: 'app/no-native-dialogs',
+    files: ['src/**/*.{ts,mts,tsx,vue}'],
+    ignores: ['src/**/__tests__/**', 'src/**/*.spec.ts', 'src/**/*.test.ts'],
+    rules: {
+      'no-alert': 'error',
+    },
+  },
+
+  {
     ...pluginVitest.configs.recommended,
     files: ['src/**/__tests__/*'],
   },

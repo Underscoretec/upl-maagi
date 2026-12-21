@@ -85,12 +85,10 @@
 
             <div>
               <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">{{ t('auth.phone') }}</label>
-              <input
+              <PhoneInput
                 id="phone"
                 v-model="form.phone"
-                type="tel"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-:placeholder="t('users.placeholders.phone')"
+                defaults-scope="platform"
               />
             </div>
 
@@ -179,13 +177,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label for="businessPhone" class="block text-sm font-medium text-gray-700 mb-2">{{ t('signup.agency.businessPhone') }}</label>
-                <input
+                <PhoneInput
                   id="businessPhone"
                   v-model="form.businessPhone"
-                  type="tel"
+                  defaults-scope="platform"
                   required
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-:placeholder="t('signup.agency.businessPhonePlaceholder')"
                 />
               </div>
               <div>
@@ -365,6 +361,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 

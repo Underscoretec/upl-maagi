@@ -202,6 +202,7 @@ case "prospects":
 | Column | Type | Description | Example |
 |--------|------|-------------|---------|
 | `phone_number` | string | International format | +1234567890 |
+| `prospect_salutation` | string | Title (M., Mme, Mlle, Dr, Me, Pr); unknown value left empty with a row warning | Mme |
 | `source` | enum | Lead source | website, agent, referral, walk_in, social_media, advertisement, unknown |
 | `interested_properties` | UUIDs | Property IDs (pipe-separated) | uuid1\|uuid2\|uuid3 |
 | `tags` | strings | Tags (comma-separated) | urgent,qualified,vip |

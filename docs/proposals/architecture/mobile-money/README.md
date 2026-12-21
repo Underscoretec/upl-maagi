@@ -16,6 +16,7 @@ Status reviewed against the code on 2026-11-15.
 | 6 | [Renter statement flexible payment](renter-statement-flexible-payment.md) | Pay the statement balance, partial or over-payment, per lease | **Implemented** (#989–#992) |
 | 7 | [Out-of-band payment links](mobile-money-out-of-band-payment-links.md) | Secure SMS / WhatsApp / email links to a public pay page, for renters who never sign in | **Implemented** (3a–3f: lease-balance links by WhatsApp, SMS, email; agency card with sent / opened / paid tracking; pay ahead; receipts on the link page and sent to the renter; a link with each rent notice; agency settings; SMS and WhatsApp on mock providers) |
 | 8 | [PI-SPI instant payments (BCEAO)](mobile-money-pispi-instant-payments.md) | Request-to-pay on the UEMOA instant-payment rail through the agency's bank or EME | **Mock rail implemented; real adapter built against a fake server**, waiting for sandbox access |
+| 9 | [Platform aggregators (FeexPay, PaymeTrust)](mobile-money-platform-aggregators.md) | Hybrid model: BYO stays; an agency can instead collect through MAAGI's aggregator accounts; money-flow options, platform credentials, resolver rule | **Design under review**; business answers in; live use waits on contractual and legal answers (§6) |
 
 ## How the documents build on each other
 
@@ -27,6 +28,7 @@ Status reviewed against the code on 2026-11-15.
 6. **What the renter pays** — [flexible payment](renter-statement-flexible-payment.md) lets the renter pay the statement balance (or any amount) per lease, on top of that settlement path.
 7. **Reaching renters outside the portal** — [out-of-band links](mobile-money-out-of-band-payment-links.md) reuses the resolver, webhooks and settlement path for SMS, WhatsApp and email links, so renters who never sign in can pay. Implemented (increments 3a–3f); real SMS / WhatsApp providers still to choose.
 8. **One rail instead of one adapter per operator** — [PI-SPI](mobile-money-pispi-instant-payments.md) plugs the BCEAO instant-payment rail into the same seam.
+9. **Collecting without the agency's own contracts** — [platform aggregators](mobile-money-platform-aggregators.md) adds a second mode next to BYO: the agency collects through MAAGI's FeexPay or PaymeTrust account. It revisits the "not an aggregator" decision of the integration architecture §5.7.
 
 ## What is live today
 
@@ -41,7 +43,7 @@ Status reviewed against the code on 2026-11-15.
 
 | Date | Decision | Where |
 |------|----------|-------|
-| 2026-09-21 | Agencies bring their own operator credentials; MAAGI is not a payment aggregator. | Integration architecture §5.7 |
+| 2026-09-21 | Agencies bring their own operator credentials; MAAGI is not a payment aggregator. | Integration architecture §5.7 (revisited 2026-12-13) |
 | 2026-09-21 | Extend the `Payment` aggregate; remove the dormant `PaymentWorkflow` seam. | Integration architecture §5.6 |
 | 2026-09-21 | Settle, then post: the ledger posts only on confirmed completion. | Integration architecture §5.3 |
 | 2026-09-23 | Pause GORM exit for phases 0–1. | Pivot plan §1 |
@@ -54,6 +56,8 @@ Status reviewed against the code on 2026-11-15.
 | 2026-11-15 | A payment link goes out with each rent notice, valid until the end of the notice's grace period (at most 31 days); links sent by hand last 72 hours by default (24 hours to 14 days, per agency). | Out-of-band links §0.5 |
 | 2026-11-15 | Only the agency can turn off the automatic links (no per-renter opt-out); manual send and resend always stay available. | Out-of-band links §0.5 |
 | 2026-11-15 | Credentials gain two generic columns: `settings` (non-secret JSONB) and `encrypted_extra_secrets`, described by a per-provider field catalog. | PI-SPI proposal §7 |
+| 2026-12-13 | Hybrid collection model under design: BYO stays; an agency may instead collect through MAAGI's accounts with FeexPay and PaymeTrust. Pending the contractual and legal answers in its §6. | Platform aggregators §1 |
+| 2026-12-13 | Platform mode: the renter pays the aggregator fee at checkout and MAAGI may add a platform fee; payouts daily, weekly or on request to a wallet, a bank account or both, with a minimum; amounts above a channel ceiling are split; PaymeTrust primary, FeexPay sandbox first; no aggregator Own mode, so option B is the fallback when split payments are not offered. | Platform aggregators §4 |
 
 ## Open items
 
@@ -61,6 +65,12 @@ Real providers:
 - Orange: verify the per-transaction `notif_token`; rewrite the adapter for the WebPay/OAuth flow.
 - Wave and MTN: real adapters. Confirm exact envelopes and signatures on the operators' sandboxes.
 - Make the webhook endpoint reachable from the public internet, with allow-listing.
+
+Platform aggregators (FeexPay, PaymeTrust):
+- Ask both aggregators for split payment or sub-merchant support, live limits and fees, payin refunds, and whether MAAGI may collect on behalf of agencies.
+- Legal: does platform collection require a BCEAO licence or agent status for MAAGI; agency KYC; holding the float; refunds and disputes.
+- PaymeTrust sandbox access (PaymeTrust is the primary; contracts being finalised).
+- Fixed outbound IPs for payout allow-listing, shared by blue and green.
 
 Credentials:
 - Provider-specific settings and secrets: done (two generic columns), built with PI-SPI increment 1.

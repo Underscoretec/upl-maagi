@@ -110,7 +110,7 @@ describe('useOptimizedRoleSystem', () => {
     it('caches permission check results', () => {
       mockRolePermissions.hasPermission.mockReturnValue(true)
       
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       // First call
       const result1 = optimizedRole.hasPermissionOptimized('properties', 'read')
@@ -145,7 +145,8 @@ describe('useOptimizedRoleSystem', () => {
       mockRolePermissions.hasPermission.mockReturnValue(true)
       
       const optimizedRole = useOptimizedRoleSystem({
-        cacheTimeout: 1000 // 1 second
+        cacheTimeout: 1000, // 1 second
+        preloadCommonPermissions: false
       })
       
       // First call
@@ -163,7 +164,7 @@ describe('useOptimizedRoleSystem', () => {
     it('caches different contexts separately', () => {
       mockRolePermissions.hasContextualPermission.mockReturnValue(true)
       
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       const context1 = { userId: 'user1', resourceId: 'resource1' }
       const context2 = { userId: 'user1', resourceId: 'resource2' }
@@ -285,7 +286,7 @@ describe('useOptimizedRoleSystem', () => {
     it('caches component visibility results', () => {
       mockRolePermissions.hasPermission.mockReturnValue(true)
       
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       // First call
       optimizedRole.shouldShowComponentOptimized('test-component', {
@@ -308,7 +309,7 @@ describe('useOptimizedRoleSystem', () => {
         .mockReturnValueOnce(false) // properties:delete
         .mockReturnValueOnce(true)  // users:read
       
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       const results = optimizedRole.batchCheckPermissions([
         'properties:read',
@@ -361,7 +362,7 @@ describe('useOptimizedRoleSystem', () => {
     })
 
     it('provides cache statistics', () => {
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       optimizedRole.hasPermissionOptimized('properties', 'read')
       optimizedRole.hasRoleOptimized('admin')
@@ -375,7 +376,7 @@ describe('useOptimizedRoleSystem', () => {
     })
 
     it('clears caches when user context changes', async () => {
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       // Create cached entries
       optimizedRole.hasPermissionOptimized('properties', 'read')
@@ -447,7 +448,7 @@ describe('useOptimizedRoleSystem', () => {
     it('does not re-compute when context has not changed', () => {
       mockRolePermissions.hasPermission.mockReturnValue(true)
       
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       // Multiple calls with same parameters
       optimizedRole.hasPermissionOptimized('properties', 'read')
@@ -460,7 +461,7 @@ describe('useOptimizedRoleSystem', () => {
     it('handles high-frequency permission checks efficiently', () => {
       mockRolePermissions.hasPermission.mockReturnValue(true)
       
-      const optimizedRole = useOptimizedRoleSystem()
+      const optimizedRole = useOptimizedRoleSystem({ preloadCommonPermissions: false })
       
       // Simulate high-frequency checks
       const permissions = ['properties:read', 'users:read', 'financial:read']

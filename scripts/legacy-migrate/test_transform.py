@@ -28,6 +28,7 @@ from transform import (
     read_csv,
     resolve_entity,
     resolve_lease,
+    stray_line_breaks,
     resolve_owner_legacy,
     resolve_property_legacy,
     run_transform,
@@ -460,6 +461,55 @@ class TestSkipRows(unittest.TestCase):
         finally:
             os.unlink(path)
 
+    def _write(self, text):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv",
+                                         delete=False, encoding="utf-8") as f:
+            f.write(text)
+            return f.name
+
+    def test_header_found_by_expected_columns(self):
+        # An A2 owner-balance sheet: a blank row and a total row above the header,
+        # neither marked with '#'.
+        path = self._write(",,,,\n,,146915676,,\nidpro,Propriétaire,solde,Date\n24,AGBEDJRO Pierre,258000,45855\n")
+        try:
+            rows, fields = read_csv(path, expected_columns=["idpro", "solde", "Date", "Propriétaire"])
+            self.assertEqual(fields, ["idpro", "Propriétaire", "solde", "Date"])
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["solde"], "258000")
+        finally:
+            os.unlink(path)
+
+    def test_header_already_first_is_kept(self):
+        path = self._write("a,b,c\n1,2,3\n")
+        try:
+            rows, fields = read_csv(path, expected_columns=["a", "b"])
+            self.assertEqual(fields, ["a", "b", "c"])
+            self.assertEqual(len(rows), 1)
+        finally:
+            os.unlink(path)
+
+    def test_no_matching_row_changes_nothing(self):
+        path = self._write(",,\nx,y,z\n1,2,3\n")
+        try:
+            rows, fields = read_csv(path, expected_columns=["idpro", "solde"])
+            self.assertEqual(fields, ["", "", ""])
+            self.assertEqual(len(rows), 2)
+        finally:
+            os.unlink(path)
+
+    def test_line_break_inside_a_cell_keeps_the_row_whole(self):
+        # The spreadsheet exports a line break typed in a cell as a lone CR.
+        with tempfile.NamedTemporaryFile(mode="wb", suffix=".csv", delete=False) as f:
+            f.write(b"idpro,nomp,mode,Date,solde\r\n32,AYEPA,ESPECES\r,2025-12-29,0\r\n28,BALDE,,2025-12-09,611700\r\n")
+            path = f.name
+        try:
+            rows, _ = read_csv(path)
+            self.assertEqual(len(rows), 2)
+            self.assertEqual((rows[0]["mode"], rows[0]["Date"], rows[0]["solde"]), ("ESPECES", "2025-12-29", "0"))
+            self.assertEqual(stray_line_breaks(path), [2])
+        finally:
+            os.unlink(path)
+
 
 class TestExcelFRDialect(unittest.TestCase):
     """test_csv_dialect_excel_fr: semicolon delimiter + BOM tolerance."""
@@ -767,6 +817,16 @@ class TestDateConversion(unittest.TestCase):
 
     def test_empty_passthrough(self):
         self.assertEqual(parse_date("", "DD/MM/YYYY"), "")
+
+    def test_excel_serial_date(self):
+        # A sheet exported without date formatting carries Excel day counts.
+        self.assertEqual(parse_date("45809", "YYYY-MM-DD"), "2025-06-01")
+        self.assertEqual(parse_date("45855.0", "auto"), "2025-07-17")
+
+    def test_numbers_outside_the_serial_range_pass_through(self):
+        self.assertEqual(parse_date("258000", "YYYY-MM-DD"), "258000")
+        self.assertEqual(parse_date("4365", "YYYY-MM-DD"), "4365")
+        self.assertEqual(parse_date("45809.5", "YYYY-MM-DD"), "45809.5")
 
 
 class TestOpeningBalanceCalculation(unittest.TestCase):
@@ -1502,7 +1562,7 @@ class TestValidateOwnerDisbursementRow(unittest.TestCase):
         row = self._valid_row(); row["owner_email"] = ""
         # owner_code also missing in _valid_row()
         self.assertEqual(_validate_owner_disbursement_row(row),
-                         "owner_code or owner_email is required")
+                         "owner_code, owner_email, or legacy_owner_id is required")
 
     def test_owner_code_only_passes(self):
         # owner_code alone is valid — no email required, no email format check.
@@ -2646,8 +2706,27 @@ class TestAggregateRows(unittest.TestCase):
         self.assertIs(_aggregate_rows(rows, {"ops": {}}), rows)  # no group_key
 
 
-if __name__ == "__main__":
-    unittest.main()
+class TestAppendColumns(unittest.TestCase):
+    """append_columns joins other columns of the row onto a mapped value, so a
+    reference that the legacy system reuses becomes unique."""
+
+    COLUMNS = {"idr": [
+        {"target": "transaction_reference", "append_columns": ["numero_appel"]},
+        {"target": "legacy_payment_id"},
+    ]}
+
+    def test_reference_is_joined_with_the_appended_column(self):
+        out, err = transform_row({"idr": "99315", "numero_appel": "AE0159.17/0071"},
+                                 self.COLUMNS, {}, {}, {})
+        self.assertIsNone(err)
+        self.assertEqual("99315-AE0159.17/0071", out["transaction_reference"])
+        self.assertEqual("99315", out["legacy_payment_id"])
+
+    def test_an_empty_appended_column_is_left_out(self):
+        out, _ = transform_row({"idr": "99315", "numero_appel": ""}, self.COLUMNS, {}, {}, {})
+        self.assertEqual("99315", out["transaction_reference"])
+
+
 
 
 class TestLineItemsMultiplyBy(unittest.TestCase):
@@ -2683,3 +2762,31 @@ class TestLineItemsMultiplyBy(unittest.TestCase):
         rent = next(i for i in items if i["code"] == "rent")
         self.assertEqual(rent["quantity"], 1)
         self.assertEqual(rent["amount"], 180000)
+
+
+class TestInvoiceIssueDateFallback(unittest.TestCase):
+    """An invoice with an empty issue date takes its due date instead of being rejected."""
+
+    def test_empty_issue_date_takes_the_due_date(self):
+        from transform import _apply_invoice_issue_date_fallback
+        warnings = []
+        out = {"legacy_invoice_id": "AE0463.22/0047", "issue_date": "", "due_date": "2026-09-01"}
+        _apply_invoice_issue_date_fallback(out, warnings, "Row 22")
+        self.assertEqual(out["issue_date"], "2026-09-01")
+        self.assertEqual(warnings, ["Row 22: issue_date is empty; using due_date 2026-09-01"])
+
+    def test_leaves_a_given_issue_date_and_other_types_alone(self):
+        from transform import _apply_invoice_issue_date_fallback
+        out = {"legacy_invoice_id": "X", "issue_date": "2026-08-25", "due_date": "2026-09-01"}
+        _apply_invoice_issue_date_fallback(out)
+        self.assertEqual(out["issue_date"], "2026-08-25")
+        payment = {"issue_date": "", "due_date": "2026-09-01"}
+        _apply_invoice_issue_date_fallback(payment)
+        self.assertEqual(payment["issue_date"], "", "only invoices")
+        no_due = {"legacy_invoice_id": "X", "issue_date": "", "due_date": ""}
+        _apply_invoice_issue_date_fallback(no_due)
+        self.assertEqual(no_due["issue_date"], "", "still rejected: no date at all")
+
+
+if __name__ == "__main__":
+    unittest.main()

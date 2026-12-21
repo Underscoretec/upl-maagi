@@ -1,0 +1,35 @@
+{
+  "keys": [
+    {"input": "Kouamé", "key": "kouame"},
+    {"input": "KOUAMÉ", "key": "kouame"},
+    {"input": "N'Guessan", "key": "nguessan"},
+    {"input": "N’Guessan", "key": "nguessan"},
+    {"input": "NGUESSAN", "key": "nguessan"},
+    {"input": "Jean-Marc  KOUAMÉ", "key": "jean marc kouame"},
+    {"input": "Côte d'Ivoire", "key": "cote divoire"},
+    {"input": "  Yopougon – Niangon  ", "key": "yopougon niangon"},
+    {"input": "Œuvre Cœur", "key": "oeuvre coeur"},
+    {"input": "François Ç", "key": "francois c"},
+    {"input": "Adébáyọ̀ Ṣàngó", "key": "adebayo sango"},
+    {"input": "12 500 F", "key": "12 500 f"},
+    {"input": "Abc_1 50%", "key": "abc_1 50%"}
+  ],
+  "matches": [
+    {"text": "Kouamé", "query": "kouame", "match": true},
+    {"text": "Kouamé", "query": "KOUAME", "match": true},
+    {"text": "Kouamé", "query": "Kouamé", "match": true},
+    {"text": "N'Guessan", "query": "nguessan", "match": true},
+    {"text": "N'Guessan", "query": "N’Guessan", "match": true},
+    {"text": "N'Guessan", "query": "n guessan", "match": false},
+    {"text": "Jean-Marc", "query": "jean marc", "match": true},
+    {"text": "Jean-Marc", "query": "jeanmarc", "match": false},
+    {"text": "Côte d'Ivoire", "query": "cote divoire", "match": true},
+    {"text": "Côte d'Ivoire", "query": "Côte", "match": true},
+    {"text": "Abc_1", "query": "_", "match": true},
+    {"text": "Abc-1", "query": "c_1", "match": false},
+    {"text": "50% off", "query": "%", "match": true},
+    {"text": "50 off", "query": "%", "match": false},
+    {"text": "back\\slash", "query": "\\", "match": true},
+    {"text": "anything", "query": "", "match": true}
+  ]
+}

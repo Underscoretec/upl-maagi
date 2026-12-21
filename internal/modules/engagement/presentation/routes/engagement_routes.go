@@ -40,6 +40,7 @@ func SetupEngagementRoutes(
 		engagements.POST("", handler.CreateEngagement)
 		engagements.GET("", handler.ListEngagements)
 		engagements.GET("/statistics", handler.GetStatistics)
+		engagements.GET("/properties", handler.ListPropertiesWithEngagements)
 		engagements.GET("/:id", handler.GetEngagement)
 		// PATCH dispatches partial update + actions (activate/pause/close) via {action}.
 		engagements.PATCH("/:id", handler.PatchEngagement)

@@ -158,6 +158,7 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTimestamp } from '@/utils/date'
@@ -220,7 +221,7 @@ const filteredConversations = computed(() => {
   if (searchQuery.value.trim()) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(c =>
-      c.subject.toLowerCase().includes(query)
+      matchesSearch(c.subject, query)
     )
   }
 

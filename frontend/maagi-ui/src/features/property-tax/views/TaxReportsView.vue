@@ -111,7 +111,7 @@
                       :key="owner.owner_id"
                       :value="JSON.stringify({ id: owner.owner_id, code: owner.owner_code, name: owner.owner_name })"
                     >
-                      {{ owner.owner_code }} - {{ owner.owner_name || 'Unknown' }}
+                      {{ owner.owner_code }} - {{ titledName(owner.owner_name, owner.owner_salutation, t) || 'Unknown' }}
                     </option>
                   </select>
                 </div>
@@ -178,7 +178,7 @@
 
       <!-- Report Type Tabs -->
       <div class="mb-6 border-b border-gray-200">
-        <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+        <nav class="-mb-px flex space-x-8 overflow-x-auto" aria-label="Tabs">
           <button
             v-for="tab in tabs"
             :key="tab.id"
@@ -195,6 +195,12 @@
           </button>
         </nav>
       </div>
+
+      <!-- Declaration fees: what the agency charges against the legal scale -->
+      <DeclarationFeesReport v-if="activeTab === 'declarationFees'" :year="selectedYear" />
+
+      <!-- Tax rates for the selected year (read-only) -->
+      <TaxRatesPanel v-if="activeTab === 'taxRates'" :year="selectedYear" />
 
       <!-- Collection Summary Tab -->
       <div v-if="activeTab === 'collection'" class="space-y-6">
@@ -418,7 +424,7 @@
                 <tbody class="bg-white divide-y divide-gray-200">
                   <tr v-for="account in delinquencyReport.accounts" :key="account.declaration_id">
                     <td class="px-4 py-4 whitespace-nowrap">
-                      <div class="text-sm font-medium text-gray-900">{{ account.owner_name || account.owner_code }}</div>
+                      <div class="text-sm font-medium text-gray-900">{{ titledName(account.owner_name, account.owner_salutation, t) || account.owner_code }}</div>
                       <div class="text-xs text-gray-500">{{ account.owner_code }}</div>
                     </td>
                     <td class="px-4 py-4 whitespace-nowrap">
@@ -507,7 +513,7 @@
                         </button>
                       </td>
                       <td class="px-4 py-4 whitespace-nowrap">
-                        <div class="text-sm font-medium text-gray-900">{{ owner.owner_name || owner.owner_code }}</div>
+                        <div class="text-sm font-medium text-gray-900">{{ titledName(owner.owner_name, owner.owner_salutation, t) || owner.owner_code }}</div>
                         <div class="text-xs text-gray-500">{{ owner.owner_code }}</div>
                       </td>
                       <td class="px-4 py-4 whitespace-nowrap text-center text-sm text-gray-900">
@@ -581,6 +587,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatCalendarDate } from '@/utils/date'
 import {
   ArrowPathIcon,
@@ -594,8 +601,12 @@ import {
   ChevronDownIcon,
   DocumentArrowDownIcon,
   DocumentChartBarIcon,
-  UserIcon
+  UserIcon,
+  BanknotesIcon,
+  ScaleIcon
 } from '@heroicons/vue/24/outline'
+import DeclarationFeesReport from '../components/DeclarationFeesReport.vue'
+import TaxRatesPanel from '../components/TaxRatesPanel.vue'
 import propertyTaxApi, {
   type CollectionSummaryReport,
   type DelinquencyReport,
@@ -650,7 +661,9 @@ const tabs = [
   { id: 'collection', name: t('propertyTax.reports.collectionSummary'), icon: ChartBarIcon },
   { id: 'trends', name: t('propertyTax.reports.paymentTrends'), icon: CurrencyDollarIcon },
   { id: 'delinquency', name: t('propertyTax.reports.delinquency'), icon: ClipboardDocumentListIcon },
-  { id: 'owners', name: t('propertyTax.reports.ownerStatus'), icon: UsersIcon }
+  { id: 'owners', name: t('propertyTax.reports.ownerStatus'), icon: UsersIcon },
+  { id: 'declarationFees', name: t('tax.fiscal.report.tab'), icon: BanknotesIcon },
+  { id: 'taxRates', name: t('tax.fiscal.rates.tab'), icon: ScaleIcon }
 ]
 
 // Available years (current year and 4 previous years)

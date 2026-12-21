@@ -140,7 +140,7 @@
               @click="stageOwner(owner)"
             >
               <div>
-                <span class="font-medium text-gray-900">{{ owner.company_name || `${owner.first_name} ${owner.last_name}` }}</span>
+                <span class="font-medium text-gray-900">{{ titledPartyName(owner, t) }}</span>
                 <span v-if="owner.owner_code" class="ml-2 text-xs font-mono text-gray-400">{{ owner.owner_code }}</span>
                 <span v-if="owner.owner_type === 'company'" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Company</span>
                 <br v-if="owner.email" />
@@ -167,7 +167,7 @@
               :key="owner.id"
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200"
             >
-              {{ owner.company_name || `${owner.first_name} ${owner.last_name}` }}
+              {{ titledPartyName(owner, t) }}
               <button
                 @click="unstageMember(owner.id)"
                 class="ml-0.5 inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-primary-200 transition-colors"
@@ -215,7 +215,7 @@
             class="px-4 py-3 flex items-center justify-between"
           >
             <div>
-              <span class="text-sm font-medium text-gray-900">{{ member.company_name || member.owner_name || `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown' }}</span>
+              <span class="text-sm font-medium text-gray-900">{{ member.company_name || titledName(member.owner_name, member.owner_salutation, t) || `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown' }}</span>
               <span v-if="member.owner_code" class="ml-2 text-xs font-mono text-gray-400">{{ member.owner_code }}</span>
               <span v-if="member.owner_type === 'company'" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Company</span>
               <span v-if="member.email" class="ml-2 text-sm text-gray-500">{{ member.email }}</span>
@@ -370,6 +370,9 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName, titledName } from '@/utils/partyName'
+import { confirmDialog } from '@/composables/useConfirmDialog'
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -437,7 +440,7 @@ const filteredGroups = computed(() => {
   if (!searchQuery.value) return groups.value
   const q = searchQuery.value.toLowerCase()
   return groups.value.filter(g =>
-    g.name.toLowerCase().includes(q) || g.description.toLowerCase().includes(q)
+    matchesSearch(g.name, q) || matchesSearch(g.description, q)
   )
 })
 
@@ -617,7 +620,7 @@ const editGroup = (group: OwnerGroup) => {
 }
 
 const confirmDelete = async (group: OwnerGroup) => {
-  if (confirm(t('navigation.ownerGroups.deleteConfirm'))) {
+  if (await confirmDialog({ message: t('navigation.ownerGroups.deleteConfirm'), tone: 'danger' })) {
     try {
       await apiClient.delete(`/owners/groups/${group.id}`)
       if (selectedGroup.value?.id === group.id) {

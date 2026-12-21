@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	authDomain "maagi/internal/modules/auth/domain"
 	"maagi/internal/modules/auth/application/services"
+	authDomain "maagi/internal/modules/auth/domain"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 )
@@ -44,6 +45,8 @@ type SendOTPRequest struct {
 type VerifyOTPRequest struct {
 	SessionID string `json:"session_id" binding:"required"`
 	Code      string `json:"code" binding:"required,len=6"`
+	// UserID is the account chosen when several accounts share the phone number.
+	UserID string `json:"user_id,omitempty"`
 }
 
 // ResendOTPRequest represents the request body for resending an OTP
@@ -149,12 +152,19 @@ func (h *OTPHandler) VerifyOTP(c *gin.Context) {
 	response, err := h.otpService.VerifyOTP(c.Request.Context(), services.VerifyOTPRequest{
 		SessionID: req.SessionID,
 		Code:      req.Code,
+		UserID:    req.UserID,
 		IPAddress: ipAddress,
 		UserAgent: userAgent,
 	})
 
 	if err != nil {
 		if sendPortalNotAvailable(c, err) {
+			return
+		}
+		if sendTenantNotActive(c, err) {
+			return
+		}
+		if sendPhoneSignInRefused(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError,
@@ -251,4 +261,30 @@ func (h *OTPHandler) ResendOTP(c *gin.Context) {
 
 	presentation.SendSuccessResponse(c, http.StatusOK,
 		"Verification code resent successfully", response)
+}
+
+// sendPhoneSignInRefused answers a correct code that cannot sign in yet: several
+// accounts share the phone (409, the person chooses and sends the code again with
+// user_id), no account uses it, or the account is inactive.
+func sendPhoneSignInRefused(c *gin.Context, err error) bool {
+	var choose *services.AccountSelectionRequiredError
+	switch {
+	case errors.As(err, &choose):
+		presentation.SendErrorResponseWithDetails(c, http.StatusConflict,
+			"account_selection_required",
+			"Several accounts use this phone number. Please choose one.",
+			map[string]interface{}{"accounts": choose.Accounts})
+	case errors.Is(err, services.ErrNoAccountForPhone):
+		presentation.SendErrorResponseWithCode(c, http.StatusNotFound, "no_account_for_phone",
+			"No account uses this phone number.", nil)
+	case errors.Is(err, services.ErrPhoneAccountInactive):
+		presentation.SendErrorResponseWithCode(c, http.StatusForbidden, "account_inactive",
+			"This account is not active. Please contact your agency.", nil)
+	case errors.Is(err, services.ErrPhoneSignInUnavailable):
+		presentation.SendErrorResponseWithCode(c, http.StatusServiceUnavailable, "phone_sign_in_unavailable",
+			"Phone sign-in is not available.", nil)
+	default:
+		return false
+	}
+	return true
 }

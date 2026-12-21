@@ -59,7 +59,6 @@ SELECT 'Transactions        : ' || COUNT(*) FROM financial.transactions WHERE te
 SELECT 'Invoices            : ' || COUNT(*) FROM financial.invoices WHERE tenant_id = '$TENANT_ID';
 SELECT 'Payments            : ' || COUNT(*) FROM financial.payments WHERE tenant_id = '$TENANT_ID';
 SELECT 'Budgets             : ' || COUNT(*) FROM financial.budgets WHERE tenant_id = '$TENANT_ID';
-SELECT 'Bank accounts       : ' || COUNT(*) FROM financial.bank_accounts WHERE tenant_id = '$TENANT_ID';
 SELECT 'Recurring schedules : ' || COUNT(*) FROM financial.recurring_invoice_schedules WHERE tenant_id = '$TENANT_ID';
 SELECT 'Invoice templates   : ' || COUNT(*) FROM financial.invoice_html_templates WHERE tenant_id = '$TENANT_ID';
 SELECT 'Expense categories  : ' || COUNT(*) FROM financial.expense_categories WHERE tenant_id = '$TENANT_ID';
@@ -132,7 +131,7 @@ DELETE FROM financial.agency_accounts WHERE tenant_id = '$TENANT_ID';
 --    Order: commissions → revenues → budget_items → budgets
 --           → transactions → recurring_schedules → invoice_items
 --           → payments → invoices → expense_categories
---           → bank_accounts → invoice_html_templates
+--           → invoice_html_templates
 -- ============================================================
 DELETE FROM financial.commissions WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.revenues WHERE tenant_id = '$TENANT_ID';
@@ -148,7 +147,6 @@ DELETE FROM financial.invoice_items WHERE invoice_id IN (
 DELETE FROM financial.payments WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.invoices WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.expense_categories WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.bank_accounts WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.invoice_html_templates WHERE tenant_id = '$TENANT_ID';
 
 -- ============================================================
@@ -172,14 +170,11 @@ DELETE FROM maintenance.contractors WHERE tenant_id = '$TENANT_ID';
 
 -- ============================================================
 -- 5. RENTAL MODULE
---    Order: rent_payments/renewals/parties → leases
+--    Order: renewals/parties → leases
 --           bulk_import children → bulk_import_jobs
 --           activation children → activations → renters
 --           vetting/lifecycle → prospects
 -- ============================================================
-DELETE FROM rental.rent_payments WHERE lease_id IN (
-    SELECT id FROM rental.leases WHERE tenant_id = '$TENANT_ID'
-);
 DELETE FROM rental.lease_renewals WHERE original_lease_id IN (
     SELECT id FROM rental.leases WHERE tenant_id = '$TENANT_ID'
 );
@@ -326,9 +321,8 @@ DELETE FROM owner.owner_expenses WHERE owner_id IN (
 DELETE FROM owner.owner_statements WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM owner.owner_financial_accounts WHERE owner_id IN (
-    SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
-);
+-- Owner bank / mobile money accounts (financial.party_accounts, holder owner).
+DELETE FROM financial.party_accounts WHERE tenant_id = '$TENANT_ID' AND holder_type = 'owner';
 DELETE FROM owner.legal_documents WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );

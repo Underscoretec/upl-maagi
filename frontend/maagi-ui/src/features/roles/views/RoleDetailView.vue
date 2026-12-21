@@ -352,6 +352,8 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
+import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -371,6 +373,8 @@ import { RoleService } from '@/services/roleService'
 import type { Role, Permission, ExtendedUser } from '@/types/user'
 import { usePermissionLabels } from '@/composables/usePermissionLabels'
 import RoleDeleteModal from '../components/RoleDeleteModal.vue'
+
+const notify = useToast()
 
 const router = useRouter()
 const route = useRoute()
@@ -424,10 +428,10 @@ const filteredPermissions = computed(() => {
     const query = permissionSearch.value.toLowerCase()
     permissions = permissions.filter(permission =>
       // Match the localized labels the user actually sees, plus the raw slug
-      primaryLabel(permission).toLowerCase().includes(query) ||
-      scopeLabel(permission).toLowerCase().includes(query) ||
-      categoryLabel(groupKey(permission)).toLowerCase().includes(query) ||
-      (permission.slug || '').toLowerCase().includes(query)
+      matchesSearch(primaryLabel(permission), query) ||
+      matchesSearch(scopeLabel(permission), query) ||
+      matchesSearch(categoryLabel(groupKey(permission)), query) ||
+      matchesSearch(permission.slug, query)
     )
   }
 
@@ -548,7 +552,7 @@ const handleDeleteConfirm = async () => {
     router.push({ name: 'roles-list' })
   } catch (error) {
     console.error('Failed to delete role:', error)
-    alert(t('roles.common.deleteFailed'))
+    notify.error(t('roles.common.deleteFailed'))
   } finally {
     isDeleting.value = false
   }

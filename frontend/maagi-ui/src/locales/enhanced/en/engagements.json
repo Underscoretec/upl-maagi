@@ -27,7 +27,8 @@
     "draft": "Draft",
     "active": "Active",
     "paused": "Paused",
-    "closed": "Closed"
+    "closed": "Closed",
+    "scheduled": "Scheduled"
   },
   "types": {
     "rental": "Rental",
@@ -42,7 +43,8 @@
     "closed": "Closed",
     "searchPlaceholder": "Search engagements...",
     "typeFilter": "Filter by type",
-    "allTypes": "All Types"
+    "allTypes": "All Types",
+    "scheduled": "Scheduled"
   },
   "actions": {
     "activate": "Activate",
@@ -51,7 +53,11 @@
     "edit": "Edit",
     "view": "View Details",
     "viewProperty": "View Property",
-    "viewOwner": "View Owner"
+    "viewOwner": "View Owner",
+    "schedule": "Schedule",
+    "unschedule": "Cancel schedule",
+    "actionsFor": "Actions for {reference}",
+    "activateOrSchedule": "Activate / schedule"
   },
   "detail": {
     "engagementInformation": "Engagement Information",
@@ -59,7 +65,40 @@
     "ownerDetails": "Owner Details",
     "dates": "Dates",
     "commission": "Commission",
-    "additionalInfo": "Additional Information"
+    "additionalInfo": "Additional Information",
+    "created": "Created",
+    "updated": "Updated",
+    "actions": "Actions",
+    "startsOn": "Starts on {date}",
+    "commissionTitle": "Commission",
+    "currentTerms": "Current terms",
+    "historyTitle": "Commission history",
+    "noHistory": "No change recorded yet.",
+    "sinceStart": "since the start",
+    "untilNow": "open-ended",
+    "historyPeriod": "{from} → {to}",
+    "currentBadge": "Current",
+    "leasesTitle": "Leases under this engagement",
+    "leasesCount": "{count} active lease | {count} active leases",
+    "noLeases": "No active lease on this property.",
+    "totalRent": "Total monthly rent",
+    "estimate": "Estimated monthly commission",
+    "ownRateNote": "{count} lease keeps its own commission rate and is left out of the estimate. | {count} leases keep their own commission rate and are left out of the estimate.",
+    "openLease": "Open lease {name}",
+    "yearlyFeeTitle": "Yearly fee",
+    "yearlyFeeFor": "{amount} for {year}",
+    "yearlyFeeFull": "The full year is covered.",
+    "yearlyFeeProrated": "Prorated: {days} of {daysInYear} days covered, from {from} to {to}.",
+    "yearlyFeeNone": "This engagement does not cover any day of this year.",
+    "chargedOn": "Charged on {date}.",
+    "taxPercentNote": "No yearly fee is charged while this engagement uses a percentage. Set a fixed amount to charge one.",
+    "editCommission": "Edit commission",
+    "otherTitle": "Other engagements on this property",
+    "noOthers": "No other engagement on this property.",
+    "handoverLine": "Starts on {startDate}; {reference} ends on {endDate}.",
+    "thisEngagement": "this engagement",
+    "footnote": "Created {created} · last change {updated}",
+    "estimateAllOwnRate": "All leases keep their own rate"
   },
   "dashboard": {
     "totalEngagements": "Total",
@@ -70,18 +109,23 @@
     "rentalEngagements": "Rental",
     "salesEngagements": "Sales",
     "taxEngagements": "Tax",
-    "expiringSoon": "Expiring Soon"
+    "expiringSoon": "Expiring Soon",
+    "scheduledEngagements": "Scheduled"
   },
   "empty": {
     "title": "No Engagements",
-    "description": "Create your first engagement to start managing property mandates."
+    "description": "Create your first engagement to start managing property mandates.",
+    "filtered": "No engagement matches your search or filters."
   },
   "messages": {
     "createSuccess": "Engagement created successfully",
     "updateSuccess": "Engagement updated successfully",
     "activateSuccess": "Engagement activated successfully",
     "pauseSuccess": "Engagement paused successfully",
-    "closeSuccess": "Engagement closed successfully"
+    "closeSuccess": "Engagement closed successfully",
+    "scheduleSuccess": "Engagement scheduled",
+    "unscheduleSuccess": "Schedule cancelled",
+    "scheduledFor": "Scheduled for {date}"
   },
   "errors": {
     "fetchFailed": "Failed to load engagements",
@@ -107,8 +151,24 @@
     "requiredFields": "Required fields",
     "optionalFields": "Optional fields",
     "submit": "Create Engagement",
-    "save": "Save Changes",
-    "cancel": "Cancel"
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "closedReadOnly": "This engagement is closed and can no longer be edited.",
+    "propertyAndService": "Property and service",
+    "propertyRequired": "Select a property.",
+    "service": "Service",
+    "effectiveDate": "Effective date",
+    "endOnDate": "On a date",
+    "endBeforeStart": "The end date must be on or after the effective date.",
+    "agencyCommission": "Agency commission",
+    "applyFrom": "Apply from",
+    "applyFromHint": "The new commission applies from this date. Earlier periods keep the previous commission.",
+    "existingEngagements": "Existing engagements",
+    "pickPropertyFirst": "Select a property to see its engagements.",
+    "noExisting": "This property has no engagement yet.",
+    "leaseOverrides": "{count} of this property's leases has its own commission rate; it keeps it. | {count} of this property's leases have their own commission rate; they keep it.",
+    "viewPropertyHistory": "View property history",
+    "saveDraft": "Save draft"
   },
   "table": {
     "type": "Type",
@@ -118,7 +178,8 @@
     "startDate": "Start Date",
     "commission": "Commission",
     "actions": "Actions",
-    "noData": "No engagements found"
+    "noData": "No engagements found",
+    "reference": "Reference"
   },
   "sales": {
     "listing": "Listing",
@@ -234,5 +295,189 @@
       "rejectFailed": "Failed to reject offer",
       "counterFailed": "Failed to send counter offer"
     }
-  }
+  },
+  "openEnded": "Open-ended",
+  "unnamedProperty": "Unnamed property",
+  "clearProperty": "Clear property",
+  "list": {
+    "viewMode": "Display",
+    "mode": {
+      "property": "By property",
+      "all": "All engagements"
+    },
+    "searchLabel": "Search engagements",
+    "searchPlaceholder": "Search properties, owners or references...",
+    "serviceFilter": "Filter by service",
+    "allServices": "Service",
+    "statusFilter": "Filter by status",
+    "allStatuses": "Status",
+    "propertiesCount": "{count} property | {count} properties",
+    "engagementsCount": "{count} engagement | {count} engagements",
+    "pagination": "Pagination",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "pageOf": "Page {page} of {pages}",
+    "kpiLabel": "Engagement figures",
+    "kpi": {
+      "active": "Active engagements",
+      "scheduled": "Scheduled to start",
+      "expiring": "Expiring soon",
+      "draft": "Drafts to finish"
+    },
+    "ownerFilter": "Filter by owner",
+    "ownerPlaceholder": "Owner...",
+    "clearOwner": "Clear owner filter",
+    "noOwners": "No owner found",
+    "matchingCount": "{count} matching engagement | {count} matching engagements",
+    "withoutActiveRental": "Without an active rental engagement"
+  },
+  "byProperty": {
+    "engagementsColumn": "Engagements",
+    "expand": "Show engagements of {property}",
+    "collapse": "Hide engagements of {property}",
+    "addEngagement": "Add engagement",
+    "subTableCaption": "Engagements of {property}",
+    "period": "Effective period",
+    "history": "History",
+    "count": {
+      "active": "{count} active",
+      "scheduled": "{count} scheduled",
+      "paused": "{count} paused",
+      "draft": "{count} draft",
+      "closed": "{count} closed"
+    },
+    "scheduledOn": "→ scheduled on {date}"
+  },
+  "closeDialog": {
+    "title": "Close {reference}?",
+    "body": "Closing is final. The engagement ends on the date below.",
+    "keep": "Keep it open",
+    "confirm": "Close engagement"
+  },
+  "handover": {
+    "currentEngagement": "The current engagement",
+    "scheduleInfo": "{reference} will end on {endDate} and this engagement will start on {startDate}. Current leases move to it.",
+    "replaceTitle": "Replace {reference} now?",
+    "replaceBody": "It ends on {endDate}; current leases move to this engagement.",
+    "keepCurrent": "Keep the current one",
+    "confirmReplace": "Replace now"
+  },
+  "commission": {
+    "label": "Commission",
+    "typeLegend": "Commission type",
+    "typeOptions": {
+      "rental": {
+        "percent": "Percentage of rent collected",
+        "fixed": "Fixed amount per month",
+        "tiered": "Tiered by monthly rent"
+      },
+      "sales": {
+        "percent": "Percentage of the sale price",
+        "fixed": "Fixed fee per sale",
+        "tiered": "Tiered by sale price"
+      },
+      "tax": {
+        "percent": "Percentage (imported)",
+        "fixed": "Fixed fee per year",
+        "tiered": "Tiered"
+      }
+    },
+    "rateLabel": {
+      "rental": "Percentage of rent collected",
+      "sales": "Percentage of the sale price",
+      "tax": "Percentage"
+    },
+    "amountLabel": {
+      "rental": "Fixed amount per month",
+      "sales": "Fixed fee per sale",
+      "tax": "Fixed fee per year"
+    },
+    "taxHint": "Charged from 1 January (or the start date) and prorated to the part of the year covered. Zero is allowed.",
+    "switchToFixed": "Switch to a fixed fee",
+    "tiersCaption": "Commission tiers",
+    "tierColumn": {
+      "rental": "Monthly rent",
+      "sales": "Sale price",
+      "tax": "Amount"
+    },
+    "rate": "Rate",
+    "removeTier": "Remove tier",
+    "removeTierN": "Remove tier {n}",
+    "tierRateFor": "Rate for: {band}",
+    "upTo": "Up to",
+    "upToFrom": "Up to (above {from})",
+    "addTier": "Add tier",
+    "modeLegend": "Tier calculation",
+    "mode": {
+      "flat_by_band": {
+        "title": "Flat by band",
+        "help": "The band's rate applies to the whole amount."
+      },
+      "progressive": {
+        "title": "Progressive",
+        "help": "Each slice is charged at its own rate, like tax brackets."
+      }
+    },
+    "example": {
+      "on": {
+        "rental": "On a monthly rent of",
+        "sales": "On a sale price of",
+        "tax": "On"
+      },
+      "result": "{amount} commission",
+      "incomplete": "Complete the commission to see the result",
+      "leasesTitle": "Active leases of this property",
+      "commissionSr": "commission"
+    },
+    "tierLabel": {
+      "all": "All amounts",
+      "above": "Above {limit}",
+      "first": "First {limit}",
+      "between": "{from} to {to}"
+    },
+    "summary": {
+      "notSet": "No commission set",
+      "percent": {
+        "rental": "{rate}% of rent collected",
+        "sales": "{rate}% of the sale price",
+        "tax": "{rate}% (imported) — no yearly fee charged"
+      },
+      "fixed": {
+        "rental": "Fixed {amount} / month",
+        "sales": "{amount} per sale",
+        "tax": "{amount} / year"
+      },
+      "tieredSingle": "{rate}% on all amounts",
+      "tieredFirst": "{rate}% up to {limit}",
+      "tieredNext": "{rate}% up to {limit}",
+      "tieredThen": "then {rate}%",
+      "progressiveSuffix": "(progressive)",
+      "percentTaxNoRate": "Imported percentage — no yearly fee charged"
+    }
+  },
+  "apiErrors": {
+    "generic": "This could not be saved. Please try again.",
+    "engagement_already_active": "Another engagement of this service is already active on this property. Reload the page and try again.",
+    "engagement_already_scheduled": "Another engagement of this service is already scheduled for this property.",
+    "engagement_not_found": "This engagement could not be found.",
+    "engagement_not_scheduled": "This engagement is not scheduled.",
+    "engagement_start_date_required": "Enter the effective date.",
+    "engagement_cannot_activate": "This engagement cannot be activated in its current state.",
+    "engagement_cannot_schedule": "This engagement cannot be scheduled in its current state.",
+    "engagement_cannot_pause": "This engagement cannot be paused in its current state.",
+    "engagement_cannot_close": "This engagement cannot be closed in its current state.",
+    "engagement_end_before_start": "The end date cannot be before the start date.",
+    "engagement_close_date_in_future": "The end date cannot be in the future. To end later, set an end date on the engagement instead.",
+    "engagement_end_date_invalid": "Enter a valid end date.",
+    "engagement_commission_type_invalid": "Choose a valid commission type for this service.",
+    "engagement_commission_rate_invalid": "Enter a percentage between 0 and 100.",
+    "engagement_commission_amount_invalid": "Enter an amount of zero or more.",
+    "engagement_commission_tiers_required": "Add at least one tier.",
+    "engagement_commission_tiers_not_ascending": "Tier limits must increase from one tier to the next.",
+    "engagement_commission_tier_open_not_last": "Only the last tier can be open-ended.",
+    "engagement_commission_tier_open_required": "The last tier must have no upper limit.",
+    "engagement_commission_tier_rate_invalid": "Each tier rate must be between 0 and 100.",
+    "engagement_commission_tier_mode_invalid": "Choose how the tiers are calculated."
+  },
+  "noStartDate": "No start date"
 }

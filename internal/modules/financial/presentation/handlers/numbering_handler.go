@@ -93,6 +93,9 @@ func schemeToResponse(s *numbering.NumberingScheme, samples []string) dto.Number
 		Confirmed:     s.Confirmed,
 		Samples:       samples,
 	}
+	for _, t := range numbering.AvailableTokens(s.DocumentType) {
+		resp.AvailableTokens = append(resp.AvailableTokens, dto.NumberingTokenResponse{Token: t.Token, Context: t.Context, AppliesTo: t.AppliesTo})
+	}
 	if s.ReplacedAt != nil {
 		r := s.ReplacedAt.Format("2006-01-02T15:04:05Z07:00")
 		resp.ReplacedAt = &r
@@ -120,7 +123,9 @@ func (h *NumberingHandler) GetActiveScheme(c *gin.Context) {
 	samples, _ := h.svc.PreviewScheme(ctx, tenantID, dt, numbering.UpdateSchemeInput{
 		Template: scheme.Template, Prefix: scheme.Prefix, SeqResetMode: scheme.SeqResetMode, SeqPadding: scheme.SeqPadding,
 	}, 3)
-	presentation.SendSuccessResponse(c, http.StatusOK, "Active numbering scheme retrieved", schemeToResponse(scheme, samples))
+	resp := schemeToResponse(scheme, samples)
+	resp.AgencyCode = h.svc.AgencyCode(ctx, tenantID)
+	presentation.SendSuccessResponse(c, http.StatusOK, "Active numbering scheme retrieved", resp)
 }
 
 // UpdateScheme archives the active scheme and saves a new one.
@@ -148,6 +153,9 @@ func (h *NumberingHandler) UpdateScheme(c *gin.Context) {
 		SeqPadding: req.SeqPadding, StartingNumber: req.StartingNumber,
 	})
 	if err != nil {
+		if presentation.SendNumberingTokenError(c, err) {
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Failed to update numbering scheme: %s", err.Error()), err)
 		return
 	}
@@ -174,6 +182,9 @@ func (h *NumberingHandler) PreviewScheme(c *gin.Context) {
 		Template: req.Template, Prefix: req.Prefix, SeqResetMode: numbering.ResetMode(req.SeqResetMode), SeqPadding: req.SeqPadding,
 	}, 3)
 	if err != nil {
+		if presentation.SendNumberingTokenError(c, err) {
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("Failed to preview numbering scheme: %s", err.Error()), err)
 		return
 	}

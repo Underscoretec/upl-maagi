@@ -3,6 +3,7 @@ package dto
 import (
 	"time"
 
+	"maagi/internal/modules/financial/application/services"
 	"maagi/internal/modules/financial/domain"
 	sharedDomain "maagi/internal/shared/domain"
 )
@@ -20,7 +21,10 @@ type CreateDisbursementRequest struct {
 	ReferencePeriodEnd   *string  `json:"reference_period_end,omitempty"`
 	LinkedArtefactType   string   `json:"linked_artefact_type,omitempty"`
 	LinkedArtefactID     *string  `json:"linked_artefact_id,omitempty" binding:"omitempty,uuid"`
-	Notes                string   `json:"notes,omitempty"`
+	// BillIDs are the approved bills a vendor payment pays (required for a vendor); the amount
+	// must be their total.
+	BillIDs []string `json:"bill_ids,omitempty" binding:"omitempty,dive,uuid"`
+	Notes   string   `json:"notes,omitempty"`
 	// PayeeNameHint — optional free-text display name. Used for synthetic
 	// payees (tax_authority / other) where the resolver can't look up an
 	// entity. Resolver-supplied names take precedence.
@@ -62,6 +66,14 @@ func (r *PatchDisbursementRequest) HasEditFields() bool {
 // DisbursementResponse is the API representation of a domain.Disbursement.
 // All fields use explicit snake_case json tags.
 type DisbursementResponse struct {
+	// Funding is filled on list reads: where the money comes from, and any advance paid with it.
+	Funding *services.DisbursementFunding `json:"funding,omitempty"`
+	// Bills a vendor payment pays (released ones included, flagged).
+	Bills []services.DisbursementBill `json:"bills,omitempty"`
+	// LedgerEntries and OwnerStatement are filled on single reads (the History detail).
+	LedgerEntries  []services.DisbursementLedgerEntry   `json:"ledger_entries,omitempty"`
+	OwnerStatement *services.DisbursementOwnerStatement `json:"owner_statement,omitempty"`
+
 	ID        string `json:"id"`
 	TenantID  string `json:"tenant_id"`
 	CreatedBy string `json:"created_by"`
@@ -73,6 +85,8 @@ type DisbursementResponse struct {
 	PayeeType     string                 `json:"payee_type"`
 	PayeeID       string                 `json:"payee_id"`
 	PayeeSnapshot map[string]interface{} `json:"payee_snapshot"`
+	// PayeeSalutation is the payee's title code (mr, mrs, ...); none for a company.
+	PayeeSalutation string `json:"payee_salutation,omitempty"`
 
 	Amount MoneyResponseDTO `json:"amount"`
 
@@ -126,6 +140,9 @@ type DisbursementListResponse struct {
 	TotalPages  int                    `json:"total_pages"`
 	HasNext     bool                   `json:"has_next"`
 	HasPrevious bool                   `json:"has_previous"`
+	// AmountTotal is the total of every disbursement matching the filters (minor units).
+	AmountTotal *int64 `json:"amount_total,omitempty"`
+	Currency    string `json:"currency,omitempty"`
 }
 
 // DisbursementKPIResponse aggregates KPI counts and totals for the disbursement
@@ -135,17 +152,15 @@ type DisbursementListResponse struct {
 // status. A Phase-2 optimisation should push this into a single aggregate SQL
 // query when the endpoint becomes a hot path.
 type DisbursementKPIResponse struct {
-	PendingSignatureCount   int    `json:"pending_signature_count"`
-	PendingSignatureTotal   int64  `json:"pending_signature_total"`
-	PendingDepositCount     int    `json:"pending_deposit_count"`
-	PendingDepositTotal     int64  `json:"pending_deposit_total"`
-	PendingConfirmationCount int   `json:"pending_confirmation_count"`
-	PendingConfirmationTotal int64 `json:"pending_confirmation_total"`
-	PendingValidationCount  int    `json:"pending_validation_count"`
-	PendingValidationTotal  int64  `json:"pending_validation_total"`
-	DueWithin7dCount        int    `json:"due_within_7d_count"`
-	DueWithin7dTotal        int64  `json:"due_within_7d_total"`
-	Currency                string `json:"currency"` // dominant currency in the dataset
+	PendingSignatureCount    int    `json:"pending_signature_count"`
+	PendingSignatureTotal    int64  `json:"pending_signature_total"`
+	PendingDepositCount      int    `json:"pending_deposit_count"`
+	PendingDepositTotal      int64  `json:"pending_deposit_total"`
+	PendingConfirmationCount int    `json:"pending_confirmation_count"`
+	PendingConfirmationTotal int64  `json:"pending_confirmation_total"`
+	DueWithin7dCount         int    `json:"due_within_7d_count"`
+	DueWithin7dTotal         int64  `json:"due_within_7d_total"`
+	Currency                 string `json:"currency"` // dominant currency in the dataset
 }
 
 // ─── Cleared funds (F2b-B scaffold) ────────────────────────────────────────────
@@ -165,22 +180,23 @@ type OwnerClearedFundsResponse struct {
 // DisbursementToResponse converts a domain.Disbursement to DisbursementResponse.
 func DisbursementToResponse(d *domain.Disbursement) DisbursementResponse {
 	r := DisbursementResponse{
-		ID:            d.ID.String(),
-		TenantID:      d.TenantID.String(),
-		CreatedBy:     d.CreatedBy.String(),
-		UpdatedBy:     d.UpdatedBy.String(),
-		CreatedAt:     d.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:     d.UpdatedAt.UTC().Format(time.RFC3339),
-		Version:       d.Version,
-		PayeeType:     string(d.PayeeType),
-		PayeeID:       d.PayeeID.String(),
-		PayeeSnapshot: convertJSONToMap(d.PayeeSnapshot),
-		Amount:        moneyToResponseDTO(d.Amount),
-		Method:        string(d.Method),
-		Status:        string(d.Status),
-		Notes:         d.Notes,
-		Reference:     d.Reference,
-		Metadata:      convertJSONToMap(d.Metadata),
+		ID:              d.ID.String(),
+		TenantID:        d.TenantID.String(),
+		CreatedBy:       d.CreatedBy.String(),
+		UpdatedBy:       d.UpdatedBy.String(),
+		CreatedAt:       d.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:       d.UpdatedAt.UTC().Format(time.RFC3339),
+		Version:         d.Version,
+		PayeeType:       string(d.PayeeType),
+		PayeeID:         d.PayeeID.String(),
+		PayeeSnapshot:   convertJSONToMap(d.PayeeSnapshot),
+		PayeeSalutation: d.PayeeSalutation,
+		Amount:          moneyToResponseDTO(d.Amount),
+		Method:          string(d.Method),
+		Status:          string(d.Status),
+		Notes:           d.Notes,
+		Reference:       d.Reference,
+		Metadata:        convertJSONToMap(d.Metadata),
 	}
 
 	if d.DestinationID != nil {

@@ -35,22 +35,20 @@ func TestEnrich_LocaleFallback(t *testing.T) {
 
 			// The enrichment path calls Render with the locale extracted from
 			// ctx. Exercise it via a single-row enrichment.
-			payRepo := &services.MockRentPaymentRepository{}
-			payRepo.On("FindByLease", mock.Anything, mock.Anything, mock.Anything).Return(
-				[]*rentalDomain.RentPayment{
-					{
-						AggregateRoot: sharedDomain.AggregateRoot{
-							Entity: sharedDomain.Entity{
-								ID:       sharedDomain.NewID(),
-								TenantID: sharedDomain.MustParseID("11111111-1111-1111-1111-111111111111"),
-							},
+			payRepo := leaseRows([]*rentalDomain.RentPayment{
+				{
+					AggregateRoot: sharedDomain.AggregateRoot{
+						Entity: sharedDomain.Entity{
+							ID:       sharedDomain.NewID(),
+							TenantID: sharedDomain.MustParseID("11111111-1111-1111-1111-111111111111"),
 						},
-						LeaseID:     sharedDomain.MustParseID("33333333-3333-3333-3333-333333333333"),
-						DueDate:     time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC),
-						PaymentKind: rentalDomain.PaymentKindRecurring,
-						PeriodIndex: intPtr(1),
 					},
-				}, nil)
+					LeaseID:     sharedDomain.MustParseID("33333333-3333-3333-3333-333333333333"),
+					DueDate:     time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC),
+					PaymentKind: rentalDomain.PaymentKindRecurring,
+					PeriodIndex: intPtr(1),
+				},
+			})
 
 			leaseRepo := &services.MockLeaseRepository{}
 			leaseRepo.On("GetByIDWithTenant", mock.Anything, mock.Anything, mock.Anything).Return(
@@ -64,7 +62,7 @@ func TestEnrich_LocaleFallback(t *testing.T) {
 					StartDate: anchor,
 				}, nil)
 
-			ps := services.NewPaymentService(payRepo, leaseRepo).
+			ps := services.NewPaymentService(leaseRepo).WithInvoiceLeasePayments(payRepo).
 				WithPeriodLabel(svc).
 				WithLeaseSettingsResolver(services.NewLeaseSettingsResolver())
 
@@ -95,30 +93,28 @@ func TestEnrich_PeriodOnlyForRecurring(t *testing.T) {
 	tenantID := sharedDomain.MustParseID("11111111-1111-1111-1111-111111111111")
 	leaseID := sharedDomain.MustParseID("33333333-3333-3333-3333-333333333333")
 
-	payRepo := &services.MockRentPaymentRepository{}
-	payRepo.On("FindByLease", mock.Anything, mock.Anything, mock.Anything).Return(
-		[]*rentalDomain.RentPayment{
-			// First-payment row: kind=first_payment, period_index nil or 0
-			{
-				AggregateRoot: sharedDomain.AggregateRoot{
-					Entity: sharedDomain.Entity{ID: sharedDomain.NewID(), TenantID: tenantID},
-				},
-				LeaseID:     leaseID,
-				DueDate:     anchor,
-				PaymentKind: rentalDomain.PaymentKindFirstPayment,
-				PeriodIndex: nil,
+	payRepo := leaseRows([]*rentalDomain.RentPayment{
+		// First-payment row: kind=first_payment, period_index nil or 0
+		{
+			AggregateRoot: sharedDomain.AggregateRoot{
+				Entity: sharedDomain.Entity{ID: sharedDomain.NewID(), TenantID: tenantID},
 			},
-			// Recurring row: kind=recurring, period_index=3
-			{
-				AggregateRoot: sharedDomain.AggregateRoot{
-					Entity: sharedDomain.Entity{ID: sharedDomain.NewID(), TenantID: tenantID},
-				},
-				LeaseID:     leaseID,
-				DueDate:     time.Date(2025, time.March, 5, 0, 0, 0, 0, time.UTC),
-				PaymentKind: rentalDomain.PaymentKindRecurring,
-				PeriodIndex: intPtr(3),
+			LeaseID:     leaseID,
+			DueDate:     anchor,
+			PaymentKind: rentalDomain.PaymentKindFirstPayment,
+			PeriodIndex: nil,
+		},
+		// Recurring row: kind=recurring, period_index=3
+		{
+			AggregateRoot: sharedDomain.AggregateRoot{
+				Entity: sharedDomain.Entity{ID: sharedDomain.NewID(), TenantID: tenantID},
 			},
-		}, nil)
+			LeaseID:     leaseID,
+			DueDate:     time.Date(2025, time.March, 5, 0, 0, 0, 0, time.UTC),
+			PaymentKind: rentalDomain.PaymentKindRecurring,
+			PeriodIndex: intPtr(3),
+		},
+	})
 
 	leaseRepo := &services.MockLeaseRepository{}
 	leaseRepo.On("GetByIDWithTenant", mock.Anything, mock.Anything, mock.Anything).Return(
@@ -129,7 +125,7 @@ func TestEnrich_PeriodOnlyForRecurring(t *testing.T) {
 			StartDate: anchor,
 		}, nil)
 
-	ps := services.NewPaymentService(payRepo, leaseRepo).
+	ps := services.NewPaymentService(leaseRepo).WithInvoiceLeasePayments(payRepo).
 		WithPeriodLabel(services.NewPeriodLabelService()).
 		WithLeaseSettingsResolver(services.NewLeaseSettingsResolver())
 
@@ -171,23 +167,21 @@ func TestEnrich_BackwardCompatible(t *testing.T) {
 	tenantID := sharedDomain.MustParseID("11111111-1111-1111-1111-111111111111")
 	leaseID := sharedDomain.MustParseID("33333333-3333-3333-3333-333333333333")
 
-	payRepo := &services.MockRentPaymentRepository{}
-	payRepo.On("FindByLease", mock.Anything, mock.Anything, mock.Anything).Return(
-		[]*rentalDomain.RentPayment{
-			{
-				AggregateRoot: sharedDomain.AggregateRoot{
-					Entity: sharedDomain.Entity{ID: sharedDomain.NewID(), TenantID: tenantID},
-				},
-				LeaseID:     leaseID,
-				DueDate:     time.Date(2025, time.March, 5, 0, 0, 0, 0, time.UTC),
-				PaymentKind: rentalDomain.PaymentKindRecurring,
-				PeriodIndex: intPtr(3),
+	payRepo := leaseRows([]*rentalDomain.RentPayment{
+		{
+			AggregateRoot: sharedDomain.AggregateRoot{
+				Entity: sharedDomain.Entity{ID: sharedDomain.NewID(), TenantID: tenantID},
 			},
-		}, nil)
+			LeaseID:     leaseID,
+			DueDate:     time.Date(2025, time.March, 5, 0, 0, 0, 0, time.UTC),
+			PaymentKind: rentalDomain.PaymentKindRecurring,
+			PeriodIndex: intPtr(3),
+		},
+	})
 
 	leaseRepo := &services.MockLeaseRepository{}
 	// NewPaymentService WITHOUT WithPeriodLabel / WithLeaseSettingsResolver
-	ps := services.NewPaymentService(payRepo, leaseRepo)
+	ps := services.NewPaymentService(leaseRepo).WithInvoiceLeasePayments(payRepo)
 
 	resp, err := ps.GetPaymentsByLease(context.Background(), leaseID, tenantID)
 	if err != nil {
@@ -211,4 +205,11 @@ func containsSubstring(haystack, needle string) bool {
 		}
 	}
 	return false
+}
+
+// leaseRows is an invoice reader that returns fixed payment rows.
+type leaseRows []*rentalDomain.RentPayment
+
+func (r leaseRows) PaymentsForLease(context.Context, sharedDomain.ID, sharedDomain.ID) ([]*rentalDomain.RentPayment, error) {
+	return r, nil
 }

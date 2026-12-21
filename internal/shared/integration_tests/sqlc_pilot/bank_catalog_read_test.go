@@ -88,6 +88,8 @@ func TestBankCatalogSQLCReadIntegration(t *testing.T) {
 		fmt.Sprintf(`CREATE ROLE %s NOLOGIN NOSUPERUSER`, execRole),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA financial TO %s`, execRole),
 		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.bank_catalog TO %s`, execRole),
+		// The search queries call app.search_key / app.search_pattern (as app_user does).
+		fmt.Sprintf(`GRANT USAGE ON SCHEMA app TO %s`, execRole),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN NOSUPERUSER NOINHERIT PASSWORD '%s'`, loginRole, loginPwd),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA financial TO %s`, loginRole),
 		fmt.Sprintf(`GRANT %s TO %s`, execRole, loginRole),
@@ -101,6 +103,7 @@ func TestBankCatalogSQLCReadIntegration(t *testing.T) {
 		for _, stmt := range []string{
 			fmt.Sprintf(`REVOKE ALL ON financial.bank_catalog FROM %s`, execRole),
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA financial FROM %s`, execRole),
+			fmt.Sprintf(`REVOKE ALL ON SCHEMA app FROM %s`, execRole),
 			fmt.Sprintf(`REVOKE ALL ON SCHEMA financial FROM %s`, loginRole),
 			fmt.Sprintf(`DROP ROLE IF EXISTS %s`, loginRole),
 			fmt.Sprintf(`DROP ROLE IF EXISTS %s`, execRole),

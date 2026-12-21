@@ -151,19 +151,14 @@
                   <label for="momo-phone" class="block text-sm font-medium text-gray-700 mb-2">
                     {{ t('payments.mobileMoney.phoneLabel') }}
                   </label>
-                  <input
+                  <PhoneInput
                     id="momo-phone"
                     v-model="phone"
-                    @input="onPhoneInput"
-                    type="tel"
-                    inputmode="tel"
-                    autocomplete="tel"
                     required
-                    :aria-invalid="!!fieldErrors.phone"
-                    :aria-describedby="fieldErrors.phone ? 'momo-phone-error' : undefined"
-                    class="block w-full rounded-lg border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                    :class="{ 'border-red-300': fieldErrors.phone }"
                     :placeholder="t('payments.mobileMoney.phonePlaceholder')"
+                    :hint-id="fieldErrors.phone ? 'momo-phone-error' : undefined"
+                    @update:model-value="onPhoneInput"
+                    @update:valid="phoneValid = $event"
                   />
                   <p v-if="fieldErrors.phone" id="momo-phone-error" class="mt-1 text-xs text-red-600">
                     {{ fieldErrors.phone }}
@@ -222,6 +217,7 @@ import {
 } from '@headlessui/vue'
 import { XMarkIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 import PaymentMethodIcon from './PaymentMethodIcon.vue'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import paymentApi from '../../services/paymentApi'
 import { useAuthStore } from '@/stores/auth'
 import { renterService } from '@/services/renterService'
@@ -265,6 +261,8 @@ const authStore = useAuthStore()
 const selectedProvider = ref<string>(props.providers[0] ?? '')
 const phone = ref('')
 const phoneTouchedByUser = ref(false)
+// Reported by PhoneInput (the form is novalidate, so the native check does not run).
+const phoneValid = ref(true)
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
 const fieldErrors = ref<{ phone?: string; alias?: string }>({})
@@ -375,7 +373,7 @@ function validate(): boolean {
   const trimmed = phone.value.trim()
   if (!trimmed) {
     errors.phone = t('payments.mobileMoney.errors.phoneRequired')
-  } else if (!/^\+?[0-9][0-9\s-]{6,17}$/.test(trimmed)) {
+  } else if (!phoneValid.value) {
     errors.phone = t('payments.mobileMoney.errors.phoneInvalid')
   }
   fieldErrors.value = errors

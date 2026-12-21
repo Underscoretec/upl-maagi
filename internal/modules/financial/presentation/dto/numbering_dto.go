@@ -13,6 +13,18 @@ type NumberingSchemeResponse struct {
 	ReplacedAt    *string  `json:"replaced_at,omitempty"`
 	Confirmed     bool     `json:"confirmed"`
 	Samples       []string `json:"samples,omitempty"`
+	// AvailableTokens lists the template tokens usable for this document type.
+	AvailableTokens []NumberingTokenResponse `json:"available_tokens"`
+	// AgencyCode is the agency's effective code, the value of {TENANT_CODE}
+	// (company_info.short_code, or the derived default). Present on GET only.
+	AgencyCode string `json:"agency_code,omitempty"`
+}
+
+// NumberingTokenResponse describes one template token for the settings UI.
+type NumberingTokenResponse struct {
+	Token     string   `json:"token"`
+	Context   bool     `json:"context"`
+	AppliesTo []string `json:"applies_to"`
 }
 
 // UpdateNumberingRequest replaces the active numbering scheme for a document_type.

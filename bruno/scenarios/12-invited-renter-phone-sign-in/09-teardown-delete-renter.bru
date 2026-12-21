@@ -1,0 +1,17 @@
+meta {
+  name: SCENARIO invited renter — teardown: delete the renter
+  type: http
+  seq: 9
+  tags: [
+    scenario
+    mutating
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/renters/{{sc_irp_renterId}}
+}
+
+assert {
+  res.status: eq 204
+}

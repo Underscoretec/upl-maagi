@@ -172,6 +172,21 @@ func (r *SessionRepository) DeleteByUserID(ctx context.Context, userID domain.ID
 	})
 }
 
+// DeleteByTenantID ends every session of a tenant (used when the tenant is suspended or
+// deactivated) and returns how many were removed.
+func (r *SessionRepository) DeleteByTenantID(ctx context.Context, tenantID domain.ID) (int64, error) {
+	var removed int64
+	err := runInSuperTx(ctx, r.pool, func(ctx context.Context, tx pgx.Tx) error {
+		n, err := authsqlc.NewQuerier(tx).DeleteSessionsByTenant(ctx, idToPgUUID(tenantID))
+		if err != nil {
+			return fmt.Errorf("failed to delete sessions by tenant: %w", err)
+		}
+		removed = n
+		return nil
+	})
+	return removed, err
+}
+
 func (r *SessionRepository) DeleteExpired(ctx context.Context) error {
 	return runInSuperTx(ctx, r.pool, func(ctx context.Context, tx pgx.Tx) error {
 		if err := authsqlc.NewQuerier(tx).DeleteExpiredSessions(ctx, pgTimestamptz(time.Now())); err != nil {

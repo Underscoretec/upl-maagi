@@ -136,7 +136,12 @@ describe('controlCenterService', () => {
         renter_delivered: 0,
         renter_errors: 0,
       })
-      expect(result.month_end_close).toEqual({ period_month: '', percent_complete: 0, tasks: [] })
+      expect(result.month_end_close).toEqual({
+        enabled: true,
+        period_month: '',
+        percent_complete: 0,
+        tasks: [],
+      })
       expect(result.is_current_month).toBe(true)
     })
 

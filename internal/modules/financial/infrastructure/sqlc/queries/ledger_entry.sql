@@ -86,6 +86,8 @@ WHERE tenant_id = $1
   AND (
         (source_type = 'expense_accrual' AND entry_type = 'debit')
      OR (source_type = 'expense_void'    AND entry_type = 'credit')
+     -- agency fees charged to the owner (e.g. the yearly tax management fee)
+     OR (category = 'agency_fee'         AND entry_type = 'debit')
       )
   AND occurred_at >= sqlc.arg(period_start)::timestamptz
   AND occurred_at <= sqlc.arg(period_end)::timestamptz;
@@ -155,6 +157,18 @@ FROM financial.ledger_entries
 WHERE tenant_id = $1
   AND account_id = $2
   AND account_type = 'owner';
+
+-- name: SumOwnerTaxReserved :one
+-- The owner's tax reserve: the sum of the legs in the tax_reserve owner bucket. There is no stored
+-- balance; set-asides add to it, releases and payments of the tax take from it.
+SELECT
+  COALESCE(SUM((amount->>'amount')::bigint), 0)::bigint AS total,
+  COALESCE(NULLIF(MAX(amount->>'currency'), ''), 'XOF')::text AS currency
+FROM financial.ledger_entries
+WHERE tenant_id = $1
+  AND account_id = $2
+  AND account_type = 'owner'
+  AND owner_bucket = 'tax_reserve';
 
 -- name: CountUnbalancedTransactions :one
 -- The total count GetUnbalancedTransactions returns alongside the page.
@@ -251,7 +265,7 @@ SELECT le.id, le.tenant_id, le.created_at, le.updated_at, le.created_by, le.upda
        le.amount, le.balance, le.counterparty_account_id, le.counterparty_account_type,
        le.source_type, le.source_id, le.transaction_id, le.property_id, le.occurred_at,
        le.posted_at, le.posted_by, le.notes, le.version, le.engagement_id, le.leg_index,
-       le.metadata, le.agency_bucket
+       le.metadata, le.agency_bucket, le.owner_bucket
 FROM financial.ledger_entries le
 LEFT JOIN property.properties pp ON pp.id = le.property_id AND pp.tenant_id = le.tenant_id
 LEFT JOIN rental.leases rl ON rl.id = le.source_id AND rl.tenant_id = le.tenant_id
@@ -263,8 +277,8 @@ WHERE le.account_id = sqlc.arg('account_id')
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR le.occurred_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR le.occurred_at <= sqlc.narg('date_to'))
   AND (sqlc.narg('property_id')::uuid IS NULL OR le.property_id = sqlc.narg('property_id'))
-  AND (sqlc.narg('property_code')::text IS NULL OR pp.property_code ILIKE '%' || sqlc.narg('property_code')::text || '%')
-  AND (sqlc.narg('renter_code')::text IS NULL OR rr.renter_code ILIKE '%' || sqlc.narg('renter_code')::text || '%')
+  AND (sqlc.narg('property_code')::text IS NULL OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')::text) || '%')
+  AND (sqlc.narg('renter_code')::text IS NULL OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern(sqlc.narg('renter_code')::text) || '%')
   AND (sqlc.narg('category')::text IS NULL OR le.category = sqlc.narg('category'))
   AND (sqlc.narg('entry_type')::text IS NULL OR le.entry_type = sqlc.narg('entry_type'))
   AND (sqlc.narg('source_type')::text IS NULL OR le.source_type = sqlc.narg('source_type'))
@@ -274,9 +288,9 @@ WHERE le.account_id = sqlc.arg('account_id')
         SELECT id FROM financial.owner_accounts WHERE owner_id = sqlc.narg('counterparty_owner_id') AND tenant_id = sqlc.arg('tenant_id')
       ))
   AND (sqlc.narg('q')::text IS NULL OR (
-        le.description ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.notes ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.metadata::text ILIKE '%' || sqlc.narg('q')::text || '%'
+        app.search_key(le.description) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.notes) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.metadata::text) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
       ))
   AND (sqlc.narg('amount_min')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) >= sqlc.narg('amount_min'))
   AND (sqlc.narg('amount_max')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) <= sqlc.narg('amount_max'))
@@ -299,8 +313,8 @@ WHERE le.account_id = sqlc.arg('account_id')
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR le.occurred_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR le.occurred_at <= sqlc.narg('date_to'))
   AND (sqlc.narg('property_id')::uuid IS NULL OR le.property_id = sqlc.narg('property_id'))
-  AND (sqlc.narg('property_code')::text IS NULL OR pp.property_code ILIKE '%' || sqlc.narg('property_code')::text || '%')
-  AND (sqlc.narg('renter_code')::text IS NULL OR rr.renter_code ILIKE '%' || sqlc.narg('renter_code')::text || '%')
+  AND (sqlc.narg('property_code')::text IS NULL OR app.search_key(pp.property_code) LIKE '%' || app.search_pattern(sqlc.narg('property_code')::text) || '%')
+  AND (sqlc.narg('renter_code')::text IS NULL OR app.search_key(rr.renter_code) LIKE '%' || app.search_pattern(sqlc.narg('renter_code')::text) || '%')
   AND (sqlc.narg('category')::text IS NULL OR le.category = sqlc.narg('category'))
   AND (sqlc.narg('entry_type')::text IS NULL OR le.entry_type = sqlc.narg('entry_type'))
   AND (sqlc.narg('source_type')::text IS NULL OR le.source_type = sqlc.narg('source_type'))
@@ -310,9 +324,9 @@ WHERE le.account_id = sqlc.arg('account_id')
         SELECT id FROM financial.owner_accounts WHERE owner_id = sqlc.narg('counterparty_owner_id') AND tenant_id = sqlc.arg('tenant_id')
       ))
   AND (sqlc.narg('q')::text IS NULL OR (
-        le.description ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.notes ILIKE '%' || sqlc.narg('q')::text || '%'
-        OR le.metadata::text ILIKE '%' || sqlc.narg('q')::text || '%'
+        app.search_key(le.description) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.notes) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(le.metadata::text) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
       ))
   AND (sqlc.narg('amount_min')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) >= sqlc.narg('amount_min'))
   AND (sqlc.narg('amount_max')::bigint IS NULL OR abs((le.amount->>'amount')::numeric) <= sqlc.narg('amount_max'))
@@ -336,7 +350,7 @@ INSERT INTO financial.ledger_entries (
     source_type, source_id,
     transaction_id, property_id,
     occurred_at, posted_at, posted_by,
-    notes, engagement_id, leg_index, metadata, agency_bucket
+    notes, engagement_id, leg_index, metadata, agency_bucket, owner_bucket
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12, $13,
@@ -344,7 +358,7 @@ INSERT INTO financial.ledger_entries (
     $16, $17,
     $18, $19,
     $20, $21, $22,
-    $23, $24, $25, $26, $27
+    $23, $24, $25, $26, $27, $28
 );
 
 -- Phase B (ledger rebuild) — additive pgx primitives for LedgerRebuildService.

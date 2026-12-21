@@ -286,6 +286,7 @@ type StatementPreviewMoneyDTO struct {
 type StatementPreviewTenantDTO struct {
 	TenantID        string                   `json:"tenant_id"`
 	Name            string                   `json:"name"`
+	Salutation      string                   `json:"salutation,omitempty"` // the renter's title code; none for a company
 	MonthlyRent     StatementPreviewMoneyDTO `json:"monthly_rent"`
 	AmountRecovered StatementPreviewMoneyDTO `json:"amount_recovered"`
 	Arrears         StatementPreviewMoneyDTO `json:"arrears"`
@@ -296,11 +297,17 @@ type StatementPreviewPropertyDTO struct {
 	PropertyID string                      `json:"property_id"`
 	Name       string                      `json:"name"`
 	Tenants    []StatementPreviewTenantDTO `json:"tenants"`
+	// Totals for the property: rent collected, commission, expenses for it, net.
+	RentCollected StatementPreviewMoneyDTO `json:"rent_collected"`
+	Commission    StatementPreviewMoneyDTO `json:"commission"`
+	Expenses      StatementPreviewMoneyDTO `json:"expenses"`
+	Net           StatementPreviewMoneyDTO `json:"net"`
 }
 
 // StatementPreviewExpenseDTO is one expense line in the preview.
 type StatementPreviewExpenseDTO struct {
 	ID           string                   `json:"id"`
+	PropertyID   string                   `json:"property_id,omitempty"` // empty: an owner-level expense
 	VendorName   string                   `json:"vendor_name"`
 	Description  string                   `json:"description"`
 	Category     string                   `json:"category"`
@@ -371,6 +378,13 @@ func projectSnapshotToPreview(snap *aggregator.OwnerStatementSnapshot, period ag
 
 	net := snap.Totals.TotalRecovered - snap.Totals.TotalCommission - snap.Totals.TotalExpenses
 
+	expensesByProperty := map[string]int64{}
+	for _, e := range snap.Expenses {
+		if e.PropertyID != nil {
+			expensesByProperty[e.PropertyID.String()] += e.Amount
+		}
+	}
+
 	props := make([]StatementPreviewPropertyDTO, 0, len(snap.Properties))
 	for _, p := range snap.Properties {
 		tenants := make([]StatementPreviewTenantDTO, 0, len(p.Tenants))
@@ -378,22 +392,33 @@ func projectSnapshotToPreview(snap *aggregator.OwnerStatementSnapshot, period ag
 			tenants = append(tenants, StatementPreviewTenantDTO{
 				TenantID:        "",
 				Name:            t.Name,
+				Salutation:      t.Salutation,
 				MonthlyRent:     money(t.MonthlyRent),
 				AmountRecovered: money(t.AmountRecovered),
 				Arrears:         money(t.Arrears),
 			})
 		}
+		propExpenses := expensesByProperty[p.PropertyID.String()]
 		props = append(props, StatementPreviewPropertyDTO{
-			PropertyID: p.PropertyID.String(),
-			Name:       p.Name,
-			Tenants:    tenants,
+			PropertyID:    p.PropertyID.String(),
+			Name:          p.Name,
+			Tenants:       tenants,
+			RentCollected: money(p.TotalRecovered),
+			Commission:    money(p.TotalCommission),
+			Expenses:      money(propExpenses),
+			Net:           money(p.TotalRecovered - p.TotalCommission - propExpenses),
 		})
 	}
 
 	expenses := make([]StatementPreviewExpenseDTO, 0, len(snap.Expenses))
 	for _, e := range snap.Expenses {
+		propertyID := ""
+		if e.PropertyID != nil {
+			propertyID = e.PropertyID.String()
+		}
 		expenses = append(expenses, StatementPreviewExpenseDTO{
 			ID:           e.ID.String(),
+			PropertyID:   propertyID,
 			VendorName:   e.VendorName,
 			Description:  e.Description,
 			Category:     e.Category,
@@ -468,6 +493,7 @@ func (s *OwnerPortalService) populateRecoveryFromAggregator(
 		rent    float64     // first non-zero monthly rent encountered
 		deposit float64     // deposit (best-effort — aggregator doesn't surface this; keep legacy value if any)
 		arrears float64     // prior-year arrears (best-effort — aggregator surfaces Arrears, but it's period-bounded)
+		salutation string   // renter's title code; empty for a company
 	}
 	type propertyBucket struct {
 		propertyID   domain.ID
@@ -562,7 +588,7 @@ func (s *OwnerPortalService) populateRecoveryFromAggregator(
 			for _, tenant := range propSnap.Tenants {
 				tb, ok := pb.tenants[tenant.Name]
 				if !ok {
-					tb = &tenantBucket{}
+					tb = &tenantBucket{salutation: tenant.Salutation}
 					pb.tenants[tenant.Name] = tb
 					pb.tenantOrder = append(pb.tenantOrder, tenant.Name)
 				}
@@ -666,7 +692,8 @@ func (s *OwnerPortalService) populateRecoveryFromAggregator(
 			propSubtotal.Total += rowTotal
 
 			tenantRows = append(tenantRows, ownerDomain.TenantRow{
-				TenantName:  name,
+				TenantName:       name,
+				TenantSalutation: tb.salutation,
 				MonthlyRent: tb.rent,
 				Deposit:     deposit,
 				Arrears:     tb.arrears,

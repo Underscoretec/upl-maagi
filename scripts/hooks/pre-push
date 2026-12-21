@@ -13,3 +13,20 @@ cd "$ROOT"
 
 echo "pre-push: running 'make pre-push' (compile-check unit + integration lanes)…"
 make pre-push
+
+# Blocking: when this push changes the frontend, run its unit tests the way CI
+# does (same Node major, from .nvmrc), so a failing suite never reaches the PR.
+if git diff --name-only "@{upstream}...HEAD" 2>/dev/null | grep -q '^frontend/maagi-ui/' \
+   || git diff --name-only origin/main...HEAD 2>/dev/null | grep -q '^frontend/maagi-ui/'; then
+  echo "pre-push: frontend changed — running its unit tests…"
+  make pre-push-frontend
+fi
+
+# Report-only: when this push changes routes, handlers or the spec, compare the
+# spec with the routes the local dev API registered at its last start. Never
+# blocks the push (the dev API may be down or not restarted yet).
+if git diff --name-only "@{upstream}...HEAD" 2>/dev/null | grep -qE '(routes?|handler)[^/]*\.go$|^docs/api/' \
+   || git diff --name-only origin/main...HEAD 2>/dev/null | grep -qE '(routes?|handler)[^/]*\.go$|^docs/api/'; then
+  echo "pre-push: routes or spec changed — checking OpenAPI drift against the dev API (report-only)…"
+  make -s api-route-drift || echo "pre-push: drift check skipped (see message above)"
+fi

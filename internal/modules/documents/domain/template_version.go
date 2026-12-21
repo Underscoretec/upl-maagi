@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"time"
 
 	"maagi/internal/shared/domain"
@@ -12,9 +13,13 @@ type TemplateVersion struct {
 	TemplateID    domain.ID `json:"template_id"`
 	VersionNumber int       `json:"version_number"`
 
+	// Engine is how the version renders: html (Handlebars, then HTML to PDF)
+	// or typst (compiled by maagi-pdf-renderer). Empty means html.
+	Engine TemplateEngine `json:"engine"`
+
 	// Content
-	HTMLTemplate   string `json:"html_template"` // Handlebars template
-	CSSContent     string `json:"css_content,omitempty"` // Custom CSS
+	HTMLTemplate   string `json:"html_template"`             // Handlebars template
+	CSSContent     string `json:"css_content,omitempty"`     // Custom CSS
 	HeaderTemplate string `json:"header_template,omitempty"` // Header HTML
 	FooterTemplate string `json:"footer_template,omitempty"` // Footer HTML
 
@@ -29,6 +34,22 @@ type TemplateVersion struct {
 	PublishedBy domain.ID  `json:"published_by,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
 	CreatedBy   domain.ID  `json:"created_by"`
+}
+
+// TemplateEngine is how a template version renders.
+type TemplateEngine string
+
+const (
+	TemplateEngineHTML  TemplateEngine = "html"
+	TemplateEngineTypst TemplateEngine = "typst"
+)
+
+// EngineOrDefault is the version's engine, html when unset.
+func (v *TemplateVersion) EngineOrDefault() TemplateEngine {
+	if v.Engine == "" {
+		return TemplateEngineHTML
+	}
+	return v.Engine
 }
 
 // NewTemplateVersion creates a new template version
@@ -116,4 +137,20 @@ type SecurityIssue struct {
 	Severity string // "critical", "high", "medium", "low"
 	Message  string
 	Line     int
+}
+
+// RenderableHTML is the template to render: its HTML with the version's CSS
+// included as a <style> block (inside <head> when there is one). A template
+// that keeps its styles in css_content otherwise prints unstyled.
+func (tv *TemplateVersion) RenderableHTML() string {
+	css := strings.TrimSpace(tv.CSSContent)
+	if css == "" {
+		return tv.HTMLTemplate
+	}
+	style := "<style>\n" + css + "\n</style>\n"
+	lower := strings.ToLower(tv.HTMLTemplate)
+	if i := strings.Index(lower, "</head>"); i >= 0 {
+		return tv.HTMLTemplate[:i] + style + tv.HTMLTemplate[i:]
+	}
+	return style + tv.HTMLTemplate
 }

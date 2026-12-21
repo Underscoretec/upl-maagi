@@ -104,6 +104,7 @@ func (s *LedgerService) postExpenseAccrualAltB(
 			},
 		}
 
+		backdateTransaction(&txReq, req.OccurredAt)
 		createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, postedBy)
 		if err != nil {
 			return fmt.Errorf("failed to create expense accrual transaction: %w", err)
@@ -112,6 +113,8 @@ func (s *LedgerService) postExpenseAccrualAltB(
 		// Stamp bearer-routing hints on transient fields before projection.
 		createdTx.BearerType = string(req.BearerType)
 		createdTx.HasVendor = hasVendor
+		createdTx.BearerID = req.BearerID
+		createdTx.VendorID = req.VendorID
 
 		if err := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); err != nil {
 			return fmt.Errorf("failed to project expense accrual to ledger: %w", err)
@@ -196,6 +199,7 @@ func (s *LedgerService) postExpensePaymentAltB(
 			IdempotencyKey: fmt.Sprintf("expense_payment:%s", req.ExpenseID.String()),
 		}
 
+		backdateTransaction(&txReq, req.OccurredAt)
 		createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, postedBy)
 		if err != nil {
 			return fmt.Errorf("failed to create expense payment transaction: %w", err)

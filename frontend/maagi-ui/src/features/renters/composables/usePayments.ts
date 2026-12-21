@@ -121,16 +121,6 @@ export function usePayments() {
     }
   }
   
-  const fetchUpcomingPayments = async (leaseId?: string): Promise<void> => {
-    try {
-      const payments = await paymentApi.getUpcomingPayments(leaseId)
-      state.upcoming_payments = payments
-    } catch (error) {
-      console.error('Failed to fetch upcoming payments:', error)
-      setError('Failed to load upcoming payments')
-    }
-  }
-  
   const fetchPaymentHistory = async (filters: PaymentHistoryFilters = {}): Promise<void> => {
     try {
       const response = await paymentApi.getPaymentHistory(filters)
@@ -139,16 +129,6 @@ export function usePayments() {
     } catch (error) {
       console.error('Failed to fetch payment history:', error)
       setError('Failed to load payment history')
-    }
-  }
-  
-  const fetchRentPaymentHistory = async (leaseId?: string, filters: PaymentHistoryFilters = {}): Promise<void> => {
-    try {
-      const response = await paymentApi.getRentPaymentHistory(leaseId, filters)
-      state.rent_payments = response.payments
-    } catch (error) {
-      console.error('Failed to fetch rent payment history:', error)
-      setError('Failed to load rent payment history')
     }
   }
   
@@ -201,9 +181,7 @@ export function usePayments() {
       // Fetch all data in parallel
       await Promise.allSettled([
         fetchPaymentBalance(leaseId),
-        fetchUpcomingPayments(leaseId),
         fetchPaymentHistory({ lease_id: leaseId, limit: 10 }),
-        fetchRentPaymentHistory(leaseId, { limit: 10 }),
         fetchPaymentMethods(),
         fetchScheduledPayments(),
         fetchPaymentStats()
@@ -461,9 +439,7 @@ export function usePayments() {
     // Data fetching
     fetchAllPaymentData,
     fetchPaymentBalance,
-    fetchUpcomingPayments,
     fetchPaymentHistory,
-    fetchRentPaymentHistory,
     fetchPaymentMethods,
     fetchScheduledPayments,
     fetchPaymentStats,

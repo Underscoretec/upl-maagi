@@ -63,8 +63,10 @@ func convertStatementStatusToProto(status ownerDomain.OwnerStatementStatus) pb.S
 	switch status {
 	case ownerDomain.StatementStatusDraft:
 		return pb.StatementStatus_STATEMENT_STATUS_DRAFT
-	case ownerDomain.StatementStatusIssued:
+	case ownerDomain.StatementStatusIssued, ownerDomain.OwnerStatementStatusPendingReview, ownerDomain.OwnerStatementStatusReopened:
 		return pb.StatementStatus_STATEMENT_STATUS_PENDING_APPROVAL
+	case ownerDomain.OwnerStatementStatusFinalized:
+		return pb.StatementStatus_STATEMENT_STATUS_APPROVED
 	case ownerDomain.StatementStatusSent:
 		return pb.StatementStatus_STATEMENT_STATUS_SENT
 	case ownerDomain.StatementStatusViewed:

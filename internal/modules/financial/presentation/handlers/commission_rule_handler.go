@@ -37,6 +37,13 @@ type moneyDTO struct {
 // commissionRuleRequest is the create/update body. rate_percent is the
 // human-friendly percentage (e.g. 12.5) — converted to/from basis points
 // internally; amount is used for fixed rules.
+// tierDTO is one band of a tiered rule. up_to is the band's inclusive upper
+// bound in minor units; null (or 0) marks the open-ended top band.
+type tierDTO struct {
+	UpTo        *int64  `json:"up_to"`
+	RatePercent float64 `json:"rate_percent"`
+}
+
 type commissionRuleRequest struct {
 	Scope         string     `json:"scope"`
 	ScopeID       *string    `json:"scope_id"`
@@ -44,6 +51,8 @@ type commissionRuleRequest struct {
 	CalcType      string     `json:"calc_type"`
 	RatePercent   *float64   `json:"rate_percent"`
 	Amount        *moneyDTO  `json:"amount"`
+	Tiers         []tierDTO  `json:"tiers"`
+	TierMode      string     `json:"tier_mode"`
 	Basis         string     `json:"basis"`
 	Trigger       string     `json:"trigger"`
 	EffectiveFrom *time.Time `json:"effective_from"`
@@ -59,6 +68,8 @@ type commissionRuleResponse struct {
 	CalcType      string     `json:"calc_type"`
 	RatePercent   *float64   `json:"rate_percent,omitempty"`
 	Amount        *moneyDTO  `json:"amount,omitempty"`
+	Tiers         []tierDTO  `json:"tiers,omitempty"`
+	TierMode      string     `json:"tier_mode,omitempty"`
 	Basis         string     `json:"basis"`
 	Trigger       string     `json:"trigger"`
 	EffectiveFrom *time.Time `json:"effective_from,omitempty"`
@@ -87,7 +98,39 @@ func toResponse(r *domain.CommissionRule) commissionRuleResponse {
 	if r.Amount != nil {
 		resp.Amount = &moneyDTO{Amount: r.Amount.Amount, Currency: r.Amount.Currency}
 	}
+	if r.CalcType == domain.CommissionCalcTiered {
+		resp.Tiers = tiersToDTO(r.Tiers)
+		resp.TierMode = string(r.TierMode)
+		if resp.TierMode == "" {
+			resp.TierMode = string(domain.CommissionTierFlatByBand)
+		}
+	}
 	return resp
+}
+
+func tiersToDTO(tiers []domain.CommissionTier) []tierDTO {
+	out := make([]tierDTO, 0, len(tiers))
+	for _, t := range tiers {
+		d := tierDTO{RatePercent: float64(t.RateBP) / 100.0}
+		if t.UpTo > 0 {
+			upTo := t.UpTo
+			d.UpTo = &upTo
+		}
+		out = append(out, d)
+	}
+	return out
+}
+
+func tiersFromDTO(in []tierDTO) []domain.CommissionTier {
+	out := make([]domain.CommissionTier, 0, len(in))
+	for _, d := range in {
+		t := domain.CommissionTier{RateBP: int(d.RatePercent*100 + 0.5)}
+		if d.UpTo != nil {
+			t.UpTo = *d.UpTo
+		}
+		out = append(out, t)
+	}
+	return out
 }
 
 // toDomain maps the request body onto a domain rule (validation happens in the
@@ -117,6 +160,10 @@ func (req commissionRuleRequest) toDomain() (*domain.CommissionRule, error) {
 		m := sharedDomain.NewMoneyFromMinorUnits(req.Amount.Amount, req.Amount.Currency)
 		rule.Amount = &m
 	}
+	if len(req.Tiers) > 0 {
+		rule.Tiers = tiersFromDTO(req.Tiers)
+	}
+	rule.TierMode = domain.CommissionTierMode(req.TierMode)
 	return rule, nil
 }
 
@@ -231,6 +278,7 @@ func (h *CommissionRuleHandler) Update(c *gin.Context) {
 	// Partial overlay onto the existing mutable state.
 	updates := &domain.CommissionRule{
 		CalcType: existing.CalcType, RateBP: existing.RateBP, Amount: existing.Amount,
+		Tiers: existing.Tiers, TierMode: existing.TierMode,
 		Basis: existing.Basis, Trigger: existing.Trigger,
 		EffectiveFrom: existing.EffectiveFrom, EffectiveTo: existing.EffectiveTo, Notes: existing.Notes,
 	}
@@ -243,6 +291,12 @@ func (h *CommissionRuleHandler) Update(c *gin.Context) {
 	if req.Amount != nil {
 		m := sharedDomain.NewMoneyFromMinorUnits(req.Amount.Amount, req.Amount.Currency)
 		updates.Amount = &m
+	}
+	if len(req.Tiers) > 0 {
+		updates.Tiers = tiersFromDTO(req.Tiers)
+	}
+	if req.TierMode != "" {
+		updates.TierMode = domain.CommissionTierMode(req.TierMode)
 	}
 	if req.Basis != "" {
 		updates.Basis = domain.CommissionBasis(req.Basis)

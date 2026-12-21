@@ -108,6 +108,8 @@ type RenterRollupRow struct {
 	RenterID    domain.ID        `json:"renter_id"`
 	RenterCode  string           `json:"renter_code"`
 	RenterName  string           `json:"renter_name"`
+	// RenterSalutation is the renter's title code; none for a company.
+	RenterSalutation string `json:"renter_salutation,omitempty"`
 	LeaseCount  int              `json:"lease_count"`
 	Leases      []LeaseRollupRow `json:"leases"`
 	TotalDue    int64            `json:"total_due"`
@@ -160,6 +162,8 @@ type OwnerRollupRow struct {
 	OwnerID        domain.ID      `json:"owner_id"`
 	OwnerCode      string         `json:"owner_code"`
 	OwnerName      string         `json:"owner_name"`
+	// OwnerSalutation is the owner's title code; none for a company.
+	OwnerSalutation string `json:"owner_salutation,omitempty"`
 	PropertyCount  int            `json:"property_count"`
 	TotalDisbursed int64          `json:"total_disbursed"`
 	ByYear         []OwnerYearRow `json:"by_year"`
@@ -244,6 +248,8 @@ type RenterPaymentDetailRow struct {
 	RenterID    domain.ID    `json:"renter_id"`
 	RenterCode  string       `json:"renter_code"`
 	RenterName  string       `json:"renter_name"`
+	// RenterSalutation is the renter's title code; none for a company.
+	RenterSalutation string `json:"renter_salutation,omitempty"`
 	PropertyID  *domain.ID   `json:"property_id"`
 	UnitID      *domain.ID   `json:"unit_id"`
 	PeriodStart string       `json:"period_start"` // "YYYY-MM-DD"
@@ -268,6 +274,8 @@ type OwnerDisbursementDetailRow struct {
 	OwnerID       domain.ID    `json:"owner_id"`
 	OwnerCode     string       `json:"owner_code"`
 	OwnerName     string       `json:"owner_name"`
+	// OwnerSalutation is the owner's title code; none for a company.
+	OwnerSalutation string `json:"owner_salutation,omitempty"`
 	PropertyID    *domain.ID   `json:"property_id"`
 	OccurredAt    string       `json:"occurred_at"` // RFC3339
 	Amount        int64        `json:"amount"`

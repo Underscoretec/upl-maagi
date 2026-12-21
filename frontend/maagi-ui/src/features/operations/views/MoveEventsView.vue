@@ -85,7 +85,7 @@
                       {{ t(`moveEvents.direction.${m.direction}`) }}
                     </span>
                   </td>
-                  <td class="px-3 py-3 text-sm font-medium text-gray-900"><div class="max-w-[180px] truncate" :title="m.renter_name">{{ m.renter_name || t('moveEvents.unknownRenter') }}</div></td>
+                  <td class="px-3 py-3 text-sm font-medium text-gray-900"><div class="max-w-[180px] truncate" :title="m.renter_name">{{ titledName(m.renter_name, m.renter_salutation, t) || t('moveEvents.unknownRenter') }}</div></td>
                   <td class="px-3 py-3 text-sm text-gray-600"><div class="max-w-[200px] truncate" :title="m.property_title">{{ m.property_title || '—' }}</div></td>
                   <td class="whitespace-nowrap px-3 py-3 text-sm text-gray-600">{{ m.scheduled_at ? formatCalendarDate(m.scheduled_at) : '—' }}</td>
                   <td class="whitespace-nowrap px-3 py-3 text-sm"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium" :class="statusClass(m.status)">{{ t(`moveEvents.status.${m.status}`) }}</span></td>
@@ -112,7 +112,7 @@
         <aside class="absolute right-0 top-0 flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-xl">
           <div class="flex items-start justify-between gap-2 border-b border-gray-100 p-5">
             <div>
-              <h2 class="text-sm font-semibold text-gray-900">{{ t(`moveEvents.direction.${selected.direction}`) }} · {{ selected.renter_name || t('moveEvents.unknownRenter') }}</h2>
+              <h2 class="text-sm font-semibold text-gray-900">{{ t(`moveEvents.direction.${selected.direction}`) }} · {{ titledName(selected.renter_name, selected.renter_salutation, t) || t('moveEvents.unknownRenter') }}</h2>
               <p class="mt-0.5 text-xs text-gray-500">{{ selected.property_title || '—' }}</p>
             </div>
             <button type="button" class="text-gray-400 hover:text-gray-600" :aria-label="t('common.close')" @click="closeDrawer"><XMarkIcon class="h-5 w-5" /></button>
@@ -246,7 +246,7 @@
                 <h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{{ t('moveEvents.comparisonDocument') }}</h3>
                 <PermissionGuard requires-permission="move:manage">
                   <button type="button" class="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" :disabled="generatingDoc" @click="generateComparisonDoc">
-                    <DocumentArrowDownIcon class="h-4 w-4" />{{ generatingDoc ? t('moveEvents.generatingDoc') : t('moveEvents.generateComparisonDoc') }}
+                    <DocumentArrowDownIcon class="h-4 w-4" />{{ preparingDoc ? t('documents.rendering.preparing') : generatingDoc ? t('moveEvents.generatingDoc') : t('moveEvents.generateComparisonDoc') }}
                   </button>
                 </PermissionGuard>
                 <p class="mt-1 text-[11px] text-gray-400">{{ t('moveEvents.comparisonDocNote') }}</p>
@@ -322,7 +322,7 @@
                   class="cursor-pointer px-3 py-1.5 text-sm hover:bg-primary-50"
                   @click="selectLease(l)"
                 >
-                  <span class="font-medium text-gray-900">{{ l.renterName || t('moveEvents.unknownRenter') }}</span>
+                  <span class="font-medium text-gray-900">{{ titledName(l.renterName, l.renterSalutation, t) || t('moveEvents.unknownRenter') }}</span>
                   <span class="text-gray-500"> — {{ l.propertyName || l.leaseNumber || l.id.slice(-6) }}</span>
                 </li>
               </ul>
@@ -374,6 +374,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { XMarkIcon, EyeIcon, ArrowRightOnRectangleIcon, ArrowLeftOnRectangleIcon, CheckBadgeIcon, PhotoIcon, Cog6ToothIcon, DocumentArrowDownIcon, CurrencyDollarIcon } from '@heroicons/vue/24/outline'
 import PermissionGuard from '@/components/adaptive/PermissionGuard.vue'
 import InspectionTemplateEditor from '@/features/operations/components/InspectionTemplateEditor.vue'
@@ -381,6 +382,7 @@ import ChargeScheduleEditor from '@/features/operations/components/ChargeSchedul
 import MoveSettlementPanel from '@/features/operations/components/MoveSettlementPanel.vue'
 import SignatureCaptureModal from '@/features/operations/components/SignatureCaptureModal.vue'
 import { documentTemplatesApi } from '@/services/documentTemplatesApi'
+import { documentErrorMessage, openGeneratedPdf } from '@/services/documentRender'
 import { moveEventService } from '@/services/moveEventService'
 import { leaseApi } from '@/services/leaseApi'
 import { formatCalendarDate } from '@/utils/date'
@@ -442,7 +444,7 @@ const creating = ref(false)
 const createError = ref('')
 const createForm = reactive<{ lease_id: string; direction: MoveDirection; scheduled_at: string }>({ lease_id: '', direction: 'move_in', scheduled_at: '' })
 const leaseQuery = ref('')
-const leaseResults = ref<Array<{ id: string; renterName?: string; propertyName?: string; leaseNumber?: string }>>([])
+const leaseResults = ref<Array<{ id: string; renterName?: string; renterSalutation?: string; propertyName?: string; leaseNumber?: string }>>([])
 const leasePickerOpen = ref(false)
 const leaseSearching = ref(false)
 let leaseSearchTimer: ReturnType<typeof setTimeout> | null = null
@@ -698,6 +700,7 @@ async function addKey(): Promise<void> {
 }
 
 const generatingDoc = ref(false)
+const preparingDoc = ref(false)
 const comparisonDocError = ref('')
 // Generate the signed move-out condition report (état des lieux de sortie,
 // move_condition_report) for the selected move-out's lease and open the download URL.
@@ -705,20 +708,21 @@ async function generateComparisonDoc(): Promise<void> {
   if (!selected.value || generatingDoc.value) return
   generatingDoc.value = true
   comparisonDocError.value = ''
+  let waited = false
   try {
     // Language follows the tenant locale (resolved server-side) — not passed here.
     const resp = await documentTemplatesApi.generateDocument({
       document_type: 'move_condition_report',
       title: t('moveEvents.comparisonDocument'),
       entity_ref: `move_inspection:${selected.value.lease_id}`,
-    })
-    if (resp?.download_url) window.open(resp.download_url, '_blank', 'noopener')
+    }, { onPreparing: () => { waited = true; preparingDoc.value = true } })
+    if (resp?.download_url) openGeneratedPdf(resp.download_url, { afterWait: waited, name: resp.document_number })
     else comparisonDocError.value = t('moveEvents.comparisonDocFailed')
   } catch (err: unknown) {
-    const e = err as { response?: { data?: { message?: string } }; message?: string }
-    comparisonDocError.value = e?.response?.data?.message || e?.message || t('moveEvents.comparisonDocFailed')
+    comparisonDocError.value = documentErrorMessage(err, t, 'moveEvents.comparisonDocFailed')
   } finally {
     generatingDoc.value = false
+    preparingDoc.value = false
   }
 }
 
@@ -735,13 +739,13 @@ async function doLeaseSearch(): Promise<void> {
   try {
     const resp = await leaseApi.getLeases({ search: q || undefined, limit: 8 } as never)
     const list = (resp as { leases?: unknown[]; items?: unknown[] }).leases || (resp as { items?: unknown[] }).items || []
-    leaseResults.value = (list as Array<{ id: string; renterName?: string; propertyName?: string; leaseNumber?: string }>).map((l) => ({ id: l.id, renterName: l.renterName, propertyName: l.propertyName, leaseNumber: l.leaseNumber }))
+    leaseResults.value = (list as Array<{ id: string; renterName?: string; renterSalutation?: string; propertyName?: string; leaseNumber?: string }>).map((l) => ({ id: l.id, renterName: l.renterName, renterSalutation: l.renterSalutation, propertyName: l.propertyName, leaseNumber: l.leaseNumber }))
   } catch { leaseResults.value = [] }
   finally { leaseSearching.value = false }
 }
-function selectLease(l: { id: string; renterName?: string; propertyName?: string; leaseNumber?: string }): void {
+function selectLease(l: { id: string; renterName?: string; renterSalutation?: string; propertyName?: string; leaseNumber?: string }): void {
   createForm.lease_id = l.id
-  leaseQuery.value = `${l.renterName || t('moveEvents.unknownRenter')} — ${l.propertyName || l.leaseNumber || l.id.slice(-6)}`
+  leaseQuery.value = `${titledName(l.renterName, l.renterSalutation, t) || t('moveEvents.unknownRenter')} — ${l.propertyName || l.leaseNumber || l.id.slice(-6)}`
   leasePickerOpen.value = false
 }
 

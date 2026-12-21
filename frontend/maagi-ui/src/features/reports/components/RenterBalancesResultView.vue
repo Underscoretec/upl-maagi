@@ -137,7 +137,7 @@
                 <td class="px-4 py-3 font-medium text-gray-900">
                   <div class="flex items-center gap-2 max-w-xs">
                     <span class="text-xs text-gray-400 flex-shrink-0">{{ expandedRenters.has(renter.renter_id) ? '▾' : '▸' }}</span>
-                    <span class="truncate" :title="renter.renter_name">{{ renter.renter_name }}</span>
+                    <span class="truncate" :title="titledName(renter.renter_name, renter.renter_salutation, t)">{{ titledName(renter.renter_name, renter.renter_salutation, t) }}</span>
                     <span class="ml-1 text-xs text-gray-400 flex-shrink-0">{{ renter.renter_code }}</span>
                   </div>
                 </td>
@@ -354,8 +354,10 @@
 </template>
 
 <script setup lang="ts">
+import { matchesSearch } from '@/utils/searchKey'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRouter } from 'vue-router'
 import {
   UserIcon,
@@ -413,7 +415,7 @@ const insights = computed(() => {
   return {
     collectionRate,
     rentersWithBalance: withBalance,
-    topDebtorName: topDebtor?.renter_name ?? '',
+    topDebtorName: topDebtor ? titledName(topDebtor.renter_name, topDebtor.renter_salutation, t) : '',
     topDebtorAmount: topDebtor?.total_outstanding ?? 0,
     avgOutstanding,
   }
@@ -454,9 +456,9 @@ const filteredRows = computed(() => {
   const arr = props.result.renters.filter((r) => {
     if (filterOutstandingOnly.value && r.total_outstanding <= 0) return false
     if (!q) return true
-    if (r.renter_name?.toLowerCase().includes(q)) return true
-    if (r.renter_code?.toLowerCase().includes(q)) return true
-    return r.leases?.some((l) => l.lease_number?.toLowerCase().includes(q))
+    if (matchesSearch(r.renter_name, q)) return true
+    if (matchesSearch(r.renter_code, q)) return true
+    return r.leases?.some((l) => matchesSearch(l.lease_number, q))
   })
 
   // Stable sort with selected column

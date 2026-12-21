@@ -3,7 +3,7 @@
     <!-- Back link -->
     <div class="mb-6">
       <router-link
-        :to="{ name: 'analytics-reports' }"
+        :to="{ name: 'insights-reports' }"
         class="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1"
       >
         <ChevronLeftIcon class="h-4 w-4" aria-hidden="true" />

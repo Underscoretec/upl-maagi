@@ -36,30 +36,28 @@ describe('apiErrorMessage', () => {
       )
     })
 
-    it('falls back to backend message when code has no i18n entry', () => {
+    it('falls back to the caller translation, never the backend message, when the code has no i18n entry', () => {
       const err = {
         name: 'MAAGIApiError',
         message: 'Custom backend message that has no translation yet',
         code: 'BRAND_NEW_CODE_NOT_YET_TRANSLATED',
         status: 422,
       }
-      const t = makeT({})
+      const t = makeT({ 'fallback.key': 'Something went wrong' })
 
-      expect(apiErrorMessage(err, t, 'fallback.key')).toBe(
-        'Custom backend message that has no translation yet',
-      )
+      expect(apiErrorMessage(err, t, 'fallback.key')).toBe('Something went wrong')
     })
 
-    it('falls back to backend message when MAAGIApiError carries no code at all', () => {
+    it('falls back to the caller translation when MAAGIApiError carries no code at all', () => {
       // Legacy endpoint using SendErrorResponse (not …WithCode) — no code set.
       const err = {
         name: 'MAAGIApiError',
         message: 'Legacy untyped error',
         status: 500,
       }
-      const t = makeT({})
+      const t = makeT({ 'fallback.key': 'Something went wrong' })
 
-      expect(apiErrorMessage(err, t, 'fallback.key')).toBe('Legacy untyped error')
+      expect(apiErrorMessage(err, t, 'fallback.key')).toBe('Something went wrong')
     })
   })
 
@@ -82,7 +80,7 @@ describe('apiErrorMessage', () => {
       )
     })
 
-    it('falls back to backend response.data.message when code is missing', () => {
+    it('never shows backend response.data.message when the code is missing', () => {
       const err = {
         response: {
           data: {
@@ -90,16 +88,16 @@ describe('apiErrorMessage', () => {
           },
         },
       }
-      const t = makeT({})
-      expect(apiErrorMessage(err, t, 'fallback.key')).toBe('No code, just a message')
+      const t = makeT({ 'fallback.key': 'Something went wrong' })
+      expect(apiErrorMessage(err, t, 'fallback.key')).toBe('Something went wrong')
     })
   })
 
   describe('Transport-level / unknown errors', () => {
-    it('returns axios err.message when no backend response is present', () => {
+    it('never shows a transport message such as "Network Error"', () => {
       const err = { message: 'Network Error' }
-      const t = makeT({})
-      expect(apiErrorMessage(err, t, 'fallback.key')).toBe('Network Error')
+      const t = makeT({ 'fallback.key': 'Something went wrong' })
+      expect(apiErrorMessage(err, t, 'fallback.key')).toBe('Something went wrong')
     })
 
     it('returns the fallback key translation when nothing else is available', () => {

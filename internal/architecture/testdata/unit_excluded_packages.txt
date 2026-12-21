@@ -21,7 +21,6 @@ maagi/internal/modules/rental/presentation/handlers
 maagi/internal/modules/reporting/infrastructure/repositories
 maagi/internal/modules/reporting/integration_tests
 maagi/internal/modules/search/integration_tests
-maagi/internal/modules/tenant/application/services
 maagi/internal/modules/tenant/infrastructure
 maagi/internal/modules/user/application/services
 maagi/internal/modules/user/infrastructure/events

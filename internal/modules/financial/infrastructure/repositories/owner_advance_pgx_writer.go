@@ -108,6 +108,11 @@ func ownerAdvanceToCreateParams(a *domain.OwnerAdvance) financialdb.CreateOwnerA
 		UpdatedAt: pgTimestamptzFromTime(a.UpdatedAt),
 		CreatedBy: idToPgUUID(a.CreatedBy),
 		UpdatedBy: idToPgUUID(a.UpdatedBy),
+
+		Kind:          string(advanceKindOrDefault(a.Kind)),
+		FundingSource: string(advanceFundingOrDefault(a.FundingSource)),
+		RecoveryStart: pgDateFromPtr(a.RecoveryStart),
+		AgreementNote: a.AgreementNote,
 	}
 }
 
@@ -147,5 +152,26 @@ func ownerAdvanceToUpdateParams(a *domain.OwnerAdvance) financialdb.UpdateOwnerA
 
 		UpdatedAt: pgTimestamptzFromTime(a.UpdatedAt),
 		UpdatedBy: idToPgUUID(a.UpdatedBy),
+
+		Kind:          string(advanceKindOrDefault(a.Kind)),
+		FundingSource: string(advanceFundingOrDefault(a.FundingSource)),
+		RecoveryStart: pgDateFromPtr(a.RecoveryStart),
+		AgreementNote: a.AgreementNote,
 	}
+}
+
+// advanceKindOrDefault / advanceFundingOrDefault keep the NOT NULL columns
+// valid for an advance built without NewOwnerAdvance (older tests).
+func advanceKindOrDefault(k domain.AdvanceKind) domain.AdvanceKind {
+	if k == "" {
+		return domain.AdvanceKindAdvance
+	}
+	return k
+}
+
+func advanceFundingOrDefault(f domain.AdvanceFundingSource) domain.AdvanceFundingSource {
+	if f == "" {
+		return domain.FundingAgencyFunds
+	}
+	return f
 }

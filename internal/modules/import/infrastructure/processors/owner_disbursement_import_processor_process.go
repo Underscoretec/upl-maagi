@@ -257,7 +257,17 @@ func (p *OwnerDisbursementImportProcessor) ProcessRecord(
 	// Parse disbursement date now (needed for duplicate check and transaction creation).
 	disbursementDate, _ := parseDate(record["disbursement_date"])
 
-	existing, err := p.transactionRepo.FindByPropertyOwnerDate(ctx, *propertyID, *ownerID, disbursementDate, tenantID)
+	// A payout made on a statement line (mobile money, cash to a relative) is
+	// its own payment alongside the statement's main payout, on the same owner
+	// and date: it is deduplicated by its line, not by property/owner/date.
+	lineRef := strings.TrimSpace(record["statement_line_ref"])
+	var existing *financialDomain.Transaction
+	var err error
+	if lineRef != "" {
+		existing, err = p.transactionRepo.FindByIdempotencyKey(ctx, tenantID, statementLinePayoutKey(lineRef))
+	} else {
+		existing, err = p.transactionRepo.FindByPropertyOwnerDate(ctx, *propertyID, *ownerID, disbursementDate, tenantID)
+	}
 	if err != nil {
 		result.ProcessingErrors = []importDomain.ProcessingError{
 			{
@@ -301,6 +311,15 @@ func (p *OwnerDisbursementImportProcessor) ProcessRecord(
 		if parsed, err := parseAmount(netAmountStr); err == nil {
 			netAmount = parsed
 		}
+	}
+
+	// Nothing was paid out to the owner for this period (net zero or negative), so there is
+	// no disbursement to record. Posting one would take the gross collected out of the
+	// owner's balance and the agency's cash.
+	if netAmount <= 0 {
+		result.Success, result.Action = true, importDomain.ImportActionSkipped
+		result.Metadata = map[string]interface{}{"skip_reason": "nothing paid out (net amount is zero or negative)"}
+		return result, nil
 	}
 
 	// Parse period dates
@@ -461,13 +480,15 @@ func (p *OwnerDisbursementImportProcessor) ProcessRecord(
 	}
 	{
 		disbIdempotencyKey := ""
-		if (p.currentJobID != domain.ID{}) {
+		if ref := strings.TrimSpace(record["statement_line_ref"]); ref != "" {
+			disbIdempotencyKey = statementLinePayoutKey(ref)
+		} else if (p.currentJobID != domain.ID{}) {
 			disbIdempotencyKey = fmt.Sprintf("import:%s:%d", p.currentJobID.String(), rowIdx)
 		}
 		txDate := transaction.TransactionDate
 		// Pre-localised per-leg descriptions so the projector's deriveOwnerPayout
 		// emits clean single-language entries (Gap F-equivalent for disbursements).
-		// Mirrors LedgerPostingService's TenantLanguageResolver pattern so the
+		// Uses the TenantLanguageResolver so the
 		// language follows the tenant's primary locale (falls back to "fr" when
 		// the resolver is unwired or returns empty).
 		lang := "fr"
@@ -634,7 +655,7 @@ func (p *OwnerDisbursementImportProcessor) ProcessRecord(
 		disb, dErr := financialDomain.NewImportedDisbursement(
 			tenantID, userID,
 			financialDomain.PayeeTypeOwner, *ownerID, payeeSnapshot,
-			transaction.NetAmount, financialDomain.DisbursementMethodBankTransfer,
+			transaction.NetAmount, disbursementMethodFor(record["payment_method"]),
 			disbursementDate,
 		)
 		if dErr != nil {
@@ -664,6 +685,7 @@ func (p *OwnerDisbursementImportProcessor) ProcessRecord(
 						domain.Field{Key: "error", Value: err.Error()})
 				}
 			} else {
+				p.mirrorPayment(ctx, disb, strings.TrimSpace(record["payment_method"]))
 				metadata["disbursement_id"] = disb.ID
 			}
 		}
@@ -676,4 +698,10 @@ func (p *OwnerDisbursementImportProcessor) ProcessRecord(
 	result.Metadata = metadata
 
 	return result, nil
+}
+
+// statementLinePayoutKey is the idempotency key of a payout imported from a
+// statement line: stable across re-imports of the same line.
+func statementLinePayoutKey(lineRef string) string {
+	return "owner_payout_line:" + lineRef
 }

@@ -7,7 +7,7 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, toRefs } from 'vue'
 import { CustomerExperienceService } from '@/services/customerExperienceService'
 import type {
   TenantOnboardingWorkflow,
@@ -645,8 +645,8 @@ export const useCustomerExperienceStore = defineStore('customerExperience', () =
   // ===== RETURN STORE =====
 
   return {
-    // State
-    ...state.value,
+    // State (as refs so reassignments inside actions stay reactive for consumers)
+    ...toRefs(state.value),
     
     // Getters
     activeWorkflows,

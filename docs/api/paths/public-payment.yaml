@@ -9,6 +9,11 @@
 # their own pages. See cmd/api/bootstrap/modules/momo_mock_checkout.go.
 
 /webpayment/{token}:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Render mock hosted-checkout page (Orange Money)
     description: Serves the mock provider hosted-checkout page for the given session token.
@@ -35,6 +40,11 @@
     tags:
     - Public Payment
 /webpayment/{token}/confirm:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Confirm mock payment (Orange Money)
     description: Fires the armed mock settlement webhook for the session token and redirects back to the renter portal.
@@ -61,6 +71,11 @@
     tags:
     - Public Payment
 /webpayment/{token}/cancel:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Cancel mock payment (Orange Money)
     description: Drops the armed mock settlement for the session token and redirects back to the renter portal with a cancelled marker.
@@ -87,6 +102,11 @@
     tags:
     - Public Payment
 /c/{token}:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Render mock hosted-checkout page (Wave)
     description: Serves the mock provider hosted-checkout page for the given session token.
@@ -113,6 +133,11 @@
     tags:
     - Public Payment
 /c/{token}/confirm:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Confirm mock payment (Wave)
     description: Fires the armed mock settlement webhook for the session token and redirects back to the renter portal.
@@ -139,6 +164,11 @@
     tags:
     - Public Payment
 /c/{token}/cancel:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
   get:
     summary: Cancel mock payment (Wave)
     description: Drops the armed mock settlement for the session token and redirects back to the renter portal with a cancelled marker.
@@ -164,3 +194,89 @@
         type: string
     tags:
     - Public Payment
+/pispi-app/{token}:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
+  get:
+    summary: Render mock banking-app page (PI-SPI)
+    description: Mock payer banking screen for a PI-SPI request to pay, with Approve and Decline links. Registered only in mock mode (MOMO_MOCK_PROVIDERS set); never served in production.
+    security: []
+    tags:
+    - Public Payment
+    parameters:
+    - name: token
+      in: path
+      required: true
+      description: PI-SPI transaction id
+      schema:
+        type: string
+    - name: amount
+      in: query
+      schema:
+        type: string
+    - name: currency
+      in: query
+      schema:
+        type: string
+    responses:
+      '200':
+        description: HTML page
+        content:
+          text/html:
+            schema:
+              type: string
+/pispi-app/{token}/approve:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
+  get:
+    summary: Approve mock PI-SPI request
+    description: Approves the armed mock PI-SPI request and renders the outcome page (also reports when already answered or expired).
+    security: []
+    tags:
+    - Public Payment
+    parameters:
+    - name: token
+      in: path
+      required: true
+      description: PI-SPI transaction id
+      schema:
+        type: string
+    responses:
+      '200':
+        description: HTML page
+        content:
+          text/html:
+            schema:
+              type: string
+/pispi-app/{token}/decline:
+  servers:
+  - url: http://localhost:8080
+    description: Development server (site root)
+  - url: https://api.maagi.com
+    description: Production (site root)
+  get:
+    summary: Decline mock PI-SPI request
+    description: Declines the armed mock PI-SPI request and renders the outcome page (also reports when already answered or expired).
+    security: []
+    tags:
+    - Public Payment
+    parameters:
+    - name: token
+      in: path
+      required: true
+      description: PI-SPI transaction id
+      schema:
+        type: string
+    responses:
+      '200':
+        description: HTML page
+        content:
+          text/html:
+            schema:
+              type: string

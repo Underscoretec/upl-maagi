@@ -147,6 +147,15 @@ func TestResetTenantData_EndToEnd(t *testing.T) {
 	origRole := database.GetExecutionRole()
 	executionRoleForTest := os.Getenv("DB_EXECUTION_ROLE")
 	if executionRoleForTest != "" {
+		// A dev shell exports the app's role; honour it only when the test
+		// database actually has that role, so the test runs on a plain container.
+		var exists bool
+		require.NoError(t, db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1)`, executionRoleForTest).Scan(&exists))
+		if !exists {
+			executionRoleForTest = ""
+		}
+	}
+	if executionRoleForTest != "" {
 		database.SetExecutionRole(executionRoleForTest)
 	}
 	// Restore original role after test regardless.

@@ -104,8 +104,8 @@
                   </div>
                   <div class="ml-3">
                     <p class="text-sm font-medium text-gray-900">
-                      {{ owner.firstName }} {{ owner.lastName }}
-                      <span v-if="owner.companyName" class="text-gray-500">({{ owner.companyName }})</span>
+                      {{ titledPartyName(owner, t) }}
+                      <span v-if="owner.companyName && partyName(owner) !== owner.companyName" class="text-gray-500">({{ owner.companyName }})</span>
                     </p>
                     <p class="text-xs text-gray-500">{{ owner.email }}</p>
                   </div>
@@ -131,7 +131,7 @@
                 <div class="mt-2 space-y-1 text-sm text-green-800">
                   <p>
                     <span class="font-medium">{{ $t('properties.wizard.owner.name') }}:</span>
-                    {{ selectedOwner.firstName }} {{ selectedOwner.lastName }}
+                    {{ titledPartyName(selectedOwner, t) }}
                   </p>
                   <p v-if="selectedOwner.companyName">
                     <span class="font-medium">{{ $t('properties.wizard.owner.company') }}:</span>
@@ -366,8 +366,8 @@
                   >
                     <option value="">{{ $t('properties.wizard.ownerStructure.useMainOwner') }}</option>
                     <option v-for="owner in ownerStore.activeOwners" :key="owner.id" :value="owner.id">
-                      {{ owner.firstName }} {{ owner.lastName }}
-                      <span v-if="owner.companyName">({{ owner.companyName }})</span>
+                      {{ titledPartyName(owner, t) }}
+                      <span v-if="owner.companyName && partyName(owner) !== owner.companyName">({{ owner.companyName }})</span>
                     </option>
                   </select>
                   <p class="mt-1 text-xs text-gray-500">
@@ -522,13 +522,11 @@
                         {{ $t('properties.wizard.owner.phone') }}
                         <span class="text-red-500">*</span>
                       </label>
-                      <input
+                      <PhoneInput
                         id="quick-phone"
                         v-model="quickCreateForm.phone"
-                        type="tel"
-                        class="input"
-                        placeholder="+XXX XX XXX XX XX"
                         required
+                        @update:valid="quickPhoneValid = $event"
                       />
                     </div>
 
@@ -582,6 +580,9 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
+import { matchesSearch } from '@/utils/searchKey'
+import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -685,10 +686,10 @@ const filteredOwners = computed(() => {
   }
   const query = searchQuery.value.toLowerCase()
   return ownerStore.activeOwners.filter(owner =>
-    owner.firstName.toLowerCase().includes(query) ||
-    owner.lastName.toLowerCase().includes(query) ||
-    owner.email.toLowerCase().includes(query) ||
-    (owner.companyName && owner.companyName.toLowerCase().includes(query))
+    matchesSearch(owner.firstName, query) ||
+    matchesSearch(owner.lastName, query) ||
+    matchesSearch(owner.email, query) ||
+    (owner.companyName && matchesSearch(owner.companyName, query))
   )
 })
 
@@ -696,9 +697,12 @@ const selectedOwner = computed(() => {
   return ownerStore.owners.find(o => o.id === localData.value.ownerId) || null
 })
 
+// PhoneInput reports whether the number fits the chosen country.
+const quickPhoneValid = ref(true)
+
 const isQuickCreateFormValid = computed(() => {
   const form = quickCreateForm.value
-  if (!form.ownerType || !form.email || !form.phone) return false
+  if (!form.ownerType || !form.email || !form.phone || !quickPhoneValid.value) return false
   if (form.ownerType === 'individual') {
     return form.firstName.trim() !== '' && form.lastName.trim() !== ''
   } else {
@@ -716,7 +720,7 @@ function handleSearch() {
 
 function selectOwner(owner: Owner) {
   localData.value.ownerId = owner.id
-  searchQuery.value = `${owner.firstName} ${owner.lastName}`.trim()
+  searchQuery.value = partyName(owner)
   showDropdown.value = false
   emitUpdate()
   validateForm()
@@ -769,7 +773,7 @@ function getUnitOwnerName(unit: Partial<CreateUnitRequest>): string {
     return t('properties.wizard.ownerStructure.mainOwner')
   }
   const owner = ownerStore.owners.find(o => o.id === unit.ownerId)
-  return owner ? `${owner.firstName} ${owner.lastName}` : t('properties.wizard.ownerStructure.mainOwner')
+  return owner ? titledPartyName(owner, t) : t('properties.wizard.ownerStructure.mainOwner')
 }
 
 // Unit management
@@ -908,7 +912,7 @@ onMounted(async () => {
     localData.value.ownerId = props.preselectedOwnerId
     const owner = selectedOwner.value
     if (owner) {
-      searchQuery.value = `${owner.firstName} ${owner.lastName}`.trim()
+      searchQuery.value = partyName(owner)
     }
   }
 

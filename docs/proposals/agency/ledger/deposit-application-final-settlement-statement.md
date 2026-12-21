@@ -4,6 +4,7 @@
 
 | Date       | Version | Change |
 |------------|---------|--------|
+| 2026-11-22 | 0.9     | **Owner-held deposits.** New knob `leasing.deposit_custody_default` (held_by_agency \| held_by_owner): platform default the agency, Côte d'Ivoire default the owner, overridable per agency; a new or imported lease with a deposit takes it unless it says otherwise. Collection: an owner-held deposit is credited to the owner (no commission) instead of `deposit_liability`. Move-out: the owner's balance gives the deposit back wherever an agency-held one is released; unpaid rent it covers is credited net of commission; a refund is paid from the owner's available funds only, the rest owed to the renter by the owner. See §"Owner-held deposits". |
 | 2026-10-09 | 0.8     | **Configurable dimensions wired (item 1).** New `SettlementPolicy` domain type (commission-on-arrears + deposit-application priority: arrears_first [default] / restoration_first / pro_rata) with an L0 AGIRE default; resolved per-tenant via the shared customizations framework (`SettlementPolicyResolver`: L0 default + L2 `organizations.settings.settlement_policy` override, read by `SettlementPolicySettingsReader`). `processSettlementAltB` now drives the arrears split + commission gate off the resolved policy (fail-open to default). Wired into bootstrap (also fixed: the owner-account reader that drives arrears recognition was only wired in tests — now wired in prod). Tests: `SettlementPolicy` unit tests + `TestDepositApplication_PolicyCommissionOff` (end-to-end commission-off). Restoration bearer stays per-expense (set at expense creation), not a settlement-time policy. |
 | 2026-10-09 | 0.7     | **Increment 2 implemented + green.** New `deposit_application` category (projector-authoritative derive + resolver); `processSettlementAltB` rewritten to apply the deposit to the renter AR (no re-charge — the double-charging `manual_adjustment`/`renter_refund` legs removed), with owner+commission recognition on the settled arrears and the net-refund/residual branch. Trust identity verified for residual (ETST) + net-refund cases. Tests: `TestDepositApplication_{Residual,NetRefund,NoDoubleCharge}` + projector unit tests; full financial integration suite + events/domain unit green. |
 | 2026-10-09 | 0.6     | **LOCKED.** Final simplification (agency): the deposit is applied to the renter's **total balance due regardless of custody** — the total balance paid is what matters; custody no longer branches the ledger application at all (it is at most a reporting/where-the-cash-sits attribute). Default cash model: the deposit is trust-held (`deposit_liability`), so application posts `renter payment −A` + `deposit_liability −A`, net refund `agency_cash −(D−A)` or residual AR. Corrected the 0.4 "Increment 1 superseded" note: Increment 1's renter-bearer shape is **valid** — restoration is the renter owing while the agency pays the vendor as a renter-funded conduit (`[renter charge, vendor credit]` → `[vendor debit, agency_cash]`), which the deposit then settles. Proceeding to implement Increment 2 (the deposit application) from this locked spec. |
@@ -268,6 +269,34 @@ leg (trust `deposit_liability`/`agency_cash` vs an owner-side reduction) differs
 > debit]`). The confirmed model is different — restoration is a renter-funded **pass-through via the
 > `other` bucket**, and arrears go **renter → owner (net of commission)**. The Increment-1 derive branch
 > must be revised to match (or reverted); the `balanceDelta` vendor-case fix remains valid regardless.
+
+## Owner-held deposits
+
+Most Côte d'Ivoire agencies pass the deposit on to the owner with the next payment; some keep it in
+trust. Who holds a lease's deposit is `rental.leases.deposit_custody`; its default for new leases is
+the knob `leasing.deposit_custody_default` (platform: `held_by_agency`; CI country pack:
+`held_by_owner`; the agency can override it, and each lease can still say otherwise). The legacy
+import applies the same default and accepts an optional `deposit_custody` column.
+
+**Collection.** The deposit portion of a payment is credited to the owner's balance with no
+commission (a deposit is not rent) and is paid out on the next statement. Nothing goes into
+`deposit_liability`. Advances are not recovered from it, since it may have to be refunded. A deposit
+paid before the agency was engaged gets no ledger entry; the lease keeps the amount for move-out.
+
+**Move-out** (D = deposit, A = min(D, amount owed), R = unpaid rent settled, c = its commission):
+
+| Leg | Agency-held | Owner-held |
+|---|---|---|
+| Renter | −A | −A |
+| Deposit given back | `deposit_liability` −A | owner −A |
+| Unpaid rent recognised | owner +(R − c), commission +c | owner +(R − c), commission +c |
+| Refund (D − A) | `deposit_liability` −refund, cash −refund | owner −paid, cash −paid |
+
+For an owner-held deposit, *paid* = min(refund, owner's funds after the settlement); the remainder is
+recorded on the settlement transaction as `refund_owed_by_owner` and is the owner's to pay the renter.
+Example: D = 400,000 covering the last two unpaid months at 10% → owner −400,000 + 360,000 = −40,000,
+commission +40,000, renter 0, no cash moves. The move-out screen says when the owner holds the deposit
+and asks for confirmation before finalizing.
 
 ## Resolved decisions (were open questions)
 

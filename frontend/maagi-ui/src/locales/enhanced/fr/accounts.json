@@ -23,7 +23,10 @@
     "mtdIncome": "Revenus du mois",
     "mtdExpenses": "Dépenses du mois",
     "trustCash": "Trésorerie en fiducie",
-    "trustCashWarning": "Plus décaissé qu'encaissé — vérifier les données"
+    "trustCashWarning": "Plus décaissé qu'encaissé — vérifier les données",
+    "received": "Reçu des locataires",
+    "paidOut": "Reversé aux propriétaires",
+    "toDate": "à ce jour"
   },
   "ownerLifecycle": {
     "draft": "Intégration",
@@ -88,7 +91,6 @@
     "status": "Statut",
     "all": "Tous"
   },
-
   "filters": {
     "title": "Filtres",
     "clearAll": "Tout effacer",
@@ -329,10 +331,21 @@
     "owner_advance_disbursement": "Avance au propriétaire",
     "owner_advance_recoupment": "Récupération d'avance",
     "agency_commission_earned": "Commission de l'agence",
+    "agency_fee": "Frais d'agence",
     "vendor_payment": "Paiement fournisseur",
     "sales_commission": "Commission de vente",
     "renter_refund": "Remboursement locataire",
     "manual_adjustment": "Ajustement manuel",
+    "trust_cash_in": "Loyer encaissé",
+    "overpayment_cash_held": "Avance conservée",
+    "commission_income": "Commission",
+    "fee_revenue": "Frais et pénalités",
+    "credit_application": "Avoir appliqué",
+    "deposit_held": "Dépôt conservé",
+    "renter_credit_held": "Avoir constitué",
+    "rent_income": "Part propriétaire",
+    "renter_charge": "Facture",
+    "renter_payment": "Paiement",
     "unknown": "Autre"
   },
   "entryMeta": {
@@ -413,6 +426,61 @@
   },
   "agency": {
     "readOnlyHint": "Les revenus de l'agence sont calculés automatiquement à partir des commissions sur les paiements de loyer. Les dépenses d'exploitation sont enregistrées via le module Dépenses. Les corrections manuelles passent par le flux d'ajustements soumis à approbation."
+  },
+  "entryLabel": {
+    "trust_cash_in": "Loyer encaissé en fiducie",
+    "overpayment_cash_held": "Avance ou trop-perçu conservé en fiducie",
+    "agency_commission": "Commission sur paiement de loyer",
+    "agency_fee_recognition": "Frais ou pénalité perçus",
+    "deposit_liability_recognition": "Dépôt de garantie conservé en fiducie",
+    "renter_credit_created": "Avoir locataire constitué (trop-perçu)",
+    "agency__renter_credit_application__credit": "Commission de l'agence sur une facture réglée par avoir",
+    "agency__renter_credit_application__debit": "Avoir locataire utilisé pour régler une facture",
+    "owner__renter_credit_application": "Part du propriétaire sur une facture réglée par avoir",
+    "renter__renter_credit_application": "Avoir appliqué à la facture",
+    "agency_period_payout": "Reversé au propriétaire",
+    "owner_period_payout": "Versement au propriétaire",
+    "owner_rent_collection": "Part du propriétaire sur le loyer encaissé (commission déduite)",
+    "owner_opening_balance": "Solde d'ouverture propriétaire (avant import)",
+    "invoice": "Facture",
+    "payment_allocation": "Paiement reçu",
+    "owner__engagement_tax_fee": "Frais de gestion fiscale facturés au propriétaire",
+    "agency__engagement_tax_fee": "Frais de gestion fiscale perçus"
+  },
+  "cashFlow": {
+    "title": "Entrées et sorties d'argent",
+    "subtitle": "Trésorerie reçue et reversée sur la période",
+    "moneyIn": "Entrées",
+    "moneyOut": "Sorties",
+    "cashHeldOn": "Trésorerie détenue au {date}",
+    "none": "Aucune sur cette période",
+    "category": {
+      "trust_cash_in": "Loyers et charges encaissés",
+      "overpayment_cash_held": "Avances et trop-perçus",
+      "owner_period_payout": "Reversements aux propriétaires",
+      "owner_advance_disbursement": "Avances aux propriétaires",
+      "renter_refund": "Remboursements aux locataires",
+      "deposit_refund": "Dépôts de garantie restitués",
+      "vendor_payment": "Paiements fournisseurs"
+    }
+  },
+  "trustBreakdown": {
+    "cameFrom": "D'où elle vient",
+    "heldFor": "Pour qui elle est détenue",
+    "collected": "Reçu des locataires",
+    "paidToOwners": "Reversé aux propriétaires",
+    "otherPaidOut": "Autres sorties",
+    "ownersInCredit": "Dû aux propriétaires",
+    "ownersOwing": "Propriétaires payés au-delà des encaissements",
+    "agencyEarnings": "Commissions et frais de l'agence",
+    "renterCredit": "Avoirs locataires non utilisés",
+    "depositsHeld": "Dépôts de garantie",
+    "otherHeld": "Autres montants détenus",
+    "ownerOpeningBalances": "Moins soldes d'ouverture propriétaires (sans encaissement)",
+    "lentToOwners": "Prêté aux propriétaires (avances)",
+    "underReview": "Payé, à revoir",
+    "unexplained": "Écart à analyser",
+    "total": "Trésorerie en fiducie"
   },
   "agencySummary": {
     "commissionEarned": "Commission perçue",

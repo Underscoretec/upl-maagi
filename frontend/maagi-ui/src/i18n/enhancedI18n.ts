@@ -188,6 +188,15 @@ export function createEnhancedI18n() {
   return i18n
 }
 
+/**
+ * Translate outside a component (services that notify the user later, after
+ * the screen that started them is gone). Returns the key when i18n isn't set up.
+ */
+export function translate(key: string, params?: Record<string, unknown>): string {
+  if (!_i18nInstance) return key
+  return (_i18nInstance.global as any).t(key, params ?? {}) as string
+}
+
 export function setLocale(locale: 'en' | 'fr') {
   if (typeof window !== 'undefined') {
     localStorage.setItem('locale', locale)

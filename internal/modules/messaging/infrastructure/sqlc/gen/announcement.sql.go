@@ -22,7 +22,7 @@ WHERE tenant_id = $1 AND deleted_at IS NULL
     OR ($2 NOT IN ('published', 'expired') AND status = $2)
   )
   AND ($4::text IS NULL OR priority = $4)
-  AND ($5::text IS NULL OR title ILIKE '%' || $5 || '%' OR content ILIKE '%' || $5 || '%')
+  AND ($5::text IS NULL OR app.search_key(title) LIKE '%' || app.search_pattern($5) || '%' OR app.search_key(content) LIKE '%' || app.search_pattern($5) || '%')
 `
 
 type CountAnnouncementsParams struct {
@@ -317,7 +317,7 @@ WHERE tenant_id = $1 AND deleted_at IS NULL
     OR ($2 NOT IN ('published', 'expired') AND status = $2)
   )
   AND ($4::text IS NULL OR priority = $4)
-  AND ($5::text IS NULL OR title ILIKE '%' || $5 || '%' OR content ILIKE '%' || $5 || '%')
+  AND ($5::text IS NULL OR app.search_key(title) LIKE '%' || app.search_pattern($5) || '%' OR app.search_key(content) LIKE '%' || app.search_pattern($5) || '%')
 ORDER BY created_at DESC
 LIMIT $7 OFFSET $6
 `

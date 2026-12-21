@@ -61,6 +61,7 @@
             role="menuitem"
             class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900"
             :data-testid="`action-mark-deposited-${disbursement.id}`"
+            :title="hasPayments ? t('disbursement.transitions.markDepositedRemaining') : ''"
             @click="openDialog('deposited')"
           >
             <svg class="mr-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,27 +85,12 @@
             {{ t('disbursement.transitions.confirm') }}
           </button>
 
-          <!-- Validate — confirmed only -->
-          <button
-            v-if="disbursement.status === 'confirmed'"
-            type="button"
-            role="menuitem"
-            class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900"
-            :data-testid="`action-validate-${disbursement.id}`"
-            @click="handleAction('validate')"
-          >
-            <svg class="mr-3 h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-            {{ t('disbursement.transitions.validate') }}
-          </button>
-
           <div
             v-if="canCancel || canFail"
             class="border-t border-gray-100 my-1"
           />
 
-          <!-- Cancel — any pre-validated state -->
+          <!-- Cancel — before it is sent -->
           <button
             v-if="canCancel"
             type="button"
@@ -119,7 +105,7 @@
             {{ t('disbursement.transitions.cancel') }}
           </button>
 
-          <!-- Fail — any pre-validated state -->
+          <!-- Fail — any open state -->
           <button
             v-if="canFail"
             type="button"
@@ -149,6 +135,12 @@
           <h3 class="text-base font-semibold text-gray-900 mb-4">
             {{ activeDialog === 'deposited' ? t('disbursement.transitions.depositDialogTitle') : t('disbursement.transitions.confirmDialogTitle') }}
           </h3>
+          <p v-if="activeDialog === 'deposited' && hasPayments" class="mb-4 text-sm text-gray-600" data-testid="deposit-remaining-hint">
+            {{ t('disbursement.transitions.markDepositedRemaining') }}
+          </p>
+          <p v-if="activeDialog === 'deposited' && disbursement.method === 'mobile_money'" class="mb-4 text-sm text-gray-600" data-testid="deposit-mobile-money-hint">
+            {{ t('disbursement.transitions.mobileMoneyPaidWhenSent') }}
+          </p>
           <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1">
               {{ activeDialog === 'deposited' ? t('disbursement.transitions.depositReference') : t('disbursement.transitions.confirmationReference') }}
@@ -225,7 +217,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisbursementsStore } from '@/stores/disbursements'
-import type { Disbursement, DisbursementStatus } from '@/stores/disbursements'
+import type { Disbursement } from '@/stores/disbursements'
+import type { DisbursementStatus } from '@/services/disbursementApi'
 import type { TransitionAction } from '@/services/disbursementApi'
 
 const { t } = useI18n()
@@ -244,8 +237,11 @@ const props = withDefaults(defineProps<{
    * get clipped by the drawer's overflow.
    */
   placement?: 'left' | 'right'
+  /** True when partial payments were already recorded: mark-deposited then pays the remainder. */
+  hasPayments?: boolean
 }>(), {
   placement: 'right',
+  hasPayments: false,
 })
 
 const emit = defineEmits<{
@@ -264,16 +260,17 @@ const dialogReason = ref('')
 
 // ─── Computed ─────────────────────────────────────────────────────────────────
 
-const PRE_VALIDATED_STATES: DisbursementStatus[] = ['draft', 'pending_signature', 'deposited', 'confirmed']
+// Paid (confirmed), cancelled and failed are final. Once sent it can only fail, not be cancelled.
+const OPEN_STATES: DisbursementStatus[] = ['draft', 'pending_signature', 'deposited']
 
-const canCancel = computed(() => PRE_VALIDATED_STATES.includes(props.disbursement.status))
-const canFail = computed(() => PRE_VALIDATED_STATES.includes(props.disbursement.status))
+const canCancel = computed(() => props.disbursement.status === 'draft' || props.disbursement.status === 'pending_signature')
+const canFail = computed(() => OPEN_STATES.includes(props.disbursement.status))
 
 // True iff at least one menu action is meaningful for the current status.
-// Terminal rows (validated/cancelled/failed) get a disabled kebab so the
+// Terminal rows (paid/cancelled/failed) get a disabled kebab so the
 // operator sees an explicit "nothing to do" signal instead of a clickable
 // trigger that opens an empty dropdown.
-const hasActions = computed(() => PRE_VALIDATED_STATES.includes(props.disbursement.status))
+const hasActions = computed(() => OPEN_STATES.includes(props.disbursement.status))
 
 // ─── Click-outside handler ────────────────────────────────────────────────────
 

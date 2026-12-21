@@ -1,0 +1,81 @@
+{
+  "history": {
+    "title": "Historique",
+    "dialogTitle": "Historique du compte",
+    "show": "Historique",
+    "hide": "Masquer l'historique",
+    "loading": "Chargement de l'historique…",
+    "loadFailed": "Impossible de charger l'historique.",
+    "empty": "Rien n'a encore été enregistré.",
+    "someone": "Un membre de l'équipe",
+    "by": "{name} · {date}",
+    "actions": {
+      "created": "Ajouté",
+      "updated": "Modifié",
+      "verified": "Vérifié",
+      "removed": "Supprimé",
+      "viewed": "Numéro complet affiché"
+    },
+    "noValue": "—",
+    "yes": "Oui",
+    "no": "Non",
+    "fields": {
+      "label": "Nom",
+      "is_primary": "Compte par défaut",
+      "purposes": "Utilisé pour",
+      "currency": "Devise",
+      "show_on_documents": "Affiché sur les documents",
+      "notes": "Notes",
+      "sort_order": "Ordre",
+      "verification_method": "Vérification",
+      "bank_name": "Banque",
+      "account_number": "Numéro de compte",
+      "account_name": "Titulaire du compte",
+      "iban": "IBAN",
+      "swift_code": "Code SWIFT",
+      "routing_number": "Code d'acheminement",
+      "bank_code": "Code banque",
+      "branch_code": "Code guichet",
+      "rib_key": "Clé RIB",
+      "provider": "Opérateur",
+      "phone": "Numéro de téléphone",
+      "pickup_location": "Lieu de retrait",
+      "contact_name": "Nom du contact",
+      "contact_phone": "Téléphone du contact",
+      "payable_to": "À l'ordre de",
+      "mailing_address": "Adresse postale",
+      "intermediary_bank": "Banque intermédiaire",
+      "description": "Description",
+      "other": "Autre information"
+    },
+    "purposes": {
+      "collection": "Encaissement des loyers",
+      "payout": "Reversements"
+    },
+    "verificationMethods": {
+      "manual": "Vérifié manuellement",
+      "manual_review": "Vérifié manuellement",
+      "micro_deposit": "Virement test",
+      "other": "Vérifié"
+    },
+    "providers": {
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo",
+      "moov_money": "Moov Money",
+      "wave": "Wave"
+    }
+  },
+  "numberChanged": {
+    "message": "Numéro de compte modifié le {date}",
+    "seeHistory": "Voir l'historique"
+  },
+  "reveal": {
+    "show": "Afficher",
+    "hide": "Masquer",
+    "showAria": "Afficher le numéro complet de {label}",
+    "hideAria": "Masquer le numéro complet de {label}",
+    "loading": "Chargement…",
+    "failed": "Impossible d'afficher le numéro complet.",
+    "notice": "L'affichage d'un numéro complet est enregistré dans l'historique du compte."
+  }
+}

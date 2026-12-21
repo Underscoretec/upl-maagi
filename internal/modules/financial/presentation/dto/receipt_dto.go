@@ -23,6 +23,9 @@ type PaymentReceiptResponse struct {
 	// only when the document could be generated/resolved — empty for a "basic"
 	// receipt with no lease/invoice context.
 	DownloadURL string `json:"download_url,omitempty"`
+	// PDFStatus is "rendering" while the receipt's PDF is being prepared
+	// (download_url is then empty); empty otherwise.
+	PDFStatus string `json:"pdf_status,omitempty"`
 }
 
 // ToPaymentReceiptResponse maps a domain.Receipt onto the renter-portal DTO.

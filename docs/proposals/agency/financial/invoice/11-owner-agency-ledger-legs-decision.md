@@ -8,6 +8,7 @@
 | Date | Change |
 |------|--------|
 | 2026-08-08 | Initial decision note. Frames accrual vs cash for the owner/agency legs; recommends cash-basis. |
+| 2026-11-29 | A partial payment covers the rent lines first, then the deposit, then fees and charges, then penalties (`Invoice.SplitPayment`), instead of a share proportional to the lines. A fully paid invoice splits the same way. |
 
 ## The question
 
@@ -17,7 +18,7 @@ Today the schedule-driven `PostRentPaymentDoubleEntry` posts all four legs (rent
 
 ## Option A — Cash-basis (post owner + agency legs on collection)
 
-On each **allocation** (where G4 already posts the renter *payment* leg), also post: Cr owner payable (rent portion − commission) + Cr agency commission — proportional to the amount collected.
+On each **allocation** (where G4 already posts the renter *payment* leg), also post: Cr owner payable (rent portion − commission) + Cr agency commission — on the rent portion of the amount collected (rent lines first, see the 2026-11-29 revision).
 
 **Pros**
 - **Matches trust-accounting reality:** the agency can only owe the owner, and only earns commission, on money **actually collected**. `owner_accounts.balance` is the *collected/disbursable* balance that owner disbursement pays from — accrual would let it show funds that can't be disbursed.

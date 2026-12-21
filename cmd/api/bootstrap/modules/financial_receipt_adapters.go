@@ -71,6 +71,10 @@ func (a *receiptPDFGeneratorAdapter) GenerateReceiptDocument(ctx context.Context
 		GeneratedBy:   systemUser,
 		Language:      a.receiptLanguage(ctx, tenantID, leaseID),
 		Data:          map[string]interface{}{"paymentID": sourceID.String()},
+		// From a request (a first download) the PDF renders as a job the call
+		// waits a moment for; inside the receipt render job it renders there.
+		// The document id is returned either way and cached on the receipt.
+		RenderInJob: true,
 	})
 	if err != nil {
 		return sharedDomain.ID{}, err

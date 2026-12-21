@@ -20,10 +20,10 @@ import (
 // ---------------------------------------------------------------------------
 
 type mockExpenseServiceForTax struct {
-	mockExpenseService                // embed base mock
-	listResult     []*financialDomain.Expense
-	listErr        error
-	listCalledWith financialDomain.ExpenseFilter
+	mockExpenseService // embed base mock
+	listResult         []*financialDomain.Expense
+	listErr            error
+	listCalledWith     financialDomain.ExpenseFilter
 }
 
 func (m *mockExpenseServiceForTax) List(ctx context.Context, tenantID sharedDomain.ID, filter financialDomain.ExpenseFilter, page, limit int) ([]*financialDomain.Expense, int64, error) {
@@ -400,4 +400,72 @@ func TestTaxInstallmentDueExpenseHandler_WrongEventType_ReturnsNil(t *testing.T)
 	_ = handler.Handle(context.Background(), baseEvt)
 	// No assertion on error — the contract only says: must not create an expense.
 	assert.False(t, mockSvc.createCalled)
+}
+
+// ---------------------------------------------------------------------------
+// Owner-level installment (no property) — the normal shape from the sweep
+// ---------------------------------------------------------------------------
+
+func TestTaxInstallmentDueExpenseHandler_NoProperty_CreatesOwnerLevelExpense(t *testing.T) {
+	ownerID := sharedDomain.NewID()
+	evt := buildInstallmentDueEvent(sharedDomain.Money{Amount: 120000, Currency: "XOF"}, &ownerID, nil)
+
+	mockSvc := &mockExpenseServiceForTax{
+		mockExpenseService: mockExpenseService{
+			createResult: makeExpenseResultForTax(evt.GetTenantID(), sharedDomain.NewID()),
+		},
+	}
+	handler := NewTaxInstallmentDueExpenseHandler(mockSvc, &noopLogger{})
+
+	require.NoError(t, handler.Handle(context.Background(), &evt))
+	require.True(t, mockSvc.createCalled)
+	assert.Nil(t, mockSvc.createReq.PropertyID, "no property → owner-level expense")
+	require.NotNil(t, mockSvc.createReq.BearerID)
+	assert.Equal(t, ownerID, *mockSvc.createReq.BearerID)
+}
+
+// ---------------------------------------------------------------------------
+// Empty tenant → dropped, never created
+// ---------------------------------------------------------------------------
+
+func TestTaxInstallmentDueExpenseHandler_EmptyTenant_Skips(t *testing.T) {
+	ownerID := sharedDomain.NewID()
+	evt := taxDomain.NewTaxInstallmentDueEvent(
+		sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.ID{}, sharedDomain.ID{},
+		nil, &ownerID,
+		sharedDomain.Money{Amount: 50000, Currency: "XOF"},
+		time.Now().UTC(), 2026, 1, "Tax Authority", "x",
+	)
+	mockSvc := &mockExpenseServiceForTax{}
+	handler := NewTaxInstallmentDueExpenseHandler(mockSvc, &noopLogger{})
+
+	require.NoError(t, handler.Handle(context.Background(), &evt))
+	assert.False(t, mockSvc.createCalled, "no expense for an event without a tenant")
+}
+
+// ---------------------------------------------------------------------------
+// Future due date → incurred today, due date carried
+// ---------------------------------------------------------------------------
+
+func TestTaxInstallmentDueExpenseHandler_FutureDueDate_CapsIncurredDate(t *testing.T) {
+	ownerID := sharedDomain.NewID()
+	due := time.Now().UTC().AddDate(0, 0, 20).Truncate(time.Second)
+	evt := taxDomain.NewTaxInstallmentDueEvent(
+		sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.ID{},
+		nil, &ownerID,
+		sharedDomain.Money{Amount: 50000, Currency: "XOF"},
+		due, 2026, 3, "Tax Authority", "Tax installment #3 for year 2026",
+	)
+	mockSvc := &mockExpenseServiceForTax{
+		mockExpenseService: mockExpenseService{
+			createResult: makeExpenseResultForTax(evt.GetTenantID(), sharedDomain.NewID()),
+		},
+	}
+	handler := NewTaxInstallmentDueExpenseHandler(mockSvc, &noopLogger{})
+
+	require.NoError(t, handler.Handle(context.Background(), &evt))
+	require.True(t, mockSvc.createCalled)
+	assert.False(t, mockSvc.createReq.IncurredDate.After(time.Now().UTC()), "incurred date must not be in the future")
+	require.NotNil(t, mockSvc.createReq.DueDate)
+	assert.True(t, due.Equal(*mockSvc.createReq.DueDate), "installment due date becomes the expense due date")
 }

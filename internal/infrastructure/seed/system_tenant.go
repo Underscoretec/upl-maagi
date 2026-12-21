@@ -63,6 +63,9 @@ type systemPermissionRow struct {
 }
 
 type systemUserRow struct {
+	// ID, when set, pins the user's id (the non-login service account must be
+	// domain.SystemUserID, which background processes stamp as created_by).
+	ID                string  `json:"id,omitempty"`
 	Email             string  `json:"email"`
 	FirstName         *string `json:"first_name"`
 	LastName          *string `json:"last_name"`
@@ -165,9 +168,9 @@ func (s *ReferenceSeeder) seedSystemTenant(ctx context.Context) (int, error) {
 			return 0, err
 		}
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO identity.users (tenant_id, email, password_hash, first_name, last_name, status, preferred_language)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-			sysID, u.Email, hash, u.FirstName, u.LastName, status, u.PreferredLanguage); err != nil {
+			`INSERT INTO identity.users (id, tenant_id, email, password_hash, first_name, last_name, status, preferred_language)
+			 VALUES (COALESCE(NULLIF($8, '')::uuid, public.uuid_generate_v4()),$1,$2,$3,$4,$5,$6,$7)`,
+			sysID, u.Email, hash, u.FirstName, u.LastName, status, u.PreferredLanguage, u.ID); err != nil {
 			return 0, fmt.Errorf("insert system user %q: %w", u.Email, err)
 		}
 	}

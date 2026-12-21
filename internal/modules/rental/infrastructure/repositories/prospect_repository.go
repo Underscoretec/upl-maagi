@@ -17,6 +17,7 @@ import (
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
+	"maagi/internal/shared/searchsql"
 )
 
 // ProspectRepositoryImpl is the sqlc/pgx implementation of ProspectRepository over
@@ -91,6 +92,7 @@ func (r *ProspectRepositoryImpl) params(p *rentalDomain.Prospect) rentaldb.Creat
 		CreatedAt:              pgTimestamptzOrNow(p.CreatedAt),
 		UpdatedAt:              pgTimestamptzOrNow(p.UpdatedAt),
 		EngagementType:         leaseOrDefault(string(p.EngagementType), string(rentalDomain.ProspectEngagementRental)),
+		Salutation:             pgTextPtr(p.Salutation),
 	}
 }
 
@@ -118,6 +120,7 @@ func prospectToDomain(m rentaldb.RentalProspect) (*rentalDomain.Prospect, error)
 		RenterProfileID:        pgUUIDToIDPtr(m.RenterProfileID),
 		Notes:                  pgTextVal(m.Notes),
 		EngagementType:         rentalDomain.NormalizeProspectEngagementType(rentalDomain.ProspectEngagementType(m.EngagementType)),
+		Salutation:             pgTextToPtr(m.Salutation),
 	}
 	p.ID = pgUUIDToID(m.ID)
 	p.TenantID = pgUUIDToID(m.TenantID)
@@ -227,7 +230,7 @@ func (r *ProspectRepositoryImpl) Update(ctx context.Context, prospect *rentalDom
 			LeaseCreatedAt: pr.LeaseCreatedAt, PaymentReceivedAt: pr.PaymentReceivedAt,
 			KeysHandedOverAt: pr.KeysHandedOverAt, LeaseID: pr.LeaseID, RenterProfileID: pr.RenterProfileID,
 			Notes: pr.Notes, Tags: pr.Tags, Metadata: pr.Metadata, UpdatedBy: pr.UpdatedBy, UpdatedAt: pr.UpdatedAt,
-			EngagementType: pr.EngagementType,
+			EngagementType: pr.EngagementType, Salutation: pr.Salutation,
 		})
 	})
 }
@@ -409,20 +412,24 @@ func (r *ProspectRepositoryImpl) Search(ctx context.Context, criteria rentalDoma
 		args = append(args, val)
 		clauses = append(clauses, fmt.Sprintf(cond, len(args)))
 	}
+	addContains := func(col, val string) {
+		args = append(args, val)
+		clauses = append(clauses, searchsql.Contains(col, fmt.Sprintf("$%d", len(args))))
+	}
 	if criteria.Status != nil {
 		add("status = $%d", string(*criteria.Status))
 	}
 	if criteria.Email != nil {
-		add("email ILIKE $%d", "%"+*criteria.Email+"%")
+		addContains("email", *criteria.Email)
 	}
 	if criteria.Phone != nil {
-		add("phone_number ILIKE $%d", "%"+*criteria.Phone+"%")
+		addContains("phone_number", *criteria.Phone)
 	}
 	if criteria.FirstName != nil {
-		add("first_name ILIKE $%d", "%"+*criteria.FirstName+"%")
+		addContains("first_name", *criteria.FirstName)
 	}
 	if criteria.LastName != nil {
-		add("last_name ILIKE $%d", "%"+*criteria.LastName+"%")
+		addContains("last_name", *criteria.LastName)
 	}
 	if criteria.Source != nil {
 		add("source = $%d", *criteria.Source)
@@ -455,10 +462,8 @@ func (r *ProspectRepositoryImpl) Search(ctx context.Context, criteria rentalDoma
 		add("desired_move_date <= $%d", *criteria.DesiredMoveDateTo)
 	}
 	if criteria.SearchText != nil {
-		term := "%" + strings.ToLower(*criteria.SearchText) + "%"
-		args = append(args, term)
-		i := len(args)
-		clauses = append(clauses, fmt.Sprintf("(LOWER(first_name) LIKE $%d OR LOWER(last_name) LIKE $%d OR LOWER(email) LIKE $%d)", i, i, i))
+		args = append(args, *criteria.SearchText)
+		clauses = append(clauses, searchsql.AnyContains([]string{"first_name", "last_name", "COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')", "email"}, fmt.Sprintf("$%d", len(args))))
 	}
 
 	orderBy := "ORDER BY created_at DESC"

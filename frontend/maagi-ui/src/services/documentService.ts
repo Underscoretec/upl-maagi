@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/searchKey'
 import type { PropertyDocument, DocumentType } from '@/types/property'
 import { createApiClient, handleApiResponse, buildQueryParams } from './apiClient'
 import type { AxiosInstance } from 'axios'
@@ -223,8 +224,8 @@ export class DocumentService {
       // Return filtered mock data for demo purposes
       const mockDocuments = this.getMockDocuments(propertyId)
       return mockDocuments.filter(doc => 
-        doc.name.toLowerCase().includes(query.toLowerCase()) ||
-        doc.description?.toLowerCase().includes(query.toLowerCase())
+        matchesSearch(doc.name, query.toLowerCase()) ||
+        matchesSearch(doc.description, query.toLowerCase())
       )
     }
   }

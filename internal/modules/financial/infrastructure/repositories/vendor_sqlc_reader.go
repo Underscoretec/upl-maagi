@@ -47,6 +47,9 @@ func (r *VendorRepository) getByIDSQLC(ctx context.Context, id, tenantID sharedD
 	if err != nil {
 		return nil, fmt.Errorf("failed to get vendor: %w", err)
 	}
+	if err := r.attachBankDetails(ctx, tenantID, []*domain.Vendor{result}); err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 
@@ -71,6 +74,9 @@ func (r *VendorRepository) getByKindSQLC(ctx context.Context, kind domain.Vendor
 	if err != nil {
 		return nil, fmt.Errorf("failed to get vendors by kind: %w", err)
 	}
+	if err := r.attachBankDetails(ctx, tenantID, result); err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 
@@ -88,7 +94,6 @@ func vendorRowToDomain(row financialdb.FinancialVendor) *domain.Vendor {
 		Email:        row.Email.String,        // NULL ⇒ ""
 		Phone:        row.Phone.String,        // NULL ⇒ ""
 		Address:      jsonMapFromBytes(row.Address),
-		BankDetails:  decodeVendorBankDetails(row.BankDetails),
 		PaymentTerms: row.PaymentTerms.String, // NULL ⇒ ""
 		Status:       domain.VendorStatus(row.Status),
 		Notes:        row.Notes.String, // NULL ⇒ ""
@@ -180,20 +185,8 @@ func (r *VendorRepository) listSQLC(ctx context.Context, tenantID sharedDomain.I
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list vendors: %w", err)
 	}
+	if err := r.attachBankDetails(ctx, tenantID, vendors); err != nil {
+		return nil, 0, err
+	}
 	return vendors, total, nil
-}
-
-// decodeVendorBankDetails decodes the bank_details jsonb column (stored by GORM's
-// serializer:json) back into the domain pointer. A NULL/empty/`null` column
-// yields nil, matching the GORM path where the pointer stays nil when unset.
-// Malformed JSON is tolerated as nil rather than surfaced.
-func decodeVendorBankDetails(raw json.RawMessage) *domain.VendorBankDetails {
-	if len(raw) == 0 || string(raw) == "null" {
-		return nil
-	}
-	var bd domain.VendorBankDetails
-	if err := json.Unmarshal(raw, &bd); err != nil {
-		return nil
-	}
-	return &bd
 }

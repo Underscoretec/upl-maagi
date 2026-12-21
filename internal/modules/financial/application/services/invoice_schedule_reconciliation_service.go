@@ -46,12 +46,14 @@ type ScheduleBackfiller interface {
 // agency (all optional, compared by month):
 //   - From: the first month to fill gaps in (default: the earliest invoice);
 //   - To: the last month of the imported data (default: the current month);
-//   - BillingStarts: the first month MAAGI bills (default: the month after To).
+//   - BillingStarts: the first month MAAGI bills (go-live). Without it the agency
+//     is on hold: nothing is billed after To, by this run or the daily run, so
+//     an import can be validated against its files.
 //
-// Nothing is saved: the go-live period is issued by this run, and the daily run
-// only continues forward from each lease's latest invoice, so the months between
-// To and BillingStarts are never billed. That is why BillingStarts must be due by
-// the end of this run's month (at most next month).
+// The run records the go-live (or the hold) in its report; the daily run reads
+// it as its floor, so the months between To and BillingStarts are never billed.
+// A go-live due by the end of this run's month is issued by this run; a later
+// one by the daily run when it comes due.
 //
 // The zero range is the original behaviour: fill every missing period up to now.
 type ReconcileRange struct {
@@ -65,7 +67,8 @@ func (r ReconcileRange) IsZero() bool {
 	return r.From.IsZero() && r.To.IsZero() && r.BillingStarts.IsZero()
 }
 
-// Resolve fills the defaults: To = the current month, BillingStarts = the month after To.
+// Resolve fills the defaults: To = the current month. BillingStarts stays empty
+// (a hold) when not given.
 func (r ReconcileRange) Resolve(now time.Time) ReconcileRange {
 	if r.IsZero() {
 		return r
@@ -73,26 +76,25 @@ func (r ReconcileRange) Resolve(now time.Time) ReconcileRange {
 	if r.To.IsZero() {
 		r.To = now
 	}
-	r.From, r.To = monthStart(r.From), monthStart(r.To)
-	if r.BillingStarts.IsZero() {
-		r.BillingStarts = r.To.AddDate(0, 1, 0)
-	}
-	r.BillingStarts = monthStart(r.BillingStarts)
+	r.From, r.To, r.BillingStarts = monthStart(r.From), monthStart(r.To), monthStart(r.BillingStarts)
 	return r
 }
 
-// Validate checks From <= To < BillingStarts <= the month after now (after Resolve).
-func (r ReconcileRange) Validate(now time.Time) error {
+// Hold reports whether the range puts the agency on hold: a range without a
+// go-live month.
+func (r ReconcileRange) Hold() bool {
+	return !r.IsZero() && r.BillingStarts.IsZero()
+}
+
+// Validate checks From <= To < BillingStarts, when given (after Resolve).
+func (r ReconcileRange) Validate(_ time.Time) error {
 	if r.IsZero() {
 		return nil
-	}
-	if r.BillingStarts.After(monthStart(now).AddDate(0, 1, 0)) {
-		return fmt.Errorf("billing_starts must be at most next month: run the reconciliation within a month of go-live")
 	}
 	if !r.From.IsZero() && r.From.After(r.To) {
 		return fmt.Errorf("from must not be after to")
 	}
-	if !r.BillingStarts.After(r.To) {
+	if !r.BillingStarts.IsZero() && !r.BillingStarts.After(r.To) {
 		return fmt.Errorf("billing_starts must be after to")
 	}
 	return nil
@@ -127,6 +129,7 @@ type ReconciliationReport struct {
 	From               string `json:"from,omitempty"`           // range filled (YYYY-MM), when given
 	To                 string `json:"to,omitempty"`             // last month of the imported data
 	BillingStarts      string `json:"billing_starts,omitempty"` // first month MAAGI bills (go-live)
+	BillingHold        bool   `json:"billing_hold,omitempty"`   // no go-live: nothing is billed after To
 	BackfillIssued     int    `json:"backfill_issued"`          // fill invoices generated
 	BackfillSkipped    int    `json:"backfill_skipped"`         // already-issued periods (appels/prior fills)
 	BackfillErrored    int    `json:"backfill_errored"`         // per-lease generation failures
@@ -166,20 +169,24 @@ func (s *InvoiceScheduleReconciliationService) Reconcile(ctx context.Context, te
 	now := s.clock()
 
 	// An imported agency's range: fill the gaps in the imported data and issue
-	// the go-live period, never the months between (the previous system billed
-	// them). The daily run continues forward from the go-live invoice.
+	// the go-live period when it is due, never the months between (the previous
+	// system billed them). Without a go-live, nothing after To.
 	rng = rng.Resolve(now)
 	if err := rng.Validate(now); err != nil {
 		return report, fmt.Errorf("reconcile range: %w", err)
 	}
 	fill := GenerationFill{Mode: GenerationFillAll}
 	if !rng.IsZero() {
-		fill = GenerationFill{Mode: GenerationFillRange, From: rng.From, To: rng.To, BillingStarts: rng.BillingStarts}
+		fill = GenerationFill{Mode: GenerationFillRange, From: rng.From, To: rng.To, BillingStarts: rng.BillingStarts, Hold: rng.Hold()}
 		if !rng.From.IsZero() {
 			report.From = rng.From.Format("2006-01")
 		}
 		report.To = rng.To.Format("2006-01")
-		report.BillingStarts = rng.BillingStarts.Format("2006-01")
+		if rng.Hold() {
+			report.BillingHold = true
+		} else {
+			report.BillingStarts = rng.BillingStarts.Format("2006-01")
+		}
 	}
 
 	// Stage 1 — backfill active leases' missing recurring periods, up to the END

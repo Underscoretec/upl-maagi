@@ -81,7 +81,7 @@ func TestInvoiceSettlement_Cheque_StagesPendingThenClears(t *testing.T) {
 	require.Len(t, pending, 1, "the staged cheque must surface as a pending payment on the invoice row")
 
 	// Clear it — now the invoice settles.
-	cleared, err := svc.ClearInvoiceSettlement(ctx, staged.PaymentID, tenantID, actorID)
+	cleared, err := svc.ClearInvoiceSettlement(ctx, staged.PaymentID, tenantID, actorID, "")
 	require.NoError(t, err)
 	require.NotEmpty(t, cleared.Correlation.Allocations, "clearing must allocate the payment to the invoice")
 
@@ -91,7 +91,7 @@ func TestInvoiceSettlement_Cheque_StagesPendingThenClears(t *testing.T) {
 	assert.Equal(t, int64(0), afterClear.OutstandingAmount.Amount)
 
 	// Idempotent: re-clearing a completed payment is a no-op (no error).
-	_, err = svc.ClearInvoiceSettlement(ctx, staged.PaymentID, tenantID, actorID)
+	_, err = svc.ClearInvoiceSettlement(ctx, staged.PaymentID, tenantID, actorID, "")
 	require.NoError(t, err)
 }
 
@@ -183,4 +183,60 @@ func TestInvoiceSettlement_Cash_SettlesImmediately(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, financialDomain.InvoiceStatusPaid, reloaded.Status)
 	assert.Equal(t, int64(0), reloaded.OutstandingAmount.Amount)
+}
+
+// TestInvoiceSettlement_ChequeAdvance_ListedOnTheLease guards the lease payments
+// tab: a cheque recorded on a lease with no invoice (an advance) is returned as
+// one of the lease's advances while it awaits clearance, only for that lease,
+// and drops out once reversed.
+func TestInvoiceSettlement_ChequeAdvance_ListedOnTheLease(t *testing.T) {
+	db := openTransactionTestDB(t)
+	tenantID := sharedDomain.NewID()
+	clientID := sharedDomain.NewID()
+	leaseID := sharedDomain.NewID()
+	actorID := sharedDomain.NewID()
+
+	ensureTenantOrg(t, tenantID)
+	ensureUser(t, tenantID, actorID)
+	t.Cleanup(func() {
+		dbExec(db, "DELETE FROM financial.payments WHERE contract_id = ?", leaseID)
+	})
+
+	payRepo := financialRepos.NewPaymentRepository(sharedPilotPool).(*financialRepos.PaymentRepository)
+	svc := financialSvc.NewInvoicePaymentService(payRepo, buildPaymentCorrelationService(t, db), inlineTransactor{}).
+		WithClearanceGate(chequeAsyncGate{}, payRepo)
+	ctx := database.ContextWithTenant(context.Background(), tenantID.String())
+
+	staged, err := svc.RecordInvoicePayment(ctx, financialSvc.RecordInvoicePaymentInput{
+		TenantID: tenantID, ClientID: clientID, LeaseID: &leaseID, By: actorID,
+		Amount: sharedDomain.NewMoneyFromMinorUnits(100_000, "XOF"),
+		Method: "check", ReceiptRef: "CLR-E2E-ADV-1",
+	})
+	require.NoError(t, err)
+	require.True(t, staged.PendingClearance, "a cheque advance must stage for clearance")
+
+	advances, err := payRepo.FindLeaseAdvances(ctx, leaseID, tenantID)
+	require.NoError(t, err)
+	require.Len(t, advances, 1, "the staged advance must be listed on its lease")
+	assert.Equal(t, staged.PaymentID, advances[0].ID)
+	assert.Equal(t, financialDomain.PaymentStatusPending, advances[0].Status)
+	assert.Nil(t, advances[0].InvoiceID)
+	recorder, ok := advances[0].RecordedBy()
+	require.True(t, ok, "the advance keeps who recorded it")
+	assert.Equal(t, actorID, recorder)
+
+	byID, err := payRepo.FindByIDs(ctx, []sharedDomain.ID{staged.PaymentID, sharedDomain.NewID()}, tenantID)
+	require.NoError(t, err)
+	require.Len(t, byID, 1, "unknown ids are absent")
+	assert.Equal(t, actorID, byID[staged.PaymentID].CreatedBy)
+
+	other, err := payRepo.FindLeaseAdvances(ctx, sharedDomain.NewID(), tenantID)
+	require.NoError(t, err)
+	assert.Empty(t, other, "another lease must not list this advance")
+
+	_, err = svc.ReverseInvoiceSettlement(ctx, staged.PaymentID, tenantID, actorID, "cheque returned")
+	require.NoError(t, err)
+	afterReverse, err := payRepo.FindLeaseAdvances(ctx, leaseID, tenantID)
+	require.NoError(t, err)
+	assert.Empty(t, afterReverse, "a reversed advance is no longer listed")
 }

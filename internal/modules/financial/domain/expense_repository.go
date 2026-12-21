@@ -17,9 +17,11 @@ type ExpenseFilter struct {
 	VendorID     *sharedDomain.ID
 	Status       *ExpenseStatus
 	SourceType   *ExpenseSourceType
-	SourceID     *sharedDomain.ID   // filters by exact source_id (used for idempotency checks)
+	SourceID     *sharedDomain.ID // filters by exact source_id (used for idempotency checks)
 	IncurredFrom *time.Time
 	IncurredTo   *time.Time
+	PaidFrom     *time.Time // paid_date >= (the Payment Center History period)
+	PaidTo       *time.Time // paid_date <=
 	MinAmount    *float64
 	MaxAmount    *float64
 	Currency     string // currency for amount filter conversion (default: tenant currency)
@@ -102,7 +104,7 @@ type ExpenseRepository interface {
 
 // ExpenseMonthlyPoint carries expense totals for a single calendar month.
 type ExpenseMonthlyPoint struct {
-	Month       string             `json:"month"`  // "YYYY-MM"
+	Month       string             `json:"month"` // "YYYY-MM"
 	TotalAmount sharedDomain.Money `json:"total_amount"`
 	Count       int64              `json:"count"`
 }

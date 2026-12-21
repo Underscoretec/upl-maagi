@@ -102,8 +102,8 @@
                       {{ leg.amount.amount >= 0 ? '+' : '' }}{{ formatMoney(leg.amount) }}
                     </span>
                   </td>
-                  <td class="px-4 py-3 text-gray-700 max-w-xs truncate">
-                    {{ leg.description }}
+                  <td class="px-4 py-3 text-gray-700 max-w-xs truncate" :title="leg.description">
+                    {{ ledgerEntryLabel(leg) }}
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap text-gray-500">
                     {{ formatDateTime(leg.occurredAt) }}
@@ -131,6 +131,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useLedgerEntryLabel } from '@/features/financial/composables/useLedgerEntryLabel'
 import { accountApi } from '@/services/accountApi'
 import { formatMoney } from '@/utils/currency'
 import { formatDateTime as _formatDateTime } from '@/utils/date'
@@ -146,6 +147,7 @@ defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { ledgerEntryLabel } = useLedgerEntryLabel()
 
 const loading = ref(false)
 const error = ref(false)

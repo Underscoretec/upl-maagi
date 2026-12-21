@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -561,18 +562,33 @@ func (h *ConsolidatedTaxHandler) GetTaxDashboard(c *gin.Context) {
 	presentation.HandleSuccess(c, http.StatusOK, "Tax dashboard retrieved successfully", dashboard)
 }
 
+// declarationListData is the standard pagination envelope plus the screen's summary numbers.
+type declarationListData struct {
+	presentation.PaginatedData
+	StatusCounts services.DeclarationStatusCounts `json:"status_counts"`
+	TaxCenters   []string                         `json:"tax_centers"`
+}
+
 // @Summary List Tax Declarations
-// @Description Get paginated list of tax declarations with quarterly installment status
+// @Description One page of a tax year's declarations with their quarterly installments, filtered, counted and paged on the server. status_counts count every filter except status.
 // @Tags Tax Management
 // @Accept json
 // @Produce json
-// @Param year query int false "Tax Year" default(2025)
-// @Param limit query int false "Limit" default(20)
-// @Param offset query int false "Offset" default(0)
-// @Success 200 {object} presentation.PaginatedResponse
+// @Param year query int false "Tax year (default: current year)"
+// @Param page query int false "Page number" default(1)
+// @Param page_size query int false "Page size (max 100)" default(20)
+// @Param limit query int false "Deprecated: page size, used when page_size is absent"
+// @Param offset query int false "Deprecated: row offset, used when page is absent"
+// @Param search query string false "Owner name or code, property title or code, declaration number, filing reference or tax centre (accent-insensitive)"
+// @Param status query string false "Payment status" Enums(paid, partial, due, overdue)
+// @Param quarter query int false "Quarter whose installment is no longer in the future" Enums(1, 2, 3, 4)
+// @Param tax_center query string false "Tax centre (exact)"
+// @Param legal_status query string false "none, or the case type of an active legal proceeding"
+// @Param owner_code query string false "Owner code (exact)"
+// @Success 200 {object} presentation.SuccessResponse
 // @Failure 400 {object} presentation.APIErrorResponse
 // @Failure 500 {object} presentation.APIErrorResponse
-// @Router /api/v1/property-tax/declarations [get]
+// @Router /api/v1/tax/declarations [get]
 func (h *ConsolidatedTaxHandler) ListTaxDeclarations(c *gin.Context) {
 	_, tenantID, err := h.extractUserAndTenant(c)
 	if err != nil {
@@ -580,36 +596,25 @@ func (h *ConsolidatedTaxHandler) ListTaxDeclarations(c *gin.Context) {
 		return
 	}
 
-	// Parse year parameter
-	yearStr := c.Query("year")
-	year := 2025
-	if yearStr != "" {
-		if parsed, err := strconv.Atoi(yearStr); err == nil && parsed >= 2020 && parsed <= 2050 {
-			year = parsed
-		}
-	}
-
-	var pp presentation.PaginationParams
-	if err := c.ShouldBindQuery(&pp); err != nil {
-		presentation.HandleError(c, http.StatusBadRequest, "Invalid pagination parameters", err)
+	q, code := parseDeclarationListQuery(c, time.Now())
+	if code != "" {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, code, code, nil)
 		return
 	}
-	pp.Defaults()
 
-	filters := services.ListTaxDeclarationsFilters{
-		Year:   year,
-		Limit:  pp.PageSize,
-		Offset: pp.Offset(),
-	}
-
-	declarations, total, err := h.taxService.ListTaxDeclarations(c.Request.Context(), filters, tenantID)
+	result, err := h.taxService.ListTaxDeclarations(c.Request.Context(), q.Filters, tenantID)
 	if err != nil {
-		presentation.HandleError(c, http.StatusInternalServerError, "Failed to list tax declarations", err)
+		presentation.SendErrorResponseWithCode(c, http.StatusInternalServerError,
+			"tax.declarations.list_failed", "tax.declarations.list_failed", nil)
+		log.Printf("list tax declarations: %v", err)
 		return
 	}
 
-	presentation.SendPaginatedResponse(c, "Tax declarations retrieved successfully",
-		declarations, total, pp.Page, pp.PageSize)
+	presentation.SendSuccessResponse(c, http.StatusOK, "Tax declarations retrieved successfully", declarationListData{
+		PaginatedData: presentation.NewPaginatedData(result.Items, result.Total, q.Page, q.PageSize),
+		StatusCounts:  result.StatusCounts,
+		TaxCenters:    result.TaxCenters,
+	})
 }
 
 // @Summary Create Tax Declaration

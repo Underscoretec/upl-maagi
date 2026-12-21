@@ -105,6 +105,14 @@ func (p *LeaseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				Example:     "550e8400-e29b-41d4-a716-446655440001",
 			},
 			{
+				Name:        "renter_salutation",
+				DisplayName: "Renter Title",
+				Required:    false,
+				DataType:    "string",
+				Description: "Title of the renter when a person, or of the contact person when the renter is a company: M., Mme, Mlle, Dr, Me or Pr (Mr, Mrs, Miss also accepted). An unknown value is left empty with a warning.",
+				Example:     "M.",
+			},
+			{
 				Name:        "renter_email",
 				DisplayName: "Renter Email",
 				Required:    false,
@@ -216,6 +224,22 @@ func (p *LeaseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DataType:    "date",
 				Description: "Lease end date (YYYY-MM-DD)",
 				Example:     "2024-12-31",
+			},
+			{
+				Name:        "withholds_tax",
+				DisplayName: "Renter Withholds Tax",
+				Required:    false,
+				DataType:    "boolean",
+				Description: "yes when the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself. Only renters the country allows (not individuals); otherwise the lease is created without it, with a warning.",
+				Example:     "no",
+			},
+			{
+				Name:        "withholding_from",
+				DisplayName: "Withholding From",
+				Required:    false,
+				DataType:    "date",
+				Description: "First day the renter withholds (YYYY-MM-DD). Defaults to the lease start date.",
+				Example:     "2026-01-01",
 			},
 			{
 				Name:        "payment_day",

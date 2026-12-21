@@ -162,6 +162,14 @@ func (r *recordingDisbursementService) Transition(ctx context.Context, id shared
 	return r.createdDisbursement, nil
 }
 
+func (r *recordingDisbursementService) RecordPayment(ctx context.Context, id sharedDomain.ID, in domain.PaymentInput, tenantID, userID sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error) {
+	return nil, nil, nil
+}
+
+func (r *recordingDisbursementService) ListPayments(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error) {
+	return nil, nil
+}
+
 func (r *recordingDisbursementService) UpdateDraft(ctx context.Context, id sharedDomain.ID, edits services.UpdateDraftFields, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error) {
 	r.updateDraftCalled = true
 	return r.createdDisbursement, nil

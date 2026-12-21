@@ -28,3 +28,13 @@ func (a *OwnerUserLinkerAdapter) LinkUserByEmail(ctx context.Context, tenantID, 
 func (a *OwnerUserLinkerAdapter) LinkOnAccept(ctx context.Context, tenantID, userID domain.ID, email string) error {
 	return a.LinkUserByEmail(ctx, tenantID, userID, email)
 }
+
+// LinkedPhone implements user/services.InvitationPhoneProvider: the phone of
+// the owner now linked to the account, so the owner can sign in by phone.
+func (a *OwnerUserLinkerAdapter) LinkedPhone(ctx context.Context, tenantID, userID domain.ID) (string, error) {
+	owner, err := a.repo.GetByUserID(ctx, tenantID, userID)
+	if err != nil || owner == nil {
+		return "", err
+	}
+	return owner.Phone, nil
+}

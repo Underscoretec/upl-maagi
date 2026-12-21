@@ -58,6 +58,7 @@ const makeKPI = (overrides: Partial<FinancialDashboardKPIResponse> = {}): Financ
   all_time: false,
   total_rent_collected: { amount: 5_000_000, currency: 'XOF' },
   total_commissions: { amount: 500_000, currency: 'XOF' },
+  total_fees: { amount: 50_000, currency: 'XOF' },
   total_expenses: { amount: 200_000, currency: 'XOF' },
   net_revenue: { amount: 300_000, currency: 'XOF' },
   has_data: true,

@@ -15,7 +15,6 @@ import (
 // it is computed on demand and published as a domain event when finalized.
 type SettlementService struct {
 	leaseRepo      rentalDomain.LeaseRepository
-	paymentRepo    rentalDomain.RentPaymentRepository
 	eventPublisher *events.EventPublisherService
 	// invoiceOutstanding (IF-11 G1) sources an invoice-mode lease's outstanding
 	// balance from the invoice ledger so move-out deposit deductions reflect
@@ -27,12 +26,10 @@ type SettlementService struct {
 // NewSettlementService creates a new settlement service
 func NewSettlementService(
 	leaseRepo rentalDomain.LeaseRepository,
-	paymentRepo rentalDomain.RentPaymentRepository,
 	eventPublisher *events.EventPublisherService,
 ) *SettlementService {
 	return &SettlementService{
 		leaseRepo:      leaseRepo,
-		paymentRepo:    paymentRepo,
 		eventPublisher: eventPublisher,
 	}
 }
@@ -118,71 +115,23 @@ func (s *SettlementService) addOutstandingPayments(
 	lease *rentalDomain.Lease,
 	tenantID domain.ID,
 ) error {
-	// IF-11 (G1): an invoice-mode lease has no rent_payments — its unpaid rent
-	// (and any invoiced penalties) live in the invoice ledger. Add a single
-	// outstanding deduction sourced from invoices so the deposit refund reflects
-	// what the tenant actually owes. billing_mode is the gate; with the flag OFF
-	// this never fires. Falls back to the rent_payments path on a reader error.
-	if lease.BillingMode == rentalDomain.BillingModeInvoice && s.invoiceOutstanding != nil {
-		outstanding, oerr := s.invoiceOutstanding.OutstandingForLease(ctx, lease.GetID(), tenantID)
-		if oerr == nil {
-			if outstanding.Amount > 0 {
-				_ = calc.AddDeduction(rentalDomain.SettlementDeduction{
-					Type:        rentalDomain.DeductionTypeUnpaidRent,
-					Description: "Unpaid balance on outstanding invoices",
-					Amount:      outstanding,
-					Reference:   lease.GetID().String(),
-				})
-			}
-			return nil
-		}
-		// Reader error — fall through to the rent_payments path (defensive; an
-		// invoice-mode lease will typically have no rows, yielding no deduction).
+	// Unpaid rent (and invoiced penalties) live in the invoice ledger: add one
+	// outstanding deduction so the deposit refund reflects what the renter owes.
+	if s.invoiceOutstanding == nil {
+		return fmt.Errorf("lease outstanding reader is not configured")
 	}
-
-	// Find unpaid/overdue payments for this lease
-	payments, err := s.paymentRepo.FindByLease(ctx, lease.GetID(), tenantID)
+	outstanding, err := s.invoiceOutstanding.OutstandingForLease(ctx, lease.GetID(), tenantID)
 	if err != nil {
-		return fmt.Errorf("failed to find payments: %w", err)
+		return fmt.Errorf("failed to read the lease's outstanding invoices: %w", err)
 	}
-
-	for _, payment := range payments {
-		// Add unpaid rent amounts
-		remaining := payment.GetRemainingBalance()
-		if remaining.Amount > 0 && payment.Status != rentalDomain.PaymentStatusCancelled && payment.Status != rentalDomain.PaymentStatusRefunded {
-			description := fmt.Sprintf("Unpaid rent due %s", payment.DueDate.Format("2006-01-02"))
-			_ = calc.AddDeduction(rentalDomain.SettlementDeduction{
-				Type:        rentalDomain.DeductionTypeUnpaidRent,
-				Description: description,
-				Amount:      remaining,
-				Reference:   payment.GetID().String(),
-			})
-		}
-
-		// Add unpaid late fees
-		if payment.LateFeeApplied && payment.LateFeeAmount.Amount > 0 {
-			// Check if late fee has been covered by the paid amount
-			totalDue := payment.GetTotalAmountDue()
-			if payment.AmountPaid.Amount < totalDue.Amount {
-				// Late fee portion still outstanding (after rent is covered first)
-				lateFeeOutstanding := payment.LateFeeAmount.Amount
-				rentCovered := payment.AmountPaid.Amount - payment.AmountDue.Amount
-				if rentCovered > 0 {
-					// Some payment went to late fees
-					lateFeeOutstanding -= rentCovered
-				}
-				if lateFeeOutstanding > 0 {
-					_ = calc.AddDeduction(rentalDomain.SettlementDeduction{
-						Type:        rentalDomain.DeductionTypeLateFees,
-						Description: fmt.Sprintf("Late fee for payment due %s", payment.DueDate.Format("2006-01-02")),
-						Amount:      domain.Money{Amount: lateFeeOutstanding, Currency: payment.AmountDue.Currency},
-						Reference:   payment.GetID().String(),
-					})
-				}
-			}
-		}
+	if outstanding.Amount > 0 {
+		_ = calc.AddDeduction(rentalDomain.SettlementDeduction{
+			Type:        rentalDomain.DeductionTypeUnpaidRent,
+			Description: "Unpaid balance on outstanding invoices",
+			Amount:      outstanding,
+			Reference:   lease.GetID().String(),
+		})
 	}
-
 	return nil
 }
 

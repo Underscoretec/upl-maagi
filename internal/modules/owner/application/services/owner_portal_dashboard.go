@@ -207,7 +207,7 @@ func (s *OwnerPortalService) GetOwnerAgreementByID(ctx context.Context, ownerID,
 // GetOwnerEngagements retrieves all engagements for an owner.
 // Engagements are a lightweight view derived from management agreements and surface
 // the fields most relevant to the owner portal home and engagement list screens.
-func (s *OwnerPortalService) GetOwnerEngagements(ctx context.Context, ownerID, tenantID domain.ID) ([]ownerDomain.OwnerEngagement, error) {
+func (s *OwnerPortalService) GetOwnerEngagements(ctx context.Context, ownerID, tenantID domain.ID, filter ownerDomain.OwnerEngagementFilter) ([]ownerDomain.OwnerEngagement, error) {
 	s.logger.Info("Getting owner engagements",
 		domain.Field{Key: "tenant_id", Value: tenantID},
 		domain.Field{Key: "owner_id", Value: ownerID},
@@ -218,7 +218,7 @@ func (s *OwnerPortalService) GetOwnerEngagements(ctx context.Context, ownerID, t
 		return nil, err
 	}
 
-	engagements, err := s.portalRepo.GetEngagementsByOwner(ctx, tenantID, ownerID)
+	engagements, err := s.portalRepo.GetEngagementsByOwner(ctx, tenantID, ownerID, filter)
 	if err != nil {
 		s.logger.Error("Failed to get owner engagements", domain.Field{Key: "error", Value: err})
 		return nil, fmt.Errorf("failed to get owner engagements: %w", err)

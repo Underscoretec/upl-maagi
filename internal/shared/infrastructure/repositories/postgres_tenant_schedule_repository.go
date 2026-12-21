@@ -14,6 +14,7 @@ import (
 	"maagi/internal/shared/domain/scheduling"
 	"maagi/internal/shared/infrastructure/database"
 	schedulingdb "maagi/internal/shared/infrastructure/sqlc/scheduling/gen"
+	"maagi/internal/shared/searchsql"
 )
 
 // PostgresTenantScheduleRepository implements scheduling.TenantScheduleRepository
@@ -583,9 +584,8 @@ func buildTenantScheduleFilter(filter *scheduling.TenantScheduleFilter, startIdx
 		add("CASE WHEN "+q+"total_runs > 0 THEN ("+q+"failed_runs::float / "+q+"total_runs::float * 100) ELSE 0 END <= $%d", *filter.MaxFailureRate)
 	}
 	if filter.SearchTerm != "" {
-		pattern := "%" + filter.SearchTerm + "%"
-		clauses = append(clauses, fmt.Sprintf("("+q+"name ILIKE $%d OR "+q+"description ILIKE $%d OR "+q+"event_title ILIKE $%d)", i, i, i))
-		args = append(args, pattern)
+		clauses = append(clauses, searchsql.AnyContains([]string{q + "name", q + "description", q + "event_title"}, fmt.Sprintf("$%d", i)))
+		args = append(args, filter.SearchTerm)
 		i++
 	}
 	if !filter.IncludeDeleted {

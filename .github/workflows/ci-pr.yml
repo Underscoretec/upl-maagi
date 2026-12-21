@@ -50,7 +50,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: ">=24"
+          node-version-file: ".nvmrc"
 
       # Frontend
       - name: Build frontend
@@ -59,6 +59,11 @@ jobs:
         run: |
           npm ci
           npm run build-only
+
+      - name: Frontend unit tests
+        if: needs.changes.outputs.frontend == 'true'
+        working-directory: frontend/maagi-ui
+        run: npx vitest run
 
       # Frontend-Final
       - name: Build frontend-final

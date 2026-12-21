@@ -20,7 +20,12 @@
           />
         </div>
 
-        <div class="form-row">
+        <div class="form-row form-row--titled">
+          <div class="form-group">
+            <label for="create-prospect-salutation" class="text-gray-800 font-medium">{{ t('salutation.label') }}</label>
+            <SalutationSelect id="create-prospect-salutation" v-model="formData.salutation" data-testid="prospect-salutation" />
+          </div>
+
           <div class="form-group">
             <label class="text-gray-800 font-medium">{{ t('prospects.firstName') }} *</label>
             <input v-model="formData.first_name" type="text" required />
@@ -33,8 +38,8 @@
         </div>
 
         <div class="form-group">
-          <label class="text-gray-800 font-medium">{{ t('prospects.phone') }} *</label>
-          <input v-model="formData.phone_number" type="tel" required />
+          <label for="create-prospect-phone" class="text-gray-800 font-medium">{{ t('prospects.phone') }} *</label>
+          <PhoneInput id="create-prospect-phone" v-model="formData.phone_number" required />
         </div>
 
         <div class="form-group">
@@ -107,6 +112,9 @@
 </template>
 
 <script setup lang="ts">
+import PhoneInput from '@/shared/components/PhoneInput.vue'
+import SalutationSelect from '@/components/common/SalutationSelect.vue'
+import { salutationForCreate } from '@/utils/salutation'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDefaultCurrency } from '@/utils/currency'
@@ -134,6 +142,7 @@ function handleEmailValidation(e: Event) {
 
 const formData = ref({
   email: '',
+  salutation: '',
   first_name: '',
   last_name: '',
   phone_number: '',
@@ -162,6 +171,7 @@ async function handleSubmit() {
   try {
     const payload: any = {
       email: formData.value.email.trim(),
+      salutation: salutationForCreate(formData.value.salutation),
       first_name: formData.value.first_name.trim(),
       last_name: formData.value.last_name.trim(),
       phone_number: formData.value.phone_number.trim(),
@@ -198,6 +208,7 @@ async function handleSubmit() {
     // Reset form on success
     formData.value = {
       email: '',
+      salutation: '',
       first_name: '',
       last_name: '',
       phone_number: '',
@@ -273,6 +284,10 @@ async function handleSubmit() {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+}
+
+.form-row--titled {
+  grid-template-columns: 8rem 1fr 1fr;
 }
 
 .form-group label {

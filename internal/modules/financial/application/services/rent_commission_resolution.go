@@ -40,9 +40,9 @@ type rentCommissionResult struct {
 //
 // Precedence, matching the poster exactly:
 //  1. an authored commission_rules rule over the lease/property/engagement chain
-//     (percentage or fixed, incl. per-unit/per-lease overrides) — prorate-capped
-//     via CommissionRule.Compute, with rentPortion as both the commissionable
-//     recovered amount and the period base;
+//     (percentage, fixed or tiered, incl. per-unit/per-lease overrides) —
+//     CommissionResolver.Commission on rentPortion, fixed and tiered prorated
+//     against the lease's monthly rent;
 //  2. else the active rental engagement's rate (#1171, per-property);
 //  3. else the owner-account rate.
 //
@@ -65,6 +65,9 @@ func resolveRentCommission(
 			warn(msg, fields...)
 		}
 	}
+	// Commission is on the full rent: with renter withholding the cash portion is grossed up to the rent
+	// it settles (Invoice.RentCommissionBase); the owner still gets the cash portion less commission.
+	base := invoice.RentCommissionBase(rentPortion)
 
 	commissionRate := ownerAccountRate
 	source := "owner_account"
@@ -113,10 +116,10 @@ func resolveRentCommission(
 				sharedDomain.Field{Key: "property_id", Value: invoice.PropertyID.String()},
 				sharedDomain.Field{Key: "error", Value: rerr.Error()})
 		case rule != nil:
-			amt := rule.Compute(rentPortion.Amount, rentPortion.Amount)
+			amt := resolver.Commission(ctx, tenantID, rule, invoice.LeaseID, base.Amount)
 			eff := 0.0
-			if rentPortion.Amount > 0 {
-				eff = float64(amt) / float64(rentPortion.Amount) * 100
+			if base.Amount > 0 {
+				eff = float64(amt) / float64(base.Amount) * 100
 			}
 			return rentCommissionResult{
 				Amount:        sharedDomain.NewMoneyFromMinorUnits(amt, rentPortion.Currency),
@@ -128,7 +131,7 @@ func resolveRentCommission(
 
 	return rentCommissionResult{
 		Amount: sharedDomain.NewMoneyFromMinorUnits(
-			int64(float64(rentPortion.Amount)*commissionRate/100), rentPortion.Currency),
+			int64(float64(base.Amount)*commissionRate/100), rentPortion.Currency),
 		EffectiveRate: commissionRate,
 		Source:        source,
 	}

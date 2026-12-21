@@ -120,6 +120,38 @@ CreateImportJobRequest:
           type: boolean
           default: false
           description: Prevents auto-generating pending payments for the lease period (use when importing payment records directly)
+PartySalutationImportColumns:
+  type: object
+  description: |
+    Title (civilité) columns of the owner and renter files: the owners/renters import
+    (`/imports/owners`, `/imports/owners-renters`, `/imports/migration`), the lease
+    import with renters and the legacy combo import (`/imports/jobs`).
+
+    Accepted values (case, accents and a trailing dot do not matter): `M`, `M.`, `Monsieur`, `Mr` (mr);
+    `Mme`, `Madame`, `Mrs` (mrs); `Mlle`, `Mademoiselle`, `Miss` (miss); `Dr`, `Docteur` (dr);
+    `Me`, `Maître` (me); `Pr`, `Professeur` (pr). Empty means no title.
+
+    A row is never rejected for these columns, it only gets a warning: an unknown value is stored
+    empty; `owner_salutation` on a represented owner (company, trust, partnership, joint ownership)
+    is ignored; `owner_manager_salutation` with no manager name is ignored. A re-import sets the
+    title on owners and renters that already exist.
+  properties:
+    owner_salutation:
+      type: string
+      description: Title of the owner, when the owner is a person.
+      example: M.
+    owner_manager_salutation:
+      type: string
+      description: Title of the owner's manager or representative (`manager_name` / `owner_manager_name`).
+      example: Mme
+    renter_salutation:
+      type: string
+      description: Title of the renter when a person, or of the contact person (`contact_person_name`) when the renter is a company.
+      example: Mme
+    prospect_salutation:
+      type: string
+      description: Title of the prospect (prospects file). An unknown value is stored empty with a row warning. It is copied to the renter when the prospect converts.
+      example: M.
 RenterPaymentImportColumns:
   type: object
   description: |

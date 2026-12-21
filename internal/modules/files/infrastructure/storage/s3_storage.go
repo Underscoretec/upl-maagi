@@ -4,28 +4,29 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/credentials"
-	"github.com/aws/aws-sdk-go/aws/session"
-	"github.com/aws/aws-sdk-go/service/s3"
-	"github.com/aws/aws-sdk-go/service/s3/s3manager"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 
 	"maagi/internal/modules/files/application/interfaces"
 	"maagi/internal/shared/domain"
 )
 
 // S3Storage implements StorageService using AWS S3 or S3-compatible storage
+// (Garage in every environment), with the AWS SDK for Go v2.
 type S3Storage struct {
-	s3Client   *s3.S3
-	uploader   *s3manager.Uploader
-	downloader *s3manager.Downloader
-	session    *session.Session
+	s3Client   *s3.Client
+	uploader   *manager.Uploader
+	presigner  *s3.PresignClient
 	region     string
 	endpoint   string
 	disableACL bool
@@ -39,52 +40,39 @@ type S3Config struct {
 	AccessKeyID     string `json:"access_key_id"`
 	SecretAccessKey string `json:"secret_access_key"`
 	UseSSL          bool   `json:"use_ssl"`
-	ForcePathStyle  bool   `json:"force_path_style"`        // Required for MinIO and some S3-compatible services
+	ForcePathStyle  bool   `json:"force_path_style"`        // Required by Garage and other S3-compatible services
 	DisableACL      bool   `json:"disable_acl"`             // Disable object-level ACLs (required for Hetzner Object Storage)
 	SessionToken    string `json:"session_token,omitempty"` // For temporary credentials
 }
 
 // NewS3Storage creates a new S3 storage service
 func NewS3Storage(config S3Config, logger domain.Logger) (*S3Storage, error) {
-	// Create AWS config
-	awsConfig := &aws.Config{
-		Region: aws.String(config.Region),
+	awsConfig := aws.Config{
+		Region: config.Region,
+		// S3-compatible services (Garage) don't all accept the checksums the
+		// SDK adds by default since 2025; send and check them only when an
+		// operation requires them.
+		RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
+		ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired,
 	}
-
-	// Set up credentials
 	if config.AccessKeyID != "" && config.SecretAccessKey != "" {
-		awsConfig.Credentials = credentials.NewStaticCredentials(
-			config.AccessKeyID,
-			config.SecretAccessKey,
-			config.SessionToken,
-		)
+		awsConfig.Credentials = credentials.NewStaticCredentialsProvider(
+			config.AccessKeyID, config.SecretAccessKey, config.SessionToken)
 	}
 
-	// Configure for S3-compatible services (like MinIO)
-	if config.Endpoint != "" {
-		awsConfig.Endpoint = aws.String(config.Endpoint)
-		awsConfig.S3ForcePathStyle = aws.Bool(config.ForcePathStyle)
-
-		// Disable SSL if specified
-		if !config.UseSSL {
-			awsConfig.DisableSSL = aws.Bool(true)
+	endpoint := config.Endpoint
+	client := s3.NewFromConfig(awsConfig, func(o *s3.Options) {
+		// S3-compatible services: their own endpoint, path-style addressing.
+		if endpoint != "" {
+			o.BaseEndpoint = aws.String(endpointURL(endpoint, config.UseSSL))
+			o.UsePathStyle = config.ForcePathStyle
 		}
-	}
-
-	// Create session
-	sess, err := session.NewSession(awsConfig)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create S3 session: %w", err)
-	}
-
-	// Create S3 client
-	s3Client := s3.New(sess)
+	})
 
 	return &S3Storage{
-		s3Client:   s3Client,
-		uploader:   s3manager.NewUploader(sess),
-		downloader: s3manager.NewDownloader(sess),
-		session:    sess,
+		s3Client:   client,
+		uploader:   manager.NewUploader(client),
+		presigner:  s3.NewPresignClient(client),
 		region:     config.Region,
 		endpoint:   config.Endpoint,
 		disableACL: config.DisableACL,
@@ -92,24 +80,39 @@ func NewS3Storage(config S3Config, logger domain.Logger) (*S3Storage, error) {
 	}, nil
 }
 
+// endpointURL gives an endpoint configured without a scheme the one UseSSL
+// implies.
+func endpointURL(endpoint string, useSSL bool) string {
+	if strings.Contains(endpoint, "://") {
+		return endpoint
+	}
+	if useSSL {
+		return "https://" + endpoint
+	}
+	return "http://" + endpoint
+}
+
+// ProviderName names the storage backend recorded on each file.
+func (s *S3Storage) ProviderName() string { return "s3" }
+
 // UploadFile uploads a file to S3 storage with tenant-aware path structure
 func (s *S3Storage) UploadFile(ctx context.Context, req interfaces.UploadRequest) (*interfaces.UploadResult, error) {
 	// Generate secure, tenant-aware storage path
 	storagePath := s.generateSecureStoragePath(req)
 
 	// Prepare metadata
-	metadata := make(map[string]*string)
+	metadata := make(map[string]string, len(req.Metadata)+3)
 	for key, value := range req.Metadata {
-		metadata[key] = aws.String(value)
+		metadata[key] = value
 	}
 
 	// Add security metadata
-	metadata["tenant-id"] = aws.String(req.Metadata["tenant_id"])
-	metadata["uploaded-by"] = aws.String(req.Metadata["uploaded_by"])
-	metadata["upload-timestamp"] = aws.String(time.Now().UTC().Format(time.RFC3339))
+	metadata["tenant-id"] = req.Metadata["tenant_id"]
+	metadata["uploaded-by"] = req.Metadata["uploaded_by"]
+	metadata["upload-timestamp"] = time.Now().UTC().Format(time.RFC3339)
 
 	// Set up upload input
-	uploadInput := &s3manager.UploadInput{
+	uploadInput := &s3.PutObjectInput{
 		Bucket:      aws.String(req.BucketName),
 		Key:         aws.String(storagePath),
 		Body:        req.Content,
@@ -120,14 +123,14 @@ func (s *S3Storage) UploadFile(ctx context.Context, req interfaces.UploadRequest
 	// Set ACL based on request (skip for providers that don't support object-level ACLs, e.g. Hetzner)
 	if !s.disableACL {
 		if req.ACL != "" {
-			uploadInput.ACL = aws.String(req.ACL)
+			uploadInput.ACL = types.ObjectCannedACL(req.ACL)
 		} else {
-			uploadInput.ACL = aws.String("private") // Default to private
+			uploadInput.ACL = types.ObjectCannedACLPrivate // Default to private
 		}
 	}
 
 	// Upload the file
-	result, err := s.uploader.UploadWithContext(ctx, uploadInput)
+	result, err := s.uploader.Upload(ctx, uploadInput)
 	if err != nil {
 		if s.logger != nil {
 			s.logger.Error("Failed to upload file to S3",
@@ -153,7 +156,7 @@ func (s *S3Storage) UploadFile(ctx context.Context, req interfaces.UploadRequest
 	return &interfaces.UploadResult{
 		StoragePath: fullStoragePath,
 		URL:         result.Location,
-		ETag:        aws.StringValue(result.ETag),
+		ETag:        aws.ToString(result.ETag),
 		Size:        req.FileSize,
 	}, nil
 }
@@ -164,7 +167,7 @@ func (s *S3Storage) DownloadFile(ctx context.Context, storagePath string) (io.Re
 	bucketName, objectKey := s.parseStoragePath(storagePath)
 
 	// Get object
-	result, err := s.s3Client.GetObjectWithContext(ctx, &s3.GetObjectInput{
+	result, err := s.s3Client.GetObject(ctx, &s3.GetObjectInput{
 		Bucket: aws.String(bucketName),
 		Key:    aws.String(objectKey),
 	})
@@ -189,7 +192,7 @@ func (s *S3Storage) DownloadFile(ctx context.Context, storagePath string) (io.Re
 func (s *S3Storage) DeleteFile(ctx context.Context, storagePath string) error {
 	bucketName, objectKey := s.parseStoragePath(storagePath)
 
-	_, err := s.s3Client.DeleteObjectWithContext(ctx, &s3.DeleteObjectInput{
+	_, err := s.s3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
 		Bucket: aws.String(bucketName),
 		Key:    aws.String(objectKey),
 	})
@@ -214,12 +217,10 @@ func (s *S3Storage) DeleteFile(ctx context.Context, storagePath string) error {
 func (s *S3Storage) GetFileURL(ctx context.Context, storagePath string, expiry time.Duration) (string, error) {
 	bucketName, objectKey := s.parseStoragePath(storagePath)
 
-	req, _ := s.s3Client.GetObjectRequest(&s3.GetObjectInput{
+	presigned, err := s.presigner.PresignGetObject(ctx, &s3.GetObjectInput{
 		Bucket: aws.String(bucketName),
 		Key:    aws.String(objectKey),
-	})
-
-	url, err := req.Presign(expiry)
+	}, s3.WithPresignExpires(expiry))
 	if err != nil {
 		if s.logger != nil {
 			s.logger.Error("Failed to generate pre-signed URL",
@@ -229,7 +230,7 @@ func (s *S3Storage) GetFileURL(ctx context.Context, storagePath string, expiry t
 		return "", fmt.Errorf("failed to generate pre-signed URL: %w", err)
 	}
 
-	return url, nil
+	return presigned.URL, nil
 }
 
 // CopyFile copies a file within S3 storage
@@ -239,7 +240,7 @@ func (s *S3Storage) CopyFile(ctx context.Context, sourcePath, destPath string) e
 
 	copySource := fmt.Sprintf("%s/%s", sourceBucket, sourceKey)
 
-	_, err := s.s3Client.CopyObjectWithContext(ctx, &s3.CopyObjectInput{
+	_, err := s.s3Client.CopyObject(ctx, &s3.CopyObjectInput{
 		Bucket:     aws.String(destBucket),
 		Key:        aws.String(destKey),
 		CopySource: aws.String(copySource),
@@ -261,13 +262,12 @@ func (s *S3Storage) CopyFile(ctx context.Context, sourcePath, destPath string) e
 func (s *S3Storage) FileExists(ctx context.Context, storagePath string) (bool, error) {
 	bucketName, objectKey := s.parseStoragePath(storagePath)
 
-	_, err := s.s3Client.HeadObjectWithContext(ctx, &s3.HeadObjectInput{
+	_, err := s.s3Client.HeadObject(ctx, &s3.HeadObjectInput{
 		Bucket: aws.String(bucketName),
 		Key:    aws.String(objectKey),
 	})
 	if err != nil {
-		// Check if it's a "not found" error
-		if strings.Contains(err.Error(), "NotFound") || strings.Contains(err.Error(), "404") {
+		if isNotFound(err) {
 			return false, nil
 		}
 		return false, fmt.Errorf("failed to check file existence in S3: %w", err)
@@ -280,7 +280,7 @@ func (s *S3Storage) FileExists(ctx context.Context, storagePath string) (bool, e
 func (s *S3Storage) GetFileInfo(ctx context.Context, storagePath string) (*interfaces.FileInfo, error) {
 	bucketName, objectKey := s.parseStoragePath(storagePath)
 
-	result, err := s.s3Client.HeadObjectWithContext(ctx, &s3.HeadObjectInput{
+	result, err := s.s3Client.HeadObject(ctx, &s3.HeadObjectInput{
 		Bucket: aws.String(bucketName),
 		Key:    aws.String(objectKey),
 	})
@@ -288,20 +288,17 @@ func (s *S3Storage) GetFileInfo(ctx context.Context, storagePath string) (*inter
 		return nil, fmt.Errorf("failed to get file info from S3: %w", err)
 	}
 
-	// Convert metadata from *string to string
-	metadata := make(map[string]string)
+	metadata := make(map[string]string, len(result.Metadata))
 	for key, value := range result.Metadata {
-		if value != nil {
-			metadata[key] = *value
-		}
+		metadata[key] = value
 	}
 
 	return &interfaces.FileInfo{
 		Name:         filepath.Base(objectKey),
-		Size:         aws.Int64Value(result.ContentLength),
-		LastModified: aws.TimeValue(result.LastModified),
-		ContentType:  aws.StringValue(result.ContentType),
-		ETag:         aws.StringValue(result.ETag),
+		Size:         aws.ToInt64(result.ContentLength),
+		LastModified: aws.ToTime(result.LastModified),
+		ContentType:  aws.ToString(result.ContentType),
+		ETag:         aws.ToString(result.ETag),
 		Metadata:     metadata,
 	}, nil
 }
@@ -400,6 +397,14 @@ func (s *S3Storage) ValidateTenantAccess(ctx context.Context, storagePath string
 }
 
 // GetS3Client returns the underlying S3 client for advanced operations
-func (s *S3Storage) GetS3Client() *s3.S3 {
+func (s *S3Storage) GetS3Client() *s3.Client {
 	return s.s3Client
+}
+
+// isNotFound reports whether err is S3's "no such key" (a HEAD answers a bare
+// 404 NotFound, a GET NoSuchKey).
+func isNotFound(err error) bool {
+	var notFound *types.NotFound
+	var noSuchKey *types.NoSuchKey
+	return errors.As(err, &notFound) || errors.As(err, &noSuchKey)
 }

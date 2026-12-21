@@ -45,11 +45,14 @@ type Invoice struct {
 	OutstandingAmount sharedDomain.Money `json:"outstanding_amount"`
 
 	// Invoice parties
-	ClientID      sharedDomain.ID `json:"client_id"`
-	ClientName    string          `json:"client_name"`
-	ClientEmail   string          `json:"client_email"`
-	ClientPhone   string          `json:"client_phone,omitempty"`
-	ClientAddress InvoiceAddress  `json:"client_address"`
+	ClientID   sharedDomain.ID `json:"client_id"`
+	ClientName string          `json:"client_name"`
+	// ClientSalutation is the renter's title code, read from the renter on load
+	// and never stored on the invoice. Empty for a company renter.
+	ClientSalutation string         `json:"client_salutation,omitempty"`
+	ClientEmail      string         `json:"client_email"`
+	ClientPhone      string         `json:"client_phone,omitempty"`
+	ClientAddress    InvoiceAddress `json:"client_address"`
 
 	// Billing details
 	BillingAddress InvoiceAddress `json:"billing_address"`

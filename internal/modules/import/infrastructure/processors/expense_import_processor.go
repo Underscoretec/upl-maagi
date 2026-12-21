@@ -29,7 +29,8 @@ type OwnerLookupFunc func(ctx context.Context, tenantID domain.ID, identifier st
 type PropertyLookupFunc func(ctx context.Context, tenantID domain.ID, reference string) (*domain.ID, error)
 
 // ExpenseImportProcessor implements importDomain.ImportProcessor for bulk expense
-// CSV imports. It creates expenses row-by-row, performs vendor lookup/creation,
+// CSV imports. It creates expenses row-by-row, links existing vendors by name
+// (it never creates vendors: an unmatched name is kept as the recipient name),
 // property and owner resolution, and advances expenses through the lifecycle
 // to reach the status requested in the CSV.
 //
@@ -159,7 +160,19 @@ func (p *ExpenseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 			{Name: "legacy_property_id", DisplayName: "Legacy Property ID", Required: false, DataType: "string",
 				Description: "Legacy source property id (from the system being migrated). Resolved server-side via property metadata; takes precedence over property_reference. See internal-legacy-id-resolution.md.", Example: "329"},
 			{Name: "vendor_name", DisplayName: "Vendor Name", Required: false, DataType: "string",
-				Description: "Vendor display name. Looked up by name; created as kind=other if not found.", Example: "Senelec"},
+				Description: "Who was paid. Linked to an existing vendor with exactly this name; otherwise kept as the recipient name. The import never creates vendors.", Example: "Senelec"},
+			{Name: "purpose", DisplayName: "Purpose", Required: false, DataType: "string",
+				Description: "What the line is for: owner_cost, paid_on_owner_behalf, renter_refund, reserve_held, rent_received_by_owner, agency_cost, renter_charge. Defaults from bearer_type.", Example: "owner_cost"},
+			{Name: "funded_by", DisplayName: "Funded By", Required: false, DataType: "string",
+				Description: "Owner-share lines only: owner_funds (default), agency_advance, agency_loan.", Example: "owner_funds"},
+			{Name: "channel", DisplayName: "Payment Channel", Required: false, DataType: "string",
+				Description: "Payment method code from the agency's payment methods (e.g. bank_transfer, mobile_money, cash).", Example: "mobile_money"},
+			{Name: "channel_detail", DisplayName: "Channel Detail", Required: false, DataType: "string",
+				Description: "Provider or account detail, e.g. Orange Money.", Example: "Orange Money"},
+			{Name: "payment_reference", DisplayName: "Payment Reference", Required: false, DataType: "string",
+				Description: "Transfer or receipt reference.", Example: "OM-48213"},
+			{Name: "recipient_type", DisplayName: "Recipient Type", Required: false, DataType: "string",
+				Description: "Who was paid: owner, third_party, vendor, renter. Defaults to vendor when vendor_name is given.", Example: "vendor"},
 			{Name: "incurred_date", DisplayName: "Incurred Date", Required: true, DataType: "date",
 				Description: "Date the expense was incurred (YYYY-MM-DD)", Example: "2024-01-15"},
 			{Name: "due_date", DisplayName: "Due Date", Required: false, DataType: "date",
@@ -381,6 +394,18 @@ func (p *ExpenseImportProcessor) ProcessRecord(
 	subcategory := strings.TrimSpace(record["subcategory"])
 	notes := strings.TrimSpace(record["notes"])
 	vendorName := strings.TrimSpace(record["vendor_name"])
+	line := financialDomain.LineAttributes{
+		Purpose:          financialDomain.LinePurpose(strings.TrimSpace(record["purpose"])),
+		FundedBy:         financialDomain.FundedBy(strings.TrimSpace(record["funded_by"])),
+		Channel:          strings.TrimSpace(record["channel"]),
+		ChannelDetail:    strings.TrimSpace(record["channel_detail"]),
+		PaymentReference: strings.TrimSpace(record["payment_reference"]),
+		RecipientType:    financialDomain.RecipientType(strings.TrimSpace(record["recipient_type"])),
+		RecipientName:    vendorName,
+	}
+	if line.RecipientType == "" && vendorName != "" {
+		line.RecipientType = financialDomain.RecipientVendor
+	}
 	bearerType := financialDomain.ExpenseBearerType(strings.TrimSpace(record["bearer_type"]))
 	bearerIdentifier := strings.TrimSpace(record["bearer_identifier"])
 	propertyRef := strings.TrimSpace(record["property_reference"])
@@ -435,7 +460,13 @@ func (p *ExpenseImportProcessor) ProcessRecord(
 			if id, ok := p.legacyMaps.ResolveOwner(legacyOwnerID); ok {
 				bearerID = &id
 			} else {
-				result.Metadata["bearer_lookup_warning"] = fmt.Sprintf("legacy_owner_id %q did not resolve to an owner", legacyOwnerID)
+				// An owner cost with an owner MAAGI doesn't know would be charged
+				// to no one: fail the row, as the payout import does.
+				result.ProcessingErrors = []importDomain.ProcessingError{{
+					Code:    importDomain.ProcessingErrorValidation,
+					Message: fmt.Sprintf("legacy_owner_id %q did not resolve to an owner", legacyOwnerID),
+				}}
+				return result, nil
 			}
 		}
 	}
@@ -496,13 +527,16 @@ func (p *ExpenseImportProcessor) ProcessRecord(
 		}
 	}
 
-	// --- Step 5: resolve/create vendor ---
+	// --- Step 5: link an existing vendor (never create one) ---
 	var vendorID *domain.ID
-	if vendorName != "" {
-		vid, err := p.resolveOrCreateVendor(ctx, vendorName, currency, tenantID, userID)
-		if err != nil {
-			result.Metadata["vendor_warning"] = fmt.Sprintf("vendor lookup/creation failed for %q: %v", vendorName, err)
-		} else {
+	if vendorName != "" && line.RecipientType == financialDomain.RecipientVendor {
+		vid, err := p.findExistingVendor(ctx, vendorName, tenantID)
+		switch {
+		case err != nil:
+			result.Metadata["vendor_warning"] = fmt.Sprintf("vendor lookup failed for %q: %v", vendorName, err)
+		case vid == nil:
+			result.Metadata["vendor_unmatched"] = vendorName
+		default:
 			vendorID = vid
 		}
 	}
@@ -547,6 +581,9 @@ func (p *ExpenseImportProcessor) ProcessRecord(
 	if vw, ok := result.Metadata["vendor_warning"]; ok {
 		metadata["vendor_warning"] = vw
 	}
+	if vu, ok := result.Metadata["vendor_unmatched"]; ok {
+		metadata["vendor_unmatched"] = vu
+	}
 	if sd, ok := result.Metadata["status_degraded_to_draft"]; ok {
 		metadata["status_degraded_to_draft"] = sd
 	}
@@ -570,6 +607,7 @@ func (p *ExpenseImportProcessor) ProcessRecord(
 		DueDate:      dueDate,
 		SourceType:   financialDomain.ExpenseSourceImport,
 		Metadata:     metadata,
+		Line:         line,
 	}
 
 	expense, err := p.expenseService.Create(ctx, createReq, tenantID, userID)
@@ -632,39 +670,29 @@ func (p *ExpenseImportProcessor) SupportsOperation(operation importDomain.Operat
 // Private helpers
 // ---------------------------------------------------------------------------
 
-// resolveOrCreateVendor looks up a vendor by display_name. If not found it
-// creates a new vendor with VendorKindOther. Returns the vendor ID.
-func (p *ExpenseImportProcessor) resolveOrCreateVendor(
+// findExistingVendor returns the vendor whose display name matches displayName
+// (case-insensitive), or nil when there is none. Imports never create vendors:
+// names on legacy statements are often people, relatives or free text, and a
+// vendor record made from them would be fictitious.
+func (p *ExpenseImportProcessor) findExistingVendor(
 	ctx context.Context,
-	displayName, currency string,
-	tenantID, userID domain.ID,
+	displayName string,
+	tenantID domain.ID,
 ) (*domain.ID, error) {
 	if p.vendorService == nil {
 		return nil, fmt.Errorf("vendor service not configured")
 	}
-
-	// Search for an existing vendor by name
 	filter := financialDomain.VendorFilter{Search: displayName}
 	vendors, _, err := p.vendorService.List(ctx, tenantID, filter, 1, 10)
-	if err == nil {
-		for _, v := range vendors {
-			if strings.EqualFold(v.DisplayName, displayName) {
-				return &v.ID, nil
-			}
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range vendors {
+		if strings.EqualFold(strings.TrimSpace(v.DisplayName), displayName) {
+			return &v.ID, nil
 		}
 	}
-
-	// Not found — create with kind=other
-	createReq := financialServices.CreateVendorRequest{
-		VendorKind:  financialDomain.VendorKindOther,
-		DisplayName: displayName,
-		Currency:    currency,
-	}
-	vendor, err := p.vendorService.Create(ctx, createReq, tenantID, userID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create vendor %q: %w", displayName, err)
-	}
-	return &vendor.ID, nil
+	return nil, nil
 }
 
 // isDuplicateExpense returns true if an expense already exists with the given

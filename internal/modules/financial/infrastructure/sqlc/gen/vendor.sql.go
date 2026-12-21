@@ -7,7 +7,6 @@ package financialdb
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"maagi/internal/shared/domain"
@@ -19,9 +18,9 @@ WHERE tenant_id = $1
   AND ($2::text IS NULL OR vendor_kind = $2)
   AND ($3::text IS NULL OR status = $3)
   AND ($4::text IS NULL OR (
-        display_name ILIKE '%' || $4::text || '%'
-        OR legal_name ILIKE '%' || $4::text || '%'
-        OR email ILIKE '%' || $4::text || '%'
+        app.search_key(display_name) LIKE '%' || app.search_pattern($4::text) || '%'
+        OR app.search_key(legal_name) LIKE '%' || app.search_pattern($4::text) || '%'
+        OR app.search_key(email) LIKE '%' || app.search_pattern($4::text) || '%'
       ))
 `
 
@@ -50,13 +49,13 @@ const createVendor = `-- name: CreateVendor :exec
 INSERT INTO financial.vendors (
     id, tenant_id, created_at, updated_at, created_by, updated_by,
     vendor_kind, display_name, legal_name, business_type, tax_id,
-    email, phone, address, bank_details, payment_terms,
+    email, phone, address, payment_terms,
     status, notes, metadata
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
-    $12, $13, $14, $15, $16,
-    $17, $18, $19
+    $12, $13, $14, $15,
+    $16, $17, $18
 )
 `
 
@@ -75,7 +74,6 @@ type CreateVendorParams struct {
 	Email        pgtype.Text        `json:"email"`
 	Phone        pgtype.Text        `json:"phone"`
 	Address      []byte             `json:"address"`
-	BankDetails  json.RawMessage    `json:"bank_details"`
 	PaymentTerms pgtype.Text        `json:"payment_terms"`
 	Status       string             `json:"status"`
 	Notes        pgtype.Text        `json:"notes"`
@@ -94,6 +92,8 @@ type CreateVendorParams struct {
 // `updated_by` is written as-is from the aggregate — no domain method ever
 // reassigns it away from CreatedBy, a pre-existing characteristic of the GORM
 // path, not something introduced by this migration.
+// Bank details are not a vendor column: they are the vendor's primary payout
+// account in financial.party_accounts (VendorRepository writes both).
 // Mirrors VendorRepository.Create (plain db.Create(vendor); no hooks besides
 // GORM's autoCreateTime/autoUpdateTime, both already satisfied by the values
 // NewVendor's NewAggregateRoot sets at construction time).
@@ -113,7 +113,6 @@ func (q *Queries) CreateVendor(ctx context.Context, arg CreateVendorParams) erro
 		arg.Email,
 		arg.Phone,
 		arg.Address,
-		arg.BankDetails,
 		arg.PaymentTerms,
 		arg.Status,
 		arg.Notes,
@@ -124,7 +123,7 @@ func (q *Queries) CreateVendor(ctx context.Context, arg CreateVendorParams) erro
 
 const getVendorByID = `-- name: GetVendorByID :one
 
-SELECT id, tenant_id, vendor_kind, display_name, legal_name, business_type, tax_id, email, phone, address, bank_details, payment_terms, status, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.vendors
+SELECT id, tenant_id, vendor_kind, display_name, legal_name, business_type, tax_id, email, phone, address, payment_terms, status, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.vendors
 WHERE id = $1
 `
 
@@ -147,7 +146,6 @@ func (q *Queries) GetVendorByID(ctx context.Context, id pgtype.UUID) (FinancialV
 		&i.Email,
 		&i.Phone,
 		&i.Address,
-		&i.BankDetails,
 		&i.PaymentTerms,
 		&i.Status,
 		&i.Notes,
@@ -162,7 +160,7 @@ func (q *Queries) GetVendorByID(ctx context.Context, id pgtype.UUID) (FinancialV
 }
 
 const listVendorsByKind = `-- name: ListVendorsByKind :many
-SELECT id, tenant_id, vendor_kind, display_name, legal_name, business_type, tax_id, email, phone, address, bank_details, payment_terms, status, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.vendors
+SELECT id, tenant_id, vendor_kind, display_name, legal_name, business_type, tax_id, email, phone, address, payment_terms, status, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.vendors
 WHERE vendor_kind = $1
 ORDER BY display_name ASC
 `
@@ -188,7 +186,6 @@ func (q *Queries) ListVendorsByKind(ctx context.Context, vendorKind string) ([]F
 			&i.Email,
 			&i.Phone,
 			&i.Address,
-			&i.BankDetails,
 			&i.PaymentTerms,
 			&i.Status,
 			&i.Notes,
@@ -211,14 +208,14 @@ func (q *Queries) ListVendorsByKind(ctx context.Context, vendorKind string) ([]F
 
 const listVendorsFiltered = `-- name: ListVendorsFiltered :many
 
-SELECT id, tenant_id, vendor_kind, display_name, legal_name, business_type, tax_id, email, phone, address, bank_details, payment_terms, status, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.vendors
+SELECT id, tenant_id, vendor_kind, display_name, legal_name, business_type, tax_id, email, phone, address, payment_terms, status, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM financial.vendors
 WHERE tenant_id = $1
   AND ($2::text IS NULL OR vendor_kind = $2)
   AND ($3::text IS NULL OR status = $3)
   AND ($4::text IS NULL OR (
-        display_name ILIKE '%' || $4::text || '%'
-        OR legal_name ILIKE '%' || $4::text || '%'
-        OR email ILIKE '%' || $4::text || '%'
+        app.search_key(display_name) LIKE '%' || app.search_pattern($4::text) || '%'
+        OR app.search_key(legal_name) LIKE '%' || app.search_pattern($4::text) || '%'
+        OR app.search_key(email) LIKE '%' || app.search_pattern($4::text) || '%'
       ))
 ORDER BY display_name ASC
 LIMIT $6 OFFSET $5
@@ -264,7 +261,6 @@ func (q *Queries) ListVendorsFiltered(ctx context.Context, arg ListVendorsFilter
 			&i.Email,
 			&i.Phone,
 			&i.Address,
-			&i.BankDetails,
 			&i.PaymentTerms,
 			&i.Status,
 			&i.Notes,
@@ -290,8 +286,8 @@ UPDATE financial.vendors
 SET
     updated_at = $3, updated_by = $4,
     vendor_kind = $5, display_name = $6, legal_name = $7, business_type = $8, tax_id = $9,
-    email = $10, phone = $11, address = $12, bank_details = $13, payment_terms = $14,
-    status = $15, notes = $16, metadata = $17
+    email = $10, phone = $11, address = $12, payment_terms = $13,
+    status = $14, notes = $15, metadata = $16
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -308,7 +304,6 @@ type UpdateVendorParams struct {
 	Email        pgtype.Text        `json:"email"`
 	Phone        pgtype.Text        `json:"phone"`
 	Address      []byte             `json:"address"`
-	BankDetails  json.RawMessage    `json:"bank_details"`
 	PaymentTerms pgtype.Text        `json:"payment_terms"`
 	Status       string             `json:"status"`
 	Notes        pgtype.Text        `json:"notes"`
@@ -334,7 +329,6 @@ func (q *Queries) UpdateVendor(ctx context.Context, arg UpdateVendorParams) (int
 		arg.Email,
 		arg.Phone,
 		arg.Address,
-		arg.BankDetails,
 		arg.PaymentTerms,
 		arg.Status,
 		arg.Notes,

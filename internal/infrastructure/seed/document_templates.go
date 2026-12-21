@@ -17,7 +17,10 @@ import (
 // templates and their versions (documents.templates + documents.template_versions).
 // Two scopes: 'global' (tenant_id NULL) and 'system' (the system org). Templates
 // are editable (tenants clone/customize the base set), so the seeder is
-// seed-once by (tenant_id, name) — a deploy never rewrites an existing template.
+// seed-once by (tenant_id, name) — a deploy never rewrites an existing version.
+// A platform fix ships as a NEW version appended to the file: versions numbered
+// above the template's highest are added and the file's current version becomes
+// current (shipNewerTemplateVersions). Tenants' copies are separate templates.
 //
 // created_by/updated_by have no FK; they are set to the system sentinel id (the
 // same convention as the live base templates). Ordered after the system-tenant
@@ -113,6 +116,9 @@ func (s *ReferenceSeeder) seedDocumentTemplates(ctx context.Context) (int, error
 			if err := s.seedMissingTemplateVersions(ctx, tx, existingID, t); err != nil {
 				return 0, err
 			}
+			if err := s.shipNewerTemplateVersions(ctx, tx, existingID, t); err != nil {
+				return 0, err
+			}
 			continue
 		}
 
@@ -202,5 +208,55 @@ func (s *ReferenceSeeder) seedMissingTemplateVersions(ctx context.Context, tx *s
 		}
 	}
 	log.Printf("🩹 reference seed: template %q had no version; seeded %d", t.Name, len(ids))
+	return nil
+}
+
+// shipNewerTemplateVersions adds the file's versions numbered above the
+// template's highest version and makes the file's current version (else the
+// newest published one added) current, updating the template's own HTML/CSS
+// copy. This is how a fix to a base template reaches existing databases:
+// append a version to the file, never edit a shipped one.
+func (s *ReferenceSeeder) shipNewerTemplateVersions(ctx context.Context, tx *sql.Tx, templateID string, t documentTemplateRow) error {
+	var highest int
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(max(version_number), 0) FROM documents.template_versions WHERE template_id=$1`, templateID).Scan(&highest); err != nil {
+		return fmt.Errorf("highest version of %q: %w", t.Name, err)
+	}
+	newer := t
+	newer.Versions = nil
+	for _, v := range t.Versions {
+		if v.VersionNumber > highest {
+			newer.Versions = append(newer.Versions, v)
+		}
+	}
+	if len(newer.Versions) == 0 {
+		return nil
+	}
+	ids, err := insertTemplateVersions(ctx, tx, templateID, newer)
+	if err != nil {
+		return err
+	}
+
+	var current *documentTemplateVersionRow
+	for i, v := range newer.Versions {
+		switch {
+		case t.CurrentVersionNumber != nil:
+			if v.VersionNumber == *t.CurrentVersionNumber {
+				current = &newer.Versions[i]
+			}
+		case v.Published && (current == nil || v.VersionNumber > current.VersionNumber):
+			current = &newer.Versions[i]
+		}
+	}
+	if current != nil {
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE documents.templates
+			    SET current_version_id=$1, html_template=$2, css_content=$3, version_number=$4, updated_at=now()
+			  WHERE id=$5`,
+			ids[current.VersionNumber], current.HTMLTemplate, current.CSSContent, current.VersionNumber, templateID); err != nil {
+			return fmt.Errorf("make v%d current for %q: %w", current.VersionNumber, t.Name, err)
+		}
+	}
+	log.Printf("🆕 reference seed: template %q gained %d version(s) above v%d", t.Name, len(ids), highest)
 	return nil
 }

@@ -19,6 +19,18 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "insights:view"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "agency_financials:view"
                     },
                     {
@@ -117,6 +129,22 @@
                 "ui_profile": "agency_dashboard",
                 "description": "Enterprise agency administration with full system access",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:advance_approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:review_decide"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "*:*"
@@ -350,6 +378,10 @@
                     },
                     {
                         "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "users:manage:region"
                     },
                     {
@@ -393,7 +425,27 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "insights:view"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "leases:approve_terms"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:advance_approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:review_decide"
                     },
                     {
                         "denied": false,
@@ -692,6 +744,18 @@
                 "ui_profile": "financial_dashboard",
                 "description": "Enterprise financial operations and accounting",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "insights:view"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "agency_financials:view"
@@ -1791,6 +1855,18 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "insights:view"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "agency_financials:view"
                     },
                     {
@@ -1889,6 +1965,22 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:advance_approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:review_decide"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "analytics:*"
                     },
                     {
@@ -1954,6 +2046,10 @@
                     {
                         "denied": false,
                         "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "*:*"
                     },
                     {
                         "denied": false,
@@ -2156,6 +2252,10 @@
                     },
                     {
                         "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "users:read"
                     },
                     {
@@ -2191,7 +2291,27 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "insights:view"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "leases:approve_terms"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:advance_approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:review_decide"
                     },
                     {
                         "denied": false,
@@ -2260,6 +2380,10 @@
                     {
                         "denied": false,
                         "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "*:*"
                     },
                     {
                         "denied": false,
@@ -2473,6 +2597,18 @@
                 "ui_profile": "financial_dashboard",
                 "description": "Financial operations and accounting management",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "insights:view"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "agency_financials:view"
@@ -3184,6 +3320,22 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:advance_approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:review_decide"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "financial:read"
                     },
                     {
@@ -3245,6 +3397,10 @@
                     {
                         "denied": false,
                         "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "*:*"
                     },
                     {
                         "denied": false,
@@ -3345,7 +3501,27 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "insights:view"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "leases:approve_terms"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:advance_approve"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "financial:review_decide"
                     },
                     {
                         "denied": false,
@@ -3406,6 +3582,10 @@
                     {
                         "denied": false,
                         "permission_slug": "payment_gateways:*"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "*:*"
                     },
                     {
                         "denied": false,

@@ -159,13 +159,13 @@
       </router-link>
 
       <router-link
-        :to="{ name: 'commission-calculator' }"
+        :to="{ name: 'agency-configuration', query: { section: 'billing', sub: 'commissions' } }"
         class="block bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow"
       >
         <CalculatorIcon class="h-12 w-12 text-purple-600 mb-4" />
-        <h3 class="text-lg font-medium text-gray-900">{{ $t('financial.sections.commissionCalculator') }}</h3>
+        <h3 class="text-lg font-medium text-gray-900">{{ $t('financial.sections.commissionRules') }}</h3>
         <p class="mt-2 text-sm text-gray-500">
-          {{ $t('financial.sections.commissionCalculatorDesc') }}
+          {{ $t('financial.sections.commissionRulesDesc') }}
         </p>
       </router-link>
 

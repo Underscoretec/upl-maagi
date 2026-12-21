@@ -333,7 +333,9 @@ describe('useTemplateManagement', () => {
       const result = await generateDocument({ template_id: 'tmpl-1' })
 
       expect(result).toBeNull()
-      expect(error.value).toBe('Generation failed')
+      // The technical message is never shown; the translated generic one is
+      // (no i18n instance in this test, so the key itself).
+      expect(error.value).toBe('documents.templates.generate.error')
     })
   })
 

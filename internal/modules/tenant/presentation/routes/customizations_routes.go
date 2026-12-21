@@ -66,5 +66,8 @@ func CustomizationsRoutes(
 		// Empty is a valid response (no pack contribution); consumers
 		// interpret it as "no default; picker starts at International".
 		group.GET("/dial-code", dh.GetDialCode)
+		// Before sign-in (no agency): the platform's phone defaults, so the
+		// sign-in screen can pre-select the country of a typed number.
+		r.GET("/phone-defaults", dh.GetPublicPhoneDefaults)
 	}
 }

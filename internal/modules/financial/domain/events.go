@@ -355,6 +355,8 @@ type TransactionCreatedEvent struct {
 	// Set by expense Alt-B writers before ProjectInline; propagated by buildPayloadFromTransaction.
 	BearerType       string                    `json:"bearer_type,omitempty"`
 	HasVendor        bool                      `json:"has_vendor,omitempty"`
+	BearerID         *sharedDomain.ID          `json:"bearer_id,omitempty"`
+	VendorID         *sharedDomain.ID          `json:"vendor_id,omitempty"`
 	PropertyID       *sharedDomain.ID          `json:"property_id,omitempty"`
 	ContractID       *sharedDomain.ID          `json:"contract_id,omitempty"`
 	InvoiceID        *sharedDomain.ID          `json:"invoice_id,omitempty"`

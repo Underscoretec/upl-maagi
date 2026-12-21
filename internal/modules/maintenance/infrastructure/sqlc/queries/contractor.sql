@@ -188,7 +188,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('phone')::text IS NULL OR phone = sqlc.narg('phone'))
   AND (sqlc.narg('last_job_after')::timestamptz IS NULL OR last_job_date >= sqlc.narg('last_job_after'))
   AND (sqlc.narg('last_job_before')::timestamptz IS NULL OR last_job_date <= sqlc.narg('last_job_before'))
-  AND (sqlc.narg('search')::text IS NULL OR (company_name ILIKE sqlc.narg('search') OR contact_name ILIKE sqlc.narg('search') OR email ILIKE sqlc.narg('search')))
+  AND (sqlc.narg('search')::text IS NULL OR (app.search_key(company_name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(contact_name) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%' OR app.search_key(email) LIKE '%' || app.search_pattern(sqlc.narg('search')) || '%'))
 ORDER BY
   CASE WHEN sqlc.narg('sort_by')::text = 'company_name' AND sqlc.narg('sort_dir')::text <> 'desc' THEN company_name END ASC NULLS LAST,
   CASE WHEN sqlc.narg('sort_by')::text = 'company_name' AND sqlc.narg('sort_dir')::text = 'desc' THEN company_name END DESC NULLS LAST,
