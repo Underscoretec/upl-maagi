@@ -1,13 +1,37 @@
+import {
+  FILTER_STATUSES,
+  PROPERTY_TYPES,
+  type ApiProperty,
+  type FilterStatus,
+  type PropertyType,
+} from '@/features/properties/types'
 import { api, ApiError, toPaginated, type ApiPaginatedData, type Paginated } from '@/lib/api'
 
 import {
   OWNER_ACTIONS,
   OWNER_DOCUMENT_TYPES,
+  ADVANCE_ACTIONS,
+  ADVANCE_FUNDING_SOURCES,
+  ADVANCE_RECOUPMENT_MODES,
+  ADVANCE_STATUSES,
+  EXPENSE_ACTIONS,
+  EXPENSE_BEARER_TYPES,
+  EXPENSE_CATEGORIES,
+  EXPENSE_STATUSES,
+  OWNER_LISTING_TYPES,
+  type AdvanceActionInput,
+  type AdvanceFundsCheck,
+  type AdvanceRecoupment,
+  type ApiAdvance,
   type ApiOwner,
+  type CreateOwnerAdvancePayload,
+  type OwnerAdvanceFilters,
+  type ApiExpense,
   type ApiOwnerDetail,
-  type ApiOwnerProperty,
   type CreateOwnerBankAccountPayload,
+  type CreateOwnerExpensePayload,
   type CreateOwnerPayload,
+  type ExpenseActionInput,
   type OwnerAction,
   type OwnerAnalytics,
   type OwnerBankAccount,
@@ -16,7 +40,12 @@ import {
   type OwnerDocument,
   type OwnerDocumentFilters,
   type OwnerDocumentType,
+  type OwnerExpenseFigures,
+  type OwnerExpenseFilters,
+  type OwnerExpensesPage,
   type OwnerListFilters,
+  type OwnerPropertyFilters,
+  type UpdateOwnerExpensePayload,
   type OwnerPropertyStats,
   type OwnerStatement,
   type OwnerStatementsPage,
@@ -47,8 +76,19 @@ export const ownerKeys = {
   documents: (id: string) => [...ownerKeys.all, 'documents', id] as const,
   documentList: (id: string, filters: unknown) => [...ownerKeys.documents(id), filters] as const,
   properties: (id: string) => [...ownerKeys.all, 'properties', id] as const,
-  propertyList: (id: string, page: number) => [...ownerKeys.properties(id), 'list', page] as const,
+  propertyList: (id: string, filters: OwnerPropertyFilters) =>
+    [...ownerKeys.properties(id), 'list', filters] as const,
   propertyStats: (id: string) => [...ownerKeys.properties(id), 'stats'] as const,
+  expenses: (id: string) => [...ownerKeys.all, 'expenses', id] as const,
+  expenseList: (id: string, filters: OwnerExpenseFilters) =>
+    [...ownerKeys.expenses(id), 'list', filters] as const,
+  expenseFigures: (id: string) => [...ownerKeys.expenses(id), 'figures'] as const,
+  expense: (id: string, expenseId: string) =>
+    [...ownerKeys.expenses(id), 'one', expenseId] as const,
+  advances: (id: string) => [...ownerKeys.all, 'advances', id] as const,
+  advanceList: (id: string, filters: OwnerAdvanceFilters) =>
+    [...ownerKeys.advances(id), 'list', filters] as const,
+  advance: (id: string, advanceId: string) => [...ownerKeys.advances(id), 'one', advanceId] as const,
   statements: (id: string) => [...ownerKeys.all, 'statements', id] as const,
   statementList: (id: string, page: number) => [...ownerKeys.statements(id), 'list', page] as const,
   statement: (id: string, statementId: string) =>
@@ -377,7 +417,7 @@ export const OWNER_PROPERTIES_PAGE_SIZE = 20
  * (docs/DEVELOPMENT_GUIDE.md §7), so the tab never sees the difference.
  */
 interface ApiOwnerPropertiesPage {
-  properties: ApiOwnerProperty[] | null
+  properties: ApiProperty[] | null
   total: number
   page: number
   page_size: number
@@ -386,17 +426,26 @@ interface ApiOwnerPropertiesPage {
 /**
  * GET /owners/{id}/properties (spec tag "Owner Properties"), 1-based `page`.
  * A page below 1 is treated as 1; the offset is computed from it.
+ *
+ * Filters are sent to the SERVER as `status`, `property_type` and
+ * `listing_type` (the browser never filters a page). PENDING BACKEND: today
+ * the endpoint only reads limit/offset and ignores these three, so they have
+ * no effect until the backend adds them. A value that is not a known one is
+ * not sent (the filter then simply does not apply).
  */
 export async function listOwnerProperties(
   ownerId: string,
-  page: number,
+  filters: OwnerPropertyFilters,
   signal?: AbortSignal,
-): Promise<Paginated<ApiOwnerProperty>> {
-  const safePage = Math.max(1, Math.floor(page) || 1)
+): Promise<Paginated<ApiProperty>> {
+  const safePage = Math.max(1, Math.floor(filters.page) || 1)
   const data = await api.get<ApiOwnerPropertiesPage>(ownerPath(ownerId, '/properties'), {
     query: {
       limit: OWNER_PROPERTIES_PAGE_SIZE,
       offset: (safePage - 1) * OWNER_PROPERTIES_PAGE_SIZE,
+      status: knownFilter<FilterStatus>(filters.status, FILTER_STATUSES),
+      property_type: knownFilter<PropertyType>(filters.propertyType, PROPERTY_TYPES),
+      listing_type: knownFilter(filters.listingType, OWNER_LISTING_TYPES),
     },
     signal,
   })
@@ -407,6 +456,11 @@ export async function listOwnerProperties(
     pageSize: OWNER_PROPERTIES_PAGE_SIZE,
     totalPages: Math.max(1, Math.ceil(data.total / OWNER_PROPERTIES_PAGE_SIZE)),
   }
+}
+
+/** The value if it is one of `allowed`, else undefined (the param is then left out). */
+function knownFilter<T extends string>(value: T | undefined, allowed: readonly string[]) {
+  return value !== undefined && allowed.includes(value) ? value : undefined
 }
 
 /**
@@ -472,4 +526,409 @@ export function getOwnerStatement(statementId: string, signal?: AbortSignal) {
 function statementPathId(statementId: string): string {
   if (!SAFE_ID.test(statementId)) throw invalidId('statement')
   return statementId
+}
+
+/* ---------------- expenses ---------------- */
+
+/** Rows per page of the owner's Expenses tab (the backend takes 1 to 100). */
+export const OWNER_EXPENSES_PAGE_SIZE = 20
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+/** A real calendar day in YYYY-MM-DD (so 2026-02-31 is refused), else undefined. */
+function isoDay(value: string | undefined): string | undefined {
+  if (!value || !ISO_DAY.test(value)) return undefined
+  const date = new Date(`${value}T00:00:00Z`)
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+    ? undefined
+    : value
+}
+
+/** `/expenses/{id}`, after checking the id. */
+function expensePath(expenseId: string): string {
+  if (!SAFE_ID.test(expenseId)) throw invalidId('expense')
+  return `/expenses/${expenseId}`
+}
+
+/** The page the backend sends, plus the sum of every matching expense when it can compute it. */
+interface ApiExpensesPage {
+  items: ApiExpense[] | null
+  total: number
+  page: number
+  page_size: number
+  total_pages: number
+  /** Minor units; only when the backend has its summariser wired. */
+  amount_total?: number
+  currency?: string
+}
+
+/**
+ * GET /expenses for ONE owner (spec tag "Expenses", needs financial:read):
+ * `bearer_type=owner&bearer_id={ownerId}`. Every filter is sent to the SERVER
+ * (nothing is filtered in the browser); a value that is not a known one is left out.
+ *
+ * Where the backend differs from the docs (the handler is the truth):
+ * - the page size is `limit`, not `page_size`;
+ * - the dates are `incurred_from` / `incurred_to`, not `from` / `to`;
+ * - the answer also carries `amount_total` (sum of ALL matching expenses, minor units).
+ * There is no sort parameter, so the order is the server's.
+ */
+export async function listOwnerExpenses(
+  ownerId: string,
+  filters: OwnerExpenseFilters,
+  signal?: AbortSignal,
+): Promise<OwnerExpensesPage> {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  const page = Math.max(1, Math.floor(filters.page) || 1)
+  const size = Math.floor(filters.pageSize ?? OWNER_EXPENSES_PAGE_SIZE)
+  const limit = size >= 1 && size <= 100 ? size : OWNER_EXPENSES_PAGE_SIZE
+  const known = <T extends string>(value: T | undefined, allowed: readonly string[]) =>
+    value !== undefined && allowed.includes(value) ? value : undefined
+
+  const data = await api.get<ApiExpensesPage>('/expenses', {
+    query: {
+      bearer_type: known(filters.bearerType, EXPENSE_BEARER_TYPES) ?? 'owner',
+      bearer_id: ownerId,
+      page,
+      limit,
+      status: known(filters.status, EXPENSE_STATUSES),
+      category: known(filters.category, EXPENSE_CATEGORIES),
+      incurred_from: isoDay(filters.incurredFrom),
+      incurred_to: isoDay(filters.incurredTo),
+      search: filters.search?.trim() || undefined,
+    },
+    signal,
+  })
+  return {
+    items: data.items ?? [],
+    total: data.total,
+    page,
+    pageSize: limit,
+    totalPages: Math.max(1, data.total_pages || Math.ceil(data.total / limit)),
+    amountTotal: typeof data.amount_total === 'number' ? data.amount_total : null,
+    currency: data.currency ?? null,
+  }
+}
+
+/** The fields of GET /expenses/statistics the Expenses tab reads (ExpenseStatisticsResponse). */
+interface ApiExpenseStatistics {
+  total_count: number
+  /** Raw status names: draft, pending_approval, approved, rejected, paid, voided. */
+  count_by_status: Record<string, number> | null
+  pending_approval_count: number
+  /** Minor units; the currency is always XOF on the backend today. */
+  pending_approval_amount: { amount: number; currency: string }
+}
+
+/**
+ * GET /expenses/statistics (needs financial:read) → the four figures above the
+ * table, in ONE request. Know what it is: the figures are for the WHOLE AGENCY
+ * (the endpoint has no owner or bearer filter), the counts are all-time, the
+ * pending amount covers the last 12 months, and the route is deprecated
+ * (sunset 2026-12-31; successor /analytics/agency/reports). No "vs last
+ * month": the answer has no previous period.
+ */
+export async function getExpenseFigures(signal?: AbortSignal): Promise<OwnerExpenseFigures> {
+  const data = await api.get<ApiExpenseStatistics>('/expenses/statistics', { signal })
+  return {
+    total: data.total_count ?? 0,
+    pendingApproval: data.pending_approval_count ?? 0,
+    pendingAmount: data.pending_approval_amount
+      ? {
+          amount: data.pending_approval_amount.amount,
+          currency: data.pending_approval_amount.currency,
+        }
+      : null,
+    drafts: data.count_by_status?.draft ?? 0,
+  }
+}
+
+/** GET /expenses/{id} (needs financial:read). 404 for an unknown id or another tenant's. */
+export function getExpense(expenseId: string, signal?: AbortSignal) {
+  return api.get<ApiExpense>(expensePath(expenseId), { signal })
+}
+
+/**
+ * POST /expenses (needs financial:create) → the new expense, as a draft. The
+ * bearer is this owner, set here so a caller cannot book it on someone else.
+ * Checked before sending (the backend answers 400 to the same): a known
+ * category, a description of 1 to 2000 characters, a positive amount, a 3-letter
+ * currency and a real incurred date. `amount` is in MAJOR units (1200.5), the
+ * response's `amount` is in minor units.
+ */
+export function createOwnerExpense(ownerId: string, payload: CreateOwnerExpensePayload) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  const description = payload.description.trim()
+  const currency = payload.currency.trim().toUpperCase()
+  const incurred = isoDay(payload.incurredDate)
+  if (
+    !(EXPENSE_CATEGORIES as readonly string[]).includes(payload.category) ||
+    description.length < 1 ||
+    description.length > 2000 ||
+    !Number.isFinite(payload.amount) ||
+    payload.amount <= 0 ||
+    !/^[A-Z]{3}$/.test(currency) ||
+    !incurred
+  ) {
+    throw new ApiError(400, 'invalid_expense', 'Invalid expense')
+  }
+  for (const id of [payload.propertyId, payload.vendorId]) {
+    if (id !== undefined && !SAFE_ID.test(id)) throw invalidId('expense link')
+  }
+  return api.post<ApiExpense>('/expenses', {
+    category: payload.category,
+    subcategory: payload.subcategory?.trim() || undefined,
+    description,
+    reference: payload.reference?.trim() || undefined,
+    amount: { amount: payload.amount, currency },
+    bearer_type: 'owner',
+    bearer_id: ownerId,
+    property_id: payload.propertyId,
+    vendor_id: payload.vendorId,
+    incurred_date: incurred,
+    due_date: isoDay(payload.dueDate),
+  })
+}
+
+/**
+ * PATCH /expenses/{id} with an `action` (needs financial:update) → the expense:
+ * submit, approve, reject, mark-paid, void. `reject` and `void` need a reason,
+ * `mark-paid` a RFC3339 `paid_at`; both are checked here. Without `action` the
+ * same route is a field update, which this app does not use yet.
+ */
+export function runExpenseAction(expenseId: string, input: ExpenseActionInput) {
+  const path = expensePath(expenseId)
+  if (!(EXPENSE_ACTIONS as readonly string[]).includes(input.action)) {
+    throw new ApiError(400, 'invalid_action', 'Unknown expense action')
+  }
+  switch (input.action) {
+    case 'reject':
+    case 'void': {
+      const reason = input.reason.trim()
+      // The backend wants 5 to 500 characters for a rejection (and a reason for a void).
+      if (reason.length < 5 || reason.length > 500) {
+        throw new ApiError(400, 'reason_required', 'A reason of 5 to 500 characters is required')
+      }
+      return api.patch<ApiExpense>(path, { action: input.action, reason })
+    }
+    case 'mark-paid': {
+      if (Number.isNaN(Date.parse(input.paidAt)) || !/T/.test(input.paidAt)) {
+        throw new ApiError(400, 'invalid_paid_at', 'Invalid payment date')
+      }
+      return api.patch<ApiExpense>(path, { action: 'mark-paid', paid_at: input.paidAt })
+    }
+    default:
+      return api.patch<ApiExpense>(path, { action: input.action })
+  }
+}
+
+/**
+ * PATCH /expenses/{id} WITHOUT an action: a field update (needs
+ * financial:update). Only DRAFT expenses can be edited (the docs say "draft or
+ * rejected", the Go code only draft): anything else is a 400
+ * `expense_not_editable`. Only the fields given are sent; with none there is
+ * nothing to do and no request is made (400 `nothing_to_update`).
+ */
+export function updateExpense(expenseId: string, payload: UpdateOwnerExpensePayload) {
+  const path = expensePath(expenseId)
+  const body: Record<string, unknown> = {}
+  if (payload.description !== undefined) {
+    const description = payload.description.trim()
+    if (description.length < 1 || description.length > 2000) {
+      throw new ApiError(400, 'invalid_expense', 'Invalid expense')
+    }
+    body.description = description
+  }
+  if (payload.reference !== undefined) body.reference = payload.reference.trim()
+  if (payload.amount !== undefined || payload.currency !== undefined) {
+    const currency = (payload.currency ?? '').trim().toUpperCase()
+    if (
+      payload.amount === undefined ||
+      !Number.isFinite(payload.amount) ||
+      payload.amount <= 0 ||
+      !/^[A-Z]{3}$/.test(currency)
+    ) {
+      throw new ApiError(400, 'invalid_expense', 'Invalid expense')
+    }
+    body.amount = { amount: payload.amount, currency }
+  }
+  if (Object.keys(body).length === 0) {
+    throw new ApiError(400, 'nothing_to_update', 'Nothing to update')
+  }
+  return api.patch<ApiExpense>(path, body)
+}
+
+/**
+ * DELETE /expenses/{id} (needs financial:delete) → 204. Only DRAFT expenses
+ * can be deleted (400 `expense_not_deletable` otherwise); 404 if it is gone.
+ */
+export function deleteExpense(expenseId: string) {
+  return api.delete<void>(expensePath(expenseId))
+}
+
+/* ---------------- advances ---------------- */
+
+/** Rows per page of the owner's advances table. */
+export const OWNER_ADVANCES_PAGE_SIZE = 20
+
+/** `/owners/{id}/advances[/{advanceId}]`, after checking the ids. */
+function advancePath(ownerId: string, advanceId?: string): string {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  if (advanceId === undefined) return `/owners/${ownerId}/advances`
+  if (!SAFE_ID.test(advanceId)) throw invalidId('advance')
+  return `/owners/${ownerId}/advances/${advanceId}`
+}
+
+/**
+ * The advances of ONE owner, with the status filter applied by the SERVER.
+ *
+ * It reads the agency-wide route, `GET /owners/advances?owner_id=…&status=…`
+ * (needs financial:read), because `GET /owners/{id}/advances` takes only
+ * `page` and `limit`, so it cannot filter by status. Same row shape, and the
+ * owner's name comes with each row. A status that is not a known one is left out.
+ * There is no search, sort or date parameter on either route.
+ */
+export async function listOwnerAdvances(
+  ownerId: string,
+  filters: OwnerAdvanceFilters,
+  signal?: AbortSignal,
+) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  const page = Math.max(1, Math.floor(filters.page) || 1)
+  const size = Math.floor(filters.pageSize ?? OWNER_ADVANCES_PAGE_SIZE)
+  const data = await api.get<ApiPaginatedData<ApiAdvance>>('/owners/advances', {
+    query: {
+      owner_id: ownerId,
+      page,
+      limit: size >= 1 && size <= 100 ? size : OWNER_ADVANCES_PAGE_SIZE,
+      status:
+        filters.status && (ADVANCE_STATUSES as readonly string[]).includes(filters.status)
+          ? filters.status
+          : undefined,
+    },
+    signal,
+  })
+  return toPaginated(data)
+}
+
+/** GET /owners/{id}/advances/{advanceId} (financial:read). 404 when it is not this agency's. */
+export function getOwnerAdvance(ownerId: string, advanceId: string, signal?: AbortSignal) {
+  return api.get<ApiAdvance>(advancePath(ownerId, advanceId), { signal })
+}
+
+/**
+ * POST /owners/{id}/advances (financial:create) → the advance, status
+ * `requested`. Checked here the way the backend checks it (owner_advance.go):
+ * a positive amount, a 3-letter currency, a reason of at least 20 characters,
+ * and the recoupment terms that go with the mode (rate 1 to 100 for
+ * `percentage`, a positive fixed amount for `fixed_amount`). Money is sent in
+ * MAJOR units. `trust` funding is refused by the backend unless the agency
+ * allows it (409 trust_funding_not_allowed).
+ */
+export function createOwnerAdvance(ownerId: string, payload: CreateOwnerAdvancePayload) {
+  const path = advancePath(ownerId)
+  const reason = payload.reason.trim()
+  const currency = payload.currency.trim().toUpperCase()
+  const bad = (code: string): never => {
+    throw new ApiError(400, code, 'Invalid advance')
+  }
+  if (!Number.isFinite(payload.amount) || payload.amount <= 0) bad('invalid_principal')
+  if (!/^[A-Z]{3}$/.test(currency)) bad('invalid_currency')
+  if (reason.length < 20 || reason.length > 2000) bad('reason_too_short')
+  if (!(ADVANCE_RECOUPMENT_MODES as readonly string[]).includes(payload.recoupmentMode)) {
+    bad('invalid_recoupment_mode')
+  }
+  if (payload.fee !== undefined && (!Number.isFinite(payload.fee) || payload.fee < 0)) {
+    bad('invalid_fee')
+  }
+  if (payload.recoupmentMode === 'percentage') {
+    const rate = payload.recoupmentRate
+    if (rate === undefined || !Number.isInteger(rate) || rate < 1 || rate > 100) {
+      bad('invalid_recoupment_rate')
+    }
+  }
+  if (payload.recoupmentMode === 'fixed_amount') {
+    const fixed = payload.recoupmentFixed
+    if (fixed === undefined || !Number.isFinite(fixed) || fixed <= 0) bad('invalid_recoupment_fixed')
+  }
+  if (
+    payload.fundingSource !== undefined &&
+    !(ADVANCE_FUNDING_SOURCES as readonly string[]).includes(payload.fundingSource)
+  ) {
+    bad('invalid_funding_source')
+  }
+  if (payload.recoveryStart !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(payload.recoveryStart)) {
+    bad('invalid_recovery_start')
+  }
+  if (payload.propertyId !== undefined && !SAFE_ID.test(payload.propertyId)) bad('invalid_id')
+
+  const money = (amount: number) => ({ amount, currency })
+  return api.post<ApiAdvance>(path, {
+    principal_amount: money(payload.amount),
+    fee_amount: payload.fee ? money(payload.fee) : undefined,
+    recoupment_mode: payload.recoupmentMode,
+    recoupment_rate: payload.recoupmentMode === 'percentage' ? payload.recoupmentRate : undefined,
+    recoupment_fixed:
+      payload.recoupmentMode === 'fixed_amount' && payload.recoupmentFixed
+        ? money(payload.recoupmentFixed)
+        : undefined,
+    reason,
+    notes: payload.notes?.trim() || undefined,
+    property_id: payload.propertyId,
+    funding_source: payload.fundingSource,
+    recovery_start: payload.recoveryStart,
+    agreement_note: payload.agreementNote?.trim() || undefined,
+  })
+}
+
+/**
+ * PATCH /owners/{id}/advances/{advanceId} with an `action` (financial:update):
+ * `approve` (which also pays it out), `reject` or `write-off`, the last two with
+ * a reason of at least 5 characters. Approving above the agency's threshold also
+ * needs financial:advance_approve (403 advance_approval_required). The old
+ * POST …/approve, …/reject and …/write-off are deprecated. Not offered by the
+ * Advances tab yet (the design has no decision buttons).
+ */
+export function runAdvanceAction(ownerId: string, advanceId: string, input: AdvanceActionInput) {
+  const path = advancePath(ownerId, advanceId)
+  if (!(ADVANCE_ACTIONS as readonly string[]).includes(input.action)) {
+    throw new ApiError(400, 'invalid_action', 'Unknown advance action')
+  }
+  if (input.action === 'approve') return api.patch<ApiAdvance>(path, { action: 'approve' })
+  const reason = input.reason.trim()
+  if (reason.length < 5 || reason.length > 500) {
+    throw new ApiError(400, 'reason_required', 'A reason of 5 to 500 characters is required')
+  }
+  return api.patch<ApiAdvance>(path, { action: input.action, reason })
+}
+
+/** GET …/{advanceId}/recoupments (financial:read): the rent receipts applied to it. */
+export function listAdvanceRecoupments(ownerId: string, advanceId: string, signal?: AbortSignal) {
+  return api.get<AdvanceRecoupment[]>(`${advancePath(ownerId, advanceId)}/recoupments`, { signal })
+}
+
+/** GET …/{advanceId}/ledger (financial:read): the ledger entries of its payout and recoveries. */
+export function getAdvanceLedger(ownerId: string, advanceId: string, signal?: AbortSignal) {
+  return api.get<unknown>(`${advancePath(ownerId, advanceId)}/ledger`, { signal })
+}
+
+/**
+ * GET /owners/{id}/advances/funds-check?amount&currency (financial:read): how
+ * much of a request the owner's own reserve covers, and how much would be an
+ * advance. `amount` is in major units.
+ */
+export function checkAdvanceFunds(
+  ownerId: string,
+  amount: number,
+  currency = 'XOF',
+  signal?: AbortSignal,
+) {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new ApiError(400, 'invalid_principal', 'Invalid amount')
+  }
+  const code = currency.trim().toUpperCase()
+  if (!/^[A-Z]{3}$/.test(code)) throw new ApiError(400, 'invalid_currency', 'Invalid currency')
+  return api.get<AdvanceFundsCheck>(`${advancePath(ownerId)}/funds-check`, {
+    query: { amount, currency: code },
+    signal,
+  })
 }

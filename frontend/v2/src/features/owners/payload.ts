@@ -1,6 +1,8 @@
 import {
   EMPTY_OWNER,
+  type AdvanceFormValues,
   type BankAccountFormValues,
+  type ExpenseFormValues,
   type OwnerFormInput,
   type OwnerFormValues,
 } from './schemas'
@@ -8,7 +10,9 @@ import {
   OWNER_STATUSES,
   OWNER_TYPES,
   type ApiOwner,
+  type CreateOwnerAdvancePayload,
   type CreateOwnerBankAccountPayload,
+  type CreateOwnerExpensePayload,
   type CreateOwnerPayload,
   type OwnerAddress,
   type OwnerStatus,
@@ -148,5 +152,37 @@ export function toCreateBankAccountPayload(
     iban: filled(values.iban),
     currency: filled(values.currency.toUpperCase()),
     is_primary: values.is_primary,
+  }
+}
+
+export function toCreateExpensePayload(values: ExpenseFormValues): CreateOwnerExpensePayload {
+  return {
+    category: values.category,
+    description: values.description,
+    amount: Number(values.amount.replace(',', '.')),
+    currency: values.currency.toUpperCase(),
+    incurredDate: values.incurred_date,
+    reference: filled(values.reference),
+  }
+}
+
+const major = (value: string) => Number(value.replace(',', '.'))
+
+/** The advance form's values → what createOwnerAdvance sends (only the terms of the chosen mode). */
+export function toCreateAdvancePayload(values: AdvanceFormValues): CreateOwnerAdvancePayload {
+  return {
+    amount: major(values.amount),
+    currency: values.currency.toUpperCase(),
+    fee: values.fee ? major(values.fee) : undefined,
+    recoupmentMode: values.recoupment_mode,
+    recoupmentRate:
+      values.recoupment_mode === 'percentage' ? Number(values.recoupment_rate) : undefined,
+    recoupmentFixed:
+      values.recoupment_mode === 'fixed_amount' ? major(values.recoupment_fixed) : undefined,
+    reason: values.reason,
+    notes: filled(values.notes),
+    fundingSource: values.funding_source,
+    recoveryStart: filled(values.recovery_start),
+    agreementNote: filled(values.agreement_note),
   }
 }

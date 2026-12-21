@@ -25,6 +25,8 @@ export const badgeVariants = cva(
         'tag-violet': 'bg-tag-violet text-tag-violet-foreground',
         'tag-info': 'bg-tag-info text-tag-info-foreground',
         'tag-warning': 'bg-tag-warning text-tag-warning-foreground',
+        'tag-success': 'bg-tag-success text-tag-success-foreground',
+        'tag-danger': 'bg-tag-danger text-tag-danger-foreground',
       },
     },
     defaultVariants: {

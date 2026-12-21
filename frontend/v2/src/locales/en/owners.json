@@ -205,7 +205,9 @@
       "file_type": "This document type is not supported.",
       "validation": "Some of the information is not valid. Check it and try again.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "expense_locked": "Only a draft expense can be changed or deleted, and this one is not a draft any more.",
+      "expense_not_found": "This expense could not be found. It may have been deleted."
     }
   },
   "detail": {
@@ -269,11 +271,22 @@
       }
     },
     "properties": {
-      "total": "Properties",
-      "units": "Units",
-      "occupancy": "Occupancy",
+      "total": "Total properties",
+      "occupancy": "Occupancy rate",
       "revenue": "Monthly revenue",
-      "empty": "This owner has no property yet."
+      "empty": "This owner has no property yet.",
+      "listing": {
+        "label": "Listing type",
+        "sale": "For sale",
+        "rental": "For rent"
+      },
+      "emptyFiltered": "No property matches these filters.",
+      "active": "Active properties",
+      "occupied": "Occupied properties",
+      "totalValue": "Total value",
+      "forSale": "For sale",
+      "forRent": "For rent",
+      "figures": "Property figures"
     },
     "delete": {
       "title": "Delete this owner?",
@@ -346,6 +359,183 @@
       "bank_statement": "Bank statement",
       "proof_of_address": "Proof of address",
       "other": "Other"
+    }
+  },
+  "statements": {
+    "title": "Statements",
+    "subtitle": "Statements of {name}",
+    "back": "Back to owner",
+    "empty": "No statement yet.",
+    "retry": "Try again",
+    "unknownOwner": "this owner",
+    "columns": {
+      "number": "Statement",
+      "period": "Period",
+      "status": "Status",
+      "amount": "Amount due"
+    },
+    "period": "{start} – {end}",
+    "noPeriod": "No period",
+    "status": {
+      "draft": "Draft",
+      "issued": "Issued",
+      "sent": "Sent",
+      "superseded": "Superseded",
+      "void": "Void"
+    }
+  },
+  "expenses": {
+    "figures": "Expense figures",
+    "total": "Total expenses",
+    "pending": "Pending approval",
+    "pendingAmount": "Pending amount",
+    "drafts": "Drafts",
+    "filters": {
+      "category": "Category",
+      "status": "Status",
+      "from": "From",
+      "to": "To",
+      "fromLabel": "Incurred from",
+      "toLabel": "Incurred to",
+      "bearer": "Bearer type"
+    },
+    "record": "Record expense",
+    "empty": "No expense for this owner yet.",
+    "emptyFiltered": "No expense matches these filters.",
+    "noAccess": "You do not have permission to see expenses.",
+    "columns": {
+      "description": "Description",
+      "category": "Category",
+      "bearer": "Bearer",
+      "amount": "Amount",
+      "date": "Incurred date",
+      "status": "Status",
+      "action": "Action"
+    },
+    "view": "View {name}",
+    "showing": "{from}–{to} of {total}",
+    "subtitle": "{purpose} | {funding}",
+    "bearers": {
+      "owner": "Owner",
+      "renter": "Renter",
+      "agency": "Agency",
+      "passthrough": "Pass-through"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "paid": "Paid",
+      "pending_approval": "Pending",
+      "voided": "Void"
+    },
+    "purposes": {
+      "owner_cost": "Owner cost",
+      "paid_on_owner_behalf": "Paid on owner's behalf",
+      "renter_refund": "Renter refund",
+      "reserve_held": "Reserve held",
+      "rent_received_by_owner": "Rent received by owner",
+      "agency_cost": "Agency cost",
+      "renter_charge": "Renter charge"
+    },
+    "funding": {
+      "owner_funds": "Owner's funds",
+      "agency_advance": "Agency's funds (advance)",
+      "agency_loan": "Agency's funds (loan)"
+    },
+    "categories": {
+      "maintenance": "Maintenance",
+      "repair": "Repair",
+      "insurance": "Insurance",
+      "utilities": "Utilities",
+      "hoa_fees": "HOA fees",
+      "property_tax": "Property tax",
+      "land_tax": "Land tax",
+      "cleaning": "Cleaning",
+      "security": "Security",
+      "gardening": "Gardening",
+      "office_rent": "Office rent",
+      "software_subscription": "Software subscription",
+      "marketing": "Marketing",
+      "professional_legal": "Legal fees",
+      "professional_accounting": "Accounting fees",
+      "bank_fees": "Bank fees",
+      "office_supplies": "Office supplies",
+      "travel": "Travel",
+      "damage": "Damage",
+      "late_penalty": "Late penalty",
+      "other": "Other"
+    },
+    "form": {
+      "title": "Record expense",
+      "description": "Booked on this owner's account as a draft.",
+      "category": "Category",
+      "descriptionField": "Description",
+      "amount": "Amount",
+      "currency": "Currency",
+      "date": "Incurred date",
+      "reference": "Reference (optional)",
+      "submit": "Record expense",
+      "editTitle": "Edit expense",
+      "editDescription": "Only a draft can be edited. The category and the date cannot be changed.",
+      "save": "Save changes"
+    },
+    "validation": {
+      "categoryRequired": "Choose a category.",
+      "descriptionRequired": "Describe the expense.",
+      "amountInvalid": "Enter an amount above 0 (at most 2 decimals).",
+      "dateInvalid": "Enter a valid date."
+    },
+    "detail": {
+      "title": "Expense",
+      "description": "Details of this expense.",
+      "reference": "Reference",
+      "vendor": "Vendor",
+      "due": "Due date",
+      "paid": "Paid on",
+      "rejection": "Rejection note",
+      "close": "Close"
+    },
+    "done": "The expense was recorded.",
+    "actions": {
+      "submit": "Submit for approval",
+      "approve": "Approve",
+      "reject": "Reject",
+      "mark-paid": "Mark as paid",
+      "void": "Void",
+      "reason": "Reason",
+      "paidOn": "Paid on",
+      "reasonHint": "At least 5 characters."
+    },
+    "updated": "The expense was updated.",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "deleteDialog": {
+      "title": "Delete this expense?",
+      "description": "“{name}” will be deleted for good. Only drafts can be deleted.",
+      "confirm": "Delete"
+    },
+    "deleted": "The expense was deleted.",
+    "saved": "The expense was saved.",
+    "figuresScope": "These figures cover all expenses of the agency, not only this owner.",
+    "page": {
+      "title": "Expense",
+      "back": "Back to expenses",
+      "details": "Details",
+      "history": "History",
+      "subcategory": "Subcategory",
+      "tax": "Tax",
+      "total": "Total",
+      "purpose": "Purpose",
+      "funding": "Funded by",
+      "channel": "Payment channel",
+      "paymentReference": "Payment reference",
+      "recipient": "Recipient",
+      "receipts": "Receipts",
+      "created": "Created",
+      "updated": "Last updated",
+      "approvedAt": "Approved on",
+      "rejectedAt": "Rejected on"
     }
   }
 }

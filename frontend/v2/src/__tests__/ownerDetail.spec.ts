@@ -80,6 +80,12 @@ function signedIn(extra: Handlers = {}, permissions = ['*:*'], owner: object = O
     'GET /owners/owner-1': ok(owner),
     'GET /owners/owner-1/bank-accounts': ok([ACCOUNT]),
     'GET /owners/owner-1/documents': docs([DOC]),
+    'GET /expenses/statistics': ok({
+      total_count: 156,
+      count_by_status: { draft: 3, paid: 100 },
+      pending_approval_count: 2,
+      pending_approval_amount: { amount: 150000, currency: 'XOF' },
+    }),
     ...extra,
   })
 }
@@ -162,14 +168,13 @@ describe('owner details page', () => {
     signedIn()
     const { wrapper } = await open()
     const disabled = wrapper.findAll('button[disabled]').map((b) => b.text())
-    for (const label of [
-      'View statements',
-      'Deactivate',
-      'Request documents',
-      'Validate full paperwork',
-    ]) {
+    for (const label of ['Deactivate', 'Request documents', 'Validate full paperwork']) {
       expect(disabled.some((text) => text.includes(label))).toBe(true)
     }
+    // View statements is a real link now (the statements page).
+    expect(byId(wrapper, 'owner-statements').attributes('href')).toContain(
+      '/owners/owner-1/statements',
+    )
     // The bank row and the document row each have a disabled Approve / Reject.
     expect(disabled.filter((text) => text === 'Approve').length).toBeGreaterThanOrEqual(2)
   })
@@ -329,8 +334,8 @@ describe('owner details page', () => {
             property_type: 'villa',
             property_status: 'available',
             city: 'Abidjan',
-            country: 'CI',
-            region: '',
+            neighborhood: 'Cocody',
+            characteristics: { total_area: 120, bedrooms: 3, bathrooms: 2 },
             owner_id: 'owner-1',
           },
         ],
@@ -340,8 +345,13 @@ describe('owner details page', () => {
       }),
       'GET /owners/owner-1/properties/stats': ok({
         total_properties: 1,
+        active_properties: 1,
+        occupied_properties: 1,
         total_units: 1,
+        total_value: 0,
         occupancy_rate: 50,
+        for_sale_count: 0,
+        for_rent_count: 1,
         monthly_revenue: 150000,
         currency: 'XOF',
       }),
@@ -351,6 +361,288 @@ describe('owner details page', () => {
     await router.push('/en/agency/owners/owner-1?tab=properties')
     await settle()
     await vi.waitFor(() => expect(wrapper.text()).toContain('Villa Cocody'))
+    // All eight figures of the design, with the existing card.
+    for (const id of [
+      'total',
+      'active',
+      'occupied',
+      'totalValue',
+      'revenue',
+      'occupancy',
+      'forSale',
+      'forRent',
+    ]) {
+      expect(byId(wrapper, `owner-property-kpi-${id}`).exists()).toBe(true)
+    }
+    expect(byId(wrapper, 'owner-property-kpi-forRent').text()).toContain('1')
+    expect(byId(wrapper, 'owner-property-kpi-occupancy').text()).toContain('50')
+  })
+
+  it('sends the property filters to the server and never filters in the browser', async () => {
+    const villa = (id: string, type: string) => ({
+      id,
+      title: `Prop ${id}`,
+      property_type: type,
+      property_status: 'available',
+      city: 'Abidjan',
+      characteristics: { total_area: 1, bedrooms: 1, bathrooms: 1 },
+      owner_id: 'owner-1',
+    })
+    const calls = signedIn({
+      // The (old) server ignores the filters and returns both: the page must show both.
+      'GET /owners/owner-1/properties': ok({
+        properties: [villa('a', 'villa'), villa('b', 'apartment')],
+        total: 2,
+        page: 1,
+        page_size: 20,
+      }),
+      'GET /owners/owner-1/properties/stats': ok({}),
+    })
+    const { wrapper } = await open()
+    await router.push(
+      '/en/agency/owners/owner-1?tab=properties&status=available&type=villa&listing=rental&page=2&type2=x',
+    )
+    await settle()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Prop a'))
+    const call = calls.filter((c) => c.route === 'GET /owners/owner-1/properties').slice(-1)[0]
+    expect(call?.query).toMatchObject({
+      status: 'available',
+      property_type: 'villa',
+      listing_type: 'rental',
+      offset: '20',
+    })
+    expect(wrapper.text()).toContain('Prop b')
+    expect(wrapper.findAll('[data-testid="property-card"]')).toHaveLength(2)
+  })
+
+  it('drops an unknown filter value instead of sending it', async () => {
+    const calls = signedIn({
+      'GET /owners/owner-1/properties': ok({ properties: [], total: 0, page: 1, page_size: 20 }),
+      'GET /owners/owner-1/properties/stats': ok({}),
+    })
+    await open()
+    await router.push('/en/agency/owners/owner-1?tab=properties&status=hack&type=%27%3B&listing=x')
+    await settle()
+    await vi.waitFor(() =>
+      expect(calls.some((c) => c.route === 'GET /owners/owner-1/properties')).toBe(true),
+    )
+    const q = calls.filter((c) => c.route === 'GET /owners/owner-1/properties').slice(-1)[0]?.query
+    expect(q).not.toHaveProperty('status')
+    expect(q).not.toHaveProperty('property_type')
+    expect(q).not.toHaveProperty('listing_type')
+  })
+
+  describe('expenses tab', () => {
+    const money = (amount: number) => ({ amount, amount_major: amount / 100, currency: 'XOF' })
+    const EXPENSE = {
+      id: 'ex-1',
+      category: 'property_tax',
+      description: 'Annual Property Tax Payment 2026',
+      amount: money(220000000),
+      total_amount: money(220000000),
+      bearer_type: 'owner',
+      bearer_id: 'owner-1',
+      purpose: 'owner_cost',
+      funded_by: 'owner_funds',
+      status: 'paid',
+      incurred_date: '2026-08-20',
+      receipts: [],
+      created_at: '2026-08-20T09:00:00Z',
+      updated_at: '2026-08-20T09:00:00Z',
+      version: 1,
+    }
+    const list = (items: unknown[], extra: object = {}) =>
+      ok({ items, total: 156, page: 1, page_size: 20, total_pages: 8, ...extra })
+
+    it('shows the figures and the rows, with the subtitle from purpose and funding', async () => {
+      const calls = signedIn({ 'GET /expenses': list([EXPENSE]) })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(wrapper.text()).toContain('Annual Property Tax Payment 2026'))
+      await settle()
+      expect(byId(wrapper, 'owner-expense-kpi-total').text()).toContain('156')
+      expect(byId(wrapper, 'owner-expense-kpi-pending').text()).toContain('2')
+      expect(byId(wrapper, 'owner-expense-kpi-drafts').text()).toContain('3')
+      expect(byId(wrapper, 'owner-expense-kpi-pendingAmount').text()).toMatch(/150[\s\u202f,]?000/)
+      const row = byId(wrapper, 'owner-expenses-table').text()
+      expect(row).toContain('Property tax')
+      expect(row).toContain("Owner cost | Owner's funds")
+      expect(row).toContain('Paid')
+      const badges = byId(wrapper, 'owner-expenses-table').findAll('[data-slot="badge"]')
+      expect(badges[0]?.classes()).toEqual(
+        expect.arrayContaining(['bg-tag-success', 'text-tag-success-foreground']),
+      )
+      // One statistics request for the figures, one list request for the rows.
+      expect(calls.filter((c) => c.route === 'GET /expenses/statistics')).toHaveLength(1)
+      expect(byId(wrapper, 'owner-expense-kpi-scope').text()).toContain(
+        'all expenses of the agency',
+      )
+      const rowCall = calls.find((c) => c.route === 'GET /expenses')
+      expect(rowCall?.query).toMatchObject({
+        bearer_type: 'owner',
+        bearer_id: 'owner-1',
+        limit: '20',
+      })
+    })
+
+    it('sends the filters to the server and shows what it returns', async () => {
+      const calls = signedIn({ 'GET /expenses': list([EXPENSE]) })
+      const { wrapper } = await open(
+        '/en/agency/owners/owner-1?tab=expenses&category=repair&bearer=agency&from=2026-01-01&to=2026-12-31&status=paid&page=2',
+      )
+      await vi.waitFor(() => expect(wrapper.text()).toContain('Annual Property Tax Payment 2026'))
+      const call = calls.filter((c) => c.route === 'GET /expenses' && c.query?.page === '2')[0]
+      expect(call?.query).toMatchObject({
+        category: 'repair',
+        bearer_type: 'agency',
+        bearer_id: 'owner-1',
+        incurred_from: '2026-01-01',
+        incurred_to: '2026-12-31',
+        status: 'paid',
+      })
+      expect(byId(wrapper, 'owner-expense-filter-bearer').exists()).toBe(true)
+      // The server ignored nothing here, and the browser filtered nothing: the row is still shown.
+      expect(wrapper.findAll('[data-testid="owner-expense-row"]')).toHaveLength(1)
+    })
+
+    it('says so when nothing matches, and offers recording only with financial:create', async () => {
+      signedIn({ 'GET /expenses': list([], { total: 0, total_pages: 0 }) }, ['*:*'])
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses&status=voided')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expenses-empty').exists()).toBe(true))
+      expect(byId(wrapper, 'owner-expenses-empty').text()).toContain('No expense matches')
+      expect(byId(wrapper, 'owner-expense-record').exists()).toBe(true)
+    })
+
+    it('sends nothing without financial:read', async () => {
+      const calls = signedIn({ 'GET /expenses': list([EXPENSE]) }, ['owners:read'])
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      expect(byId(wrapper, 'owner-expenses-forbidden').exists()).toBe(true)
+      expect(calls.some((c) => c.route === 'GET /expenses')).toBe(false)
+    })
+
+    it('hides Record expense without financial:create', async () => {
+      signedIn({ 'GET /expenses': list([EXPENSE]) }, ['owners:read', 'financial:read'])
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expenses-table').exists()).toBe(true))
+      expect(byId(wrapper, 'owner-expense-record').exists()).toBe(false)
+    })
+
+    it('opens the new-expense page for this owner from Record expense', async () => {
+      signedIn({ 'GET /expenses': list([EXPENSE]) })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expense-record').exists()).toBe(true))
+      const href = byId(wrapper, 'owner-expense-record').attributes('href')
+      expect(href).toContain('/agency/finance/expenses/new')
+      expect(href).toContain('owner=owner-1')
+    })
+
+    it('offers edit and delete on drafts only, and only with the permission', async () => {
+      const draft = { ...EXPENSE, id: 'ex-d', status: 'draft' }
+      signedIn({ 'GET /expenses': list([draft, { ...EXPENSE, id: 'ex-p', status: 'paid' }]) })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('[data-testid="owner-expense-row"]')).toHaveLength(2),
+      )
+      expect(wrapper.findAll('[data-testid="owner-expense-edit"]')).toHaveLength(1)
+      expect(wrapper.findAll('[data-testid="owner-expense-delete"]')).toHaveLength(1)
+    })
+
+    it('hides edit and delete without financial:update and financial:delete', async () => {
+      signedIn({ 'GET /expenses': list([{ ...EXPENSE, status: 'draft' }]) }, [
+        'owners:read',
+        'financial:read',
+      ])
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expense-view').exists()).toBe(true))
+      expect(byId(wrapper, 'owner-expense-edit').exists()).toBe(false)
+      expect(byId(wrapper, 'owner-expense-delete').exists()).toBe(false)
+    })
+
+    it('edits a draft, sending only what changed', async () => {
+      const draft = { ...EXPENSE, status: 'draft', reference: 'INV-1' }
+      const calls = signedIn({
+        'GET /expenses': list([draft]),
+        'PATCH /expenses/ex-1': ok({ ...draft, description: 'New text' }),
+      })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expense-edit').exists()).toBe(true))
+      await byId(wrapper, 'owner-expense-edit').trigger('click')
+      await settle()
+      const description = body().querySelector('textarea') as HTMLTextAreaElement
+      expect(description.value).toBe('Annual Property Tax Payment 2026')
+      // The category and the date are read-only when editing.
+      expect(
+        body()
+          .querySelector('[data-testid="owner-expense-dialog"] input[type="date"]')
+          ?.hasAttribute('disabled'),
+      ).toBe(true)
+      description.value = 'New text'
+      description.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      body().querySelector<HTMLButtonElement>('[data-testid="owner-expense-submit"]')?.click()
+      await settle()
+      await vi.waitFor(() =>
+        expect(calls.some((c) => c.route === 'PATCH /expenses/ex-1')).toBe(true),
+      )
+      expect(calls.find((c) => c.route === 'PATCH /expenses/ex-1')?.body).toEqual({
+        description: 'New text',
+      })
+    })
+
+    it('sends nothing when the edit changed nothing', async () => {
+      const calls = signedIn({ 'GET /expenses': list([{ ...EXPENSE, status: 'draft' }]) })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expense-edit').exists()).toBe(true))
+      await byId(wrapper, 'owner-expense-edit').trigger('click')
+      await settle()
+      body().querySelector<HTMLButtonElement>('[data-testid="owner-expense-submit"]')?.click()
+      await settle()
+      expect(calls.some((c) => c.route === 'PATCH /expenses/ex-1')).toBe(false)
+    })
+
+    it('deletes a draft after confirming', async () => {
+      const calls = signedIn({
+        'GET /expenses': list([{ ...EXPENSE, status: 'draft' }]),
+        'DELETE /expenses/ex-1': [204, undefined],
+      })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expense-delete').exists()).toBe(true))
+      await byId(wrapper, 'owner-expense-delete').trigger('click')
+      await settle()
+      expect(calls.some((c) => c.route === 'DELETE /expenses/ex-1')).toBe(false)
+      body().querySelector<HTMLButtonElement>('[data-testid="confirm-action-confirm"]')?.click()
+      await settle()
+      await vi.waitFor(() =>
+        expect(calls.some((c) => c.route === 'DELETE /expenses/ex-1')).toBe(true),
+      )
+      await vi.waitFor(() => expect(wrapper.text()).toContain('The expense was deleted.'))
+    })
+
+    it('words a refused delete and treats an already deleted expense as done', async () => {
+      signedIn({
+        'GET /expenses': list([{ ...EXPENSE, status: 'draft' }]),
+        'DELETE /expenses/ex-1': fail(400, 'expense_not_deletable'),
+      })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expense-delete').exists()).toBe(true))
+      await byId(wrapper, 'owner-expense-delete').trigger('click')
+      await settle()
+      body().querySelector<HTMLButtonElement>('[data-testid="confirm-action-confirm"]')?.click()
+      await settle()
+      await vi.waitFor(() =>
+        expect(body().querySelector('[data-testid="owner-expense-delete-error"]')).not.toBeNull(),
+      )
+      expect(body().textContent).toContain('Only a draft expense can be changed or deleted')
+      expect(body().textContent).not.toContain('expense_not_deletable')
+    })
+
+    it('links each row to the page of that expense', async () => {
+      signedIn({ 'GET /expenses': list([EXPENSE]) })
+      const { wrapper } = await open('/en/agency/owners/owner-1?tab=expenses')
+      await vi.waitFor(() => expect(byId(wrapper, 'owner-expense-view').exists()).toBe(true))
+      expect(byId(wrapper, 'owner-expense-view').attributes('href')).toContain(
+        '/agency/owners/owner-1/expenses/ex-1',
+      )
+    })
   })
 
   it('links to the page from the owners list', async () => {

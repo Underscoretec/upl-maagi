@@ -1,0 +1,65 @@
+{
+  "create": {
+    "title": "Nouvelle dépense",
+    "description": "Enregistrez une dépense. Elle est créée en brouillon, puis soumise et approuvée depuis sa page.",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "submit": "Créer la dépense",
+    "submitting": "Création…",
+    "loading": "Chargement…",
+    "automatic": "Automatique (selon le payeur)",
+    "ownersError": "Les propriétaires n'ont pas pu être chargés. Rechargez la page pour réessayer.",
+    "noProperties": "Ce propriétaire n'a aucun bien.",
+    "sections": {
+      "bearer": "Qui la supporte",
+      "bearerHint": "Une dépense propriétaire ou transit est imputée au compte d'un propriétaire ; une dépense agence, à celui de l'agence.",
+      "expense": "Dépense",
+      "money": "Montant et dates",
+      "accounting": "Comptabilité (facultatif)",
+      "accountingHint": "Laissez en automatique sauf si le relevé exige une nature ou une source de financement précise."
+    },
+    "fields": {
+      "bearerType": "Type de payeur",
+      "owner": "Propriétaire",
+      "ownerPlaceholder": "Choisir un propriétaire",
+      "property": "Bien (facultatif)",
+      "propertyPlaceholder": "Aucun bien",
+      "category": "Catégorie",
+      "subcategory": "Sous-catégorie",
+      "description": "Description",
+      "reference": "Référence",
+      "amount": "Montant",
+      "tax": "Taxe (facultatif)",
+      "currency": "Devise",
+      "incurredDate": "Date de la dépense",
+      "dueDate": "Échéance",
+      "purpose": "Nature",
+      "fundedBy": "Financée par"
+    },
+    "errors": {
+      "generic": "La dépense n'a pas pu être créée. Réessayez.",
+      "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+      "forbidden": "Vous n'avez pas le droit de créer des dépenses.",
+      "rate_limited": "Trop de requêtes. Patientez un instant puis réessayez.",
+      "validation": "La dépense a été refusée. Vérifiez les champs et réessayez.",
+      "purpose": "Cette nature ou cette source de financement ne convient pas au payeur.",
+      "date": "La date ne peut pas dépasser demain.",
+      "vendor": "Le fournisseur est introuvable."
+    },
+    "ownersForbidden": "Vous n'avez pas accès aux propriétaires : une dépense propriétaire ou transit ne peut pas être créée. Demandez la permission owners:read."
+  },
+  "validation": {
+    "tooLong": "Trop long.",
+    "categoryRequired": "Choisissez une catégorie.",
+    "descriptionRequired": "Décrivez la dépense.",
+    "amountInvalid": "Saisissez un montant supérieur à 0 (2 décimales au plus).",
+    "taxInvalid": "Saisissez une taxe valide (2 décimales au plus).",
+    "currencyInvalid": "Saisissez un code devise de 3 lettres.",
+    "dateInvalid": "Saisissez une date valide.",
+    "dateFuture": "La date ne peut pas dépasser demain.",
+    "dueBeforeIncurred": "L'échéance ne peut pas précéder la date de la dépense.",
+    "ownerRequired": "Choisissez un propriétaire.",
+    "purposeMismatch": "Cette nature ne convient pas au payeur.",
+    "fundingMismatch": "Seules les dépenses propriétaire ont une source de financement."
+  }
+}

@@ -37,7 +37,13 @@ describe('Button', () => {
 
 describe('Badge tag variants', () => {
   it('use only the tag tokens', () => {
-    for (const variant of ['tag-violet', 'tag-info', 'tag-warning'] as const) {
+    for (const variant of [
+      'tag-violet',
+      'tag-info',
+      'tag-warning',
+      'tag-success',
+      'tag-danger',
+    ] as const) {
       const classes = badgeVariants({ variant })
       expect(classes).toContain(`bg-${variant}`)
       expect(classes).toContain(`text-${variant}-foreground`)

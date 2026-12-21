@@ -6,11 +6,17 @@ import ComingSoonButton from '@/components/ComingSoonButton.vue'
 import { Button } from '@/components/ui/button'
 
 /**
- * The page's actions, as in the design. View statements and Deactivate have no
- * working API or route yet (disabled); Edit and Delete are live and shown only
+ * The page's actions, as in the design. Deactivate has no working API yet
+ * (disabled); View statements opens the statements page (agency_financials:view); Edit and Delete are live and shown only
  * to users with the permission (the backend checks again).
  */
-defineProps<{ ownerId: string; canEdit: boolean; canDelete: boolean; busy: boolean }>()
+defineProps<{
+  ownerId: string
+  canEdit: boolean
+  canDelete: boolean
+  canViewStatements: boolean
+  busy: boolean
+}>()
 const emit = defineEmits<{ delete: [] }>()
 
 const { t } = useI18n()
@@ -18,9 +24,14 @@ const { t } = useI18n()
 
 <template>
   <div class="flex flex-wrap items-center gap-2" data-testid="owner-actions">
-    <ComingSoonButton
-      ><FileText aria-hidden="true" />{{ t('owners.detail.actions.statements') }}</ComingSoonButton
-    >
+    <Button v-if="canViewStatements" variant="outline" size="sm" shape="pill" as-child>
+      <RouterLink
+        :to="{ name: 'agency.owners.statements', params: { id: ownerId } }"
+        data-testid="owner-statements"
+      >
+        <FileText aria-hidden="true" />{{ t('owners.detail.actions.statements') }}
+      </RouterLink>
+    </Button>
     <Button v-if="canEdit" variant="outline" size="sm" shape="pill" as-child>
       <RouterLink
         :to="{ name: 'agency.owners.edit', params: { id: ownerId } }"

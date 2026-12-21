@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+
+import { REFRESH_TOKEN_KEY } from '../features/auth/store'
+import { applyBrand } from '../lib/brand'
+import { authResponse, fail, mockApi, mountAt, ok, setBrowserLanguages } from './helpers'
+
+beforeEach(() => {
+  localStorage.clear()
+  setBrowserLanguages(['en-US'])
+})
+afterEach(() => {
+  applyBrand(null)
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const OWNER = {
+  id: 'owner-1',
+  created_at: '2026-01-10T09:00:00Z',
+  first_name: '',
+  last_name: '',
+  company_name: 'AYANTS DROIT Bouaké Tiote',
+  email: 'koualyna@example.com',
+  owner_type: 'joint_tenancy',
+  owner_code: 'P-SV9T4',
+  status: 'active',
+  verification_status: 'pending',
+  id_verification_status: 'pending',
+  invitation_status: 'none',
+  has_linked_user: false,
+  version: 1,
+}
+const STATEMENT = {
+  id: 'st-1',
+  statement_number: 'OS-2026-10',
+  party_type: 'owner',
+  party_id: 'owner-1',
+  party_name: 'AYANTS DROIT Bouaké Tiote',
+  period_start: '2026-10-01T00:00:00Z',
+  period_end: '2026-10-31T00:00:00Z',
+  status: 'sent',
+  amount_due: 150000,
+  currency: 'XOF',
+  has_pdf: true,
+}
+
+function signedIn(extra: Parameters<typeof mockApi>[0] = {}, permissions = ['*:*']) {
+  localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh')
+  const role = {
+    name: 'Agency Administrator',
+    slug: 'agency_admin',
+    ui_profile: 'agency_dashboard',
+    permissions: permissions.map((slug) => ({ slug })),
+  }
+  return mockApi({
+    'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
+    'GET /owners': ok({ items: [], total: 0, page: 1, page_size: 20, total_pages: 0 }),
+    'GET /owners/owner-1': ok(OWNER),
+    'GET /owners/owner-1/bank-accounts': ok([]),
+    'GET /owners/owner-1/documents': ok({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 20,
+      total_pages: 0,
+    }),
+    'GET /statements': ok({ statements: [STATEMENT], total_count: 1 }),
+    ...extra,
+  })
+}
+
+const settle = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await flushPromises()
+}
+
+async function open(path: string, testid: string) {
+  const mounted = await mountAt(path)
+  await vi.waitFor(() =>
+    expect(mounted.wrapper.find(`[data-testid="${testid}"]`).exists()).toBe(true),
+  )
+  await settle()
+  return mounted
+}
+
+describe('owner statements page', () => {
+  it("opens from View statements and lists the owner's statements", async () => {
+    const calls = signedIn()
+    const { wrapper } = await open('/en/agency/owners/owner-1', 'owner-detail')
+    await wrapper.find('[data-testid="owner-statements"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="owner-statements-page"]').exists()).toBe(true),
+    )
+    await settle()
+    const text = wrapper.text()
+    expect(text).toContain('OS-2026-10')
+    expect(text).toContain('Sent')
+    expect(text).toMatch(/150[\s\u202f,]?000/)
+    expect(text).toContain('AYANTS DROIT Bouaké Tiote')
+    const call = calls.find((c) => c.route === 'GET /statements')
+    expect(call?.query).toMatchObject({ party_type: 'owner', party_id: 'owner-1', limit: '20' })
+  })
+
+  it('offers the button only with agency_financials:view', async () => {
+    signedIn({}, ['owners:read'])
+    const { wrapper } = await open('/en/agency/owners/owner-1', 'owner-detail')
+    expect(wrapper.find('[data-testid="owner-statements"]').exists()).toBe(false)
+  })
+
+  it('refuses the page without the permission', async () => {
+    signedIn({}, ['owners:read'])
+    const { wrapper } = await mountAt('/en/agency/owners/owner-1/statements')
+    await settle()
+    expect(wrapper.find('[data-testid="owner-statements-page"]').exists()).toBe(false)
+  })
+
+  it('shows the empty state', async () => {
+    signedIn({ 'GET /statements': ok({ statements: null, total_count: 0 }) })
+    const { wrapper } = await open('/en/agency/owners/owner-1/statements', 'owner-statements-page')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="owner-statements-empty"]').exists()).toBe(true),
+    )
+  })
+
+  it('shows a readable error and can try again', async () => {
+    const calls = signedIn({ 'GET /statements': fail(403, 'forbidden') })
+    const { wrapper } = await open('/en/agency/owners/owner-1/statements', 'owner-statements-page')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="owner-statements-error"]').exists()).toBe(true),
+    )
+    expect(wrapper.text()).not.toContain('forbidden')
+    expect(calls.filter((c) => c.route === 'GET /statements').length).toBeGreaterThan(0)
+  })
+})
