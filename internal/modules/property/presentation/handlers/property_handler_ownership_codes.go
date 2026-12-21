@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -129,6 +130,50 @@ func (h *PropertyHandler) GetPropertyOwnerStats(c *gin.Context) {
 	}
 
 	presentation.SendSuccessResponse(c, http.StatusOK, "Owner statistics retrieved successfully", stats)
+}
+
+// propertyStatusCounter is implemented by services that can report tenant-wide
+// status counts. Kept separate from PropertyServiceInterface so the gRPC
+// bridge/client implementations are unaffected.
+type propertyStatusCounter interface {
+	GetPropertyStatusCounts(ctx context.Context, tenantID domain.ID) (*services.PropertyStatusCounts, error)
+}
+
+// GetPropertyStats returns tenant-wide property counts by status
+// @Summary Get property status counts
+// @Description Tenant-wide property totals and per-status counts (independent of list pagination)
+// @Tags Properties
+// @Produce json
+// @Success 200 {object} services.PropertyStatusCounts
+// @Failure 401 {object} presentation.APIErrorResponse
+// @Failure 500 {object} presentation.APIErrorResponse
+// @Failure 501 {object} presentation.APIErrorResponse
+// @Security BearerAuth
+// @Router /properties/stats [get]
+func (h *PropertyHandler) GetPropertyStats(c *gin.Context) {
+	tenantID, exists := c.Get("tenant_id")
+	if !exists {
+		presentation.SendErrorResponse(c, http.StatusUnauthorized, "Tenant not found", nil)
+		return
+	}
+	tenantIDParsed, err := presentation.ParseIDFromContext(tenantID)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid tenant ID format", err)
+		return
+	}
+
+	counter, ok := h.propertyService.(propertyStatusCounter)
+	if !ok {
+		presentation.SendErrorResponse(c, http.StatusNotImplemented, "Property statistics not supported", nil)
+		return
+	}
+
+	stats, err := counter.GetPropertyStatusCounts(c.Request.Context(), tenantIDParsed)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to get property statistics", err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Property statistics retrieved successfully", stats)
 }
 
 // ValidatePropertyCode validates a property code format and checksum
