@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, SquarePen } from '@lucide/vue'
-import { useQuery } from '@tanstack/vue-query'
+import { ArrowLeft, CircleAlert, LoaderCircle, Send, SquarePen } from '@lucide/vue'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuthStore } from '@/features/auth/store'
 import { getOwner, ownerKeys } from '@/features/owners/api'
 import { isApiError } from '@/lib/api'
-import { getProperty, listPropertyUnits, propertyKeys } from '../api'
+import { getProperty, isDraft, listPropertyUnits, propertyKeys, publishProperty } from '../api'
 import {
   getUser,
   listPropertyEngagements,
@@ -102,6 +102,23 @@ const maintenance = computed(() => {
   if (!canSeeExpenses.value || expensesQuery.isError.value) return null
   const page = expensesQuery.data.value
   return page ? maintenanceTotal(page.items) : undefined
+})
+
+// --- Publishing a draft ------------------------------------------------------
+const queryClient = useQueryClient()
+const canPublish = computed(
+  () => !!property.value && isDraft(property.value) && auth.can('properties:approve'),
+)
+const publish = useMutation({
+  mutationFn: () => publishProperty(props.id),
+  onSettled: () => queryClient.invalidateQueries({ queryKey: propertyKeys.all }),
+})
+const publishErrorKey = computed(() => {
+  const err = publish.error.value
+  if (!err) return null
+  return isApiError(err) && err.status === 403
+    ? 'properties.detail.publish.forbidden'
+    : 'properties.detail.publish.failed'
 })
 
 // --- Tabs ----------------------------------------------------------------------
@@ -204,16 +221,39 @@ const errorKey = computed(() => {
             {{ t(`properties.detail.tabs.${id}`) }}
           </TabsTrigger>
         </TabsList>
-        <Button v-if="canEdit" class="rounded-full" as-child>
-          <RouterLink
-            :to="{ name: 'agency.properties.edit', params: { id: property.id } }"
-            data-testid="property-detail-edit"
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            v-if="canPublish"
+            variant="outline"
+            class="rounded-full"
+            :disabled="publish.isPending.value"
+            data-testid="property-detail-publish"
+            @click="publish.mutate()"
           >
-            <SquarePen />
-            {{ t('properties.detail.edit') }}
-          </RouterLink>
-        </Button>
+            <LoaderCircle v-if="publish.isPending.value" class="animate-spin" />
+            <Send v-else />
+            {{ t('properties.detail.publish.action') }}
+          </Button>
+          <Button v-if="canEdit" class="rounded-full" as-child>
+            <RouterLink
+              :to="{ name: 'agency.properties.edit', params: { id: property.id } }"
+              data-testid="property-detail-edit"
+            >
+              <SquarePen />
+              {{ t('properties.detail.edit') }}
+            </RouterLink>
+          </Button>
+        </div>
       </div>
+      <Alert
+        v-if="publishErrorKey"
+        variant="destructive"
+        role="alert"
+        data-testid="property-publish-error"
+      >
+        <CircleAlert />
+        <AlertDescription>{{ t(publishErrorKey) }}</AlertDescription>
+      </Alert>
 
       <TabsContent value="overview">
         <PropertyOverviewTab

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Building2, CircleAlert, CircleCheck, TriangleAlert, X } from '@lucide/vue'
+import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -9,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isApiError } from '@/lib/api'
+import { propertyKeys } from '../api'
 import PropertiesToolbar from '../components/PropertiesToolbar.vue'
 import PropertyCard from '../components/PropertyCard.vue'
 import PropertyKpiCards from '../components/PropertyKpiCards.vue'
@@ -21,6 +23,13 @@ const { t } = useI18n()
 const router = useRouter()
 const { filters, query, setStatus, setOwner, setPage } = usePropertyList()
 const { data, isPending, isFetching, isError, error, refetch } = query
+
+const queryClient = useQueryClient()
+/** Refresh: the page of properties and the counts above it. */
+function refresh() {
+  void refetch()
+  void queryClient.invalidateQueries({ queryKey: propertyKeys.stats() })
+}
 
 // Back from "New property": confirm it once (and say if some photos did not upload).
 const notice = ref(takePropertyNotice())
@@ -76,7 +85,7 @@ function clearFilters() {
       :refreshing="isFetching && !isPending"
       @update:status="setStatus"
       @update:owner="setOwner"
-      @refresh="refetch()"
+      @refresh="refresh"
     />
 
     <Alert

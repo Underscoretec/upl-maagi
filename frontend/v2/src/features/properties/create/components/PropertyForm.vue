@@ -10,6 +10,7 @@ import ConfirmLeaveDialog from '@/components/ConfirmLeaveDialog.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import { useAuthStore } from '@/features/auth/store'
 import { getOwner, ownerKeys } from '@/features/owners/api'
 import type { ApiOwner } from '@/features/owners/types'
 import { isApiError } from '@/lib/api'
@@ -20,7 +21,9 @@ import {
   deletePropertyImage,
   deleteUnit,
   fetchPropertyImage,
+  isDraft,
   propertyKeys,
+  publishProperty,
   setPrimaryPropertyImage,
   updateProperty,
   updateUnit,
@@ -72,6 +75,9 @@ import UnitsStep from './UnitsStep.vue'
  * - Edit: PUT /properties/{id}, then the photo changes and the unit changes
  *   (PUT or DELETE /units/{id} for saved units, bulk for new ones). The type,
  *   the units setting and the owner cannot change through PUT: shown locked.
+ * - Edit a draft: PUT never changes the status, so "Save and publish" then
+ *   sends PATCH /status (needs properties:approve); "Save as draft" keeps it
+ *   a draft. Without that permission the form says who can publish it.
  * When some units fail, the property is kept and the form stays open on the
  * units, now editing the saved property, so they can be fixed and sent again.
  * Otherwise, back to the list with a confirmation.
@@ -81,6 +87,7 @@ const props = defineProps<{ property?: ApiProperty; units?: ApiUnit[] }>()
 const { t } = useI18n()
 const router = useRouter()
 const queryClient = useQueryClient()
+const auth = useAuthStore()
 
 const { handleSubmit, isSubmitting, meta, values, validateField, setFieldError } = useForm({
   validationSchema: toTypedSchema(propertyFormSchema),
@@ -92,6 +99,9 @@ const { handleSubmit, isSubmitting, meta, values, validateField, setFieldError }
 /** The property as saved: given when editing, set once a new one is created. */
 const saved = ref<ApiProperty | null>(props.property ?? null)
 const editing = computed(() => !!saved.value)
+/** Editing a draft: it can be kept a draft or published. */
+const draftSaved = computed(() => !!saved.value && isDraft(saved.value))
+const canPublish = computed(() => auth.can('properties:approve'))
 
 const steps = computed(() => stepsFor(values.unit_configuration))
 const current = ref(0)
@@ -321,13 +331,32 @@ async function save(draft: boolean) {
       }
       return
     }
+    // Everything is saved. PUT keeps the status: publishing a draft is its own request.
+    let published = false
+    if (!draft && isDraft(property) && canPublish.value) {
+      try {
+        saved.value = await publishProperty(property.id)
+        published = true
+      } catch (err) {
+        error.value = {
+          key:
+            isApiError(err) && err.status === 403
+              ? 'properties.edit.publish.forbidden'
+              : 'properties.edit.publish.failed',
+          params: { title: property.title },
+        }
+        return
+      }
+    }
     guard.release()
-    const action: PropertyNotice['action'] = props.property
-      ? 'updated'
-      : draft
-        ? 'drafted'
-        : 'created'
-    propertyNotice.value = { action, property, failedPhotos }
+    const action: PropertyNotice['action'] = published
+      ? 'published'
+      : props.property
+        ? 'updated'
+        : draft
+          ? 'drafted'
+          : 'created'
+    propertyNotice.value = { action, property: saved.value ?? property, failedPhotos }
     await router.push({ name: 'agency.properties' })
   } catch (err) {
     const target: PropertyErrorTarget = isApiError(err)
@@ -373,6 +402,9 @@ onBeforeUnmount(() => {
 
 const submitKey = computed(() => {
   if (!last.value) return 'properties.create.actions.next'
+  if (draftSaved.value && canPublish.value) {
+    return isSubmitting.value ? 'properties.edit.publish.saving' : 'properties.edit.publish.submit'
+  }
   if (editing.value) {
     return isSubmitting.value ? 'properties.edit.saving' : 'properties.edit.save'
   }
@@ -447,8 +479,15 @@ const submitKey = computed(() => {
         </Button>
         <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
           <!-- A saved property's status changes through PATCH /status (needs properties:approve). -->
+          <p
+            v-if="last && draftSaved && !canPublish"
+            class="text-sm text-muted-foreground"
+            data-testid="property-publish-hint"
+          >
+            {{ t('properties.edit.publish.needsApproval') }}
+          </p>
           <Button
-            v-if="!editing"
+            v-if="!editing || draftSaved"
             type="button"
             variant="outline"
             class="rounded-full"

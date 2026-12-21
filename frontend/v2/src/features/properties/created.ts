@@ -4,7 +4,7 @@ import type { ApiProperty } from './types'
 
 /** What the properties list confirms once after "New property" or "Edit property". */
 export interface PropertyNotice {
-  action: 'created' | 'drafted' | 'updated'
+  action: 'created' | 'drafted' | 'updated' | 'published'
   property: ApiProperty
   /** Photos that could not be uploaded (the property itself was saved). */
   failedPhotos: number

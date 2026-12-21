@@ -221,6 +221,40 @@ describe('properties list', () => {
     expect(card.get('[data-testid="property-inspection"]').text()).toBe('last month')
   })
 
+  it('counts the agency’s properties by status, and links each count to its filter', async () => {
+    const calls = signedIn(page([property(1)]), {
+      'GET /properties/stats': ok({
+        total: 1240,
+        by_status: { available: 5, partially_rented: 6, fully_rented: 11, maintenance: 0 },
+      }),
+    })
+    const { wrapper } = await mountAt('/en/agency/properties')
+    const kpi = (id: string) => wrapper.get(`[data-testid="property-kpi-${id}"]`)
+    await vi.waitFor(() => expect(kpi('total').text()).toContain('1,240'))
+
+    expect(kpi('fullyRented').text()).toContain('11')
+    expect(kpi('partiallyRented').text()).toContain('6')
+    expect(kpi('available').text()).toContain('5')
+    expect(kpi('maintenance').text()).toContain('0')
+    // No history in the API: no invented change vs last month.
+    expect(wrapper.get('[data-testid="property-kpis"]').text()).not.toContain('vs last month')
+
+    await kpi('available').get('a').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.status).toBe('available'))
+    await vi.waitFor(() =>
+      expect(lastCall(propertyCalls(calls))?.query).toMatchObject({ status: 'available' }),
+    )
+  })
+
+  it('shows a dash when the counts cannot be loaded', async () => {
+    signedIn(page([property(1)]), { 'GET /properties/stats': fail(500, 'internal_error') })
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => wrapper.get('[data-testid="property-card"]'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="property-kpi-total"]').text()).toContain('—'),
+    )
+  })
+
   it('expands the units of a property into a table with their tenants', async () => {
     const calls = signedIn(page([property(1)]), {
       'GET /leases': page([

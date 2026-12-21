@@ -20,6 +20,24 @@ export const propertyKeys = {
   list: (filters: PropertyListFilters) => [...propertyKeys.lists(), filters] as const,
   detail: (id: string) => [...propertyKeys.all, 'detail', id] as const,
   units: (id: string) => [...propertyKeys.all, 'units', id] as const,
+  stats: () => [...propertyKeys.all, 'stats'] as const,
+}
+
+/** GetPropertyStats in property_handler_ownership_codes.go (services.PropertyStatusCounts). */
+export interface PropertyStatusCounts {
+  /** Every property of the agency except inactive (deleted) ones. */
+  total: number
+  /** Per PropertyStatus; a status with no property is 0. */
+  by_status: Partial<Record<string, number>>
+}
+
+/**
+ * GET /properties/stats → data: the agency's property counts by status, for
+ * the list's KPI cards (independent of the list's filters and pages). No
+ * history: there is no change vs last month.
+ */
+export function getPropertyStats(signal?: AbortSignal) {
+  return api.get<PropertyStatusCounts>('/properties/stats', { signal })
 }
 
 /**
@@ -111,6 +129,25 @@ export function fetchPropertyImage(url: string, signal?: AbortSignal): Promise<B
   if (path === url) return null
   return api.blob(path, { signal })
 }
+
+/**
+ * PATCH /properties/{id}/status (needs properties:approve) → { property }.
+ * The app uses it only to publish a draft (status "available"): the handler
+ * does not check the status it is given, so nothing else is ever sent.
+ * Once available, the backend moves it to partially or fully rented as
+ * leases start and end.
+ */
+export async function publishProperty(propertyId: string) {
+  const data = await api.patch<{ property: ApiProperty }>(
+    `/properties/${encodeURIComponent(propertyId)}/status`,
+    { status: 'available', reason: 'Published' },
+  )
+  return data.property
+}
+
+/** Saved with "Save as draft": not published yet (a status only the database knows). */
+export const isDraft = (property: Pick<ApiProperty, 'property_status'>) =>
+  property.property_status === 'draft'
 
 /** GET /properties/{id}/units → { units }. */
 export async function listPropertyUnits(propertyId: string, signal?: AbortSignal) {

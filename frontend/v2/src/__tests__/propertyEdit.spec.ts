@@ -280,6 +280,8 @@ describe('edit property page', () => {
     expect(calls(all, 'DELETE /properties/property-1/files/img-1')).toHaveLength(1)
     expect(calls(all, 'PATCH /properties/property-1/images/img-2/primary')).toHaveLength(1)
     expect(calls(all, 'POST /properties')).toHaveLength(0)
+    // Not a draft: the status is left alone.
+    expect(calls(all, 'PATCH /properties/property-1/status')).toHaveLength(0)
 
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.properties'))
     await flushPromises()
@@ -306,5 +308,93 @@ describe('edit property page', () => {
     await vi.waitFor(() => wrapper.get('[data-testid="property-form"]'))
 
     expect(wrapper.text()).toContain('ne peuvent plus être modifiés après la création')
+  })
+})
+
+describe('publishing a draft from the edit form', () => {
+  const DRAFT: ApiProperty = { ...PROPERTY, property_status: 'draft' }
+  const PUBLISHED: ApiProperty = { ...PROPERTY, property_status: 'available' }
+  const EDITOR = ['properties:read', 'properties:update', 'owners:read']
+
+  function draftApi(extra: Handlers = {}, permissions?: string[]) {
+    return signedIn(
+      {
+        'GET /properties/property-1': ok({ property: DRAFT }),
+        'PUT /properties/property-1': ok({ property: DRAFT }),
+        'PATCH /properties/property-1/status': ok({ property: PUBLISHED }),
+        ...extra,
+      },
+      permissions,
+    )
+  }
+
+  /** Description, owner, features, then the review with the box ticked. */
+  async function toReview(wrapper: VueWrapper) {
+    await next(wrapper)
+    await next(wrapper)
+    await next(wrapper)
+    expect(currentStep(wrapper)).toBe('step-review')
+    await wrapper.get('[data-testid="confirm-accurate"]').trigger('click')
+    await settle()
+  }
+
+  it('saves, then publishes the draft', async () => {
+    const all = draftApi()
+    const { wrapper } = await openEdit()
+    await toReview(wrapper)
+    expect(wrapper.get('[data-testid="property-next"]').text()).toContain('Save and publish')
+    await next(wrapper)
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.properties'))
+    const order = all.map((call) => call.route)
+    expect(order.indexOf('PUT /properties/property-1')).toBeLessThan(
+      order.indexOf('PATCH /properties/property-1/status'),
+    )
+    expect(lastCall(calls(all, 'PATCH /properties/property-1/status'))?.body).toEqual({
+      status: 'available',
+      reason: 'Published',
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="property-notice"]').text()).toContain(
+      'Villa Test was saved and published.',
+    )
+  })
+
+  it('keeps it a draft with "Save as draft"', async () => {
+    const all = draftApi()
+    const { wrapper } = await openEdit()
+    await wrapper.get('[data-testid="property-draft"]').trigger('click')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.properties'))
+    expect(calls(all, 'PUT /properties/property-1')).toHaveLength(1)
+    expect(calls(all, 'PATCH /properties/property-1/status')).toHaveLength(0)
+  })
+
+  it('only saves, and says who can publish, without properties:approve', async () => {
+    const all = draftApi({}, EDITOR)
+    const { wrapper } = await openEdit()
+    await toReview(wrapper)
+    expect(wrapper.get('[data-testid="property-next"]').text()).toContain('Save changes')
+    expect(wrapper.get('[data-testid="property-publish-hint"]').text()).toContain(
+      'Only someone allowed to approve properties can publish it.',
+    )
+    await next(wrapper)
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.properties'))
+    expect(calls(all, 'PATCH /properties/property-1/status')).toHaveLength(0)
+  })
+
+  it('stays on the form when the save worked but publishing did not', async () => {
+    const all = draftApi({ 'PATCH /properties/property-1/status': fail(500, 'internal_error') })
+    const { wrapper } = await openEdit()
+    await toReview(wrapper)
+    await next(wrapper)
+
+    await vi.waitFor(() => wrapper.get('[data-testid="property-form-error"]'))
+    expect(wrapper.get('[data-testid="property-form-error"]').text()).toContain(
+      'Your changes to Villa Test were saved, but it could not be published.',
+    )
+    expect(calls(all, 'PUT /properties/property-1')).toHaveLength(1)
+    expect(router.currentRoute.value.name).toBe('agency.properties.edit')
   })
 })

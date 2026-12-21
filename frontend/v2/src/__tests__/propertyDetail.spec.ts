@@ -234,13 +234,40 @@ describe('property detail page', () => {
     expect(stats).toContain('2000')
     expect(stats).toContain('Semi-furnished')
 
-    expect(wrapper.get('[data-testid="property-about"]').text()).toContain('belle villa')
+    const about = wrapper.get('[data-testid="property-about"]')
+    expect(about.text()).toContain('Description')
+    expect(about.text()).toContain('belle villa')
+    expect(about.text()).not.toContain('About')
+    // The text fits, so nothing to show more of.
+    expect(about.find('[data-testid="property-about-toggle"]').exists()).toBe(false)
 
     const features = wrapper.get('[data-testid="property-features"]').text()
     expect(features).toContain('Pool')
     expect(features).toContain('Water')
     expect(features).toContain('rooftop')
     expect(features).not.toContain('Garden')
+  })
+
+  it('offers "Show more" when the description is cut off', async () => {
+    // jsdom lays nothing out: make every paragraph taller than its box.
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200)
+    const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80)
+    try {
+      signedIn()
+      const { wrapper } = await openDetail()
+      const toggle = wrapper.get('[data-testid="property-about-toggle"]')
+      expect(toggle.text()).toBe('Show more')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.get('#property-about-text').classes()).toContain('line-clamp-4')
+
+      await toggle.trigger('click')
+      expect(toggle.text()).toBe('Show less')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(wrapper.get('#property-about-text').classes()).not.toContain('line-clamp-4')
+    } finally {
+      scroll.mockRestore()
+      client.mockRestore()
+    }
   })
 
   it('offers the engagement types the property does not have', async () => {
@@ -606,5 +633,61 @@ describe('units table', () => {
     expect(wrapper.find('[data-testid="unit-actions-101"]').exists()).toBe(false)
     await rows(wrapper)[0]!.trigger('click')
     expect(rows(wrapper)[0]!.attributes('data-state')).toBeUndefined()
+  })
+})
+
+describe('publishing a draft from the detail page', () => {
+  const DRAFT = { ...PROPERTY, property_status: 'draft' }
+
+  it('publishes a draft for a user allowed to approve', async () => {
+    let current: ApiProperty = DRAFT
+    const api = signedIn({
+      'GET /properties/property-1': () => ok({ property: current }),
+      'PATCH /properties/property-1/status': () => {
+        current = { ...DRAFT, property_status: 'available' }
+        return ok({ property: current })
+      },
+    })
+    const { wrapper } = await openDetail()
+    expect(wrapper.find('[data-testid="property-active"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="property-detail-publish"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="property-detail-publish"]').exists()).toBe(false),
+    )
+    expect(api.find((call) => call.route === 'PATCH /properties/property-1/status')?.body).toEqual({
+      status: 'available',
+      reason: 'Published',
+    })
+    expect(wrapper.get('[data-testid="property-active"]').text()).toBe('Active')
+  })
+
+  it('says when publishing is refused', async () => {
+    signedIn({
+      'GET /properties/property-1': ok({ property: DRAFT }),
+      'PATCH /properties/property-1/status': fail(403, 'forbidden'),
+    })
+    const { wrapper } = await openDetail()
+    await wrapper.get('[data-testid="property-detail-publish"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="property-publish-error"]'))
+    expect(wrapper.get('[data-testid="property-publish-error"]').text()).toContain(
+      'You are not allowed to publish this property.',
+    )
+  })
+
+  it('offers no Publish without properties:approve', async () => {
+    signedIn({ 'GET /properties/property-1': ok({ property: DRAFT }) }, [
+      'properties:read',
+      'properties:update',
+    ])
+    const { wrapper } = await openDetail()
+    expect(wrapper.find('[data-testid="property-detail-edit"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="property-detail-publish"]').exists()).toBe(false)
+  })
+
+  it('offers no Publish for a published property', async () => {
+    signedIn()
+    const { wrapper } = await openDetail()
+    expect(wrapper.find('[data-testid="property-detail-publish"]').exists()).toBe(false)
   })
 })

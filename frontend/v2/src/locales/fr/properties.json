@@ -9,8 +9,8 @@
     "partiallyRented": "Partiellement loués",
     "available": "Disponibles",
     "maintenance": "En maintenance",
-    "vsLastMonth": "vs mois dernier",
-    "viewDetails": "voir le détail"
+    "viewDetails": "voir le détail",
+    "viewDetailsOf": "Voir les biens : {label}"
   },
   "filters": {
     "type": "Type de bien",
@@ -299,7 +299,8 @@
     "drafted": "{title} a été enregistré comme brouillon.",
     "failedPhotos": "Toutes les photos ont été envoyées. | 1 photo n'a pas pu être envoyée. | {n} photos n'ont pas pu être envoyées.",
     "dismiss": "Fermer",
-    "updated": "{title} a été mis à jour."
+    "updated": "{title} a été mis à jour.",
+    "published": "{title} a été enregistré et publié."
   },
   "edit": {
     "pageTitle": "Modifier le bien",
@@ -311,6 +312,13 @@
     "ownerLocked": "Le propriétaire ne peut pas être changé ici. Le transfert d'un bien à un autre propriétaire arrive bientôt.",
     "errors": {
       "notFound": "Ce bien n'existe plus. Il a peut-être été supprimé."
+    },
+    "publish": {
+      "submit": "Enregistrer et publier",
+      "saving": "Publication…",
+      "needsApproval": "Ce bien est un brouillon. Seule une personne autorisée à approuver les biens peut le publier.",
+      "failed": "Vos modifications de {title} sont enregistrées, mais le bien n’a pas pu être publié. Réessayez.",
+      "forbidden": "Vos modifications de {title} sont enregistrées, mais vous n’êtes pas autorisé à le publier."
     }
   },
   "unitTypes": {
@@ -440,7 +448,8 @@
       "pool": "Piscine",
       "squareMetres": "{value} m²",
       "yes": "Oui",
-      "no": "Non"
+      "no": "Non",
+      "previous": "Voir les caractéristiques précédentes"
     },
     "furnishing": {
       "unfurnished": "Non meublé",
@@ -455,10 +464,10 @@
       "renovation_needed": "À rénover"
     },
     "about": {
-      "title": "À propos du bien",
+      "title": "Description",
       "empty": "Pas encore de description.",
-      "more": "Lire la suite",
-      "less": "Réduire"
+      "more": "Voir plus",
+      "less": "Voir moins"
     },
     "gallery": {
       "label": "Photos",
@@ -572,6 +581,11 @@
       "count": "Aucune photo | 1 photo | {n} photos",
       "manage": "Gérer les photos",
       "cover": "Couverture"
+    },
+    "publish": {
+      "action": "Publier",
+      "failed": "Le bien n’a pas pu être publié. Réessayez.",
+      "forbidden": "Vous n’êtes pas autorisé à publier ce bien."
     }
   },
   "unitTable": {

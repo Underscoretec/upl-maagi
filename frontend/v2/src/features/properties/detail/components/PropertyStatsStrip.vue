@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { ChevronRight } from '@lucide/vue'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { useScroll } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 
@@ -55,8 +55,10 @@ const stats = computed(() => {
   return all.filter((stat): stat is { id: string; value: string } => !!stat.value)
 })
 
-function scrollRight() {
-  x.value += 240
+/** About two tiles per click. */
+const STEP = 240
+const scrollBy = (direction: 1 | -1) => {
+  x.value = Math.max(0, x.value + direction * STEP)
 }
 </script>
 
@@ -64,13 +66,13 @@ function scrollRight() {
   <section class="relative" :aria-label="t('properties.detail.stats.label')">
     <ul
       ref="strip"
-      class="grid auto-cols-[minmax(5.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto scroll-smooth p-px pr-12 motion-reduce:scroll-auto [scrollbar-width:none]"
+      class="flex gap-2 overflow-x-auto scroll-smooth p-px motion-reduce:scroll-auto [scrollbar-width:none]"
       data-testid="property-stats"
     >
       <li
         v-for="stat in stats"
         :key="stat.id"
-        class="grid justify-items-center gap-1.5 rounded-lg border bg-background px-2 py-3 text-center shadow-xs dark:border-input dark:bg-input/30"
+        class="grid min-w-22 flex-[1_0_auto] justify-items-center gap-1.5 rounded-lg border bg-background px-3 py-3 text-center shadow-xs dark:border-input dark:bg-input/30"
       >
         <span class="text-xs whitespace-nowrap text-muted-foreground">{{
           t(`properties.detail.stats.${stat.id}`)
@@ -78,14 +80,34 @@ function scrollRight() {
         <span class="text-base font-medium whitespace-nowrap tabular-nums">{{ stat.value }}</span>
       </li>
     </ul>
-    <button
-      v-if="!arrivedState.right"
-      type="button"
-      class="absolute top-1/2 right-0 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border bg-primary/10 text-primary shadow-sm backdrop-blur hover:bg-primary/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-      :aria-label="t('properties.detail.stats.more')"
-      @click="scrollRight"
+    <!-- Arrows over a fade of the page background, each only when there is more that way. -->
+    <div
+      v-if="!arrivedState.left"
+      class="pointer-events-none absolute inset-y-0 left-0 flex w-16 items-center bg-linear-to-r from-background via-background/80 to-transparent"
     >
-      <ChevronRight class="size-4" aria-hidden="true" />
-    </button>
+      <button
+        type="button"
+        class="pointer-events-auto flex size-9 items-center justify-center rounded-full border bg-background text-primary shadow-sm hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        :aria-label="t('properties.detail.stats.previous')"
+        data-testid="stats-previous"
+        @click="scrollBy(-1)"
+      >
+        <ChevronLeft class="size-4" aria-hidden="true" />
+      </button>
+    </div>
+    <div
+      v-if="!arrivedState.right"
+      class="pointer-events-none absolute inset-y-0 right-0 flex w-16 items-center justify-end bg-linear-to-l from-background via-background/80 to-transparent"
+    >
+      <button
+        type="button"
+        class="pointer-events-auto flex size-9 items-center justify-center rounded-full border bg-background text-primary shadow-sm hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        :aria-label="t('properties.detail.stats.more')"
+        data-testid="stats-next"
+        @click="scrollBy(1)"
+      >
+        <ChevronRight class="size-4" aria-hidden="true" />
+      </button>
+    </div>
   </section>
 </template>

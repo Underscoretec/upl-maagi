@@ -9,8 +9,8 @@
     "partiallyRented": "Partially rented",
     "available": "Available",
     "maintenance": "Maintenance",
-    "vsLastMonth": "vs last month",
-    "viewDetails": "view details"
+    "viewDetails": "view details",
+    "viewDetailsOf": "Show properties: {label}"
   },
   "filters": {
     "type": "Property type",
@@ -299,7 +299,8 @@
     "drafted": "{title} was saved as a draft.",
     "failedPhotos": "All photos were uploaded. | 1 photo could not be uploaded. | {n} photos could not be uploaded.",
     "dismiss": "Dismiss",
-    "updated": "{title} was updated."
+    "updated": "{title} was updated.",
+    "published": "{title} was saved and published."
   },
   "edit": {
     "pageTitle": "Edit property",
@@ -311,6 +312,13 @@
     "ownerLocked": "The owner cannot be changed here. Transferring a property to another owner is coming soon.",
     "errors": {
       "notFound": "This property no longer exists. It may have been deleted."
+    },
+    "publish": {
+      "submit": "Save and publish",
+      "saving": "Publishing…",
+      "needsApproval": "This property is a draft. Only someone allowed to approve properties can publish it.",
+      "failed": "Your changes to {title} were saved, but it could not be published. Try again.",
+      "forbidden": "Your changes to {title} were saved, but you are not allowed to publish it."
     }
   },
   "unitTypes": {
@@ -440,7 +448,8 @@
       "pool": "Pool",
       "squareMetres": "{value} m²",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "previous": "Show previous characteristics"
     },
     "furnishing": {
       "unfurnished": "Unfurnished",
@@ -455,10 +464,10 @@
       "renovation_needed": "Needs renovation"
     },
     "about": {
-      "title": "About The {type}",
+      "title": "Description",
       "empty": "No description yet.",
-      "more": "Read more",
-      "less": "Read less"
+      "more": "Show more",
+      "less": "Show less"
     },
     "gallery": {
       "label": "Photos",
@@ -572,6 +581,11 @@
       "count": "No photos | 1 photo | {n} photos",
       "manage": "Manage photos",
       "cover": "Cover"
+    },
+    "publish": {
+      "action": "Publish",
+      "failed": "The property could not be published. Try again.",
+      "forbidden": "You are not allowed to publish this property."
     }
   },
   "unitTable": {
