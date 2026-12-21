@@ -1,5 +1,20 @@
 # MAAGI API Changelog
 
+## 1.63.0 — 2026-12-22 — Engagement date rules, leases by engagement, property status counts
+
+### Added
+
+- **Leases by engagement** — `GET /leases?engagement_id=<uuid>` lists the leases signed under one engagement.
+- **Property status counts** — `GET /properties/stats` returns the tenant's property total and the count per status (all properties, not one page).
+- **Error codes** — `ENGAGEMENT_START_DATE_LOCKED` (400), `ENGAGEMENT_PROPERTY_NOT_FOUND` (400) and `ENGAGEMENT_PROPERTY_HAS_NO_OWNER` (400), the last two on `POST /engagements` instead of a generic 500 `ENGAGEMENT_UNEXPECTED_ERROR`.
+
+### Changed
+
+- **Engagement dates** — `PATCH /engagements/{id}` refuses a new `start_date` on an `active` or `paused` engagement (same date accepted). `end_date` before `start_date` is refused on create and update (`ENGAGEMENT_END_BEFORE_START`).
+- **Handover** — replacing an active engagement ends it the day before the new one starts, but never before its own start date.
+- **Commission on create** — the engagement and its commission rule are saved together; if the rule cannot be saved, the create fails and nothing is kept.
+- **Expiring filter** — `expiring=true` and the `expiring_soon` statistic include engagements ending today (compared by UTC calendar day, today to 30 days ahead).
+
 ## 1.62.0 — 2026-12-20 — Withholding requests and credits on the owner's tax
 
 ### Added

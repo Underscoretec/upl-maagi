@@ -115,10 +115,12 @@ type LeaseListFilters struct {
 	Status     *string    `json:"status,omitempty"`
 	PropertyID *domain.ID `json:"property_id,omitempty"`
 	RenterID   *domain.ID `json:"renter_id,omitempty"`
-	RenterCode *string    `json:"renter_code,omitempty"`
-	Search     *string    `json:"search,omitempty"` // Text search across lease number, property name/code, renter name/email
-	SortBy     string     `json:"sort_by,omitempty"`
-	SortOrder  string     `json:"sort_order,omitempty"` // "asc" or "desc"
+	// EngagementID restricts to leases signed under one engagement.
+	EngagementID *domain.ID `json:"engagement_id,omitempty"`
+	RenterCode   *string    `json:"renter_code,omitempty"`
+	Search       *string    `json:"search,omitempty"` // Text search across lease number, property name/code, renter name/email
+	SortBy       string     `json:"sort_by,omitempty"`
+	SortOrder    string     `json:"sort_order,omitempty"` // "asc" or "desc"
 
 	// ExpiringInDays filters to active leases whose end_date falls within
 	// [today, today+N days] (both bounds inclusive, UTC midnight). Mirrors

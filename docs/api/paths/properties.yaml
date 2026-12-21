@@ -466,6 +466,68 @@
         description: Unauthorized
       '404':
         description: Property not found
+/properties/stats:
+  get:
+    summary: Get property status counts
+    description: 'Tenant-wide property totals and per-status counts. Independent of list
+
+      pagination and filters, so it is suitable for dashboard/stat cards.
+
+      `total` is the sum of all statuses except `inactive` (soft-deleted), matching
+
+      `GET /properties`.
+
+      '
+    tags:
+    - Property Management
+    responses:
+      '200':
+        description: Property statistics retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+                data:
+                  type: object
+                  required:
+                  - total
+                  - by_status
+                  properties:
+                    total:
+                      type: integer
+                      format: int64
+                      description: Total properties (excludes inactive)
+                    by_status:
+                      type: object
+                      description: Property count keyed by status
+                      additionalProperties:
+                        type: integer
+                        format: int64
+            example:
+              success: true
+              message: Property statistics retrieved successfully
+              data:
+                total: 42
+                by_status:
+                  available: 10
+                  partially_rented: 5
+                  fully_rented: 8
+                  rented: 12
+                  sold: 3
+                  under_construction: 1
+                  maintenance: 2
+                  terminated: 1
+      '401':
+        description: Unauthorized
+      '500':
+        description: Internal Server Error
+      '501':
+        description: Not supported by the configured property service
 /properties/{id}/units/stats:
   get:
     summary: Get unit statistics for a property

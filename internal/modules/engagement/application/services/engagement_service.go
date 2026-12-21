@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"time"
 
 	engagementDomain "maagi/internal/modules/engagement/domain"
@@ -322,6 +321,9 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 	if err := engagementDomain.ValidateCommission(req.CommissionType, req.CommissionRate, req.CommissionAmount, req.CommissionTiers, req.CommissionTierMode); err != nil {
 		return nil, err
 	}
+	if err := validateDateRange(req.StartDate, req.EndDate); err != nil {
+		return nil, err
+	}
 
 	engagement, err := engagementDomain.NewEngagement(req.PropertyID, ownerID, engType, tenantID, userID)
 	if err != nil {
@@ -338,17 +340,27 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 	engagement.Metadata = req.Metadata
 	engagement.Notes = req.Notes
 
-	if err := s.repo.Create(ctx, engagement); err != nil {
-		return nil, fmt.Errorf("failed to create engagement: %w", err)
-	}
-
-	// A commission given at creation becomes the engagement's rule. Best-effort:
-	// failing the create here would leave the caller retrying into a duplicate
-	// engagement; the rate can be set again from the engagement page.
-	if s.commissionSync != nil && (req.CommissionRate != nil || req.CommissionAmount != nil || len(req.CommissionTiers) > 0) {
-		if err := s.commissionSync.SetEngagementCommission(ctx, tenantID, engagement.ID, commissionOf(engagement, nil)); err != nil {
-			log.Printf("[Engagement] Warning: commission rule for new engagement %s not written: %v", engagement.ID, err)
+	// The engagement and its commission rule are written together: if the rule
+	// can't be saved the create fails and nothing is kept (one transaction when
+	// a TxManager is wired).
+	create := func(ctx context.Context) error {
+		if err := s.repo.Create(ctx, engagement); err != nil {
+			return fmt.Errorf("failed to create engagement: %w", err)
 		}
+		if s.commissionSync != nil && (req.CommissionRate != nil || req.CommissionAmount != nil || len(req.CommissionTiers) > 0) {
+			if err := s.commissionSync.SetEngagementCommission(ctx, tenantID, engagement.ID, commissionOf(engagement, nil)); err != nil {
+				return fmt.Errorf("failed to set engagement commission: %w", err)
+			}
+		}
+		return nil
+	}
+	if s.tx != nil {
+		err = s.tx.WithinTenantTx(ctx, tenantID.String(), create)
+	} else {
+		err = create(ctx)
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	return toResponse(engagement), nil
@@ -426,6 +438,10 @@ func (s *EngagementService) handover(ctx context.Context, tenantID sharedDomain.
 			}
 			y, m, d := start.UTC().Date()
 			end := time.Date(y, m, d, 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
+			// Never before the replaced engagement's own start.
+			if outgoing.StartDate != nil && end.Before(utcDay(*outgoing.StartDate)) {
+				end = utcDay(*outgoing.StartDate)
+			}
 			if outgoing.EndDate == nil || outgoing.EndDate.After(end) {
 				outgoing.EndDate = &end
 			}
@@ -679,6 +695,13 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 	}
 
 	if req.StartDate != nil {
+		// A live engagement keeps its start: moving it into the future would leave
+		// an active engagement that has not started.
+		live := engagement.Status == engagementDomain.EngagementStatusActive || engagement.Status == engagementDomain.EngagementStatusPaused
+		if live && (engagement.StartDate == nil || !sameDay(*engagement.StartDate, *req.StartDate)) {
+			return nil, sharedDomain.NewDomainError("ENGAGEMENT_START_DATE_LOCKED",
+				fmt.Sprintf("the start date of an %s engagement cannot be changed", engagement.Status))
+		}
 		engagement.StartDate = req.StartDate
 	}
 	if req.EndDate != nil {
@@ -706,6 +729,9 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 		engagement.CommissionAmount, engagement.CommissionTiers, engagement.CommissionTierMode); err != nil {
 		return nil, err
 	}
+	if err := validateDateRange(engagement.StartDate, engagement.EndDate); err != nil {
+		return nil, err
+	}
 	if req.Metadata != nil {
 		engagement.Metadata = req.Metadata
 	}
@@ -730,6 +756,21 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 		return nil, fmt.Errorf("failed to update engagement: %w", err)
 	}
 	return toResponse(engagement), nil
+}
+
+func utcDay(t time.Time) time.Time {
+	y, m, d := t.UTC().Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
+func sameDay(a, b time.Time) bool { return utcDay(a).Equal(utcDay(b)) }
+
+// validateDateRange refuses an end date before the start date (calendar days).
+func validateDateRange(start, end *time.Time) error {
+	if start != nil && end != nil && utcDay(*end).Before(utcDay(*start)) {
+		return sharedDomain.NewDomainError("ENGAGEMENT_END_BEFORE_START", "the end date cannot be before the start date")
+	}
+	return nil
 }
 
 // commissionOf is the engagement's commission as the rule sync takes it.
