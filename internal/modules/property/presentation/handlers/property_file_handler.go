@@ -39,6 +39,17 @@ func NewPropertyFileHandler(
 // canManagePropertyFiles checks if the user has an agency/management role that allows property file operations.
 // Agency admins, managers, property managers, and system admins can manage any property's files.
 func canManagePropertyFiles(claims *middleware.UserClaims) bool {
+	// Agency owner and agency admin share full agency rights (single definition in
+	// shared/domain). Checked against every role the caller holds, by slug or name.
+	if sharedDomain.IsAgencyAdminRole(claims.Role) {
+		return true
+	}
+	for _, r := range claims.Roles {
+		if sharedDomain.IsAgencyAdminRole(r) {
+			return true
+		}
+	}
+
 	managementRoles := []string{
 		// Role names (as stored in JWT)
 		"Agency Admin", "Agency Administrator", "Agency Manager",
