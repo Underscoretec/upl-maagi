@@ -51,6 +51,7 @@
   "table": {
     "actions": "Actions",
     "untitledProperty": "Untitled property",
+    "openProperty": "Open the property {name}",
     "edit": "Edit {reference}",
     "view": "View {reference}",
     "actionsOf": "Actions for {reference}"
@@ -211,6 +212,19 @@
       "none": "This property has no engagement yet.",
       "thisOne": "This engagement",
       "openProperty": "Open the property"
+    }
+  },
+  "detail": {
+    "pageTitle": "Engagement",
+    "edit": "Edit",
+    "endDate": "End date",
+    "noNotes": "No notes.",
+    "created": "Created",
+    "updated": "Last updated",
+    "sections": {
+      "mandate": "Mandate",
+      "property": "Property and owner",
+      "record": "Record"
     }
   },
   "validation": {

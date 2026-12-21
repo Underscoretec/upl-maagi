@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
+  ArrowUpRight,
   CalendarClock,
   CalendarX2,
   Ellipsis,
@@ -12,6 +13,7 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -59,6 +61,21 @@ defineProps<{
 const emit = defineEmits<{ action: [engagement: ApiEngagement, action: EngagementActionId] }>()
 
 const { t, te, locale } = useI18n()
+const router = useRouter()
+
+/**
+ * A click anywhere on a row opens the engagement, like the reference link
+ * does (the link stays the keyboard way in). Clicks on the row's own links
+ * and buttons, and selecting text, do their own thing; Ctrl/Cmd+click opens
+ * it in a new tab.
+ */
+function openRow(event: MouseEvent, e: ApiEngagement) {
+  if ((event.target as Element).closest('a, button, input, [role="menuitem"]')) return
+  if (window.getSelection()?.toString()) return
+  const to = { name: 'agency.engagements.view', params: { id: e.id } }
+  if (event.metaKey || event.ctrlKey) window.open(router.resolve(to).href, '_blank', 'noopener')
+  else void router.push(to)
+}
 
 const COLUMNS = ['engagement', 'property', 'owner', 'period', 'commission', 'status'] as const
 
@@ -116,11 +133,17 @@ const actionsOf = computed(
       </TableBody>
 
       <TableBody v-else>
-        <TableRow v-for="e in engagements" :key="e.id" data-testid="engagement-row">
+        <TableRow
+          v-for="e in engagements"
+          :key="e.id"
+          class="cursor-pointer"
+          data-testid="engagement-row"
+          @click="openRow($event, e)"
+        >
           <TableCell class="pl-4">
             <div class="grid justify-items-start gap-1">
               <RouterLink
-                :to="{ name: 'agency.engagements.edit', params: { id: e.id } }"
+                :to="{ name: 'agency.engagements.view', params: { id: e.id } }"
                 class="rounded-sm font-mono text-xs font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 {{ engagementReference(e) }}
@@ -131,13 +154,18 @@ const actionsOf = computed(
             </div>
           </TableCell>
           <TableCell>
-            <div class="grid min-w-44">
+            <div class="grid min-w-44 justify-items-start">
+              <!-- Another page: secondary, with an arrow, so it is not taken for the row's own link. -->
               <RouterLink
                 :to="{ name: 'agency.properties.view', params: { id: e.property_id } }"
-                class="max-w-60 truncate rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                :title="e.property_title"
+                class="inline-flex max-w-60 items-center gap-1 rounded-sm text-muted-foreground hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                :title="t('engagements.table.openProperty', { name: e.property_title })"
+                data-testid="engagement-property-link"
               >
-                {{ e.property_title || t('engagements.table.untitledProperty') }}
+                <span class="truncate">{{
+                  e.property_title || t('engagements.table.untitledProperty')
+                }}</span>
+                <ArrowUpRight class="size-3.5 shrink-0" aria-hidden="true" />
               </RouterLink>
               <span class="max-w-60 truncate text-xs text-muted-foreground">
                 {{ engagementLocation(e) }}
@@ -172,8 +200,12 @@ const actionsOf = computed(
                   })
                 "
               >
+                <!-- Edit; a closed one can only be looked at. -->
                 <RouterLink
-                  :to="{ name: 'agency.engagements.edit', params: { id: e.id } }"
+                  :to="{
+                    name: isEditable(e) ? 'agency.engagements.edit' : 'agency.engagements.view',
+                    params: { id: e.id },
+                  }"
                   data-testid="edit-engagement"
                 >
                   <Pencil v-if="isEditable(e)" />

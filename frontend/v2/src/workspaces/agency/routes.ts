@@ -76,6 +76,13 @@ export const agencyRoutes: RouteRecordRaw[] = [
         meta: { titleKey: 'engagements.form.newTitle', navRoute: 'agency.engagements' },
       },
       {
+        path: 'engagements/:id',
+        name: 'agency.engagements.view',
+        component: () => import('@/features/engagements/views/EngagementDetailView.vue'),
+        props: true,
+        meta: { titleKey: 'engagements.detail.pageTitle', navRoute: 'agency.engagements' },
+      },
+      {
         path: 'engagements/:id/edit',
         name: 'agency.engagements.edit',
         component: () => import('@/features/engagements/views/EngagementEditView.vue'),

@@ -81,7 +81,7 @@ function renterName(lease: ApiLease): string {
           data-testid="engagement-row"
         >
           <RouterLink
-            :to="{ name: 'agency.engagements.edit', params: { id: engagement.id } }"
+            :to="{ name: 'agency.engagements.view', params: { id: engagement.id } }"
             class="rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {{ label('properties.detail.engagementTypes', engagement.engagement_type) }}

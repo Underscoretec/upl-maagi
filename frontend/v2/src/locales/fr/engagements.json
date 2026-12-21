@@ -51,6 +51,7 @@
   "table": {
     "actions": "Actions",
     "untitledProperty": "Bien sans titre",
+    "openProperty": "Ouvrir le bien {name}",
     "edit": "Modifier {reference}",
     "view": "Voir {reference}",
     "actionsOf": "Actions pour {reference}"
@@ -211,6 +212,19 @@
       "none": "Ce bien n’a pas encore de mandat.",
       "thisOne": "Ce mandat",
       "openProperty": "Ouvrir le bien"
+    }
+  },
+  "detail": {
+    "pageTitle": "Mandat",
+    "edit": "Modifier",
+    "endDate": "Date de fin",
+    "noNotes": "Aucune note.",
+    "created": "Créé le",
+    "updated": "Dernière modification",
+    "sections": {
+      "mandate": "Mandat",
+      "property": "Bien et propriétaire",
+      "record": "Suivi"
     }
   },
   "validation": {

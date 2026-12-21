@@ -69,7 +69,15 @@ const engagements = computed(() =>
       >
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-medium">{{ enumLabel(t, te, 'types', e.engagement_type) }}</span>
-          <span class="font-mono text-xs text-muted-foreground">{{ engagementReference(e) }}</span>
+          <span v-if="e.id === currentId" class="font-mono text-xs text-muted-foreground">{{
+            engagementReference(e)
+          }}</span>
+          <RouterLink
+            v-else
+            :to="{ name: 'agency.engagements.view', params: { id: e.id } }"
+            class="rounded-sm font-mono text-xs text-muted-foreground hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >{{ engagementReference(e) }}</RouterLink
+          >
           <Badge :variant="statusVariant(e.status)" class="ml-auto">
             {{ enumLabel(t, te, 'statuses', e.status) }}
           </Badge>

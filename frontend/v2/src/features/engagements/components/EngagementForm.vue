@@ -61,7 +61,8 @@ import { Spinner } from '@/components/ui/spinner'
 /**
  * New and edit engagement. Saving keeps a new engagement as a draft; "Save
  * and activate" then activates it (or schedules it, when it starts later). A
- * closed engagement is shown read-only. Back to the list, which confirms.
+ * closed engagement is shown read-only. Then on to the engagement's page, which
+ * confirms.
  */
 const props = defineProps<{
   /** Editing: the saved engagement. */
@@ -106,10 +107,20 @@ const showEffectiveFrom = computed(
   () => !!original && running && commissionChanged(values, original),
 )
 
+/** Where back and cancel go: the engagement's page, or the list for a new one. */
+const backTo = original
+  ? { name: 'agency.engagements.view', params: { id: original.id } }
+  : { name: 'agency.engagements' }
+
+/** Saved: on to the engagement's page, which confirms. */
 async function finish(notice: Omit<EngagementNotice, 'reference'>) {
   engagementNotice.value = { ...notice, reference: saved ? engagementReference(saved) : '' }
   finishing.value = false
-  await router.push({ name: 'agency.engagements' })
+  await router.push(
+    saved
+      ? { name: 'agency.engagements.view', params: { id: saved.id } }
+      : { name: 'agency.engagements' },
+  )
 }
 
 const submit = (activate: boolean) =>
@@ -168,9 +179,9 @@ const saveKey = computed(() =>
 <template>
   <div class="grid gap-5 py-2">
     <Button variant="ghost" size="sm" class="-ml-2 w-fit text-muted-foreground" as-child>
-      <RouterLink :to="{ name: 'agency.engagements' }">
+      <RouterLink :to="backTo" data-testid="engagement-form-back">
         <ArrowLeft />
-        {{ t('agency.nav.pages.engagements') }}
+        {{ original ? engagementReference(original) : t('agency.nav.pages.engagements') }}
       </RouterLink>
     </Button>
 
@@ -363,7 +374,7 @@ const saveKey = computed(() =>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" class="rounded-full" as-child>
-            <RouterLink :to="{ name: 'agency.engagements' }">
+            <RouterLink :to="backTo">
               {{ t(closed ? 'engagements.form.back' : 'engagements.form.cancel') }}
             </RouterLink>
           </Button>

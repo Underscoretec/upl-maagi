@@ -415,6 +415,26 @@ describe('engagements list', () => {
     expect(wrapper.get('[data-testid="expiring-filter"]').attributes('data-state')).toBe('off')
   })
 
+  it('opens the engagement from anywhere on its row; the property name opens the property', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/engagements')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-row"]'))
+
+    // The owner's name is plain text: the click goes to the row.
+    const firstRow = wrapper.findAll('[data-testid="engagement-row"]')[0]!
+    await firstRow.findAll('td')[2]!.trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-1'),
+    )
+
+    await router.push('/en/agency/engagements')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-property-link"]'))
+    await wrapper.get('[data-testid="engagement-property-link"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/agency/properties/property-1'),
+    )
+  })
+
   it('says when nothing matches and clears the filters', async () => {
     signedIn({ 'GET /engagements': page([]) })
     const { wrapper } = await mountAt('/en/agency/engagements?status=paused')
@@ -554,8 +574,9 @@ describe('new engagement', () => {
     expect(wrapper.text()).toContain('Fee per year')
   })
 
-  it('saves it, activates it and confirms on the list', async () => {
+  it('saves it, activates it and confirms on its page', async () => {
     const api = signedIn({
+      'GET /engagements/eng-5': ok(engagement(5, { status: 'active' })),
       'POST /engagements': (body) => [
         201,
         { success: true, data: { ...engagement(5, { status: 'draft' }), ...(body as object) } },
@@ -570,7 +591,9 @@ describe('new engagement', () => {
     await wrapper.get('[data-testid="commission-rate"]').setValue('8,5')
 
     await wrapper.get('[data-testid="engagement-activate"]').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.engagements'))
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-5'),
+    )
 
     expect(lastCall(calls(api, 'POST /engagements'))?.body).toEqual({
       property_id: 'property-1',
@@ -617,11 +640,29 @@ describe('editing an engagement', () => {
 
     await wrapper.get('[data-testid="engagement-notes"]').setValue('Keys at the agency')
     await wrapper.get('[data-testid="engagement-save"]').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.engagements'))
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-1'),
+    )
     expect(lastCall(calls(api, 'PATCH /engagements/eng-1'))?.body).toEqual({
       start_date: '2026-03-01T00:00:00Z',
       notes: 'Keys at the agency',
     })
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-notice"]').text()).toContain(
+        'ENG-001 was saved.',
+      ),
+    )
+  })
+
+  it('goes back to the engagement, not the list', async () => {
+    signedIn({ 'GET /engagements/eng-1': ok(engagement(1)) })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1/edit')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-form-back"]'))
+    expect(wrapper.get('[data-testid="engagement-form-back"]').text()).toContain('ENG-001')
+    await wrapper.get('[data-testid="engagement-form-back"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-1'),
+    )
   })
 
   it('asks from when a new commission applies on a running engagement', async () => {
@@ -648,6 +689,113 @@ describe('editing an engagement', () => {
     const { wrapper } = await mountAt('/en/agency/engagements/nope/edit')
     await vi.waitFor(() =>
       expect(wrapper.get('[data-testid="engagement-load-error"]').text()).toContain(
+        'This engagement could not be found.',
+      ),
+    )
+  })
+})
+
+describe('engagement page', () => {
+  it('shows what was agreed, its property and owner, and offers to edit it', async () => {
+    signedIn({
+      'GET /engagements/eng-1': ok(
+        engagement(1, { end_date: '2027-02-28T00:00:00Z', notes: 'Keys at the agency' }),
+      ),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-detail-header"]'))
+
+    expect(wrapper.get('h1').text()).toBe('ENG-001')
+    expect(wrapper.get('[data-testid="engagement-status"]').text()).toBe('Active')
+    expect(wrapper.get('[data-testid="engagement-detail-start"]').text()).toBe('Mar 1, 2026')
+    expect(wrapper.get('[data-testid="engagement-detail-end"]').text()).toBe('Feb 28, 2027')
+    expect(wrapper.get('[data-testid="engagement-commission-summary"]').text()).toBe(
+      '8% of rent collected',
+    )
+    expect(wrapper.get('[data-testid="engagement-notes-card"]').text()).toContain(
+      'Keys at the agency',
+    )
+    expect(wrapper.get('[data-testid="engagement-owner"]').text()).toBe(engagement(1).owner_name)
+    expect(wrapper.get('[data-testid="engagement-property-link"]').attributes('href')).toBe(
+      '/en/agency/properties/property-1',
+    )
+    expect(document.title).toBe('Engagement · MAAGI')
+
+    await wrapper.get('[data-testid="edit-engagement"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-1/edit'),
+    )
+  })
+
+  it('changes the status from the page and confirms it', async () => {
+    const api = signedIn({
+      'GET /engagements/eng-1': ok(engagement(1)),
+      'PATCH /engagements/eng-1': ok(engagement(1, { status: 'paused' })),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-action-pause"]'))
+    // Active: pause or close.
+    expect(
+      wrapper
+        .findAll('[data-testid^="engagement-action-"]')
+        .map((b) => b.attributes('data-testid')),
+    ).toEqual(['engagement-action-pause', 'engagement-action-close'])
+
+    await wrapper.get('[data-testid="engagement-action-pause"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(lastCall(calls(api, 'PATCH /engagements/eng-1'))?.body).toEqual({ action: 'pause' }),
+    )
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-notice"]').text()).toContain(
+        'ENG-001 is paused.',
+      ),
+    )
+  })
+
+  it('shows a closed engagement without edit or status changes', async () => {
+    signedIn({
+      'GET /engagements/eng-4': ok(
+        engagement(4, { status: 'closed', end_date: '2026-10-31T00:00:00Z' }),
+      ),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-4')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-closed"]'))
+    expect(wrapper.find('[data-testid="edit-engagement"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid^="engagement-action-"]').exists()).toBe(false)
+  })
+
+  it('lists the bands of a tiered commission', async () => {
+    signedIn({
+      'GET /engagements/eng-1': ok(
+        engagement(1, {
+          commission_type: 'tiered',
+          commission_rate: null,
+          commission_tier_mode: 'progressive',
+          commission_tiers: [
+            { up_to: 500000, rate: 8 },
+            { up_to: null, rate: 6.5 },
+          ],
+        }),
+      ),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-bands"]'))
+    const rows = wrapper
+      .findAll('[data-testid="engagement-bands"] tbody tr')
+      .map((row) => row.findAll('td').map((cell) => cell.text().replace(/\s+/g, ' ')))
+    expect(rows).toHaveLength(2)
+    expect(rows[0]![0]).toMatch(/^Up to F\sCFA\s?500,000$/)
+    expect(rows[0]![1]).toBe('8%')
+    expect(rows[1]![0]).toMatch(/^Above F\sCFA\s?500,000$/)
+    expect(rows[1]![1]).toBe('6.5%')
+    expect(wrapper.get('[data-testid="engagement-commission"]').text()).toContain('Progressive')
+  })
+
+  it('says when the engagement does not exist', async () => {
+    signedIn({ 'GET /engagements/nope': fail(404, 'ENGAGEMENT_NOT_FOUND') })
+    const { wrapper } = await mountAt('/en/agency/engagements/nope')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-load-error"]').text()).toBe(
         'This engagement could not be found.',
       ),
     )
