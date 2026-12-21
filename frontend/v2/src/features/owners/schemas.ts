@@ -96,3 +96,54 @@ export const EMPTY_OWNER: OwnerFormInput = {
   tax_id: '',
   send_invitation: false,
 }
+
+/* ------------------------------------------------------------------ */
+/* Bank account form (owner details page)                              */
+/* ------------------------------------------------------------------ */
+
+/** The account types the backend accepts (bank_account_service.go). */
+export const BANK_ACCOUNT_TYPES = ['bank', 'mobile_money', 'cash', 'other'] as const
+
+/**
+ * POST /owners/{id}/bank-accounts: holder, bank and account number are the
+ * backend's required fields. The rest is optional; an empty currency lets the
+ * backend choose its default.
+ */
+export const bankAccountFormSchema = z.object({
+  account_holder_name: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.bank.validation.holderRequired' })
+    .max(200, { error: 'owners.validation.tooLong' }),
+  bank_name: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.bank.validation.bankRequired' })
+    .max(200, { error: 'owners.validation.tooLong' }),
+  account_number: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.bank.validation.numberRequired' })
+    .max(64, { error: 'owners.validation.tooLong' }),
+  account_type: z.enum(BANK_ACCOUNT_TYPES),
+  iban: z.string().trim().max(64, { error: 'owners.validation.tooLong' }),
+  currency: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[A-Za-z]{3}$/.test(v), {
+      error: 'owners.bank.validation.currencyInvalid',
+    }),
+  is_primary: z.boolean(),
+})
+export type BankAccountFormInput = z.input<typeof bankAccountFormSchema>
+export type BankAccountFormValues = z.output<typeof bankAccountFormSchema>
+
+export const EMPTY_BANK_ACCOUNT: BankAccountFormInput = {
+  account_holder_name: '',
+  bank_name: '',
+  account_number: '',
+  account_type: 'bank',
+  iban: '',
+  currency: '',
+  is_primary: false,
+}

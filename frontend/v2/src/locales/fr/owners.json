@@ -193,5 +193,159 @@
     "invite": "Envoyer un e-mail d'invitation au propriétaire",
     "cancel": "Annuler",
     "submit": "Créer le propriétaire"
+  },
+  "details": {
+    "errors": {
+      "not_found": "Ce propriétaire est introuvable.",
+      "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
+      "network": "Le réseau est indisponible. Vérifiez votre connexion et réessayez.",
+      "has_active_properties": "Ce propriétaire a encore des biens actifs. Réaffectez-les ou supprimez-les avant de le supprimer.",
+      "file_too_large": "Ce fichier est trop volumineux. La limite est de 10 Mo.",
+      "file_empty": "Ce fichier est vide.",
+      "file_type": "Ce type de document n'est pas pris en charge.",
+      "validation": "Certaines informations ne sont pas valides. Vérifiez-les et réessayez.",
+      "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    }
+  },
+  "detail": {
+    "title": "Détails du propriétaire",
+    "sensitive": "Sensible",
+    "email": "E-mail",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "tabs": {
+      "overview": "Aperçu",
+      "properties": "Biens",
+      "expenses": "Dépenses",
+      "bank-accounts": "Comptes bancaires",
+      "advances": "Avances",
+      "statements": "Relevés"
+    },
+    "actions": {
+      "statements": "Voir les relevés",
+      "edit": "Modifier",
+      "deactivate": "Désactiver",
+      "delete": "Supprimer"
+    },
+    "bank": {
+      "title": "Comptes bancaires",
+      "empty": "Aucun compte bancaire pour le moment.",
+      "add": "Ajouter un compte bancaire",
+      "primary": "Principal"
+    },
+    "identity": {
+      "title": "Vérification d'identité",
+      "empty": "Aucun document d'identité pour le moment.",
+      "add": "Ajouter un document d'identité",
+      "submitted": "Soumis le {date}",
+      "verdict": "Identité de ce propriétaire",
+      "status": {
+        "pending": "En attente de l'agent",
+        "verified": "Vérifiée",
+        "rejected": "Rejetée",
+        "expired": "Expirée"
+      }
+    },
+    "validation": {
+      "title": "Validation",
+      "description": "Documents qui prouvent la propriété",
+      "placeholder": "Le suivi des documents reçus et la validation du dossier apparaîtront ici.",
+      "request": "Demander les documents",
+      "validate": "Valider le dossier complet"
+    },
+    "portal": {
+      "title": "Accès au portail propriétaire",
+      "afterIdentity": "Inviter après l'approbation de l'identité",
+      "ready": "Prêt à être invité",
+      "linked": "Le propriétaire a accès au portail",
+      "send": "Envoyer l'invitation",
+      "resend": "Renvoyer l'invitation",
+      "status": {
+        "none": "Non invité",
+        "pending": "Invitation envoyée",
+        "accepted": "Acceptée",
+        "expired": "Expirée"
+      }
+    },
+    "properties": {
+      "total": "Biens",
+      "units": "Unités",
+      "occupancy": "Occupation",
+      "revenue": "Revenu mensuel",
+      "empty": "Ce propriétaire n'a pas encore de bien."
+    },
+    "delete": {
+      "title": "Supprimer ce propriétaire ?",
+      "description": "{name} sera supprimé. Un propriétaire ayant des biens actifs ne peut pas être supprimé.",
+      "reason": "Motif (facultatif)"
+    },
+    "rejectIdentity": {
+      "title": "Rejeter cette identité ?",
+      "description": "L'identité de {name} sera marquée comme rejetée."
+    },
+    "done": {
+      "invited": "L'invitation a été envoyée.",
+      "identityVerified": "L'identité a été approuvée.",
+      "identityRejected": "L'identité a été rejetée.",
+      "bankAdded": "Le compte bancaire a été ajouté.",
+      "documentAdded": "Le document a été ajouté."
+    }
+  },
+  "bank": {
+    "add": {
+      "title": "Ajouter un compte bancaire",
+      "description": "Les paiements à ce propriétaire peuvent être envoyés sur ce compte.",
+      "submit": "Ajouter le compte"
+    },
+    "fields": {
+      "holder": "Titulaire du compte",
+      "bank": "Banque",
+      "type": "Type",
+      "number": "Numéro de compte",
+      "iban": "IBAN",
+      "currency": "Devise",
+      "currencyPlaceholder": "ex. XOF",
+      "primary": "Compte principal"
+    },
+    "types": {
+      "bank": "Banque",
+      "mobile_money": "Mobile money",
+      "cash": "Espèces",
+      "other": "Autre"
+    },
+    "validation": {
+      "holderRequired": "Saisissez le titulaire du compte.",
+      "bankRequired": "Saisissez la banque.",
+      "numberRequired": "Saisissez le numéro de compte.",
+      "currencyInvalid": "Utilisez un code de devise à 3 lettres, ex. XOF."
+    }
+  },
+  "documents": {
+    "add": {
+      "title": "Ajouter un document d'identité",
+      "description": "Téléversez un fichier pour ce propriétaire.",
+      "submit": "Téléverser"
+    },
+    "fields": {
+      "type": "Type de document",
+      "typePlaceholder": "Choisir un type",
+      "title": "Titre (facultatif)",
+      "file": "Fichier",
+      "fileHint": "10 Mo maximum."
+    },
+    "types": {
+      "identity_card": "Carte d'identité",
+      "passport": "Passeport",
+      "title_deed": "Titre de propriété",
+      "land_certificate": "Certificat foncier",
+      "tax_document": "Document fiscal",
+      "contract": "Contrat",
+      "invoice": "Facture",
+      "receipt": "Reçu",
+      "bank_statement": "Relevé bancaire",
+      "proof_of_address": "Justificatif de domicile",
+      "other": "Autre"
+    }
   }
 }

@@ -42,3 +42,14 @@ const VERIFICATION_VARIANT: Record<string, BadgeVariants['variant']> = {
 }
 
 export const verificationVariant = (status: string) => VERIFICATION_VARIANT[status] ?? 'muted'
+
+/**
+ * The owner details page's tags (Badge `tag-*` variants): only what the design
+ * colours is mapped (joint tenancy and company, verification pending); the rest keeps its
+ * usual variant.
+ */
+export const detailTypeVariant = (ownerType: string): BadgeVariants['variant'] =>
+  ownerType === 'joint_tenancy' || ownerType === 'company' ? 'tag-violet' : typeVariant(ownerType)
+
+export const detailVerificationVariant = (status: string): BadgeVariants['variant'] =>
+  status === 'pending' ? 'tag-warning' : verificationVariant(status)

@@ -33,5 +33,6 @@
     "description": "Ce que vous avez saisi sur cette page sera perdu.",
     "stay": "Continuer la saisie",
     "leave": "Quitter"
-  }
+  },
+  "cancel": "Annuler"
 }

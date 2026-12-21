@@ -1,5 +1,29 @@
-import { api, toPaginated, type ApiPaginatedData } from '@/lib/api'
-import type { ApiOwner, CreateOwnerPayload, OwnerListFilters, UpdateOwnerPayload } from './types'
+import { api, ApiError, toPaginated, type ApiPaginatedData, type Paginated } from '@/lib/api'
+
+import {
+  OWNER_ACTIONS,
+  OWNER_DOCUMENT_TYPES,
+  type ApiOwner,
+  type ApiOwnerDetail,
+  type ApiOwnerProperty,
+  type CreateOwnerBankAccountPayload,
+  type CreateOwnerPayload,
+  type OwnerAction,
+  type OwnerAnalytics,
+  type OwnerBankAccount,
+  type OwnerBankAccountFull,
+  type OwnerBankAccountMasked,
+  type OwnerDocument,
+  type OwnerDocumentFilters,
+  type OwnerDocumentType,
+  type OwnerListFilters,
+  type OwnerPropertyStats,
+  type OwnerStatement,
+  type OwnerStatementsPage,
+  type UpdateOwnerBankAccountPayload,
+  type UpdateOwnerPayload,
+  type UploadedOwnerDocument,
+} from './types'
 
 /** Rows per page of the owners list. The backend default is 20, its maximum 100. */
 export const OWNERS_PAGE_SIZE = 20
@@ -10,6 +34,25 @@ export const ownerKeys = {
   list: (filters: OwnerListFilters) => [...ownerKeys.lists(), filters] as const,
   directory: () => [...ownerKeys.all, 'directory'] as const,
   detail: (id: string) => [...ownerKeys.all, 'detail', id] as const,
+  /**
+   * Clear-text identity numbers. Read it with gcTime: 0 so the numbers do not
+   * stay in the cache after the screen closes (docs/DEVELOPMENT_GUIDE.md §11).
+   */
+  full: (id: string) => [...ownerKeys.all, 'full', id] as const,
+  byCode: (code: string) => [...ownerKeys.all, 'code', code] as const,
+  analytics: (id: string) => [...ownerKeys.all, 'analytics', id] as const,
+  /** Owner sub-resources: bank accounts, documents, properties (their own api files). */
+  bankAccounts: (id: string) => [...ownerKeys.all, 'bank-accounts', id] as const,
+  bankAccountsFull: (id: string) => [...ownerKeys.all, 'bank-accounts-full', id] as const,
+  documents: (id: string) => [...ownerKeys.all, 'documents', id] as const,
+  documentList: (id: string, filters: unknown) => [...ownerKeys.documents(id), filters] as const,
+  properties: (id: string) => [...ownerKeys.all, 'properties', id] as const,
+  propertyList: (id: string, page: number) => [...ownerKeys.properties(id), 'list', page] as const,
+  propertyStats: (id: string) => [...ownerKeys.properties(id), 'stats'] as const,
+  statements: (id: string) => [...ownerKeys.all, 'statements', id] as const,
+  statementList: (id: string, page: number) => [...ownerKeys.statements(id), 'list', page] as const,
+  statement: (id: string, statementId: string) =>
+    [...ownerKeys.statements(id), 'one', statementId] as const,
 }
 
 /** The most owners one request can return (the backend caps page_size at 100). */
@@ -44,9 +87,75 @@ export async function listOwnerDirectory(signal?: AbortSignal) {
   return toPaginated(data)
 }
 
-/** GET /owners/{id}: one owner, sensitive fields masked. */
+/**
+ * GET /owners/{id}: one owner, identity numbers masked.
+ * Adds the details-page fields (invitation, linked user, tax info, version).
+ * 404 when the owner is not in the user's agency.
+ */
 export function getOwner(id: string, signal?: AbortSignal) {
-  return api.get<ApiOwner>(`/owners/${encodeURIComponent(id)}`, { signal })
+  return api.get<ApiOwnerDetail>(ownerPath(id), { signal })
+}
+
+/**
+ * GET /owners/{id}/full: the same owner with clear-text passport, national id
+ * and tax id. Only call it when the user asks to reveal them: 403 without the
+ * elevated permission (finance manager, agency admin, platform admin), and
+ * every successful call is written to the audit log. Never cache it long
+ * (see ownerKeys.full) and never log or store the result.
+ */
+export function getOwnerFull(id: string, signal?: AbortSignal) {
+  return api.get<ApiOwnerDetail>(ownerPath(id, '/full'), { signal })
+}
+
+/**
+ * GET /owners/codes/{code}: find an owner by its human code (e.g. P-EHND6).
+ * The code is trimmed and encoded; an empty one is refused before the request
+ * (an empty segment would call the list endpoint). 404 when no owner has it.
+ */
+export function findOwnerByCode(code: string, signal?: AbortSignal) {
+  const trimmed = code.trim()
+  if (!trimmed) throw new ApiError(400, 'invalid_code', 'Owner code is required')
+  return api.get<ApiOwnerDetail>(`/owners/codes/${encodeURIComponent(trimmed)}`, { signal })
+}
+
+/**
+ * GET /owners/{id}/analytics: revenue and occupancy trends plus the property
+ * breakdown, in one call (the details page KPI block).
+ */
+export function getOwnerAnalytics(id: string, signal?: AbortSignal) {
+  return api.get<OwnerAnalytics>(ownerPath(id, '/analytics'), { signal })
+}
+
+/**
+ * DELETE /owners/{id} (soft delete). `reason` goes in the query string
+ * (`?reason=`); when empty the backend records "Deleted by admin".
+ * 409 when the owner still has active properties: reassign them first (the
+ * UI shows a dedicated message). 403 without permission, 404 if unknown.
+ */
+export function deleteOwner(id: string, reason?: string) {
+  return api.delete<void>(ownerPath(id), { query: { reason: reason?.trim() || undefined } })
+}
+
+/**
+ * POST /owners/{id}/send-invitation: emails the owner a portal invitation
+ * (also used to resend). The backend answers 400 with a readable message when
+ * the owner cannot be invited (e.g. already has portal access, no email).
+ * After success, refetch the owner: invitation_status becomes "pending".
+ */
+export function sendOwnerInvitation(id: string) {
+  return api.post<void>(ownerPath(id, '/send-invitation'))
+}
+
+/**
+ * PATCH /owners/{id} with an action (needs owners:approve): verify or reject
+ * the profile, verify or reject the identity. Returns the updated owner.
+ * The action is checked here too: the backend turns an unknown one into a 400.
+ */
+export function runOwnerAction(id: string, action: OwnerAction) {
+  if (!OWNER_ACTIONS.includes(action)) {
+    throw new ApiError(400, 'invalid_action', 'Unknown owner action')
+  }
+  return api.patch<ApiOwner>(ownerPath(id), { action })
 }
 
 /**
@@ -66,5 +175,301 @@ export function createOwner(payload: CreateOwnerPayload) {
  * `details` says which; an unknown id as a 500 too ("owner not found").
  */
 export function updateOwner(id: string, payload: UpdateOwnerPayload) {
-  return api.put<ApiOwner>(`/owners/${encodeURIComponent(id)}`, payload)
+  return api.put<ApiOwner>(ownerPath(id), payload)
+}
+
+/* ---------------- ids (guards every path) ---------------- */
+
+/**
+ * An id must be ONE safe path segment. Real ids are UUIDs and the backend
+ * answers 400 to anything else; this check only has to stop what would change
+ * the route before it leaves the browser: an empty id would turn
+ * `/owners/${id}` into `/owners/` (the LIST endpoint), and `/`, `..`, `?` or
+ * `#` would reach another route or add a query.
+ */
+const SAFE_ID = /^[A-Za-z0-9_-]+$/
+
+/** Whether `id` is usable in a path (lets screens skip a request that cannot be valid). */
+export const isOwnerId = (id: unknown): id is string => typeof id === 'string' && SAFE_ID.test(id)
+
+/** A request that cannot be valid: same shape as the backend's 400, no network call. */
+function invalidId(what: string): ApiError {
+  return new ApiError(400, 'invalid_id', `Invalid ${what} id`)
+}
+
+/** `/owners/{id}` + `suffix`, after checking the id. */
+export function ownerPath(ownerId: string, suffix = ''): string {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  return `/owners/${ownerId}${suffix}`
+}
+
+/** `/owners/{id}/bank-accounts/{account_id}`, after checking both ids. */
+export function bankAccountPath(ownerId: string, accountId: string): string {
+  if (!SAFE_ID.test(accountId)) throw invalidId('bank account')
+  return ownerPath(ownerId, `/bank-accounts/${accountId}`)
+}
+
+/* ---------------- bank accounts ---------------- */
+
+/**
+ * Owner bank accounts (spec tag "Owner Bank Accounts").
+ *
+ * Money destinations are the most sensitive data of an owner, so:
+ * - lists are MASKED (last digits only); the clear-text list is a separate
+ *   call that the UI makes only on an explicit "reveal" by a permitted user;
+ * - after any write, invalidate `ownerKeys.bankAccounts(id)` AND
+ *   `ownerKeys.bankAccountsFull(id)`, so no stale number stays on screen;
+ * - never log or persist what these calls return.
+ */
+
+/** GET /owners/{id}/bank-accounts: masked numbers. */
+export function listOwnerBankAccounts(ownerId: string, signal?: AbortSignal) {
+  return api
+    .get<OwnerBankAccountMasked[] | null>(ownerPath(ownerId, '/bank-accounts'), {
+      signal,
+    })
+    .then((rows) => rows ?? [])
+}
+
+/**
+ * GET /owners/{id}/bank-accounts/full: clear-text numbers. 403 without the
+ * elevated permission; every successful call is audit-logged. Read it with
+ * gcTime: 0 (see ownerKeys.bankAccountsFull).
+ */
+export function listOwnerBankAccountsFull(ownerId: string, signal?: AbortSignal) {
+  return api
+    .get<OwnerBankAccountFull[] | null>(ownerPath(ownerId, '/bank-accounts/full'), {
+      signal,
+    })
+    .then((rows) => rows ?? [])
+}
+
+/** Trim the free-text fields and drop the empty optional ones. */
+function clean<T extends object>(payload: T): T {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(payload)) {
+    const v = typeof value === 'string' ? value.trim() : value
+    if (v !== undefined && v !== '') out[key] = v
+  }
+  return out as T
+}
+
+/**
+ * POST /owners/{id}/bank-accounts → the new account (201).
+ * The backend requires holder name, bank name and account number; checked here
+ * too so an empty form never costs a request.
+ */
+export function createOwnerBankAccount(ownerId: string, payload: CreateOwnerBankAccountPayload) {
+  const body = clean(payload)
+  if (!body.account_holder_name || !body.bank_name || !body.account_number) {
+    throw new ApiError(
+      400,
+      'validation_failed',
+      'Holder name, bank name and account number are required',
+    )
+  }
+  return api.post<OwnerBankAccount>(ownerPath(ownerId, '/bank-accounts'), body)
+}
+
+/**
+ * PATCH /owners/{id}/bank-accounts/{account_id} → the updated account.
+ * Only the keys given change; an empty patch is refused before the request.
+ * Setting an empty string is NOT how to clear a field here (empty values are
+ * dropped): ask the backend owner if clearing is needed.
+ * Security note: the backend handler ignores the owner id in the path and
+ * updates by account id, so the UI must only offer accounts it listed for
+ * this owner.
+ */
+export function updateOwnerBankAccount(
+  ownerId: string,
+  accountId: string,
+  patch: UpdateOwnerBankAccountPayload,
+) {
+  const body = clean(patch)
+  if (Object.keys(body).length === 0) {
+    throw new ApiError(400, 'validation_failed', 'Nothing to update')
+  }
+  return api.patch<OwnerBankAccount>(bankAccountPath(ownerId, accountId), body)
+}
+
+/**
+ * DELETE /owners/{id}/bank-accounts/{account_id}: soft delete (the account is
+ * deactivated, 204 with no body). 404 if it no longer exists.
+ */
+export function deleteOwnerBankAccount(ownerId: string, accountId: string) {
+  return api.delete<void>(bankAccountPath(ownerId, accountId))
+}
+
+/* ---------------- documents ---------------- */
+
+/** Rows per page of the documents tab (the backend caps page_size at 100). */
+export const OWNER_DOCUMENTS_PAGE_SIZE = 20
+
+/**
+ * Largest file the browser lets through. A user-experience guard only: the
+ * backend checks size and type again with its own configured limit and can
+ * refuse (docs/DEVELOPMENT_GUIDE.md §11, Files).
+ */
+export const OWNER_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+
+/**
+ * GET /owners/{id}/documents (spec tag "Owner Documents"): paginated.
+ * The list also merges lease and payment documents; see `source`.
+ * An unknown document type is dropped rather than sent.
+ */
+export async function listOwnerDocuments(
+  ownerId: string,
+  filters: OwnerDocumentFilters,
+  signal?: AbortSignal,
+) {
+  const type = OWNER_DOCUMENT_TYPES.includes(filters.documentType as OwnerDocumentType)
+    ? filters.documentType
+    : undefined
+  const data = await api.get<ApiPaginatedData<OwnerDocument>>(ownerPath(ownerId, '/documents'), {
+    query: { page: filters.page, page_size: OWNER_DOCUMENTS_PAGE_SIZE, document_type: type },
+    signal,
+  })
+  return toPaginated(data)
+}
+
+export interface UploadOwnerDocumentInput {
+  file: File
+  documentType: OwnerDocumentType
+  /** Defaults to the document type on the backend. */
+  title?: string
+}
+
+/**
+ * POST /owners/{id}/documents (multipart) → 201 with the stored document.
+ * Refused here, before any upload: an empty file, a file over
+ * OWNER_DOCUMENT_MAX_BYTES, or an unknown document type. The backend answers
+ * 400 for a missing file or type, and 500 if storage fails.
+ * The file goes only to our API (the returned `storage_url` is not meant to
+ * be opened directly).
+ */
+export function uploadOwnerDocument(ownerId: string, input: UploadOwnerDocumentInput) {
+  const { file, documentType } = input
+  if (!OWNER_DOCUMENT_TYPES.includes(documentType)) {
+    throw new ApiError(400, 'invalid_document_type', 'Unknown document type')
+  }
+  if (file.size === 0) throw new ApiError(400, 'file_empty', 'The file is empty')
+  if (file.size > OWNER_DOCUMENT_MAX_BYTES) {
+    throw new ApiError(400, 'file_too_large', 'The file is too large')
+  }
+
+  const form = new FormData()
+  form.append('file', file)
+  form.append('document_type', documentType)
+  const title = input.title?.trim()
+  if (title) form.append('title', title)
+  return api.post<UploadedOwnerDocument>(ownerPath(ownerId, '/documents'), form)
+}
+
+/* ---------------- properties ---------------- */
+
+/** Rows per page of the owner's Properties tab. */
+export const OWNER_PROPERTIES_PAGE_SIZE = 20
+
+/**
+ * The properties endpoint is an older one: it takes `limit` and `offset` and
+ * answers `{ properties, total, page, page_size }` (no `items`, no
+ * `total_pages`). It is normalised here into the app's Paginated<T>
+ * (docs/DEVELOPMENT_GUIDE.md §7), so the tab never sees the difference.
+ */
+interface ApiOwnerPropertiesPage {
+  properties: ApiOwnerProperty[] | null
+  total: number
+  page: number
+  page_size: number
+}
+
+/**
+ * GET /owners/{id}/properties (spec tag "Owner Properties"), 1-based `page`.
+ * A page below 1 is treated as 1; the offset is computed from it.
+ */
+export async function listOwnerProperties(
+  ownerId: string,
+  page: number,
+  signal?: AbortSignal,
+): Promise<Paginated<ApiOwnerProperty>> {
+  const safePage = Math.max(1, Math.floor(page) || 1)
+  const data = await api.get<ApiOwnerPropertiesPage>(ownerPath(ownerId, '/properties'), {
+    query: {
+      limit: OWNER_PROPERTIES_PAGE_SIZE,
+      offset: (safePage - 1) * OWNER_PROPERTIES_PAGE_SIZE,
+    },
+    signal,
+  })
+  return {
+    items: data.properties ?? [],
+    total: data.total,
+    page: safePage,
+    pageSize: OWNER_PROPERTIES_PAGE_SIZE,
+    totalPages: Math.max(1, Math.ceil(data.total / OWNER_PROPERTIES_PAGE_SIZE)),
+  }
+}
+
+/**
+ * GET /owners/{id}/properties/stats: property and unit counts, occupancy and
+ * monthly revenue for the tab's statistics cards.
+ */
+export function getOwnerPropertyStats(ownerId: string, signal?: AbortSignal) {
+  return api.get<OwnerPropertyStats>(ownerPath(ownerId, '/properties/stats'), { signal })
+}
+
+/* ---------------- statements ---------------- */
+
+/** Rows per page of the owner's statements list. */
+export const OWNER_STATEMENTS_PAGE_SIZE = 20
+
+/**
+ * GET /statements?party_type=owner&party_id={ownerId} (spec tag "Statements";
+ * needs agency_financials:view, which the backend checks, so a user without it
+ * gets a 403). The shared statements endpoint, not /owners/{id}/statements:
+ * that one has no response schema in the docs.
+ *
+ * Paging is limit/offset (no cap on the backend: this guard keeps one page at
+ * OWNER_STATEMENTS_PAGE_SIZE). The answer `{statements, total_count}` is
+ * normalised into the app's Paginated<T>. `amount_due` is in minor units.
+ * `party_type` can only be `owner` or `renter` on the backend (the spec's
+ * `vendor` is a 400).
+ */
+export async function listOwnerStatements(
+  ownerId: string,
+  page: number,
+  signal?: AbortSignal,
+): Promise<Paginated<OwnerStatement>> {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  const safePage = Math.max(1, Math.floor(page) || 1)
+  const data = await api.get<OwnerStatementsPage>('/statements', {
+    query: {
+      party_type: 'owner',
+      party_id: ownerId,
+      limit: OWNER_STATEMENTS_PAGE_SIZE,
+      offset: (safePage - 1) * OWNER_STATEMENTS_PAGE_SIZE,
+    },
+    signal,
+  })
+  return {
+    items: data.statements ?? [],
+    total: data.total_count,
+    page: safePage,
+    pageSize: OWNER_STATEMENTS_PAGE_SIZE,
+    totalPages: Math.max(1, Math.ceil(data.total_count / OWNER_STATEMENTS_PAGE_SIZE)),
+  }
+}
+
+/**
+ * GET /statements/owner/{statementId}: ONE statement. Note the docs call this
+ * "statements for a party" but the handler (GetStatement) reads `id` as the
+ * STATEMENT id; a party id gives 404. Needs agency_financials:view.
+ */
+export function getOwnerStatement(statementId: string, signal?: AbortSignal) {
+  return api.get<OwnerStatement>(`/statements/owner/${statementPathId(statementId)}`, { signal })
+}
+
+/** A statement id is one safe path segment (same rule as owner ids). */
+function statementPathId(statementId: string): string {
+  if (!SAFE_ID.test(statementId)) throw invalidId('statement')
+  return statementId
 }

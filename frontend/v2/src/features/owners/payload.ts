@@ -1,8 +1,14 @@
-import { EMPTY_OWNER, type OwnerFormInput, type OwnerFormValues } from './schemas'
+import {
+  EMPTY_OWNER,
+  type BankAccountFormValues,
+  type OwnerFormInput,
+  type OwnerFormValues,
+} from './schemas'
 import {
   OWNER_STATUSES,
   OWNER_TYPES,
   type ApiOwner,
+  type CreateOwnerBankAccountPayload,
   type CreateOwnerPayload,
   type OwnerAddress,
   type OwnerStatus,
@@ -128,4 +134,19 @@ export function ownerErrorTarget(
     if (text.includes(match)) return { field, key }
   }
   return { key: 'owners.form.errors.generic' }
+}
+
+/** The POST /owners/{id}/bank-accounts body: empty optional fields left out, currency upper-case. */
+export function toCreateBankAccountPayload(
+  values: BankAccountFormValues,
+): CreateOwnerBankAccountPayload {
+  return {
+    account_holder_name: values.account_holder_name,
+    bank_name: values.bank_name,
+    account_number: values.account_number,
+    account_type: values.account_type,
+    iban: filled(values.iban),
+    currency: filled(values.currency.toUpperCase()),
+    is_primary: values.is_primary,
+  }
 }

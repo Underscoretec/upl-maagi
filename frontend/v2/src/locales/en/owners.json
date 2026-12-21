@@ -193,5 +193,159 @@
     "invite": "Send an invitation email to the owner",
     "cancel": "Cancel",
     "submit": "Create owner"
+  },
+  "details": {
+    "errors": {
+      "not_found": "This owner could not be found.",
+      "forbidden": "You do not have permission to do this.",
+      "network": "The network is unavailable. Check your connection and try again.",
+      "has_active_properties": "This owner still has active properties. Reassign or remove them before deleting.",
+      "file_too_large": "This file is too large. The limit is 10 MB.",
+      "file_empty": "This file is empty.",
+      "file_type": "This document type is not supported.",
+      "validation": "Some of the information is not valid. Check it and try again.",
+      "rate_limited": "Too many requests. Wait a moment and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "detail": {
+    "title": "Owner details",
+    "sensitive": "Sensitive",
+    "email": "Email",
+    "approve": "Approve",
+    "reject": "Reject",
+    "tabs": {
+      "overview": "Overview",
+      "properties": "Properties",
+      "expenses": "Expenses",
+      "bank-accounts": "Bank accounts",
+      "advances": "Advances",
+      "statements": "Statements"
+    },
+    "actions": {
+      "statements": "View statements",
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "delete": "Delete"
+    },
+    "bank": {
+      "title": "Bank accounts",
+      "empty": "No bank account yet.",
+      "add": "Add bank account",
+      "primary": "Primary"
+    },
+    "identity": {
+      "title": "Identity verification",
+      "empty": "No identity document yet.",
+      "add": "Add identity document",
+      "submitted": "Submitted {date}",
+      "verdict": "Identity of this owner",
+      "status": {
+        "pending": "Awaiting agent",
+        "verified": "Verified",
+        "rejected": "Rejected",
+        "expired": "Expired"
+      }
+    },
+    "validation": {
+      "title": "Validation",
+      "description": "Paperwork that proves ownership",
+      "placeholder": "Tracking of the documents received and the paperwork validation will appear here.",
+      "request": "Request documents",
+      "validate": "Validate full paperwork"
+    },
+    "portal": {
+      "title": "Owner portal access",
+      "afterIdentity": "Invite after identity is approved",
+      "ready": "Ready to invite",
+      "linked": "The owner has portal access",
+      "send": "Send invitation",
+      "resend": "Resend invitation",
+      "status": {
+        "none": "Not invited",
+        "pending": "Invitation sent",
+        "accepted": "Accepted",
+        "expired": "Expired"
+      }
+    },
+    "properties": {
+      "total": "Properties",
+      "units": "Units",
+      "occupancy": "Occupancy",
+      "revenue": "Monthly revenue",
+      "empty": "This owner has no property yet."
+    },
+    "delete": {
+      "title": "Delete this owner?",
+      "description": "{name} will be removed. An owner with active properties cannot be deleted.",
+      "reason": "Reason (optional)"
+    },
+    "rejectIdentity": {
+      "title": "Reject this identity?",
+      "description": "The identity of {name} will be marked as rejected."
+    },
+    "done": {
+      "invited": "The invitation was sent.",
+      "identityVerified": "The identity was approved.",
+      "identityRejected": "The identity was rejected.",
+      "bankAdded": "The bank account was added.",
+      "documentAdded": "The document was added."
+    }
+  },
+  "bank": {
+    "add": {
+      "title": "Add bank account",
+      "description": "Payments to this owner can be sent to this account.",
+      "submit": "Add account"
+    },
+    "fields": {
+      "holder": "Account holder",
+      "bank": "Bank",
+      "type": "Type",
+      "number": "Account number",
+      "iban": "IBAN",
+      "currency": "Currency",
+      "currencyPlaceholder": "e.g. XOF",
+      "primary": "Primary account"
+    },
+    "types": {
+      "bank": "Bank",
+      "mobile_money": "Mobile money",
+      "cash": "Cash",
+      "other": "Other"
+    },
+    "validation": {
+      "holderRequired": "Enter the account holder.",
+      "bankRequired": "Enter the bank.",
+      "numberRequired": "Enter the account number.",
+      "currencyInvalid": "Use a 3-letter currency code, e.g. XOF."
+    }
+  },
+  "documents": {
+    "add": {
+      "title": "Add identity document",
+      "description": "Upload a file for this owner.",
+      "submit": "Upload"
+    },
+    "fields": {
+      "type": "Document type",
+      "typePlaceholder": "Choose a type",
+      "title": "Title (optional)",
+      "file": "File",
+      "fileHint": "Up to 10 MB."
+    },
+    "types": {
+      "identity_card": "Identity card",
+      "passport": "Passport",
+      "title_deed": "Title deed",
+      "land_certificate": "Land certificate",
+      "tax_document": "Tax document",
+      "contract": "Contract",
+      "invoice": "Invoice",
+      "receipt": "Receipt",
+      "bank_statement": "Bank statement",
+      "proof_of_address": "Proof of address",
+      "other": "Other"
+    }
   }
 }

@@ -7,6 +7,8 @@ import CopyChip from '@/components/CopyChip.vue'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/format'
 import {
+  detailTypeVariant,
+  detailVerificationVariant,
   initials,
   ownerDisplayName,
   statusVariant,
@@ -17,9 +19,13 @@ import type { ApiOwner } from '../types'
 
 /**
  * One owner at a glance: name, code, type and verification, then the summary
- * and contact details. The `actions` slot sits next to the name (e.g. Edit).
+ * and contact details. The `actions` slot sits next to the name (e.g. Edit),
+ * `manager-actions` next to the manager's name.
  */
-const props = defineProps<{ owner: ApiOwner }>()
+const props = defineProps<{
+  owner: ApiOwner
+  /** The details page's tag colours (Badge tag-* variants, blue code chip). */ tagged?: boolean
+}>()
 
 const { t, te, locale } = useI18n()
 
@@ -39,18 +45,28 @@ const label = (group: string, value: string) =>
       >
         {{ initials(name) }}
       </span>
-      <div class="grid min-w-0 flex-1 gap-1.5">
+      <div class="grid min-w-0 flex-1 basis-40 gap-1.5">
         <div class="flex flex-wrap items-center gap-2">
-          <h3 class="truncate text-base font-medium">{{ name }}</h3>
-          <CopyChip v-if="owner.owner_code" :value="owner.owner_code" />
+          <h3 class="min-w-0 text-base font-medium wrap-break-word sm:truncate">{{ name }}</h3>
+          <CopyChip
+            v-if="owner.owner_code"
+            :value="owner.owner_code"
+            :tone="tagged ? 'info' : 'default'"
+          />
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <Badge :variant="typeVariant(owner.owner_type)">
+          <Badge
+            :variant="tagged ? detailTypeVariant(owner.owner_type) : typeVariant(owner.owner_type)"
+          >
             {{ label('types', owner.owner_type) }}
           </Badge>
           <Badge
             v-if="owner.verification_status"
-            :variant="verificationVariant(owner.verification_status)"
+            :variant="
+              tagged
+                ? detailVerificationVariant(owner.verification_status)
+                : verificationVariant(owner.verification_status)
+            "
           >
             {{ label('verification', owner.verification_status) }}
           </Badge>
@@ -116,10 +132,11 @@ const label = (group: string, value: string) =>
           >
             {{ initials(owner.manager_name) }}
           </span>
-          <span class="font-medium">{{ owner.manager_name }}</span>
+          <span class="min-w-0 font-medium wrap-break-word">{{ owner.manager_name }}</span>
           <span class="text-xs text-muted-foreground uppercase">
             {{ t('owners.summary.managerHint') }}
           </span>
+          <span class="ml-auto"><slot name="manager-actions" /></span>
         </div>
       </div>
     </section>

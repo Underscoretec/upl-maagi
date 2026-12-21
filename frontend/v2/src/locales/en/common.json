@@ -33,5 +33,6 @@
     "description": "What you entered on this page will be lost.",
     "stay": "Keep editing",
     "leave": "Leave"
-  }
+  },
+  "cancel": "Cancel"
 }

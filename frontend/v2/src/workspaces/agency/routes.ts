@@ -69,6 +69,17 @@ export const agencyRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'owners/:id',
+        name: 'agency.owners.detail',
+        component: () => import('@/features/owners/views/OwnerDetailView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'owners.detail.title',
+          permissions: ['owners:read'],
+          navRoute: 'agency.owners',
+        },
+      },
+      {
         path: 'owners/:id/edit',
         name: 'agency.owners.edit',
         component: () => import('@/features/owners/views/OwnerEditView.vue'),

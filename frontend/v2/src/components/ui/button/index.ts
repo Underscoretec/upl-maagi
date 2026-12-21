@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority'
 export { default as Button } from './Button.vue'
 
 export const buttonVariants = cva(
-  'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg data-[shape=pill]:rounded-(--radius-button) border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -17,6 +17,14 @@ export const buttonVariants = cva(
           'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
         destructive:
           'bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30',
+        // MAAGI change: outlines in --primary-accent / --destructive-accent (Figma: "Email", "Reject"), transparent fill.
+        'outline-primary':
+          'border-primary-accent bg-background text-primary-accent hover:bg-primary-accent/10 dark:bg-transparent',
+        'outline-destructive':
+          'border-destructive-accent bg-background text-destructive-accent hover:bg-destructive-accent/10 focus-visible:border-destructive-accent focus-visible:ring-destructive-accent/20 dark:bg-transparent dark:focus-visible:ring-destructive-accent/40',
+        // Filled teal of the design's "Approve" (white text). Not the agency brand.
+        'solid-primary':
+          'bg-primary-accent text-primary-accent-foreground hover:bg-primary-accent/90',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
@@ -39,4 +47,6 @@ export const buttonVariants = cva(
     },
   },
 )
+/** MAAGI change: `pill` rounds the ends fully (--radius-button, main.css); opt-in per screen. */
+export type ButtonShape = 'default' | 'pill'
 export type ButtonVariants = VariantProps<typeof buttonVariants>

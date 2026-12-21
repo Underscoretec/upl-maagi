@@ -13,6 +13,8 @@ export const tabsListVariants = cva(
       variant: {
         default: 'bg-muted',
         line: 'gap-1 bg-transparent',
+        // Pill bar of the designs: full radius, 4px padding, 5px gap.
+        pill: 'h-auto! max-w-full justify-start gap-[5px] overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-(--radius-button) bg-tab-bar p-1',
       },
     },
     defaultVariants: {

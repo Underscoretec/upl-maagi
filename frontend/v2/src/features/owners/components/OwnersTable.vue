@@ -174,14 +174,18 @@ const label = (group: 'types' | 'statuses', value: string) =>
                   <Pencil />
                 </RouterLink>
               </Button>
-              <!-- PLACEHOLDER: the owner detail page is not built yet. -->
               <Button
                 variant="outline"
                 size="icon-sm"
-                disabled
+                as-child
                 :aria-label="t('owners.table.view', { name: row.name })"
               >
-                <Eye />
+                <RouterLink
+                  :to="{ name: 'agency.owners.detail', params: { id: row.owner.id } }"
+                  data-testid="view-owner"
+                >
+                  <Eye />
+                </RouterLink>
               </Button>
             </div>
           </TableCell>

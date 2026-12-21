@@ -21,6 +21,10 @@ export const badgeVariants = cva(
         info: 'bg-info/10 text-info dark:bg-info/15',
         violet: 'bg-violet/10 text-violet dark:bg-violet/15',
         muted: 'bg-muted text-muted-foreground',
+        // MAAGI change: solid pale tags of the owner details design (tokens in main.css).
+        'tag-violet': 'bg-tag-violet text-tag-violet-foreground',
+        'tag-info': 'bg-tag-info text-tag-info-foreground',
+        'tag-warning': 'bg-tag-warning text-tag-warning-foreground',
       },
     },
     defaultVariants: {
