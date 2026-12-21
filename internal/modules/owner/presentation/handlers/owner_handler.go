@@ -35,7 +35,7 @@ type OwnerServiceInterface interface {
 	GetOwner(ctx context.Context, ownerID, userID, tenantID domain.ID) (*services.OwnerResponse, error)
 	UpdateOwner(ctx context.Context, ownerID domain.ID, req services.UpdateOwnerRequest, userID, tenantID domain.ID) (*services.OwnerResponse, error)
 	DeleteOwner(ctx context.Context, ownerID domain.ID, reason string, userID, tenantID domain.ID) error
-	ListOwners(ctx context.Context, tenantID domain.ID, limit, offset int, search, status, verificationStatus, idVerificationStatus string) (*services.OwnersResponse, error)
+	ListOwnersByType(ctx context.Context, tenantID domain.ID, limit, offset int, search, status, verificationStatus, idVerificationStatus, ownerType string) (*services.OwnersResponse, error)
 	SendOwnerInvitation(ctx context.Context, ownerID, userID, tenantID domain.ID) error
 	BulkUpdateStatus(ctx context.Context, req services.BulkStatusUpdateRequest, userID, tenantID domain.ID) (*services.BulkStatusUpdateResponse, error)
 	FindOwnerByCode(ctx context.Context, ownerCode string, tenantID domain.ID) (*services.OwnerResponse, error)
@@ -69,6 +69,16 @@ type OwnerAnalyticsProvider interface {
 	GetOwnerAnalytics(ctx context.Context, ownerID, tenantID domain.ID) (*ownerDomain.OwnerAnalytics, error)
 }
 
+// OwnerStatsProvider counts owners by status and type for the list's summary cards.
+type OwnerStatsProvider interface {
+	GetOwnerStatistics(ctx context.Context, tenantID domain.ID) (*services.OwnerStatistics, error)
+}
+
+// SetStatsProvider sets the owner statistics provider (the owner service).
+func (h *OwnerHandler) SetStatsProvider(p OwnerStatsProvider) {
+	h.statsProvider = p
+}
+
 // isNotFoundError checks if an error indicates a missing record.
 func isNotFoundError(err error) bool {
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -83,6 +93,7 @@ type OwnerHandler struct {
 	bankAccountService   BankAccountServiceInterface
 	sensitiveDataService SensitiveDataServiceInterface
 	analyticsProvider    OwnerAnalyticsProvider
+	statsProvider        OwnerStatsProvider
 	fileService          FileUploadService
 	documentService      OwnerDocumentService
 	pilotPool            *pgxpool.Pool
@@ -148,14 +159,14 @@ func NewOwnerHandlerWithSensitiveData(
 // legacy_owner_id is read from owners.metadata (set by the legacy combo
 // importer) — same JSONB path the properties export uses. Paginates in
 // 500-row chunks because the underlying service caps page size at 500.
-func (h *OwnerHandler) writeOwnersCSV(c *gin.Context, tenantID domain.ID, search, status, verificationStatus, idVerificationStatus string) {
+func (h *OwnerHandler) writeOwnersCSV(c *gin.Context, tenantID domain.ID, search, status, verificationStatus, idVerificationStatus, ownerType string) {
 	const pageSize = 500
 	var csv strings.Builder
 	csv.WriteString("id,owner_code,owner_name,email,phone,owner_type,status,verification_status,id_verification_status,legacy_owner_id\n")
 
 	offset := 0
 	for {
-		page, err := h.ownerService.ListOwners(c.Request.Context(), tenantID, pageSize, offset, search, status, verificationStatus, idVerificationStatus)
+		page, err := h.ownerService.ListOwnersByType(c.Request.Context(), tenantID, pageSize, offset, search, status, verificationStatus, idVerificationStatus, ownerType)
 		if err != nil {
 			presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list owners", err)
 			return

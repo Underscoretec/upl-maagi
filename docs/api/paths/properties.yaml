@@ -1,32 +1,105 @@
 /properties:
   get:
     summary: List all properties
-    description: Retrieve a paginated list of properties with optional filtering
+    description: |
+      Retrieve a paginated list of properties with optional filtering. Every
+      filter combines with the others, including `search` and `owner_id`.
+
+      Unless `status` is given, deleted (`inactive`), `sold` and `terminated`
+      properties are left out, for the plain list, for `search` and for the owner
+      filter alike. A property owner only ever sees their own properties.
+
+      The same filters are read by the deprecated `POST /properties/search`.
     tags:
     - Property Management
     parameters:
     - name: page
       in: query
+      description: Page number, from 1.
       schema:
         type: integer
         default: 1
-    - name: limit
+    - name: page_size
       in: query
+      description: Items per page (`limit` is not read on this endpoint).
       schema:
         type: integer
         default: 20
-    - name: property_type
+        maximum: 100
+    - name: type
       in: query
+      description: Property type (`property_type` is accepted too).
       schema:
         type: string
     - name: status
       in: query
+      description: One status. `draft` lists the properties still being filled in.
       schema:
         type: string
+        enum: [draft, available, partially_rented, fully_rented, rented, sold, under_construction, maintenance, terminated, inactive]
+    - name: search
+      in: query
+      description: Text in the title, description, code, city, neighborhood or owner name.
+      schema:
+        type: string
+    - name: owner_id
+      in: query
+      description: Only this owner's properties (`ownerId` is accepted too).
+      schema:
+        type: string
+        format: uuid
     - name: city
       in: query
       schema:
         type: string
+    - name: neighborhood
+      in: query
+      schema:
+        type: string
+    - name: min_price
+      in: query
+      description: Lowest current value, in minor units.
+      schema:
+        type: integer
+        minimum: 0
+    - name: max_price
+      in: query
+      description: Highest current value, in minor units.
+      schema:
+        type: integer
+        minimum: 0
+    - name: min_bedrooms
+      in: query
+      schema: {type: integer, minimum: 0}
+    - name: max_bedrooms
+      in: query
+      schema: {type: integer, minimum: 0}
+    - name: min_bathrooms
+      in: query
+      schema: {type: integer, minimum: 0}
+    - name: max_bathrooms
+      in: query
+      schema: {type: integer, minimum: 0}
+    - name: min_area
+      in: query
+      description: Smallest total area, in m².
+      schema: {type: number, minimum: 0}
+    - name: max_area
+      in: query
+      description: Largest total area, in m².
+      schema: {type: number, minimum: 0}
+    - name: sortBy
+      in: query
+      description: Column to sort by (`sort_by` is accepted too). Default `created_at`.
+      schema:
+        type: string
+        enum: [created_at, updated_at, title, city, property_code, bedrooms, bathrooms, total_area, current_value, property_type, property_status]
+    - name: sortOrder
+      in: query
+      description: '`asc` or `desc` (`sort_order` is accepted too). Default `desc`.'
+      schema:
+        type: string
+        enum: [asc, desc]
     - name: has_active_engagement
       in: query
       description: |
@@ -58,7 +131,11 @@
               $ref: ../components/schemas/properties.yaml#/PropertyListResponse
   post:
     summary: Create a new property
-    description: Create a new property record
+    description: |
+      Create a new property record. `city` and an owner (`owner_id`) are required,
+      except when `status` is `draft`: a draft can be saved without them. Both are
+      needed to move it out of draft (400 `property_draft_incomplete`).
+      `landmark`, `virtual_tour_url` and `manager_id` are saved with the property.
     tags:
     - Property Management
     requestBody:
@@ -103,7 +180,10 @@
                   $ref: ../components/schemas/properties.yaml#/Property
   put:
     summary: Update property
-    description: Update an existing property's information
+    description: |
+      Update an existing property. Only the fields sent change, including inside
+      `address`: sending `{"address": {"street": "2 New St"}}` leaves the district,
+      postal code, latitude and longitude as they were.
     tags:
     - Property Management
     parameters:
@@ -118,7 +198,7 @@
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/properties.yaml#/CreatePropertyRequest
+            $ref: ../components/schemas/properties.yaml#/UpdatePropertyRequest
     responses:
       '200':
         description: Property updated successfully
@@ -475,7 +555,7 @@
 
       `total` is the sum of all statuses except `inactive` (soft-deleted), matching
 
-      `GET /properties`.
+      `GET /properties`. `draft` properties are counted in `by_status` and in `total`.
 
       '
     tags:

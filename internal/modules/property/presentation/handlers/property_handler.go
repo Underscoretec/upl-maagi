@@ -11,6 +11,7 @@ import (
 
 // validPropertyStatuses contains all valid property status values
 var validPropertyStatuses = map[propertyDomain.PropertyStatus]bool{
+	propertyDomain.PropertyStatusDraft:             true,
 	propertyDomain.PropertyStatusAvailable:         true,
 	propertyDomain.PropertyStatusPartiallyRented:   true,
 	propertyDomain.PropertyStatusFullyRented:       true,
@@ -29,7 +30,7 @@ func isValidPropertyStatus(status string) bool {
 
 // getValidPropertyStatusList returns a comma-separated list of valid statuses
 func getValidPropertyStatusList() string {
-	return "available, partially_rented, fully_rented, rented, sold, under_construction, maintenance, terminated, inactive"
+	return "draft, available, partially_rented, fully_rented, rented, sold, under_construction, maintenance, terminated, inactive"
 }
 
 // PropertyServiceInterface defines the interface that property services must implement

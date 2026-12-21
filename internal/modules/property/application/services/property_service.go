@@ -71,13 +71,15 @@ type CreatePropertyRequest struct {
 	Description     string                                 `json:"description"`
 	PropertyType    propertyDomain.PropertyType            `json:"property_type" binding:"required"`
 	Address         domain.Address                         `json:"address" binding:"required"`
-	City            string                                 `json:"city" binding:"required"`
+	City            string                                 `json:"city"` // required unless status is draft
 	Neighborhood    string                                 `json:"neighborhood"`
 	Region          string                                 `json:"region"`
 	Country         string                                 `json:"country" binding:"required"`
 	GPS             *propertyDomain.GPSCoordinates         `json:"gps,omitempty"`
 	Characteristics propertyDomain.PropertyCharacteristics `json:"characteristics"`
-	OwnerID         domain.ID                              `json:"owner_id"` // Optional for unit_ownership model
+	OwnerID         domain.ID                              `json:"owner_id"` // Optional for unit_ownership model and for a draft
+	// ManagerID is the property manager (a user of the agency).
+	ManagerID *domain.ID `json:"manager_id,omitempty"`
 	PurchasePrice   *domain.Money                          `json:"purchase_price,omitempty"`
 	CurrentValue    *domain.Money                          `json:"current_value,omitempty"`
 	LegalInfo       propertyDomain.PropertyLegalInfo       `json:"legal_info"`
@@ -95,20 +97,72 @@ type CreatePropertyRequest struct {
 	AddressDescription string                 `json:"address_description,omitempty"`
 	PlusCode           string                 `json:"plus_code,omitempty"`
 	What3Words         string                 `json:"what3words,omitempty"`
+	Landmark           string                 `json:"landmark,omitempty"`
+	VirtualTourURL     string                 `json:"virtual_tour_url,omitempty"`
 	ImportMetadata     map[string]interface{} `json:"import_metadata,omitempty"`
 
 	// Multi-unit property fields
 	IsMultiUnit    bool   `json:"is_multi_unit,omitempty"`
 	OwnershipModel string `json:"ownership_model,omitempty"` // single_owner, co_ownership, unit_ownership
 
-	// Optional status override (defaults to "available" if empty)
+	// Optional status (defaults to "available" if empty). "draft" saves the
+	// property without an owner or a city.
 	Status propertyDomain.PropertyStatus `json:"status,omitempty"`
+}
+
+// AddressPatch carries the fields of an address update. Only the fields sent
+// change: the others keep their stored value (a PUT with just "street" no
+// longer wipes district, postal_code, latitude or longitude).
+type AddressPatch struct {
+	Street     *string  `json:"street,omitempty"`
+	City       *string  `json:"city,omitempty"`
+	District   *string  `json:"district,omitempty"`
+	PostalCode *string  `json:"postal_code,omitempty"`
+	Country    *string  `json:"country,omitempty"`
+	Latitude   *float64 `json:"latitude,omitempty"`
+	Longitude  *float64 `json:"longitude,omitempty"`
+}
+
+// FullAddressPatch is a patch that sets every field of addr (a full replace,
+// for callers that always send the whole address).
+func FullAddressPatch(addr domain.Address) *AddressPatch {
+	return &AddressPatch{
+		Street: &addr.Street, City: &addr.City, District: &addr.District, PostalCode: &addr.PostalCode,
+		Country: &addr.Country, Latitude: &addr.Latitude, Longitude: &addr.Longitude,
+	}
+}
+
+// ApplyTo merges the patch into addr.
+func (a *AddressPatch) ApplyTo(addr *domain.Address) {
+	if a.Street != nil {
+		addr.Street = *a.Street
+	}
+	if a.City != nil {
+		addr.City = *a.City
+	}
+	if a.District != nil {
+		addr.District = *a.District
+	}
+	if a.PostalCode != nil {
+		addr.PostalCode = *a.PostalCode
+	}
+	if a.Country != nil {
+		addr.Country = *a.Country
+	}
+	if a.Latitude != nil {
+		addr.Latitude = *a.Latitude
+	}
+	if a.Longitude != nil {
+		addr.Longitude = *a.Longitude
+	}
 }
 
 type UpdatePropertyRequest struct {
 	Title           *string                                 `json:"title,omitempty"`
 	Description     *string                                 `json:"description,omitempty"`
-	Address         *domain.Address                         `json:"address,omitempty"`
+	Address         *AddressPatch                           `json:"address,omitempty"`
+	// ManagerID assigns the property manager (a user of the agency).
+	ManagerID *domain.ID `json:"manager_id,omitempty"`
 	City            *string                                 `json:"city,omitempty"`
 	Neighborhood    *string                                 `json:"neighborhood,omitempty"`
 	Region          *string                                 `json:"region,omitempty"`
@@ -131,6 +185,8 @@ type UpdatePropertyRequest struct {
 	AddressDescription *string `json:"address_description,omitempty"`
 	PlusCode           *string `json:"plus_code,omitempty"`
 	What3Words         *string `json:"what3words,omitempty"`
+	Landmark           *string `json:"landmark,omitempty"`
+	VirtualTourURL     *string `json:"virtual_tour_url,omitempty"`
 }
 
 type PropertyResponse struct {
@@ -261,7 +317,15 @@ func (s *PropertyService) CreateProperty(ctx context.Context, req CreateProperty
 	}
 
 	// Create the property domain object using the new factory function that supports ownership model
-	property, err := propertyDomain.NewPropertyWithOwnershipModel(
+	if req.Status != "" && !req.Status.IsValid() {
+		return nil, domain.NewValidationError("status", "invalid property status: "+string(req.Status))
+	}
+	isDraft := req.Status == propertyDomain.PropertyStatusDraft
+	newProperty := propertyDomain.NewPropertyWithOwnershipModel
+	if isDraft {
+		newProperty = propertyDomain.NewDraftProperty
+	}
+	property, err := newProperty(
 		req.Title,
 		req.Description,
 		req.PropertyType,
@@ -335,6 +399,15 @@ func (s *PropertyService) CreateProperty(ctx context.Context, req CreateProperty
 	}
 	if req.What3Words != "" {
 		property.What3Words = req.What3Words
+	}
+	if req.Landmark != "" {
+		property.Landmark = req.Landmark
+	}
+	if req.VirtualTourURL != "" {
+		property.VirtualTourURL = req.VirtualTourURL
+	}
+	if req.ManagerID != nil {
+		property.ManagerID = req.ManagerID
 	}
 
 	// Set multi-unit property flag
@@ -501,7 +574,10 @@ func (s *PropertyService) UpdateProperty(ctx context.Context, propertyID domain.
 		property.Country = *req.Country
 	}
 	if req.Address != nil {
-		property.Address = *req.Address
+		req.Address.ApplyTo(&property.Address)
+	}
+	if req.ManagerID != nil {
+		property.ManagerID = req.ManagerID
 	}
 	if req.GPS != nil {
 		property.GPS = req.GPS
@@ -549,6 +625,12 @@ func (s *PropertyService) UpdateProperty(ctx context.Context, propertyID domain.
 	}
 	if req.What3Words != nil {
 		property.What3Words = *req.What3Words
+	}
+	if req.Landmark != nil {
+		property.Landmark = *req.Landmark
+	}
+	if req.VirtualTourURL != nil {
+		property.VirtualTourURL = *req.VirtualTourURL
 	}
 
 	// Update characteristics if provided
@@ -927,6 +1009,7 @@ type PropertyStatusCounts struct {
 // Total excludes inactive (soft-deleted) properties, matching the list endpoint.
 func (s *PropertyService) GetPropertyStatusCounts(ctx context.Context, tenantID domain.ID) (*PropertyStatusCounts, error) {
 	statuses := []propertyDomain.PropertyStatus{
+		propertyDomain.PropertyStatusDraft,
 		propertyDomain.PropertyStatusAvailable,
 		propertyDomain.PropertyStatusPartiallyRented,
 		propertyDomain.PropertyStatusFullyRented,

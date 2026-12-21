@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.63.0
+  version: 1.66.0
   description: |
     Comprehensive REST API for the MAAGI Real Estate Management System.
 
@@ -6129,8 +6129,8 @@ paths:
               property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
               owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
               engagement_type: rental
-              start_date: '2026-03-01'
-              end_date: '2027-02-28'
+              start_date: '2026-03-01T00:00:00Z'
+              end_date: '2027-02-28T00:00:00Z'
               commission_rate: 5
               metadata:
                 contract_ref: CTR-2026-001
@@ -6153,8 +6153,8 @@ paths:
                   owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                   engagement_type: rental
                   status: draft
-                  start_date: '2026-03-01'
-                  end_date: '2027-02-28'
+                  start_date: '2026-03-01T00:00:00Z'
+                  end_date: '2027-02-28T00:00:00Z'
                   commission_rate: 5
                   metadata:
                     contract_ref: CTR-2026-001
@@ -6200,15 +6200,15 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - name: offset
+        - name: page
           in: query
-          description: Number of records to skip (default 0)
+          description: Page number, from 1.
           schema:
             type: integer
-            default: 0
-        - name: limit
+            default: 1
+        - name: page_size
           in: query
-          description: Maximum records to return (default 20, max 100)
+          description: Items per page (default 20, max 100). `offset` and `limit` are not read.
           schema:
             type: integer
             default: 20
@@ -6273,8 +6273,8 @@ paths:
                       owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                       engagement_type: rental
                       status: active
-                      start_date: '2026-03-01'
-                      end_date: '2027-02-28'
+                      start_date: '2026-03-01T00:00:00Z'
+                      end_date: '2027-02-28T00:00:00Z'
                       commission_rate: 5
                       notes: Exclusive rental mandate for 12 months
                       property_title: Villa duplex
@@ -6529,8 +6529,8 @@ paths:
                   owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                   engagement_type: rental
                   status: active
-                  start_date: '2026-03-01'
-                  end_date: '2027-02-28'
+                  start_date: '2026-03-01T00:00:00Z'
+                  end_date: '2027-02-28T00:00:00Z'
                   commission_rate: 5
                   metadata:
                     contract_ref: CTR-2026-001
@@ -6589,7 +6589,7 @@ paths:
               $ref: '#/components/schemas/UpdateEngagementRequest'
             example:
               commission_rate: 6.5
-              end_date: '2027-06-30'
+              end_date: '2027-06-30T00:00:00Z'
               notes: Updated commission terms after renegotiation
       responses:
         '200':
@@ -6608,8 +6608,8 @@ paths:
                   owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                   engagement_type: rental
                   status: active
-                  start_date: '2026-03-01'
-                  end_date: '2027-06-30'
+                  start_date: '2026-03-01T00:00:00Z'
+                  end_date: '2027-06-30T00:00:00Z'
                   commission_rate: 6.5
                   notes: Updated commission terms after renegotiation
                   property_title: Villa duplex
@@ -6671,8 +6671,8 @@ paths:
                   owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                   engagement_type: rental
                   status: active
-                  start_date: '2026-03-01'
-                  end_date: '2027-02-28'
+                  start_date: '2026-03-01T00:00:00Z'
+                  end_date: '2027-02-28T00:00:00Z'
                   commission_rate: 5
                   notes: Exclusive rental mandate for 12 months
                   property_title: Villa duplex
@@ -6737,8 +6737,8 @@ paths:
                   owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                   engagement_type: rental
                   status: closed
-                  start_date: '2026-03-01'
-                  end_date: '2027-02-28'
+                  start_date: '2026-03-01T00:00:00Z'
+                  end_date: '2027-02-28T00:00:00Z'
                   commission_rate: 5
                   notes: Exclusive rental mandate for 12 months
                   property_title: Villa duplex
@@ -6801,8 +6801,8 @@ paths:
                   owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                   engagement_type: rental
                   status: paused
-                  start_date: '2026-03-01'
-                  end_date: '2027-02-28'
+                  start_date: '2026-03-01T00:00:00Z'
+                  end_date: '2027-02-28T00:00:00Z'
                   commission_rate: 5
                   notes: Exclusive rental mandate for 12 months
                   property_title: Villa duplex
@@ -16020,6 +16020,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIResponse'
+        '400':
+          description: |
+            Invalid payload, or a rule the data breaks. The error `code` says which:
+            `NAME_REQUIRED`, `MANAGER_NAME_REQUIRED`, `EMAIL_REQUIRED`, `INVALID_OWNER_TYPE`,
+            `invalid_salutation`.
         '401':
           description: Unauthorized
         '403':
@@ -16046,6 +16051,18 @@ paths:
     get:
       summary: List owners
       parameters:
+        - name: owner_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - individual
+              - company
+              - trust
+              - partnership
+              - joint_tenancy
+          description: Only owners of this type (400 for any other value). Also applies to `format=csv`.
         - name: verification_status
           in: query
           required: false
@@ -16084,6 +16101,38 @@ paths:
           description: Internal Server Error
       tags:
         - Owner Management
+  /owners/stats:
+    get:
+      summary: Owner statistics
+      description: |
+        The counts behind the owner list's summary cards: all owners (deleted ones
+        left out) and the count per `status` and per `owner_type`. Each count comes
+        with the number of owners that already existed before the start of the
+        current month (UTC) and the change since: `change`, and `change_percent`
+        (absent when there was nothing last month). A status or type is the owner's
+        current one, since no history is kept.
+      tags:
+        - Owner Management
+      responses:
+        '200':
+          description: Owner statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/OwnerStatistics'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal Server Error
+        '501':
+          description: Statistics are not available
   /owners/adjustments/{adjustment_id}/approve:
     put:
       summary: Approve adjustment
@@ -17377,6 +17426,10 @@ paths:
   /owners/{id}:
     get:
       summary: Get owner details
+      description: |
+        The owner with sensitive data masked. `id_verification_status` is included,
+        as on the list, and `address` is present when any of its fields is set.
+        `404` only when the owner does not exist in the agency; any other failure is a `500`.
       responses:
         '200':
           description: Success
@@ -19779,32 +19832,140 @@ paths:
   /properties:
     get:
       summary: List all properties
-      description: Retrieve a paginated list of properties with optional filtering
+      description: |
+        Retrieve a paginated list of properties with optional filtering. Every
+        filter combines with the others, including `search` and `owner_id`.
+
+        Unless `status` is given, deleted (`inactive`), `sold` and `terminated`
+        properties are left out, for the plain list, for `search` and for the owner
+        filter alike. A property owner only ever sees their own properties.
+
+        The same filters are read by the deprecated `POST /properties/search`.
       tags:
         - Property Management
       parameters:
         - name: page
           in: query
+          description: Page number, from 1.
           schema:
             type: integer
             default: 1
-        - name: limit
+        - name: page_size
           in: query
+          description: Items per page (`limit` is not read on this endpoint).
           schema:
             type: integer
             default: 20
-        - name: property_type
+            maximum: 100
+        - name: type
           in: query
+          description: Property type (`property_type` is accepted too).
           schema:
             type: string
         - name: status
           in: query
+          description: One status. `draft` lists the properties still being filled in.
           schema:
             type: string
+            enum:
+              - draft
+              - available
+              - partially_rented
+              - fully_rented
+              - rented
+              - sold
+              - under_construction
+              - maintenance
+              - terminated
+              - inactive
+        - name: search
+          in: query
+          description: Text in the title, description, code, city, neighborhood or owner name.
+          schema:
+            type: string
+        - name: owner_id
+          in: query
+          description: Only this owner's properties (`ownerId` is accepted too).
+          schema:
+            type: string
+            format: uuid
         - name: city
           in: query
           schema:
             type: string
+        - name: neighborhood
+          in: query
+          schema:
+            type: string
+        - name: min_price
+          in: query
+          description: Lowest current value, in minor units.
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_price
+          in: query
+          description: Highest current value, in minor units.
+          schema:
+            type: integer
+            minimum: 0
+        - name: min_bedrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_bedrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: min_bathrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_bathrooms
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: min_area
+          in: query
+          description: Smallest total area, in m².
+          schema:
+            type: number
+            minimum: 0
+        - name: max_area
+          in: query
+          description: Largest total area, in m².
+          schema:
+            type: number
+            minimum: 0
+        - name: sortBy
+          in: query
+          description: Column to sort by (`sort_by` is accepted too). Default `created_at`.
+          schema:
+            type: string
+            enum:
+              - created_at
+              - updated_at
+              - title
+              - city
+              - property_code
+              - bedrooms
+              - bathrooms
+              - total_area
+              - current_value
+              - property_type
+              - property_status
+        - name: sortOrder
+          in: query
+          description: '`asc` or `desc` (`sort_order` is accepted too). Default `desc`.'
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
         - name: has_active_engagement
           in: query
           description: |
@@ -19836,7 +19997,11 @@ paths:
                 $ref: '#/components/schemas/PropertyListResponse'
     post:
       summary: Create a new property
-      description: Create a new property record
+      description: |
+        Create a new property record. `city` and an owner (`owner_id`) are required,
+        except when `status` is `draft`: a draft can be saved without them. Both are
+        needed to move it out of draft (400 `property_draft_incomplete`).
+        `landmark`, `virtual_tour_url` and `manager_id` are saved with the property.
       tags:
         - Property Management
       requestBody:
@@ -20023,7 +20188,7 @@ paths:
         Tenant-wide property totals and per-status counts. Independent of list
         pagination and filters, so it is suitable for dashboard/stat cards.
         `total` is the sum of all statuses except `inactive` (soft-deleted), matching
-        `GET /properties`.
+        `GET /properties`. `draft` properties are counted in `by_status` and in `total`.
       tags:
         - Property Management
       responses:
@@ -20103,7 +20268,10 @@ paths:
                     $ref: '#/components/schemas/Property'
     put:
       summary: Update property
-      description: Update an existing property's information
+      description: |
+        Update an existing property. Only the fields sent change, including inside
+        `address`: sending `{"address": {"street": "2 New St"}}` leaves the district,
+        postal code, latitude and longitude as they were.
       tags:
         - Property Management
       parameters:
@@ -20118,7 +20286,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreatePropertyRequest'
+              $ref: '#/components/schemas/UpdatePropertyRequest'
       responses:
         '200':
           description: Property updated successfully
@@ -22628,7 +22796,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenterResponse'
         '400':
-          description: Invalid request payload
+          description: |
+            Invalid request payload, or a rule the data breaks. The error `code` says
+            which: `NAME_REQUIRED`, `INVALID_EMAIL`, `INVALID_PHONE`, `INVALID_RENTER_TYPE`.
           content:
             application/json:
               schema:
@@ -22636,7 +22806,7 @@ paths:
         '401':
           description: Unauthorized
         '409':
-          description: Conflict - Email, phone, or user already exists
+          description: Conflict - Email or user already exists (a phone number may be shared)
           content:
             application/json:
               schema:
@@ -22645,7 +22815,10 @@ paths:
           description: Internal Server Error
     get:
       summary: List renters
-      description: Get a paginated list of renters
+      description: |
+        Get a paginated list of renters, newest first. The list is not sortable.
+        The response carries `renter_profiles` (not `renters`), the paging fields
+        `total`, `page` and `page_size`, and a tenant-wide `summary`.
       operationId: listRenters
       tags:
         - Renters
@@ -22662,9 +22835,29 @@ paths:
           in: query
           schema:
             type: integer
-            default: 10
+            default: 20
             maximum: 100
           description: Number of items per page
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Free text in the name, company, email, phone or renter code (`search` is accepted too).
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: Filter by renter status
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum:
+              - individual
+              - company
+              - association
+              - government
+          description: Filter by renter type
         - name: verification_status
           in: query
           required: false
@@ -26481,6 +26674,12 @@ paths:
   /tenants/current:
     get:
       summary: Get current tenant
+      description: |
+        The agency of the signed-in user. Besides the profile and settings it carries
+        the two values the apps need to format money and pick the country pack:
+        `currency` (ISO 4217, from the agency's settings, defaulting to `XOF`) and
+        `country` (ISO 3166-1 alpha-2; absent while the agency has none set).
+        The same two fields are on `GET /tenants/{id}`.
       responses:
         '200':
           description: Success
@@ -42693,16 +42892,16 @@ components:
           type:
             - string
             - 'null'
-          format: date
+          format: date-time
           description: Engagement start date
-          example: '2026-03-01'
+          example: '2026-03-01T00:00:00Z'
         end_date:
           type:
             - string
             - 'null'
-          format: date
+          format: date-time
           description: Engagement end date
-          example: '2027-02-28'
+          example: '2027-02-28T00:00:00Z'
         commission_rate:
           type:
             - number
@@ -42818,14 +43017,14 @@ components:
           type:
             - string
             - 'null'
-          format: date
-          example: '2026-03-01'
+          format: date-time
+          example: '2026-03-01T00:00:00Z'
         end_date:
           type:
             - string
             - 'null'
-          format: date
-          example: '2027-02-28'
+          format: date-time
+          example: '2027-02-28T00:00:00Z'
         commission_rate:
           type:
             - number
@@ -42945,7 +43144,7 @@ components:
         data:
           type: object
           properties:
-            engagements:
+            items:
               type: array
               items:
                 $ref: '#/components/schemas/Engagement'
@@ -43078,14 +43277,14 @@ components:
           type:
             - string
             - 'null'
-          format: date
-          example: '2026-04-01'
+          format: date-time
+          example: '2026-04-01T00:00:00Z'
         end_date:
           type:
             - string
             - 'null'
-          format: date
-          example: '2027-03-31'
+          format: date-time
+          example: '2027-03-31T00:00:00Z'
         commission_rate:
           type:
             - number
@@ -43146,7 +43345,7 @@ components:
           type:
             - string
             - 'null'
-          format: date
+          format: date-time
           description: Date a commission change applies from; earlier periods keep the previous commission. Empty = from today (or from the start, for a first commission).
         metadata:
           type:
@@ -45748,6 +45947,22 @@ components:
             - rejected
             - expired
           description: Government ID document verification status set by the agency
+        invitation_status:
+          type: string
+          description: |
+            Owner portal invitation. Stored values are `none`, `pending`, `accepted`
+            and `expired`. On `POST /owners` with `send_invitation`, `failed` is returned
+            when the invitation could not be sent (never stored: the owner stays `none`
+            and the invitation can be sent again).
+          enum:
+            - none
+            - pending
+            - accepted
+            - expired
+            - failed
+        invitation_error:
+          type: string
+          description: Why the invitation failed. Only on the `POST /owners` response, with `invitation_status` `failed`.
         verified_at:
           type:
             - string
@@ -46068,6 +46283,15 @@ components:
         owner_id:
           type: string
           format: uuid
+          description: Required unless status is `draft`
+        manager_id:
+          type: string
+          format: uuid
+          description: The property manager (a user of the agency)
+        landmark:
+          type: string
+        virtual_tour_url:
+          type: string
         is_multi_unit:
           type: boolean
           description: Set to true for multi-unit properties (apartments, condos)
@@ -46144,6 +46368,16 @@ components:
         updated_at:
           type: string
           format: date-time
+        landmark:
+          type: string
+          description: Nearby landmark that helps find the property
+        virtual_tour_url:
+          type: string
+          description: Link to a virtual tour
+        manager_id:
+          type: string
+          format: uuid
+          description: The property manager (a user of the agency)
         is_multi_unit:
           type: boolean
           description: Whether this property contains multiple rentable units
@@ -46182,13 +46416,25 @@ components:
           type: string
         data:
           type: object
+          description: The standard paginated envelope; the properties are in `items`.
           properties:
-            properties:
+            items:
               type: array
               items:
                 $ref: '#/components/schemas/Property'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
+            total:
+              type: integer
+              format: int64
+            page:
+              type: integer
+            page_size:
+              type: integer
+            total_pages:
+              type: integer
+            has_next:
+              type: boolean
+            has_previous:
+              type: boolean
     PropertyManagerExpensesKPI:
       type: object
       description: Property-manager dashboard KPI card — property-scoped MTD/YTD totals and pending count.
@@ -46729,7 +46975,7 @@ components:
           example: '+22507654321'
         date_of_birth:
           type: string
-          format: date
+          format: date-time
     CreateTransferRequest:
       type: object
       required:
@@ -47713,7 +47959,7 @@ components:
           example: '+22507654321'
         date_of_birth:
           type: string
-          format: date
+          format: date-time
         government_id:
           type: string
           description: Government identification number
@@ -48373,10 +48619,46 @@ components:
         data:
           type: object
           properties:
-            renters:
+            renter_profiles:
               type: array
               items:
-                $ref: '#/components/schemas/Renter'
+                allOf:
+                  - $ref: '#/components/schemas/Renter'
+                  - type: object
+                    properties:
+                      active_lease:
+                        type:
+                          - object
+                          - 'null'
+                        description: The renter's most recently started active lease; null when none.
+                        properties:
+                          lease_id:
+                            type: string
+                          property_name:
+                            type: string
+                          unit_label:
+                            type: string
+                          start_date:
+                            type: string
+                            format: date-time
+                          end_date:
+                            type: string
+                            format: date-time
+                          monthly_rent:
+                            $ref: '#/components/schemas/Money'
+                          payment_frequency:
+                            type: string
+                            enum:
+                              - monthly
+                              - bimonthly
+                              - quarterly
+                              - quadrimonthly
+                              - semi_annually
+                              - annually
+                          amount_due_next_cycle:
+                            $ref: '#/components/schemas/Money'
+                      outstanding_balance:
+                        $ref: '#/components/schemas/Money'
             total:
               type: integer
               format: int64
@@ -48384,12 +48666,26 @@ components:
               type: integer
             page_size:
               type: integer
-            total_pages:
-              type: integer
-            has_next:
-              type: boolean
-            has_previous:
-              type: boolean
+            summary:
+              type: object
+              description: Counts across all of the agency's renters, independent of the page and filters.
+              properties:
+                total_renters:
+                  type: integer
+                  format: int64
+                active_renters:
+                  type: integer
+                  format: int64
+                former_renters:
+                  type: integer
+                  format: int64
+                with_outstanding:
+                  type: integer
+                  format: int64
+                total_outstanding:
+                  $ref: '#/components/schemas/Money'
+                total_monthly_rent_active:
+                  $ref: '#/components/schemas/Money'
     SendRenterMessageRequest:
       type: object
       required:
@@ -48762,7 +49058,7 @@ components:
           type: string
         date_of_birth:
           type: string
-          format: date
+          format: date-time
     UpdateTransferRequest:
       type: object
       properties:
@@ -49488,6 +49784,8 @@ components:
           type: string
           format: uuid
           description: Unit-level owner ID (for condo ownership model)
+        current_lease:
+          $ref: '#/components/schemas/UnitLeaseSummary'
         furnishing:
           type: string
           enum:
@@ -51255,6 +51553,32 @@ components:
         Title (civilité) as a language-neutral code, printed per document language:
         French M., Mme, Mlle, Dr, Me, Pr; English Mr, Mrs, Miss, Dr, (none for `me`), Prof.
         `null` when none. An unknown code is refused with `400` and `code: invalid_salutation`.
+    OwnerStatCount:
+      type: object
+      properties:
+        count:
+          type: integer
+        previous_month:
+          type: integer
+          description: Owners that already existed before the start of this month.
+        change:
+          type: integer
+        change_percent:
+          type: number
+          description: Change relative to previous_month; absent when previous_month is 0.
+    OwnerStatistics:
+      type: object
+      properties:
+        total:
+          $ref: '#/components/schemas/OwnerStatCount'
+        by_status:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/OwnerStatCount'
+        by_owner_type:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/OwnerStatCount'
     TaxFundingPlanVersion:
       type: object
       description: One version of an owner-approved tax funding plan. A version is never edited once proposed.
@@ -51427,6 +51751,84 @@ components:
           format: uuid
           description: |
             UUID of the payment batch that triggered this statement (set automatically by P7 auto-statement on batch completion). Null for manually generated statements.
+    AddressPatch:
+      type: object
+      description: Address fields to change; the ones left out keep their value.
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+        district:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+    UpdatePropertyRequest:
+      type: object
+      description: Only the fields sent change.
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        address:
+          $ref: '#/components/schemas/AddressPatch'
+        city:
+          type: string
+        neighborhood:
+          type: string
+        region:
+          type: string
+        country:
+          type: string
+        manager_id:
+          type: string
+          format: uuid
+        landmark:
+          type: string
+        virtual_tour_url:
+          type: string
+    UnitLeaseSummary:
+      type: object
+      description: |
+        The lease occupying the unit (present when `current_lease_id` is set): what a
+        units table shows without a call per lease. Amounts are minor units of `currency`.
+      properties:
+        lease_id:
+          type: string
+          format: uuid
+        lease_number:
+          type: string
+        status:
+          type: string
+        renter_id:
+          type: string
+          format: uuid
+        renter_name:
+          type: string
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        move_in_date:
+          type: string
+          format: date-time
+        monthly_rent:
+          type: integer
+        balance:
+          type: integer
+          description: What the renter owes now (invoices due and unpaid).
+        currency:
+          type: string
+          example: XOF
     RentWithholding:
       type: object
       description: Period during which the renter withholds the owner's tax instalment from the rent and pays the tax authority itself (renter withholding at source). Absent when the renter pays the full rent.

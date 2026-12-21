@@ -163,6 +163,14 @@ type PropertySearchCriteria struct {
 	Offset           int               `json:"offset"`
 	SortBy           string            `json:"sort_by"` // price, area, created_at, etc.
 	SortOrder        string            `json:"sort_order"` // asc, desc
+
+	// Set by GET /properties (not part of the POST /properties/search body).
+	// HasActiveEngagementType keeps properties with an active engagement of this
+	// type; HasAvailableUnit those with at least one available unit; IncludeUnits
+	// loads each property's units.
+	HasActiveEngagementType *string `json:"-"`
+	HasAvailableUnit        *bool   `json:"-"`
+	IncludeUnits            bool    `json:"-"`
 }
 
 type ListingSearchCriteria struct {

@@ -106,6 +106,9 @@ type OwnerResponse struct {
 	VerificationStatus   string                 `json:"verification_status"`
 	IDVerificationStatus string                 `json:"id_verification_status"`
 	InvitationStatus     string                 `json:"invitation_status"`
+	// InvitationError says why a portal invitation asked for on create could not
+	// be sent (InvitationStatus is then "failed"). Set on create only.
+	InvitationError string `json:"invitation_error,omitempty"`
 	HasLinkedUser      bool                   `json:"has_linked_user"`
 	PropertiesCount    int64                  `json:"properties_count"`
 	Address            *AddressResponse       `json:"address,omitempty"`

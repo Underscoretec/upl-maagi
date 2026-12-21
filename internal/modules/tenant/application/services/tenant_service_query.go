@@ -18,7 +18,13 @@ func (s *TenantService) GetTenant(ctx context.Context, id domain.ID) (*TenantDTO
 		return nil, domain.NewNotFoundError("tenant", "tenant not found")
 	}
 
-	return s.tenantToDTO(tenant), nil
+	dto := s.tenantToDTO(tenant)
+	currency, err := s.tenantRepo.GetTenantCurrency(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve tenant currency: %w", err)
+	}
+	dto.Currency = currency
+	return dto, nil
 }
 
 // GetTenantByDomain retrieves a tenant by domain

@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -69,7 +70,7 @@ func (h *RenterProfileHandler) CreateRenterProfile(c *gin.Context) {
 
 	response, err := h.renterProfileService.CreateRenterProfile(c.Request.Context(), req, tenantIDParsed, userIDParsed)
 	if err != nil {
-		if err == rentalDomain.ErrRenterQuotaExceeded {
+		if errors.Is(err, rentalDomain.ErrRenterQuotaExceeded) {
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict,
 				"entitlement.quota_exceeded", "Your plan's renter limit has been reached.", nil)
 			return
@@ -78,17 +79,23 @@ func (h *RenterProfileHandler) CreateRenterProfile(c *gin.Context) {
 		statusCode := http.StatusInternalServerError
 		message := "Failed to create renter profile"
 
-		switch err {
-		case services.ErrDuplicateEmail:
+		// errors.Is/As, not ==: the service wraps what it gets from the domain.
+		var de *domain.DomainError
+		switch {
+		case errors.As(err, &de):
+			// A rule the data broke (NAME_REQUIRED, INVALID_PHONE, ...): the caller's to fix.
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
+			return
+		case errors.Is(err, services.ErrDuplicateEmail):
 			statusCode = http.StatusConflict
 			message = "Email address already in use"
-		case services.ErrDuplicatePhone:
+		case errors.Is(err, services.ErrDuplicatePhone):
 			statusCode = http.StatusConflict
 			message = "Phone number already in use"
-		case services.ErrRenterProfileAlreadyExists:
+		case errors.Is(err, services.ErrRenterProfileAlreadyExists):
 			statusCode = http.StatusConflict
 			message = "Renter profile already exists for this user"
-		case services.ErrInvalidRenterProfileData:
+		case errors.Is(err, services.ErrInvalidRenterProfileData):
 			statusCode = http.StatusBadRequest
 			message = "Invalid renter profile data"
 		}
@@ -136,7 +143,7 @@ func (h *RenterProfileHandler) GetRenterProfile(c *gin.Context) {
 		statusCode := http.StatusInternalServerError
 		message := "Failed to retrieve renter profile"
 
-		if err == services.ErrRenterProfileNotFound {
+		if errors.Is(err, services.ErrRenterProfileNotFound) {
 			statusCode = http.StatusNotFound
 			message = "Renter profile not found"
 		}
@@ -184,7 +191,7 @@ func (h *RenterProfileHandler) GetRenterProfileByUserID(c *gin.Context) {
 		statusCode := http.StatusInternalServerError
 		message := "Failed to retrieve renter profile"
 
-		if err == services.ErrRenterProfileNotFound {
+		if errors.Is(err, services.ErrRenterProfileNotFound) {
 			statusCode = http.StatusNotFound
 			message = "Renter profile not found"
 		}
@@ -283,14 +290,18 @@ func (h *RenterProfileHandler) UpdateRenterProfile(c *gin.Context) {
 		statusCode := http.StatusInternalServerError
 		message := "Failed to update renter profile"
 
-		switch err {
-		case services.ErrRenterProfileNotFound:
+		var de *domain.DomainError
+		switch {
+		case errors.As(err, &de):
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
+			return
+		case errors.Is(err, services.ErrRenterProfileNotFound):
 			statusCode = http.StatusNotFound
 			message = "Renter profile not found"
-		case services.ErrDuplicateEmail:
+		case errors.Is(err, services.ErrDuplicateEmail):
 			statusCode = http.StatusConflict
 			message = "Email address already in use"
-		case services.ErrDuplicatePhone:
+		case errors.Is(err, services.ErrDuplicatePhone):
 			statusCode = http.StatusConflict
 			message = "Phone number already in use"
 		}
@@ -543,7 +554,7 @@ func (h *RenterProfileHandler) FindRenterByCode(c *gin.Context) {
 
 	profile, err := h.renterProfileService.GetRenterByCode(c.Request.Context(), tenantID, renterCode)
 	if err != nil {
-		if err == services.ErrRenterProfileNotFound {
+		if errors.Is(err, services.ErrRenterProfileNotFound) {
 			presentation.SendErrorResponse(c, http.StatusNotFound, "Renter not found", err)
 			return
 		}

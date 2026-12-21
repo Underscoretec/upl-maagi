@@ -147,7 +147,8 @@ func (m *PropertyModule) Startup(ctx context.Context, app *bootstrap.Application
 	m.listingService = propertyServices.NewListingService(m.propertyRepo, m.salesListingRepo, m.rentalListingRepo, m.viewingRepo)
 
 	// Create unit service for multi-unit property management
-	m.unitService = propertyServices.NewUnitService(m.unitRepo, m.propertyRepo)
+	m.unitService = propertyServices.NewUnitService(m.unitRepo, m.propertyRepo).
+		WithLeaseSummaries(newUnitLeaseSummaryAdapter(app.RepositoryRegistry))
 
 	// Register services in registry
 	app.ServiceRegistry.MustRegister("property.propertyCodeService", m.propertyCodeService)
