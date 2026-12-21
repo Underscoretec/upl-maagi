@@ -42,6 +42,16 @@ export const agencyRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'finance/expenses/new',
+        name: 'agency.expenses.new',
+        component: () => import('@/features/finance/views/ExpenseCreateView.vue'),
+        meta: {
+          titleKey: 'finance.create.title',
+          permissions: ['financial:create'],
+          navRoute: 'agency.expenses',
+        },
+      },
+      {
         path: 'properties/new',
         name: 'agency.properties.new',
         component: () => import('@/features/properties/views/PropertyCreateView.vue'),
@@ -88,6 +98,39 @@ export const agencyRoutes: RouteRecordRaw[] = [
         component: () => import('@/features/engagements/views/EngagementEditView.vue'),
         props: true,
         meta: { titleKey: 'engagements.form.pageTitle', navRoute: 'agency.engagements' },
+      },
+      {
+        path: 'owners/:id',
+        name: 'agency.owners.detail',
+        component: () => import('@/features/owners/views/OwnerDetailView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'owners.detail.title',
+          permissions: ['owners:read'],
+          navRoute: 'agency.owners',
+        },
+      },
+      {
+        path: 'owners/:id/expenses/:expenseId',
+        name: 'agency.owners.expense',
+        component: () => import('@/features/owners/views/OwnerExpenseDetailView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'owners.expenses.page.title',
+          permissions: ['financial:read'],
+          navRoute: 'agency.owners',
+        },
+      },
+      {
+        path: 'owners/:id/statements',
+        name: 'agency.owners.statements',
+        component: () => import('@/features/owners/views/OwnerStatementsView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'owners.statements.title',
+          permissions: ['agency_financials:view'],
+          navRoute: 'agency.owners',
+        },
       },
       {
         path: 'owners/:id/edit',

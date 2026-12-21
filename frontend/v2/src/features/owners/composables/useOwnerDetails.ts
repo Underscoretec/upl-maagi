@@ -1,0 +1,929 @@
+import { computed, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import { FILTER_STATUSES, PROPERTY_TYPES } from '@/features/properties/types'
+import { ApiError, isApiError } from '@/lib/api'
+import {
+  createOwnerBankAccount,
+  createOwnerExpense,
+  deleteOwner,
+  deleteExpense,
+  deleteOwnerBankAccount,
+  getExpense,
+  getOwner,
+  getOwnerAnalytics,
+  getExpenseFigures,
+  getOwnerFull,
+  getOwnerPropertyStats,
+  isOwnerId,
+  listOwnerBankAccounts,
+  listOwnerBankAccountsFull,
+  listOwnerDocuments,
+  listOwnerExpenses,
+  listOwnerProperties,
+  runExpenseAction,
+  updateExpense,
+  listOwnerStatements,
+  ownerKeys,
+  runOwnerAction,
+  sendOwnerInvitation,
+  updateOwnerBankAccount,
+  uploadOwnerDocument,
+  type UploadOwnerDocumentInput,
+} from '../api'
+import { ownerDisplayName } from '../display'
+import {
+  OWNER_DOCUMENT_TYPES,
+  EXPENSE_BEARER_TYPES,
+  EXPENSE_CATEGORIES,
+  EXPENSE_STATUSES,
+  OWNER_LISTING_TYPES,
+  type CreateOwnerBankAccountPayload,
+  type CreateOwnerExpensePayload,
+  type ExpenseActionInput,
+  type OwnerAction,
+  type OwnerDocumentType,
+  type OwnerExpenseFilters,
+  type OwnerPropertyFilters,
+  type UpdateOwnerExpensePayload,
+  type UpdateOwnerBankAccountPayload,
+} from '../types'
+
+/**
+ * Everything the owner details page (`owners/:id`) needs, in one file:
+ *
+ *   useOwnerDetails(id)  the page's one entry point; composes all the others
+ *   useOwnerDetail       the owner itself (GET /owners/{id})
+ *   useOwnerAccess       which buttons the signed-in user may be offered
+ *   useOwnerTab          the active tab, kept in the URL (?tab=)
+ *   useOwnerActions      invite, verify/reject, delete
+ *   useOwnerIdentityReveal   clear-text identity numbers, on demand, auto-hidden
+ *   useOwnerProperties / useOwnerExpenses / useOwnerBankAccounts / useOwnerDocuments
+ *                        one per area, fetched only while the tab that shows it is open
+ *   useOwnerAnalytics    ready, not on the page yet (the design has no analytics block)
+ *
+ * Rules every piece follows:
+ * - a request is never sent for an id the API cannot accept (`isOwnerId`);
+ * - tab data loads only when its tab is open (`enabled`);
+ * - writes block a second click while pending, then invalidate what they changed;
+ * - errors become i18n KEYS (`ownerErrorKey`), never the backend's English text;
+ * - the backend is the security boundary: `useOwnerAccess` only hides buttons.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Errors                                                              */
+/* ------------------------------------------------------------------ */
+
+export type OwnerErrorKind =
+  | 'not_found'
+  | 'forbidden'
+  | 'network'
+  | 'has_active_properties'
+  | 'file_too_large'
+  | 'file_empty'
+  | 'file_type'
+  | 'validation'
+  | 'rate_limited'
+  | 'expense_locked'
+  | 'expense_not_found'
+  | 'advance_trust'
+  | 'advance_approval'
+  | 'generic'
+
+/** Where an error comes from: the same status can mean different things. */
+type ErrorContext = 'default' | 'delete' | 'expense' | 'advance'
+
+/**
+ * Sort any thrown value into a kind the screen can word. 401 is not handled
+ * here: the API client already refreshes the session or signs the user out.
+ */
+export function ownerErrorKind(error: unknown, context: ErrorContext = 'default'): OwnerErrorKind {
+  if (!isApiError(error)) return 'generic'
+  const { status, code } = error
+  const details = typeof error.details === 'string' ? error.details.toLowerCase() : ''
+
+  if (code === 'network_error') return 'network'
+  if (context === 'expense') {
+    // Edit and delete only work on a draft; a move the status does not allow is the same kind of refusal.
+    if (
+      ['expense_not_editable', 'expense_not_deletable', 'invalid_status_transition'].includes(code)
+    ) {
+      return 'expense_locked'
+    }
+    if (status === 404 || code === 'expense_not_found') return 'expense_not_found'
+  }
+  if (context === 'advance') {
+    if (code === 'trust_funding_not_allowed') return 'advance_trust'
+    if (code === 'advance_approval_required') return 'advance_approval'
+  }
+  if (code === 'file_too_large' || status === 413) return 'file_too_large'
+  if (code === 'file_empty') return 'file_empty'
+  if (code === 'invalid_document_type') return 'file_type'
+  // An id that cannot exist is the same as one that does not.
+  if (code === 'invalid_id' || status === 404 || details.includes('owner not found')) {
+    return 'not_found'
+  }
+  if (status === 403) return 'forbidden'
+  // DELETE answers 409 when the owner still has active properties.
+  if (status === 409 && context === 'delete') return 'has_active_properties'
+  if (status === 429) return 'rate_limited'
+  if (status === 400 || status === 422 || code === 'validation_failed') return 'validation'
+  return 'generic'
+}
+
+export const ownerErrorKey = (error: unknown, context: ErrorContext = 'default') =>
+  `owners.details.errors.${ownerErrorKind(error, context)}`
+
+/* ------------------------------------------------------------------ */
+/* The owner                                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * GET /owners/{id}. No request for an unusable id: the page shows "not found"
+ * straight away. A 4xx is never retried (see lib/query.ts), so a 404 or a 403
+ * shows at once instead of after two retries.
+ */
+export function useOwnerDetail(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const idValid = computed(() => isOwnerId(toValue(id)))
+  const query = useQuery({
+    queryKey: computed(() => ownerKeys.detail(toValue(id))),
+    queryFn: ({ signal }) => getOwner(toValue(id), signal),
+    enabled: computed(() => idValid.value && toValue(enabled)),
+    // The page offers writes (verify, delete): show what the server has now,
+    // not what a list showed a while ago.
+    staleTime: 0,
+  })
+
+  const errorKind = computed<OwnerErrorKind | null>(() => {
+    if (!idValid.value) return 'not_found'
+    return query.isError.value ? ownerErrorKind(query.error.value) : null
+  })
+
+  return {
+    query,
+    owner: computed(() => query.data.value ?? null),
+    displayName: computed(() => (query.data.value ? ownerDisplayName(query.data.value) : '')),
+    idValid,
+    errorKind,
+    /** Worth offering "try again": a missing or forbidden owner will not appear by retrying. */
+    canRetry: computed(
+      () => errorKind.value !== null && !['not_found', 'forbidden'].includes(errorKind.value),
+    ),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Who may do what                                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Role slugs the backend lets read clear-text identity and bank numbers
+ * (rolesAllowedFullAccess in sensitive_data_service.go; platform admins are
+ * excluded on purpose). A hint for showing the button only: the backend
+ * decides, and a 403 is handled where the reveal is requested.
+ */
+const FULL_ACCESS_ROLES = [
+  'agency_admin',
+  'agency_administrator',
+  'finance_manager',
+  'agency_manager',
+  'agency_financial_manager',
+]
+
+/** What the signed-in user is offered. Hiding is for comfort; the API checks every call. */
+export function useOwnerAccess() {
+  const auth = useAuthStore()
+  return {
+    canView: computed(() => auth.can('owners:read')),
+    /** Edit, invite, bank accounts and documents. */
+    canEdit: computed(() => auth.can('owners:write')),
+    canDelete: computed(() => auth.can('owners:delete')),
+    /** Verify or reject the profile or identity (PATCH with an action). */
+    canApprove: computed(() => auth.can('owners:approve')),
+    /** The statements page (shared /statements endpoint: agency_financials:view). */
+    canViewStatements: computed(() => auth.can('agency_financials:view')),
+    /** The Expenses tab reads /expenses (financial:read); recording needs financial:create. */
+    canViewExpenses: computed(() => auth.can('financial:read')),
+    canRecordExpense: computed(() => auth.can('financial:create')),
+    /** Submit, approve, reject, mark paid, void (PATCH /expenses/{id}). */
+    canUpdateExpense: computed(() => auth.can('financial:update')),
+    canDeleteExpense: computed(() => auth.can('financial:delete')),
+    canReveal: computed(() => FULL_ACCESS_ROLES.includes(auth.user?.role?.slug ?? '')),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tabs                                                                */
+/* ------------------------------------------------------------------ */
+
+/** The tabs of the design. Expenses, advances and statements are filled in later (D5). */
+export const OWNER_DETAIL_TABS = [
+  'overview',
+  'properties',
+  'expenses',
+  'bank-accounts',
+  'advances',
+  'statements',
+] as const
+export type OwnerDetailTab = (typeof OWNER_DETAIL_TABS)[number]
+
+/** Query parameters that belong to one tab: dropped when the tab changes. */
+const TAB_PARAMS = [
+  'page',
+  'status',
+  'type',
+  'listing',
+  'category',
+  'bearer',
+  'from',
+  'to',
+] as const
+
+/**
+ * The active tab lives in the URL (`?tab=`): shareable, survives a reload,
+ * the back button works. An unknown or repeated value falls back to the overview.
+ */
+export function useOwnerTab() {
+  const route = useRoute()
+  const router = useRouter()
+
+  const tab = computed<OwnerDetailTab>(() => {
+    const raw = route.query.tab
+    const value = Array.isArray(raw) ? raw[0] : raw
+    return (OWNER_DETAIL_TABS as readonly unknown[]).includes(value)
+      ? (value as OwnerDetailTab)
+      : 'overview'
+  })
+
+  function setTab(next: OwnerDetailTab) {
+    if (!OWNER_DETAIL_TABS.includes(next) || next === tab.value) return
+    const query: LocationQueryRaw = { ...route.query, tab: next === 'overview' ? undefined : next }
+    for (const key of TAB_PARAMS) delete query[key]
+    void router.replace({ query })
+  }
+
+  return { tab, setTab }
+}
+
+/** A positive whole page number from the URL, else 1. */
+function pageFromQuery(raw: unknown): number {
+  const page = Number(Array.isArray(raw) ? raw[0] : raw)
+  return Number.isInteger(page) && page > 0 ? page : 1
+}
+
+function usePageParam() {
+  const route = useRoute()
+  const router = useRouter()
+  return {
+    page: computed(() => pageFromQuery(route.query.page)),
+    setPage: (next: number) =>
+      void router.replace({ query: { ...route.query, page: next > 1 ? next : undefined } }),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Actions on the owner                                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Invite, verify/reject and delete. Each is one mutation: `isPending` stops a
+ * double click, `error` is the last failure as an i18n key.
+ *
+ * Deactivate and reactivate are not here yet: their API call is still to be
+ * decided (see the owners API notes).
+ */
+export function useOwnerActions(id: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  const ownerId = () => toValue(id)
+
+  /** After a change to the owner: its details and every list that shows it. */
+  const refreshOwner = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ownerKeys.detail(ownerId()) }),
+      queryClient.invalidateQueries({ queryKey: ownerKeys.lists() }),
+    ])
+
+  const invite = useMutation({
+    mutationFn: () => sendOwnerInvitation(ownerId()),
+    onSuccess: refreshOwner,
+  })
+
+  const action = useMutation({
+    mutationFn: (name: OwnerAction) => runOwnerAction(ownerId(), name),
+    onSuccess: refreshOwner,
+  })
+
+  const remove = useMutation({
+    mutationFn: (reason?: string) => deleteOwner(ownerId(), reason),
+    onSuccess: async () => {
+      const target = ownerId()
+      // Stop anything in flight, then forget the owner and everything under it,
+      // so no screen refetches a record that is gone (that would be a 404).
+      await queryClient.cancelQueries({ queryKey: [...ownerKeys.all] })
+      for (const key of [
+        ownerKeys.detail(target),
+        ownerKeys.full(target),
+        ownerKeys.analytics(target),
+        ownerKeys.bankAccounts(target),
+        ownerKeys.bankAccountsFull(target),
+        ownerKeys.documents(target),
+        ownerKeys.properties(target),
+      ]) {
+        queryClient.removeQueries({ queryKey: key })
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ownerKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: ownerKeys.directory() }),
+      ])
+    },
+  })
+
+  return {
+    invite,
+    action,
+    remove,
+    /** Any of them running: disable the other buttons meanwhile. */
+    isBusy: computed(
+      () => invite.isPending.value || action.isPending.value || remove.isPending.value,
+    ),
+    inviteErrorKey: computed(() => (invite.error.value ? ownerErrorKey(invite.error.value) : null)),
+    actionErrorKey: computed(() => (action.error.value ? ownerErrorKey(action.error.value) : null)),
+    removeErrorKey: computed(() =>
+      remove.error.value ? ownerErrorKey(remove.error.value, 'delete') : null,
+    ),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Clear-text identity numbers                                         */
+/* ------------------------------------------------------------------ */
+
+/** How long the numbers stay on screen after a reveal. */
+export const IDENTITY_REVEAL_MS = 60_000
+
+/**
+ * GET /owners/{id}/full on request. The numbers are kept out of the shared
+ * cache lifetime (gcTime: 0), hidden again after IDENTITY_REVEAL_MS, when the
+ * owner changes, and when the page closes. Every successful call is written
+ * to the backend's audit log, so it is never fetched automatically.
+ */
+export function useOwnerIdentityReveal(id: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  const revealed = ref(false)
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const query = useQuery({
+    queryKey: computed(() => ownerKeys.full(toValue(id))),
+    queryFn: ({ signal }) => getOwnerFull(toValue(id), signal),
+    enabled: computed(() => revealed.value && isOwnerId(toValue(id))),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  })
+
+  function hide() {
+    clearTimeout(timer)
+    revealed.value = false
+    queryClient.removeQueries({ queryKey: ownerKeys.full(toValue(id)) })
+  }
+
+  function reveal() {
+    if (!isOwnerId(toValue(id))) return
+    revealed.value = true
+    clearTimeout(timer)
+    timer = setTimeout(hide, IDENTITY_REVEAL_MS)
+  }
+
+  // A 403 means this user may not see them: go back to masked, keep the error to word it.
+  watch(query.isError, (failed) => {
+    if (failed) {
+      clearTimeout(timer)
+      revealed.value = false
+    }
+  })
+  // Another owner: never show the previous one's numbers.
+  watch(
+    () => toValue(id),
+    (_, previous) => {
+      clearTimeout(timer)
+      revealed.value = false
+      if (previous) queryClient.removeQueries({ queryKey: ownerKeys.full(previous) })
+    },
+  )
+  onScopeDispose(() => {
+    clearTimeout(timer)
+    queryClient.removeQueries({ queryKey: ownerKeys.full(toValue(id)) })
+  })
+
+  return {
+    reveal,
+    hide,
+    isRevealed: computed(() => revealed.value && query.data.value !== undefined),
+    isLoading: query.isFetching,
+    identity: computed(() =>
+      revealed.value && query.data.value
+        ? {
+            national_id: query.data.value.national_id ?? '',
+            passport_number: query.data.value.passport_number ?? '',
+            tax_id: query.data.value.tax_id ?? '',
+          }
+        : null,
+    ),
+    errorKey: computed(() => (query.isError.value ? ownerErrorKey(query.error.value) : null)),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tabs: data                                                          */
+/* ------------------------------------------------------------------ */
+
+/** GET /owners/{id}/analytics: the KPI block and trends. */
+export function useOwnerAnalytics(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const query = useQuery({
+    queryKey: computed(() => ownerKeys.analytics(toValue(id))),
+    queryFn: ({ signal }) => getOwnerAnalytics(toValue(id), signal),
+    enabled: computed(() => isOwnerId(toValue(id)) && toValue(enabled)),
+  })
+  return {
+    query,
+    errorKey: computed(() => (query.isError.value ? ownerErrorKey(query.error.value) : null)),
+    // Trends can come back null: screens always get arrays.
+    revenueTrend: computed(() => query.data.value?.revenue_trend ?? []),
+    occupancyTrend: computed(() => query.data.value?.occupancy_trend ?? []),
+  }
+}
+
+/** One value of a URL query parameter, if it is one of `allowed`. */
+function oneOf<T extends string>(raw: unknown, allowed: readonly T[]): T | undefined {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return allowed.includes(value as T) ? (value as T) : undefined
+}
+
+/**
+ * The owner's properties and their statistics. The page and the three filters
+ * (`?status=`, `?type=`, `?listing=`) live in the URL; the SERVER applies them
+ * (the browser never filters). A new filter starts again from page 1.
+ */
+export function useOwnerProperties(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const route = useRoute()
+  const router = useRouter()
+  const { page, setPage } = usePageParam()
+  const active = computed(() => isOwnerId(toValue(id)) && toValue(enabled))
+
+  const filters = computed<OwnerPropertyFilters>(() => ({
+    page: page.value,
+    status: oneOf(route.query.status, FILTER_STATUSES),
+    propertyType: oneOf(route.query.type, PROPERTY_TYPES),
+    listingType: oneOf(route.query.listing, OWNER_LISTING_TYPES),
+  }))
+  const hasFilters = computed(
+    () => !!(filters.value.status || filters.value.propertyType || filters.value.listingType),
+  )
+
+  function setFilter(name: 'status' | 'type' | 'listing', value: string | null) {
+    void router.replace({
+      query: { ...route.query, [name]: value ?? undefined, page: undefined },
+    })
+  }
+
+  const list = useQuery({
+    queryKey: computed(() => ownerKeys.propertyList(toValue(id), filters.value)),
+    queryFn: ({ signal }) => listOwnerProperties(toValue(id), filters.value, signal),
+    enabled: active,
+    placeholderData: keepPreviousData,
+  })
+  const stats = useQuery({
+    queryKey: computed(() => ownerKeys.propertyStats(toValue(id))),
+    queryFn: ({ signal }) => getOwnerPropertyStats(toValue(id), signal),
+    enabled: active,
+  })
+
+  // A page past the end (a property was removed, or the URL was edited): go to the last one.
+  watch(
+    () => list.data.value,
+    (data) => {
+      if (data && data.items.length === 0 && data.total > 0 && page.value > data.totalPages) {
+        setPage(data.totalPages)
+      }
+    },
+  )
+
+  return {
+    list,
+    stats,
+    page,
+    setPage,
+    filters,
+    hasFilters,
+    setFilter,
+    listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+    statsErrorKey: computed(() => (stats.isError.value ? ownerErrorKey(stats.error.value) : null)),
+  }
+}
+
+/**
+ * The owner's statements (GET /statements, paged through `?page=`), for the
+ * statements page. The route already needs agency_financials:view; a 403 from
+ * the backend still comes back as the `forbidden` error key.
+ */
+export function useOwnerStatements(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const { page, setPage } = usePageParam()
+  const list = useQuery({
+    queryKey: computed(() => ownerKeys.statementList(toValue(id), page.value)),
+    queryFn: ({ signal }) => listOwnerStatements(toValue(id), page.value, signal),
+    enabled: computed(() => isOwnerId(toValue(id)) && toValue(enabled)),
+    placeholderData: keepPreviousData,
+  })
+
+  // A page past the end (the URL was edited): go to the last one.
+  watch(
+    () => list.data.value,
+    (data) => {
+      if (data && data.items.length === 0 && data.total > 0 && page.value > data.totalPages) {
+        setPage(data.totalPages)
+      }
+    },
+  )
+
+  return {
+    list,
+    page,
+    setPage,
+    listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+  }
+}
+
+/** A YYYY-MM-DD day from the URL, else undefined (the API call checks it again). */
+function dayFromQuery(raw: unknown): string | undefined {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined
+}
+
+/**
+ * The owner's expenses: the table (paged, filtered by the SERVER through the
+ * URL: `?status=`, `?category=`, `?from=`, `?to=`), the four figures, and
+ * "record expense". Nothing is filtered in the browser. Recording refreshes
+ * the table and the figures.
+ */
+export function useOwnerExpenses(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const route = useRoute()
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const { page, setPage } = usePageParam()
+  const active = computed(() => isOwnerId(toValue(id)) && toValue(enabled))
+
+  const filters = computed<OwnerExpenseFilters>(() => ({
+    page: page.value,
+    status: oneOf(route.query.status, EXPENSE_STATUSES),
+    category: oneOf(route.query.category, EXPENSE_CATEGORIES),
+    bearerType: oneOf(route.query.bearer, EXPENSE_BEARER_TYPES),
+    incurredFrom: dayFromQuery(route.query.from),
+    incurredTo: dayFromQuery(route.query.to),
+  }))
+  const hasFilters = computed(() => {
+    const f = filters.value
+    return !!(f.status || f.category || f.bearerType || f.incurredFrom || f.incurredTo)
+  })
+
+  function setFilter(name: 'status' | 'category' | 'bearer' | 'from' | 'to', value: string | null) {
+    void router.replace({
+      query: { ...route.query, [name]: value || undefined, page: undefined },
+    })
+  }
+
+  const list = useQuery({
+    queryKey: computed(() => ownerKeys.expenseList(toValue(id), filters.value)),
+    queryFn: ({ signal }) => listOwnerExpenses(toValue(id), filters.value, signal),
+    enabled: active,
+    placeholderData: keepPreviousData,
+  })
+  const figures = useQuery({
+    queryKey: computed(() => ownerKeys.expenseFigures(toValue(id))),
+    queryFn: ({ signal }) => getExpenseFigures(signal),
+    enabled: active,
+  })
+
+  // A page past the end (the URL was edited): go to the last one.
+  watch(
+    () => list.data.value,
+    (data) => {
+      if (data && data.items.length === 0 && data.total > 0 && page.value > data.totalPages) {
+        setPage(data.totalPages)
+      }
+    },
+  )
+
+  const record = useMutation({
+    mutationFn: (payload: CreateOwnerExpensePayload) => createOwnerExpense(toValue(id), payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ownerKeys.expenses(toValue(id)) }),
+  })
+
+  /** One state change of one expense; the table and the figures refresh after it. */
+  const change = useMutation({
+    mutationFn: (vars: { expenseId: string; input: ExpenseActionInput }) =>
+      runExpenseAction(vars.expenseId, vars.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ownerKeys.expenses(toValue(id)) }),
+  })
+
+  const edit = useMutation({
+    mutationFn: (vars: { expenseId: string; payload: UpdateOwnerExpensePayload }) =>
+      updateExpense(vars.expenseId, vars.payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ownerKeys.expenses(toValue(id)) }),
+  })
+  const remove = useMutation({
+    mutationFn: (expenseId: string) => deleteExpense(expenseId),
+    // Gone already (deleted elsewhere) is the same outcome: refresh either way.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ownerKeys.expenses(toValue(id)) }),
+  })
+
+  return {
+    list,
+    figures,
+    page,
+    setPage,
+    filters,
+    hasFilters,
+    setFilter,
+    record,
+    change,
+    changeErrorKey: computed(() =>
+      change.isError.value ? ownerErrorKey(change.error.value, 'expense') : null,
+    ),
+    edit,
+    editErrorKey: computed(() =>
+      edit.isError.value ? ownerErrorKey(edit.error.value, 'expense') : null,
+    ),
+    remove,
+    removeErrorKey: computed(() =>
+      remove.isError.value ? ownerErrorKey(remove.error.value, 'expense') : null,
+    ),
+    listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+    figuresErrorKey: computed(() =>
+      figures.isError.value ? ownerErrorKey(figures.error.value) : null,
+    ),
+    recordErrorKey: computed(() =>
+      record.isError.value ? ownerErrorKey(record.error.value) : null,
+    ),
+  }
+}
+
+/**
+ * ONE expense of this owner (GET /expenses/{id}) for its details page, and the
+ * state changes on it. Edge cases: an id that cannot be valid sends nothing; an
+ * expense booked on someone else (the URL was edited) is shown as not found,
+ * because the endpoint itself does not look at the owner; a change updates the
+ * page from the answer and refreshes the table and the figures.
+ */
+export function useOwnerExpenseDetail(
+  ownerId: MaybeRefOrGetter<string>,
+  expenseId: MaybeRefOrGetter<string>,
+) {
+  const queryClient = useQueryClient()
+  const valid = computed(() => isOwnerId(toValue(ownerId)) && isOwnerId(toValue(expenseId)))
+
+  const query = useQuery({
+    queryKey: computed(() => ownerKeys.expense(toValue(ownerId), toValue(expenseId))),
+    queryFn: async ({ signal }) => {
+      const expense = await getExpense(toValue(expenseId), signal)
+      if (expense.bearer_type !== 'owner' || expense.bearer_id !== toValue(ownerId)) {
+        throw new ApiError(404, 'expense_not_found', 'Expense not found')
+      }
+      return expense
+    },
+    enabled: valid,
+    staleTime: 0,
+    retry: false,
+  })
+
+  const change = useMutation({
+    mutationFn: (input: ExpenseActionInput) => runExpenseAction(toValue(expenseId), input),
+    onSuccess: (expense) => {
+      queryClient.setQueryData(ownerKeys.expense(toValue(ownerId), toValue(expenseId)), expense)
+      return queryClient.invalidateQueries({ queryKey: ownerKeys.expenses(toValue(ownerId)) })
+    },
+  })
+
+  return {
+    query,
+    expense: computed(() => query.data.value ?? null),
+    change,
+    errorKey: computed(() =>
+      !valid.value
+        ? 'owners.details.errors.expense_not_found'
+        : query.isError.value
+          ? ownerErrorKey(query.error.value, 'expense')
+          : null,
+    ),
+    changeErrorKey: computed(() =>
+      change.isError.value ? ownerErrorKey(change.error.value, 'expense') : null,
+    ),
+  }
+}
+
+/**
+ * Bank accounts: the masked list, the writes, and the clear-text list on request.
+ * Every write refreshes both lists, so no old number stays on screen.
+ */
+export function useOwnerBankAccounts(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const queryClient = useQueryClient()
+  const ownerId = () => toValue(id)
+  const active = computed(() => isOwnerId(toValue(id)) && toValue(enabled))
+
+  const list = useQuery({
+    queryKey: computed(() => ownerKeys.bankAccounts(ownerId())),
+    queryFn: ({ signal }) => listOwnerBankAccounts(ownerId(), signal),
+    enabled: active,
+  })
+
+  // Clear-text numbers: only on request, never kept after the screen closes.
+  const showFull = ref(false)
+  const full = useQuery({
+    queryKey: computed(() => ownerKeys.bankAccountsFull(ownerId())),
+    queryFn: ({ signal }) => listOwnerBankAccountsFull(ownerId(), signal),
+    enabled: computed(() => active.value && showFull.value),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  })
+  const hideFull = () => {
+    showFull.value = false
+    queryClient.removeQueries({ queryKey: ownerKeys.bankAccountsFull(ownerId()) })
+  }
+  watch(full.isError, (failed) => {
+    if (failed) showFull.value = false
+  })
+  watch(
+    () => toValue(id),
+    (_, previous) => {
+      showFull.value = false
+      if (previous) queryClient.removeQueries({ queryKey: ownerKeys.bankAccountsFull(previous) })
+    },
+  )
+  onScopeDispose(() =>
+    queryClient.removeQueries({ queryKey: ownerKeys.bankAccountsFull(ownerId()) }),
+  )
+
+  /** The shown numbers are now wrong: refetch the masked list, forget the clear-text one. */
+  const refresh = async () => {
+    showFull.value = false
+    queryClient.removeQueries({ queryKey: ownerKeys.bankAccountsFull(ownerId()) })
+    await queryClient.invalidateQueries({ queryKey: ownerKeys.bankAccounts(ownerId()) })
+    // The owner's overview shows a summary of the accounts.
+    await queryClient.invalidateQueries({ queryKey: ownerKeys.detail(ownerId()) })
+  }
+
+  const create = useMutation({
+    mutationFn: (payload: CreateOwnerBankAccountPayload) =>
+      createOwnerBankAccount(ownerId(), payload),
+    onSuccess: refresh,
+  })
+  const update = useMutation({
+    mutationFn: (vars: { accountId: string; patch: UpdateOwnerBankAccountPayload }) =>
+      updateOwnerBankAccount(ownerId(), vars.accountId, vars.patch),
+    onSuccess: refresh,
+  })
+  const remove = useMutation({
+    mutationFn: (accountId: string) => deleteOwnerBankAccount(ownerId(), accountId),
+    onSuccess: refresh,
+  })
+
+  return {
+    list,
+    accounts: computed(() => list.data.value ?? []),
+    listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+    /** null until revealed. */
+    fullAccounts: computed(() => (showFull.value ? (full.data.value ?? null) : null)),
+    revealFull: () => {
+      if (active.value) showFull.value = true
+    },
+    hideFull,
+    isRevealing: full.isFetching,
+    fullErrorKey: computed(() => (full.isError.value ? ownerErrorKey(full.error.value) : null)),
+    create,
+    update,
+    remove,
+    isBusy: computed(
+      () => create.isPending.value || update.isPending.value || remove.isPending.value,
+    ),
+    /** The last write's failure, as an i18n key. */
+    writeErrorKey: computed(() => {
+      const error = create.error.value ?? update.error.value ?? remove.error.value
+      return error ? ownerErrorKey(error) : null
+    }),
+  }
+}
+
+/**
+ * Documents: the list (page and type filter in the URL: `?page=`,
+ * `?document_type=`) and the upload.
+ */
+export function useOwnerDocuments(
+  id: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const route = useRoute()
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const { page, setPage } = usePageParam()
+
+  /** An unknown type in the URL is ignored (the list shows every type). */
+  const documentType = computed<OwnerDocumentType | undefined>(() => {
+    const raw = route.query.document_type
+    const value = Array.isArray(raw) ? raw[0] : raw
+    return (OWNER_DOCUMENT_TYPES as readonly unknown[]).includes(value)
+      ? (value as OwnerDocumentType)
+      : undefined
+  })
+  /** A new filter starts again from page 1. */
+  const setDocumentType = (type: OwnerDocumentType | null) =>
+    void router.replace({
+      query: { ...route.query, document_type: type ?? undefined, page: undefined },
+    })
+
+  const filters = computed(() => ({ page: page.value, documentType: documentType.value }))
+  const list = useQuery({
+    queryKey: computed(() => ownerKeys.documentList(toValue(id), filters.value)),
+    queryFn: ({ signal }) => listOwnerDocuments(toValue(id), filters.value, signal),
+    enabled: computed(() => isOwnerId(toValue(id)) && toValue(enabled)),
+    placeholderData: keepPreviousData,
+  })
+
+  // After an upload the user should see the new file: go to page 1 and refetch.
+  const upload = useMutation({
+    mutationFn: (input: UploadOwnerDocumentInput) => uploadOwnerDocument(toValue(id), input),
+    onSuccess: async () => {
+      if (page.value !== 1) setPage(1)
+      await queryClient.invalidateQueries({ queryKey: ownerKeys.documents(toValue(id)) })
+    },
+  })
+
+  return {
+    list,
+    page,
+    setPage,
+    documentType,
+    setDocumentType,
+    upload,
+    listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
+    uploadErrorKey: computed(() => (upload.error.value ? ownerErrorKey(upload.error.value) : null)),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The page                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The details page's single entry point. Only the open tab fetches, and once
+ * the owner is deleted nothing fetches again (the page is leaving).
+ */
+export function useOwnerDetails(id: MaybeRefOrGetter<string>) {
+  const access = useOwnerAccess()
+  const { tab, setTab } = useOwnerTab()
+  const detail = useOwnerDetail(id)
+  const actions = useOwnerActions(id)
+
+  // Tabs wait for the owner: no point listing the properties of a missing one.
+  const ready = computed(() => detail.owner.value !== null && !actions.remove.isSuccess.value)
+  const open = (name: OwnerDetailTab) => computed(() => ready.value && tab.value === name)
+  const either = (a: { value: boolean }, b: { value: boolean }) =>
+    computed(() => a.value || b.value)
+
+  return {
+    ...detail,
+    access,
+    tab,
+    setTab,
+    actions,
+    identity: useOwnerIdentityReveal(id),
+    properties: useOwnerProperties(id, open('properties')),
+    // Needs financial:read: without it the tab shows a notice and sends nothing.
+    expenses: useOwnerExpenses(
+      id,
+      computed(() => open('expenses').value && access.canViewExpenses.value),
+    ),
+    // The overview shows the accounts and the identity documents too.
+    bankAccounts: useOwnerBankAccounts(id, either(open('overview'), open('bank-accounts'))),
+    documents: useOwnerDocuments(id, open('overview')),
+  }
+}

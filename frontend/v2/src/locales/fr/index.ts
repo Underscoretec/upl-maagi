@@ -3,6 +3,7 @@ import agency from './agency.json'
 import auth from './auth.json'
 import common from './common.json'
 import engagements from './engagements.json'
+import finance from './finance.json'
 import home from './home.json'
 import nav from './nav.json'
 import owners from './owners.json'
@@ -16,6 +17,7 @@ const fr: MessageSchema = {
   auth,
   common,
   engagements,
+  finance,
   home,
   nav,
   owners,

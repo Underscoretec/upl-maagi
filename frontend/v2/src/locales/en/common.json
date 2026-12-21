@@ -36,6 +36,7 @@
     "stay": "Keep editing",
     "leave": "Leave"
   },
+  "cancel": "Cancel",
   "datePicker": {
     "placeholder": "Pick a date"
   },

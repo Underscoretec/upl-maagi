@@ -193,5 +193,349 @@
     "invite": "Envoyer un e-mail d'invitation au propriétaire",
     "cancel": "Annuler",
     "submit": "Créer le propriétaire"
+  },
+  "details": {
+    "errors": {
+      "not_found": "Ce propriétaire est introuvable.",
+      "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
+      "network": "Le réseau est indisponible. Vérifiez votre connexion et réessayez.",
+      "has_active_properties": "Ce propriétaire a encore des biens actifs. Réaffectez-les ou supprimez-les avant de le supprimer.",
+      "file_too_large": "Ce fichier est trop volumineux. La limite est de 10 Mo.",
+      "file_empty": "Ce fichier est vide.",
+      "file_type": "Ce type de document n'est pas pris en charge.",
+      "validation": "Certaines informations ne sont pas valides. Vérifiez-les et réessayez.",
+      "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
+      "generic": "Une erreur est survenue. Veuillez réessayer.",
+      "expense_locked": "Seule une dépense en brouillon peut être modifiée ou supprimée, et celle-ci ne l'est plus.",
+      "expense_not_found": "Cette dépense est introuvable. Elle a peut-être été supprimée."
+    }
+  },
+  "detail": {
+    "title": "Détails du propriétaire",
+    "sensitive": "Sensible",
+    "email": "E-mail",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "tabs": {
+      "overview": "Aperçu",
+      "properties": "Biens",
+      "expenses": "Dépenses",
+      "bank-accounts": "Comptes bancaires",
+      "advances": "Avances",
+      "statements": "Relevés"
+    },
+    "actions": {
+      "statements": "Voir les relevés",
+      "edit": "Modifier",
+      "deactivate": "Désactiver",
+      "delete": "Supprimer"
+    },
+    "bank": {
+      "title": "Comptes bancaires",
+      "empty": "Aucun compte bancaire pour le moment.",
+      "add": "Ajouter un compte bancaire",
+      "primary": "Principal"
+    },
+    "identity": {
+      "title": "Vérification d'identité",
+      "empty": "Aucun document d'identité pour le moment.",
+      "add": "Ajouter un document d'identité",
+      "submitted": "Soumis le {date}",
+      "verdict": "Identité de ce propriétaire",
+      "status": {
+        "pending": "En attente de l'agent",
+        "verified": "Vérifiée",
+        "rejected": "Rejetée",
+        "expired": "Expirée"
+      }
+    },
+    "validation": {
+      "title": "Validation",
+      "description": "Documents qui prouvent la propriété",
+      "placeholder": "Le suivi des documents reçus et la validation du dossier apparaîtront ici.",
+      "request": "Demander les documents",
+      "validate": "Valider le dossier complet"
+    },
+    "portal": {
+      "title": "Accès au portail propriétaire",
+      "afterIdentity": "Inviter après l'approbation de l'identité",
+      "ready": "Prêt à être invité",
+      "linked": "Le propriétaire a accès au portail",
+      "send": "Envoyer l'invitation",
+      "resend": "Renvoyer l'invitation",
+      "status": {
+        "none": "Non invité",
+        "pending": "Invitation envoyée",
+        "accepted": "Acceptée",
+        "expired": "Expirée"
+      }
+    },
+    "properties": {
+      "total": "Total des biens",
+      "occupancy": "Taux d'occupation",
+      "revenue": "Revenu mensuel",
+      "empty": "Ce propriétaire n'a pas encore de bien.",
+      "listing": {
+        "label": "Type d'annonce",
+        "sale": "À vendre",
+        "rental": "À louer"
+      },
+      "emptyFiltered": "Aucun bien ne correspond à ces filtres.",
+      "active": "Biens actifs",
+      "occupied": "Biens occupés",
+      "totalValue": "Valeur totale",
+      "forSale": "À vendre",
+      "forRent": "À louer",
+      "figures": "Chiffres des biens"
+    },
+    "delete": {
+      "title": "Supprimer ce propriétaire ?",
+      "description": "{name} sera supprimé. Un propriétaire ayant des biens actifs ne peut pas être supprimé.",
+      "reason": "Motif (facultatif)"
+    },
+    "rejectIdentity": {
+      "title": "Rejeter cette identité ?",
+      "description": "L'identité de {name} sera marquée comme rejetée."
+    },
+    "done": {
+      "invited": "L'invitation a été envoyée.",
+      "identityVerified": "L'identité a été approuvée.",
+      "identityRejected": "L'identité a été rejetée.",
+      "bankAdded": "Le compte bancaire a été ajouté.",
+      "documentAdded": "Le document a été ajouté."
+    }
+  },
+  "bank": {
+    "add": {
+      "title": "Ajouter un compte bancaire",
+      "description": "Les paiements à ce propriétaire peuvent être envoyés sur ce compte.",
+      "submit": "Ajouter le compte"
+    },
+    "fields": {
+      "holder": "Titulaire du compte",
+      "bank": "Banque",
+      "type": "Type",
+      "number": "Numéro de compte",
+      "iban": "IBAN",
+      "currency": "Devise",
+      "currencyPlaceholder": "ex. XOF",
+      "primary": "Compte principal"
+    },
+    "types": {
+      "bank": "Banque",
+      "mobile_money": "Mobile money",
+      "cash": "Espèces",
+      "other": "Autre"
+    },
+    "validation": {
+      "holderRequired": "Saisissez le titulaire du compte.",
+      "bankRequired": "Saisissez la banque.",
+      "numberRequired": "Saisissez le numéro de compte.",
+      "currencyInvalid": "Utilisez un code de devise à 3 lettres, ex. XOF."
+    }
+  },
+  "documents": {
+    "add": {
+      "title": "Ajouter un document d'identité",
+      "description": "Téléversez un fichier pour ce propriétaire.",
+      "submit": "Téléverser"
+    },
+    "fields": {
+      "type": "Type de document",
+      "typePlaceholder": "Choisir un type",
+      "title": "Titre (facultatif)",
+      "file": "Fichier",
+      "fileHint": "10 Mo maximum."
+    },
+    "types": {
+      "identity_card": "Carte d'identité",
+      "passport": "Passeport",
+      "title_deed": "Titre de propriété",
+      "land_certificate": "Certificat foncier",
+      "tax_document": "Document fiscal",
+      "contract": "Contrat",
+      "invoice": "Facture",
+      "receipt": "Reçu",
+      "bank_statement": "Relevé bancaire",
+      "proof_of_address": "Justificatif de domicile",
+      "other": "Autre"
+    }
+  },
+  "statements": {
+    "title": "Relevés",
+    "subtitle": "Relevés de {name}",
+    "back": "Retour au propriétaire",
+    "empty": "Aucun relevé pour le moment.",
+    "retry": "Réessayer",
+    "unknownOwner": "ce propriétaire",
+    "columns": {
+      "number": "Relevé",
+      "period": "Période",
+      "status": "Statut",
+      "amount": "Montant dû"
+    },
+    "period": "{start} – {end}",
+    "noPeriod": "Aucune période",
+    "status": {
+      "draft": "Brouillon",
+      "issued": "Émis",
+      "sent": "Envoyé",
+      "superseded": "Remplacé",
+      "void": "Annulé"
+    }
+  },
+  "expenses": {
+    "figures": "Chiffres des dépenses",
+    "total": "Total des dépenses",
+    "pending": "En attente d'approbation",
+    "pendingAmount": "Montant en attente",
+    "drafts": "Brouillons",
+    "filters": {
+      "category": "Catégorie",
+      "status": "Statut",
+      "from": "Du",
+      "to": "Au",
+      "fromLabel": "Date du",
+      "toLabel": "Date au",
+      "bearer": "Type de payeur"
+    },
+    "record": "Enregistrer une dépense",
+    "empty": "Aucune dépense pour ce propriétaire.",
+    "emptyFiltered": "Aucune dépense ne correspond à ces filtres.",
+    "noAccess": "Vous n'avez pas la permission de voir les dépenses.",
+    "columns": {
+      "description": "Description",
+      "category": "Catégorie",
+      "bearer": "Imputé à",
+      "amount": "Montant",
+      "date": "Date",
+      "status": "Statut",
+      "action": "Action"
+    },
+    "view": "Voir {name}",
+    "showing": "{from}–{to} sur {total}",
+    "subtitle": "{purpose} | {funding}",
+    "bearers": {
+      "owner": "Propriétaire",
+      "renter": "Locataire",
+      "agency": "Agence",
+      "passthrough": "Refacturation"
+    },
+    "statuses": {
+      "draft": "Brouillon",
+      "approved": "Approuvée",
+      "rejected": "Rejetée",
+      "paid": "Payée",
+      "pending_approval": "En attente",
+      "voided": "Annulée"
+    },
+    "purposes": {
+      "owner_cost": "Charge propriétaire",
+      "paid_on_owner_behalf": "Payé pour le propriétaire",
+      "renter_refund": "Remboursement locataire",
+      "reserve_held": "Réserve retenue",
+      "rent_received_by_owner": "Loyer reçu par le propriétaire",
+      "agency_cost": "Charge agence",
+      "renter_charge": "Charge locataire"
+    },
+    "funding": {
+      "owner_funds": "Fonds du propriétaire",
+      "agency_advance": "Fonds de l'agence (avance)",
+      "agency_loan": "Fonds de l'agence (prêt)"
+    },
+    "categories": {
+      "maintenance": "Entretien",
+      "repair": "Réparation",
+      "insurance": "Assurance",
+      "utilities": "Charges (eau, électricité)",
+      "hoa_fees": "Charges de copropriété",
+      "property_tax": "Taxe foncière",
+      "land_tax": "Impôt foncier",
+      "cleaning": "Nettoyage",
+      "security": "Sécurité",
+      "gardening": "Jardinage",
+      "office_rent": "Loyer des bureaux",
+      "software_subscription": "Abonnement logiciel",
+      "marketing": "Marketing",
+      "professional_legal": "Frais juridiques",
+      "professional_accounting": "Frais comptables",
+      "bank_fees": "Frais bancaires",
+      "office_supplies": "Fournitures de bureau",
+      "travel": "Déplacements",
+      "damage": "Dégâts",
+      "late_penalty": "Pénalité de retard",
+      "other": "Autre"
+    },
+    "form": {
+      "title": "Enregistrer une dépense",
+      "description": "Imputée au compte de ce propriétaire, en brouillon.",
+      "category": "Catégorie",
+      "descriptionField": "Description",
+      "amount": "Montant",
+      "currency": "Devise",
+      "date": "Date de la dépense",
+      "reference": "Référence (facultatif)",
+      "submit": "Enregistrer",
+      "editTitle": "Modifier la dépense",
+      "editDescription": "Seul un brouillon peut être modifié. La catégorie et la date ne peuvent pas changer.",
+      "save": "Enregistrer"
+    },
+    "validation": {
+      "categoryRequired": "Choisissez une catégorie.",
+      "descriptionRequired": "Décrivez la dépense.",
+      "amountInvalid": "Saisissez un montant supérieur à 0 (2 décimales au plus).",
+      "dateInvalid": "Saisissez une date valide."
+    },
+    "detail": {
+      "title": "Dépense",
+      "description": "Détails de cette dépense.",
+      "reference": "Référence",
+      "vendor": "Fournisseur",
+      "due": "Échéance",
+      "paid": "Payée le",
+      "rejection": "Motif du rejet",
+      "close": "Fermer"
+    },
+    "done": "La dépense a été enregistrée.",
+    "actions": {
+      "submit": "Soumettre pour approbation",
+      "approve": "Approuver",
+      "reject": "Rejeter",
+      "mark-paid": "Marquer comme payée",
+      "void": "Annuler",
+      "reason": "Motif",
+      "paidOn": "Payée le",
+      "reasonHint": "5 caractères au moins."
+    },
+    "updated": "La dépense a été mise à jour.",
+    "edit": "Modifier {name}",
+    "delete": "Supprimer {name}",
+    "deleteDialog": {
+      "title": "Supprimer cette dépense ?",
+      "description": "« {name} » sera supprimée définitivement. Seuls les brouillons peuvent être supprimés.",
+      "confirm": "Supprimer"
+    },
+    "deleted": "La dépense a été supprimée.",
+    "saved": "La dépense a été enregistrée.",
+    "figuresScope": "Ces chiffres couvrent toutes les dépenses de l'agence, pas seulement ce propriétaire.",
+    "page": {
+      "title": "Dépense",
+      "back": "Retour aux dépenses",
+      "details": "Détails",
+      "history": "Historique",
+      "subcategory": "Sous-catégorie",
+      "tax": "Taxe",
+      "total": "Total",
+      "purpose": "Nature",
+      "funding": "Financée par",
+      "channel": "Mode de paiement",
+      "paymentReference": "Référence de paiement",
+      "recipient": "Bénéficiaire",
+      "receipts": "Justificatifs",
+      "created": "Créée le",
+      "updated": "Modifiée le",
+      "approvedAt": "Approuvée le",
+      "rejectedAt": "Rejetée le"
+    }
   }
 }

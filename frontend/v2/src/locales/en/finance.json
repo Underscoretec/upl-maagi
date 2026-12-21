@@ -1,0 +1,65 @@
+{
+  "create": {
+    "title": "New expense",
+    "description": "Record an expense. It is saved as a draft, then submitted and approved from its page.",
+    "back": "Back",
+    "cancel": "Cancel",
+    "submit": "Create expense",
+    "submitting": "Creating…",
+    "loading": "Loading…",
+    "automatic": "Automatic (set by the bearer)",
+    "ownersError": "The owners could not be loaded. Reload the page to try again.",
+    "noProperties": "This owner has no property.",
+    "sections": {
+      "bearer": "Who bears it",
+      "bearerHint": "An owner or pass-through expense is booked on an owner's account; an agency expense on the agency's.",
+      "expense": "Expense",
+      "money": "Amount and dates",
+      "accounting": "Accounting (optional)",
+      "accountingHint": "Leave on automatic unless the statement needs a specific purpose or funding source."
+    },
+    "fields": {
+      "bearerType": "Bearer type",
+      "owner": "Owner",
+      "ownerPlaceholder": "Choose an owner",
+      "property": "Property (optional)",
+      "propertyPlaceholder": "No property",
+      "category": "Category",
+      "subcategory": "Subcategory",
+      "description": "Description",
+      "reference": "Reference",
+      "amount": "Amount",
+      "tax": "Tax (optional)",
+      "currency": "Currency",
+      "incurredDate": "Date incurred",
+      "dueDate": "Due date",
+      "purpose": "Purpose",
+      "fundedBy": "Funded by"
+    },
+    "errors": {
+      "generic": "The expense could not be created. Try again.",
+      "network": "No connection. Check your network and try again.",
+      "forbidden": "You are not allowed to create expenses.",
+      "rate_limited": "Too many requests. Wait a moment and try again.",
+      "validation": "The expense was refused. Check the fields and try again.",
+      "purpose": "This purpose or funding source does not fit the bearer.",
+      "date": "The date cannot be more than a day in the future.",
+      "vendor": "The vendor could not be found."
+    },
+    "ownersForbidden": "You are not allowed to see the owners, so an owner or pass-through expense cannot be created. Ask for the owners:read permission."
+  },
+  "validation": {
+    "tooLong": "Too long.",
+    "categoryRequired": "Choose a category.",
+    "descriptionRequired": "Describe the expense.",
+    "amountInvalid": "Enter an amount above 0 (at most 2 decimals).",
+    "taxInvalid": "Enter a valid tax amount (at most 2 decimals).",
+    "currencyInvalid": "Enter a 3-letter currency code.",
+    "dateInvalid": "Enter a valid date.",
+    "dateFuture": "The date cannot be more than a day in the future.",
+    "dueBeforeIncurred": "The due date cannot be before the date incurred.",
+    "ownerRequired": "Choose an owner.",
+    "purposeMismatch": "This purpose does not fit the bearer.",
+    "fundingMismatch": "Only owner expenses have a funding source."
+  }
+}

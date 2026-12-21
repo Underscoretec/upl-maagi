@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
 import { isEmail, isPhoneNumber } from '@/features/auth/schemas'
-import { OWNER_STATUSES, OWNER_TYPES } from './types'
+import {
+  ADVANCE_FUNDING_SOURCES,
+  ADVANCE_RECOUPMENT_MODES,
+  EXPENSE_CATEGORIES,
+  OWNER_STATUSES,
+  OWNER_TYPES,
+} from './types'
 
 // Messages are i18n keys; FormMessage translates them.
 
@@ -96,3 +102,177 @@ export const EMPTY_OWNER: OwnerFormInput = {
   tax_id: '',
   send_invitation: false,
 }
+
+/* ------------------------------------------------------------------ */
+/* Bank account form (owner details page)                              */
+/* ------------------------------------------------------------------ */
+
+/** The account types the backend accepts (bank_account_service.go). */
+export const BANK_ACCOUNT_TYPES = ['bank', 'mobile_money', 'cash', 'other'] as const
+
+/**
+ * POST /owners/{id}/bank-accounts: holder, bank and account number are the
+ * backend's required fields. The rest is optional; an empty currency lets the
+ * backend choose its default.
+ */
+export const bankAccountFormSchema = z.object({
+  account_holder_name: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.bank.validation.holderRequired' })
+    .max(200, { error: 'owners.validation.tooLong' }),
+  bank_name: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.bank.validation.bankRequired' })
+    .max(200, { error: 'owners.validation.tooLong' }),
+  account_number: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.bank.validation.numberRequired' })
+    .max(64, { error: 'owners.validation.tooLong' }),
+  account_type: z.enum(BANK_ACCOUNT_TYPES),
+  iban: z.string().trim().max(64, { error: 'owners.validation.tooLong' }),
+  currency: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[A-Za-z]{3}$/.test(v), {
+      error: 'owners.bank.validation.currencyInvalid',
+    }),
+  is_primary: z.boolean(),
+})
+export type BankAccountFormInput = z.input<typeof bankAccountFormSchema>
+export type BankAccountFormValues = z.output<typeof bankAccountFormSchema>
+
+export const EMPTY_BANK_ACCOUNT: BankAccountFormInput = {
+  account_holder_name: '',
+  bank_name: '',
+  account_number: '',
+  account_type: 'bank',
+  iban: '',
+  currency: '',
+  is_primary: false,
+}
+
+/* ------------------------------------------------------------------ */
+/* Expense form (owner details page, "Record expense")                 */
+/* ------------------------------------------------------------------ */
+
+/** A real YYYY-MM-DD day. */
+const isRealDay = (value: string) => {
+  const date = new Date(`${value}T00:00:00Z`)
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && date.toISOString().slice(0, 10) === value
+}
+
+/**
+ * POST /expenses for this owner. The amount is typed in major units (1200.5);
+ * the bearer is set by the API call, not by the form.
+ */
+export const expenseFormSchema = z.object({
+  category: z.enum(EXPENSE_CATEGORIES, { error: 'owners.expenses.validation.categoryRequired' }),
+  description: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.expenses.validation.descriptionRequired' })
+    .max(2000, { error: 'owners.validation.tooLong' }),
+  amount: z
+    .string()
+    .trim()
+    .refine((v) => /^\d+([.,]\d{1,2})?$/.test(v) && Number(v.replace(',', '.')) > 0, {
+      error: 'owners.expenses.validation.amountInvalid',
+    }),
+  currency: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{3}$/, { error: 'owners.bank.validation.currencyInvalid' }),
+  incurred_date: z
+    .string()
+    .trim()
+    .refine(isRealDay, { error: 'owners.expenses.validation.dateInvalid' }),
+  reference: text(100),
+})
+export type ExpenseFormInput = z.input<typeof expenseFormSchema>
+export type ExpenseFormValues = z.output<typeof expenseFormSchema>
+
+export const emptyExpense = (currency = 'XOF'): ExpenseFormInput => ({
+  category: 'maintenance',
+  description: '',
+  amount: '',
+  currency,
+  incurred_date: new Date().toISOString().slice(0, 10),
+  reference: '',
+})
+
+
+/* ------------------------------------------------------------------ */
+/* Advance form (owner details page, "Record an advance")              */
+/* ------------------------------------------------------------------ */
+
+const isMajor = (v: string) => /^\d+([.,]\d{1,2})?$/.test(v) && Number(v.replace(',', '.')) > 0
+
+/**
+ * POST /owners/{id}/advances. Amounts are typed in major units. The backend
+ * wants a reason of 20+ characters, and the recoupment terms of the mode:
+ * a rate (1 to 100) for `percentage`, a positive amount for `fixed_amount`.
+ */
+export const advanceFormSchema = z
+  .object({
+    amount: z
+      .string()
+      .trim()
+      .refine(isMajor, { error: 'owners.advances.validation.amountInvalid' }),
+    currency: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{3}$/, { error: 'owners.bank.validation.currencyInvalid' }),
+    fee: z
+      .string()
+      .trim()
+      .refine((v) => !v || isMajor(v), { error: 'owners.advances.validation.feeInvalid' }),
+    reason: z
+      .string()
+      .trim()
+      .min(20, { error: 'owners.advances.validation.reasonShort' })
+      .max(2000, { error: 'owners.validation.tooLong' }),
+    notes: text(2000),
+    recoupment_mode: z.enum(ADVANCE_RECOUPMENT_MODES),
+    recoupment_rate: z.string().trim(),
+    recoupment_fixed: z.string().trim(),
+    funding_source: z.enum(ADVANCE_FUNDING_SOURCES),
+    recovery_start: z
+      .string()
+      .trim()
+      .refine((v) => !v || /^\d{4}-(0[1-9]|1[0-2])$/.test(v), {
+        error: 'owners.advances.validation.monthInvalid',
+      }),
+    agreement_note: text(1000),
+  })
+  .refine(
+    (v) =>
+      v.recoupment_mode !== 'percentage' ||
+      (/^\d{1,3}$/.test(v.recoupment_rate) &&
+        Number(v.recoupment_rate) >= 1 &&
+        Number(v.recoupment_rate) <= 100),
+    { path: ['recoupment_rate'], error: 'owners.advances.validation.rateInvalid', ...always },
+  )
+  .refine((v) => v.recoupment_mode !== 'fixed_amount' || isMajor(v.recoupment_fixed), {
+    path: ['recoupment_fixed'],
+    error: 'owners.advances.validation.fixedInvalid',
+    ...always,
+  })
+export type AdvanceFormInput = z.input<typeof advanceFormSchema>
+export type AdvanceFormValues = z.output<typeof advanceFormSchema>
+
+export const emptyAdvance = (currency = 'XOF'): AdvanceFormInput => ({
+  amount: '',
+  currency,
+  fee: '',
+  reason: '',
+  notes: '',
+  recoupment_mode: 'full',
+  recoupment_rate: '',
+  recoupment_fixed: '',
+  funding_source: 'agency_funds',
+  recovery_start: '',
+  agreement_note: '',
+})

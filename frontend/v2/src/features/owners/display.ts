@@ -42,3 +42,62 @@ const VERIFICATION_VARIANT: Record<string, BadgeVariants['variant']> = {
 }
 
 export const verificationVariant = (status: string) => VERIFICATION_VARIANT[status] ?? 'muted'
+
+/**
+ * The owner details page's tags (Badge `tag-*` variants): only what the design
+ * colours is mapped (joint tenancy and company, verification pending); the rest keeps its
+ * usual variant.
+ */
+export const detailTypeVariant = (ownerType: string): BadgeVariants['variant'] =>
+  ownerType === 'joint_tenancy' || ownerType === 'company' ? 'tag-violet' : typeVariant(ownerType)
+
+export const detailVerificationVariant = (status: string): BadgeVariants['variant'] =>
+  status === 'pending' ? 'tag-warning' : verificationVariant(status)
+
+/** Badge colour of a statement's normalised status (internal/shared/statements). */
+export function statementStatusVariant(status: string) {
+  switch (status) {
+    case 'sent':
+      return 'success' as const
+    case 'issued':
+      return 'info' as const
+    case 'void':
+      return 'destructive' as const
+    default:
+      return 'muted' as const // draft, superseded, anything new
+  }
+}
+
+/** Badge colour of an expense's status (the design: paid green, pending yellow, approved blue, rejected red). */
+export function expenseStatusVariant(status: string) {
+  switch (status) {
+    case 'paid':
+      return 'tag-success' as const
+    case 'pending_approval':
+      return 'tag-warning' as const
+    case 'approved':
+      return 'tag-info' as const
+    case 'rejected':
+      return 'tag-danger' as const
+    default:
+      return 'muted' as const // draft, void, anything new
+  }
+}
+
+/** Badge colour of an advance's status: recovered green, in recovery yellow, paid out blue, refused red. */
+export function advanceStatusVariant(status: string) {
+  switch (status) {
+    case 'fully_recouped':
+      return 'tag-success' as const
+    case 'partially_recouped':
+    case 'requested':
+      return 'tag-warning' as const
+    case 'approved':
+    case 'disbursed':
+      return 'tag-info' as const
+    case 'rejected':
+      return 'tag-danger' as const
+    default:
+      return 'muted' as const // written_off, anything new
+  }
+}

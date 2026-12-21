@@ -6,6 +6,9 @@
  * identity numbers masked, and this app never reads them from the list.
  */
 
+import type { FilterStatus, PropertyType } from '@/features/properties/types'
+import type { Paginated } from '@/lib/api'
+
 /** Allowed by the backend's Owner.Validate (owner/domain/owner.go). */
 export const OWNER_TYPES = [
   'individual',
@@ -100,3 +103,531 @@ export interface UpdateOwnerPayload {
   address?: OwnerAddress
   status?: 'active' | 'inactive'
 }
+
+/* ------------------------------------------------------------------ */
+/* Owner details page                                                  */
+/* ------------------------------------------------------------------ */
+
+/** Tax block of the owner response (TaxInfoResponse in owner_dto.go). */
+export interface OwnerTaxInfo {
+  tax_id: string
+  tax_type: string
+  tax_rate?: number
+}
+
+/**
+ * GET /owners/{id} and GET /owners/{id}/full (OwnerResponse in owner_dto.go).
+ * On /owners/{id} the three identity numbers come back MASKED; on /full they
+ * are in clear text (needs elevated permission, and the access is audited).
+ * `region` is part of the response address even though create/update ignore it.
+ */
+export interface ApiOwnerDetail extends Omit<ApiOwner, 'address'> {
+  version: number
+  /** none | pending | accepted | expired */
+  invitation_status: string
+  has_linked_user: boolean
+  address?: (OwnerAddress & { region?: string }) | null
+  tax_info?: OwnerTaxInfo | null
+  passport_number?: string
+  national_id?: string
+  tax_id?: string
+  has_identity_docs: boolean
+}
+
+/**
+ * The lifecycle actions of PATCH /owners/{id} (needs owners:approve).
+ * Anything else is a 400 from the backend.
+ */
+export const OWNER_ACTIONS = ['verify', 'reject', 'verify_identity', 'reject_identity'] as const
+export type OwnerAction = (typeof OWNER_ACTIONS)[number]
+
+/** GET /owners/{id}/analytics (OwnerAnalytics in owner/domain/portal_repository.go). */
+export interface OwnerMonthlyPoint {
+  /** "2025-01" */
+  month: string
+  value: number
+}
+export interface OwnerAnalytics {
+  revenue_trend: OwnerMonthlyPoint[] | null
+  occupancy_trend: OwnerMonthlyPoint[] | null
+  total_properties: number
+  total_units: number
+  occupied_units: number
+  available_units: number
+  /** Percent, 0-100 (to confirm against real data). */
+  occupancy_rate: number
+  /** The backend sends it as a float; format it with src/lib/format.ts. */
+  monthly_revenue: number
+  collection_rate: number
+  active_properties: number
+  total_value: number
+  for_rent_count: number
+  for_sale_count: number
+  /** ISO 4217, e.g. XOF. */
+  currency: string
+}
+
+/* Properties tab ---------------------------------------------------- */
+
+/**
+ * Listing types (ListingType in property/domain/listing.go). The Properties tab
+ * rows are the same Property JSON as GET /properties (ApiProperty).
+ */
+export const OWNER_LISTING_TYPES = ['sale', 'rental'] as const
+export type OwnerListingType = (typeof OWNER_LISTING_TYPES)[number]
+
+/**
+ * What the Properties tab asks the SERVER to filter by (nothing is filtered in
+ * the browser). Status and type reuse the properties feature's values.
+ */
+export interface OwnerPropertyFilters {
+  page: number
+  status?: FilterStatus
+  propertyType?: PropertyType
+  listingType?: OwnerListingType
+}
+
+/** GET /owners/{id}/properties/stats: a free-form map in the backend (GetPropertyOwnerStats). */
+export interface OwnerPropertyStats {
+  owner_id: string
+  total_properties: number
+  active_properties: number
+  occupied_properties: number
+  total_units: number
+  rented_units: number
+  available_units: number
+  occupancy_rate: number
+  for_sale_count: number
+  for_rent_count: number
+  total_value: number
+  monthly_revenue: number
+  currency: string
+}
+
+/* Bank accounts tab ------------------------------------------------- */
+
+/**
+ * GET /owners/{id}/bank-accounts: numbers masked, only the last digits
+ * (OwnerFinancialAccountResponse in sensitive_data_dto.go).
+ */
+export interface OwnerBankAccountMasked {
+  id: string
+  owner_id: string
+  account_name: string
+  account_type: string
+  bank_name?: string
+  account_number_last4?: string
+  iban_last4?: string
+  swift_code_partial?: string
+  routing_number_last4?: string
+  is_primary: boolean
+  is_active: boolean
+  currency: string
+  notes?: string
+  is_encrypted: boolean
+  created_at: string
+  updated_at: string
+}
+
+/** GET /owners/{id}/bank-accounts/full: clear-text numbers (FullBankAccountResponse). */
+export interface OwnerBankAccountFull {
+  id: string
+  owner_id: string
+  bank_name: string
+  bank_code?: string
+  account_number: string
+  account_holder_name: string
+  account_type: string
+  iban?: string
+  swift_code?: string
+  routing_number?: string
+  is_active: boolean
+  is_primary: boolean
+  is_verified: boolean
+  currency: string
+  notes?: string
+  created_at: string
+  updated_at: string
+}
+
+/** POST /owners/{id}/bank-accounts body (CreateBankAccountRequest). */
+export interface CreateOwnerBankAccountPayload {
+  account_holder_name: string
+  bank_name: string
+  account_number: string
+  bank_code?: string
+  iban?: string
+  swift?: string
+  account_type?: string
+  currency?: string
+  is_primary: boolean
+  notes?: string
+}
+
+/**
+ * PATCH /owners/{id}/bank-accounts/{account_id} body (UpdateBankAccountRequest).
+ * Only the keys sent change. NOTE the swift key: the Go DTO reads `swift`,
+ * while the published spec says `swift_code`; the code wins (§7 of the guide).
+ */
+export type UpdateOwnerBankAccountPayload = Partial<
+  Omit<CreateOwnerBankAccountPayload, 'is_primary'> & { is_primary: boolean }
+>
+
+/** What create and update return (BankAccountResponse). */
+export interface OwnerBankAccount {
+  id: string
+  owner_id: string
+  bank_name: string
+  bank_code?: string
+  account_number: string
+  account_holder_name: string
+  account_type: string
+  iban?: string
+  swift?: string
+  is_active: boolean
+  is_primary: boolean
+  is_verified: boolean
+  currency: string
+  notes?: string
+  created_at: string
+  updated_at: string
+}
+
+/* Documents tab ----------------------------------------------------- */
+
+/** The `document_type` values of the spec (Owner Documents). */
+export const OWNER_DOCUMENT_TYPES = [
+  'identity_card',
+  'passport',
+  'title_deed',
+  'land_certificate',
+  'tax_document',
+  'contract',
+  'invoice',
+  'receipt',
+  'bank_statement',
+  'proof_of_address',
+  'other',
+] as const
+export type OwnerDocumentType = (typeof OWNER_DOCUMENT_TYPES)[number]
+
+/** One row of GET /owners/{id}/documents. */
+export interface OwnerDocument {
+  id: string
+  document_type: string
+  title: string
+  file_name: string
+  file_size: number
+  mime_type: string
+  /** Where the row comes from (the list also merges lease and payment documents). */
+  source: string
+  created_at: string
+}
+
+/** The 201 body of POST /owners/{id}/documents. */
+export interface UploadedOwnerDocument {
+  id: string
+  file_name: string
+  document_type: string
+  title: string
+  file_size: number
+  mime_type: string
+  storage_url: string
+  owner_id: string
+}
+
+export interface OwnerDocumentFilters {
+  page: number
+  documentType?: OwnerDocumentType
+}
+
+/* Statements (shared /statements endpoint) -------------------------- */
+
+/** Normalised status; the source-specific one is `raw_status` (internal/shared/statements). */
+export const OWNER_STATEMENT_STATUSES = ['draft', 'issued', 'sent', 'superseded', 'void'] as const
+export type OwnerStatementStatus = (typeof OWNER_STATEMENT_STATUSES)[number]
+
+/** One row of GET /statements (the Go Statement read model). */
+export interface OwnerStatement {
+  id: string
+  statement_number: string
+  party_type: 'owner' | 'renter'
+  party_id: string
+  party_name: string
+  party_code?: string
+  /** ISO date-time, absent when unknown. */
+  period_start?: string | null
+  period_end?: string | null
+  /** One of OWNER_STATEMENT_STATUSES (kept a string: show unknown values as they are). */
+  status: string
+  raw_status?: string
+  /** Minor units (cents). */
+  amount_due: number
+  currency: string
+  document_id?: string
+  has_pdf: boolean
+}
+
+/** The `data` of GET /statements. */
+export interface OwnerStatementsPage {
+  statements: OwnerStatement[] | null
+  total_count: number
+}
+
+/* Expenses tab (GET/POST/PATCH /expenses, bearer = this owner) ------- */
+
+/**
+ * ExpenseStatus (financial/domain/expense_status.go). The API docs list
+ * `submitted` and `void`, but the backend stores, filters and returns
+ * `pending_approval` and `voided`; the code is the truth (the ACTION is still `void`).
+ */
+export const EXPENSE_STATUSES = [
+  'draft',
+  'pending_approval',
+  'approved',
+  'rejected',
+  'paid',
+  'voided',
+] as const
+export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number]
+
+/** ExpenseBearerType (financial/domain/expense_bearer.go). */
+export const EXPENSE_BEARER_TYPES = ['owner', 'renter', 'agency', 'passthrough'] as const
+export type ExpenseBearerType = (typeof EXPENSE_BEARER_TYPES)[number]
+
+/** ExpenseCategory (financial/domain/expense_category.go): a closed list, no endpoint serves it. */
+export const EXPENSE_CATEGORIES = [
+  'maintenance',
+  'repair',
+  'insurance',
+  'utilities',
+  'hoa_fees',
+  'property_tax',
+  'land_tax',
+  'cleaning',
+  'security',
+  'gardening',
+  'office_rent',
+  'software_subscription',
+  'marketing',
+  'professional_legal',
+  'professional_accounting',
+  'bank_fees',
+  'office_supplies',
+  'travel',
+  'damage',
+  'late_penalty',
+  'other',
+] as const
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
+
+/** PATCH /expenses/{id} actions. */
+export const EXPENSE_ACTIONS = ['submit', 'approve', 'reject', 'mark-paid', 'void'] as const
+export type ExpenseAction = (typeof EXPENSE_ACTIONS)[number]
+
+/** MoneyResponseDTO: `amount` in minor units (what lib/format's Money expects). */
+export interface ExpenseMoney {
+  amount: number
+  amount_major: number
+  currency: string
+}
+
+/** The fields of ExpenseResponse (presentation/dto/expense_dto.go) the app reads. */
+export interface ApiExpense {
+  id: string
+  category: string
+  subcategory?: string
+  description: string
+  reference?: string
+  amount: ExpenseMoney
+  tax_amount?: ExpenseMoney | null
+  total_amount: ExpenseMoney
+  bearer_type: ExpenseBearerType | string
+  bearer_id?: string | null
+  property_id?: string | null
+  vendor_id?: string | null
+  vendor_name?: string
+  /** owner_cost, paid_on_owner_behalf, agency_cost ... (the "Owner cost" of the row subtitle). */
+  purpose: string
+  /** owner_funds | agency_advance | agency_loan (the "Owner's funds" of the row subtitle). */
+  funded_by?: string
+  status: ExpenseStatus | string
+  /** YYYY-MM-DD */
+  incurred_date: string
+  due_date?: string | null
+  paid_date?: string | null
+  rejection_note?: string
+  approved_at?: string | null
+  rejected_at?: string | null
+  source_type?: string
+  unit_id?: string | null
+  lease_id?: string | null
+  cost_type?: string
+  channel?: string
+  channel_detail?: string
+  payment_reference?: string
+  recipient_name?: string
+  receipts: string[] | null
+  created_at: string
+  updated_at: string
+  version: number
+}
+
+/** What the Expenses tab asks the SERVER to filter by (never filtered in the browser). */
+export interface OwnerExpenseFilters {
+  page: number
+  /** Rows per page, 1 to 100 (the backend falls back to 20 outside that). */
+  pageSize?: number
+  status?: ExpenseStatus
+  category?: ExpenseCategory
+  /** Sent as `bearer_type`; the owner scope (`bearer_id`) always stays. Unset = owner. */
+  bearerType?: ExpenseBearerType
+  /** YYYY-MM-DD, on the incurred date. */
+  incurredFrom?: string
+  incurredTo?: string
+  search?: string
+}
+
+/** The page plus the sum of every matching expense (`amount_total`, minor units). */
+export interface OwnerExpensesPage extends Paginated<ApiExpense> {
+  amountTotal: number | null
+  currency: string | null
+}
+
+/** The four figures above the table (GET /expenses/statistics: agency-wide, see getExpenseFigures). */
+export interface OwnerExpenseFigures {
+  total: number
+  pendingApproval: number
+  /** Minor units of the expenses pending approval; null when the backend sent none. */
+  pendingAmount: { amount: number; currency: string } | null
+  drafts: number
+}
+
+/** POST /expenses for this owner: the bearer is set by createOwnerExpense, not by the caller. */
+export interface CreateOwnerExpensePayload {
+  category: ExpenseCategory
+  description: string
+  /** Major units (e.g. 1200.5), as the backend's MoneyDTO takes them. */
+  amount: number
+  /** ISO 4217. */
+  currency: string
+  /** YYYY-MM-DD */
+  incurredDate: string
+  subcategory?: string
+  reference?: string
+  propertyId?: string
+  vendorId?: string
+  dueDate?: string
+}
+
+/** A state change of one expense (PATCH /expenses/{id} with an `action`). */
+export type ExpenseActionInput =
+  | { action: 'submit' | 'approve' }
+  | { action: 'reject' | 'void'; reason: string }
+  | { action: 'mark-paid'; paidAt: string }
+
+/**
+ * PATCH /expenses/{id} without an action, DRAFT expenses only. The category,
+ * the bearer and the incurred date cannot be changed (the backend has no field
+ * for them); `amount` and `currency` go together.
+ */
+export interface UpdateOwnerExpensePayload {
+  description?: string
+  reference?: string
+  /** Major units, with `currency`. */
+  amount?: number
+  currency?: string
+}
+
+/* Advances tab (GET/POST /owners/advances, /owners/{id}/advances) ----- */
+
+/** OwnerAdvanceStatus (financial/domain/owner_advance.go). */
+export const ADVANCE_STATUSES = [
+  'requested',
+  'approved',
+  'rejected',
+  'disbursed',
+  'partially_recouped',
+  'fully_recouped',
+  'written_off',
+] as const
+export type AdvanceStatus = (typeof ADVANCE_STATUSES)[number]
+
+/** RecoupmentMode: how rent receipts pay the advance back. */
+export const ADVANCE_RECOUPMENT_MODES = ['full', 'percentage', 'fixed_amount'] as const
+export type AdvanceRecoupmentMode = (typeof ADVANCE_RECOUPMENT_MODES)[number]
+
+/** AdvanceFundingSource: whose money is paid out. Trust is off unless the agency allows it. */
+export const ADVANCE_FUNDING_SOURCES = ['agency_funds', 'trust'] as const
+export type AdvanceFundingSource = (typeof ADVANCE_FUNDING_SOURCES)[number]
+
+/** The decisions PATCH /owners/{id}/advances/{advance_id} takes (`action`). */
+export const ADVANCE_ACTIONS = ['approve', 'reject', 'write-off'] as const
+export type AdvanceAction = (typeof ADVANCE_ACTIONS)[number]
+
+/** ownerAdvanceResponse (owner_advance_handler.go). Money: `amount` in minor units. */
+export interface ApiAdvance {
+  id: string
+  tenant_id: string
+  owner_id: string
+  owner_name?: string
+  property_id?: string
+  principal_amount: ExpenseMoney
+  fee_amount?: ExpenseMoney
+  outstanding_amount: ExpenseMoney
+  currency: string
+  status: AdvanceStatus | string
+  requested_at: string
+  approved_at?: string
+  disbursed_at?: string
+  fully_recouped_at?: string
+  recoupment_mode: AdvanceRecoupmentMode | string
+  recoupment_rate?: number
+  recoupment_fixed?: ExpenseMoney
+  reason: string
+  notes?: string
+  kind: string
+  funding_source: AdvanceFundingSource | string
+  /** YYYY-MM; empty = next settlement. */
+  recovery_start?: string
+  agreement_note?: string
+}
+
+export interface OwnerAdvanceFilters {
+  page: number
+  /** Rows per page, 1 to 100. */
+  pageSize?: number
+  status?: AdvanceStatus
+}
+
+/** POST /owners/{id}/advances as the form builds it: money in MAJOR units. */
+export interface CreateOwnerAdvancePayload {
+  amount: number
+  currency: string
+  fee?: number
+  recoupmentMode: AdvanceRecoupmentMode
+  /** 1 to 100, for `percentage`. */
+  recoupmentRate?: number
+  /** Major units, for `fixed_amount`. */
+  recoupmentFixed?: number
+  reason: string
+  notes?: string
+  propertyId?: string
+  fundingSource?: AdvanceFundingSource
+  /** YYYY-MM */
+  recoveryStart?: string
+  agreementNote?: string
+}
+
+export type AdvanceActionInput = { action: 'approve' } | { action: 'reject' | 'write-off'; reason: string }
+
+/** GET …/advances/funds-check: how a request splits between the owner's reserve and an advance. */
+export interface AdvanceFundsCheck {
+  requested: ExpenseMoney
+  reserve: ExpenseMoney
+  from_reserve: ExpenseMoney
+  to_advance: ExpenseMoney
+}
+
+/** One recoupment (rent receipt applied to the advance): the shape is the backend's, read loosely. */
+export type AdvanceRecoupment = Record<string, unknown>

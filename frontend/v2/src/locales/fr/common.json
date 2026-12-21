@@ -36,6 +36,7 @@
     "stay": "Continuer la saisie",
     "leave": "Quitter"
   },
+  "cancel": "Annuler",
   "datePicker": {
     "placeholder": "Choisir une date"
   },
