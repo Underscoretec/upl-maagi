@@ -558,7 +558,7 @@ services:
   # (/mail/api/v1) lets ops scripts read activation codes.
   mailpit:
     logging: *default-logging
-    image: docker.io/axllent/mailpit:v1.34.1
+    image: docker.io/axllent/mailpit:v1.35.1
     container_name: maagi-mailpit
     restart: unless-stopped
     read_only: true
