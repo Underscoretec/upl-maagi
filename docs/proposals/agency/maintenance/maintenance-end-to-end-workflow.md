@@ -5,8 +5,9 @@
 | Version | Date | Change |
 |---------|------|--------|
 | 0.1 | 2026-12-06 | Initial proposal, agreed with the product owner: one Maintenance workspace; one supplier directory (contractors and vendors merged); work orders in scope; agency-owner approval above an agency threshold; suppliers act through a no-login link; costs flow to the payer's account. |
+| 0.2 | 2026-12-07 | Product owner decision: every work order needs the agency owner's approval; there is no threshold. |
 
-> **Status: AGREED, not started.** Part of the agency workflows wave.
+> **Status: AGREED (v0.2), not started.** Part of the agency workflows wave.
 
 ## 1. Problem
 
@@ -34,16 +35,16 @@ Maintenance is spread over screens that don't connect, and the end-to-end resolu
 |------|-----|------|
 | 1. Request | Renter (portal), agency staff, or a move-in/out inspection | Unit, category, description, photos, urgency. |
 | 2. Triage | Agency staff | Accept or reject (with reason), priority, **who pays**: owner, agency or renter. |
-| 3. Estimate and approval | Agency staff; agency owner above the threshold | Estimated cost. Above `approvals.maintenance.agency_owner_above` the work order waits for the **agency owner's** approval; below it, it proceeds. |
+| 3. Estimate and approval | Agency staff; agency owner | Estimated cost. **Every** work order waits for the **agency owner's** approval before a supplier is assigned, whatever the amount. |
 | 4. Work order | Agency staff | Supplier from the directory, scheduled date. A request can have several work orders. |
 | 5. Work done | Supplier (no-login link) or staff | Accept the job, propose a date, mark done with photos and the supplier's invoice. |
 | 6. Confirmation | Renter (portal) or staff | Confirm resolved, or reopen with a reason (follow-up). |
 | 7. Cost | System | The supplier bill becomes a payable in the Payment Center. If the owner pays, it is deducted on the owner funds sheet and the owner statement; if the renter pays, it is charged to the renter account; if the agency pays, it is an agency expense. |
 | 8. Closed | System | When the work is confirmed and the cost is settled. |
 
-The approval is the **agency owner's** (the agency's own decision maker), not the property owner's. The
-threshold is one agency setting in the existing `approvals` config group (where
-`approvals.lease_terms.mode` already lives), so payouts, expenses and maintenance share one approvals area.
+The approval is the **agency owner's** (the agency's own decision maker), not the property owner's, and
+it applies to every work order: there is no threshold. Approvals for payouts, spread expenses and
+maintenance all reach the agency owner in My Work → Approvals.
 
 ## 3. Statuses
 
@@ -78,18 +79,17 @@ One **Maintenance** workspace (Operations menu) with tabs:
 - **Requests** — list and detail; the detail shows its work orders, approval, cost and who pays.
 - **Suppliers** — the merged directory.
 
-Approvals above the threshold also appear in My Work → Approvals for the agency owner.
+Work order approvals also appear in My Work → Approvals for the agency owner.
 
 ## 6. Increments
 
 1. Status alignment, supplier directory merge, redirects, menu.
 2. Work orders inside the request detail (create, assign, schedule, complete), who pays, cost.
-3. Approval threshold and agency-owner approval.
+3. Agency-owner approval on every work order.
 4. Costs flowing to the Payment Center, the owner funds sheet and the renter account.
 5. Supplier no-login link (shares the link mechanism with partner visits).
 6. Remove the legacy and duplicate routes; retire `POST /:id/transition` on maintenance.
 
 ## 7. Open points
 
-- Default value of the threshold per country pack (proposal: none set, so every work order with a cost
-  needs approval until the agency sets it).
+None. Approval on every work order was decided on 2026-12-07 (no threshold setting).

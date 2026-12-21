@@ -158,6 +158,8 @@
                 - renew
                 description: Lifecycle transition to perform. Omit for a partial field
                   update.
+              rent_withholding:
+                $ref: ../components/schemas/rental.yaml#/RentWithholdingInput
             additionalProperties: true
     responses:
       '200':
@@ -3817,6 +3819,42 @@
         description: Not Found
       '500':
         description: Internal Server Error
+/leases/withholding-rule:
+  get:
+    summary: Renter withholding rule of the agency's country
+    description: >-
+      Which renter types (and, when limited, lease types) may withhold the owner's tax instalment from
+      the rent, the rates by owner category, the rent notice label and the proofs the renter gives. From
+      the country pack, for the fiscal year of `date`.
+    operationId: getRentWithholdingRule
+    tags:
+    - Leases
+    security:
+    - BearerAuth: []
+    parameters:
+    - name: date
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+      description: Day the rule applies to (default today).
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data:
+                    $ref: ../components/schemas/rental.yaml#/RentWithholdingRuleResponse
+      '400':
+        description: Invalid date (`rental.lease.withholding_dates_invalid`)
+      '401':
+        description: Unauthorized
 /leases/stats:
   get:
     summary: Get lease statistics

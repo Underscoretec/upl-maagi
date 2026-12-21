@@ -350,8 +350,8 @@ func (s *KPITrackerService) GetControlCenter(ctx context.Context, tenantID, user
 		response.Receivables.AwaitingReconciliation = response.Receivables.ToReconcile
 	}
 
-	readyCount := int(disb.PendingSignatureCount + disb.PendingDepositCount + disb.PendingConfirmationCount + disb.PendingValidationCount)
-	readyAmount := disb.PendingSignatureTotal + disb.PendingDepositTotal + disb.PendingConfirmationTotal + disb.PendingValidationTotal
+	readyCount := int(disb.PendingSignatureCount + disb.PendingDepositCount + disb.PendingConfirmationCount)
+	readyAmount := disb.PendingSignatureTotal + disb.PendingDepositTotal + disb.PendingConfirmationTotal
 	response.AmountToPay = ControlCenterMoneyKPI{Amount: readyAmount, Count: readyCount, Currency: currency}
 	response.Payables = ControlCenterPayables{
 		Ready:                   response.AmountToPay,

@@ -279,7 +279,7 @@ func (a *LeaseReceiptAssembler) buildTemplateData(
 		renterName = *lease.RenterName
 	}
 
-	customerCiv, customerRepCiv := renterCivility(renter, documentLanguage(options))
+	customerCiv, customerRepCiv := renterCivility(renter, documentLanguage(options), sharedDomain.PartyTitlesShown(ctx, lease.TenantID))
 
 	// Property location
 	propertyLocation := formatPropertyLocation(property)
@@ -497,7 +497,7 @@ func (a *LeaseReceiptAssembler) buildTemplateDataFromLease(
 		renterName = *lease.RenterName
 	}
 
-	customerCiv, customerRepCiv := renterCivility(renter, "fr")
+	customerCiv, customerRepCiv := renterCivility(renter, "fr", sharedDomain.PartyTitlesShown(ctx, tenantID))
 
 	receiptDate := time.Now().Format("2006-01-02")
 	billingPeriod := formatBillingPeriod(billingDate)

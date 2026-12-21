@@ -3,7 +3,7 @@
  * section components (so they edit the form without prop drilling or mutating props).
  */
 import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import type { LeaseTerms } from '@/types/lease'
+import type { LeaseTerms, RentWithholdingRule } from '@/types/lease'
 import type {
   CreateLeaseFormState,
   CreateLeaseMode,
@@ -43,6 +43,10 @@ export interface CreateLeaseFormContext {
   onCustodyEdit: () => void
   addFee: () => void
   removeFee: (index: number) => void
+  /** The country's renter withholding rule for the lease start's year (null when none). */
+  withholdingRule: Ref<RentWithholdingRule | null>
+  /** The rule lets the chosen renter withhold on this lease type. */
+  withholdingAllowed: ComputedRef<boolean>
 }
 
 const KEY: InjectionKey<CreateLeaseFormContext> = Symbol('createLeaseForm')

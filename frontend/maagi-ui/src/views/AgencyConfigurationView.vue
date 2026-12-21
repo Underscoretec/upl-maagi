@@ -205,6 +205,7 @@
         <GenerationScheduleEditor @saved="flashSuccess" />
         <ConfigOwnerReviewRulesPanel @saved="flashSuccess" />
         <ConfigCloseChecklistPanel />
+        <ConfigDeclarationFeePanel @saved="flashSuccess" />
       </div>
 
       <!-- DOCUMENTS & NUMBERING: Numbering | Templates sub-tabs (keeps each list short). -->
@@ -226,6 +227,7 @@
         <ConfigNumberingPanel v-if="docSubTab === 'numbering'" />
         <template v-else>
           <DocumentPrintSettingsPanel />
+          <PartyTitlesSettingsPanel />
           <ConfigTemplatesPanel />
         </template>
       </div>
@@ -281,6 +283,7 @@ import { countryFlag, countryName } from '@/features/admin/utils/country'
 // Reused editors (unchanged) — recomposed into the new tabbed IA.
 import ConfigTermsPanel from '@/features/settings/components/ConfigTermsPanel.vue'
 import ConfigFirstInvoicePanel from '@/features/settings/components/ConfigFirstInvoicePanel.vue'
+import ConfigDeclarationFeePanel from '@/features/settings/components/ConfigDeclarationFeePanel.vue'
 import ConfigDepositCustodyPanel from '@/features/settings/components/ConfigDepositCustodyPanel.vue'
 import FeeCatalogEditor from '@/features/settings/components/FeeCatalogEditor.vue'
 import AgencyDefaultCommissionCard from '@/features/settings/components/AgencyDefaultCommissionCard.vue'
@@ -300,6 +303,7 @@ import ConfigTemplatesPanel from '@/features/settings/components/ConfigTemplates
 import MessagingChannelsPanel from '@/features/settings/components/MessagingChannelsPanel.vue'
 import PaymentLinksSettingsPanel from '@/features/settings/components/PaymentLinksSettingsPanel.vue'
 import DocumentPrintSettingsPanel from '@/features/settings/components/DocumentPrintSettingsPanel.vue'
+import PartyTitlesSettingsPanel from '@/features/settings/components/PartyTitlesSettingsPanel.vue'
 import BrandingCard from '@/components/configuration/BrandingCard.vue'
 
 const { t, locale } = useI18n()

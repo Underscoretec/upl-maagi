@@ -98,7 +98,7 @@
               <div>
                 <dt class="text-gray-600">{{ $t('properties.wizard.owner.name') }}</dt>
                 <dd class="mt-1 font-medium text-gray-900">
-                  {{ selectedOwner.firstName }} {{ selectedOwner.lastName }}
+                  {{ titledPartyName(selectedOwner, t) }}
                 </dd>
               </div>
               <div v-if="selectedOwner.companyName">
@@ -224,6 +224,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

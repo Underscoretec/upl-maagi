@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"maagi/internal/modules/tax/application/interfaces"
@@ -46,21 +47,27 @@ func (r *SqlcPropertyTaxAccountRepository) Create(ctx context.Context, account *
 	role := database.UserRoleFromContext(ctx)
 	return database.InTenantTx(ctx, r.pool, account.TenantID.String(), role, func(ctx context.Context, tx pgx.Tx) error {
 		return taxsqlc.NewQuerier(tx).CreatePropertyTaxAccount(ctx, taxdb.CreatePropertyTaxAccountParams{
-			ID:                     idToPgUUID(account.ID),
-			TenantID:               idToPgUUID(account.TenantID),
-			OwnerID:                idToPgUUID(account.OwnerID),
-			OwnerCode:              pgTextFromPtr(account.OwnerCode),
-			AccountNumberEncrypted: account.AccountNumberEncrypted,
-			TaxCenter:              pgTextFromPtr(account.TaxCenter),
-			AccountingPost:         pgTextFromPtr(account.AccountingPost),
-			JurisdictionCode:       pgText(account.JurisdictionCode),
-			Status:                 pgText(string(account.Status)),
-			RegistrationDate:       pgDateFromPtr(account.RegistrationDate),
-			CurrentManagementType:  pgText(string(account.CurrentManagementType)),
-			CreatedAt:              pgTimestamptz(account.CreatedAt),
-			UpdatedAt:              pgTimestamptz(account.UpdatedAt),
-			CreatedBy:              idToPgUUID(account.CreatedBy),
-			UpdatedBy:              idToPgUUID(account.UpdatedBy),
+			ID:                            idToPgUUID(account.ID),
+			TenantID:                      idToPgUUID(account.TenantID),
+			OwnerID:                       idToPgUUID(account.OwnerID),
+			OwnerCode:                     pgTextFromPtr(account.OwnerCode),
+			AccountNumberEncrypted:        account.AccountNumberEncrypted,
+			TaxCenter:                     pgTextFromPtr(account.TaxCenter),
+			AccountingPost:                pgTextFromPtr(account.AccountingPost),
+			JurisdictionCode:              pgText(account.JurisdictionCode),
+			Status:                        pgText(string(account.Status)),
+			RegistrationDate:              pgDateFromPtr(account.RegistrationDate),
+			CurrentManagementType:         pgText(string(account.CurrentManagementType)),
+			CreatedAt:                     pgTimestamptz(account.CreatedAt),
+			UpdatedAt:                     pgTimestamptz(account.UpdatedAt),
+			CreatedBy:                     idToPgUUID(account.CreatedBy),
+			UpdatedBy:                     idToPgUUID(account.UpdatedBy),
+			TaxpayerType:                  taxpayerTypeText(account.TaxpayerType),
+			TaxRegime:                     pgTextFromPtr(account.TaxRegime),
+			Origin:                        originOrDefault(account.Origin),
+			DeclarationFeePolicy:          feePolicyText(account.DeclarationFeePolicy),
+			DeclarationFeeDiscountPercent: pgInt2FromIntPtr(account.DeclarationFeeDiscountPercent),
+			TaxpayerSubcategory:           optText(account.TaxpayerSubcategory),
 		})
 	})
 }
@@ -97,18 +104,24 @@ func (r *SqlcPropertyTaxAccountRepository) Update(ctx context.Context, account *
 	role := database.UserRoleFromContext(ctx)
 	return database.InTenantTx(ctx, r.pool, account.TenantID.String(), role, func(ctx context.Context, tx pgx.Tx) error {
 		rows, err := taxsqlc.NewQuerier(tx).UpdatePropertyTaxAccount(ctx, taxdb.UpdatePropertyTaxAccountParams{
-			ID:                     idToPgUUID(account.ID),
-			TenantID:               idToPgUUID(account.TenantID),
-			OwnerCode:              pgTextFromPtr(account.OwnerCode),
-			AccountNumberEncrypted: account.AccountNumberEncrypted,
-			TaxCenter:              pgTextFromPtr(account.TaxCenter),
-			AccountingPost:         pgTextFromPtr(account.AccountingPost),
-			JurisdictionCode:       pgText(account.JurisdictionCode),
-			Status:                 pgText(string(account.Status)),
-			RegistrationDate:       pgDateFromPtr(account.RegistrationDate),
-			CurrentManagementType:  pgText(string(account.CurrentManagementType)),
-			UpdatedAt:              pgTimestamptz(account.UpdatedAt),
-			UpdatedBy:              idToPgUUID(account.UpdatedBy),
+			ID:                            idToPgUUID(account.ID),
+			TenantID:                      idToPgUUID(account.TenantID),
+			OwnerCode:                     pgTextFromPtr(account.OwnerCode),
+			AccountNumberEncrypted:        account.AccountNumberEncrypted,
+			TaxCenter:                     pgTextFromPtr(account.TaxCenter),
+			AccountingPost:                pgTextFromPtr(account.AccountingPost),
+			JurisdictionCode:              pgText(account.JurisdictionCode),
+			Status:                        pgText(string(account.Status)),
+			RegistrationDate:              pgDateFromPtr(account.RegistrationDate),
+			CurrentManagementType:         pgText(string(account.CurrentManagementType)),
+			UpdatedAt:                     pgTimestamptz(account.UpdatedAt),
+			UpdatedBy:                     idToPgUUID(account.UpdatedBy),
+			TaxpayerType:                  taxpayerTypeText(account.TaxpayerType),
+			TaxRegime:                     pgTextFromPtr(account.TaxRegime),
+			Origin:                        originOrDefault(account.Origin),
+			DeclarationFeePolicy:          feePolicyText(account.DeclarationFeePolicy),
+			DeclarationFeeDiscountPercent: pgInt2FromIntPtr(account.DeclarationFeeDiscountPercent),
+			TaxpayerSubcategory:           optText(account.TaxpayerSubcategory),
 		})
 		if err != nil {
 			return err
@@ -329,6 +342,18 @@ func rowToPropertyTaxAccount(r taxdb.TaxPropertyTaxAccount) *domain.PropertyTaxA
 		Status:                 domain.PropertyTaxAccountStatus(textVal(r.Status)),
 		RegistrationDate:       dateToTimePtr(r.RegistrationDate),
 		CurrentManagementType:  domain.ManagementType(textVal(r.CurrentManagementType)),
+		TaxpayerType:           domain.TaxpayerType(r.TaxpayerType.String),
+		TaxRegime:              textPtr(r.TaxRegime),
+		TaxpayerSubcategory:    r.TaxpayerSubcategory.String,
+		Origin:                 domain.ProfileOrigin(r.Origin),
+	}
+	if r.DeclarationFeePolicy.Valid {
+		kind := domain.FeePolicyKind(r.DeclarationFeePolicy.String)
+		acct.DeclarationFeePolicy = &kind
+	}
+	if r.DeclarationFeeDiscountPercent.Valid {
+		pct := int(r.DeclarationFeeDiscountPercent.Int16)
+		acct.DeclarationFeeDiscountPercent = &pct
 	}
 	acct.ID = pgUUIDToID(r.ID)
 	acct.TenantID = pgUUIDToID(r.TenantID)
@@ -348,4 +373,36 @@ func rowsToPropertyTaxAccounts(rows []taxdb.TaxPropertyTaxAccount) []*domain.Pro
 		out[i] = rowToPropertyTaxAccount(rows[i])
 	}
 	return out
+}
+
+// taxpayerTypeText maps the taxpayer type to its nullable column: an unknown type is stored as NULL.
+func taxpayerTypeText(t domain.TaxpayerType) pgtype.Text {
+	if t == domain.TaxpayerTypeUnknown {
+		return pgtype.Text{}
+	}
+	return pgText(string(t))
+}
+
+// feePolicyText maps the owner's fee policy override to its nullable column.
+func feePolicyText(k *domain.FeePolicyKind) pgtype.Text {
+	if k == nil {
+		return pgtype.Text{}
+	}
+	return pgText(string(*k))
+}
+
+func pgInt2FromIntPtr(v *int) pgtype.Int2 {
+	if v == nil {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: int16(*v), Valid: true}
+}
+
+// originOrDefault keeps NOT NULL origin writes valid for callers that build an account without setting
+// it (the column default is manual).
+func originOrDefault(o domain.ProfileOrigin) string {
+	if o == "" {
+		return string(domain.ProfileOriginManual)
+	}
+	return string(o)
 }

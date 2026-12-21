@@ -60,3 +60,34 @@ SET
     verified = $21, verified_at = $22, verified_by = $23, verification_method = $24,
     deleted_by = $25, deleted_at = $26
 WHERE id = $1 AND tenant_id = $2;
+
+-- name: CreatePartyAccountChange :exec
+-- One row of an account's change history (append-only). tenant_id is checked
+-- by RLS (WITH CHECK) on top of the caller passing it.
+INSERT INTO financial.party_account_changes (
+    id, tenant_id, party_account_id, action, changed_by, changed_at, changes
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7
+);
+
+-- name: ListPartyAccountChanges :many
+-- An account's change history, newest first, with the name of who made each
+-- change ('' when unknown, e.g. the system user).
+SELECT c.id, c.tenant_id, c.party_account_id, c.action, c.changed_by, c.changed_at, c.changes,
+       COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), '')::text AS changed_by_name
+FROM financial.party_account_changes c
+LEFT JOIN identity.users u ON u.id = c.changed_by
+WHERE c.party_account_id = $1
+ORDER BY c.changed_at DESC, c.id DESC;
+
+-- name: ListPartyAccountNumberChanges :many
+-- When each account's number last changed after it was created: the latest
+-- 'updated' row whose changes touch a number field (account number, IBAN,
+-- SWIFT, routing number, RIB key, mobile money phone). Accounts whose number
+-- never changed have no row.
+SELECT party_account_id, MAX(changed_at)::timestamptz AS number_changed_at
+FROM financial.party_account_changes
+WHERE party_account_id = ANY(sqlc.arg(account_ids)::uuid[])
+  AND action = 'updated'
+  AND changes ?| sqlc.arg(number_keys)::text[]
+GROUP BY party_account_id;

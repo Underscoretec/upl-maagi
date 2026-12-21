@@ -203,7 +203,7 @@
                     >
                       <option value="">Select a renter...</option>
                       <option v-for="renter in renters" :key="renter.id" :value="renter.id">
-                        {{ renter.name }} ({{ renter.email }})
+                        {{ titledPartyName(renter, t) }} ({{ renter.email }})
                       </option>
                     </select>
                     <p class="mt-1 text-xs text-gray-500">The primary renter is the main responsible party for this lease.</p>
@@ -238,7 +238,7 @@
                               :key="renter.id"
                               :value="renter.id"
                             >
-                              {{ renter.name }}
+                              {{ titledPartyName(renter, t) }}
                             </option>
                           </select>
                         </div>
@@ -467,6 +467,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDefaultCurrency } from '@/utils/currency'
@@ -596,7 +597,7 @@ const selectedUnit = computed(() =>
 // Computed: Selected renter name
 const selectedRenterName = computed(() => {
   const renter = renters.value.find(r => r.id === form.value.renterId)
-  return renter?.name || t('common.notSelected')
+  return (renter && titledPartyName(renter, t)) || t('common.notSelected')
 })
 
 // Legacy: Also compute tenant name for backward compatibility

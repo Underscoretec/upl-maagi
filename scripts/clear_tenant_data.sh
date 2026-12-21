@@ -131,118 +131,139 @@ echo ""
 
 # ─── COUNTS ──────────────────────────────────────────────────
 run_sql << EOSQL
+-- Tables a database may not have yet (a release not deployed there) are
+-- skipped: counted as "not in this database", never deleted from.
+\pset tuples_only on
+CREATE FUNCTION pg_temp.tenant_count(label text, tbl text, tid uuid) RETURNS text LANGUAGE plpgsql AS \$f\$
+DECLARE n bigint;
+BEGIN
+  IF to_regclass(tbl) IS NULL THEN RETURN label || 'not in this database'; END IF;
+  EXECUTE format('SELECT count(*) FROM %s WHERE tenant_id = \$1', tbl) INTO n USING tid;
+  RETURN label || n;
+END \$f\$;
+CREATE FUNCTION pg_temp.tenant_delete(tbl text, tid uuid) RETURNS text LANGUAGE plpgsql AS \$f\$
+DECLARE n bigint;
+BEGIN
+  IF to_regclass(tbl) IS NULL THEN RETURN tbl || ': not in this database'; END IF;
+  EXECUTE format('DELETE FROM %s WHERE tenant_id = \$1', tbl) USING tid;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN tbl || ': ' || n;
+END \$f\$;
 
 \echo '── FINANCIAL (Account Ledger) ──'
-SELECT 'Ledger entries      : ' || COUNT(*) FROM financial.ledger_entries WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter accounts     : ' || COUNT(*) FROM financial.renter_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Owner accounts      : ' || COUNT(*) FROM financial.owner_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Agency accounts     : ' || COUNT(*) FROM financial.agency_accounts WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Ledger entries      : ', 'financial.ledger_entries', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter accounts     : ', 'financial.renter_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Owner accounts      : ', 'financial.owner_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Agency accounts     : ', 'financial.agency_accounts', '$TENANT_ID');
 
 \echo '── FINANCIAL (Core) ──'
-SELECT 'Commissions         : ' || COUNT(*) FROM financial.commissions WHERE tenant_id = '$TENANT_ID';
-SELECT 'Revenues            : ' || COUNT(*) FROM financial.revenues WHERE tenant_id = '$TENANT_ID';
-SELECT 'Transactions        : ' || COUNT(*) FROM financial.transactions WHERE tenant_id = '$TENANT_ID';
-SELECT 'Invoices            : ' || COUNT(*) FROM financial.invoices WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment allocations : ' || COUNT(*) FROM financial.payment_allocations WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter credit entrs : ' || COUNT(*) FROM financial.renter_credit_entries WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter statements   : ' || COUNT(*) FROM financial.renter_statements WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payments            : ' || COUNT(*) FROM financial.payments WHERE tenant_id = '$TENANT_ID';
-SELECT 'Budgets             : ' || COUNT(*) FROM financial.budgets WHERE tenant_id = '$TENANT_ID';
-SELECT 'Recurring inv sched : ' || COUNT(*) FROM financial.recurring_invoice_schedules WHERE tenant_id = '$TENANT_ID';
-SELECT 'Recurring exp sched : ' || COUNT(*) FROM financial.recurring_expense_schedules WHERE tenant_id = '$TENANT_ID';
-SELECT 'Invoice templates   : ' || COUNT(*) FROM financial.invoice_html_templates WHERE tenant_id = '$TENANT_ID';
-SELECT 'Expense categories  : ' || COUNT(*) FROM financial.expense_categories WHERE tenant_id = '$TENANT_ID';
-SELECT 'Expenses            : ' || COUNT(*) FROM financial.expenses WHERE tenant_id = '$TENANT_ID';
-SELECT 'Vendors             : ' || COUNT(*) FROM financial.vendors WHERE tenant_id = '$TENANT_ID';
-SELECT 'Vendor accounts     : ' || COUNT(*) FROM financial.vendor_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Ledger adjustments  : ' || COUNT(*) FROM financial.ledger_adjustments WHERE tenant_id = '$TENANT_ID';
-SELECT 'Owner advances      : ' || COUNT(*) FROM financial.owner_advances WHERE tenant_id = '$TENANT_ID';
-SELECT 'Advance recoupments : ' || COUNT(*) FROM financial.owner_advance_recoupments WHERE tenant_id = '$TENANT_ID';
-SELECT 'Review items        : ' || COUNT(*) FROM financial.review_items WHERE tenant_id = '$TENANT_ID';
-SELECT 'Hist. commission rt : ' || COUNT(*) FROM financial.historical_commission_rates WHERE tenant_id = '$TENANT_ID';
-SELECT 'Disbursements       : ' || COUNT(*) FROM financial.disbursement WHERE tenant_id = '$TENANT_ID';
-SELECT 'Party accounts      : ' || COUNT(*) FROM financial.party_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment batches     : ' || COUNT(*) FROM financial.payment_batches WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment batch rows  : ' || COUNT(*) FROM financial.payment_batch_rows WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Commissions         : ', 'financial.commissions', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Revenues            : ', 'financial.revenues', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Transactions        : ', 'financial.transactions', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Invoices            : ', 'financial.invoices', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment allocations : ', 'financial.payment_allocations', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter credit entrs : ', 'financial.renter_credit_entries', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter statements   : ', 'financial.renter_statements', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payments            : ', 'financial.payments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Budgets             : ', 'financial.budgets', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Recurring inv sched : ', 'financial.recurring_invoice_schedules', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Recurring exp sched : ', 'financial.recurring_expense_schedules', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Invoice templates   : ', 'financial.invoice_html_templates', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Expense categories  : ', 'financial.expense_categories', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Expenses            : ', 'financial.expenses', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Vendors             : ', 'financial.vendors', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Vendor accounts     : ', 'financial.vendor_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Ledger adjustments  : ', 'financial.ledger_adjustments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Owner advances      : ', 'financial.owner_advances', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Advance recoupments : ', 'financial.owner_advance_recoupments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Review items        : ', 'financial.review_items', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Hist. commission rt : ', 'financial.historical_commission_rates', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Disbursements       : ', 'financial.disbursement', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Disbursement bills  : ', 'financial.disbursement_bills', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payout notices      : ', 'financial.payout_notices', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Account changes     : ', 'financial.party_account_changes', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Party accounts      : ', 'financial.party_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment batches     : ', 'financial.payment_batches', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment batch rows  : ', 'financial.payment_batch_rows', '$TENANT_ID');
 SELECT 'Commission rules    : ' || COUNT(*) FROM financial.commission_rules WHERE tenant_id = '$TENANT_ID' AND scope <> 'tenant';
-SELECT 'Payment links       : ' || COUNT(*) FROM financial.payment_links WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment promises    : ' || COUNT(*) FROM financial.payment_promises WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter pay prefs    : ' || COUNT(*) FROM financial.renter_payment_preferences WHERE tenant_id = '$TENANT_ID';
-SELECT 'Reconciliation runs : ' || COUNT(*) FROM financial.reconciliation_runs WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Payment links       : ', 'financial.payment_links', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment promises    : ', 'financial.payment_promises', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter pay prefs    : ', 'financial.renter_payment_preferences', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Reconciliation runs : ', 'financial.reconciliation_runs', '$TENANT_ID');
 -- Note: financial.transaction_reconciliation is a VIEW (not a table) — no count needed.
 
 \echo '── SALES ──'
-SELECT 'Sales listings      : ' || COUNT(*) FROM sales.listings WHERE tenant_id = '$TENANT_ID';
-SELECT 'Sales offers        : ' || COUNT(*) FROM sales.offers WHERE tenant_id = '$TENANT_ID';
-SELECT 'Sales viewings      : ' || COUNT(*) FROM sales.viewings WHERE tenant_id = '$TENANT_ID';
-SELECT 'Sales transactions  : ' || COUNT(*) FROM sales.transactions WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Sales listings      : ', 'sales.listings', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Sales offers        : ', 'sales.offers', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Sales viewings      : ', 'sales.viewings', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Sales transactions  : ', 'sales.transactions', '$TENANT_ID');
 
 \echo '── MAINTENANCE ──'
-SELECT 'Work orders         : ' || COUNT(*) FROM maintenance.work_orders WHERE tenant_id = '$TENANT_ID';
-SELECT 'Maint. requests     : ' || COUNT(*) FROM maintenance.maintenance_requests WHERE tenant_id = '$TENANT_ID';
-SELECT 'Contractors         : ' || COUNT(*) FROM maintenance.contractors WHERE tenant_id = '$TENANT_ID';
-SELECT 'Preventive sched.   : ' || COUNT(*) FROM maintenance.preventive_schedules WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Work orders         : ', 'maintenance.work_orders', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Maint. requests     : ', 'maintenance.maintenance_requests', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Contractors         : ', 'maintenance.contractors', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Preventive sched.   : ', 'maintenance.preventive_schedules', '$TENANT_ID');
 
 \echo '── RENTAL ──'
-SELECT 'Leases              : ' || COUNT(*) FROM rental.leases WHERE tenant_id = '$TENANT_ID';
-SELECT 'L3 entity configs   : ' || COUNT(*) FROM config.entity_configs WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease amendments    : ' || COUNT(*) FROM rental.lease_amendments WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease transfers     : ' || COUNT(*) FROM rental.lease_transfers WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease party events  : ' || COUNT(*) FROM rental.lease_party_events WHERE tenant_id = '$TENANT_ID';
-SELECT 'Move events         : ' || COUNT(*) FROM rental.move_events WHERE tenant_id = '$TENANT_ID';
-SELECT 'Condition reports   : ' || COUNT(*) FROM rental.condition_reports WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease settlements   : ' || COUNT(*) FROM rental.lease_settlements WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renters             : ' || COUNT(*) FROM rental.renters WHERE tenant_id = '$TENANT_ID';
-SELECT 'Prospects           : ' || COUNT(*) FROM rental.prospects WHERE tenant_id = '$TENANT_ID';
-SELECT 'Prospect proformas  : ' || COUNT(*) FROM rental.prospect_proformas WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Leases              : ', 'rental.leases', '$TENANT_ID');
+SELECT pg_temp.tenant_count('L3 entity configs   : ', 'config.entity_configs', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease amendments    : ', 'rental.lease_amendments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease transfers     : ', 'rental.lease_transfers', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease party events  : ', 'rental.lease_party_events', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Move events         : ', 'rental.move_events', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Condition reports   : ', 'rental.condition_reports', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease settlements   : ', 'rental.lease_settlements', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renters             : ', 'rental.renters', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Prospects           : ', 'rental.prospects', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Prospect proformas  : ', 'rental.prospect_proformas', '$TENANT_ID');
 
 \echo '── TAX ──'
-SELECT 'Tax declarations    : ' || COUNT(*) FROM tax.tax_declarations WHERE tenant_id = '$TENANT_ID';
-SELECT 'Tax notices         : ' || COUNT(*) FROM tax.tax_notices WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Tax declarations    : ', 'tax.tax_declarations', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax notices         : ', 'tax.tax_notices', '$TENANT_ID');
 SELECT 'Property tax accts  : ' || COUNT(*) FROM tax.property_tax_accounts WHERE owner_id IN (SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID');
-SELECT 'Tax accounts        : ' || COUNT(*) FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Tax accounts        : ', 'tax.tax_accounts', '$TENANT_ID');
 
 \echo '── ENGAGEMENT ──'
-SELECT 'Engagements         : ' || COUNT(*) FROM engagement.engagements WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Engagements         : ', 'engagement.engagements', '$TENANT_ID');
 
 \echo '── PROPERTY ──'
-SELECT 'Properties          : ' || COUNT(*) FROM property.properties WHERE tenant_id = '$TENANT_ID';
-SELECT 'Units               : ' || COUNT(*) FROM property.units WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Properties          : ', 'property.properties', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Units               : ', 'property.units', '$TENANT_ID');
 
 \echo '── OWNER ──'
-SELECT 'Owners              : ' || COUNT(*) FROM owner.owners WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Owners              : ', 'owner.owners', '$TENANT_ID');
 
 \echo '── IMPORT ──'
-SELECT 'Import jobs         : ' || COUNT(*) FROM import.import_jobs WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Import jobs         : ', 'import.import_jobs', '$TENANT_ID');
 
 \echo '── DOCUMENTS ──'
-SELECT 'Documents           : ' || COUNT(*) FROM documents.documents WHERE tenant_id = '$TENANT_ID';
-SELECT 'Doc templates       : ' || COUNT(*) FROM documents.templates WHERE tenant_id = '$TENANT_ID';
-SELECT 'Doc sequences       : ' || COUNT(*) FROM documents.document_sequences WHERE tenant_id = '$TENANT_ID';
-SELECT 'Brand settings      : ' || COUNT(*) FROM documents.brand_settings WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Documents           : ', 'documents.documents', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Doc templates       : ', 'documents.templates', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Doc sequences       : ', 'documents.document_sequences', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Brand settings      : ', 'documents.brand_settings', '$TENANT_ID');
 
 \echo '── MESSAGING / EVENTS ──'
-SELECT 'Event outbox        : ' || COUNT(*) FROM messaging.event_outbox WHERE tenant_id = '$TENANT_ID';
-SELECT 'Event inbox         : ' || COUNT(*) FROM messaging.event_inbox WHERE tenant_id = '$TENANT_ID';
-SELECT 'Conversations       : ' || COUNT(*) FROM messaging.conversations WHERE tenant_id = '$TENANT_ID';
-SELECT 'Announcements       : ' || COUNT(*) FROM messaging.announcements WHERE tenant_id = '$TENANT_ID';
-SELECT 'Message templates   : ' || COUNT(*) FROM messaging.message_templates WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Event outbox        : ', 'messaging.event_outbox', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Event inbox         : ', 'messaging.event_inbox', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Conversations       : ', 'messaging.conversations', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Announcements       : ', 'messaging.announcements', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Message templates   : ', 'messaging.message_templates', '$TENANT_ID');
 
 \echo '── NOTIFICATIONS ──'
-SELECT 'Notifications       : ' || COUNT(*) FROM notifications.notifications WHERE tenant_id = '$TENANT_ID';
-SELECT 'Notif. preferences  : ' || COUNT(*) FROM notifications.notification_preferences WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Notifications       : ', 'notifications.notifications', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Notif. preferences  : ', 'notifications.notification_preferences', '$TENANT_ID');
 
 \echo '── FILES / OCR / REPORTING ──'
-SELECT 'Uploaded files      : ' || COUNT(*) FROM storage.files WHERE tenant_id = '$TENANT_ID';
-SELECT 'OCR jobs            : ' || COUNT(*) FROM ocr.ocr_jobs WHERE tenant_id = '$TENANT_ID';
-SELECT 'OCR cache           : ' || COUNT(*) FROM ocr.ocr_cache WHERE tenant_id = '$TENANT_ID';
-SELECT 'Report executions   : ' || COUNT(*) FROM reporting.report_executions WHERE tenant_id = '$TENANT_ID';
-SELECT 'Tenant usage stats  : ' || COUNT(*) FROM reporting.tenant_usage_analytics WHERE tenant_id = '$TENANT_ID';
-SELECT 'Period close states : ' || COUNT(*) FROM reporting.period_close WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Uploaded files      : ', 'storage.files', '$TENANT_ID');
+SELECT pg_temp.tenant_count('OCR jobs            : ', 'ocr.ocr_jobs', '$TENANT_ID');
+SELECT pg_temp.tenant_count('OCR cache           : ', 'ocr.ocr_cache', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Report executions   : ', 'reporting.report_executions', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tenant usage stats  : ', 'reporting.tenant_usage_analytics', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Period close states : ', 'reporting.period_close', '$TENANT_ID');
 
 \echo '── TENANT (counters only — schemes/settings/users preserved) ──'
-SELECT 'Lease seq counters  : ' || COUNT(*) FROM tenant.lease_sequence_counters WHERE tenant_id = '$TENANT_ID';
-SELECT 'Registrations       : ' || COUNT(*) FROM tenant.registrations WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Lease seq counters  : ', 'tenant.lease_sequence_counters', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Registrations       : ', 'tenant.registrations', '$TENANT_ID');
 
 EOSQL
 
@@ -260,6 +281,24 @@ echo ""
 
 # ─── DELETE (single transaction, FK-safe order) ──────────────
 run_sql << EOSQL
+-- Tables a database may not have yet (a release not deployed there) are
+-- skipped: counted as "not in this database", never deleted from.
+\pset tuples_only on
+CREATE FUNCTION pg_temp.tenant_count(label text, tbl text, tid uuid) RETURNS text LANGUAGE plpgsql AS \$f\$
+DECLARE n bigint;
+BEGIN
+  IF to_regclass(tbl) IS NULL THEN RETURN label || 'not in this database'; END IF;
+  EXECUTE format('SELECT count(*) FROM %s WHERE tenant_id = \$1', tbl) INTO n USING tid;
+  RETURN label || n;
+END \$f\$;
+CREATE FUNCTION pg_temp.tenant_delete(tbl text, tid uuid) RETURNS text LANGUAGE plpgsql AS \$f\$
+DECLARE n bigint;
+BEGIN
+  IF to_regclass(tbl) IS NULL THEN RETURN tbl || ': not in this database'; END IF;
+  EXECUTE format('DELETE FROM %s WHERE tenant_id = \$1', tbl) USING tid;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN tbl || ': ' || n;
+END \$f\$;
 
 -- Stop on first error so the trailing "Data cleared successfully" SELECT
 -- never runs against a rolled-back transaction. Without this, psql would
@@ -272,67 +311,75 @@ BEGIN;
 -- ============================================================
 -- 1. FINANCIAL MODULE — Account Ledger
 -- ============================================================
-DELETE FROM financial.ledger_entries WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.renter_accounts WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.owner_accounts WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.agency_accounts WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.ledger_entries', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.renter_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.owner_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.agency_accounts', '$TENANT_ID');
 
 -- ============================================================
 -- 2. FINANCIAL MODULE — Core tables
 -- ============================================================
-DELETE FROM financial.commissions WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.revenues WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.commissions', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.revenues', '$TENANT_ID');
 DELETE FROM financial.budget_items WHERE budget_id IN (
     SELECT id FROM financial.budgets WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM financial.budgets WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.budgets', '$TENANT_ID');
 -- financial.transaction_reconciliation is a VIEW, not a table — skipped.
 -- It rebuilds itself from financial.transactions + financial.payments below.
-DELETE FROM financial.transactions WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.recurring_invoice_schedules WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.recurring_expense_schedules WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.ledger_adjustments WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.transactions', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.recurring_invoice_schedules', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.recurring_expense_schedules', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.ledger_adjustments', '$TENANT_ID');
 -- Owner advance recoupments reference owner_advances; delete children first.
-DELETE FROM financial.owner_advance_recoupments WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.owner_advances WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.owner_advance_recoupments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.owner_advances', '$TENANT_ID');
 -- Lines held under review point at their hold/release postings (no FK); clear them with the ledger.
-DELETE FROM financial.review_items WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.expenses WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.review_items', '$TENANT_ID');
+-- A vendor payment's link to the bills it pays references expenses; delete it first.
+SELECT pg_temp.tenant_delete('financial.disbursement_bills', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.expenses', '$TENANT_ID');
 -- Vendor accounts reference vendors; delete children first.
-DELETE FROM financial.vendor_accounts WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.vendors WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.vendor_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.vendors', '$TENANT_ID');
 -- Invoice-first model (added 2026-08): payment<->invoice allocations and the
 -- renter credit ledger. allocations.invoice_id CASCADEs from invoices and
 -- renter_credit_entries has no FK, so delete both explicitly here (before the
 -- invoices/payments they reference) so re-import starts with a clean ledger.
-DELETE FROM financial.payment_allocations WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.renter_credit_entries WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.payment_allocations', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.renter_credit_entries', '$TENANT_ID');
 -- Issued renter statements (avis d'échéance) — one per lease+period, no FK, so
 -- delete explicitly or a re-import leaves orphaned statements + a stale AVIS-
 -- sequence pointing at removed invoices.
-DELETE FROM financial.renter_statements WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.renter_statements', '$TENANT_ID');
 -- Payment/settlement receipts reference payments + invoices (no cascade) —
 -- delete explicitly BEFORE them so a re-import doesn't leave receipts pointing
 -- at removed payments.
-DELETE FROM financial.receipts WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.receipts', '$TENANT_ID');
 DELETE FROM financial.invoice_items WHERE invoice_id IN (
     SELECT id FROM financial.invoices WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM financial.payments WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.invoices WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.expense_categories WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.payments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.invoices', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.expense_categories', '$TENANT_ID');
 -- Historical commission rates — tenant-scoped audit table.
-DELETE FROM financial.historical_commission_rates WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.historical_commission_rates', '$TENANT_ID');
 -- Disbursements / payment batches / party accounts (payout and collection accounts).
 -- FKs: payment_batch_rows.batch_id → payment_batches.id (CASCADE),
 --      disbursement.destination_id → party_accounts.id (SET NULL).
 -- Delete in leaf-first order anyway, both for clarity and so the verification
 -- block at the end shows explicit 0s on every table.
-DELETE FROM financial.payment_batch_rows WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.payment_batches WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.disbursement WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.party_accounts WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.invoice_html_templates WHERE tenant_id = '$TENANT_ID';
+-- Payment Center: recovery plans (instalments first) and who handles each approvals item.
+SELECT pg_temp.tenant_delete('financial.owner_recovery_plan_instalments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.owner_recovery_plans', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.payment_exception_assignments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.payment_batch_rows', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.payment_batches', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.payout_notices', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.disbursement', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.party_account_changes', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.party_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.invoice_html_templates', '$TENANT_ID');
 -- Commission rules reference engagements, properties, units and leases by id
 -- (scope_id, no FK), so deleting those entities leaves the rules behind: each
 -- re-import used to pile a new set on top of the orphans. Keep the agency
@@ -340,28 +387,28 @@ DELETE FROM financial.invoice_html_templates WHERE tenant_id = '$TENANT_ID';
 DELETE FROM financial.commission_rules WHERE tenant_id = '$TENANT_ID' AND scope <> 'tenant';
 -- Payment links point at invoices/renters, promises and preferences at renters;
 -- none has an FK, so clear them explicitly.
-DELETE FROM financial.payment_links WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.payment_promises WHERE tenant_id = '$TENANT_ID';
-DELETE FROM financial.renter_payment_preferences WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.payment_links', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.payment_promises', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('financial.renter_payment_preferences', '$TENANT_ID');
 -- Reconciliation run history describes the data being removed.
-DELETE FROM financial.reconciliation_runs WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('financial.reconciliation_runs', '$TENANT_ID');
 -- Kept: financial.payment_provider_credentials (tenant configuration).
 
 -- ============================================================
 -- 3. SALES MODULE
 -- ============================================================
-DELETE FROM sales.transactions WHERE tenant_id = '$TENANT_ID';
-DELETE FROM sales.viewings WHERE tenant_id = '$TENANT_ID';
-DELETE FROM sales.offers WHERE tenant_id = '$TENANT_ID';
-DELETE FROM sales.listings WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('sales.transactions', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('sales.viewings', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('sales.offers', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('sales.listings', '$TENANT_ID');
 
 -- ============================================================
 -- 4. MAINTENANCE MODULE
 -- ============================================================
-DELETE FROM maintenance.work_orders WHERE tenant_id = '$TENANT_ID';
-DELETE FROM maintenance.maintenance_requests WHERE tenant_id = '$TENANT_ID';
-DELETE FROM maintenance.preventive_schedules WHERE tenant_id = '$TENANT_ID';
-DELETE FROM maintenance.contractors WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('maintenance.work_orders', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('maintenance.maintenance_requests', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('maintenance.preventive_schedules', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('maintenance.contractors', '$TENANT_ID');
 
 -- ============================================================
 -- 5. RENTAL MODULE
@@ -371,22 +418,22 @@ DELETE FROM rental.lease_renewals WHERE original_lease_id IN (
 );
 -- Move-in/out and settlement tables. All CASCADE from leases/move_events, but
 -- delete leaf-first explicitly so the counts and verification show them.
-DELETE FROM rental.lease_settlement_lines WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.lease_settlements WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.condition_report_items WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.condition_report_signatures WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.condition_reports WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.meter_readings WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.key_custody WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.move_events WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('rental.lease_settlement_lines', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.lease_settlements', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.condition_report_items', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.condition_report_signatures', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.condition_reports', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.meter_readings', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.key_custody', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.move_events', '$TENANT_ID');
 -- Lease child tables added 2026-05-12 — must precede lease_parties / leases.
-DELETE FROM rental.lease_party_events WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.lease_amendments WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.lease_transfers WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('rental.lease_party_events', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.lease_amendments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.lease_transfers', '$TENANT_ID');
 DELETE FROM rental.lease_parties WHERE lease_id IN (
     SELECT id FROM rental.leases WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM rental.leases WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('rental.leases', '$TENANT_ID');
 
 -- L3 entity-config overrides (config consolidation C2/C3). Live in the shared
 -- config schema keyed by (tenant_id, entity_type, entity_id) — today only
@@ -395,8 +442,8 @@ DELETE FROM rental.leases WHERE tenant_id = '$TENANT_ID';
 -- does NOT cascade here, and without this a re-import would orphan the old rows
 -- (old lease ids) and pile new rows on top. entity_config_versions has no FK to
 -- entity_configs either, so wipe both, tenant-scoped.
-DELETE FROM config.entity_config_versions WHERE tenant_id = '$TENANT_ID';
-DELETE FROM config.entity_configs WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('config.entity_config_versions', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('config.entity_configs', '$TENANT_ID');
 
 DELETE FROM rental.bulk_import_validation_reports WHERE job_id IN (
     SELECT id FROM rental.bulk_import_jobs WHERE tenant_id = '$TENANT_ID'
@@ -404,7 +451,7 @@ DELETE FROM rental.bulk_import_validation_reports WHERE job_id IN (
 DELETE FROM rental.bulk_import_records WHERE job_id IN (
     SELECT id FROM rental.bulk_import_jobs WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM rental.bulk_import_jobs WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('rental.bulk_import_jobs', '$TENANT_ID');
 
 DELETE FROM rental.renter_activation_notifications WHERE activation_id IN (
     SELECT id FROM rental.renter_activations WHERE renter_profile_id IN (
@@ -422,13 +469,13 @@ DELETE FROM rental.renter_activations WHERE renter_profile_id IN (
 DELETE FROM rental.vetting_workflows WHERE prospect_id IN (
     SELECT id FROM rental.prospects WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM rental.renters WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('rental.renters', '$TENANT_ID');
 
 DELETE FROM rental.prospect_lifecycle_events WHERE prospect_id IN (
     SELECT id FROM rental.prospects WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM rental.prospect_proformas WHERE tenant_id = '$TENANT_ID';
-DELETE FROM rental.prospects WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('rental.prospect_proformas', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('rental.prospects', '$TENANT_ID');
 
 -- ============================================================
 -- 6. TAX MODULE
@@ -456,9 +503,9 @@ DELETE FROM tax.tax_legal_proceedings WHERE tax_account_id IN (
 DELETE FROM tax.tax_exemptions WHERE tax_account_id IN (
     SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM tax.tax_declarations WHERE tenant_id = '$TENANT_ID';
-DELETE FROM tax.tax_notices WHERE tenant_id = '$TENANT_ID';
-DELETE FROM tax.property_assessments WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('tax.tax_declarations', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_notices', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.property_assessments', '$TENANT_ID');
 DELETE FROM tax.tax_account_management_periods WHERE tax_account_id IN (
     SELECT id FROM tax.property_tax_accounts WHERE owner_id IN (
         SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
@@ -467,35 +514,35 @@ DELETE FROM tax.tax_account_management_periods WHERE tax_account_id IN (
 DELETE FROM tax.property_tax_accounts WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('tax.tax_accounts', '$TENANT_ID');
 
 -- ============================================================
 -- 7. ENGAGEMENT MODULE
 -- ============================================================
-DELETE FROM engagement.engagements WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('engagement.engagements', '$TENANT_ID');
 
 -- ============================================================
 -- 8. PROPERTY MODULE
 -- ============================================================
-DELETE FROM property.property_viewings WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('property.property_viewings', '$TENANT_ID');
 DELETE FROM property.property_documents WHERE property_id IN (
     SELECT id FROM property.properties WHERE tenant_id = '$TENANT_ID'
 );
 DELETE FROM property.property_images WHERE property_id IN (
     SELECT id FROM property.properties WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM property.rental_applications WHERE tenant_id = '$TENANT_ID';
-DELETE FROM property.rental_listings WHERE tenant_id = '$TENANT_ID';
-DELETE FROM property.sales_offers WHERE tenant_id = '$TENANT_ID';
-DELETE FROM property.sales_listings WHERE tenant_id = '$TENANT_ID';
-DELETE FROM property.property_code_audit WHERE tenant_id = '$TENANT_ID';
-DELETE FROM property.units WHERE tenant_id = '$TENANT_ID';
-DELETE FROM property.properties WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('property.rental_applications', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('property.rental_listings', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('property.sales_offers', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('property.sales_listings', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('property.property_code_audit', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('property.units', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('property.properties', '$TENANT_ID');
 
 -- ============================================================
 -- 9. OWNER MODULE
 -- ============================================================
-DELETE FROM owner.encryption_audit WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('owner.encryption_audit', '$TENANT_ID');
 DELETE FROM owner.renter_payment_status WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
@@ -552,12 +599,12 @@ DELETE FROM owner.agreement_notifications WHERE agreement_id IN (
 DELETE FROM owner.management_agreements WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM owner.agreement_templates WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('owner.agreement_templates', '$TENANT_ID');
 
 DELETE FROM owner.owner_group_members WHERE group_id IN (
     SELECT id FROM owner.owner_groups WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM owner.owner_groups WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('owner.owner_groups', '$TENANT_ID');
 DELETE FROM owner.property_owners WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
@@ -567,26 +614,26 @@ DELETE FROM owner.payment_schedules WHERE owner_id IN (
 DELETE FROM owner.revenue_sharing_rules WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM owner.owners WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('owner.owners', '$TENANT_ID');
 
 -- ============================================================
 -- 10. IMPORT MODULE
 -- ============================================================
 -- Skipped-row diagnostics are children of import_jobs — delete first so a
 -- re-import doesn't leave orphaned skip records pointing at removed jobs.
-DELETE FROM import.import_skipped_rows WHERE tenant_id = '$TENANT_ID';
-DELETE FROM import.import_jobs WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('import.import_skipped_rows', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('import.import_jobs', '$TENANT_ID');
 
 -- ============================================================
 -- 11. DOCUMENTS MODULE
 -- ============================================================
-DELETE FROM documents.documents WHERE tenant_id = '$TENANT_ID';
-DELETE FROM documents.document_sequences WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('documents.documents', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('documents.document_sequences', '$TENANT_ID');
 -- Generated + uploaded files backing the Documents Hub. documents
 -- .documents is the record; storage.files is the stored blob registered for it
 -- (and the uploaded import CSVs). Clearing documents without storage.files left
 -- orphaned generated avis PDFs surviving every re-import — clear both.
-DELETE FROM storage.files WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('storage.files', '$TENANT_ID');
 -- Intentionally preserved (tenant document CONFIG, like tenant.numbering_schemes
 -- above): document templates + their versions and brand settings. A data
 -- re-import must not wipe the tenant's uploaded templates (Avis d'Échéance etc.)
@@ -595,7 +642,7 @@ DELETE FROM storage.files WHERE tenant_id = '$TENANT_ID';
 -- they survive re-imports.
 --   DELETE FROM documents.brand_settings WHERE tenant_id = '$TENANT_ID';
 --   DELETE FROM documents.templates WHERE tenant_id = '$TENANT_ID';
-DELETE FROM documents.document_automation_settings WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('documents.document_automation_settings', '$TENANT_ID');
 
 -- ============================================================
 -- 12. MESSAGING / EVENTS MODULE
@@ -603,55 +650,55 @@ DELETE FROM documents.document_automation_settings WHERE tenant_id = '$TENANT_ID
 -- Outbox + inbox: critical to clear, otherwise pending events replay
 -- after re-import (double-fires notifications + side effects) and
 -- processed-event idempotency markers cause new events to be skipped.
-DELETE FROM messaging.event_outbox WHERE tenant_id = '$TENANT_ID';
-DELETE FROM messaging.event_inbox WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('messaging.event_outbox', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('messaging.event_inbox', '$TENANT_ID');
 DELETE FROM messaging.conversation_participants WHERE conversation_id IN (
     SELECT id FROM messaging.conversations WHERE tenant_id = '$TENANT_ID'
 );
 DELETE FROM messaging.messages WHERE conversation_id IN (
     SELECT id FROM messaging.conversations WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM messaging.conversations WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('messaging.conversations', '$TENANT_ID');
 DELETE FROM messaging.announcement_acknowledgments WHERE announcement_id IN (
     SELECT id FROM messaging.announcements WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM messaging.announcements WHERE tenant_id = '$TENANT_ID';
-DELETE FROM messaging.message_templates WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('messaging.announcements', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('messaging.message_templates', '$TENANT_ID');
 DELETE FROM messaging.schedule_execution_history WHERE tenant_schedule_id IN (
     SELECT id FROM messaging.tenant_schedules WHERE tenant_id = '$TENANT_ID'
 );
-DELETE FROM messaging.tenant_schedules WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('messaging.tenant_schedules', '$TENANT_ID');
 
 -- ============================================================
 -- 13. NOTIFICATIONS MODULE
 -- ============================================================
-DELETE FROM notifications.notifications WHERE tenant_id = '$TENANT_ID';
-DELETE FROM notifications.notification_preferences WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('notifications.notifications', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('notifications.notification_preferences', '$TENANT_ID');
 
 -- ============================================================
 -- 14. FILES, OCR, REPORTING
 -- ============================================================
-DELETE FROM ocr.ocr_jobs WHERE tenant_id = '$TENANT_ID';
-DELETE FROM ocr.ocr_cache WHERE tenant_id = '$TENANT_ID';
-DELETE FROM reporting.report_executions WHERE tenant_id = '$TENANT_ID';
-DELETE FROM reporting.tenant_usage_analytics WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('ocr.ocr_jobs', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('ocr.ocr_cache', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('reporting.report_executions', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('reporting.tenant_usage_analytics', '$TENANT_ID');
 -- Daily KPI trend snapshots — clear so Overview trend arrows restart from a
 -- clean baseline after the re-import (stale snapshots skew the 30-day diff).
-DELETE FROM reporting.agency_kpi_snapshots WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('reporting.agency_kpi_snapshots', '$TENANT_ID');
 -- Month-end close checklist state for the periods being re-imported.
-DELETE FROM reporting.period_close WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('reporting.period_close', '$TENANT_ID');
 -- Operational tasks (tasks module) — reference the now-deleted properties/leases.
-DELETE FROM task.tasks WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('task.tasks', '$TENANT_ID');
 -- Activity/audit log (identity.user_activities) backs the Overview's
 -- "Recent activity" feed. Clear the tenant's activity history so a re-import
 -- doesn't surface stale entries about now-deleted properties/leases. This is the
 -- activity LOG only — users, roles and memberships in identity.* are
 -- still preserved (see section 15). Note: audit.audit_events is
 -- intentionally NOT cleared (immutable audit trail — operator decision).
-DELETE FROM identity.user_activities WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('identity.user_activities', '$TENANT_ID');
 -- Files last because various entities (property_documents, owner_documents,
 -- etc.) reference files via metadata or FK; safe to delete after entities.
-DELETE FROM storage.files WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('storage.files', '$TENANT_ID');
 
 -- ============================================================
 -- 15. TENANT-SCOPED COUNTERS (NOT schemes/settings/users)
@@ -662,12 +709,12 @@ DELETE FROM storage.files WHERE tenant_id = '$TENANT_ID';
 -- tenant.tenant_settings, tenant.organizations, identity identity data
 -- (users, roles, memberships — but NOT user_activities, the activity log, which
 -- is cleared in section 14) and auth.* (sessions, keys).
-DELETE FROM tenant.lease_sequence_counters WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('tenant.lease_sequence_counters', '$TENANT_ID');
 -- Consolidated numbering counters (invoice, etc.) added 2026-08 — reset the
 -- per-tenant sequence so regenerated invoice numbers restart at 1.
-DELETE FROM tenant.numbering_sequence_counters WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('tenant.numbering_sequence_counters', '$TENANT_ID');
 -- Registration records (signup / onboarding artefacts).
-DELETE FROM tenant.registrations WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_delete('tenant.registrations', '$TENANT_ID');
 
 -- ============================================================
 -- VERIFICATION — every cleared table must show 0
@@ -675,71 +722,74 @@ DELETE FROM tenant.registrations WHERE tenant_id = '$TENANT_ID';
 \echo ''
 \echo '── Verification (all should be 0) ──'
 \echo '— Financial —'
-SELECT 'Ledger entries      : ' || COUNT(*) FROM financial.ledger_entries WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter accounts     : ' || COUNT(*) FROM financial.renter_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Owner accounts      : ' || COUNT(*) FROM financial.owner_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Agency accounts     : ' || COUNT(*) FROM financial.agency_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Invoices            : ' || COUNT(*) FROM financial.invoices WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment allocations : ' || COUNT(*) FROM financial.payment_allocations WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter credit entrs : ' || COUNT(*) FROM financial.renter_credit_entries WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter statements   : ' || COUNT(*) FROM financial.renter_statements WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payments            : ' || COUNT(*) FROM financial.payments WHERE tenant_id = '$TENANT_ID';
-SELECT 'Expenses            : ' || COUNT(*) FROM financial.expenses WHERE tenant_id = '$TENANT_ID';
-SELECT 'Vendors             : ' || COUNT(*) FROM financial.vendors WHERE tenant_id = '$TENANT_ID';
-SELECT 'Vendor accounts     : ' || COUNT(*) FROM financial.vendor_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Owner advances      : ' || COUNT(*) FROM financial.owner_advances WHERE tenant_id = '$TENANT_ID';
-SELECT 'Ledger adjustments  : ' || COUNT(*) FROM financial.ledger_adjustments WHERE tenant_id = '$TENANT_ID';
-SELECT 'Recurring exp sched : ' || COUNT(*) FROM financial.recurring_expense_schedules WHERE tenant_id = '$TENANT_ID';
-SELECT 'Hist. commission rt : ' || COUNT(*) FROM financial.historical_commission_rates WHERE tenant_id = '$TENANT_ID';
-SELECT 'Disbursements       : ' || COUNT(*) FROM financial.disbursement WHERE tenant_id = '$TENANT_ID';
-SELECT 'Party accounts      : ' || COUNT(*) FROM financial.party_accounts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment batches     : ' || COUNT(*) FROM financial.payment_batches WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment batch rows  : ' || COUNT(*) FROM financial.payment_batch_rows WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Ledger entries      : ', 'financial.ledger_entries', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter accounts     : ', 'financial.renter_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Owner accounts      : ', 'financial.owner_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Agency accounts     : ', 'financial.agency_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Invoices            : ', 'financial.invoices', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment allocations : ', 'financial.payment_allocations', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter credit entrs : ', 'financial.renter_credit_entries', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter statements   : ', 'financial.renter_statements', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payments            : ', 'financial.payments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Expenses            : ', 'financial.expenses', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Vendors             : ', 'financial.vendors', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Vendor accounts     : ', 'financial.vendor_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Owner advances      : ', 'financial.owner_advances', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Ledger adjustments  : ', 'financial.ledger_adjustments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Recurring exp sched : ', 'financial.recurring_expense_schedules', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Hist. commission rt : ', 'financial.historical_commission_rates', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Disbursements       : ', 'financial.disbursement', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Disbursement bills  : ', 'financial.disbursement_bills', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payout notices      : ', 'financial.payout_notices', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Account changes     : ', 'financial.party_account_changes', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Party accounts      : ', 'financial.party_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment batches     : ', 'financial.payment_batches', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment batch rows  : ', 'financial.payment_batch_rows', '$TENANT_ID');
 SELECT 'Commission rules    : ' || COUNT(*) FROM financial.commission_rules WHERE tenant_id = '$TENANT_ID' AND scope <> 'tenant';
-SELECT 'Payment links       : ' || COUNT(*) FROM financial.payment_links WHERE tenant_id = '$TENANT_ID';
-SELECT 'Payment promises    : ' || COUNT(*) FROM financial.payment_promises WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renter pay prefs    : ' || COUNT(*) FROM financial.renter_payment_preferences WHERE tenant_id = '$TENANT_ID';
-SELECT 'Reconciliation runs : ' || COUNT(*) FROM financial.reconciliation_runs WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Payment links       : ', 'financial.payment_links', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Payment promises    : ', 'financial.payment_promises', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renter pay prefs    : ', 'financial.renter_payment_preferences', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Reconciliation runs : ', 'financial.reconciliation_runs', '$TENANT_ID');
 \echo '— Rental —'
-SELECT 'Move events         : ' || COUNT(*) FROM rental.move_events WHERE tenant_id = '$TENANT_ID';
-SELECT 'Condition reports   : ' || COUNT(*) FROM rental.condition_reports WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease settlements   : ' || COUNT(*) FROM rental.lease_settlements WHERE tenant_id = '$TENANT_ID';
-SELECT 'Prospect proformas  : ' || COUNT(*) FROM rental.prospect_proformas WHERE tenant_id = '$TENANT_ID';
-SELECT 'Tax notices         : ' || COUNT(*) FROM tax.tax_notices WHERE tenant_id = '$TENANT_ID';
-SELECT 'Period close states : ' || COUNT(*) FROM reporting.period_close WHERE tenant_id = '$TENANT_ID';
-SELECT 'Leases              : ' || COUNT(*) FROM rental.leases WHERE tenant_id = '$TENANT_ID';
-SELECT 'L3 entity configs   : ' || COUNT(*) FROM config.entity_configs WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease amendments    : ' || COUNT(*) FROM rental.lease_amendments WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease transfers     : ' || COUNT(*) FROM rental.lease_transfers WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease party events  : ' || COUNT(*) FROM rental.lease_party_events WHERE tenant_id = '$TENANT_ID';
-SELECT 'Renters             : ' || COUNT(*) FROM rental.renters WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Move events         : ', 'rental.move_events', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Condition reports   : ', 'rental.condition_reports', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease settlements   : ', 'rental.lease_settlements', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Prospect proformas  : ', 'rental.prospect_proformas', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax notices         : ', 'tax.tax_notices', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Period close states : ', 'reporting.period_close', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Leases              : ', 'rental.leases', '$TENANT_ID');
+SELECT pg_temp.tenant_count('L3 entity configs   : ', 'config.entity_configs', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease amendments    : ', 'rental.lease_amendments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease transfers     : ', 'rental.lease_transfers', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease party events  : ', 'rental.lease_party_events', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Renters             : ', 'rental.renters', '$TENANT_ID');
 \echo '— Property / Owner / Engagement / Sales / Tax —'
-SELECT 'Properties          : ' || COUNT(*) FROM property.properties WHERE tenant_id = '$TENANT_ID';
-SELECT 'Units               : ' || COUNT(*) FROM property.units WHERE tenant_id = '$TENANT_ID';
-SELECT 'Owners              : ' || COUNT(*) FROM owner.owners WHERE tenant_id = '$TENANT_ID';
-SELECT 'Engagements         : ' || COUNT(*) FROM engagement.engagements WHERE tenant_id = '$TENANT_ID';
-SELECT 'Sales listings      : ' || COUNT(*) FROM sales.listings WHERE tenant_id = '$TENANT_ID';
-SELECT 'Tax accounts        : ' || COUNT(*) FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Properties          : ', 'property.properties', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Units               : ', 'property.units', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Owners              : ', 'owner.owners', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Engagements         : ', 'engagement.engagements', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Sales listings      : ', 'sales.listings', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax accounts        : ', 'tax.tax_accounts', '$TENANT_ID');
 \echo '— Documents / Messaging / Notifications / Files / Counters —'
-SELECT 'Documents           : ' || COUNT(*) FROM documents.documents WHERE tenant_id = '$TENANT_ID';
-SELECT 'Doc templates       : ' || COUNT(*) FROM documents.templates WHERE tenant_id = '$TENANT_ID';
-SELECT 'Event outbox        : ' || COUNT(*) FROM messaging.event_outbox WHERE tenant_id = '$TENANT_ID';
-SELECT 'Event inbox         : ' || COUNT(*) FROM messaging.event_inbox WHERE tenant_id = '$TENANT_ID';
-SELECT 'Conversations       : ' || COUNT(*) FROM messaging.conversations WHERE tenant_id = '$TENANT_ID';
-SELECT 'Notifications       : ' || COUNT(*) FROM notifications.notifications WHERE tenant_id = '$TENANT_ID';
-SELECT 'Uploaded files      : ' || COUNT(*) FROM storage.files WHERE tenant_id = '$TENANT_ID';
-SELECT 'OCR jobs            : ' || COUNT(*) FROM ocr.ocr_jobs WHERE tenant_id = '$TENANT_ID';
-SELECT 'Report executions   : ' || COUNT(*) FROM reporting.report_executions WHERE tenant_id = '$TENANT_ID';
-SELECT 'Tenant usage stats  : ' || COUNT(*) FROM reporting.tenant_usage_analytics WHERE tenant_id = '$TENANT_ID';
-SELECT 'KPI trend snapshots : ' || COUNT(*) FROM reporting.agency_kpi_snapshots WHERE tenant_id = '$TENANT_ID';
-SELECT 'Tasks               : ' || COUNT(*) FROM task.tasks WHERE tenant_id = '$TENANT_ID';
-SELECT 'User activity log   : ' || COUNT(*) FROM identity.user_activities WHERE tenant_id = '$TENANT_ID';
-SELECT 'Receipts            : ' || COUNT(*) FROM financial.receipts WHERE tenant_id = '$TENANT_ID';
-SELECT 'Lease seq counters  : ' || COUNT(*) FROM tenant.lease_sequence_counters WHERE tenant_id = '$TENANT_ID';
-SELECT 'Numbering counters  : ' || COUNT(*) FROM tenant.numbering_sequence_counters WHERE tenant_id = '$TENANT_ID';
-SELECT 'Registrations       : ' || COUNT(*) FROM tenant.registrations WHERE tenant_id = '$TENANT_ID';
-SELECT 'Import jobs         : ' || COUNT(*) FROM import.import_jobs WHERE tenant_id = '$TENANT_ID';
-SELECT 'Import skipped rows : ' || COUNT(*) FROM import.import_skipped_rows WHERE tenant_id = '$TENANT_ID';
+SELECT pg_temp.tenant_count('Documents           : ', 'documents.documents', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Doc templates       : ', 'documents.templates', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Event outbox        : ', 'messaging.event_outbox', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Event inbox         : ', 'messaging.event_inbox', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Conversations       : ', 'messaging.conversations', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Notifications       : ', 'notifications.notifications', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Uploaded files      : ', 'storage.files', '$TENANT_ID');
+SELECT pg_temp.tenant_count('OCR jobs            : ', 'ocr.ocr_jobs', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Report executions   : ', 'reporting.report_executions', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tenant usage stats  : ', 'reporting.tenant_usage_analytics', '$TENANT_ID');
+SELECT pg_temp.tenant_count('KPI trend snapshots : ', 'reporting.agency_kpi_snapshots', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tasks               : ', 'task.tasks', '$TENANT_ID');
+SELECT pg_temp.tenant_count('User activity log   : ', 'identity.user_activities', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Receipts            : ', 'financial.receipts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Lease seq counters  : ', 'tenant.lease_sequence_counters', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Numbering counters  : ', 'tenant.numbering_sequence_counters', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Registrations       : ', 'tenant.registrations', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Import jobs         : ', 'import.import_jobs', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Import skipped rows : ', 'import.import_skipped_rows', '$TENANT_ID');
 
 COMMIT;
 

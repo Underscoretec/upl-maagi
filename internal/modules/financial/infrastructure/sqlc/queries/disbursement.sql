@@ -29,6 +29,11 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('payee_type')::text IS NULL OR payee_type = sqlc.narg('payee_type'))
   AND (sqlc.narg('payee_id')::uuid IS NULL OR payee_id = sqlc.narg('payee_id'))
   AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
+  AND (sqlc.narg('statuses')::text[] IS NULL OR status = ANY(sqlc.narg('statuses')::text[]))
+  AND (sqlc.narg('left_from')::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) >= sqlc.narg('left_from')::timestamptz)
+  AND (sqlc.narg('left_to')::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) <= sqlc.narg('left_to')::timestamptz)
   AND (sqlc.narg('method')::text IS NULL OR method = sqlc.narg('method'))
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR created_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR created_at <= sqlc.narg('date_to'))
@@ -50,6 +55,11 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('payee_type')::text IS NULL OR payee_type = sqlc.narg('payee_type'))
   AND (sqlc.narg('payee_id')::uuid IS NULL OR payee_id = sqlc.narg('payee_id'))
   AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
+  AND (sqlc.narg('statuses')::text[] IS NULL OR status = ANY(sqlc.narg('statuses')::text[]))
+  AND (sqlc.narg('left_from')::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) >= sqlc.narg('left_from')::timestamptz)
+  AND (sqlc.narg('left_to')::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) <= sqlc.narg('left_to')::timestamptz)
   AND (sqlc.narg('method')::text IS NULL OR method = sqlc.narg('method'))
   AND (sqlc.narg('date_from')::timestamptz IS NULL OR created_at >= sqlc.narg('date_from'))
   AND (sqlc.narg('date_to')::timestamptz IS NULL OR created_at <= sqlc.narg('date_to'))
@@ -158,3 +168,34 @@ SET
     notes = $32, reference = $33, metadata = $34,
     deposit_reference = $35, confirmation_reference = $36
 WHERE id = $1 AND tenant_id = $2;
+
+-- name: SummarizeDisbursementsFiltered :many
+-- Count and total per status and payee type for the same filters as ListDisbursementsFiltered:
+-- the Payment Center step cards and the History total. Exact, whatever the number of rows.
+SELECT status::text AS status,
+       payee_type::text AS payee_type,
+       COUNT(*)::bigint AS n,
+       COALESCE(SUM((amount->>'amount')::bigint), 0)::bigint AS total,
+       COALESCE(MAX(amount->>'currency'), '')::text AS currency
+FROM financial.disbursement
+WHERE tenant_id = sqlc.arg('tenant_id')
+  AND (sqlc.narg('payee_type')::text IS NULL OR payee_type = sqlc.narg('payee_type'))
+  AND (sqlc.narg('payee_id')::uuid IS NULL OR payee_id = sqlc.narg('payee_id'))
+  AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
+  AND (sqlc.narg('statuses')::text[] IS NULL OR status = ANY(sqlc.narg('statuses')::text[]))
+  AND (sqlc.narg('left_from')::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) >= sqlc.narg('left_from')::timestamptz)
+  AND (sqlc.narg('left_to')::timestamptz IS NULL
+       OR COALESCE(deposited_at, confirmed_at, validated_at, cancelled_at, failed_at) <= sqlc.narg('left_to')::timestamptz)
+  AND (sqlc.narg('method')::text IS NULL OR method = sqlc.narg('method'))
+  AND (sqlc.narg('date_from')::timestamptz IS NULL OR created_at >= sqlc.narg('date_from'))
+  AND (sqlc.narg('date_to')::timestamptz IS NULL OR created_at <= sqlc.narg('date_to'))
+  AND (sqlc.narg('amount_min')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('amount_min'))
+  AND (sqlc.narg('amount_max')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('amount_max'))
+  AND (sqlc.narg('q')::text IS NULL OR (
+        app.search_key(notes) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(payee_snapshot->>'name') LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+        OR app.search_key(payee_snapshot->>'code') LIKE '%' || app.search_pattern(sqlc.narg('q')::text) || '%'
+      ))
+GROUP BY status, payee_type;

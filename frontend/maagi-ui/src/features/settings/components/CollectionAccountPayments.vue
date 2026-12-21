@@ -44,7 +44,7 @@
         <tbody class="divide-y divide-gray-200">
           <tr v-for="p in result.items" :key="p.id" :data-testid="`collection-payment-${p.id}`">
             <td class="py-1.5 pr-3 whitespace-nowrap">{{ date(p.payment_date) }}</td>
-            <td class="py-1.5 pr-3">{{ p.payer_name || '—' }}</td>
+            <td class="py-1.5 pr-3">{{ titledName(p.payer_name, p.payer_salutation, t) || '—' }}</td>
             <td class="py-1.5 pr-3">
               {{ p.invoice_number || p.receipt_ref || p.payment_number }}
               <span v-if="p.status !== 'completed'" class="ml-1 rounded bg-amber-50 px-1 py-0.5 text-[11px] text-amber-700">
@@ -66,6 +66,7 @@
  */
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { paymentDestinationApi, type CollectionAccountPayments } from '@/services/paymentDestinationApi'
 import { formatMoney, fromMinorUnits, getDefaultCurrency } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'

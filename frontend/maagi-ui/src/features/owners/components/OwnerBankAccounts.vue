@@ -14,26 +14,6 @@
       </div>
     </div>
     <div class="flex justify-end gap-2">
-      <!-- Reveal / hide unmasked values. The backend enforces elevated-role
-           permission (403 on denial) AND writes an audit log entry for
-           every call. We don't gate the BUTTON's visibility on role —
-           operators with insufficient permission see a friendly error
-           after click, which keeps the FE role-aware logic small. -->
-      <button
-        v-if="accounts.length > 0"
-        type="button"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-amber-300 text-sm font-medium rounded-md text-amber-700 bg-white hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500"
-        :disabled="isRevealing"
-        data-testid="reveal-bank-accounts-btn"
-        @click="toggleReveal"
-      >
-        <LockClosedIcon v-if="!isRevealed" class="h-4 w-4" />
-        <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-        </svg>
-        {{ isRevealing ? t('common.loading') :
-           isRevealed ? t('owner.bankAccounts.hideFullValues') : t('owner.bankAccounts.revealFullValues') }}
-      </button>
       <button
         type="button"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
@@ -47,12 +27,9 @@
       </button>
     </div>
 
-    <!-- Reveal feedback -->
-    <p v-if="revealError" class="text-sm text-red-600" data-testid="reveal-bank-accounts-error">
-      {{ revealError }}
-    </p>
-    <p v-else-if="isRevealed" class="text-xs text-amber-700" data-testid="reveal-bank-accounts-notice">
-      {{ t('owner.bankAccounts.revealAuditNotice') }}
+    <!-- Full numbers are shown per account ("Show"); each showing is recorded in the account's history. -->
+    <p v-if="Object.keys(reveal.revealed).length" class="text-xs text-amber-700" data-testid="reveal-bank-accounts-notice">
+      {{ t('paymentAccounts.reveal.notice') }}
     </p>
 
     <!-- Top-level "leave blank to keep" notice — same pattern as the
@@ -103,15 +80,41 @@
               {{ t('owner.bankAccounts.primary') }}
             </span>
           </div>
-          <button
-            type="button"
-            class="text-xs text-red-600 hover:text-red-700"
-            :disabled="actingId === edit.id"
-            :data-testid="`bank-account-delete-${edit.id}`"
-            @click="confirmDelete(edit)"
-          >
-            {{ t('common.delete') }}
-          </button>
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              class="text-xs font-medium text-amber-700 hover:underline"
+              :disabled="reveal.revealing.value === edit.id"
+              :aria-label="t(reveal.isRevealed(edit.id) ? 'paymentAccounts.reveal.hideAria' : 'paymentAccounts.reveal.showAria', { label: edit.bankName })"
+              :data-testid="`bank-account-reveal-${edit.id}`"
+              @click="toggleReveal(edit.id)"
+            >
+              {{ reveal.revealing.value === edit.id ? t('paymentAccounts.reveal.loading') : t(reveal.isRevealed(edit.id) ? 'paymentAccounts.reveal.hide' : 'paymentAccounts.reveal.show') }}
+            </button>
+            <button
+              type="button"
+              class="text-xs font-medium text-gray-600 hover:underline"
+              :aria-expanded="historyFor === edit.id"
+              :data-testid="`bank-account-history-${edit.id}`"
+              @click="historyFor = historyFor === edit.id ? null : edit.id"
+            >
+              {{ t(historyFor === edit.id ? 'paymentAccounts.history.hide' : 'paymentAccounts.history.show') }}
+            </button>
+            <button
+              type="button"
+              class="text-xs text-red-600 hover:text-red-700"
+              :disabled="actingId === edit.id"
+              :data-testid="`bank-account-delete-${edit.id}`"
+              @click="confirmDelete(edit)"
+            >
+              {{ t('common.delete') }}
+            </button>
+          </div>
+        </div>
+        <p v-if="reveal.failedId.value === edit.id" class="text-xs text-red-600" role="alert">{{ t('paymentAccounts.reveal.failed') }}</p>
+        <AccountNumberChangedChip :account-id="edit.id" :number-changed-at="numberChangedAt[edit.id]" :title="edit.bankName" />
+        <div v-if="historyFor === edit.id" class="rounded-md bg-gray-50 p-3" :data-testid="`bank-account-history-panel-${edit.id}`">
+          <AccountHistoryList :account-id="edit.id" />
         </div>
 
         <!-- Editable fields -->
@@ -363,11 +366,16 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LockClosedIcon } from '@heroicons/vue/24/outline'
 import { ownerService } from '@/services/ownerService'
 import { bankCatalogApi, type BankCatalogEntry } from '@/services/bankCatalogApi'
+import { paymentDestinationApi } from '@/services/paymentDestinationApi'
+import AccountHistoryList from '@/features/financial/components/accounts/AccountHistoryList.vue'
+import AccountNumberChangedChip from '@/features/financial/components/accounts/AccountNumberChangedChip.vue'
+import { useAccountReveal } from '@/features/financial/components/accounts/useAccountReveal'
 
 interface Props {
   ownerId: string
@@ -478,7 +486,13 @@ async function fetchAccounts(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    const raw = await ownerService.getBankAccounts(props.ownerId)
+    // The owner's accounts are payout accounts: the same records give when
+    // each number last changed (for the "changed recently" warning).
+    const [raw, destinations] = await Promise.all([
+      ownerService.getBankAccounts(props.ownerId),
+      paymentDestinationApi.listForPayee('owner', props.ownerId),
+    ])
+    numberChangedAt.value = Object.fromEntries((destinations ?? []).map((d) => [d.id, d.numberChangedAt]))
     // The masked GET endpoint returns *_last4 / *_partial fields instead of
     // raw values. Build human-friendly masked strings here so the inputs
     // can show them as the "current value" reference below each input.
@@ -503,6 +517,7 @@ async function fetchAccounts(): Promise<void> {
         currency: (r.currency as string) ?? '',
       }
     })
+    reveal.hideAll() // fresh cards show masked numbers
     rebuildEdits()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to load bank accounts'
@@ -538,51 +553,27 @@ interface EditableBankAccount {
 const edits = ref<EditableBankAccount[]>([])
 const snapshots = ref<EditableBankAccount[]>([])
 
-// Reveal-sensitive-data toggle. When isRevealed is true the *_Masked fields
-// hold unmasked values fetched from the audited /full endpoint (so the
-// existing placeholder rendering surfaces the real value as guidance). The
-// backend writes one audit log entry per call regardless of grant/deny.
-const isRevealed = ref(false)
-const isRevealing = ref(false)
-const revealError = ref<string | null>(null)
+// Full numbers, per account. "Show" reads them through the payout account's
+// recorded read (an entry in its history) and puts them in the card's
+// placeholders; "Hide" or leaving the page masks them again.
+const reveal = useAccountReveal()
+/** The account whose history is open. */
+const historyFor = ref<string | null>(null)
+/** When each account's number last changed after it was added. */
+const numberChangedAt = ref<Record<string, string | null>>({})
 
-async function toggleReveal(): Promise<void> {
-  revealError.value = null
-  if (isRevealed.value) {
-    // Hide → re-fetch masked. Cheap (single GET).
-    isRevealed.value = false
-    await fetchAccounts()
-    return
-  }
-  isRevealing.value = true
-  try {
-    const raw = await ownerService.getBankAccountsFull(props.ownerId)
-    // Splice unmasked values into the existing accounts (preserving order).
-    const fullByID = new Map(raw.map((r) => [r.id as string, r]))
-    accounts.value = accounts.value.map((acc) => {
-      const f = fullByID.get(acc.id)
-      if (!f) return acc
-      return {
-        ...acc,
-        accountNumber: (f.account_number as string) ?? acc.accountNumber,
-        bankCode: (f.bank_code as string) ?? acc.bankCode,
-        iban: (f.iban as string) ?? acc.iban,
-        swift: (f.swift_code as string) ?? acc.swift,
-        accountHolderName: (f.account_holder_name as string) ?? acc.accountHolderName,
-      }
-    })
-    rebuildEdits()
-    isRevealed.value = true
-  } catch (err) {
-    // Backend returns 403 with a domain-error code; the apiClient wraps it.
-    const msg = err instanceof Error ? err.message : 'Failed to reveal bank account data'
-    revealError.value = msg.toLowerCase().includes('access_denied') ||
-                        msg.toLowerCase().includes('insufficient')
-      ? t('owner.bankAccounts.revealDenied')
-      : msg
-  } finally {
-    isRevealing.value = false
-  }
+async function toggleReveal(id: string): Promise<void> {
+  await reveal.toggle(id)
+  const idx = accounts.value.findIndex((a) => a.id === id)
+  if (idx < 0) return
+  const full = reveal.revealed[id]
+  const e = edits.value[idx]
+  const masked = makeEdit(accounts.value[idx])
+  if (!e) return
+  e.accountNumberMasked = full ? String(full.account_number || full.phone || '') || masked.accountNumberMasked : masked.accountNumberMasked
+  e.bankCodeMasked = full ? String(full.routing_number || '') || masked.bankCodeMasked : masked.bankCodeMasked
+  e.ibanMasked = full ? String(full.iban || '') || masked.ibanMasked : masked.ibanMasked
+  e.swiftMasked = full ? String(full.swift_code || '') || masked.swiftMasked : masked.swiftMasked
 }
 
 function makeEdit(acc: BankAccount): EditableBankAccount {
@@ -703,7 +694,7 @@ async function saveAccount(): Promise<void> {
 }
 
 async function confirmDelete(acc: { id: string; bankName: string }): Promise<void> {
-  if (!window.confirm(t('owner.bankAccounts.confirmDelete', { bank: acc.bankName }))) return
+  if (!(await confirmDialog({ message: t('owner.bankAccounts.confirmDelete', { bank: acc.bankName }), tone: 'danger' }))) return
   actingId.value = acc.id
   try {
     await ownerService.deleteBankAccount(props.ownerId, acc.id)

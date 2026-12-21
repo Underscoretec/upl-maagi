@@ -923,6 +923,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 	type ownerBreakdown struct {
 		OwnerID    string   `json:"owner_id"`
 		OwnerName  string   `json:"owner_name"`
+		OwnerSalutation string `json:"owner_salutation,omitempty"`
 		Rent       moneyDTO `json:"rent_collected"`
 		Commission moneyDTO `json:"commission"`
 		Expenses   moneyDTO `json:"expenses"`
@@ -932,6 +933,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 	type statementSummary struct {
 		ID              string   `json:"id"`
 		OwnerName       string   `json:"owner_name"`
+		OwnerSalutation string   `json:"owner_salutation,omitempty"`
 		StatementNumber string   `json:"statement_number"`
 		Status          string   `json:"status"`
 		AmountDue       moneyDTO `json:"amount_due"`
@@ -977,6 +979,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 		breakdowns = append(breakdowns, ownerBreakdown{
 			OwnerID:    stmt.OwnerID.String(),
 			OwnerName:  stmt.OwnerName,
+			OwnerSalutation: stmt.OwnerSalutation,
 			Rent:       moneyDTO{Amount: stmt.GrossRentalIncome.Amount, Currency: currency},
 			Commission: moneyDTO{Amount: stmt.AgencyCommission.Amount, Currency: currency},
 			Expenses:   moneyDTO{Amount: stmt.TotalExpenses.Amount, Currency: currency},
@@ -988,6 +991,7 @@ func (h *OwnerFinancialHandler) GetFinancialDashboard(c *gin.Context) {
 		summary := statementSummary{
 			ID:              stmt.ID.String(),
 			OwnerName:       stmt.OwnerName,
+			OwnerSalutation: stmt.OwnerSalutation,
 			StatementNumber: stmt.StatementNumber,
 			Status:          string(stmt.Status),
 			AmountDue:       moneyDTO{Amount: stmt.AmountDue.Amount, Currency: currency},

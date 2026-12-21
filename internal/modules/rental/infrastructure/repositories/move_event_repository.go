@@ -36,17 +36,18 @@ const moveEventColumns = `id, tenant_id, lease_id, direction, status, scheduled_
 // domain entity, shared by scanMoveEvent (14 base cols) and scanMoveEventWithNames
 // (base + renter/property display columns).
 type moveEventLocals struct {
-	m          rentalDomain.MoveEvent
-	id         string
-	tenantID   string
-	leaseID    string
-	direction  string
-	status     string
-	assigneeID *string
-	createdBy  string
-	updatedBy  string
-	renterName string
-	propTitle  string
+	m                rentalDomain.MoveEvent
+	id               string
+	tenantID         string
+	leaseID          string
+	direction        string
+	status           string
+	assigneeID       *string
+	createdBy        string
+	updatedBy        string
+	renterName       string
+	renterSalutation string
+	propTitle        string
 }
 
 func (l *moveEventLocals) baseTargets() []any {
@@ -79,6 +80,7 @@ func (l *moveEventLocals) build() (*rentalDomain.MoveEvent, error) {
 	l.m.Direction = rentalDomain.MoveDirection(l.direction)
 	l.m.Status = rentalDomain.MoveStatus(l.status)
 	l.m.RenterName = l.renterName
+	l.m.RenterSalutation = l.renterSalutation
 	l.m.PropertyTitle = l.propTitle
 	return &l.m, nil
 }
@@ -93,7 +95,7 @@ func scanMoveEvent(row pgx.Row) (*rentalDomain.MoveEvent, error) {
 
 func scanMoveEventWithNames(row pgx.Row) (*rentalDomain.MoveEvent, error) {
 	var l moveEventLocals
-	if err := row.Scan(append(l.baseTargets(), &l.renterName, &l.propTitle)...); err != nil {
+	if err := row.Scan(append(l.baseTargets(), &l.renterName, &l.propTitle, &l.renterSalutation)...); err != nil {
 		return nil, err
 	}
 	return l.build()
@@ -177,7 +179,8 @@ func (r *MoveEventRepository) List(ctx context.Context, tenantID sharedDomain.ID
 		       me.started_at, me.completed_at, me.assignee_id, me.notes, me.created_at, me.updated_at,
 		       me.created_by, me.updated_by,
 		       COALESCE(NULLIF(TRIM(COALESCE(r.first_name,'') || ' ' || COALESCE(r.last_name,'')), ''), NULLIF(r.company_name,''), '')::text AS renter_name,
-		       COALESCE(prop.title, prop.property_code, '')::text AS property_title
+		       COALESCE(prop.title, prop.property_code, '')::text AS property_title,
+		       CASE WHEN COALESCE(r.renter_type::text,'individual') = 'individual' THEN COALESCE(NULLIF(r.salutation,''),'') ELSE '' END::text AS renter_salutation
 		` + fromJoin
 
 	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
@@ -356,15 +359,15 @@ func (r *MoveEventRepository) loadSignatures(ctx context.Context, tx pgx.Tx, rep
 	defer rows.Close()
 	for rows.Next() {
 		var (
-			sig        rentalDomain.ConditionReportSignature
-			id         string
-			tenantID   string
-			reportID   string
-			role       string
-			method     string
-			signedBy   *string
-			sigFileID  *string
-			createdBy  string
+			sig       rentalDomain.ConditionReportSignature
+			id        string
+			tenantID  string
+			reportID  string
+			role      string
+			method    string
+			signedBy  *string
+			sigFileID *string
+			createdBy string
 		)
 		if err := rows.Scan(&id, &tenantID, &reportID, &role, &method, &sig.SignatoryName, &signedBy, &sigFileID, &sig.SignedAt, &sig.CreatedAt, &createdBy); err != nil {
 			return err

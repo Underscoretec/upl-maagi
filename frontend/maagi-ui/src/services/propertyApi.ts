@@ -82,6 +82,7 @@ class PropertyApiService {
       currency: backendProperty.current_value?.currency || getDefaultCurrency(),
       ownerId: backendProperty.owner_id || '',
       ownerName: backendProperty.owner_name || backendProperty.ownerName,
+      ownerSalutation: backendProperty.owner_salutation || undefined,
       address: this.parseAddress(backendProperty.address)?.street || '',
       city: this.parseAddress(backendProperty.address)?.city || backendProperty.city || '',
       region: this.parseAddress(backendProperty.address)?.region || backendProperty.region || '',
@@ -382,9 +383,11 @@ class PropertyApiService {
       furnishing: backendUnit.furnishing || 'unfurnished',
       ownerId: backendUnit.owner_id || backendUnit.ownerId,
       ownerName: backendUnit.owner_name || backendUnit.ownerName,
+      ownerSalutation: backendUnit.owner_salutation || undefined,
       currentLeaseId: backendUnit.current_lease_id || backendUnit.currentLeaseId,
       currentRenterId: backendUnit.current_renter_id || backendUnit.currentRenterId,
       currentRenterName: backendUnit.current_renter_name || backendUnit.currentRenterName,
+      currentRenterSalutation: backendUnit.current_renter_salutation || undefined,
       createdAt: backendUnit.created_at || backendUnit.createdAt || new Date().toISOString(),
       updatedAt: backendUnit.updated_at || backendUnit.updatedAt || new Date().toISOString()
     }

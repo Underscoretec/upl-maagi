@@ -629,7 +629,17 @@ jobs:
           # set by the PDF_RENDERER variable.
           PDF_RENDERER_VAL: ${{ vars.PDF_RENDERER || 'chromedp' }}
           PDF_RENDERER_TOKEN_SECRET: ${{ secrets.PDF_RENDERER_TOKEN }}
+          ENCRYPTION_MASTER_KEY_SECRET: ${{ secrets.ENCRYPTION_MASTER_KEY }}
         run: |
+          # The data encryption key (AES-256, base64): the ENCRYPTION_MASTER_KEY
+          # secret, else one derived from ENCRYPTION_KEY (stable across deploys).
+          # Staging encrypts with it instead of Vault, whose data is in memory.
+          MASTER_KEY="$ENCRYPTION_MASTER_KEY_SECRET"
+          if [ -z "$MASTER_KEY" ]; then
+            MASTER_KEY=$(printf 'maagi-staging-data-key' | openssl dgst -sha256 -hmac "$ENC_KEY" -binary | base64)
+          fi
+          echo "::add-mask::$MASTER_KEY"
+
           # The renderer's bearer token: the PDF_RENDERER_TOKEN secret, else one
           # derived from ENCRYPTION_KEY (stable across deploys, no new secret to
           # provision). Both the API and the renderer read it from the same .env.
@@ -637,6 +647,7 @@ jobs:
           if [ -z "$PDF_TOKEN" ]; then
             PDF_TOKEN=$(printf 'maagi-pdf-renderer' | openssl dgst -sha256 -hmac "$ENC_KEY" | awk '{print $NF}')
           fi
+          echo "::add-mask::$PDF_TOKEN"
 
           # When DB_MIGRATION_PASSWORD secret isn't set, clear DB_MIGRATION_USER
           # too — leaving migration_role with no password would break the deploy
@@ -671,27 +682,8 @@ jobs:
              sed -i 's|^AUTHZ_CASBIN_ENFORCE_ENABLED=.*|AUTHZ_CASBIN_ENFORCE_ENABLED=${AUTHZ_ENFORCE_VAL}|' .env && \
              sed -i 's|^PDF_RENDERER=.*|PDF_RENDERER=${PDF_RENDERER_VAL}|' .env && \
              sed -i 's|__PDF_RENDERER_TOKEN__|${PDF_TOKEN}|g' .env && \
-             echo '✓ Environment file created from template'" \
-            DB_PASS="$DB_PASS" \
-            DB_APP_PASS="$DB_APP_PASS" \
-            TEMPORAL_DB_PASS="$TEMPORAL_DB_PASS" \
-            DB_MIGRATION_USER_VAL="$DB_MIGRATION_USER_VAL" \
-            DB_MIGRATION_PASS="$DB_MIGRATION_PASS" \
-            REDIS_PASS="$REDIS_PASS" \
-            JWT_SEC="$JWT_SEC" \
-            ENC_KEY="$ENC_KEY" \
-            CORS_ORIG="$CORS_ORIG" \
-            GRAFANA_PASS="$GRAFANA_PASS" \
-            GARAGE_ADMIN_TOKEN="$GARAGE_ADMIN_TOKEN" \
-            GARAGE_RPC_SECRET_VAL="$GARAGE_RPC_SECRET_VAL" \
-            S3_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" \
-            S3_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" \
-            SUPPORT_EMAIL_VAL="$SUPPORT_EMAIL_VAL" \
-            INVOICE_GEN_VAL="$INVOICE_GEN_VAL" \
-            AUTHZ_SHADOW_VAL="$AUTHZ_SHADOW_VAL" \
-            AUTHZ_ENFORCE_VAL="$AUTHZ_ENFORCE_VAL" \
-            PDF_RENDERER_VAL="$PDF_RENDERER_VAL" \
-            PDF_TOKEN="$PDF_TOKEN"
+             sed -i 's|__ENCRYPTION_MASTER_KEY__|${MASTER_KEY}|g' .env && \
+             echo '✓ Environment file created from template'"
 
       - name: Create additional directories and verify configs
         run: |
@@ -1092,6 +1084,21 @@ jobs:
             fi
 
             echo '✅ RLS role pre-creation complete'
+          "
+
+      # deploy-backend recreates the API only when its image changes. A change
+      # to .env or docker-compose.yml alone must still reach it: compose
+      # recreates the container only when its configuration differs.
+      - name: Apply configuration changes to the running API
+        if: needs.changes.outputs.backend != 'true'
+        run: |
+          ssh -o "StrictHostKeyChecking no" ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd /opt/maagi
+            if docker inspect maagi-api >/dev/null 2>&1; then
+              flock /opt/maagi/.compose.lock docker compose up -d --no-deps --pull never maagi-api
+            else
+              echo 'maagi-api is not running; nothing to apply'
+            fi
           "
 
   # Backend deployment - only runs if backend changed and built successfully

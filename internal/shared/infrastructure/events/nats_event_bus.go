@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -415,8 +416,53 @@ func EventSubject(eventType string) string {
 	return strings.ToLower(b.String())
 }
 
-// getStreamForEventType determines which stream to use for an event type
+// getStreamForEventType determines which stream a subscriber's consumer lives on:
+// the stream whose subjects take the event's subject, which is where JetStream
+// stores it when it is published. The name-based guess below only covers a
+// subject no stream takes. Without this, a type whose name matches none of the
+// guesses (disbursement.paid) got its consumer on the default stream and never
+// received an event.
 func (bus *NATSEventBus) getStreamForEventType(eventType string) string {
+	subject := bus.normalizeEventType(eventType)
+	bus.streamsMu.RLock()
+	names := make([]string, 0, len(bus.streams))
+	for name := range bus.streams {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		st := bus.streams[name]
+		if st == nil {
+			continue
+		}
+		for _, pattern := range st.CachedInfo().Config.Subjects {
+			if SubjectMatches(pattern, subject) {
+				bus.streamsMu.RUnlock()
+				return name
+			}
+		}
+	}
+	bus.streamsMu.RUnlock()
+	return streamForEventTypeName(eventType)
+}
+
+// SubjectMatches reports whether a NATS subject pattern ("owner_advance.*",
+// "schedule.*.triggered", "financial.>") takes the subject.
+func SubjectMatches(pattern, subject string) bool {
+	p, s := strings.Split(pattern, "."), strings.Split(subject, ".")
+	for i, tok := range p {
+		if tok == ">" {
+			return len(s) > i
+		}
+		if i >= len(s) || (tok != "*" && tok != s[i]) {
+			return false
+		}
+	}
+	return len(p) == len(s)
+}
+
+// streamForEventTypeName guesses a stream from the event type's name.
+func streamForEventTypeName(eventType string) string {
 	switch {
 	case contains(eventType, "messaging.", "announcement.", "message."):
 		return "messaging-events"

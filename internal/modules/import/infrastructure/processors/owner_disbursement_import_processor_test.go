@@ -1670,7 +1670,7 @@ func (m *mockDisbursementRepo) List(_ context.Context, _ financialDomain.Disburs
 }
 
 // TestProcessRecord_MirrorsDisbursement asserts that when the disbursement
-// repository is wired, ProcessRecord creates exactly one validated disbursement
+// repository is wired, ProcessRecord creates exactly one paid (confirmed) disbursement
 // per imported transaction, linked back via LedgerTransactionID.
 func TestProcessRecord_MirrorsDisbursement(t *testing.T) {
 	txRepo := &mockTransactionRepo{}
@@ -1698,8 +1698,8 @@ func TestProcessRecord_MirrorsDisbursement(t *testing.T) {
 	}
 	d := disbRepo.created[0]
 
-	if d.Status != financialDomain.DisbursementStatusValidated {
-		t.Errorf("expected status=validated, got %s", d.Status)
+	if d.Status != financialDomain.DisbursementStatusConfirmed {
+		t.Errorf("expected status=confirmed (paid), got %s", d.Status)
 	}
 	if d.PayeeType != financialDomain.PayeeTypeOwner {
 		t.Errorf("expected payee_type=owner, got %s", d.PayeeType)
@@ -1719,8 +1719,8 @@ func TestProcessRecord_MirrorsDisbursement(t *testing.T) {
 	if d.Method != financialDomain.DisbursementMethodBankTransfer {
 		t.Errorf("expected method=bank_transfer (historical default), got %s", d.Method)
 	}
-	if d.ValidatedAt == nil || d.ValidatedBy == nil {
-		t.Errorf("expected ValidatedAt/ValidatedBy to be populated for historical row")
+	if d.ConfirmedAt == nil || d.ConfirmedBy == nil {
+		t.Errorf("expected ConfirmedAt/ConfirmedBy to be populated for historical row")
 	}
 }
 
@@ -1801,8 +1801,8 @@ func TestPostProcess_SweepRepairsOrphans(t *testing.T) {
 		t.Fatalf("expected 1 disbursement created by the sweep, got %d", len(disbRepo.created))
 	}
 	d := disbRepo.created[0]
-	if d.Status != financialDomain.DisbursementStatusValidated {
-		t.Errorf("expected status=validated, got %s", d.Status)
+	if d.Status != financialDomain.DisbursementStatusConfirmed {
+		t.Errorf("expected status=confirmed (paid), got %s", d.Status)
 	}
 	if d.SourceType != "import_job_sweep" {
 		t.Errorf("expected source_type=import_job_sweep, got %q", d.SourceType)

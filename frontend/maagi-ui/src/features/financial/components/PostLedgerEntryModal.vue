@@ -130,7 +130,7 @@
               >
                 <option value="">{{ $t('accounts.entryModal.ownerAccountPlaceholder') }}</option>
                 <option v-for="owner in ownerAccounts" :key="owner.id" :value="owner.id">
-                  {{ owner.ownerName || owner.id.substring(0, 8) }}
+                  {{ titledName(owner.ownerName, owner.ownerSalutation, t) || owner.id.substring(0, 8) }}
                 </option>
               </select>
             </div>
@@ -223,6 +223,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import type { OwnerAccount, Money } from '@/types/account'
 import { formatMoney } from '@/utils/currency'
 
@@ -250,7 +251,7 @@ const commissionOverride = ref(false)
 const selectedOwnerName = computed(() => {
   if (!form.value.ownerAccountId || !props.ownerAccounts) return ''
   const owner = props.ownerAccounts.find(o => o.id === form.value.ownerAccountId)
-  return owner?.ownerName || ''
+  return titledName(owner?.ownerName, owner?.ownerSalutation, t)
 })
 
 const form = ref({

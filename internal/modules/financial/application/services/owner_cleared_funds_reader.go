@@ -29,11 +29,20 @@ type ownerClearedFundsLedgerReader interface {
 	SumOwnerClearedFunds(ctx context.Context, ownerAccountID, tenantID sharedDomain.ID) (collected, paidOut sharedDomain.Money, err error)
 }
 
+// ownerTaxReserveLedgerReader sums the owner's tax reserve (the tax_reserve owner bucket). Satisfied by
+// *repositories.LedgerRepository.SumOwnerTaxReserved; optional, so readers built over a ledger without it
+// see no reserve.
+type ownerTaxReserveLedgerReader interface {
+	SumOwnerTaxReserved(ctx context.Context, ownerAccountID, tenantID sharedDomain.ID) (sharedDomain.Money, error)
+}
+
 // OwnerClearedFunds is the derived balance for one owner.
 type OwnerClearedFunds struct {
 	Collected sharedDomain.Money // Σ rent_income + rent_collection legs posted to the owner's account
 	PaidOut   sharedDomain.Money // Σ owner_period_payout legs posted to the owner's account (non-negative magnitude)
-	Available sharedDomain.Money // Collected − PaidOut
+	// TaxReserved is money set aside for the owner's property tax. It cannot be paid out, so it is not available.
+	TaxReserved sharedDomain.Money
+	Available   sharedDomain.Money // Collected − PaidOut − TaxReserved
 }
 
 // OwnerClearedFundsReader resolves the derived cleared-funds balance for an
@@ -48,6 +57,7 @@ type OwnerClearedFundsReader interface {
 type ownerClearedFundsReader struct {
 	ledgerRepo       ownerClearedFundsLedgerReader
 	ownerAccountRepo domain.OwnerAccountRepository
+	taxReserve       ownerTaxReserveLedgerReader
 }
 
 // NewOwnerClearedFundsReader constructs the default OwnerClearedFundsReader.
@@ -55,10 +65,14 @@ func NewOwnerClearedFundsReader(
 	ledgerRepo ownerClearedFundsLedgerReader,
 	ownerAccountRepo domain.OwnerAccountRepository,
 ) OwnerClearedFundsReader {
-	return &ownerClearedFundsReader{
+	r := &ownerClearedFundsReader{
 		ledgerRepo:       ledgerRepo,
 		ownerAccountRepo: ownerAccountRepo,
 	}
+	if tr, ok := ledgerRepo.(ownerTaxReserveLedgerReader); ok {
+		r.taxReserve = tr
+	}
+	return r
 }
 
 // ClearedFundsForOwner resolves ownerID → active owner account, then sums the
@@ -83,9 +97,21 @@ func (r *ownerClearedFundsReader) ClearedFundsForOwner(ctx context.Context, owne
 		return OwnerClearedFunds{}, fmt.Errorf("compute available cleared funds: %w", err)
 	}
 
+	// Money set aside for the owner's property tax is ring-fenced: it cannot fund a payout.
+	reserved := sharedDomain.NewMoneyFromMinorUnits(0, collected.Currency)
+	if r.taxReserve != nil {
+		if reserved, err = r.taxReserve.SumOwnerTaxReserved(ctx, account.ID, tenantID); err != nil {
+			return OwnerClearedFunds{}, fmt.Errorf("sum owner tax reserve: %w", err)
+		}
+		if available, err = available.Subtract(sharedDomain.NewMoneyFromMinorUnits(reserved.Amount, available.Currency)); err != nil {
+			return OwnerClearedFunds{}, fmt.Errorf("subtract tax reserve: %w", err)
+		}
+	}
+
 	return OwnerClearedFunds{
-		Collected: collected,
-		PaidOut:   paidOut,
-		Available: available,
+		Collected:   collected,
+		PaidOut:     paidOut,
+		TaxReserved: reserved,
+		Available:   available,
 	}, nil
 }

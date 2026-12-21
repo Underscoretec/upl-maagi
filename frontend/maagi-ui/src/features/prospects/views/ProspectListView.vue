@@ -397,6 +397,7 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
@@ -414,7 +415,6 @@ import RejectProspectModal from '../components/RejectProspectModal.vue'
 import ConvertToRenterModal from '../components/ConvertToRenterModal.vue'
 import BulkImportProspectsModal from '../components/BulkImportProspectsModal.vue'
 import ConfirmationModal from '@/components/common/ConfirmationModal.vue'
-import { withSalutation } from '@/utils/salutation'
 import {
   PencilIcon,
   DocumentTextIcon,
@@ -451,7 +451,7 @@ const {
 } = useProspects()
 
 function prospectName(p: { salutation?: string | null; first_name: string; last_name: string }): string {
-  return withSalutation(p.salutation, `${p.first_name} ${p.last_name}`, t)
+  return titledPartyName(p, t)
 }
 
 // Search

@@ -123,7 +123,7 @@
         <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
           <div>
             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('invoices.detail.client') }}</dt>
-            <dd class="mt-1 text-sm text-gray-900">{{ invoice.client_name }}</dd>
+            <dd class="mt-1 text-sm text-gray-900">{{ titledName(invoice.client_name, invoice.client_salutation, t) }}</dd>
           </div>
           <div v-if="invoice.client_email">
             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('invoices.detail.clientEmail') }}</dt>
@@ -395,6 +395,7 @@
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRoute } from 'vue-router'
 import {
   ArrowLeftIcon,

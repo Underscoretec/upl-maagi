@@ -145,6 +145,7 @@ func (a *OwnerStatementAssembler) projectSnapshotToTemplateData(
 				"monthsRecovered":  t.MonthsRecovered,
 				"agencyCommission": t.AgencyCommission,
 				"unpaidAmount":     t.UnpaidAmount,
+				"amountWithheld":   t.AmountWithheld,
 			})
 		}
 		sites = append(sites, map[string]interface{}{
@@ -156,6 +157,7 @@ func (a *OwnerStatementAssembler) projectSnapshotToTemplateData(
 			"totalRecovered":   prop.TotalRecovered,
 			"totalCommission":  prop.TotalCommission,
 			"totalUnpaid":      prop.TotalUnpaid,
+			"totalWithheld":    prop.TotalWithheld,
 		})
 	}
 
@@ -210,7 +212,8 @@ func (a *OwnerStatementAssembler) projectSnapshotToTemplateData(
 		if l, ok := options["language"].(string); ok && l != "" {
 			lang = l
 		}
-		if o, oErr := a.ownerRepo.GetByID(ctx, tenantID, ownerID); oErr == nil && o != nil {
+		// None when the agency does not name people with their title.
+		if o, oErr := a.ownerRepo.GetByID(ctx, tenantID, ownerID); oErr == nil && o != nil && sharedDomain.PartyTitlesShown(ctx, tenantID) {
 			ownerCiv = sharedDomain.SalutationLabel(o.Salutation, lang)
 			ownerRepCiv = sharedDomain.SalutationLabel(o.ManagerSalutation, lang)
 		}
@@ -250,6 +253,9 @@ func (a *OwnerStatementAssembler) projectSnapshotToTemplateData(
 		"totalDeposits":          totalDeposit,
 		"totalCommission":        totalCommission,
 		"balanceToRemit":         balanceToRemit,
+		// Renter withholding: the rent a renter withheld and paid to the tax authority for the owner.
+		"hasRentWithholding": snap.Totals.TotalWithheld > 0,
+		"totalWithheld":      snap.Totals.TotalWithheld,
 	}
 
 	// Revision header (same logic as legacy path)

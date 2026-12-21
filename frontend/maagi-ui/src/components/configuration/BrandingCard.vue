@@ -287,6 +287,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, onMounted, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -542,7 +543,7 @@ const handleSave = async () => {
 
 // Reset
 const handleReset = async () => {
-  if (!confirm(t('configuration.branding.resetConfirm'))) return
+  if (!(await confirmDialog({ message: t('configuration.branding.resetConfirm'), tone: 'danger', confirmLabel: t('common.confirmDialog.reset') }))) return
   isSaving.value = true
   try {
     await brandSettingsApi.resetBrandSettings()

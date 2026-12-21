@@ -55,6 +55,7 @@
                         <input
                           type="text"
                           v-model="ownerSearch"
+                          data-testid="record-owner-search"
                           class="input w-full pr-10"
                           :class="{ 'input-error': errors.ownerId }"
                           :placeholder="t('propertyTax.createRecord.searchOwnerProperty')"
@@ -96,6 +97,7 @@
                           :key="`${item.ownerId}-${item.propertyId || 'no-prop'}`"
                           class="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0"
                           :class="{ 'bg-blue-50': form.ownerId === item.ownerId && form.propertyId === item.propertyId }"
+                          data-testid="record-owner-option"
                           @click="selectOwnerProperty(item)"
                         >
                           <!-- Row 1: Owner Name + Owner Code -->
@@ -130,13 +132,14 @@
                     <label class="label">{{ t('propertyTax.createRecord.taxCenter') }} *</label>
                     <select
                       v-model="form.taxCenterId"
+                      data-testid="record-tax-centre"
                       class="input w-full"
                       :class="{ 'input-error': errors.taxCenterId }"
                       required
                     >
                       <option value="">{{ t('propertyTax.createRecord.selectTaxCenter') }}</option>
-                      <option v-for="center in taxCenters" :key="center.id" :value="center.id">
-                        {{ center.name }} ({{ center.code }})
+                      <option v-for="center in taxCentres" :key="center.code" :value="center.code">
+                        {{ center.name }}
                       </option>
                     </select>
                     <p v-if="errors.taxCenterId" class="mt-1 text-sm text-red-600">{{ errors.taxCenterId }}</p>
@@ -177,6 +180,7 @@
                     <div class="relative">
                       <input
                         v-model.number="form.annualTaxAmount"
+                        data-testid="record-annual-amount"
                         type="number"
                         min="0"
                         step="1"
@@ -185,7 +189,7 @@
                         :class="{ 'input-error': errors.annualTaxAmount }"
                         required
                       >
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">XOF</span>
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">{{ currencySymbol() }}</span>
                     </div>
                     <p v-if="errors.annualTaxAmount" class="mt-1 text-sm text-red-600">{{ errors.annualTaxAmount }}</p>
                   </div>
@@ -203,7 +207,7 @@
                           placeholder="0"
                           class="input w-full pr-16"
                         >
-                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">XOF</span>
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">{{ currencySymbol() }}</span>
                       </div>
                     </div>
 
@@ -218,7 +222,7 @@
                           placeholder="0"
                           class="input w-full pr-16"
                         >
-                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">XOF</span>
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">{{ currencySymbol() }}</span>
                       </div>
                     </div>
                   </div>
@@ -227,7 +231,7 @@
                   <div class="bg-blue-50 rounded-lg p-4">
                     <div class="flex items-center justify-between">
                       <span class="text-sm font-medium text-gray-700">{{ t('propertyTax.createRecord.totalDue') }}</span>
-                      <span class="text-lg font-semibold text-blue-700">{{ formatMoney(totalDue) }} XOF</span>
+                      <span class="text-lg font-semibold text-blue-700">{{ formatMoney(totalDue) }}</span>
                     </div>
                     <p class="mt-1 text-xs text-gray-500">
                       {{ t('propertyTax.createRecord.totalDueExplanation') }}
@@ -258,6 +262,7 @@
                   </button>
                   <button
                     type="submit"
+                    data-testid="record-submit"
                     class="btn-primary"
                     :disabled="isSubmitting || !isFormValid"
                   >
@@ -281,9 +286,10 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getDefaultCurrency } from '@/utils/currency'
+import { getDefaultCurrency, currencySymbol } from '@/utils/currency'
 import {
   Dialog,
   DialogPanel,
@@ -296,6 +302,7 @@ import { usePropertyTaxAccount } from '@/composables/usePropertyTaxAccount'
 import { ownerService } from '@/services/ownerService'
 import { propertyApi } from '@/services/propertyApi'
 import { propertyTaxApi, type CreateTaxDeclarationRequest } from '@/services/propertyTaxApi'
+import { useTaxAuthority } from '@/features/property-tax/composables/useTaxAuthority'
 import { formatMoney } from '@/utils/currency'
 
 interface OwnerPropertyItem {
@@ -305,12 +312,6 @@ interface OwnerPropertyItem {
   propertyId?: string
   propertyName?: string
   propertyCode?: string
-}
-
-interface TaxCenter {
-  id: string
-  name: string
-  code: string
 }
 
 const props = defineProps<{
@@ -329,7 +330,8 @@ const { createAccount } = usePropertyTaxAccount()
 const isSubmitting = ref(false)
 const isLoadingData = ref(false)
 const ownerPropertyItems = ref<OwnerPropertyItem[]>([])
-const taxCenters = ref<TaxCenter[]>([])
+// The tax centres come from the country pack's tax authority.
+const { taxCentres } = useTaxAuthority()
 
 // Search state
 const ownerSearch = ref('')
@@ -484,14 +486,12 @@ async function submitForm() {
   isSubmitting.value = true
 
   try {
-    // Find the selected tax center
-    const selectedTaxCenter = taxCenters.value.find(tc => tc.id === form.value.taxCenterId)
+    const selectedTaxCentre = taxCentres.value.find(tc => tc.code === form.value.taxCenterId)
 
-    // Step 1: Create the property tax account
-    // This is the registration record linking owner to tax authority
+    // Step 1: Create the property tax account in the agency's country (the server sets the jurisdiction;
+    // a tax centre is not a jurisdiction). The tax centre goes on the declaration.
     const accountResponse = await createAccount({
       owner_id: form.value.ownerId,
-      jurisdiction_code: selectedTaxCenter?.code || 'CI',
       account_number: form.value.taxAccountReference || undefined,
     })
 
@@ -502,6 +502,7 @@ async function submitForm() {
       const declarationRequest: CreateTaxDeclarationRequest = {
         taxAccountId: taxAccountId,
         taxYear: form.value.taxYear,
+        taxCenter: selectedTaxCentre?.name,
         declaredAmount: {
           amount: Math.round(form.value.annualTaxAmount), // XOF doesn't use cents
           currency: getDefaultCurrency()
@@ -545,10 +546,7 @@ async function loadOwnersAndProperties() {
     // Build owner lookup map
     const ownerMap = new Map<string, { name: string; code: string }>()
     for (const owner of ownersResponse.owners || []) {
-      const firstName = owner.first_name || ''
-      const lastName = owner.last_name || ''
-      const companyName = owner.company_name || ''
-      const displayName = companyName || `${lastName} ${firstName}`.trim() || 'Unknown Owner'
+      const displayName = titledPartyName(owner, t) || 'Unknown Owner'
       const ownerCode = owner.owner_code || owner.id.slice(0, 8)
       ownerMap.set(owner.id, { name: displayName, code: ownerCode })
     }
@@ -613,23 +611,9 @@ async function loadOwnersAndProperties() {
   }
 }
 
-function loadTaxCentersData() {
-  // Use default tax centers for Côte d'Ivoire
-  // TODO: Fetch from API when endpoint is available
-  taxCenters.value = [
-    { id: 'ci-abidjan-plateau', name: 'CI Abidjan Plateau', code: 'CI-ABJ-PLT' },
-    { id: 'ci-abidjan-cocody', name: 'CI Abidjan Cocody', code: 'CI-ABJ-COC' },
-    { id: 'ci-abidjan-marcory', name: 'CI Abidjan Marcory', code: 'CI-ABJ-MAR' },
-    { id: 'ci-abidjan-yopougon', name: 'CI Abidjan Yopougon', code: 'CI-ABJ-YOP' },
-    { id: 'ci-abidjan-koumassi', name: 'CI Abidjan Koumassi', code: 'CI-ABJ-KOU' },
-    { id: 'ci-abidjan-port-bouet', name: 'CI Abidjan Port-Bouët', code: 'CI-ABJ-PBT' },
-  ]
-}
-
 // Watch for modal open to load data
 watch(() => props.isOpen, async (isOpen) => {
   if (isOpen) {
-    loadTaxCentersData()
     await loadOwnersAndProperties()
   }
 })
@@ -639,7 +623,6 @@ onMounted(() => {
   document.addEventListener('click', handleClickOutside)
 
   if (props.isOpen) {
-    loadTaxCentersData()
     loadOwnersAndProperties()
   }
 })

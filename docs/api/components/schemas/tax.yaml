@@ -1,0 +1,68 @@
+# Tax module schemas (property tax redesign). Money is minor units of the plan currency; percentages are basis points.
+TaxFundingPlanVersion:
+  type: object
+  description: One version of an owner-approved tax funding plan. A version is never edited once proposed.
+  properties:
+    id: {type: string, format: uuid}
+    plan_id: {type: string, format: uuid}
+    version_number: {type: integer, minimum: 1}
+    status:
+      type: string
+      enum: [draft, proposed, approved, active, superseded, terminated, rejected, withdrawn]
+      description: "draft -> proposed -> approved -> active -> superseded or terminated; also rejected and withdrawn. An approved version becomes active on effective_from."
+    frequency: {type: string, enum: [monthly, quarterly, per_installment, annual, none]}
+    amount_method: {type: string, enum: [fixed, percent_of_rent, spread_estimate, spread_assessment]}
+    fixed_amount: {type: integer, format: int64, description: "Minor units per period (method fixed)"}
+    percent_bps: {type: integer, description: "Basis points of rent collected (method percent_of_rent), 1 to 10000"}
+    covers_all_properties: {type: boolean}
+    property_ids: {type: array, items: {type: string, format: uuid}, description: "Covered properties when covers_all_properties is false"}
+    effective_from: {type: string, format: date}
+    effective_to: {type: string, format: date}
+    cap_per_period: {type: integer, format: int64}
+    cap_per_fiscal_year: {type: integer, format: int64}
+    reserve_ceiling: {type: integer, format: int64}
+    shortfall_rule: {type: string, enum: [request_funds, carry_forward, advance, owner_pays]}
+    termination_handling: {type: string, enum: [release_to_owner, apply_to_obligations], description: What happens to a reserve still held when the plan ends}
+    notes: {type: string}
+    created_by: {type: string, format: uuid}
+    created_at: {type: string, format: date-time}
+    proposed_at: {type: string, format: date-time}
+    decided_by: {type: string, format: uuid, description: "Portal user who approved or rejected"}
+    decided_at: {type: string, format: date-time}
+    decided_ip: {type: string, description: IP address recorded with the owner's decision}
+    decision_reason: {type: string}
+    activated_at: {type: string, format: date-time}
+    superseded_at: {type: string, format: date-time}
+    terminated_at: {type: string, format: date-time}
+    termination_reason: {type: string}
+TaxFundingPlan:
+  type: object
+  description: The owner-approved deduction plan for one owner and one tax mandate, with its versions (newest first).
+  properties:
+    id: {type: string, format: uuid}
+    owner_id: {type: string, format: uuid}
+    mandate_id: {type: string, format: uuid, description: "Tax mandate: an engagement with engagement_type tax"}
+    currency: {type: string, example: XOF}
+    created_at: {type: string, format: date-time}
+    active_version_id: {type: string, format: uuid, description: "The version deductions run under; absent while the plan awaits the owner"}
+    awaiting_owner: {type: boolean, description: A version is proposed and waits for the owner's sign-off}
+    versions:
+      type: array
+      items: {$ref: '#/TaxFundingPlanVersion'}
+TaxFundingPlanTerms:
+  type: object
+  properties:
+    frequency: {type: string, enum: [monthly, quarterly, per_installment, annual, none]}
+    amount_method: {type: string, enum: [fixed, percent_of_rent, spread_estimate, spread_assessment]}
+    fixed_amount: {type: integer, format: int64}
+    percent_bps: {type: integer}
+    covers_all_properties: {type: boolean}
+    property_ids: {type: array, items: {type: string, format: uuid}}
+    effective_from: {type: string, format: date}
+    effective_to: {type: string, format: date}
+    cap_per_period: {type: integer, format: int64}
+    cap_per_fiscal_year: {type: integer, format: int64}
+    reserve_ceiling: {type: integer, format: int64}
+    shortfall_rule: {type: string, enum: [request_funds, carry_forward, advance, owner_pays]}
+    termination_handling: {type: string, enum: [release_to_owner, apply_to_obligations]}
+    notes: {type: string}

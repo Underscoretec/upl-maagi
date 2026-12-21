@@ -49,7 +49,7 @@ func TestPortalAggregationReads_Smoke(t *testing.T) {
 	require.NoError(t, err)
 	assert.EqualValues(t, 0, agrs.Total)
 
-	engs, err := repo.GetEngagementsByOwner(ctx, f.tenA, ownerID)
+	engs, err := repo.GetEngagementsByOwner(ctx, f.tenA, ownerID, ownerDomain.OwnerEngagementFilter{})
 	require.NoError(t, err)
 	assert.Empty(t, engs)
 

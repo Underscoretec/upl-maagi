@@ -135,7 +135,7 @@
                 {{ invoice.invoice_number }}
               </td>
               <td class="px-4 py-3 text-sm text-gray-700">
-                <div class="truncate max-w-xs">{{ invoice.client_name }}</div>
+                <div class="truncate max-w-xs">{{ titledName(invoice.client_name, invoice.client_salutation, t) }}</div>
                 <div v-if="invoice.client_email" class="text-xs text-gray-500 truncate max-w-xs">{{ invoice.client_email }}</div>
               </td>
               <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{{ formatDate(invoice.issue_date) }}</td>
@@ -220,6 +220,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRouter, useRoute } from 'vue-router'
 import {
   ExclamationTriangleIcon,

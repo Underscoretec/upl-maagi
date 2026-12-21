@@ -28,6 +28,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	realtimeSignals "maagi/internal/modules/realtime/signals"
 	"net/http"
 	nethttppprof "net/http/pprof"
 	"os"
@@ -233,6 +234,12 @@ func main() {
 	// the auth middleware deeper in the chain.
 	router.Use(healthMiddleware.HealthTelemetry(app.ApiCallLogWriter, app.SecurityEventRecorder))
 	log.Println("Started health telemetry (api_call_logs writer + security_events recorder)")
+	// Payment Center screens refetch when a payment write succeeds (financial SSE stream).
+	if nc, ncErr := eventSystem.GetNATSConnection(); ncErr == nil {
+		router.Use(realtimeSignals.PaymentCenterChanged(nc))
+	} else {
+		log.Printf("Warning: Payment Center live updates off (no NATS connection): %v", ncErr)
+	}
 
 	// Initialize OpenTelemetry observability (early, before other services)
 	if err := app.InitializeTelemetry(); err != nil {
@@ -620,8 +627,6 @@ func (a *disbursementKPIReaderAdapter) GetDisbursementKPIs(
 		PendingDepositTotal:      agg.PendingDepositTotal,
 		PendingConfirmationCount: agg.PendingConfirmationCount,
 		PendingConfirmationTotal: agg.PendingConfirmationTotal,
-		PendingValidationCount:   agg.PendingValidationCount,
-		PendingValidationTotal:   agg.PendingValidationTotal,
 		BlockedCount:             agg.BlockedCount,
 		BlockedTotal:             agg.BlockedTotal,
 		Currency:                 agg.Currency,

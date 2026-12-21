@@ -14,7 +14,12 @@ import (
 // shaping.
 type TaxReportsService struct {
 	reader *repositories.TaxReportsReader
+	// tenantCountry gives the agency's country, whose currency the reports use.
+	tenantCountry TenantCountryResolver
 }
+
+// SetTenantCountry supplies the lookup of the agency's country (its currency is the reports' currency).
+func (s *TaxReportsService) SetTenantCountry(r TenantCountryResolver) { s.tenantCountry = r }
 
 // NewTaxReportsService creates a new TaxReportsService.
 func NewTaxReportsService(reader *repositories.TaxReportsReader) *TaxReportsService {
@@ -66,6 +71,7 @@ type DelinquencyReport struct {
 type DelinquentAccount struct {
 	OwnerCode          string             `json:"owner_code"`
 	OwnerName          string             `json:"owner_name"`
+	OwnerSalutation    string             `json:"owner_salutation,omitempty"`
 	PropertyCode       string             `json:"property_code,omitempty"`
 	PropertyName       string             `json:"property_name,omitempty"`
 	TaxCenter          string             `json:"tax_center,omitempty"`
@@ -119,6 +125,7 @@ type OwnerPaymentStatus struct {
 	OwnerID       sharedDomain.ID       `json:"owner_id"`
 	OwnerCode     string                `json:"owner_code"`
 	OwnerName     string                `json:"owner_name"`
+	OwnerSalutation string              `json:"owner_salutation,omitempty"`
 	PropertyCount int                   `json:"property_count"`
 	TotalAssessed sharedDomain.Money    `json:"total_assessed"`
 	TotalPaid     sharedDomain.Money    `json:"total_paid"`
@@ -151,7 +158,7 @@ func (s *TaxReportsService) GetCollectionSummary(
 	year int,
 	tenantID sharedDomain.ID,
 ) (*CollectionSummaryReport, error) {
-	currency := "XOF" // Default currency
+	currency := tenantCurrency(ctx, s.tenantCountry, tenantID)
 
 	// Get all declarations for the year
 	declarations, err := s.reader.DeclarationsByTenantYear(ctx, tenantID, year)
@@ -269,7 +276,7 @@ func (s *TaxReportsService) GetDelinquencyReport(
 	year int,
 	tenantID sharedDomain.ID,
 ) (*DelinquencyReport, error) {
-	currency := "XOF"
+	currency := tenantCurrency(ctx, s.tenantCountry, tenantID)
 	now := time.Now()
 
 	// Find all overdue installments (with owner/property context).
@@ -300,8 +307,10 @@ func (s *TaxReportsService) GetDelinquencyReport(
 		} else {
 			// Get owner name
 			ownerName := ""
+			ownerSalutation := ""
 			if inst.OwnerCode != nil {
 				ownerName = s.reader.LookupOwnerNameByCode(ctx, tenantID, *inst.OwnerCode)
+				ownerSalutation = s.reader.LookupOwnerSalutationByCode(ctx, tenantID, *inst.OwnerCode)
 			}
 
 			// Check for legal proceedings
@@ -333,6 +342,7 @@ func (s *TaxReportsService) GetDelinquencyReport(
 			accountMap[key] = &DelinquentAccount{
 				OwnerCode:          ownerCode,
 				OwnerName:          ownerName,
+				OwnerSalutation:    ownerSalutation,
 				PropertyCode:       propertyCode,
 				PropertyName:       propertyName,
 				TaxCenter:          taxCenter,
@@ -378,7 +388,7 @@ func (s *TaxReportsService) GetPaymentTrends(
 	year int,
 	tenantID sharedDomain.ID,
 ) (*PaymentTrendsReport, error) {
-	currency := "XOF"
+	currency := tenantCurrency(ctx, s.tenantCountry, tenantID)
 
 	// Get all payments for the year
 	startDate := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -460,7 +470,7 @@ func (s *TaxReportsService) GetOwnerStatusReport(
 	tenantID sharedDomain.ID,
 	limit, offset int,
 ) (*OwnerStatusReport, error) {
-	currency := "XOF"
+	currency := tenantCurrency(ctx, s.tenantCountry, tenantID)
 
 	// Get aggregated data by owner.
 	aggregations, err := s.reader.AggregateOwnerStatus(ctx, tenantID, year, limit, offset)
@@ -495,6 +505,7 @@ func (s *TaxReportsService) GetOwnerStatusReport(
 
 		// Get owner name
 		ownerName := s.reader.LookupOwnerNameByCode(ctx, tenantID, agg.OwnerCode)
+		ownerSalutation := s.reader.LookupOwnerSalutationByCode(ctx, tenantID, agg.OwnerCode)
 
 		// Get property details for this owner
 		properties := s.getOwnerPropertyDetails(ctx, tenantID, agg.OwnerCode, year, currency)
@@ -503,6 +514,7 @@ func (s *TaxReportsService) GetOwnerStatusReport(
 			OwnerID:       agg.OwnerID,
 			OwnerCode:     agg.OwnerCode,
 			OwnerName:     ownerName,
+			OwnerSalutation: ownerSalutation,
 			PropertyCount: int(agg.PropertyCount),
 			TotalAssessed: sharedDomain.Money{Amount: agg.TotalAssessed, Currency: currency},
 			TotalPaid:     sharedDomain.Money{Amount: agg.TotalPaid, Currency: currency},

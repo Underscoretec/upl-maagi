@@ -104,6 +104,7 @@ func (s *LedgerService) postExpenseAccrualAltB(
 			},
 		}
 
+		backdateTransaction(&txReq, req.OccurredAt)
 		createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, postedBy)
 		if err != nil {
 			return fmt.Errorf("failed to create expense accrual transaction: %w", err)
@@ -198,6 +199,7 @@ func (s *LedgerService) postExpensePaymentAltB(
 			IdempotencyKey: fmt.Sprintf("expense_payment:%s", req.ExpenseID.String()),
 		}
 
+		backdateTransaction(&txReq, req.OccurredAt)
 		createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, postedBy)
 		if err != nil {
 			return fmt.Errorf("failed to create expense payment transaction: %w", err)

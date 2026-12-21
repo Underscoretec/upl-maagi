@@ -709,7 +709,24 @@
       "document_renderer_busy": "The PDF service is busy. Try again in a moment.",
       "document_preparing": "The PDF is being prepared. Try again in a moment.",
       "document_render_failed": "The PDF couldn't be prepared. Try again; if it fails again, check the document's template.",
-      "document_regenerate_unavailable": "This document was issued before its data was recorded, so it can't be regenerated here. Regenerate it from the page where it was created."
+      "document_regenerate_unavailable": "This document was issued before its data was recorded, so it can't be regenerated here. Regenerate it from the page where it was created.",
+      "rental": {
+        "lease": {
+          "withholding_not_allowed": "This renter cannot withhold tax on this lease: only the renters the country allows (not individuals) can.",
+          "withholding_dates_invalid": "Check the withholding dates: the end cannot be before the start, and the start cannot be after the lease ends."
+        }
+      },
+      "tax": {
+        "withholding_proof": {
+          "not_found": "This proof request no longer exists.",
+          "unknown_proof_code": "Choose which document this is.",
+          "incomplete": "Every required document is needed before verifying.",
+          "locked": "This proof is already verified; it can't be changed.",
+          "no_instalment_dates": "The owner has no instalment date after this withholding.",
+          "nothing_to_request": "Every document is in; there is nothing to request.",
+          "request_not_sent": "The request could not be sent: the renter has no email or phone number, or sending failed."
+        }
+      }
     },
     "invalidInput": "Invalid input",
     "required": "This field is required",

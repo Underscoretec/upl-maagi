@@ -142,7 +142,7 @@
             <div class="flex-1 min-w-0">
               <p class="text-xs text-gray-500">{{ t('engagements.owner') }}</p>
               <p class="font-medium text-gray-900 truncate">
-                {{ currentEngagement.owner_name || currentEngagement.owner_id.slice(-8) }}
+                {{ titledName(currentEngagement.owner_name, currentEngagement.owner_salutation, t) || currentEngagement.owner_id.slice(-8) }}
               </p>
             </div>
           </div>
@@ -193,6 +193,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRoute } from 'vue-router'
 import {
   ArrowLeftIcon,

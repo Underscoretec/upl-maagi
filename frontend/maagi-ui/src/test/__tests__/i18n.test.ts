@@ -210,7 +210,7 @@ describe('P7f-a: ledger filter and owner badge locale keys', () => {
     expect(enAccounts.ledger.filters.entry_type).toBe('Entry type')
     expect(enAccounts.ledger.filters.entry_type_options.rent_payment).toBe('Rent payment')
     expect(enAccounts.ledger.filters.entry_type_options.commission).toBe('Commission')
-    expect(enAccounts.ledger.filters.entry_type_options.payout).toBe('Payout')
+    expect(enAccounts.ledger.filters.entry_type_options.payout).toBe('Disbursement')
     expect(enAccounts.ledger.filters.entry_type_options.opening_balance).toBe('Opening balance')
     expect(enAccounts.ledger.filters.entry_type_options.adjustment).toBe('Adjustment')
     expect(enAccounts.ledger.filters.source).toBe('Source')

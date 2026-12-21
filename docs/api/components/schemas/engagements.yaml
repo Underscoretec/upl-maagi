@@ -232,6 +232,10 @@ Engagement:
       type: string
       description: Owner display name (populated via JOIN)
       example: N'Dri Hélène Kouassi
+    owner_salutation:
+      type: [string, 'null']
+      description: "The person's title code (mr, mrs, miss, dr, me, pr); none for a company."
+      example: mrs
     created_at:
       type: string
       format: date-time

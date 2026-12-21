@@ -44,7 +44,6 @@ export type DisbursementStatus =
   | 'pending_signature'
   | 'deposited'
   | 'confirmed'
-  | 'validated'
   | 'cancelled'
   | 'failed'
 
@@ -52,7 +51,6 @@ export type TransitionAction =
   | 'request_signature'
   | 'mark_deposited'
   | 'confirm'
-  | 'validate'
   | 'cancel'
   | 'fail'
 
@@ -63,12 +61,43 @@ export interface MoneyLike {
   currency: string
 }
 
+/** Where the money for a disbursement comes from; filled on list reads. Advance is minor units. */
+export interface DisbursementFunding {
+  source: 'owner_funds' | 'agency_funds' | 'deposit' | 'tax_withheld'
+  advance: number
+  advanceStatus: string
+  batchId: string | null
+  batchReference: string
+}
+
+/** A ledger leg a disbursement posted (History detail). Amount is minor units. */
+export interface DisbursementLedgerEntry {
+  accountType: string
+  entryType: 'debit' | 'credit' | string
+  category: string
+  agencyBucket: string
+  amount: number
+  currency: string
+  occurredAt: string
+}
+
+/** The owner statement a payout is on. */
+export interface DisbursementOwnerStatement {
+  id: string
+  statementNumber: string
+  periodStart: string | null
+  periodEnd: string | null
+  status: string
+}
+
 export interface Disbursement {
   id: string
   tenantId: string
   payeeType: DisbursementPayeeType
   payeeId: string
   payeeSnapshot: Record<string, unknown>
+  /** The payee's title code (owner or renter person), read live; none for a company. */
+  payeeSalutation?: string
   amount: MoneyLike
   method: DisbursementMethod
   destinationId: string | null
@@ -85,6 +114,7 @@ export interface Disbursement {
   depositDocumentId: string | null
   confirmedAt: string | null
   confirmationDocumentId: string | null
+  /** Set on payouts validated before that step was removed. */
   validatedAt: string | null
   validatedBy: string | null
   cancelledAt: string | null
@@ -93,6 +123,25 @@ export interface Disbursement {
   failureReason: string | null
   createdAt: string
   updatedAt: string
+  funding: DisbursementFunding | null
+  // Proof of payment and the History detail (single reads).
+  depositReference: string
+  confirmationReference: string
+  ledgerEntries: DisbursementLedgerEntry[]
+  ownerStatement: DisbursementOwnerStatement | null
+  /** Bills a vendor payment pays (released ones included, flagged). */
+  bills: DisbursementBill[]
+}
+
+/** A bill a vendor payment pays. `amount` in minor units. */
+export interface DisbursementBill {
+  expenseId: string
+  reference: string
+  description: string
+  amount: number
+  currency: string
+  expenseStatus: string
+  released: boolean
 }
 
 export interface CreateDisbursementInput {
@@ -108,12 +157,19 @@ export interface CreateDisbursementInput {
   notes?: string
   /** Free-text display name for synthetic payees (tax_authority / other). */
   payeeNameHint?: string
+  /** Approved bills a vendor payment pays (required for a vendor); amount = their total. */
+  billIds?: string[]
 }
 
 export interface DisbursementFilters {
   payeeType?: DisbursementPayeeType
   payeeId?: string
   status?: DisbursementStatus
+  /** Any of these statuses (a Payment Center tab's steps); ignored when status is set. */
+  statuses?: DisbursementStatus[]
+  /** YYYY-MM-DD: the day the money left (or the payment was stopped), for History. */
+  paidFrom?: string
+  paidTo?: string
   method?: DisbursementMethod
   dateFrom?: string
   dateTo?: string
@@ -132,6 +188,9 @@ export interface DisbursementListResponse {
   totalPages: number
   hasNext: boolean
   hasPrevious: boolean
+  /** Total of every row matching the filters (minor units), when the server sends it. */
+  amountTotal: number | null
+  currency: string
 }
 
 export interface DisbursementKPIs {
@@ -141,8 +200,6 @@ export interface DisbursementKPIs {
   pendingDepositTotal: number
   pendingConfirmationCount: number
   pendingConfirmationTotal: number
-  pendingValidationCount: number
-  pendingValidationTotal: number
   dueWithin7dCount: number
   dueWithin7dTotal: number
   currency: string
@@ -228,6 +285,7 @@ function toDisbursement(raw: Record<string, unknown>): Disbursement {
     payeeType: raw.payee_type as DisbursementPayeeType,
     payeeId: (raw.payee_id as string) ?? '',
     payeeSnapshot: (raw.payee_snapshot as Record<string, unknown>) ?? {},
+    payeeSalutation: (raw.payee_salutation as string | undefined) || undefined,
     amount: {
       amount: amount?.amount as number,
       currency: amount?.currency as string,
@@ -255,6 +313,50 @@ function toDisbursement(raw: Record<string, unknown>): Disbursement {
     failureReason: (raw.failure_reason as string | null) ?? null,
     createdAt: (raw.created_at as string) ?? '',
     updatedAt: (raw.updated_at as string) ?? '',
+    funding: toFunding(raw.funding),
+    depositReference: (raw.deposit_reference as string) ?? '',
+    confirmationReference: (raw.confirmation_reference as string) ?? '',
+    ledgerEntries: ((raw.ledger_entries as Record<string, unknown>[] | null) ?? []).map(e => ({
+      accountType: (e.account_type as string) ?? '',
+      entryType: (e.entry_type as string) ?? '',
+      category: (e.category as string) ?? '',
+      agencyBucket: (e.agency_bucket as string) ?? '',
+      amount: typeof e.amount === 'number' ? e.amount : 0,
+      currency: (e.currency as string) ?? 'XOF',
+      occurredAt: (e.occurred_at as string) ?? '',
+    })),
+    bills: Array.isArray(raw.bills)
+      ? (raw.bills as Record<string, unknown>[]).map(b => ({
+          expenseId: (b.expense_id as string) ?? '',
+          reference: (b.reference as string) ?? '',
+          description: (b.description as string) ?? '',
+          amount: typeof b.amount === 'number' ? b.amount : 0,
+          currency: (b.currency as string) ?? '',
+          expenseStatus: (b.expense_status as string) ?? '',
+          released: b.released === true,
+        }))
+      : [],
+    ownerStatement: raw.owner_statement
+      ? {
+          id: ((raw.owner_statement as Record<string, unknown>).id as string) ?? '',
+          statementNumber: ((raw.owner_statement as Record<string, unknown>).statement_number as string) ?? '',
+          periodStart: ((raw.owner_statement as Record<string, unknown>).period_start as string | null) ?? null,
+          periodEnd: ((raw.owner_statement as Record<string, unknown>).period_end as string | null) ?? null,
+          status: ((raw.owner_statement as Record<string, unknown>).status as string) ?? '',
+        }
+      : null,
+  }
+}
+
+function toFunding(raw: unknown): DisbursementFunding | null {
+  if (!raw || typeof raw !== 'object') return null
+  const f = raw as Record<string, unknown>
+  return {
+    source: (f.source as DisbursementFunding['source']) ?? 'agency_funds',
+    advance: typeof f.advance === 'number' ? f.advance : 0,
+    advanceStatus: (f.advance_status as string) ?? '',
+    batchId: (f.batch_id as string | null) ?? null,
+    batchReference: (f.batch_reference as string) ?? '',
   }
 }
 
@@ -290,8 +392,6 @@ function toKPIs(raw: Record<string, unknown>): DisbursementKPIs {
     pendingDepositTotal: (raw.pending_deposit_total as number) ?? 0,
     pendingConfirmationCount: (raw.pending_confirmation_count as number) ?? 0,
     pendingConfirmationTotal: (raw.pending_confirmation_total as number) ?? 0,
-    pendingValidationCount: (raw.pending_validation_count as number) ?? 0,
-    pendingValidationTotal: (raw.pending_validation_total as number) ?? 0,
     dueWithin7dCount: (raw.due_within_7d_count as number) ?? 0,
     dueWithin7dTotal: (raw.due_within_7d_total as number) ?? 0,
     currency: (raw.currency as string) ?? '',
@@ -324,6 +424,7 @@ class DisbursementApi {
     if (input.linkedArtefactId !== undefined) wireBody.linked_artefact_id = input.linkedArtefactId
     if (input.notes !== undefined) wireBody.notes = input.notes
     if (input.payeeNameHint !== undefined) wireBody.payee_name_hint = input.payeeNameHint
+    if (input.billIds?.length) wireBody.bill_ids = input.billIds
 
     const response = await apiClient.post<ApiResponse<Record<string, unknown>>>(
       this.baseUrl,
@@ -343,6 +444,9 @@ class DisbursementApi {
       if (filters.payeeType !== undefined) params.payee_type = filters.payeeType
       if (filters.payeeId !== undefined) params.payee_id = filters.payeeId
       if (filters.status !== undefined) params.status = filters.status
+      else if (filters.statuses?.length) params.status = filters.statuses.join(',')
+      if (filters.paidFrom) params.paid_from = filters.paidFrom
+      if (filters.paidTo) params.paid_to = filters.paidTo
       if (filters.method !== undefined) params.method = filters.method
       if (filters.dateFrom !== undefined) params.date_from = filters.dateFrom
       if (filters.dateTo !== undefined) params.date_to = filters.dateTo
@@ -367,6 +471,8 @@ class DisbursementApi {
       totalPages: (raw.total_pages as number) ?? 0,
       hasNext: (raw.has_next as boolean) ?? false,
       hasPrevious: (raw.has_previous as boolean) ?? false,
+      amountTotal: typeof raw.amount_total === 'number' ? raw.amount_total : null,
+      currency: (raw.currency as string) ?? '',
     }
   }
 
@@ -475,9 +581,10 @@ class DisbursementApi {
   /**
    * GET /disbursements/kpis — action-oriented counters for the payment center.
    */
-  async getKPIs(): Promise<DisbursementKPIs> {
+  async getKPIs(payeeType?: DisbursementPayeeType): Promise<DisbursementKPIs> {
     const response = await apiClient.get<ApiResponse<Record<string, unknown>>>(
       `${this.baseUrl}/kpis`,
+      payeeType ? { params: { payee_type: payeeType } } : undefined,
     )
     const raw = handleApiResponse(response)
     return toKPIs(raw)

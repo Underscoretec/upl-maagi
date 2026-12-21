@@ -129,9 +129,9 @@ async function viewPdf() {
     const profile = (await renterService.getMyProfile()) as { id?: string }
     const { documentId } = await renterAccountStatementService.generatePdf(
       profile?.id || '',
-      view.value.renter.name
+      view.value.renter.display_name || view.value.renter.name
     )
-    previewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.name })
+    previewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.display_name || view.value.renter.name })
     previewLoader.value = () => renterAccountStatementService.getContentBlob(documentId)
     previewVisible.value = true
   } catch (err: unknown) {
@@ -148,7 +148,7 @@ async function viewPdf() {
  */
 function openPreview() {
   if (!view.value) return
-  htmlPreviewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.name })
+  htmlPreviewTitle.value = t('statements.accountStatement.previewTitle', { name: view.value.renter.display_name || view.value.renter.name })
   htmlPreviewLoader.value = () => renterAccountStatementService.getMyPreviewHtml()
   htmlPreviewVisible.value = true
 }

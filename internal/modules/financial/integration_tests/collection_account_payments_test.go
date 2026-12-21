@@ -39,7 +39,7 @@ func TestCollectionAccountPayments(t *testing.T) {
 	by := sharedDomain.MustParseID(actor.String())
 
 	partyRepo := financialRepos.NewPartyAccountRepository(sharedPilotPool, nil)
-	partySvc := financialSvc.NewPartyAccountService(partyRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
+	partySvc := financialSvc.NewPartyAccountService(partyRepo, partyRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
 	ctxA := database.ContextWithTenant(context.Background(), agencyA.String())
 	account, err := partySvc.Create(ctxA, financialSvc.CreatePartyAccountRequest{
 		HolderType: string(financialDomain.HolderTypeAgency), HolderID: tenantA, HolderName: "Agency A",

@@ -67,6 +67,7 @@ type renterLeaseYearRow struct {
 type renterHydration struct {
 	RenterCode  string
 	DisplayName string
+	Salutation  string // title code of an individual renter; empty for a company
 }
 
 func (a *RenterBalancesAggregator) aggregateRollup(
@@ -127,6 +128,7 @@ func (a *RenterBalancesAggregator) aggregateRollup(
 			RenterID:    renterID,
 			RenterCode:  h.RenterCode,
 			RenterName:  h.DisplayName,
+			RenterSalutation: h.Salutation,
 			LeaseCount:  len(agg.leases),
 			Leases:      agg.leases,
 			TotalDue:    agg.totalDue,
@@ -225,7 +227,7 @@ WHERE i.tenant_id = $1
 	return out, rows.Err()
 }
 
-// invoiceDetailSelectColumns mirrors BuildRentPaymentSelectSQL's 19-column
+// invoiceDetailSelectColumns mirrors BuildRentPaymentSelectSQL's 20-column
 // projection (same order, for UNION ALL) but sourced from a billed invoice:
 // payment_id ← invoice id, balance ← outstanding, late_fee ← 0, source ←
 // 'invoice', import_job_id ← NULL, status ← the invoice status.
@@ -236,6 +238,7 @@ const invoiceDetailSelectColumns = `SELECT
     l.renter_id                                   AS renter_id,
     COALESCE(r.renter_code, '')                   AS renter_code,
     COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') AS renter_name,
+    COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual' THEN NULLIF(r.salutation, '') END, '') AS renter_salutation,
     l.property_id,
     l.unit_id,
     i.period_start::text,
@@ -350,6 +353,7 @@ func (a *RenterBalancesAggregator) aggregateDetail(
 			&renterID,
 			&row.RenterCode,
 			&row.RenterName,
+			&row.RenterSalutation,
 			&propertyID,
 			&unitID,
 			&periodStart,
@@ -565,7 +569,8 @@ SELECT
              AND COALESCE(NULLIF(TRIM(r.company_name), ''), '') <> ''
             THEN r.company_name
         ELSE TRIM(BOTH ' ' FROM COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, ''))
-    END AS display_name
+    END AS display_name,
+    COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual' THEN NULLIF(r.salutation, '') END, '') AS salutation
 FROM rental.renters r
 WHERE r.id = ANY($1::uuid[])
   AND r.tenant_id = $2::uuid`
@@ -577,13 +582,14 @@ WHERE r.id = ANY($1::uuid[])
 	defer rows.Close()
 
 	for rows.Next() {
-		var id, code, displayName string
-		if err := rows.Scan(&id, &code, &displayName); err != nil {
+		var id, code, displayName, salutation string
+		if err := rows.Scan(&id, &code, &displayName, &salutation); err != nil {
 			return nil, fmt.Errorf("hydrateRenters scan: %w", err)
 		}
 		result[id] = renterHydration{
 			RenterCode:  code,
 			DisplayName: displayName,
+			Salutation:  salutation,
 		}
 	}
 	return result, rows.Err()

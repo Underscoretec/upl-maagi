@@ -330,9 +330,12 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CheckIcon, CheckCircleIcon, ExclamationCircleIcon, LockClosedIcon } from '@heroicons/vue/24/solid'
+
+const notify = useToast()
 
 const { t } = useI18n()
 
@@ -479,7 +482,7 @@ const verifyActivationCode = async () => {
 const resendActivationCode = () => {
   activationError.value = ''
   // Mock resend action
-  alert(t('tenants.activation.step1.resendConfirmation'))
+  notify.info(t('tenants.activation.step1.resendConfirmation'))
 }
 
 // Update Password Strength

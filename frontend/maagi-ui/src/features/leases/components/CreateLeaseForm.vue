@@ -213,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { currencyLabelOf, formatFormMoney } from './createForm/formMoney'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -273,7 +274,8 @@ import { prospectApi } from '@/services/prospectApi'
 import { commissionRuleApi } from '@/services/commissionRuleApi'
 import { fromMinorUnits, getDefaultCurrency } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
-import type { CreateLeaseRequest, LeaseTerms } from '@/types/lease'
+import type { CreateLeaseRequest, LeaseTerms, RentWithholdingRule } from '@/types/lease'
+import { leaseApi } from '@/services/leaseApi'
 import type { Property, Unit } from '@/types/property'
 
 const props = withDefaults(
@@ -372,11 +374,44 @@ const partyModel = ref<Partial<CreateLeaseRequest>>({
 })
 const partyValid = ref(false)
 
+// The chosen renter's type (existing or new renter); empty when unknown (prospect flow, no renter yet).
+const renterType = ref('')
+
 function onPartyUpdate(value: Partial<CreateLeaseRequest> & Record<string, unknown>) {
-  const { _renterName, ...rest } = value as Record<string, unknown>
+  const { _renterName, _renterType, ...rest } = value as Record<string, unknown>
   void _renterName
+  renterType.value = typeof _renterType === 'string' ? _renterType : ''
   partyModel.value = rest as Partial<CreateLeaseRequest>
 }
+
+// ── Renter withholding at source (country rule) ─────────────────────────────
+const withholdingRule = ref<RentWithholdingRule | null>(null)
+const withholdingRuleYear = ref(0)
+async function loadWithholdingRule(day: string) {
+  const year = Number((day || new Date().toISOString()).slice(0, 4))
+  if (year === withholdingRuleYear.value) return
+  withholdingRuleYear.value = year
+  try {
+    withholdingRule.value = await leaseApi.getRentWithholdingRule(day || undefined)
+  } catch {
+    withholdingRule.value = null
+  }
+}
+const withholdingAllowed = computed(() => {
+  const rule = withholdingRule.value
+  if (!rule || !renterType.value) return false
+  if (!rule.renter_types.includes(renterType.value)) return false
+  return rule.lease_types.length === 0 || rule.lease_types.includes(form.type)
+})
+watch(
+  () => form.startDate,
+  (day) => void loadWithholdingRule(day),
+  { immediate: true },
+)
+// A renter or lease type the rule refuses turns the switch off, so nothing is sent.
+watch(withholdingAllowed, (ok) => {
+  if (!ok) form.withholds = false
+})
 function onPartyValid(valid: boolean) {
   partyValid.value = valid
 }
@@ -443,8 +478,7 @@ async function loadProspectContext() {
   if (!props.prospectId) return
   try {
     const prospect = await prospectApi.getProspect(props.prospectId)
-    prospectName.value =
-      `${prospect.first_name ?? ''} ${prospect.last_name ?? ''}`.trim() || prospect.email
+    prospectName.value = titledPartyName(prospect, t) || prospect.email
     prospectContact.value = [prospect.email, prospect.phone_number].filter(Boolean).join(' · ')
     const budget = prospect.budget_range?.max?.amount ? prospect.budget_range.max : prospect.budget_range?.min
     budgetRent.value = budget?.amount ? fromMinorUnits(budget.amount, budget.currency || currency) : 0
@@ -815,6 +849,8 @@ provideCreateLeaseForm({
   },
   addFee,
   removeFee,
+  withholdingRule,
+  withholdingAllowed,
 })
 
 // ── Submit ──────────────────────────────────────────────────────────────────

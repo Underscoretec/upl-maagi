@@ -5,6 +5,13 @@
       Create a draft disbursement for any payee type (owner, vendor, renter, tax_authority, other) and any method.
       Returns the disbursement with status='draft'. Use PATCH /disbursements/{id} to transition through the lifecycle.
 
+      A vendor is paid for approved bills: `bill_ids` is required for payee_type `vendor` (and refused for anyone
+      else), every bill must be approved, from that vendor, in the payment's currency and not already in a payment
+      under way, and `amount` must be their total. While the payment is under way the bills show
+      `payment_in_progress` and can't be marked paid or voided by hand. Sending it (`mark_deposited`) marks each bill
+      paid and posts the bill's payment; cancelling or failing it releases the bills. It is paid in one go
+      (`POST /disbursements/{id}/payments` is refused with DISBURSEMENT_PAYS_BILLS_IN_FULL).
+
       **Access**: Agency staff only. Operators with the `disbursements:write` permission.
 
       Spec source of truth: `docs/proposals/agency/payments/payment-center-disbursements.md` + `internal/modules/financial/domain/disbursement.go`.
@@ -39,7 +46,12 @@
               reference_period_end: {type: [string, "null"], format: date}
               linked_artefact_type: {type: [string, "null"], enum: [statement, expense, tax_notice, lease_close, overpayment, none, ""]}
               linked_artefact_id: {type: [string, "null"], format: uuid}
+              bill_ids:
+                type: array
+                items: {type: string, format: uuid}
+                description: "Approved bills (expenses) a vendor payment pays. Required for payee_type vendor; amount = their total."
               notes: {type: string}
+              payee_name_hint: {type: string, description: "Display name for a payee with no record (tax_authority, other)."}
     responses:
       '201':
         description: Created
@@ -47,7 +59,8 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
-      '400': {description: "Validation failed — INVALID_PAYEE_TYPE / INVALID_METHOD / AMOUNT_INVALID / CURRENCY_MISMATCH / DESTINATION_PAYEE_MISMATCH"}
+      '400': {description: "Validation failed — INVALID_PAYEE_TYPE / INVALID_METHOD / AMOUNT_INVALID / CURRENCY_MISMATCH / DESTINATION_PAYEE_MISMATCH / VENDOR_BILLS_REQUIRED / BILLS_ONLY_FOR_VENDORS / BILL_NOT_FOUND / BILL_VENDOR_MISMATCH / BILL_CURRENCY_MISMATCH / BILL_AMOUNT_MISMATCH"}
+      '409': {description: "BILL_NOT_APPROVED / BILL_PAYMENT_IN_PROGRESS / INSUFFICIENT_CLEARED_FUNDS"}
       '401': {description: Unauthorized}
       '403': {description: Forbidden}
       '404': {description: "DESTINATION_NOT_FOUND"}
@@ -56,11 +69,13 @@
 
   get:
     summary: List disbursements
-    description: "Filter by payee_type, payee_id, status, method, date range, amount range, q (notes substring). Paginated (page_size capped at 100)."
+    description: "Filter by payee_type, payee_id, status (one, or several separated by commas: the Payment Center asks for draft,pending_signature,deposited on Payables and confirmed,cancelled,failed on History; confirmed is Paid, the end of a payout), method, date range, amount range, q (notes substring). Paginated (page_size capped at 100). The response adds `amount_total` (minor units, every row matching the filters, not just the page) and `currency`. Each item carries `funding` (DisbursementFunding): where the money comes from (owner_funds for an owner, deposit for a renter refund, tax_withheld for the tax authority, agency_funds otherwise), the agency advance paid with it and its batch. A vendor payment also carries `bills`: the bills it pays (expense_id, reference, description, amount in minor units, currency, expense_status, released — true once the payment was cancelled or failed)."
     parameters:
     - {name: payee_type, in: query, schema: {type: string, enum: [owner, vendor, renter, tax_authority, other]}}
     - {name: payee_id, in: query, schema: {type: string, format: uuid}}
-    - {name: status, in: query, schema: {type: string, enum: [draft, pending_signature, deposited, confirmed, validated, cancelled, failed]}}
+    - {name: status, in: query, description: "One status, or several separated by commas", schema: {type: string, example: "draft,pending_signature,deposited"}}
+    - {name: paid_from, in: query, description: "YYYY-MM-DD: the day the money left (deposited, else confirmed) or the payment was stopped, from", schema: {type: string, format: date}}
+    - {name: paid_to, in: query, description: "YYYY-MM-DD: same day, to (inclusive)", schema: {type: string, format: date}}
     - {name: method, in: query, schema: {type: string}}
     - {name: date_from, in: query, schema: {type: string, format: date}}
     - {name: date_to, in: query, schema: {type: string, format: date}}
@@ -84,6 +99,7 @@
 /disbursements/{id}:
   get:
     summary: Get disbursement
+    description: "The disbursement with its `funding` (DisbursementFunding), proof of payment (`deposit_reference`, `confirmation_reference`), `ledger_entries` (DisbursementLedgerEntry: the legs it and its partial payments posted) and `owner_statement` (DisbursementOwnerStatement: the owner's statement whose period contains the day the money left, or absent)."
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
     responses:
@@ -106,8 +122,7 @@
       ```
       { "action": "request_signature" }
       { "action": "mark_deposited",      "deposit_document_id": "<uuid>" }
-      { "action": "confirm",             "confirmation_document_id": "<uuid>" }
-      { "action": "validate" }
+      { "action": "confirm",             "confirmation_reference": "BANK-123" }
       { "action": "cancel", "reason": "free text" }
       { "action": "fail",   "reason": "free text" }
       ```
@@ -118,6 +133,10 @@
       ```
 
       A body that mixes `action` with `amount`/`notes`/`destination_id` returns `400 BODY_MIXES_TRANSITION_AND_EDIT`.
+
+      Steps: draft → pending_signature → deposited (Sent) → confirmed (Paid, final); cancel before deposited, fail before confirmed.
+      A mobile_money disbursement is Paid as soon as it is sent (`mark_deposited` also confirms it, its deposit reference standing as proof).
+      Reaching Paid raises `disbursement.paid`: an owner gets the agency's payout notice (email, SMS, WhatsApp).
 
       The `mark_deposited` transition emits exactly one `financial.transactions` row (category derived from `payee_type`: owner→`owner_period_payout`, vendor→`vendor_payment`, renter→`renter_refund`, tax_authority→`tax_payment`, other→`manual_adjustment`).
     parameters:
@@ -131,7 +150,7 @@
             - type: object
               required: [action]
               properties:
-                action: {type: string, enum: [request_signature, mark_deposited, confirm, validate, cancel, fail]}
+                action: {type: string, enum: [request_signature, mark_deposited, confirm, cancel, fail]}
                 deposit_document_id: {type: string, format: uuid}
                 confirmation_document_id: {type: string, format: uuid}
                 reason: {type: string}
@@ -160,7 +179,9 @@
 /disbursements/kpis:
   get:
     summary: Disbursement action-oriented KPIs
-    description: "Counters + totals for à-signer / à-déposer / à-confirmer / à-valider / échéances-7j. Powers the Payment Center action strip."
+    description: "Exact counts and totals per step: pending_signature_* = drafts to send for signature, pending_deposit_* = awaiting signature, pending_confirmation_* = sent and not yet paid, due_within_7d_* = awaiting signature and created in the last 7 days. Optional payee_type narrows every figure to one payee type. Powers the Payment Center Payables cards."
+    parameters:
+    - {name: payee_type, in: query, schema: {type: string, enum: [owner, vendor, renter, tax_authority, other]}}
     responses:
       '200':
         description: Success
@@ -215,7 +236,7 @@
 
   get:
     summary: List destinations for a payee
-    description: "Returns active destinations of the payee as `data: {items, total}`; items are PaymentDestination objects."
+    description: "Returns active destinations of the payee as `data: {items, total}`; items are PaymentDestination objects, their numbers masked (see `GET /payment-destinations/{id}/details`) and with `number_changed_at` when the number was changed after creation."
     parameters:
     - {name: payee_type, in: query, required: true, schema: {type: string, enum: [owner, vendor, renter, tax_authority, other]}}
     - {name: payee_id, in: query, required: true, schema: {type: string, format: uuid}}
@@ -236,7 +257,7 @@
 /payment-destinations/{id}:
   get:
     summary: Get destination
-    description: "`data` is a PaymentDestination."
+    description: "`data` is a PaymentDestination, its numbers masked to their last 4 characters."
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
     responses:
@@ -258,7 +279,9 @@
     summary: Update or verify destination
     description: |
       Without `action`: partial update of `display_label`, `is_primary` and/or `details` (the `details` object replaces the
-      stored one and is re-validated against the destination's existing kind; the kind itself cannot change).
+      stored one and is re-validated against the destination's existing kind; the kind itself cannot change). A masked
+      value (`••••0008`, as list and get return them) of `account_number`, `iban`, `rib_key` or `routing_number` keeps
+      the stored value: an edit form can send the details back as it received them.
       With `action: verify`: marks the destination verified (idempotent) and requires `method` (e.g. micro_deposit, manual_review).
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
@@ -334,6 +357,63 @@
         description: Invalid id or date (codes `INVALID_ID`, `INVALID_DATE`)
       '404':
         description: Account not found
+    tags:
+    - Payment Destinations
+/payment-destinations/{id}/history:
+  get:
+    summary: Change history of a destination
+    description: |
+      Who created, changed, verified or removed the account, and when, newest first. Payouts are only recorded in
+      MAAGI (no approval step), so this is the audit trail of where money may go.
+
+      `data` is an array (empty when there is nothing) of `{id, action, changed_by, changed_by_name, changed_at, changes}`:
+      `action` is `created`, `updated`, `verified`, `removed` or `viewed` (someone was shown the full numbers through
+      `GET /payment-destinations/{id}/details`; no changes); `changed_by` is the user id and `changed_by_name` their
+      name (absent when unknown); `changes` maps a field
+      (`label`, `is_primary`, `purposes`, `currency`, `show_on_documents`, `notes`, `bank_id`, `sort_order`, or any key
+      of `details` such as `bank_name`) to `{from, to}`. Account numbers, IBANs, SWIFT codes, routing numbers and RIB
+      keys are masked to their last 4 characters (`••••0008`), never in clear. `verified` carries
+      `verification_method`; `removed` has no changes; a `created` entry lists the initial values as `to`.
+      Needs `financial:read`. 404 when the account is not the caller's.
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: 'The history: `data` is an array of `{id, action, changed_by, changed_at, changes}`'
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "INVALID_ID"}
+      '401': {description: Unauthorized}
+      '403': {description: Forbidden}
+      '404': {description: "PAYMENT_DESTINATION_NOT_FOUND"}
+      '500': {description: "PAYMENT_DESTINATION_UNEXPECTED_ERROR"}
+    tags:
+    - Payment Destinations
+/payment-destinations/{id}/details:
+  get:
+    summary: Full details of a destination
+    description: |
+      The account's details with nothing masked: `data` is `{id, details}`. List and get mask `account_number`, `iban`,
+      `rib_key` and `routing_number`; this read shows them and records it in the account's history (`viewed`, who and
+      when). When the view cannot be recorded, nothing is returned (500).
+      Needs `financial:update` (as editing the account); the agency's own collection accounts need an agency
+      administrator (403 `AGENCY_ADMIN_REQUIRED`). 404 when the account is not the caller's.
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    responses:
+      '200':
+        description: '`data` is `{id, details}`, the details unmasked'
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400': {description: "INVALID_ID"}
+      '401': {description: Unauthorized}
+      '403': {description: "Forbidden / AGENCY_ADMIN_REQUIRED"}
+      '404': {description: "PAYMENT_DESTINATION_NOT_FOUND"}
+      '500': {description: "PAYMENT_DESTINATION_UNEXPECTED_ERROR"}
     tags:
     - Payment Destinations
 /payment-destinations/{id}/verify:

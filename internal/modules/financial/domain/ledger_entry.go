@@ -24,6 +24,11 @@ type LedgerEntry struct {
 	// lives on the entry and per-bucket balances are projections.
 	AgencyBucket *AgencyBucket `json:"agency_bucket,omitempty"`
 
+	// OwnerBucket classifies an owner leg that belongs to a sub-account of the owner
+	// (today only tax_reserve). Set only on AccountType == owner legs; nil means the
+	// owner's available funds. The owner-side twin of AgencyBucket.
+	OwnerBucket *OwnerBucket `json:"owner_bucket,omitempty"`
+
 	// Entry details
 	EntryType   LedgerEntryType    `json:"entry_type"`
 	Category    string             `json:"category,omitempty"`

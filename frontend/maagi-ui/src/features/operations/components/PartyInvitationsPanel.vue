@@ -145,6 +145,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
@@ -276,7 +277,7 @@ async function toggleActive(inv: UnifiedInvitationListItem) {
   const activating = !inv.user_active
   const newStatus = activating ? 'active' : 'inactive'
   const confirmKey = activating ? 'invitations.panel.confirmActivate' : 'invitations.panel.confirmDeactivate'
-  if (!window.confirm(t(confirmKey, { email: inv.email || inv.target }))) return
+  if (!(await confirmDialog({ message: t(confirmKey, { email: inv.email || inv.target }), tone: activating ? 'default' : 'danger', confirmLabel: activating ? undefined : t('common.confirmDialog.confirm') }))) return
   busyId.value = inv.id
   try {
     await userManagementApi.updateUser(inv.user_id, { status: newStatus })

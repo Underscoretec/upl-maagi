@@ -9,56 +9,56 @@ import (
 
 // CreateRevenueRequest represents the request to create a revenue record
 type CreateRevenueRequest struct {
-	RevenueType   string                     `json:"revenue_type" binding:"required"`
-	Source        string                     `json:"source" binding:"required"`
-	Amount        int64                      `json:"amount" binding:"required,min=1"` // Amount in cents
-	Currency      string                     `json:"currency" binding:"required,len=3"`
-	Period        string                     `json:"period" binding:"required"`
-	StartDate     time.Time                  `json:"start_date" binding:"required"`
-	EndDate       time.Time                  `json:"end_date" binding:"required"`
-	PropertyID    *string                    `json:"property_id,omitempty" validate:"omitempty,uuid4"`
-	TransactionID *string                    `json:"transaction_id,omitempty" validate:"omitempty,uuid4"`
-	Description   string                     `json:"description,omitempty"`
-	Category      string                     `json:"category,omitempty"`
-	Tags          []string                   `json:"tags,omitempty"`
-	Metadata      map[string]interface{}     `json:"metadata,omitempty"`
+	RevenueType   string                 `json:"revenue_type" binding:"required"`
+	Source        string                 `json:"source" binding:"required"`
+	Amount        int64                  `json:"amount" binding:"required,min=1"` // Amount in cents
+	Currency      string                 `json:"currency" binding:"required,len=3"`
+	Period        string                 `json:"period" binding:"required"`
+	StartDate     time.Time              `json:"start_date" binding:"required"`
+	EndDate       time.Time              `json:"end_date" binding:"required"`
+	PropertyID    *string                `json:"property_id,omitempty" validate:"omitempty,uuid4"`
+	TransactionID *string                `json:"transaction_id,omitempty" validate:"omitempty,uuid4"`
+	Description   string                 `json:"description,omitempty"`
+	Category      string                 `json:"category,omitempty"`
+	Tags          []string               `json:"tags,omitempty"`
+	Metadata      map[string]interface{} `json:"metadata,omitempty"`
 }
 
 // RevenueResponse represents a revenue record in the response
 type RevenueResponse struct {
-	ID            string                     `json:"id"`
-	RevenueNumber string                     `json:"revenue_number"`
-	RevenueType   string                     `json:"revenue_type"`
-	Source        string                     `json:"source"`
-	Amount        int64                      `json:"amount"`
-	Currency      string                     `json:"currency"`
-	Period        string                     `json:"period"`
-	StartDate     time.Time                  `json:"start_date"`
-	EndDate       time.Time                  `json:"end_date"`
-	RecordedAt    time.Time                  `json:"recorded_at"`
-	PropertyID    *string                    `json:"property_id,omitempty"`
-	TransactionID *string                    `json:"transaction_id,omitempty"`
-	AgentID       *string                    `json:"agent_id,omitempty"`
-	Category      string                     `json:"category,omitempty"`
-	Subcategory   string                     `json:"subcategory,omitempty"`
-	Notes         string                     `json:"notes,omitempty"`
-	Metadata      map[string]interface{}     `json:"metadata,omitempty"`
-	CreatedAt     time.Time                  `json:"created_at"`
-	UpdatedAt     time.Time                  `json:"updated_at"`
-	TenantID      string                     `json:"tenant_id"`
-	CreatedBy     string                     `json:"created_by"`
+	ID            string                 `json:"id"`
+	RevenueNumber string                 `json:"revenue_number"`
+	RevenueType   string                 `json:"revenue_type"`
+	Source        string                 `json:"source"`
+	Amount        int64                  `json:"amount"`
+	Currency      string                 `json:"currency"`
+	Period        string                 `json:"period"`
+	StartDate     time.Time              `json:"start_date"`
+	EndDate       time.Time              `json:"end_date"`
+	RecordedAt    time.Time              `json:"recorded_at"`
+	PropertyID    *string                `json:"property_id,omitempty"`
+	TransactionID *string                `json:"transaction_id,omitempty"`
+	AgentID       *string                `json:"agent_id,omitempty"`
+	Category      string                 `json:"category,omitempty"`
+	Subcategory   string                 `json:"subcategory,omitempty"`
+	Notes         string                 `json:"notes,omitempty"`
+	Metadata      map[string]interface{} `json:"metadata,omitempty"`
+	CreatedAt     time.Time              `json:"created_at"`
+	UpdatedAt     time.Time              `json:"updated_at"`
+	TenantID      string                 `json:"tenant_id"`
+	CreatedBy     string                 `json:"created_by"`
 }
 
 // RevenueStatsResponse represents revenue statistics
 type RevenueStatsResponse struct {
-	TenantID       string                    `json:"tenant_id"`
-	Period         string                    `json:"period"`
-	TotalRevenue   int64                     `json:"total_revenue"`
-	RevenueGrowth  float64                   `json:"revenue_growth"`
-	ByCategory     map[string]int64          `json:"by_category"`
-	BySource       map[string]int64          `json:"by_source"`
-	MonthlyRevenue []MonthlyRevenueResponse  `json:"monthly_revenue"`
-	Currency       string                    `json:"currency"`
+	TenantID       string                   `json:"tenant_id"`
+	Period         string                   `json:"period"`
+	TotalRevenue   int64                    `json:"total_revenue"`
+	RevenueGrowth  float64                  `json:"revenue_growth"`
+	ByCategory     map[string]int64         `json:"by_category"`
+	BySource       map[string]int64         `json:"by_source"`
+	MonthlyRevenue []MonthlyRevenueResponse `json:"monthly_revenue"`
+	Currency       string                   `json:"currency"`
 }
 
 // MonthlyRevenueResponse represents monthly revenue data
@@ -70,38 +70,38 @@ type MonthlyRevenueResponse struct {
 
 // RevenueGrowthAnalysisResponse represents comprehensive growth analysis
 type RevenueGrowthAnalysisResponse struct {
-	TenantID           string                      `json:"tenant_id"`
-	Period             string                      `json:"period"`
-	AnalysisPeriod     string                      `json:"analysis_period"`
-	GeneratedAt        time.Time                   `json:"generated_at"`
-	GrowthData         []RevenueGrowthDataResponse `json:"growth_data"`
-	TotalRevenue       int64                       `json:"total_revenue"`
-	AverageGrowthRate  float64                     `json:"average_growth_rate"`
-	BestPeriod         string                      `json:"best_period"`
-	WorstPeriod        string                      `json:"worst_period"`
-	Trend              string                      `json:"trend"`
-	IsTargetMet        bool                        `json:"is_target_met"`
-	Currency           string                      `json:"currency"`
+	TenantID          string                      `json:"tenant_id"`
+	Period            string                      `json:"period"`
+	AnalysisPeriod    string                      `json:"analysis_period"`
+	GeneratedAt       time.Time                   `json:"generated_at"`
+	GrowthData        []RevenueGrowthDataResponse `json:"growth_data"`
+	TotalRevenue      int64                       `json:"total_revenue"`
+	AverageGrowthRate float64                     `json:"average_growth_rate"`
+	BestPeriod        string                      `json:"best_period"`
+	WorstPeriod       string                      `json:"worst_period"`
+	Trend             string                      `json:"trend"`
+	IsTargetMet       bool                        `json:"is_target_met"`
+	Currency          string                      `json:"currency"`
 }
 
 // RevenueGrowthDataResponse represents individual growth data point
 type RevenueGrowthDataResponse struct {
-	Period      string  `json:"period"`
-	Amount      int64   `json:"amount"`
-	GrowthRate  float64 `json:"growth_rate"`
-	PrevAmount  int64   `json:"prev_amount"`
+	Period     string  `json:"period"`
+	Amount     int64   `json:"amount"`
+	GrowthRate float64 `json:"growth_rate"`
+	PrevAmount int64   `json:"prev_amount"`
 }
 
 // RevenueCategoryReportResponse provides revenue breakdown by category
 type RevenueCategoryReportResponse struct {
-	TenantID       string                        `json:"tenant_id"`
-	ReportPeriod   string                        `json:"report_period"`
-	GeneratedAt    time.Time                     `json:"generated_at"`
-	Categories     []CategoryRevenueResponse     `json:"categories"`
-	TotalRevenue   int64                         `json:"total_revenue"`
-	TopCategory    string                        `json:"top_category"`
-	CategoryCount  int                           `json:"category_count"`
-	Currency       string                        `json:"currency"`
+	TenantID      string                    `json:"tenant_id"`
+	ReportPeriod  string                    `json:"report_period"`
+	GeneratedAt   time.Time                 `json:"generated_at"`
+	Categories    []CategoryRevenueResponse `json:"categories"`
+	TotalRevenue  int64                     `json:"total_revenue"`
+	TopCategory   string                    `json:"top_category"`
+	CategoryCount int                       `json:"category_count"`
+	Currency      string                    `json:"currency"`
 }
 
 // CategoryRevenueResponse represents revenue data by category
@@ -113,14 +113,14 @@ type CategoryRevenueResponse struct {
 
 // RevenueProjectionReportResponse provides revenue projections
 type RevenueProjectionReportResponse struct {
-	TenantID           string                        `json:"tenant_id"`
-	ProjectionMonths   int                           `json:"projection_months"`
-	GeneratedAt        time.Time                     `json:"generated_at"`
-	Projections        []RevenueProjectionResponse   `json:"projections"`
-	TotalProjected     int64                         `json:"total_projected"`
-	AverageMonthly     int64                         `json:"average_monthly"`
-	AverageConfidence  float64                       `json:"average_confidence"`
-	Currency           string                        `json:"currency"`
+	TenantID          string                      `json:"tenant_id"`
+	ProjectionMonths  int                         `json:"projection_months"`
+	GeneratedAt       time.Time                   `json:"generated_at"`
+	Projections       []RevenueProjectionResponse `json:"projections"`
+	TotalProjected    int64                       `json:"total_projected"`
+	AverageMonthly    int64                       `json:"average_monthly"`
+	AverageConfidence float64                     `json:"average_confidence"`
+	Currency          string                      `json:"currency"`
 }
 
 // RevenueProjectionResponse represents individual projection data
@@ -133,14 +133,14 @@ type RevenueProjectionResponse struct {
 
 // RevenueReportResponse represents a comprehensive revenue report
 type RevenueReportResponse struct {
-	TenantID          string                             `json:"tenant_id"`
-	ReportType        string                             `json:"report_type"`
-	Period            string                             `json:"period"`
-	GeneratedAt       time.Time                          `json:"generated_at"`
-	Stats             *RevenueStatsResponse              `json:"stats"`
-	GrowthAnalysis    *RevenueGrowthAnalysisResponse     `json:"growth_analysis,omitempty"`
-	CategoryReport    *RevenueCategoryReportResponse     `json:"category_report,omitempty"`
-	ProjectionReport  *RevenueProjectionReportResponse   `json:"projection_report,omitempty"`
+	TenantID         string                           `json:"tenant_id"`
+	ReportType       string                           `json:"report_type"`
+	Period           string                           `json:"period"`
+	GeneratedAt      time.Time                        `json:"generated_at"`
+	Stats            *RevenueStatsResponse            `json:"stats"`
+	GrowthAnalysis   *RevenueGrowthAnalysisResponse   `json:"growth_analysis,omitempty"`
+	CategoryReport   *RevenueCategoryReportResponse   `json:"category_report,omitempty"`
+	ProjectionReport *RevenueProjectionReportResponse `json:"projection_report,omitempty"`
 }
 
 // RevenueTimeSeriesResponse represents time-series revenue data
@@ -231,17 +231,17 @@ func ToRevenueStatsResponse(stats *domain.RevenueStats) RevenueStatsResponse {
 // ToRevenueGrowthAnalysisResponse converts service growth analysis to response DTO
 func ToRevenueGrowthAnalysisResponse(analysis *services.RevenueGrowthAnalysis) RevenueGrowthAnalysisResponse {
 	response := RevenueGrowthAnalysisResponse{
-		TenantID:           analysis.TenantID.String(),
-		Period:             analysis.Period,
-		AnalysisPeriod:     analysis.AnalysisPeriod,
-		GeneratedAt:        analysis.GeneratedAt,
-		TotalRevenue:       analysis.TotalRevenue.Amount,
-		AverageGrowthRate:  analysis.AverageGrowthRate,
-		BestPeriod:         analysis.BestPeriod,
-		WorstPeriod:        analysis.WorstPeriod,
-		Trend:              analysis.Trend,
-		IsTargetMet:        analysis.IsTargetMet,
-		Currency:           analysis.TotalRevenue.Currency,
+		TenantID:          analysis.TenantID.String(),
+		Period:            analysis.Period,
+		AnalysisPeriod:    analysis.AnalysisPeriod,
+		GeneratedAt:       analysis.GeneratedAt,
+		TotalRevenue:      analysis.TotalRevenue.Amount,
+		AverageGrowthRate: analysis.AverageGrowthRate,
+		BestPeriod:        analysis.BestPeriod,
+		WorstPeriod:       analysis.WorstPeriod,
+		Trend:             analysis.Trend,
+		IsTargetMet:       analysis.IsTargetMet,
+		Currency:          analysis.TotalRevenue.Currency,
 	}
 
 	// Convert growth data
@@ -261,13 +261,13 @@ func ToRevenueGrowthAnalysisResponse(analysis *services.RevenueGrowthAnalysis) R
 // ToRevenueCategoryReportResponse converts service category report to response DTO
 func ToRevenueCategoryReportResponse(report *services.RevenueCategoryReport) RevenueCategoryReportResponse {
 	response := RevenueCategoryReportResponse{
-		TenantID:       report.TenantID.String(),
-		ReportPeriod:   report.ReportPeriod,
-		GeneratedAt:    report.GeneratedAt,
-		TotalRevenue:   report.TotalRevenue.Amount,
-		TopCategory:    report.TopCategory,
-		CategoryCount:  report.CategoryCount,
-		Currency:       report.TotalRevenue.Currency,
+		TenantID:      report.TenantID.String(),
+		ReportPeriod:  report.ReportPeriod,
+		GeneratedAt:   report.GeneratedAt,
+		TotalRevenue:  report.TotalRevenue.Amount,
+		TopCategory:   report.TopCategory,
+		CategoryCount: report.CategoryCount,
+		Currency:      report.TotalRevenue.Currency,
 	}
 
 	// Convert categories
@@ -358,4 +358,3 @@ func ToRevenueTimeSeriesResponse(growthData []*domain.RevenueGrowth) []RevenueTi
 	}
 	return response
 }
-

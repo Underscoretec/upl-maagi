@@ -626,6 +626,7 @@ import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { withSalutation } from '@/utils/salutation'
+import { isCompanyParty, titledPartyName } from '@/utils/partyName'
 import { useToast } from '@/composables/useToast'
 import {
   UsersIcon,
@@ -788,29 +789,18 @@ const selectedInactiveOwners = computed(() =>
   owners.value.filter(owner => selectedOwners.value.has(owner.id) && owner.status === 'inactive')
 )
 
-// Helper functions for display
-const nonIndividualTypes = ['corporate', 'company', 'trust', 'partnership', 'joint_tenancy']
-
-function getOwnerDisplayName(owner: any) {
-  if (nonIndividualTypes.includes(owner.ownerType)) {
-    return owner.companyName || 'Company Name Not Available'
-  } else {
-    if (owner.firstName || owner.lastName) {
-      return `${owner.firstName || ''} ${owner.lastName || ''}`.trim()
-    }
-    return 'Name Not Available'
-  }
+// Row name: a person with their title, a company by its name alone (its
+// manager's title goes on the contact line instead).
+function getOwnerTitledName(owner: any) {
+  return titledPartyName(owner, t) || 'Name Not Available'
 }
 
-// Row name with the owner's title in front. A represented owner keeps its
-// company name; its manager's title goes on the contact line instead.
-function getOwnerTitledName(owner: any) {
-  const name = getOwnerDisplayName(owner)
-  return nonIndividualTypes.includes(owner.ownerType) ? name : withSalutation(owner.salutation, name, t)
+function getOwnerDisplayName(owner: any) {
+  return getOwnerTitledName(owner)
 }
 
 function getOwnerInitials(owner: any) {
-  if (nonIndividualTypes.includes(owner.ownerType)) {
+  if (isCompanyParty(owner)) {
     const companyName = owner.companyName || ''
     const words = companyName.split(' ')
     if (words.length >= 2) {
@@ -1003,7 +993,7 @@ function exportSelected(format: 'csv' | 'json' | 'excel') {
 
 function exportAsCSV(data: any[], filename: string) {
   if (data.length === 0) {
-    alert('No data to export')
+    toast.info(t('common.notice.noDataToExport'))
     return
   }
 

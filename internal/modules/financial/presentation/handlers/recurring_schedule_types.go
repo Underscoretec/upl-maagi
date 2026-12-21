@@ -148,6 +148,7 @@ type RecurringScheduleResponse struct {
 	Description        string                            `json:"description"`
 	ClientID           sharedDomain.ID                   `json:"client_id"`
 	ClientName         string                            `json:"client_name"`
+	ClientSalutation   string                            `json:"client_salutation,omitempty"`
 	ClientEmail        string                            `json:"client_email"`
 	ClientPhone        string                            `json:"client_phone"`
 	InvoiceTitle       string                            `json:"invoice_title"`

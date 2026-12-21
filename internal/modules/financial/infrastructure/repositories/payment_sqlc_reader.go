@@ -851,16 +851,17 @@ func (r *PaymentRepository) ListByCollectionAccount(ctx context.Context, tenantI
 					amount.Currency = row.Currency.String
 				}
 				out = append(out, domain.CollectionAccountPayment{
-					ID:            pgUUIDToID(row.ID),
-					PaymentNumber: row.PaymentNumber,
-					PaymentDate:   row.PaymentDate.Time,
-					Amount:        amount,
-					Method:        row.PaymentMethod.String,
-					Status:        row.Status.String,
-					ReceiptRef:    row.ExternalReference.String,
-					InvoiceID:     pgUUIDToIDPtr(row.InvoiceID),
-					InvoiceNumber: row.InvoiceNumber.String,
-					PayerName:     row.ClientName.String,
+					ID:              pgUUIDToID(row.ID),
+					PaymentNumber:   row.PaymentNumber,
+					PaymentDate:     row.PaymentDate.Time,
+					Amount:          amount,
+					Method:          row.PaymentMethod.String,
+					Status:          row.Status.String,
+					ReceiptRef:      row.ExternalReference.String,
+					InvoiceID:       pgUUIDToIDPtr(row.InvoiceID),
+					InvoiceNumber:   row.InvoiceNumber.String,
+					PayerName:       row.ClientName.String,
+					PayerSalutation: row.PayerSalutation,
 				})
 			}
 			return nil

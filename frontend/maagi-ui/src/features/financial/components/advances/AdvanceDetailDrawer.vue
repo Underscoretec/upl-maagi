@@ -13,7 +13,7 @@
       <header class="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-200 bg-white px-6 py-4">
         <div class="min-w-0 flex-1">
           <p class="text-xs uppercase tracking-wide text-gray-500">{{ kindLabel(advance.kind) }}</p>
-          <h2 class="mt-0.5 truncate text-lg font-semibold text-gray-900">{{ advance.owner_name || t('owner.advances.table.unknownOwner') }}</h2>
+          <h2 class="mt-0.5 truncate text-lg font-semibold text-gray-900">{{ titledName(advance.owner_name, advance.owner_salutation, t) || t('owner.advances.table.unknownOwner') }}</h2>
           <span :class="['mt-2 inline-flex px-2 py-1 text-xs font-semibold rounded-full', statusClass(advance.status)]">
             {{ statusLabel(advance.status) }}
           </span>
@@ -130,6 +130,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { formatMoney } from '@/utils/currency'
 import { formatTimestamp } from '@/utils/date'

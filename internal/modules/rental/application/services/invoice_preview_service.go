@@ -87,8 +87,10 @@ type LeaseMonthlyInvoicePreview struct {
 	PropertyName *string `json:"property_name,omitempty"`
 	UnitNumber   *string `json:"unit_number,omitempty"`
 	RenterName   *string `json:"renter_name,omitempty"`
-	RenterEmail  *string `json:"renter_email,omitempty"`
-	RenterPhone  *string `json:"renter_phone,omitempty"`
+	// RenterSalutation is the renter's title code; none for a company.
+	RenterSalutation *string `json:"renter_salutation,omitempty"`
+	RenterEmail      *string `json:"renter_email,omitempty"`
+	RenterPhone      *string `json:"renter_phone,omitempty"`
 
 	Month   string    `json:"month"` // YYYY-MM
 	Title   string    `json:"title"`
@@ -299,11 +301,12 @@ func (s *LeaseService) GetLeaseMonthlyInvoicePreview(
 		UnitID:     lease.UnitID,
 		RenterID:   lease.RenterID,
 
-		PropertyName: lease.PropertyName,
-		UnitNumber:   lease.UnitNumber,
-		RenterName:   lease.RenterName,
-		RenterEmail:  lease.RenterEmail,
-		RenterPhone:  lease.RenterPhone,
+		PropertyName:     lease.PropertyName,
+		UnitNumber:       lease.UnitNumber,
+		RenterName:       lease.RenterName,
+		RenterSalutation: lease.RenterSalutation,
+		RenterEmail:      lease.RenterEmail,
+		RenterPhone:      lease.RenterPhone,
 
 		Month:   monthKey,
 		Title:   i18n.T(lang, "InvoicePreviewTitle", map[string]interface{}{"Month": monthKey}),

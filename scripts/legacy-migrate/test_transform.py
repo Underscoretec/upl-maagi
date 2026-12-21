@@ -28,6 +28,7 @@ from transform import (
     read_csv,
     resolve_entity,
     resolve_lease,
+    stray_line_breaks,
     resolve_owner_legacy,
     resolve_property_legacy,
     run_transform,
@@ -493,6 +494,19 @@ class TestSkipRows(unittest.TestCase):
             rows, fields = read_csv(path, expected_columns=["idpro", "solde"])
             self.assertEqual(fields, ["", "", ""])
             self.assertEqual(len(rows), 2)
+        finally:
+            os.unlink(path)
+
+    def test_line_break_inside_a_cell_keeps_the_row_whole(self):
+        # The spreadsheet exports a line break typed in a cell as a lone CR.
+        with tempfile.NamedTemporaryFile(mode="wb", suffix=".csv", delete=False) as f:
+            f.write(b"idpro,nomp,mode,Date,solde\r\n32,AYEPA,ESPECES\r,2025-12-29,0\r\n28,BALDE,,2025-12-09,611700\r\n")
+            path = f.name
+        try:
+            rows, _ = read_csv(path)
+            self.assertEqual(len(rows), 2)
+            self.assertEqual((rows[0]["mode"], rows[0]["Date"], rows[0]["solde"]), ("ESPECES", "2025-12-29", "0"))
+            self.assertEqual(stray_line_breaks(path), [2])
         finally:
             os.unlink(path)
 
@@ -2713,8 +2727,6 @@ class TestAppendColumns(unittest.TestCase):
         self.assertEqual("99315", out["transaction_reference"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestLineItemsMultiplyBy(unittest.TestCase):
@@ -2750,3 +2762,31 @@ class TestLineItemsMultiplyBy(unittest.TestCase):
         rent = next(i for i in items if i["code"] == "rent")
         self.assertEqual(rent["quantity"], 1)
         self.assertEqual(rent["amount"], 180000)
+
+
+class TestInvoiceIssueDateFallback(unittest.TestCase):
+    """An invoice with an empty issue date takes its due date instead of being rejected."""
+
+    def test_empty_issue_date_takes_the_due_date(self):
+        from transform import _apply_invoice_issue_date_fallback
+        warnings = []
+        out = {"legacy_invoice_id": "AE0463.22/0047", "issue_date": "", "due_date": "2026-09-01"}
+        _apply_invoice_issue_date_fallback(out, warnings, "Row 22")
+        self.assertEqual(out["issue_date"], "2026-09-01")
+        self.assertEqual(warnings, ["Row 22: issue_date is empty; using due_date 2026-09-01"])
+
+    def test_leaves_a_given_issue_date_and_other_types_alone(self):
+        from transform import _apply_invoice_issue_date_fallback
+        out = {"legacy_invoice_id": "X", "issue_date": "2026-08-25", "due_date": "2026-09-01"}
+        _apply_invoice_issue_date_fallback(out)
+        self.assertEqual(out["issue_date"], "2026-08-25")
+        payment = {"issue_date": "", "due_date": "2026-09-01"}
+        _apply_invoice_issue_date_fallback(payment)
+        self.assertEqual(payment["issue_date"], "", "only invoices")
+        no_due = {"legacy_invoice_id": "X", "issue_date": "", "due_date": ""}
+        _apply_invoice_issue_date_fallback(no_due)
+        self.assertEqual(no_due["issue_date"], "", "still rejected: no date at all")
+
+
+if __name__ == "__main__":
+    unittest.main()

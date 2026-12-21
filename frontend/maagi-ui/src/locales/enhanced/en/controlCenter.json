@@ -70,7 +70,7 @@
     "tasks": {
       "receipts_reconciled": "All receipts reconciled",
       "statements_sent": "Statements sent",
-      "payouts_prepared": "Payouts prepared",
+      "payouts_prepared": "Disbursements prepared",
       "exceptions_cleared": "Exceptions cleared",
       "invoices_issued": "All invoices issued"
     }

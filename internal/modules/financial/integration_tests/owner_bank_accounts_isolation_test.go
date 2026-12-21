@@ -78,7 +78,7 @@ func TestOwnerBankAccounts_AgencyIsolation_HTTP(t *testing.T) {
 	})
 	require.NoError(t, err)
 	partyRepo := financialRepos.NewPartyAccountRepository(sharedPilotPool, encryption.NewFieldEncryptor(keys))
-	partySvc := financialSvc.NewPartyAccountService(partyRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
+	partySvc := financialSvc.NewPartyAccountService(partyRepo, partyRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
 	ownerSvc := ownerServices.NewOwnerService(ownerRepos.NewOwnerRepository(sharedPilotPool), nil)
 	accounts := modules.NewOwnerPartyAccounts()
 	accounts.Wire(partySvc, func(ctx context.Context, tenantID, ownerID sharedDomain.ID) (string, error) {

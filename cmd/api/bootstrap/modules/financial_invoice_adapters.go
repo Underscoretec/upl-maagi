@@ -835,6 +835,7 @@ func (a ownerStatementInvoiceReaderAdapter) OwnerStatementFiguresForLease(ctx co
 		Recovered:               f.Recovered,
 		CommissionableRecovered: f.CommissionableRecovered,
 		Unpaid:                  f.Unpaid,
+		Withheld:                f.Withheld,
 		PostedCommission:        f.PostedCommission,
 		HasPostedCommission:     f.HasPostedCommission,
 	}, nil
@@ -856,6 +857,7 @@ func (a ownerStatementInvoiceReaderAdapter) OwnerStatementFiguresForLeaseMonths(
 			Recovered:               f[i].Recovered,
 			CommissionableRecovered: f[i].CommissionableRecovered,
 			Unpaid:                  f[i].Unpaid,
+			Withheld:                f[i].Withheld,
 			PostedCommission:        f[i].PostedCommission,
 			HasPostedCommission:     f[i].HasPostedCommission,
 		}

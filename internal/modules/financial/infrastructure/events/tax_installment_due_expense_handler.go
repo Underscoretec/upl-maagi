@@ -20,6 +20,13 @@ import (
 //     reviews before the ledger accrual is posted.
 //   - BearerID comes from OwnerID when present. If absent, the expense is left
 //     with nil BearerID and remains in draft until an approver sets the owner.
+//   - PropertyID is optional: tax installments are owner-level (the owner's tax
+//     registration has no property link), so the expense is usually an
+//     owner-level property-tax expense with no property.
+//   - An event with no tenant is dropped with a warning (never written into an
+//     empty tenant).
+//   - The event fires ahead of the due date, so the incurred date is capped at
+//     today and the installment's due date is carried as the expense due date.
 //   - Idempotency: before creating, we query expenses by (SourceType=tax,
 //     SourceID=installment_id). If a match is found the handler returns nil
 //     without creating a duplicate.
@@ -87,6 +94,16 @@ func (h *TaxInstallmentDueExpenseHandler) handleTyped(ctx context.Context, e *ta
 	tenantID := e.GetTenantID()
 	actorID := e.GetUserID()
 
+	// Guard: an event with no tenant cannot be attributed — drop it rather than
+	// create an expense nobody can see.
+	if tenantID.IsEmpty() {
+		h.logger.Warn("TaxInstallmentDueExpenseHandler: skipping — event has no tenant",
+			sharedDomain.Field{Key: "installment_id", Value: e.InstallmentID.String()},
+			sharedDomain.Field{Key: "tax_account_id", Value: e.TaxAccountID.String()},
+		)
+		return nil
+	}
+
 	// Guard: zero or negative amount — nothing to record.
 	if e.Amount.Amount <= 0 {
 		h.logger.Info("TaxInstallmentDueExpenseHandler: skipping — zero or negative amount",
@@ -131,10 +148,19 @@ func (h *TaxInstallmentDueExpenseHandler) handleTyped(ctx context.Context, e *ta
 		description = "Property tax — " + description
 	}
 
-	// Resolve incurred date.
+	// Resolve incurred and due dates. The sweep emits up to N days before the
+	// installment is due; the expense service rejects incurred dates more than a
+	// day in the future, so the incurred date is capped at today and the
+	// installment's due date becomes the expense due date.
+	now := time.Now().UTC()
 	incurredDate := e.DueDate
-	if incurredDate.IsZero() {
-		incurredDate = time.Now().UTC()
+	if incurredDate.IsZero() || incurredDate.After(now) {
+		incurredDate = now
+	}
+	var dueDate *time.Time
+	if !e.DueDate.IsZero() {
+		d := e.DueDate
+		dueDate = &d
 	}
 
 	// Build CreateExpenseRequest.
@@ -151,6 +177,7 @@ func (h *TaxInstallmentDueExpenseHandler) handleTyped(ctx context.Context, e *ta
 		SourceType:   financialDomain.ExpenseSourceTax,
 		SourceID:     &iid,
 		IncurredDate: incurredDate,
+		DueDate:      dueDate,
 		Metadata: sharedDomain.JSONMap{
 			"installment_id":     e.InstallmentID.String(),
 			"tax_account_id":     e.TaxAccountID.String(),

@@ -1134,9 +1134,12 @@ func (q *Queries) ListLeaseAdvancePayments(ctx context.Context, leaseID pgtype.U
 const listPaymentsByCollectionAccount = `-- name: ListPaymentsByCollectionAccount :many
 SELECT p.id, p.payment_number, p.payment_date, p.amount_json, p.currency,
        p.payment_method, p.status, p.external_reference, p.invoice_id,
-       i.invoice_number, i.client_name
+       i.invoice_number, i.client_name,
+       COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') = 'individual'
+                     THEN NULLIF(rr.salutation, '') END, '')::text AS payer_salutation
 FROM financial.payments p
 LEFT JOIN financial.invoices i ON i.id = p.invoice_id
+LEFT JOIN rental.renters rr ON rr.id = i.client_id AND rr.tenant_id = i.tenant_id
 WHERE p.tenant_id = $1
   AND p.collection_account_id = $2
   AND p.payment_date BETWEEN $3::date AND $4::date
@@ -1164,6 +1167,7 @@ type ListPaymentsByCollectionAccountRow struct {
 	InvoiceID         pgtype.UUID  `json:"invoice_id"`
 	InvoiceNumber     pgtype.Text  `json:"invoice_number"`
 	ClientName        pgtype.Text  `json:"client_name"`
+	PayerSalutation   string       `json:"payer_salutation"`
 }
 
 // What one agency collection account received over a period, newest first,
@@ -1195,6 +1199,7 @@ func (q *Queries) ListPaymentsByCollectionAccount(ctx context.Context, arg ListP
 			&i.InvoiceID,
 			&i.InvoiceNumber,
 			&i.ClientName,
+			&i.PayerSalutation,
 		); err != nil {
 			return nil, err
 		}

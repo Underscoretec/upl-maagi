@@ -104,7 +104,7 @@ func (suite *ProspectTestSuite) TestNewProspect_ValidationErrors() {
 func (suite *ProspectTestSuite) TestSubmitApplication_Success() {
 	// Arrange
 	prospect := suite.createValidProspect()
-	
+
 	// Create a valid date of birth
 	dob := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
 	personalInfo := PersonalInformation{
@@ -154,7 +154,7 @@ func (suite *ProspectTestSuite) TestIsApplicationComplete() {
 	prospect := suite.createValidProspect()
 	// Before submitting application
 	assert.False(suite.T(), prospect.IsApplicationComplete())
-	
+
 	// After submitting application with required fields
 	dob := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
 	personalInfo := PersonalInformation{
@@ -164,13 +164,13 @@ func (suite *ProspectTestSuite) TestIsApplicationComplete() {
 	employmentInfo := EmploymentInformation{EmploymentStatus: "employed"}
 	references := []Reference{{Name: "Jane", Phone: "+221771234568"}}
 	prospect.SubmitApplication(personalInfo, employmentInfo, references, true, suite.createdBy)
-	
+
 	assert.True(suite.T(), prospect.IsApplicationComplete())
 }
 
 func (suite *ProspectTestSuite) TestApprove() {
 	prospect := suite.createValidProspect()
-	
+
 	// First submit application to transition to applicant status
 	dob := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
 	personalInfo := PersonalInformation{
@@ -180,7 +180,7 @@ func (suite *ProspectTestSuite) TestApprove() {
 	employmentInfo := EmploymentInformation{EmploymentStatus: "employed"}
 	references := []Reference{{Name: "Jane", Phone: "+221771234568"}}
 	prospect.SubmitApplication(personalInfo, employmentInfo, references, true, suite.createdBy)
-	
+
 	// Test approval
 	err := prospect.Approve(suite.createdBy, "Meets all criteria")
 	assert.NoError(suite.T(), err)
@@ -189,7 +189,7 @@ func (suite *ProspectTestSuite) TestApprove() {
 
 func (suite *ProspectTestSuite) TestReject() {
 	prospect := suite.createValidProspect()
-	
+
 	// First submit application to transition to applicant status
 	dob := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
 	personalInfo := PersonalInformation{
@@ -199,7 +199,7 @@ func (suite *ProspectTestSuite) TestReject() {
 	employmentInfo := EmploymentInformation{EmploymentStatus: "employed"}
 	references := []Reference{{Name: "Jane", Phone: "+221771234568"}}
 	prospect.SubmitApplication(personalInfo, employmentInfo, references, true, suite.createdBy)
-	
+
 	// Test rejection
 	err := prospect.Reject(suite.createdBy, "Does not meet criteria")
 	assert.NoError(suite.T(), err)
@@ -237,4 +237,3 @@ func (suite *ProspectTestSuite) createValidProspect() *Prospect {
 	)
 	return prospect
 }
-

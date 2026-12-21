@@ -417,9 +417,12 @@ WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 -- lines. Cancelled and failed payments are left out.
 SELECT p.id, p.payment_number, p.payment_date, p.amount_json, p.currency,
        p.payment_method, p.status, p.external_reference, p.invoice_id,
-       i.invoice_number, i.client_name
+       i.invoice_number, i.client_name,
+       COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') = 'individual'
+                     THEN NULLIF(rr.salutation, '') END, '')::text AS payer_salutation
 FROM financial.payments p
 LEFT JOIN financial.invoices i ON i.id = p.invoice_id
+LEFT JOIN rental.renters rr ON rr.id = i.client_id AND rr.tenant_id = i.tenant_id
 WHERE p.tenant_id = sqlc.arg(tenant_id)
   AND p.collection_account_id = sqlc.arg(collection_account_id)
   AND p.payment_date BETWEEN sqlc.arg(from_date)::date AND sqlc.arg(to_date)::date

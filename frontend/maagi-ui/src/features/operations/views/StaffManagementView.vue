@@ -532,6 +532,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import PhoneInput from '@/shared/components/PhoneInput.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -813,7 +814,7 @@ async function deactivateUser(member: any) {
   closeMenus()
   const newStatus = member.status === 'active' ? 'inactive' : 'active'
   const confirmKey = newStatus === 'active' ? 'staff.confirmations.activate' : 'staff.confirmations.deactivate'
-  if (!confirm(t(confirmKey, { name: member.fullName }))) {
+  if (!(await confirmDialog({ message: t(confirmKey, { name: member.fullName }), tone: newStatus === 'inactive' ? 'danger' : 'default', confirmLabel: newStatus === 'inactive' ? t('common.confirmDialog.confirm') : undefined }))) {
     return
   }
   try {
@@ -828,7 +829,7 @@ async function deactivateUser(member: any) {
 async function resetPassword(member: any) {
   closeMenus()
   // TODO: Implement password reset API call
-  alert(t('staff.confirmations.resetPassword', { email: member.email }))
+  toastSuccess(t('staff.confirmations.resetPassword', { email: member.email }))
 }
 
 function getStatusClass(status: string): string {

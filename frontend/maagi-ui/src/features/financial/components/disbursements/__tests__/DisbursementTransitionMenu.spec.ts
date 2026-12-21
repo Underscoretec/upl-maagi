@@ -146,39 +146,22 @@ describe('DisbursementTransitionMenu', () => {
     })
   })
 
-  describe('Status: confirmed', () => {
-    it('shows validate action', async () => {
-      const wrapper = await openMenu(mountMenu('confirmed'))
-      expect(wrapper.find(`[data-testid="action-validate-test-id"]`).exists()).toBe(true)
-    })
-
-    it('clicking validate calls store.transition with validate', async () => {
-      const wrapper = await openMenu(mountMenu('confirmed'))
-      await wrapper.find(`[data-testid="action-validate-test-id"]`).trigger('click')
-      expect(mockTransition).toHaveBeenCalledWith('test-id', 'validate', undefined)
-    })
-  })
-
-  describe('Status: validated', () => {
+  describe('Status: confirmed (Paid)', () => {
     it('does NOT show any transition action (final state)', async () => {
-      const wrapper = await openMenu(mountMenu('validated'))
-      expect(wrapper.find(`[data-testid="action-request-signature-test-id"]`).exists()).toBe(false)
-      expect(wrapper.find(`[data-testid="action-mark-deposited-test-id"]`).exists()).toBe(false)
-      expect(wrapper.find(`[data-testid="action-confirm-test-id"]`).exists()).toBe(false)
-      expect(wrapper.find(`[data-testid="action-validate-test-id"]`).exists()).toBe(false)
-      // Cancel and Fail should also be hidden (post-validated)
-      expect(wrapper.find(`[data-testid="action-cancel-test-id"]`).exists()).toBe(false)
-      expect(wrapper.find(`[data-testid="action-fail-test-id"]`).exists()).toBe(false)
+      const wrapper = mountMenu('confirmed')
+      for (const action of ['request-signature', 'mark-deposited', 'confirm', 'validate', 'cancel', 'fail']) {
+        expect(wrapper.find(`[data-testid="action-${action}-test-id"]`).exists()).toBe(false)
+      }
     })
   })
 
   describe('Cancel and Fail actions', () => {
-    const preValidatedStatuses: Disbursement['status'][] = ['draft', 'pending_signature', 'deposited', 'confirmed']
+    const openStatuses: Disbursement['status'][] = ['draft', 'pending_signature', 'deposited']
 
-    for (const status of preValidatedStatuses) {
-      it(`shows cancel action for status "${status}"`, async () => {
+    for (const status of openStatuses) {
+      it(`${status === 'deposited' ? 'hides' : 'shows'} cancel action for status "${status}"`, async () => {
         const wrapper = await openMenu(mountMenu(status))
-        expect(wrapper.find(`[data-testid="action-cancel-test-id"]`).exists()).toBe(true)
+        expect(wrapper.find(`[data-testid="action-cancel-test-id"]`).exists()).toBe(status !== 'deposited')
       })
 
       it(`shows fail action for status "${status}"`, async () => {

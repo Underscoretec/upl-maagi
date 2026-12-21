@@ -237,6 +237,7 @@ ORDER BY acc.owner_id, year`
 			OwnerID:        ownerID,
 			OwnerCode:      h.Code,
 			OwnerName:      h.DisplayName,
+			OwnerSalutation: h.Salutation,
 			PropertyCount:  h.PropertyCount,
 			TotalDisbursed: ownerTotal,
 			ByYear:         byYear,
@@ -322,6 +323,22 @@ func (a *OwnerDisbursementsAggregator) aggregateDetail(
 		end = len(allDetailRows)
 	}
 	page := allDetailRows[offset:end]
+
+	// The ledger/advance detail SQL carries the owner's name but not their title:
+	// read it for the owners on this page (a person's title; none for a company).
+	pageOwnerIDs := make([]string, 0, len(page))
+	seenOwner := make(map[string]bool, len(page))
+	for _, r := range page {
+		if id := r.OwnerID.String(); id != "" && !seenOwner[id] {
+			seenOwner[id] = true
+			pageOwnerIDs = append(pageOwnerIDs, id)
+		}
+	}
+	if hyd, hErr := hydrateOwners(ctx, runner, tenantID, pageOwnerIDs); hErr == nil {
+		for i := range page {
+			page[i].OwnerSalutation = hyd[page[i].OwnerID.String()].Salutation
+		}
+	}
 
 	totalPages := int(totalRows)/params.PageSize + 1
 	if totalRows%int64(params.PageSize) == 0 && totalRows > 0 {
@@ -515,6 +532,7 @@ func (a *OwnerDisbursementsAggregator) queryLedgerDetail(
 type ownerHydration struct {
 	Code          string
 	DisplayName   string
+	Salutation    string // title code of an individual owner; empty for a company
 	PropertyCount int
 }
 
@@ -549,6 +567,7 @@ SELECT
             THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
         ELSE COALESCE(o.company_name, '')
     END AS display_name,
+    COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual' THEN NULLIF(o.salutation, '') END, '') AS salutation,
     COUNT(DISTINCT p.id) FILTER (
         WHERE p.id IS NOT NULL
           AND p.property_status NOT IN ('terminated', 'sold', 'inactive')
@@ -557,7 +576,7 @@ FROM owner.owners o
 LEFT JOIN property.properties p ON p.owner_id = o.id AND p.tenant_id = o.tenant_id
 WHERE o.id = ANY($1::uuid[])
   AND o.tenant_id = $2::uuid
-GROUP BY o.id, o.owner_code, o.owner_type, o.company_name, o.first_name, o.last_name`
+GROUP BY o.id, o.owner_code, o.owner_type, o.salutation, o.company_name, o.first_name, o.last_name`
 
 	rows, err := runner.QueryContext(ctx, q, uuidArray(ownerIDs), tenantID.String())
 	if err != nil {
@@ -566,14 +585,15 @@ GROUP BY o.id, o.owner_code, o.owner_type, o.company_name, o.first_name, o.last_
 	defer rows.Close()
 
 	for rows.Next() {
-		var id, code, displayName string
+		var id, code, displayName, salutation string
 		var propCount int
-		if err := rows.Scan(&id, &code, &displayName, &propCount); err != nil {
+		if err := rows.Scan(&id, &code, &displayName, &salutation, &propCount); err != nil {
 			return nil, fmt.Errorf("hydrateOwners scan: %w", err)
 		}
 		result[id] = ownerHydration{
 			Code:          code,
 			DisplayName:   displayName,
+			Salutation:    salutation,
 			PropertyCount: propCount,
 		}
 	}

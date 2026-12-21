@@ -168,7 +168,7 @@
                     <div v-if="income.property_reference" class="text-xs text-gray-500">{{ income.property_reference }}</div>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
-                    <div class="text-sm text-gray-900">{{ income.tenant_name || '-' }}</div>
+                    <div class="text-sm text-gray-900">{{ titledName(income.renter_name ?? income.tenant_name, income.renter_salutation, t) || '-' }}</div>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap text-right text-sm text-gray-900">
                     {{ formatMoney(income.monthly_rent) }}
@@ -402,6 +402,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   ArrowLeftIcon,
   ArrowDownTrayIcon,

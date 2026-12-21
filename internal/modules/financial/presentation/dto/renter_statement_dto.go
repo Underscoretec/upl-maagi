@@ -17,22 +17,23 @@ import (
 const PDFStatusRendering = "rendering"
 
 type RenterStatementResponse struct {
-	ID              string     `json:"id"`
-	StatementNumber string     `json:"statement_number"`
-	LeaseID         string     `json:"lease_id"`
-	ClientID        string     `json:"client_id"`
-	ClientName      string     `json:"client_name,omitempty"`
-	LeaseNumber     string     `json:"lease_number,omitempty"`
-	PropertyName    string     `json:"property_name,omitempty"`
-	PeriodStart     *time.Time `json:"period_start,omitempty"`
-	PeriodEnd       *time.Time `json:"period_end,omitempty"`
-	CurrentCharge   int64      `json:"current_charge"`
-	ArrearsTotal    int64      `json:"arrears_total"`
-	TotalDue        int64      `json:"total_due"`
-	Currency        string     `json:"currency"`
-	InvoiceID       *string    `json:"invoice_id,omitempty"`
-	DocumentID      *string    `json:"document_id,omitempty"`
-	HasPDF          bool       `json:"has_pdf"`
+	ID               string     `json:"id"`
+	StatementNumber  string     `json:"statement_number"`
+	LeaseID          string     `json:"lease_id"`
+	ClientID         string     `json:"client_id"`
+	ClientName       string     `json:"client_name,omitempty"`
+	ClientSalutation string     `json:"client_salutation,omitempty"`
+	LeaseNumber      string     `json:"lease_number,omitempty"`
+	PropertyName     string     `json:"property_name,omitempty"`
+	PeriodStart      *time.Time `json:"period_start,omitempty"`
+	PeriodEnd        *time.Time `json:"period_end,omitempty"`
+	CurrentCharge    int64      `json:"current_charge"`
+	ArrearsTotal     int64      `json:"arrears_total"`
+	TotalDue         int64      `json:"total_due"`
+	Currency         string     `json:"currency"`
+	InvoiceID        *string    `json:"invoice_id,omitempty"`
+	DocumentID       *string    `json:"document_id,omitempty"`
+	HasPDF           bool       `json:"has_pdf"`
 	// PDFStatus is "rendering" while a new PDF of the notice is being
 	// prepared (the earlier one still downloads); empty otherwise.
 	PDFStatus string `json:"pdf_status,omitempty"`

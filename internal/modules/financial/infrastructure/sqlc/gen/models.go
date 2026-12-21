@@ -373,6 +373,7 @@ type FinancialLedgerEntry struct {
 	LegIndex                pgtype.Int2        `json:"leg_index"`
 	Metadata                json.RawMessage    `json:"metadata"`
 	AgencyBucket            pgtype.Text        `json:"agency_bucket"`
+	OwnerBucket             pgtype.Text        `json:"owner_bucket"`
 }
 
 type FinancialOwnerAccount struct {

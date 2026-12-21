@@ -17,6 +17,7 @@ import (
 	financialHandlers "maagi/internal/modules/financial/presentation/handlers"
 	rentalServices "maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
+	taxRepositories "maagi/internal/modules/tax/infrastructure/repositories"
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	sharedConfig "maagi/internal/shared/config"
 	sharedDomain "maagi/internal/shared/domain"
@@ -372,6 +373,8 @@ func wireRecurringInvoiceGeneration(app *bootstrap.Application, m *FinancialModu
 		generator = generator.WithNumberer(m.invoiceNumberer)
 	}
 	generator = generator.WithOutbox(app.OutboxStore)
+	// Renter withholding at source: the deduction line of each rent invoice (property tax redesign §6.2).
+	generator = generator.WithRentWithholding(rentWithholdingLinesAdapter{reader: taxRepositories.NewSqlcRentWithholdingReader(app.PilotPgxPool), country: tenantCountryResolver(app)})
 
 	// #498 Option B: post the renter-AR charge synchronously in the generate tx so a
 	// large catch-up sweep can't lose the charge to the async bus. Same poster the

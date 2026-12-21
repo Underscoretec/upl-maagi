@@ -825,11 +825,12 @@ func (h *LeaseHandler) SearchLeases(c *gin.Context) {
 	presentation.SendSuccessResponse(c, http.StatusOK, "Operation completed successfully", response)
 }
 
-// sendFirstPaymentInputsError maps an INVALID_FIRST_PAYMENT_INPUTS domain error
-// to a coded 400 (the UI localizes the code). Reports whether it responded.
+// sendFirstPaymentInputsError maps an INVALID_FIRST_PAYMENT_INPUTS domain error, or a renter withholding
+// one, to a coded 400 (the UI localizes the code). Reports whether it responded.
 func sendFirstPaymentInputsError(c *gin.Context, err error) bool {
 	var de *domain.DomainError
-	if errors.As(err, &de) && de.Type == "INVALID_FIRST_PAYMENT_INPUTS" {
+	if errors.As(err, &de) && (de.Type == "INVALID_FIRST_PAYMENT_INPUTS" ||
+		de.Type == rentalDomain.ErrCodeRentWithholdingNotAllowed || de.Type == rentalDomain.ErrCodeRentWithholdingInvalidDate) {
 		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
 		return true
 	}

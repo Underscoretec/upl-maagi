@@ -28,30 +28,40 @@ const createPropertyTaxAccount = `-- name: CreatePropertyTaxAccount :exec
 INSERT INTO tax.property_tax_accounts (
     id, tenant_id, owner_id, owner_code, account_number_encrypted,
     tax_center, accounting_post, jurisdiction_code, status, registration_date,
-    current_management_type, created_at, updated_at, created_by, updated_by
+    current_management_type, created_at, updated_at, created_by, updated_by,
+    taxpayer_type, tax_regime, origin,
+    declaration_fee_policy, declaration_fee_discount_percent, taxpayer_subcategory
 ) VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15
+    $11, $12, $13, $14, $15,
+    $16, $17, $18,
+    $19, $20, $21
 )
 `
 
 type CreatePropertyTaxAccountParams struct {
-	ID                     pgtype.UUID        `json:"id"`
-	TenantID               pgtype.UUID        `json:"tenant_id"`
-	OwnerID                pgtype.UUID        `json:"owner_id"`
-	OwnerCode              pgtype.Text        `json:"owner_code"`
-	AccountNumberEncrypted []byte             `json:"account_number_encrypted"`
-	TaxCenter              pgtype.Text        `json:"tax_center"`
-	AccountingPost         pgtype.Text        `json:"accounting_post"`
-	JurisdictionCode       pgtype.Text        `json:"jurisdiction_code"`
-	Status                 pgtype.Text        `json:"status"`
-	RegistrationDate       pgtype.Date        `json:"registration_date"`
-	CurrentManagementType  pgtype.Text        `json:"current_management_type"`
-	CreatedAt              pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
-	CreatedBy              pgtype.UUID        `json:"created_by"`
-	UpdatedBy              pgtype.UUID        `json:"updated_by"`
+	ID                            pgtype.UUID        `json:"id"`
+	TenantID                      pgtype.UUID        `json:"tenant_id"`
+	OwnerID                       pgtype.UUID        `json:"owner_id"`
+	OwnerCode                     pgtype.Text        `json:"owner_code"`
+	AccountNumberEncrypted        []byte             `json:"account_number_encrypted"`
+	TaxCenter                     pgtype.Text        `json:"tax_center"`
+	AccountingPost                pgtype.Text        `json:"accounting_post"`
+	JurisdictionCode              pgtype.Text        `json:"jurisdiction_code"`
+	Status                        pgtype.Text        `json:"status"`
+	RegistrationDate              pgtype.Date        `json:"registration_date"`
+	CurrentManagementType         pgtype.Text        `json:"current_management_type"`
+	CreatedAt                     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                     pgtype.Timestamptz `json:"updated_at"`
+	CreatedBy                     pgtype.UUID        `json:"created_by"`
+	UpdatedBy                     pgtype.UUID        `json:"updated_by"`
+	TaxpayerType                  pgtype.Text        `json:"taxpayer_type"`
+	TaxRegime                     pgtype.Text        `json:"tax_regime"`
+	Origin                        string             `json:"origin"`
+	DeclarationFeePolicy          pgtype.Text        `json:"declaration_fee_policy"`
+	DeclarationFeeDiscountPercent pgtype.Int2        `json:"declaration_fee_discount_percent"`
+	TaxpayerSubcategory           pgtype.Text        `json:"taxpayer_subcategory"`
 }
 
 // property_tax_account.sql — sqlc queries for tax.property_tax_accounts, the
@@ -78,6 +88,12 @@ func (q *Queries) CreatePropertyTaxAccount(ctx context.Context, arg CreateProper
 		arg.UpdatedAt,
 		arg.CreatedBy,
 		arg.UpdatedBy,
+		arg.TaxpayerType,
+		arg.TaxRegime,
+		arg.Origin,
+		arg.DeclarationFeePolicy,
+		arg.DeclarationFeeDiscountPercent,
+		arg.TaxpayerSubcategory,
 	)
 	return err
 }
@@ -101,7 +117,7 @@ func (q *Queries) DeletePropertyTaxAccount(ctx context.Context, arg DeleteProper
 }
 
 const getPropertyTaxAccountByID = `-- name: GetPropertyTaxAccountByID :one
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.property_tax_accounts
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.property_tax_accounts
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -130,12 +146,18 @@ func (q *Queries) GetPropertyTaxAccountByID(ctx context.Context, arg GetProperty
 		&i.UpdatedBy,
 		&i.Version,
 		&i.CurrentManagementType,
+		&i.TaxpayerType,
+		&i.TaxRegime,
+		&i.TaxpayerSubcategory,
+		&i.Origin,
+		&i.DeclarationFeePolicy,
+		&i.DeclarationFeeDiscountPercent,
 	)
 	return i, err
 }
 
 const getPropertyTaxAccountByOwnerAndJurisdiction = `-- name: GetPropertyTaxAccountByOwnerAndJurisdiction :one
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.property_tax_accounts
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.property_tax_accounts
 WHERE tenant_id = $1 AND owner_id = $2 AND jurisdiction_code = $3
 `
 
@@ -165,12 +187,18 @@ func (q *Queries) GetPropertyTaxAccountByOwnerAndJurisdiction(ctx context.Contex
 		&i.UpdatedBy,
 		&i.Version,
 		&i.CurrentManagementType,
+		&i.TaxpayerType,
+		&i.TaxRegime,
+		&i.TaxpayerSubcategory,
+		&i.Origin,
+		&i.DeclarationFeePolicy,
+		&i.DeclarationFeeDiscountPercent,
 	)
 	return i, err
 }
 
 const getPropertyTaxAccountByOwnerCode = `-- name: GetPropertyTaxAccountByOwnerCode :one
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.property_tax_accounts
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.property_tax_accounts
 WHERE tenant_id = $1 AND owner_code = $2
 `
 
@@ -199,12 +227,18 @@ func (q *Queries) GetPropertyTaxAccountByOwnerCode(ctx context.Context, arg GetP
 		&i.UpdatedBy,
 		&i.Version,
 		&i.CurrentManagementType,
+		&i.TaxpayerType,
+		&i.TaxRegime,
+		&i.TaxpayerSubcategory,
+		&i.Origin,
+		&i.DeclarationFeePolicy,
+		&i.DeclarationFeeDiscountPercent,
 	)
 	return i, err
 }
 
 const listPropertyTaxAccountsByJurisdiction = `-- name: ListPropertyTaxAccountsByJurisdiction :many
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.property_tax_accounts
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.property_tax_accounts
 WHERE tenant_id = $1 AND jurisdiction_code = $2
 ORDER BY created_at DESC
 `
@@ -240,6 +274,12 @@ func (q *Queries) ListPropertyTaxAccountsByJurisdiction(ctx context.Context, arg
 			&i.UpdatedBy,
 			&i.Version,
 			&i.CurrentManagementType,
+			&i.TaxpayerType,
+			&i.TaxRegime,
+			&i.TaxpayerSubcategory,
+			&i.Origin,
+			&i.DeclarationFeePolicy,
+			&i.DeclarationFeeDiscountPercent,
 		); err != nil {
 			return nil, err
 		}
@@ -252,7 +292,7 @@ func (q *Queries) ListPropertyTaxAccountsByJurisdiction(ctx context.Context, arg
 }
 
 const listPropertyTaxAccountsByOwner = `-- name: ListPropertyTaxAccountsByOwner :many
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.property_tax_accounts
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.property_tax_accounts
 WHERE tenant_id = $1 AND owner_id = $2
 ORDER BY jurisdiction_code ASC
 `
@@ -288,6 +328,12 @@ func (q *Queries) ListPropertyTaxAccountsByOwner(ctx context.Context, arg ListPr
 			&i.UpdatedBy,
 			&i.Version,
 			&i.CurrentManagementType,
+			&i.TaxpayerType,
+			&i.TaxRegime,
+			&i.TaxpayerSubcategory,
+			&i.Origin,
+			&i.DeclarationFeePolicy,
+			&i.DeclarationFeeDiscountPercent,
 		); err != nil {
 			return nil, err
 		}
@@ -300,7 +346,7 @@ func (q *Queries) ListPropertyTaxAccountsByOwner(ctx context.Context, arg ListPr
 }
 
 const listPropertyTaxAccountsByStatus = `-- name: ListPropertyTaxAccountsByStatus :many
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.property_tax_accounts
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.property_tax_accounts
 WHERE tenant_id = $1 AND status = $2
 ORDER BY created_at DESC
 `
@@ -336,6 +382,12 @@ func (q *Queries) ListPropertyTaxAccountsByStatus(ctx context.Context, arg ListP
 			&i.UpdatedBy,
 			&i.Version,
 			&i.CurrentManagementType,
+			&i.TaxpayerType,
+			&i.TaxRegime,
+			&i.TaxpayerSubcategory,
+			&i.Origin,
+			&i.DeclarationFeePolicy,
+			&i.DeclarationFeeDiscountPercent,
 		); err != nil {
 			return nil, err
 		}
@@ -348,7 +400,7 @@ func (q *Queries) ListPropertyTaxAccountsByStatus(ctx context.Context, arg ListP
 }
 
 const listPropertyTaxAccountsByTenant = `-- name: ListPropertyTaxAccountsByTenant :many
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.property_tax_accounts
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.property_tax_accounts
 WHERE tenant_id = $1
 ORDER BY created_at DESC
 LIMIT $2 OFFSET $3
@@ -386,6 +438,12 @@ func (q *Queries) ListPropertyTaxAccountsByTenant(ctx context.Context, arg ListP
 			&i.UpdatedBy,
 			&i.Version,
 			&i.CurrentManagementType,
+			&i.TaxpayerType,
+			&i.TaxRegime,
+			&i.TaxpayerSubcategory,
+			&i.Origin,
+			&i.DeclarationFeePolicy,
+			&i.DeclarationFeeDiscountPercent,
 		); err != nil {
 			return nil, err
 		}
@@ -408,23 +466,35 @@ UPDATE tax.property_tax_accounts SET
     registration_date = $9,
     current_management_type = $10,
     updated_at = $11,
-    updated_by = $12
+    updated_by = $12,
+    taxpayer_type = $13,
+    tax_regime = $14,
+    origin = $15,
+    declaration_fee_policy = $16,
+    declaration_fee_discount_percent = $17,
+    taxpayer_subcategory = $18
 WHERE id = $1 AND tenant_id = $2
 `
 
 type UpdatePropertyTaxAccountParams struct {
-	ID                     pgtype.UUID        `json:"id"`
-	TenantID               pgtype.UUID        `json:"tenant_id"`
-	OwnerCode              pgtype.Text        `json:"owner_code"`
-	AccountNumberEncrypted []byte             `json:"account_number_encrypted"`
-	TaxCenter              pgtype.Text        `json:"tax_center"`
-	AccountingPost         pgtype.Text        `json:"accounting_post"`
-	JurisdictionCode       pgtype.Text        `json:"jurisdiction_code"`
-	Status                 pgtype.Text        `json:"status"`
-	RegistrationDate       pgtype.Date        `json:"registration_date"`
-	CurrentManagementType  pgtype.Text        `json:"current_management_type"`
-	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy              pgtype.UUID        `json:"updated_by"`
+	ID                            pgtype.UUID        `json:"id"`
+	TenantID                      pgtype.UUID        `json:"tenant_id"`
+	OwnerCode                     pgtype.Text        `json:"owner_code"`
+	AccountNumberEncrypted        []byte             `json:"account_number_encrypted"`
+	TaxCenter                     pgtype.Text        `json:"tax_center"`
+	AccountingPost                pgtype.Text        `json:"accounting_post"`
+	JurisdictionCode              pgtype.Text        `json:"jurisdiction_code"`
+	Status                        pgtype.Text        `json:"status"`
+	RegistrationDate              pgtype.Date        `json:"registration_date"`
+	CurrentManagementType         pgtype.Text        `json:"current_management_type"`
+	UpdatedAt                     pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy                     pgtype.UUID        `json:"updated_by"`
+	TaxpayerType                  pgtype.Text        `json:"taxpayer_type"`
+	TaxRegime                     pgtype.Text        `json:"tax_regime"`
+	Origin                        string             `json:"origin"`
+	DeclarationFeePolicy          pgtype.Text        `json:"declaration_fee_policy"`
+	DeclarationFeeDiscountPercent pgtype.Int2        `json:"declaration_fee_discount_percent"`
+	TaxpayerSubcategory           pgtype.Text        `json:"taxpayer_subcategory"`
 }
 
 func (q *Queries) UpdatePropertyTaxAccount(ctx context.Context, arg UpdatePropertyTaxAccountParams) (int64, error) {
@@ -441,6 +511,12 @@ func (q *Queries) UpdatePropertyTaxAccount(ctx context.Context, arg UpdateProper
 		arg.CurrentManagementType,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.TaxpayerType,
+		arg.TaxRegime,
+		arg.Origin,
+		arg.DeclarationFeePolicy,
+		arg.DeclarationFeeDiscountPercent,
+		arg.TaxpayerSubcategory,
 	)
 	if err != nil {
 		return 0, err

@@ -86,6 +86,7 @@ type PaymentBatchRowRecord struct {
 	TenantID       string
 	OwnerID        string
 	OwnerName      string
+	OwnerSalutation string
 	State          BatchRowState
 	AmountAmount   *int64
 	AmountCurrency *string
@@ -126,6 +127,7 @@ type BatchRowMoney struct {
 type BatchRowDetail struct {
 	OwnerID   string        `json:"owner_id"`
 	OwnerName string        `json:"owner_name"`
+	OwnerSalutation string  `json:"owner_salutation,omitempty"`
 	State     BatchRowState `json:"state"`
 	Amount    *BatchRowMoney `json:"amount,omitempty"`
 	ErrorCode *string       `json:"error_code,omitempty"`
@@ -205,6 +207,7 @@ func (s *PaymentBatchService) GetBatchDetail(
 		detail := BatchRowDetail{
 			OwnerID:   r.OwnerID,
 			OwnerName: r.OwnerName,
+			OwnerSalutation: r.OwnerSalutation,
 			State:     r.State,
 			ErrorCode: r.ErrorCode,
 		}

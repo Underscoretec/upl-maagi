@@ -37,6 +37,8 @@ class ExpenseApiClient {
       `/expenses?${params}`
     )
     const data = handleApiResponse(response)
+    // The total of every matching expense (minor units), sent beside the page.
+    const extra = data as unknown as { amount_total?: unknown; currency?: string }
     // The backend returns a flat paginated shape: { items, total, page, page_size, ... }
     // handleApiResponse unwraps the outer { success, data } envelope, so `data` here
     // is already the paginated object — NOT nested { data: [...], meta: {...} }.
@@ -46,6 +48,8 @@ class ExpenseApiClient {
       page: data.page ?? data.meta?.page ?? page,
       limit: data.page_size ?? data.meta?.limit ?? limit,
       has_more: data.has_next ?? data.meta?.hasNext ?? false,
+      amount_total: typeof extra.amount_total === 'number' ? extra.amount_total : undefined,
+      currency: extra.currency,
     }
   }
 

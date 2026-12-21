@@ -98,8 +98,9 @@ func SetupRentalRoutes(
 	registerLeaseRoutes := func(leases *gin.RouterGroup) {
 		leases.POST("", authMiddleware.RequirePermission("leases", "create"), leaseHandler.CreateLease)
 		leases.GET("", leaseHandler.ListLeases)
-		leases.GET("/export", leaseHandler.ExportLeasesCSV) // Must be before /:id to avoid conflict
-		leases.GET("/stats", leaseHandler.GetLeaseStats)    // Must be before /:id to avoid conflict
+		leases.GET("/export", leaseHandler.ExportLeasesCSV)                  // Must be before /:id to avoid conflict
+		leases.GET("/stats", leaseHandler.GetLeaseStats)                     // Must be before /:id to avoid conflict
+		leases.GET("/withholding-rule", leaseHandler.GetRentWithholdingRule) // Must be before /:id to avoid conflict
 		leases.GET("/:id", leaseHandler.GetLease)
 		leases.GET("/:id/invoice-preview", leaseHandler.GetInvoicePreview)
 		leases.GET("/:id/payment-summary", leaseHandler.GetPaymentSummary)

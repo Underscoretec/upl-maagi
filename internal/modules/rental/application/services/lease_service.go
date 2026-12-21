@@ -91,6 +91,7 @@ type LeaseService struct {
 	tenantRepo             tenantDomain.TenantRepository         // Optional: used to resolve tenant primary language
 	countryPackProfiles    CountryPackProfileReader              // Optional: L1 country-pack payment profile (nil = no L1 contribution)
 	depositCustodyDefault  DepositCustodyDefaultResolver         // Optional: who holds a new lease's deposit (nil = held by the agency)
+	rentWithholdingPolicy  RentWithholdingPolicy                 // Optional: which renters may withhold (nil = nobody)
 
 	// Wave 1D / Design A — payment-cadence resolver + first-payment row
 	// creation. firstPaymentService and the standalone status-provider are gone
@@ -450,6 +451,11 @@ type CreateLeaseRequest struct {
 	LeaseType         string `json:"lease_type,omitempty"`
 	CompositionChoice string `json:"composition_choice,omitempty"`
 
+	// RentWithholding, when its from date is set, records that the renter withholds the owner's tax
+	// instalment from the rent from that day (property tax redesign §6.2). Allowed only for the renter and
+	// lease types of the country's rule.
+	RentWithholding *rentalDomain.RentWithholdingInput `json:"rent_withholding,omitempty"`
+
 	// CommissionOverride, when set, records a per-lease agency-commission override
 	// (the wizard's commission field deviating from the engagement default). After
 	// the lease is created it is written as a lease-scope financial.commission_rules
@@ -551,6 +557,8 @@ type PatchLeaseRequest struct {
 
 	// Classification + portal
 	LeaseType *string `json:"lease_type,omitempty"`
+	// RentWithholding sets the renter's withholding period; {"from": null} clears it.
+	RentWithholding *rentalDomain.RentWithholdingInput `json:"rent_withholding,omitempty"`
 	// CompositionChoice is the residential regulatory track (enregistrement | legalisation).
 	CompositionChoice *string `json:"composition_choice,omitempty"`
 	SendPortalInvite  *bool   `json:"send_portal_invite,omitempty"`
@@ -578,6 +586,7 @@ func (r *PatchLeaseRequest) HasFieldEdits() bool {
 		r.EndDate != nil ||
 		r.MoveInDate != nil ||
 		r.LeaseType != nil ||
+		r.RentWithholding != nil ||
 		r.SendPortalInvite != nil ||
 		r.ContractURL != nil ||
 		r.LeaseTerms != nil ||

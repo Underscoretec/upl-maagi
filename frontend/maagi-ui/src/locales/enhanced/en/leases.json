@@ -1146,5 +1146,21 @@
     "loadError": "Couldn't load this setting.",
     "saveError": "Couldn't save this setting. Try again.",
     "changeSummary": "Change who holds the security deposit of new leases"
+  },
+  "withholding": {
+    "switch": "The renter withholds the tax on rental income from the rent",
+    "rateOne": "Withheld at {rate} of the rent and paid to the tax authority by the renter.",
+    "rateByOwner": "Withheld at {low} or {high} of the rent depending on the owner, and paid to the tax authority by the renter.",
+    "from": "Withholding from",
+    "fromHint": "Blank: from the lease start.",
+    "detailTitle": "Renter withholding",
+    "detailNone": "The renter pays the full rent.",
+    "detailSince": "The renter withholds the tax on rental income since {date}.",
+    "detailUntil": "The renter withholds the tax on rental income from {from} to {to}.",
+    "edit": "Change",
+    "stop": "Stop withholding",
+    "save": "Save",
+    "saved": "Withholding saved",
+    "notAllowed": "This renter cannot withhold tax on this lease."
   }
 }

@@ -12,6 +12,7 @@ import (
 	"maagi/internal/shared/config"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/i18n"
+	"maagi/internal/shared/infrastructure/messaging/outbox"
 )
 
 // ErrInsufficientClearedFunds is returned by Create (owner disbursements
@@ -110,6 +111,8 @@ type DisbursementService struct {
 	destinationRepo    domain.PartyAccountRepository
 	transactionService disbursementTransactionCreator // nil-safe
 	ledgerProjector    disbursementLedgerProjector    // nil-safe
+	batchAdvances      batchAdvanceChecker            // nil-safe
+	summarizer         DisbursementSummarizer         // nil-safe: exact KPI totals
 	logger             sharedDomain.Logger
 	payeeResolver      PayeeResolver          // nil-safe stub accepted
 	tenantLangResolver TenantLanguageResolver // nil-safe; defaults to "fr"
@@ -128,6 +131,9 @@ type DisbursementService struct {
 	// WithOwnerClearedFundsReader.
 	featureFlags       *config.FeatureFlags
 	clearedFundsReader OwnerClearedFundsReader
+	// availableFundsReader backs EnforceAvailable (Payment Center batches): the owner funds read
+	// model's Available, which counts expenses, advance recoveries and opening balances.
+	availableFundsReader OwnerAvailableFundsReader
 
 	// F2b-A additions, all nil-safe (each degrades independently so a
 	// partially-wired deployment doesn't panic):
@@ -152,6 +158,34 @@ type DisbursementService struct {
 	// refused rather than stored unchecked.
 	paymentRepo      domain.DisbursementPaymentRepository
 	channelValidator ExpenseChannelValidator
+
+	// bills + billPayer: a vendor disbursement pays approved bills (disbursement_bills.go).
+	bills     DisbursementBillStore
+	billPayer disbursementBillPayer
+
+	// events writes disbursement.paid (and any later events) to the outbox in the
+	// transition's unit of work, so a payout notice goes out once it commits.
+	events outbox.Writer
+}
+
+// WithOutbox wires the outbox the disbursement's events are written to.
+func (s *DisbursementService) WithOutbox(w outbox.Writer) *DisbursementService {
+	s.events = w
+	return s
+}
+
+// saveEvents writes the disbursement's pending events in the caller's unit of work.
+func (s *DisbursementService) saveEvents(txCtx context.Context, d *domain.Disbursement) error {
+	if s.events == nil {
+		return nil
+	}
+	for _, e := range d.GetEvents() {
+		if err := s.events.SaveEventCtx(txCtx, e); err != nil {
+			return fmt.Errorf("failed to save disbursement event to outbox: %w", err)
+		}
+	}
+	d.ClearEvents()
+	return nil
 }
 
 // WithPaymentRepository wires the disbursement payment store.
@@ -183,6 +217,38 @@ func (s *DisbursementService) WithOwnerClearedFundsReader(r OwnerClearedFundsRea
 }
 
 // WithTxManager wires the driver-agnostic unit-of-work Transition runs on.
+// OwnerAvailableFundsReader returns what an owner has available to disburse now: the owner's
+// balance less disbursements in progress. Implemented by *OwnerFundsService.
+type OwnerAvailableFundsReader interface {
+	AvailableForOwner(ctx context.Context, tenantID, ownerID sharedDomain.ID) (sharedDomain.Money, error)
+}
+
+// WithOwnerAvailableFundsReader wires the funds check used by requests with EnforceAvailable.
+func (s *DisbursementService) WithOwnerAvailableFundsReader(r OwnerAvailableFundsReader) *DisbursementService {
+	s.availableFundsReader = r
+	return s
+}
+
+// batchAdvanceChecker tells whether a disbursement still has a batch advance to
+// send with it. Implemented by *repositories.DisbursementBatchRepository.
+type batchAdvanceChecker interface {
+	HasPendingBatchAdvance(ctx context.Context, tenantID, disbursementID sharedDomain.ID) (bool, error)
+}
+
+// WithSummarizer makes GetKPIAggregate exact (one aggregate query instead of the first 100 rows of
+// each status).
+func (s *DisbursementService) WithSummarizer(r DisbursementSummarizer) *DisbursementService {
+	s.summarizer = r
+	return s
+}
+
+// WithBatchAdvanceChecker stops a disbursement prepared in a batch with an advance
+// from being sent on its own: the batch sends both parts as one payment.
+func (s *DisbursementService) WithBatchAdvanceChecker(c batchAdvanceChecker) *DisbursementService {
+	s.batchAdvances = c
+	return s
+}
+
 func (s *DisbursementService) WithTxManager(tx persistence.TxManager) *DisbursementService {
 	s.tx = tx
 	return s
@@ -286,13 +352,20 @@ type CreateDisbursementRequest struct {
 	ReferencePeriodEnd   *time.Time
 	LinkedArtefactType   string
 	LinkedArtefactID     *sharedDomain.ID
-	Notes                string
+	// BillIDs are the approved bills a vendor disbursement pays (required for a vendor, refused
+	// for anyone else); Amount must be their total.
+	BillIDs []sharedDomain.ID
+	Notes   string
 	// PayeeNameHint is a free-text display name provided by the caller for
 	// synthetic payees (tax_authority / other) where the resolver cannot
 	// look up an entity record. The PayeeResolver uses it as the snapshot
 	// name when no real entity is found, preventing the list cell from
 	// falling back to the raw UUID.
 	PayeeNameHint string
+	// EnforceAvailable applies the owner cleared-funds check (locked, in the same unit-of-work as
+	// the insert) whatever the clearance-gate setting. Payment Center batches set it: a batch
+	// disbursement never pays more than the owner's available funds; any excess is an advance.
+	EnforceAvailable bool
 }
 
 // TransitionAction enumerates the allowed action strings for Transition.
@@ -302,7 +375,6 @@ const (
 	ActionRequestSignature TransitionAction = "request_signature"
 	ActionMarkDeposited    TransitionAction = "mark_deposited"
 	ActionConfirm          TransitionAction = "confirm"
-	ActionValidate         TransitionAction = "validate"
 	ActionCancel           TransitionAction = "cancel"
 	ActionFail             TransitionAction = "fail"
 )
@@ -354,6 +426,16 @@ func (s *DisbursementService) Create(
 			"method must be one of: bank_transfer, mobile_money, cash, check, wire_swift, other")
 	}
 	method := domain.DisbursementMethod(req.Method)
+
+	if payeeType == domain.PayeeTypeVendor && len(req.BillIDs) == 0 {
+		return nil, sharedDomain.NewDomainError("vendor_bills_required", "a vendor payment must name the approved bills it pays")
+	}
+	if payeeType != domain.PayeeTypeVendor && len(req.BillIDs) > 0 {
+		return nil, sharedDomain.NewDomainError("bills_only_for_vendors", "only a vendor payment can pay bills")
+	}
+	if len(req.BillIDs) > 0 && (s.bills == nil || s.tx == nil) {
+		return nil, sharedDomain.NewDomainError("bill_payment_unavailable", "bills cannot be paid right now")
+	}
 
 	// Resolve payee snapshot.
 	var payeeSnapshotMap map[string]interface{}
@@ -420,14 +502,7 @@ func (s *DisbursementService) Create(
 
 		destinationID = req.DestinationID
 
-		snapshotMap := map[string]interface{}{
-			"id":         dest.ID.String(),
-			"kind":       string(dest.Kind),
-			"label":      dest.Label,
-			"currency":   dest.Currency,
-			"is_primary": dest.IsPrimary,
-		}
-		destinationSnapshotJSON, err = json.Marshal(snapshotMap)
+		destinationSnapshotJSON, err = json.Marshal(dest.Snapshot())
 		if err != nil {
 			return nil, fmt.Errorf("failed to marshal destination snapshot: %w", err)
 		}
@@ -451,6 +526,9 @@ func (s *DisbursementService) Create(
 	if err != nil {
 		return nil, err
 	}
+	if err := s.fillDefaultDestination(ctx, d, tenantID); err != nil {
+		return nil, err
+	}
 
 	// Carry optional linkage fields.
 	if req.Notes != "" {
@@ -461,6 +539,34 @@ func (s *DisbursementService) Create(
 	}
 	if req.LinkedArtefactID != nil {
 		d.SourceID = req.LinkedArtefactID
+	}
+
+	// A vendor payment: lock its bills, check them, and save it with them.
+	if len(req.BillIDs) > 0 {
+		billIDs := uniqueIDs(req.BillIDs)
+		if len(billIDs) == 1 {
+			d.SourceType, d.SourceID = "expense", &billIDs[0]
+		}
+		if err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+			bills, lockErr := s.bills.LockBillsForPayment(txCtx, tenantID, billIDs)
+			if lockErr != nil {
+				return lockErr
+			}
+			if checkErr := checkBills(bills, len(billIDs), req.PayeeID, req.Amount); checkErr != nil {
+				return checkErr
+			}
+			if createErr := s.disbursementRepo.Create(txCtx, d); createErr != nil {
+				return createErr
+			}
+			return s.bills.AddBills(txCtx, tenantID, d.ID, bills)
+		}); err != nil {
+			return nil, err
+		}
+		s.logger.Info("Vendor disbursement created",
+			sharedDomain.Field{Key: "id", Value: d.ID},
+			sharedDomain.Field{Key: "bills", Value: len(billIDs)},
+		)
+		return d, nil
 	}
 
 	// Clearance gate (F2b-B/F2b-A): an owner disbursement cannot exceed the
@@ -475,8 +581,8 @@ func (s *DisbursementService) Create(
 	// gated — vendor/renter/tax_authority/other disbursements are never
 	// affected.
 	gateApplies := payeeType == domain.PayeeTypeOwner &&
-		s.clearedFundsReader != nil &&
-		s.effectiveClearanceGateEnabled(ctx, tenantID)
+		((req.EnforceAvailable && s.availableFundsReader != nil) ||
+			(s.clearedFundsReader != nil && s.effectiveClearanceGateEnabled(ctx, tenantID)))
 
 	if gateApplies && s.tx != nil {
 		// Run the balance check AND the insert on one unit-of-work so the
@@ -559,6 +665,24 @@ func (s *DisbursementService) checkOwnerClearanceGate(
 		}
 	}
 
+	if req.EnforceAvailable && s.availableFundsReader != nil {
+		// The owner funds read model: balance less disbursements in progress, the same Available
+		// the Payment Center shows. Read after the lock, so a concurrent draft is already counted.
+		available, err := s.availableFundsReader.AvailableForOwner(ctx, tenantID, req.PayeeID)
+		if err != nil {
+			return err
+		}
+		if available.Currency != "" && available.Currency != req.Amount.Currency {
+			return sharedDomain.NewDomainError("disbursement_cleared_funds_currency_mismatch",
+				fmt.Sprintf("owner's funds currency %q does not match disbursement amount currency %q",
+					available.Currency, req.Amount.Currency))
+		}
+		if req.Amount.Amount > available.Amount {
+			return ErrInsufficientClearedFunds
+		}
+		return nil
+	}
+
 	cf, cfErr := s.clearedFundsReader.ClearedFundsForOwner(ctx, req.PayeeID, tenantID)
 	if cfErr != nil {
 		return cfErr
@@ -620,128 +744,6 @@ func (s *DisbursementService) List(
 	return s.disbursementRepo.List(ctx, filters, tenantID)
 }
 
-// ─── GetKPIAggregate (Financial Control Center, Build 2) ─────────────────────
-
-// DisbursementKPIAggregate is the service-level aggregate backing the
-// Financial Control Center's AmountToPay/Payables blocks (reporting's
-// DisbursementKPIReader port). It mirrors the four "awaiting action" buckets
-// disbursement_handler.go's GetKPIs computes handler-side (Pending Signature/
-// Deposit/Confirmation/Validation), plus a Blocked bucket (status=failed)
-// the handler route does not surface today.
-//
-// Phase 1 note (same caveat as the handler): computed by calling List once
-// per status bucket with a page cap, not a single aggregate SQL query. A
-// Phase-2 optimisation should push this into one query when the endpoint
-// becomes a hot path (see disbursement_handler.go's GetKPIs comment).
-type DisbursementKPIAggregate struct {
-	PendingSignatureCount    int64
-	PendingSignatureTotal    int64
-	PendingDepositCount      int64
-	PendingDepositTotal      int64
-	PendingConfirmationCount int64
-	PendingConfirmationTotal int64
-	PendingValidationCount   int64
-	PendingValidationTotal   int64
-	BlockedCount             int64
-	BlockedTotal             int64
-	Currency                 string
-
-	// Financial Control Center Payables panel sub-counts (mockup page 31).
-	// OwnersReadyCount/SuppliersReadyCount are the payee_type=owner/vendor
-	// subsets of the SAME four "ready" buckets above (Draft/
-	// PendingSignature/Deposited/Confirmed) — tallied from the rows already
-	// fetched per bucket below, no extra List calls.
-	// BatchesAwaitingApprovalCount is just PendingDepositCount by another
-	// name: per this file's statusBuckets comment, each field counts rows
-	// AWAITING the named action, so "PendingDepositCount" is the count of
-	// rows currently in status=pending_signature — i.e. awaiting the next
-	// approval/deposit step, which is what the mockup's "batches awaiting
-	// approval" panel means (see disbursement_handler.go's GetKPIs bucket-
-	// naming comment for the same awaiting-the-named-action convention).
-	OwnersReadyCount             int64
-	SuppliersReadyCount          int64
-	BatchesAwaitingApprovalCount int64
-}
-
-// GetKPIAggregate computes the disbursement-pipeline KPI buckets for
-// tenantID, UNBOUNDED by date (dateFrom/dateTo nil) — the pre-Control-Center-
-// month-navigation behaviour every existing caller keeps. Delegates to
-// GetKPIAggregateForPeriod; kept as its own method so callers outside the
-// Financial Control Center (and existing tests) are unaffected by the period
-// parameter added below.
-func (s *DisbursementService) GetKPIAggregate(ctx context.Context, tenantID sharedDomain.ID) (*DisbursementKPIAggregate, error) {
-	return s.GetKPIAggregateForPeriod(ctx, tenantID, nil, nil)
-}
-
-// GetKPIAggregateForPeriod is GetKPIAggregate, optionally bounded to
-// [dateFrom, dateTo] (both nil = unbounded, identical to GetKPIAggregate).
-// Added for the Financial Control Center's month-scoping fix (Fix 1,
-// docs/proposals/agency/finance-control-center-and-clearance.md): the
-// AmountToPay/Payables blocks need to reflect disbursements relevant to the
-// SELECTED month, not an always-unbounded current queue. dateFrom/dateTo map
-// onto domain.DisbursementFilters.DateFrom/DateTo — i.e. created_at, the
-// disbursement's OWN creation date, which this increment treats as the
-// "relevant date" (reference_period_start/end would be the other reading the
-// task note allows; created_at is simpler and consistent with how List's
-// existing filters already work — no new filter field needed).
-func (s *DisbursementService) GetKPIAggregateForPeriod(ctx context.Context, tenantID sharedDomain.ID, dateFrom, dateTo *time.Time) (*DisbursementKPIAggregate, error) {
-	agg := &DisbursementKPIAggregate{Currency: "XOF"}
-
-	// The four "ready" statuses — disbursements awaiting any pending-action
-	// stage, the same population AmountToPay/Payables.Ready is built from
-	// (reporting's control_center_service.go). Used below to decide which
-	// bucket's rows count toward Owners/SuppliersReadyCount.
-	readyStatus := map[domain.DisbursementStatus]bool{
-		domain.DisbursementStatusDraft:            true,
-		domain.DisbursementStatusPendingSignature: true,
-		domain.DisbursementStatusDeposited:        true,
-		domain.DisbursementStatusConfirmed:        true,
-	}
-
-	statusBuckets := []struct {
-		status domain.DisbursementStatus
-		setFn  func(count, total int64)
-	}{
-		{domain.DisbursementStatusDraft, func(n, t int64) { agg.PendingSignatureCount, agg.PendingSignatureTotal = n, t }},
-		{domain.DisbursementStatusPendingSignature, func(n, t int64) { agg.PendingDepositCount, agg.PendingDepositTotal = n, t }},
-		{domain.DisbursementStatusDeposited, func(n, t int64) { agg.PendingConfirmationCount, agg.PendingConfirmationTotal = n, t }},
-		{domain.DisbursementStatusConfirmed, func(n, t int64) { agg.PendingValidationCount, agg.PendingValidationTotal = n, t }},
-		{domain.DisbursementStatusFailed, func(n, t int64) { agg.BlockedCount, agg.BlockedTotal = n, t }},
-	}
-
-	var maxTotal int64
-	for _, bucket := range statusBuckets {
-		st := bucket.status
-		filters := domain.DisbursementFilters{Status: &st, Page: 1, PageSize: 100, DateFrom: dateFrom, DateTo: dateTo}
-		items, total, err := s.List(ctx, filters, tenantID)
-		if err != nil {
-			return nil, fmt.Errorf("disbursement KPI aggregate (status=%s): %w", st, err)
-		}
-		var bucketTotal int64
-		for _, d := range items {
-			bucketTotal += d.Amount.Amount
-			if d.Amount.Amount > maxTotal {
-				maxTotal = d.Amount.Amount
-				if d.Amount.Currency != "" {
-					agg.Currency = d.Amount.Currency
-				}
-			}
-			if readyStatus[st] {
-				switch d.PayeeType {
-				case domain.PayeeTypeOwner:
-					agg.OwnersReadyCount++
-				case domain.PayeeTypeVendor:
-					agg.SuppliersReadyCount++
-				}
-			}
-		}
-		bucket.setFn(total, bucketTotal)
-	}
-	agg.BatchesAwaitingApprovalCount = agg.PendingDepositCount
-
-	return agg, nil
-}
-
 // ─── Transition ───────────────────────────────────────────────────────────────
 
 // Transition applies the requested state-machine action to the Disbursement
@@ -777,9 +779,26 @@ func (s *DisbursementService) Transition(
 		var transitionErr error
 		switch action {
 		case ActionRequestSignature:
+			// Bank details added after the draft was made: send to the payee's default account.
+			if fillErr := s.fillDefaultDestination(txCtx, d, tenantID); fillErr != nil {
+				return fillErr
+			}
 			transitionErr = d.RequestSignature(userID)
 
 		case ActionMarkDeposited:
+			if s.batchAdvances != nil {
+				pending, checkErr := s.batchAdvances.HasPendingBatchAdvance(txCtx, tenantID, d.ID)
+				if checkErr != nil {
+					return checkErr
+				}
+				if pending {
+					return sharedDomain.NewDomainError("disbursement_sent_with_batch",
+						"this disbursement goes out with its batch, together with the owner's advance")
+				}
+			}
+			if fillErr := s.fillDefaultDestination(txCtx, d, tenantID); fillErr != nil {
+				return fillErr
+			}
 			// Accept either a document UUID (when a scan is uploaded) OR a
 			// free-text reference (bank slip, transfer ref). At least one
 			// must be present so the deposit is traceable.
@@ -790,6 +809,25 @@ func (s *DisbursementService) Transition(
 			if s.paymentRepo == nil {
 				return sharedDomain.NewDomainError("disbursement_payments_unavailable",
 					"disbursement payments cannot be recorded right now")
+			}
+			// A vendor payment: sending it pays its bills, each with its own payment posting.
+			bills, billsErr := s.openBills(txCtx, tenantID, d.ID)
+			if billsErr != nil {
+				return billsErr
+			}
+			if len(bills) > 0 {
+				if transitionErr = d.MarkDeposited(time.Now().UTC(), payload.DepositDocumentID, payload.DepositReference, userID); transitionErr != nil {
+					return transitionErr
+				}
+				txID, payErr := s.payBills(txCtx, d, bills, payload.DepositReference, tenantID, userID)
+				if payErr != nil {
+					return payErr
+				}
+				d.LedgerTransactionID = txID
+				if payErr := s.paymentRepo.Create(txCtx, d.FullPayment(userID)); payErr != nil {
+					return payErr
+				}
+				break
 			}
 			existing, listErr := s.paymentRepo.ListByDisbursement(txCtx, d.ID, tenantID)
 			if listErr != nil {
@@ -835,9 +873,6 @@ func (s *DisbursementService) Transition(
 			}
 			transitionErr = d.Confirm(time.Now().UTC(), payload.ConfirmationDocumentID, payload.ConfirmationReference, userID)
 
-		case ActionValidate:
-			transitionErr = d.Validate(userID)
-
 		case ActionCancel:
 			// Application-layer guard: once funds are deposited the cancellation
 			// path is closed — the disbursement must be failed or reversed
@@ -869,15 +904,25 @@ func (s *DisbursementService) Transition(
 
 		default:
 			return sharedDomain.NewDomainError("unknown_transition_action",
-				fmt.Sprintf("unknown action %q; valid actions are: request_signature, mark_deposited, confirm, validate, cancel, fail", string(action)))
+				fmt.Sprintf("unknown action %q; valid actions are: request_signature, mark_deposited, confirm, cancel, fail", string(action)))
 		}
 
 		if transitionErr != nil {
 			return transitionErr
 		}
 
+		// A cancelled or failed vendor payment gives its bills back, to be paid another way.
+		if (action == ActionCancel || action == ActionFail) && s.bills != nil {
+			if relErr := s.bills.Release(txCtx, tenantID, d.ID); relErr != nil {
+				return relErr
+			}
+		}
+
 		if updateErr := s.disbursementPgx.Update(txCtx, d); updateErr != nil {
 			return fmt.Errorf("failed to persist disbursement state change: %w", updateErr)
+		}
+		if evErr := s.saveEvents(txCtx, d); evErr != nil {
+			return evErr
 		}
 
 		result = d
@@ -894,6 +939,39 @@ func (s *DisbursementService) Transition(
 	)
 
 	return result, nil
+}
+
+// fillDefaultDestination gives a bank transfer or mobile money disbursement with no destination
+// the payee's default account of that kind, when there is one for payouts. A payee with no such
+// account keeps none; the Payment Center lists it under missing bank details.
+func (s *DisbursementService) fillDefaultDestination(ctx context.Context, d *domain.Disbursement, tenantID sharedDomain.ID) error {
+	if d.DestinationID != nil || s.destinationRepo == nil {
+		return nil
+	}
+	var kind domain.DestinationKind
+	switch d.Method {
+	case domain.DisbursementMethodBankTransfer:
+		kind = domain.DestinationKindBankTransfer
+	case domain.DisbursementMethodMobileMoney:
+		kind = domain.DestinationKindMobileMoney
+	default:
+		return nil
+	}
+	dest, err := s.destinationRepo.FindPrimaryForHolder(ctx, domain.HolderTypeOf(d.PayeeType), d.PayeeID, kind, tenantID)
+	if err != nil || dest == nil || !dest.HasPurpose(domain.AccountPurposePayout) {
+		return nil // no default account: the disbursement stays without one
+	}
+	if dest.Currency != "" && d.Amount.Currency != "" && dest.Currency != d.Amount.Currency {
+		return nil
+	}
+	snapshot, err := json.Marshal(dest.Snapshot())
+	if err != nil {
+		return fmt.Errorf("failed to marshal destination snapshot: %w", err)
+	}
+	id := dest.ID
+	d.DestinationID = &id
+	d.DestinationSnapshot = snapshot
+	return nil
 }
 
 // ─── UpdateDraft ──────────────────────────────────────────────────────────────
@@ -918,6 +996,13 @@ func (s *DisbursementService) UpdateDraft(
 	}
 
 	// Apply edits.
+	if edits.Amount != nil && edits.Amount.Amount != d.Amount.Amount {
+		if bills, billsErr := s.openBills(ctx, tenantID, d.ID); billsErr != nil {
+			return nil, billsErr
+		} else if len(bills) > 0 {
+			return nil, sharedDomain.NewDomainError("bill_amount_mismatch", "the amount must be the total of the bills")
+		}
+	}
 	if edits.Amount != nil {
 		if edits.Amount.Amount <= 0 {
 			return nil, sharedDomain.NewDomainError("invalid_amount",
@@ -958,14 +1043,7 @@ func (s *DisbursementService) UpdateDraft(
 		}
 		d.DestinationID = edits.DestinationID
 
-		snapshotMap := map[string]interface{}{
-			"id":         dest.ID.String(),
-			"kind":       string(dest.Kind),
-			"label":      dest.Label,
-			"currency":   dest.Currency,
-			"is_primary": dest.IsPrimary,
-		}
-		snapJSON, marshErr := json.Marshal(snapshotMap)
+		snapJSON, marshErr := json.Marshal(dest.Snapshot())
 		if marshErr != nil {
 			return nil, fmt.Errorf("failed to marshal destination snapshot: %w", marshErr)
 		}
@@ -981,120 +1059,6 @@ func (s *DisbursementService) UpdateDraft(
 	}
 
 	return d, nil
-}
-
-// ─── Payments ─────────────────────────────────────────────────────────────────
-
-// RecordPayment records one payment against a signed disbursement and posts
-// its ledger transaction, atomically. A payout can be paid in several
-// payments; the disbursement is marked deposited when they add up to its
-// amount.
-func (s *DisbursementService) RecordPayment(
-	ctx context.Context,
-	id sharedDomain.ID,
-	in domain.PaymentInput,
-	tenantID, userID sharedDomain.ID,
-) (*domain.Disbursement, *domain.DisbursementPayment, error) {
-	if s.paymentRepo == nil {
-		return nil, nil, sharedDomain.NewDomainError("disbursement_payments_unavailable",
-			"disbursement payments cannot be recorded right now")
-	}
-	if s.channelValidator == nil {
-		return nil, nil, sharedDomain.NewDomainError("channel_validation_unavailable",
-			"payment channels cannot be checked right now")
-	}
-	if !s.channelValidator(ctx, tenantID, in.Channel) {
-		return nil, nil, sharedDomain.NewDomainError("invalid_channel",
-			"payment channel is not one of the agency's payment methods")
-	}
-
-	var (
-		result  *domain.Disbursement
-		payment *domain.DisbursementPayment
-	)
-	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
-		d, err := s.disbursementPgx.GetByIDForUpdate(txCtx, id, tenantID)
-		if err != nil {
-			return err
-		}
-		existing, err := s.paymentRepo.ListByDisbursement(txCtx, d.ID, tenantID)
-		if err != nil {
-			return err
-		}
-		p, err := s.recordPaymentInTx(ctx, txCtx, d, in, domain.SumPayments(existing), tenantID, userID)
-		if err != nil {
-			return err
-		}
-		if err := s.disbursementPgx.Update(txCtx, d); err != nil {
-			return fmt.Errorf("failed to persist disbursement payment state: %w", err)
-		}
-		result, payment = d, p
-		return nil
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-	return result, payment, nil
-}
-
-// ListPayments returns a disbursement's payments, oldest first.
-func (s *DisbursementService) ListPayments(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error) {
-	if s.paymentRepo == nil {
-		return nil, sharedDomain.NewDomainError("disbursement_payments_unavailable",
-			"disbursement payments cannot be read right now")
-	}
-	return s.paymentRepo.ListByDisbursement(ctx, id, tenantID)
-}
-
-// recordPaymentInTx validates the payment against what is still owed, posts its
-// ledger transaction (keyed on the payment, so a retry posts once) and stores
-// it. The caller persists the disbursement.
-func (s *DisbursementService) recordPaymentInTx(
-	ctx, txCtx context.Context,
-	d *domain.Disbursement,
-	in domain.PaymentInput,
-	paidSoFar int64,
-	tenantID, userID sharedDomain.ID,
-) (*domain.DisbursementPayment, error) {
-	p, err := d.NewPayment(in, paidSoFar, userID)
-	if err != nil {
-		return nil, err
-	}
-	key := fmt.Sprintf("disbursement:%s:%s:payment:%s", tenantID.String(), d.ID.String(), p.ID.String())
-	meta := map[string]interface{}{
-		"disbursement_payment_id": p.ID.String(),
-		"payment_channel":         p.Channel,
-		"recipient_type":          string(p.RecipientType),
-	}
-	if p.ChannelDetail != "" {
-		meta["payment_channel_detail"] = p.ChannelDetail
-	}
-	if p.RecipientName != "" {
-		meta["recipient_name"] = p.RecipientName
-	}
-	txID, err := s.postDisbursementLedger(ctx, txCtx, d, p.Amount, key, meta, tenantID, userID)
-	if err != nil {
-		return nil, err
-	}
-	p.TransactionID = txID
-	if d.LedgerTransactionID == nil {
-		d.LedgerTransactionID = txID
-	}
-	if err := s.paymentRepo.Create(txCtx, p); err != nil {
-		return nil, err
-	}
-	return p, nil
-}
-
-func (s *DisbursementService) hasPayments(ctx context.Context, id, tenantID sharedDomain.ID) (bool, error) {
-	if s.paymentRepo == nil {
-		return false, nil
-	}
-	ps, err := s.paymentRepo.ListByDisbursement(ctx, id, tenantID)
-	if err != nil {
-		return false, err
-	}
-	return len(ps) > 0, nil
 }
 
 // postDisbursementLedger creates one financial.transactions row for amount

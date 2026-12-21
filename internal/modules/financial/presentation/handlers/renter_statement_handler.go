@@ -67,9 +67,11 @@ type RenterIdentityResolver interface {
 // RenterContact is a renter's best-effort delivery contact, resolved from their
 // profile id for the "send avis" action and the agency list's can_send gating.
 type RenterContact struct {
-	Email  string
-	Name   string
-	Locale string // "en"/"fr", best-effort; empty when unknown
+	Email string
+	Name  string
+	// Salutation is the renter's title code; empty for a company renter.
+	Salutation string
+	Locale     string // "en"/"fr", best-effort; empty when unknown
 }
 
 // RenterContactResolver resolves a renter's delivery contact from their profile
@@ -224,6 +226,7 @@ func (h *RenterStatementHandler) buildResponse(ctx context.Context, tenantID sha
 	// for the renter-portal /me view, which never surfaces send controls.
 	if resolveContact && h.contactResolver != nil {
 		if contact, err := h.contactResolver.ResolveRenterContact(ctx, statement.ClientID, tenantID); err == nil {
+			resp.ClientSalutation = contact.Salutation
 			resp.CanSend = emailutil.IsDeliverable(contact.Email)
 			if resp.CanSend {
 				resp.RecipientEmail = contact.Email

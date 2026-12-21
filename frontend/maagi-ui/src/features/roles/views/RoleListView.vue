@@ -259,6 +259,7 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -279,6 +280,8 @@ import { RoleService } from '@/services/roleService'
 import type { Role } from '@/types/user'
 import RoleDeleteModal from '../components/RoleDeleteModal.vue'
 import RoleDuplicateModal from '../components/RoleDuplicateModal.vue'
+
+const notify = useToast()
 
 const router = useRouter()
 const { t, te } = useI18n()
@@ -358,7 +361,7 @@ const deleteRole = (roleId: string) => {
 
   // Prevent deletion of system roles
   if (role.isSystemRole) {
-    alert(t('roles.list.cannotDeleteSystem'))
+    notify.warning(t('roles.list.cannotDeleteSystem'))
     return
   }
 
@@ -377,7 +380,7 @@ const confirmDelete = async () => {
     selectedRole.value = null
   } catch (error) {
     console.error('Failed to delete role:', error)
-    alert(t('roles.common.deleteFailed'))
+    notify.error(t('roles.common.deleteFailed'))
   } finally {
     isDeleting.value = false
   }
@@ -407,7 +410,7 @@ const confirmDuplicate = async (newName: string) => {
     selectedRole.value = null
   } catch (error) {
     console.error('Failed to duplicate role:', error)
-    alert(t('roles.common.duplicateFailed'))
+    notify.error(t('roles.common.duplicateFailed'))
   } finally {
     isDuplicating.value = false
   }

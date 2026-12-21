@@ -62,8 +62,12 @@ func TestNewFundsCheck(t *testing.T) {
 
 func TestAdvancePolicy_NeedsApprover(t *testing.T) {
 	p := DefaultAdvancePolicy()
-	if p.NeedsApprover(xof(150000)) || !p.NeedsApprover(xof(150001)) {
-		t.Error("default threshold is above 150 000")
+	if !p.NeedsApprover(xof(1)) {
+		t.Error("by default every advance needs the agency owner")
+	}
+	withAmount := AdvancePolicy{ApprovalThreshold: 150000}
+	if withAmount.NeedsApprover(xof(150000)) || !withAmount.NeedsApprover(xof(150001)) {
+		t.Error("an agency amount: only advances above it need the agency owner")
 	}
 	if !(AdvancePolicy{}).NeedsApprover(xof(1)) {
 		t.Error("a zero threshold means every advance needs an approver")

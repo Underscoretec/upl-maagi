@@ -82,4 +82,3 @@ func TestLeaseArrears_Batched(t *testing.T) {
 	assert.Equal(t, int64(10_000), got[a.ID.String()].Amount)
 	assert.Equal(t, int64(0), got[b.ID.String()].Amount)
 }
-

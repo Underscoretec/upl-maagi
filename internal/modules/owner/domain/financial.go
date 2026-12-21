@@ -21,6 +21,9 @@ type OwnerStatement struct {
 	// Owner information
 	OwnerID    domain.ID `json:"owner_id"`
 	OwnerName  string    `json:"owner_name"`
+	// OwnerSalutation is the owner's title code; empty for a company. Read-time
+	// only (never persisted on the statement).
+	OwnerSalutation string `json:"owner_salutation,omitempty"`
 	OwnerEmail string    `json:"owner_email"`
 
 	// Financial summary (JSONB — matches rental module Money pattern)
@@ -124,6 +127,8 @@ type OwnerRentalIncome struct {
 	// RenterID is the renter's ID (not the multi-tenancy TenantID from Entity).
 	RenterID   *domain.ID `json:"renter_id"`
 	RenterName string     `json:"renter_name"`
+	// RenterSalutation is the renter's title code; empty for a company. Read-time only.
+	RenterSalutation string `json:"renter_salutation,omitempty"`
 
 	// Commission details
 	CommissionType   CommissionType `json:"commission_type"`

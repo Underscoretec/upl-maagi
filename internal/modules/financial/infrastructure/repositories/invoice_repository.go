@@ -446,6 +446,9 @@ type OwnerStatementLeaseFigures struct {
 	RentDue   int64
 	Recovered int64
 	Unpaid    int64
+	// Withheld is the rent the renter withheld for the owner's tax on the period's invoices (renter
+	// withholding, positive); RentDue is net of it.
+	Withheld int64
 	// CommissionableRecovered is the commission-eligible share of Recovered
 	// (2c): each settlement allocation scaled by its invoice's commissionable
 	// fraction (rent/prepaid lines ÷ all lines). The owner statement commissions

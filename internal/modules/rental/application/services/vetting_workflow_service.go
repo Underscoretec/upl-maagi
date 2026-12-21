@@ -12,34 +12,34 @@ import (
 
 // Error definitions for VettingWorkflowService
 var (
-	ErrVettingWorkflowNotFound          = errors.New("vetting workflow not found")
-	ErrVettingAlreadyInProgress         = errors.New("vetting workflow already in progress")
-	ErrVettingNotInProgress             = errors.New("vetting workflow not in progress")
-	ErrVettingAlreadyCompleted          = errors.New("vetting workflow already completed")
-	ErrInvalidVettingStep               = errors.New("invalid vetting step")
-	ErrVettingStepNotFound              = errors.New("vetting step not found")
-	ErrVettingCannotBeStarted           = errors.New("vetting workflow cannot be started")
-	ErrVettingCannotBePaused            = errors.New("vetting workflow cannot be paused")
-	ErrVettingCannotBeResumed           = errors.New("vetting workflow cannot be resumed")
-	ErrVettingCannotBeCancelled         = errors.New("vetting workflow cannot be cancelled")
-	ErrManualReviewRequired             = errors.New("manual review required before completion")
-	ErrInsufficientVettingScore         = errors.New("vetting score below pass threshold")
+	ErrVettingWorkflowNotFound  = errors.New("vetting workflow not found")
+	ErrVettingAlreadyInProgress = errors.New("vetting workflow already in progress")
+	ErrVettingNotInProgress     = errors.New("vetting workflow not in progress")
+	ErrVettingAlreadyCompleted  = errors.New("vetting workflow already completed")
+	ErrInvalidVettingStep       = errors.New("invalid vetting step")
+	ErrVettingStepNotFound      = errors.New("vetting step not found")
+	ErrVettingCannotBeStarted   = errors.New("vetting workflow cannot be started")
+	ErrVettingCannotBePaused    = errors.New("vetting workflow cannot be paused")
+	ErrVettingCannotBeResumed   = errors.New("vetting workflow cannot be resumed")
+	ErrVettingCannotBeCancelled = errors.New("vetting workflow cannot be cancelled")
+	ErrManualReviewRequired     = errors.New("manual review required before completion")
+	ErrInsufficientVettingScore = errors.New("vetting score below pass threshold")
 )
 
 // VettingWorkflowService handles all business logic for vetting workflows
 type VettingWorkflowService struct {
-	vettingRepo   rentalDomain.VettingWorkflowRepository
-	prospectRepo  rentalDomain.ProspectRepository
+	vettingRepo  rentalDomain.VettingWorkflowRepository
+	prospectRepo rentalDomain.ProspectRepository
 }
 
 // Request/Response DTOs
 
 type StartVettingRequest struct {
-	ProspectID      domain.ID                         `json:"prospect_id" binding:"required"`
-	WorkflowType    rentalDomain.VettingWorkflowType  `json:"workflow_type" binding:"required"`
-	VettingRules    rentalDomain.VettingRules         `json:"vetting_rules"`
-	AutoApprove     bool                              `json:"auto_approve"`
-	StartedBy       domain.ID
+	ProspectID   domain.ID                        `json:"prospect_id" binding:"required"`
+	WorkflowType rentalDomain.VettingWorkflowType `json:"workflow_type" binding:"required"`
+	VettingRules rentalDomain.VettingRules        `json:"vetting_rules"`
+	AutoApprove  bool                             `json:"auto_approve"`
+	StartedBy    domain.ID
 }
 
 type UpdateVettingStepRequest struct {
@@ -51,21 +51,21 @@ type UpdateVettingStepRequest struct {
 }
 
 type CompleteVettingRequest struct {
-	OverallScore      float64                       `json:"overall_score"`
-	Results           rentalDomain.VettingResults   `json:"results" binding:"required"`
-	ManualReviewNotes *string                       `json:"manual_review_notes,omitempty"`
+	OverallScore      float64                     `json:"overall_score"`
+	Results           rentalDomain.VettingResults `json:"results" binding:"required"`
+	ManualReviewNotes *string                     `json:"manual_review_notes,omitempty"`
 	CompletedBy       domain.ID
 }
 
 type ManualReviewRequest struct {
-	Decision    rentalDomain.ReviewDecision `json:"decision" binding:"required"` // approve, reject
-	Notes       string                      `json:"notes" binding:"required"`
-	ReviewedBy  domain.ID
+	Decision   rentalDomain.ReviewDecision `json:"decision" binding:"required"` // approve, reject
+	Notes      string                      `json:"notes" binding:"required"`
+	ReviewedBy domain.ID
 }
 
 type PauseVettingRequest struct {
-	Reason    string    `json:"reason" binding:"required"`
-	PausedBy  domain.ID
+	Reason   string `json:"reason" binding:"required"`
+	PausedBy domain.ID
 }
 
 type ResumeVettingRequest struct {
@@ -73,7 +73,7 @@ type ResumeVettingRequest struct {
 }
 
 type CancelVettingRequest struct {
-	Reason      string    `json:"reason" binding:"required"`
+	Reason      string `json:"reason" binding:"required"`
 	CancelledBy domain.ID
 }
 
@@ -89,32 +89,32 @@ type VettingWorkflowsListResponse struct {
 }
 
 type VettingProgressResponse struct {
-	WorkflowID         domain.ID                   `json:"workflow_id"`
-	ProspectID         domain.ID                   `json:"prospect_id"`
-	Status             rentalDomain.VettingStatus  `json:"status"`
-	CompletedSteps     int                         `json:"completed_steps"`
-	TotalSteps         int                         `json:"total_steps"`
-	ProgressPercentage float64                     `json:"progress_percentage"`
-	CurrentStep        *rentalDomain.VerificationStep `json:"current_step,omitempty"`
-	EstimatedTimeRemaining *time.Duration         `json:"estimated_time_remaining,omitempty"`
-	OverallScore       float64                     `json:"overall_score"`
-	PassThreshold      float64                     `json:"pass_threshold"`
-	OnTrackToPass      bool                        `json:"on_track_to_pass"`
+	WorkflowID             domain.ID                      `json:"workflow_id"`
+	ProspectID             domain.ID                      `json:"prospect_id"`
+	Status                 rentalDomain.VettingStatus     `json:"status"`
+	CompletedSteps         int                            `json:"completed_steps"`
+	TotalSteps             int                            `json:"total_steps"`
+	ProgressPercentage     float64                        `json:"progress_percentage"`
+	CurrentStep            *rentalDomain.VerificationStep `json:"current_step,omitempty"`
+	EstimatedTimeRemaining *time.Duration                 `json:"estimated_time_remaining,omitempty"`
+	OverallScore           float64                        `json:"overall_score"`
+	PassThreshold          float64                        `json:"pass_threshold"`
+	OnTrackToPass          bool                           `json:"on_track_to_pass"`
 }
 
 type VettingResultsResponse struct {
-	WorkflowID      domain.ID                   `json:"workflow_id"`
-	ProspectID      domain.ID                   `json:"prospect_id"`
-	Status          rentalDomain.VettingStatus  `json:"status"`
-	OverallScore    float64                     `json:"overall_score"`
-	PassThreshold   float64                     `json:"pass_threshold"`
-	Passed          bool                        `json:"passed"`
-	Results         rentalDomain.VettingResults `json:"results"`
-	FailureReasons  []string                    `json:"failure_reasons,omitempty"`
-	Warnings        []rentalDomain.VettingWarning `json:"warnings,omitempty"`
-	CriticalIssues  []rentalDomain.VettingIssue   `json:"critical_issues,omitempty"`
-	CompletedAt     *time.Time                  `json:"completed_at,omitempty"`
-	ActualDuration  *time.Duration              `json:"actual_duration,omitempty"`
+	WorkflowID     domain.ID                     `json:"workflow_id"`
+	ProspectID     domain.ID                     `json:"prospect_id"`
+	Status         rentalDomain.VettingStatus    `json:"status"`
+	OverallScore   float64                       `json:"overall_score"`
+	PassThreshold  float64                       `json:"pass_threshold"`
+	Passed         bool                          `json:"passed"`
+	Results        rentalDomain.VettingResults   `json:"results"`
+	FailureReasons []string                      `json:"failure_reasons,omitempty"`
+	Warnings       []rentalDomain.VettingWarning `json:"warnings,omitempty"`
+	CriticalIssues []rentalDomain.VettingIssue   `json:"critical_issues,omitempty"`
+	CompletedAt    *time.Time                    `json:"completed_at,omitempty"`
+	ActualDuration *time.Duration                `json:"actual_duration,omitempty"`
 }
 
 // NewVettingWorkflowService creates a new VettingWorkflowService instance
@@ -157,7 +157,7 @@ func (s *VettingWorkflowService) StartVetting(ctx context.Context, req StartVett
 	existingVetting, err := s.vettingRepo.GetByProspectID(ctx, req.ProspectID, tenantID)
 	if err == nil && existingVetting != nil {
 		if existingVetting.Status == rentalDomain.VettingStatusInProgress ||
-		   existingVetting.Status == rentalDomain.VettingStatusPending {
+			existingVetting.Status == rentalDomain.VettingStatusPending {
 			return nil, ErrVettingAlreadyInProgress
 		}
 	}
@@ -233,8 +233,8 @@ func (s *VettingWorkflowService) UpdateVettingStep(ctx context.Context, workflow
 	allComplete := true
 	for _, step := range vetting.VerificationSteps {
 		if step.Status != rentalDomain.StepStatusCompleted &&
-		   step.Status != rentalDomain.StepStatusSkipped &&
-		   step.Status != rentalDomain.StepStatusFailed {
+			step.Status != rentalDomain.StepStatusSkipped &&
+			step.Status != rentalDomain.StepStatusFailed {
 			allComplete = false
 			break
 		}
@@ -384,7 +384,7 @@ func (s *VettingWorkflowService) CancelVetting(ctx context.Context, workflowID, 
 
 	// Validate workflow can be cancelled
 	if vetting.Status == rentalDomain.VettingStatusCompleted ||
-	   vetting.Status == rentalDomain.VettingStatusCancelled {
+		vetting.Status == rentalDomain.VettingStatusCancelled {
 		return nil, ErrVettingCannotBeCancelled
 	}
 
@@ -436,7 +436,7 @@ func (s *VettingWorkflowService) GetVettingProgress(ctx context.Context, workflo
 	var currentStep *rentalDomain.VerificationStep
 	for i := range vetting.VerificationSteps {
 		if vetting.VerificationSteps[i].Status == rentalDomain.StepStatusInProgress ||
-		   vetting.VerificationSteps[i].Status == rentalDomain.StepStatusPending {
+			vetting.VerificationSteps[i].Status == rentalDomain.StepStatusPending {
 			currentStep = &vetting.VerificationSteps[i]
 			break
 		}

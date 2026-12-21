@@ -440,6 +440,7 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted } from 'vue'
 import LeasingTabs from '@/features/leases/components/LeasingTabs.vue'
 import {
@@ -586,22 +587,18 @@ const debouncedSearch = debounce(() => {
 }, 300)
 
 // Helper functions
-function getDisplayName(renter: any): string {
-  if (renter.renter_type === 'individual') {
-    return [renter.first_name, renter.last_name].filter(Boolean).join(' ') || 'Unknown'
-  }
-  return renter.company_name || 'Unknown'
-}
-
 // An individual's name with their title; a company keeps its name (the title
 // is the contact person's, shown on the contact line).
 function getTitledName(renter: any): string {
-  const name = getDisplayName(renter)
-  return renter.renter_type === 'individual' ? withSalutation(renter.salutation, name, t) : name
+  return titledPartyName(renter, t) || 'Unknown'
+}
+
+function getDisplayName(renter: any): string {
+  return getTitledName(renter)
 }
 
 function getInitials(renter: any): string {
-  const name = getDisplayName(renter)
+  const name = partyName(renter) || 'Unknown'
   return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
 }
 

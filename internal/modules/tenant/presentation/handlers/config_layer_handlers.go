@@ -75,6 +75,7 @@ type l1Defaults struct {
 	Currency                string                               `json:"currency,omitempty"`
 	InvoiceTaxLine          string                               `json:"invoice_tax_line,omitempty"`
 	DepositCustody          string                               `json:"deposit_custody,omitempty"`
+	PartyTitles             *bool                                `json:"party_titles,omitempty"`
 	DefaultDialCode         string                               `json:"default_dial_code,omitempty"`
 	PreferredPhoneCountries []string                             `json:"preferred_phone_countries,omitempty"`
 	PaymentMethods          json.RawMessage                      `json:"payment_methods,omitempty"`
@@ -349,6 +350,9 @@ func l1Knobs(d l1Defaults) []effectiveKnob {
 	}
 	if d.DepositCustody != "" {
 		add("leasing.deposit_custody_default", "enum", d.DepositCustody)
+	}
+	if d.PartyTitles != nil {
+		add("localization.party_titles", "bool", *d.PartyTitles)
 	}
 	if p := d.PaymentProfile; p != nil {
 		if p.Basis != "" {

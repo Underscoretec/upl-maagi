@@ -106,3 +106,24 @@ describe('Insights navigation gating (finance manager menu)', () => {
     expect(hasInsightsLink(mountFinancial().html())).toBe(true)
   })
 })
+
+describe('Tax navigation gating (agency menu)', () => {
+  beforeEach(() => {
+    perms.value = {}
+  })
+
+  it('is hidden while permissions are still loading (fails closed)', () => {
+    const w = mountStable()
+    expect(w.find('[data-title="Tax"]').exists()).toBe(false)
+  })
+
+  it('is hidden when resolved without tax:view', () => {
+    perms.value = { financial: ['view'] }
+    expect(mountStable().find('[data-title="Tax"]').exists()).toBe(false)
+  })
+
+  it('is shown with tax:view', () => {
+    perms.value = { tax: ['view'] }
+    expect(mountStable().find('[data-title="Tax"]').exists()).toBe(true)
+  })
+})

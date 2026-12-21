@@ -80,8 +80,10 @@ import { PlusIcon } from '@heroicons/vue/24/outline'
 import { vendorsApiClient } from '../services/vendorApi'
 import type { Vendor } from '../types/vendor'
 
-defineProps<{
+const props = defineProps<{
   modelValue: string | null
+  /** The chosen vendor's name, shown when the form opens with a vendor already set. */
+  initialName?: string
 }>()
 
 const emit = defineEmits<{
@@ -94,7 +96,7 @@ const { t } = useI18n()
 const inputId = 'vendor-autocomplete'
 const listId = 'vendor-autocomplete-list'
 
-const query = ref('')
+const query = ref(props.initialName ?? '')
 const vendors = ref<Vendor[]>([])
 const isLoading = ref(false)
 const showDropdown = ref(false)

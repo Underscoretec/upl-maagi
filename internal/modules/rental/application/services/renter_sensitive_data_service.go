@@ -56,17 +56,17 @@ type RenterSensitiveDataAccessContext struct {
 // Maps both role slugs and role names for compatibility
 var rolesAllowedFullRenterAccess = map[string]bool{
 	// Role slugs (agency-level roles only)
-	"agency_admin":             true,
-	"agency_administrator":     true,
-	"agency_manager":           true,
-	"property_manager":         true,
-	"leasing_agent":            true,
+	"agency_admin":         true,
+	"agency_administrator": true,
+	"agency_manager":       true,
+	"property_manager":     true,
+	"leasing_agent":        true,
 	// Role names (as stored in JWT/context by auth middleware)
-	"Agency Administrator":     true,
-	"Agency Admin":             true,
-	"Agency Manager":           true,
-	"Property Manager":         true,
-	"Leasing Agent":            true,
+	"Agency Administrator": true,
+	"Agency Admin":         true,
+	"Agency Manager":       true,
+	"Property Manager":     true,
+	"Leasing Agent":        true,
 }
 
 // HasFullAccessPermission checks if the user has permission to view full sensitive data
@@ -316,7 +316,7 @@ type UpdateRenterIdentityRequest struct {
 // RenterIdentityVerificationRequest represents a request to verify renter identity
 type RenterIdentityVerificationRequest struct {
 	Action string `json:"action" binding:"required,oneof=verify reject"` // "verify" or "reject"
-	Reason string `json:"reason,omitempty"`                               // Required for rejection
+	Reason string `json:"reason,omitempty"`                              // Required for rejection
 }
 
 // Helper functions

@@ -58,20 +58,21 @@ const leaseBaseColumns = `
 	rental.leases.billing_mode, rental.leases.first_payment_composition_choice, rental.leases.billing_anchor_date,
 	rental.leases.contract_url, rental.leases.send_portal_invite, rental.leases.special_conditions, rental.leases.termination_date,
 	rental.leases.created_by::text, rental.leases.updated_by::text, rental.leases.created_at, rental.leases.updated_at,
-	rental.leases.deposit_custody`
+	rental.leases.deposit_custody, rental.leases.withholding_from, rental.leases.withholding_to`
 
 // leaseEnrichedColumns is the property/unit/renter projection appended for the
 // join-enriched reads (List, GetByIDWithTenant).
 const leaseEnrichedColumns = `
 	p.title AS property_name, p.property_code, u.unit_number,
 	TRIM(BOTH ' ' FROM CASE WHEN r.renter_type IN ('company','association','government') THEN COALESCE(r.company_name, '') ELSE COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') END) AS renter_name,
-	r.renter_code, r.email AS renter_email, r.phone AS renter_phone`
+	r.renter_code, r.email AS renter_email, r.phone AS renter_phone,
+	CASE WHEN COALESCE(r.renter_type::text,'individual') = 'individual' THEN NULLIF(r.salutation,'') END AS renter_salutation`
 
-// leaseNullEnrichment fills the 7 enrichment slots with NULL for the base-only
+// leaseNullEnrichment fills the 8 enrichment slots with NULL for the base-only
 // reads (FindByProperty/Status/…) so scanLeaseRow reads them back as nil —
 // matching the GORM base queries that never selected the joined columns.
 const leaseNullEnrichment = `
-	NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text`
+	NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text`
 
 // leaseSelectColumns is the full enriched projection (base + joins).
 const leaseSelectColumns = leaseBaseColumns + "," + leaseEnrichedColumns
@@ -281,10 +282,12 @@ func scanLeaseRow(rows pgx.Rows) (*rentalDomain.Lease, error) {
 		terminationDate                         sql.NullTime
 		contractURL, specialConditions          sql.NullString
 		depositCustody                          sql.NullString
+		withholdingFrom, withholdingTo          sql.NullTime
 		sendPortalInvite                        bool
 		propertyName, propertyCode, unitNum     sql.NullString
 		renterName, renterCode                  sql.NullString
 		renterEmail, renterPhone                sql.NullString
+		renterSalutation                        sql.NullString
 	)
 
 	l := &rentalDomain.Lease{}
@@ -299,9 +302,9 @@ func scanLeaseRow(rows pgx.Rows) (*rentalDomain.Lease, error) {
 		&billingMode, &firstPaymentChoice, &billingAnchor,
 		&contractURL, &sendPortalInvite, &specialConditions, &terminationDate,
 		&createdByStr, &updatedByStr, &l.CreatedAt, &l.UpdatedAt,
-		&depositCustody,
+		&depositCustody, &withholdingFrom, &withholdingTo,
 		&propertyName, &propertyCode, &unitNum,
-		&renterName, &renterCode, &renterEmail, &renterPhone,
+		&renterName, &renterCode, &renterEmail, &renterPhone, &renterSalutation,
 	); err != nil {
 		return nil, err
 	}
@@ -338,6 +341,13 @@ func scanLeaseRow(rows pgx.Rows) (*rentalDomain.Lease, error) {
 	l.BillingMode = rentalDomain.BillingMode(billingMode)
 	l.FirstPaymentCompositionChoice = firstPaymentChoice
 	l.SendPortalInvite = sendPortalInvite
+	if withholdingFrom.Valid {
+		l.RentWithholding = &rentalDomain.RentWithholding{From: withholdingFrom.Time}
+		if withholdingTo.Valid {
+			to := withholdingTo.Time
+			l.RentWithholding.To = &to
+		}
+	}
 	if depositCustody.Valid && depositCustody.String != "" {
 		l.DepositCustody = rentalDomain.DepositCustody(depositCustody.String)
 	} else {
@@ -384,6 +394,7 @@ func scanLeaseRow(rows pgx.Rows) (*rentalDomain.Lease, error) {
 	l.RenterCode = nullStrPtr(renterCode)
 	l.RenterEmail = nullStrPtr(renterEmail)
 	l.RenterPhone = nullStrPtr(renterPhone)
+	l.RenterSalutation = nullStrPtr(renterSalutation)
 
 	// Replicate the GORM AfterFind hook (computes TotalMonthlyCharges).
 	total := l.CalculateTotalMonthlyCharges()

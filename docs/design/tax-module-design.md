@@ -1,5 +1,7 @@
 # Tax Management Module - Design and Architecture Document
 
+> **Superseded (2026-12-13)** by `docs/proposals/owner/tax/property-tax-management-redesign.md`. Kept as history.
+
 ## Executive Summary
 
 The Tax Management Module is a critical component of the MAAGI Real Estate Management System, designed to handle comprehensive tax management for property owners across West Africa. This module ensures compliance with regional tax regulations, automates tax calculations and payments, manages tax notices and declarations, and tracks legal proceedings related to tax matters across multiple West African jurisdictions.

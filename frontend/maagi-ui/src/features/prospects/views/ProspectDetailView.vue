@@ -38,7 +38,7 @@
                   </svg>
                 </button>
                 <h1 class="text-2xl font-bold text-gray-900">
-                  {{ withSalutation(currentProspect.salutation, `${currentProspect.first_name} ${currentProspect.last_name}`, t) }}
+                  {{ titledPartyName(currentProspect, t) }}
                 </h1>
                 <span
                   :class="statusBadgeClass(currentProspect.status)"
@@ -588,7 +588,7 @@
       :initial-title="visitEventInitialTitle"
       :initial-location="visitEventInitialLocation"
       :initial-event-type="'viewing'"
-      :initial-description="`Prospect: ${currentProspect?.first_name} ${currentProspect?.last_name}`"
+      :initial-description="`Prospect: ${titledPartyName(currentProspect, t)}`"
       @close="showVisitScheduleModal = false"
       @created="handleVisitEventCreated"
     />
@@ -910,10 +910,10 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { withSalutation } from '@/utils/salutation'
 import { useProspects } from '@/composables/useProspects'
 import { useWorkflow } from '@/composables/useWorkflow'
 import { subscribe } from '@/services/websocket.service'
@@ -1467,7 +1467,7 @@ async function handleVisitPropertiesSelected(properties: SelectedProperty[]) {
 
   // Store selected properties for the scheduling step, then open the calendar modal
   pendingVisitProperties.value = properties
-  visitEventInitialTitle.value = `Visite: ${properties[0]?.propertyTitle || ''} - ${currentProspect.value?.first_name} ${currentProspect.value?.last_name}`
+  visitEventInitialTitle.value = `Visite: ${properties[0]?.propertyTitle || ''} - ${titledPartyName(currentProspect.value, t)}`
   visitEventInitialLocation.value = properties[0]?.propertyTitle || ''
   showVisitScheduleModal.value = true
 }

@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { promptDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TruckIcon, CheckBadgeIcon } from '@heroicons/vue/24/outline'
@@ -161,7 +162,7 @@ async function save(): Promise<void> {
 
 async function signAsRenter(): Promise<void> {
   if (!selected.value || !exitReport.value || busy.value) return
-  const name = window.prompt(t('renterMove.signPrompt'))
+  const name = await promptDialog({ message: t('renterMove.signPrompt'), confirmLabel: t('common.confirmDialog.sign') })
   if (name == null || !name.trim()) return
   busy.value = true
   error.value = ''

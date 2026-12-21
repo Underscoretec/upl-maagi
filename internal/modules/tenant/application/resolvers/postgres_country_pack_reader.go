@@ -413,6 +413,21 @@ func (r *PostgresCountryPackReader) GetDepositCustodyForTenant(ctx context.Conte
 	return defaults.DepositCustody, nil
 }
 
+// GetPartyTitlesForTenant returns the country pack's choice of naming people
+// with their title, or nil when there is no country, no pack, or the pack
+// declares none (the L0 default then applies).
+func (r *PostgresCountryPackReader) GetPartyTitlesForTenant(ctx context.Context, tenantID sharedDomain.ID) (*bool, error) {
+	country, err := r.tenants.GetCountry(ctx, tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("country_pack_reader: read tenant country: %w", err)
+	}
+	defaults, err := r.packDefaultsForCountry(ctx, country)
+	if err != nil || defaults == nil {
+		return nil, err
+	}
+	return defaults.PartyTitles, nil
+}
+
 // GetInvoiceTaxLineForTenant returns the country pack's invoice tax-line policy
 // ("auto"|"hidden"|"always"), or ("", nil) when the tenant has no country, no
 // pack covers it, or the pack declares no policy — in which case the resolver
@@ -512,6 +527,10 @@ type packDefaults struct {
 	// deposit ("held_by_agency" | "held_by_owner"; knob
 	// leasing.deposit_custody_default). Empty means "no L1 contribution".
 	DepositCustody string `json:"deposit_custody,omitempty"`
+
+	// PartyTitles is whether the country names people with their title (knob
+	// localization.party_titles). Nil means "no L1 contribution".
+	PartyTitles *bool `json:"party_titles,omitempty"`
 
 	// DefaultDialCode is the E.164 dial code the country pack declares
 	// as the default for bare-number normalization (e.g. "+225" for CI,

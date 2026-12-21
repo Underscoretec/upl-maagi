@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maagi/internal/modules/financial/application/services"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -37,7 +38,7 @@ func (r *DisbursementRepository) findByIDSQLC(ctx context.Context, id, tenantID 
 				return err
 			}
 			result = disbursementRowToDomain(row)
-			return nil
+			return fillPayeeSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, domain.ErrDisbursementNotFound
@@ -127,32 +128,11 @@ func (r *DisbursementRepository) listSQLC(
 	userRole := database.UserRoleFromContext(ctx)
 	offset := (filters.Page - 1) * filters.PageSize
 
-	var payeeType, status, method pgtype.Text
-	if filters.PayeeType != nil {
-		payeeType = pgText(string(*filters.PayeeType))
-	}
-	if filters.Status != nil {
-		status = pgText(string(*filters.Status))
-	}
-	if filters.Method != nil {
-		method = pgText(string(*filters.Method))
-	}
-
-	countParams := financialdb.CountDisbursementsFilteredParams{
-		TenantID:  idToPgUUID(tenantID),
-		PayeeType: payeeType,
-		PayeeID:   optionalPgUUID(filters.PayeeID),
-		Status:    status,
-		Method:    method,
-		DateFrom:  pgTimestamptzFromPtr(filters.DateFrom),
-		DateTo:    pgTimestamptzFromPtr(filters.DateTo),
-		AmountMin: optionalPgInt8(filters.AmountMin),
-		AmountMax: optionalPgInt8(filters.AmountMax),
-		Q:         optionalPgText(filters.Q),
-	}
+	countParams := disbursementCountParams(filters, tenantID)
 	listParams := financialdb.ListDisbursementsFilteredParams{
 		TenantID: countParams.TenantID, PayeeType: countParams.PayeeType, PayeeID: countParams.PayeeID,
-		Status: countParams.Status, Method: countParams.Method,
+		Status: countParams.Status, Statuses: countParams.Statuses, Method: countParams.Method,
+		LeftFrom: countParams.LeftFrom, LeftTo: countParams.LeftTo,
 		DateFrom: countParams.DateFrom, DateTo: countParams.DateTo,
 		AmountMin: countParams.AmountMin, AmountMax: countParams.AmountMax, Q: countParams.Q,
 		Lim: int32(filters.PageSize), Off: int32(offset),
@@ -180,12 +160,70 @@ func (r *DisbursementRepository) listSQLC(
 			for i := range rows {
 				items = append(items, disbursementRowToDomain(rows[i]))
 			}
-			return nil
+			return fillPayeeSalutations(ctx, q, tenantID, items...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list disbursements: %w", err)
 	}
 	return items, total, nil
+}
+
+// disbursementCountParams maps the filters onto the shared WHERE clause of the list, count and
+// summary queries.
+func disbursementCountParams(filters domain.DisbursementFilters, tenantID sharedDomain.ID) financialdb.CountDisbursementsFilteredParams {
+	var payeeType, status, method pgtype.Text
+	if filters.PayeeType != nil {
+		payeeType = pgText(string(*filters.PayeeType))
+	}
+	if filters.Status != nil {
+		status = pgText(string(*filters.Status))
+	}
+	if filters.Method != nil {
+		method = pgText(string(*filters.Method))
+	}
+	var statuses []string // nil = any status
+	for _, st := range filters.Statuses {
+		statuses = append(statuses, string(st))
+	}
+
+	return financialdb.CountDisbursementsFilteredParams{
+		TenantID:  idToPgUUID(tenantID),
+		PayeeType: payeeType,
+		PayeeID:   optionalPgUUID(filters.PayeeID),
+		Status:    status,
+		Statuses:  statuses,
+		LeftFrom:  pgTimestamptzFromPtr(filters.LeftFrom),
+		LeftTo:    pgTimestamptzFromPtr(filters.LeftTo),
+		Method:    method,
+		DateFrom:  pgTimestamptzFromPtr(filters.DateFrom),
+		DateTo:    pgTimestamptzFromPtr(filters.DateTo),
+		AmountMin: optionalPgInt8(filters.AmountMin),
+		AmountMax: optionalPgInt8(filters.AmountMax),
+		Q:         optionalPgText(filters.Q),
+	}
+}
+
+// Summarize returns count and total per status and payee type for the filters (pagination ignored).
+func (r *DisbursementRepository) Summarize(ctx context.Context, filters domain.DisbursementFilters, tenantID sharedDomain.ID) ([]services.DisbursementSummaryRow, error) {
+	params := financialdb.SummarizeDisbursementsFilteredParams(disbursementCountParams(filters, tenantID))
+	out := []services.DisbursementSummaryRow{}
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			rows, err := financialsqlc.NewQuerier(tx).SummarizeDisbursementsFiltered(ctx, params)
+			if err != nil {
+				return err
+			}
+			for _, row := range rows {
+				out = append(out, services.DisbursementSummaryRow{
+					Status: row.Status, PayeeType: row.PayeeType, Count: row.N, Total: row.Total, Currency: row.Currency,
+				})
+			}
+			return nil
+		})
+	if err != nil {
+		return nil, fmt.Errorf("summarize disbursements: %w", err)
+	}
+	return out, nil
 }
 
 // SumPendingOwnerDisbursements returns the total of this owner's

@@ -10,11 +10,15 @@
 INSERT INTO tax.property_tax_accounts (
     id, tenant_id, owner_id, owner_code, account_number_encrypted,
     tax_center, accounting_post, jurisdiction_code, status, registration_date,
-    current_management_type, created_at, updated_at, created_by, updated_by
+    current_management_type, created_at, updated_at, created_by, updated_by,
+    taxpayer_type, tax_regime, origin,
+    declaration_fee_policy, declaration_fee_discount_percent, taxpayer_subcategory
 ) VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15
+    $11, $12, $13, $14, $15,
+    $16, $17, $18,
+    $19, $20, $21
 );
 
 -- name: GetPropertyTaxAccountByID :one
@@ -65,7 +69,13 @@ UPDATE tax.property_tax_accounts SET
     registration_date = $9,
     current_management_type = $10,
     updated_at = $11,
-    updated_by = $12
+    updated_by = $12,
+    taxpayer_type = $13,
+    tax_regime = $14,
+    origin = $15,
+    declaration_fee_policy = $16,
+    declaration_fee_discount_percent = $17,
+    taxpayer_subcategory = $18
 WHERE id = $1 AND tenant_id = $2;
 
 -- name: DeletePropertyTaxAccount :execrows

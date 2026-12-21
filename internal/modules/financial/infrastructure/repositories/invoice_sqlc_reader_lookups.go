@@ -92,6 +92,9 @@ func (r *InvoiceRepository) getByNumberSQLC(ctx context.Context, invoiceNumber s
 				return err
 			}
 			inv.Items = invoiceItemRowsToDomain(items)
+			if err := fillInvoiceClientSalutations(ctx, financialsqlc.NewQuerier(tx), inv.TenantID, inv); err != nil {
+				return err
+			}
 			result = inv
 			return nil
 		})
@@ -152,6 +155,9 @@ func (r *InvoiceRepository) findByExternalIDSQLC(ctx context.Context, tenantID s
 				return err
 			}
 			inv.Items = invoiceItemRowsToDomain(items)
+			if err := fillInvoiceClientSalutations(ctx, financialsqlc.NewQuerier(tx), inv.TenantID, inv); err != nil {
+				return err
+			}
 			result = inv
 			return nil
 		})
@@ -181,6 +187,9 @@ func (r *InvoiceRepository) getByDocumentIDSQLC(ctx context.Context, documentID,
 				return err
 			}
 			inv.Items = invoiceItemRowsToDomain(items)
+			if err := fillInvoiceClientSalutations(ctx, financialsqlc.NewQuerier(tx), inv.TenantID, inv); err != nil {
+				return err
+			}
 			result = inv
 			return nil
 		})
@@ -237,5 +246,8 @@ func (r *InvoiceRepository) loadInvoiceAggregateOnTx(ctx context.Context, tx pgx
 		return nil, err
 	}
 	inv.Items = invoiceItemRowsToDomain(items)
+	if err := fillInvoiceClientSalutations(ctx, q, inv.TenantID, inv); err != nil {
+		return nil, err
+	}
 	return inv, nil
 }

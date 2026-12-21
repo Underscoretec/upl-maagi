@@ -75,6 +75,8 @@ type OwnerGroupMember struct {
 
 	// Loaded separately for display
 	OwnerName  string `json:"owner_name,omitempty"`
+	// OwnerSalutation is the owner's title code; empty for a company.
+	OwnerSalutation string `json:"owner_salutation,omitempty"`
 	OwnerEmail string `json:"owner_email,omitempty"`
 	OwnerType  string `json:"owner_type,omitempty"`
 }

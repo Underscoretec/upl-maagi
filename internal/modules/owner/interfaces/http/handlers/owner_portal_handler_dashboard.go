@@ -179,7 +179,8 @@ func (h *OwnerPortalHandler) GetMyAgreementByID(c *gin.Context) {
 	presentation.SendSuccessResponse(c, http.StatusOK, "Agreement retrieved successfully", result)
 }
 
-// GetMyEngagements retrieves all engagements (management agreements) for the authenticated owner
+// GetMyEngagements returns the authenticated owner's engagements with the agency (rental, sales and tax),
+// optionally narrowed by type (rental, sales, tax) and status (scheduled, active, paused, closed).
 // GET /api/v1/owners/me/engagements
 func (h *OwnerPortalHandler) GetMyEngagements(c *gin.Context) {
 	ownerID, tenantID, err := h.getOwnerIDFromUserContext(c)
@@ -188,7 +189,20 @@ func (h *OwnerPortalHandler) GetMyEngagements(c *gin.Context) {
 		return
 	}
 
-	engagements, err := h.portalService.GetOwnerEngagements(c.Request.Context(), ownerID, tenantID)
+	filter := ownerDomain.OwnerEngagementFilter{Type: c.Query("type"), Status: c.Query("status")}
+	switch filter.Type {
+	case "", "rental", "sales", "tax":
+	default:
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "owner.engagements.invalid_type", "owner.engagements.invalid_type", nil)
+		return
+	}
+	switch filter.Status {
+	case "", "scheduled", "active", "paused", "closed":
+	default:
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "owner.engagements.invalid_status", "owner.engagements.invalid_status", nil)
+		return
+	}
+	engagements, err := h.portalService.GetOwnerEngagements(c.Request.Context(), ownerID, tenantID, filter)
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve engagements", err)
 		return

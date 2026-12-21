@@ -112,6 +112,7 @@ type AccountHandler struct {
 	agencyPeriodSummaryService *services.AgencyPeriodSummaryService
 	disbursementService        DisbursementServiceInterface // P1 Wave 5: compat shim
 	creditReader               RenterCreditReader           // optional; surfaces standing credit on the renter ledger
+	ownerFunds                 OwnerFundsServiceInterface   // optional; Payment Center Funds tab and owner funds sheet
 	validator                  *validator.Validate
 }
 

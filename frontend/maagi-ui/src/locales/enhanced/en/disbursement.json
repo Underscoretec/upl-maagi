@@ -2,9 +2,8 @@
   "status": {
     "draft": "Draft",
     "pending_signature": "Awaiting Signature",
-    "deposited": "Deposited",
-    "confirmed": "Confirmed",
-    "validated": "Validated",
+    "deposited": "Sent",
+    "confirmed": "Paid",
     "cancelled": "Cancelled",
     "failed": "Failed"
   },
@@ -123,12 +122,19 @@
     }
   },
   "transitions": {
-    "noActionsAvailable": "No actions available — this disbursement is finalised",
+    "errors": {
+      "generic": "This action could not be completed. Try again, and contact support if it keeps happening.",
+      "disbursement_sent_with_batch": "This disbursement goes out with its batch, together with the owner's advance. Record it as sent from the Batches tab.",
+      "disbursement_has_payments": "Payments are already recorded on this disbursement, so it can no longer be cancelled or failed.",
+      "invalid_disbursement_transition": "This disbursement can no longer take that step.",
+      "missing_deposit_reference": "Enter the payment reference.",
+      "missing_confirmation_reference": "Enter the confirmation reference."
+    },
+    "noActionsAvailable": "No actions available — this disbursement is finished",
     "requestSignature": "Request signature",
-    "markDeposited": "Mark as deposited",
-    "markDepositedRemaining": "Pays the remaining amount and marks the payout as deposited",
-    "confirm": "Confirm",
-    "validate": "Validate",
+    "markDeposited": "Mark as sent",
+    "markDepositedRemaining": "Pays the remaining amount and marks the disbursement as sent",
+    "confirm": "Mark as paid",
     "cancel": "Cancel",
     "fail": "Mark as failed",
     "depositDocumentId": "Deposit document reference (UUID)",
@@ -139,16 +145,108 @@
     "referenceHint": "Optional. Use whatever identifier your bank or workflow provides — no specific format required.",
     "reason": "Reason",
     "reasonPlaceholder": "Provide a reason",
-    "depositDialogTitle": "Confirm deposit",
-    "confirmDialogTitle": "Confirm receipt",
+    "depositDialogTitle": "Record as sent",
+    "confirmDialogTitle": "Record as paid",
     "cancelDialogTitle": "Cancel disbursement",
     "failDialogTitle": "Mark as failed",
     "confirmAction": "Confirm",
-    "cancelAction": "Cancel"
+    "cancelAction": "Cancel",
+    "mobileMoneyPaidWhenSent": "Mobile money is received as soon as it is sent, so this payout is marked paid and the owner is told."
   },
   "bulk": {
     "selected": "{count} selected",
     "requestSignature": "Request signature ({count})",
     "noEligibleRows": "No rows eligible for this action"
+  },
+  "dialog": {
+    "steps": {
+      "payee": "Payee",
+      "amount": "Amount and account",
+      "review": "Review"
+    },
+    "payTo": "Pay to",
+    "hint": {
+      "owner": "Pays out what the owner has available. To pay several owners at once, use Prepare a batch.",
+      "vendor": "Pays approved bills. A vendor with no approved bill needs one recorded and approved first.",
+      "renter": "Refunds a renter, from the deposit held for them.",
+      "tax_authority": "Pays tax withheld from owners to the tax authority.",
+      "other": "For anything else, paid from the agency's own funds. A reason is required."
+    },
+    "searchPlaceholder": "Search by name or reference",
+    "loading": "Loading…",
+    "loadFailed": "The list could not be loaded. Close this window and try again.",
+    "empty": {
+      "owner": "No owners yet.",
+      "vendor": "No vendors yet.",
+      "renter": "No renters found."
+    },
+    "properties": "no property | 1 property | {n} properties",
+    "available": "available",
+    "owesAgency": "owes the agency",
+    "toPay": "to pay",
+    "approvedBills": "no approved bill | 1 approved bill | {n} approved bills",
+    "facts": {
+      "balance": "Balance",
+      "inProgress": "In progress",
+      "notCleared": "Not cleared",
+      "available": "Available"
+    },
+    "billsToPay": "Bills to pay",
+    "billsSelected": "{n} of {total} selected",
+    "total": "Total {amount}",
+    "due": "due {date}",
+    "overdue": "Overdue",
+    "chargedToOwner": "Charged to the owner",
+    "chargedToAgency": "Charged to the agency",
+    "allAvailable": "All available: {amount}",
+    "funding": {
+      "renter": "Paid from the deposit held for the renter.",
+      "tax_authority": "Paid from tax withheld from owners.",
+      "other": "Paid from the agency's own funds."
+    },
+    "reason": "Reason",
+    "reasonPlaceholder": "What is this payment for?",
+    "payInto": "Pay into",
+    "noAccount": "No account: paid by hand",
+    "vendorNoAccount": "{name} has no payment account yet.",
+    "addOnVendorPage": "Add one on the vendor page",
+    "review": {
+      "payTo": "Pay to",
+      "for": "For",
+      "into": "Into",
+      "charged": "Charged to",
+      "advance": "Agency advance",
+      "bills": "no bill | 1 bill: {refs} | {n} bills: {refs}",
+      "owner": "Owner payout",
+      "ownerWithAdvance": "Owner payout with an agency advance",
+      "renter": "Refund to the renter",
+      "tax_authority": "Tax withheld"
+    },
+    "charged": {
+      "owner": "The owner's account",
+      "vendor": "As set on each bill",
+      "renter": "The deposit held for the renter",
+      "tax_authority": "Tax withheld, held by the agency",
+      "other": "Agency funds"
+    },
+    "next": "What happens next",
+    "flow": {
+      "approval": "Approval",
+      "draft": "Draft",
+      "signature": "Awaiting signature",
+      "sent": "Sent",
+      "confirmed": "Paid"
+    },
+    "after": {
+      "default": "It appears in Payables as a draft. Send it on its own or add it to a batch.",
+      "vendor": "The bills show Payment in progress and can't be paid twice. They are marked paid when the payment is sent.",
+      "advance": "The advance goes to the agency owner for approval. The payment leaves with it once approved."
+    },
+    "back": "Back",
+    "submit": "Create draft",
+    "submitForApproval": "Send for approval",
+    "noApprovedBill": "No approved bill",
+    "recordBill": "Record a bill",
+    "addVendor": "Add a vendor"
   }
 }

@@ -249,7 +249,7 @@
               <tbody class="bg-white divide-y divide-gray-200">
                 <tr v-for="owner in topOwners" :key="owner.id">
                   <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-sm font-medium text-gray-900">{{ owner.name }}</div>
+                    <div class="text-sm font-medium text-gray-900">{{ titledPartyName(owner, t) }}</div>
                   </td>
                   <td class="px-6 py-4 whitespace-nowrap">
                     <div class="text-sm text-gray-900">{{ owner.properties }}</div>
@@ -277,6 +277,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

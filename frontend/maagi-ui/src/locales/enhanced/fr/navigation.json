@@ -167,6 +167,11 @@
   "myTaxPayments": "Mes Paiements Fiscaux",
   "myTaxReports": "Mes Rapports Fiscaux",
   "taxAccounts": "Comptes Fiscaux",
+  "taxOverview": "Vue d'ensemble",
+  "taxDeclarations": "Déclarations",
+  "taxFiles": "Dossiers fiscaux",
+  "taxTaxpayers": "Contribuables",
+  "taxReports": "Rapports",
   "maintenanceOverview": "Aperçu de la Maintenance",
   "myHomeDashboard": "Tableau de Bord Maison",
   "profileSettings": "Paramètres de Profil",
@@ -215,7 +220,6 @@
   "financialReports": "Rapports Financiers",
   "paymentCenter": "Centre de Paiement",
   "ownerAdvances": "Avances aux propriétaires",
-  "underReview": "À revoir",
   "transferManagement": "Gestion des Virements",
   "byOwner": "Par Propriétaire",
   "taxStatus": "Statut Fiscal",
@@ -296,5 +300,6 @@
   "expenses": "Dépenses",
   "vendors": "Fournisseurs",
   "comingSoon": "Bientôt",
-  "insightsReports": "Rapports"
+  "insightsReports": "Rapports",
+  "taxWithholding": "Retenue des locataires"
 }

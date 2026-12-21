@@ -38,7 +38,10 @@ func (r *LeaseRenterContactReader) LeaseRenterContact(ctx context.Context, tenan
 			var property, unit string
 			var propertyID pgtype.UUID
 			err := tx.QueryRow(ctx, `
-				SELECT r.id, COALESCE(r.first_name, ''), COALESCE(r.last_name, ''), COALESCE(r.email, ''),
+				SELECT r.id, COALESCE(r.first_name, ''), COALESCE(r.last_name, ''),
+				       COALESCE(r.salutation, ''),
+				       CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual' THEN '' ELSE COALESCE(r.company_name, '') END,
+				       COALESCE(r.contact_person_name, ''), COALESCE(r.email, ''),
 				       COALESCE(r.phone, ''), COALESCE(NULLIF(u.preferred_language, ''), 'fr'),
 				       COALESCE(p.title, ''), COALESCE(un.unit_number, ''),
 				       l.property_id, COALESCE(NULLIF(l.currency, ''), 'XOF')
@@ -48,7 +51,7 @@ func (r *LeaseRenterContactReader) LeaseRenterContact(ctx context.Context, tenan
 				LEFT JOIN property.properties p ON p.id = l.property_id
 				LEFT JOIN property.units un ON un.id = l.unit_id
 				WHERE l.id = $1`, idToPgUUID(leaseID)).
-				Scan(&renterID, &c.FirstName, &c.LastName, &c.Email, &c.Phone, &c.Language, &property, &unit, &propertyID, &c.Currency)
+				Scan(&renterID, &c.FirstName, &c.LastName, &c.Salutation, &c.CompanyName, &c.ContactPerson, &c.Email, &c.Phone, &c.Language, &property, &unit, &propertyID, &c.Currency)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil
 			}

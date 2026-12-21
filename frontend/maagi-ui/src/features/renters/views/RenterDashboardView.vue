@@ -614,6 +614,7 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSSE } from '@/composables/useSSE'
@@ -647,6 +648,8 @@ import { paymentApi } from '@/features/renters/services/paymentApi'
 import { useMobileMoneyGateways } from '@/features/renters/composables/useMobileMoneyGateways'
 import type { PaymentResponse } from '@/types/payments'
 import type { AccountSummary, RenterPaymentHistoryItem } from '@/types/payments'
+
+const notify = useToast()
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -730,7 +733,7 @@ async function openPayRent(): Promise<void> {
     payRentCurrency.value = summary?.currency || payRentCurrency.value
     showPayRent.value = true
   } catch {
-    window.alert(t('renter.payment.balanceLoadFailed', 'Could not load your balance. Please try again.'))
+    notify.error(t('renter.payment.balanceLoadFailed', 'Could not load your balance. Please try again.'))
   } finally {
     payRentLoading.value = false
   }

@@ -622,6 +622,8 @@ func (suite *LeaseRepositoryIntegrationTestSuite) TestCompanyRenterName_ListWith
 	require.NotNil(suite.T(), leases[0].RenterName, "company-type renter_name must not be nil")
 	assert.Equal(suite.T(), companyName, *leases[0].RenterName,
 		"company-type renter_name must equal company_name, not blank")
+	assert.Nil(suite.T(), leases[0].RenterSalutation,
+		"a company renter carries no title beside its name")
 }
 
 // TestCompanyRenterSearch_ListWithFilters verifies that searching by company name

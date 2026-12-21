@@ -155,6 +155,38 @@ var registry = []ConfigDef{
 		Default:     "", MinRole: RoleAgencyAdmin,
 	},
 	{
+		// ── Tax ── what the agency charges owners to declare their property taxes
+		Key: "tax.declaration_fee.policy", Type: KnobEnum, Group: GroupFinancial,
+		Description: "How the agency charges owners its property tax declaration fee: the full legal scale, the scale less a percentage, or nothing. The legal scale is a cap: an agency can charge less, never more.",
+		Impact:      "Applies to fee previews and the forgone fees report from now on; an owner can have their own setting.",
+		Default:     "scale", Enum: []string{"scale", "discount", "waived"}, MinRole: RoleAgencyAdmin,
+	},
+	{
+		// ── Tax ── the agency's own reminders and targets around the declaration cycle (never a legal deadline)
+		Key: "tax.declaration.reminder_days", Type: KnobJSON, Group: GroupFinancial,
+		Description: "How many days before a declaration deadline or internal target the agency is reminded (a list of days, for example 30, 15, 7 and 1).",
+		Impact:      "Applies to reminders scheduled from now on. Legal deadlines do not change.",
+		Default:     json.RawMessage(`[30,15,7,1]`), MinRole: RoleAgencyAdmin,
+	},
+	{
+		Key: "tax.supplementary_declaration.internal_days", Type: KnobInt, Group: GroupFinancial,
+		Description: "Days the agency gives itself to review a change that may need a supplementary property tax declaration. It is an internal target, not a legal deadline.",
+		Impact:      "Applies to review tasks created from now on.",
+		Default:     30, Min: f(1), Max: f(365), MinRole: RoleAgencyAdmin,
+	},
+	{
+		Key: "tax.declaration.internal_target_overrides", Type: KnobJSON, Group: GroupFinancial,
+		Description: "The agency's own dates for the declaration cycle (review, preparation, approval and filing), replacing the country's defaults. Keys look like individual.review or legal_entity.filing; a value is a month and day (MM-DD) or a number of days before the legal deadline.",
+		Impact:      "Applies to tasks planned from now on. Legal deadlines do not change.",
+		Default:     json.RawMessage(`{}`), MinRole: RoleAgencyAdmin,
+	},
+	{
+		Key: "tax.declaration_fee.discount_percent", Type: KnobInt, Group: GroupFinancial,
+		Description: "Percentage taken off the legal declaration fee scale when the policy is a discount (0 to 100).",
+		Impact:      "Used only when the declaration fee policy is a discount.",
+		Default:     0, Min: f(0), Max: f(100), MinRole: RoleAgencyAdmin,
+	},
+	{
 		// ── Leasing ── who holds a new lease's security deposit
 		Key: "leasing.deposit_custody_default", Type: KnobEnum, Group: GroupOperations,
 		Description: "Who holds the security deposit of a new lease: the agency (in trust) or the owner (the agency passes it on). A lease can still say otherwise.",
@@ -309,6 +341,13 @@ var registry = []ConfigDef{
 		Description: "Agency time zone (IANA name, e.g. Africa/Abidjan).",
 		Impact:      "Affects how dates/times are presented.",
 		Default:     "UTC", MinRole: RoleAgencyAdmin,
+	},
+	{
+		// ── Localization ── whether people are named with their title (M., Mme…)
+		Key: "localization.party_titles", Type: KnobBool, Group: GroupBranding,
+		Description: "Name renters, owners and prospects with their title (M., Mme…) on screens, documents and messages.",
+		Impact:      "Screens change at once; documents generated from now on. Documents already generated keep their content.",
+		Default:     true, MinRole: RoleAgencyAdmin,
 	},
 	{
 		Key: "localization.primary_language", Type: KnobEnum, Group: GroupBranding,

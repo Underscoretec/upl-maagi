@@ -335,6 +335,7 @@ class MaintenanceAgencyApiService {
       propertyAddress: backendRequest.property_address || backendRequest.propertyAddress || '',
       unitNumber: backendRequest.unit_number || backendRequest.unitNumber,
       tenantName: backendRequest.tenant_name || backendRequest.tenantName || backendRequest.contact_info?.name,
+      tenantSalutation: backendRequest.tenant_salutation || undefined,
       tenantEmail: backendRequest.tenant_email || backendRequest.tenantEmail || backendRequest.contact_info?.email,
       tenantPhone: backendRequest.tenant_phone || backendRequest.tenantPhone || backendRequest.contact_info?.phone,
       requestedAt: backendRequest.requested_at || backendRequest.requestedAt,

@@ -240,6 +240,9 @@ func (m *TenantModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	// GetFeeCatalogForCountry methods are not on the CountryPackReader interface).
 	// Consumed by the Financial module's platform-admin country first-invoice simulator.
 	app.ServiceRegistry.MustRegister("tenant.countryPackByCodeReader", m.countryPackReader)
+	// Whether documents and messages name people with their title: the agency's
+	// choice, else its country's, else on (localization.party_titles).
+	sharedDomain.SetPartyTitlesPolicy(partyTitlesAdapter{snap: m.tenantRepo, pack: m.countryPackReader}.Shown)
 	app.Logger.Info("Customizations resolvers (currency, dial code, country pack) registered in service registry")
 
 	// === Phase 3: Cross-Module Services (Deferred) ===

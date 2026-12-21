@@ -513,7 +513,7 @@ func (s *ReminderService) sendRentDueReminder(ctx context.Context, lease *domain
 
 	// Prepare reminder data
 	reminderData := map[string]interface{}{
-		"tenant_name":    tenant.FullName,
+		"tenant_name":    tenant.AddressedAs(lang, sharedDomain.PartyTitlesShown(ctx, lease.TenantID)),
 		"amount_due":     payment.AmountDue.String(),
 		"due_date":       i18n.FormatDate(payment.DueDate, lang),
 		"days_until_due": daysUntilDue,
@@ -577,7 +577,7 @@ func (s *ReminderService) sendOverdueReminder(ctx context.Context, lease *domain
 	lateFeeAmount := payment.LateFeeAmount
 
 	reminderData := map[string]interface{}{
-		"tenant_name":  tenant.FullName,
+		"tenant_name":  tenant.AddressedAs(overduelang, sharedDomain.PartyTitlesShown(ctx, lease.TenantID)),
 		"amount_due":   payment.AmountDue.String(),
 		"late_fee":     lateFeeAmount.String(),
 		"total_due":    totalDue.String(),
@@ -629,7 +629,7 @@ func (s *ReminderService) sendLeaseExpiryReminder(ctx context.Context, lease *do
 	expirylang := s.resolveLangForLease(ctx, lease)
 
 	reminderData := map[string]interface{}{
-		"tenant_name":       tenant.FullName,
+		"tenant_name":       tenant.AddressedAs(expirylang, sharedDomain.PartyTitlesShown(ctx, lease.TenantID)),
 		"lease_end_date":    i18n.FormatDate(lease.EndDate, expirylang),
 		"days_until_expiry": daysUntilExpiry,
 		"property_id":       lease.PropertyID.String(),

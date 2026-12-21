@@ -87,4 +87,3 @@ func TestSettlement_InvoiceMode_ReaderError_FailsTheSettlement(t *testing.T) {
 	_, err := svc.CalculateSettlement(context.Background(), lease.GetID(), lease.TenantID, domain.NewID(), nil)
 	require.Error(t, err)
 }
-

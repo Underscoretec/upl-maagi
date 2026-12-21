@@ -146,6 +146,9 @@ type Querier interface {
 	ListMessagesByOwner(ctx context.Context, arg ListMessagesByOwnerParams) ([]ListMessagesByOwnerRow, error)
 	ListOwnerGroupMembers(ctx context.Context, groupID pgtype.UUID) ([]ListOwnerGroupMembersRow, error)
 	ListOwnerGroupsByOwner(ctx context.Context, arg ListOwnerGroupsByOwnerParams) ([]ListOwnerGroupsByOwnerRow, error)
+	// The owner's engagements with the agency (rental, sales and tax), newest first, for the owner portal.
+	// Drafts are the agency's work in progress and are left out. Optional filters: engagement_type and status.
+	ListOwnerPortalEngagements(ctx context.Context, arg ListOwnerPortalEngagementsParams) ([]ListOwnerPortalEngagementsRow, error)
 	ListOwnersByProperty(ctx context.Context, arg ListOwnersByPropertyParams) ([]ListOwnersByPropertyRow, error)
 	ListOwnersByPropertyCtx(ctx context.Context, propertyID pgtype.UUID) ([]ListOwnersByPropertyCtxRow, error)
 	ListOwnersByStatus(ctx context.Context, arg ListOwnersByStatusParams) ([]ListOwnersByStatusRow, error)

@@ -27,6 +27,8 @@ export interface OwnerAdvance {
   owner_id: string
   /** The owner's display name; empty when the owner has no account yet. */
   owner_name?: string
+  /** The owner's title code; none for a company. */
+  owner_salutation?: string
   property_id?: string | null
   principal_amount: MoneyResponse
   outstanding_amount: MoneyResponse

@@ -2,8 +2,8 @@
   "title": "Centre Fiscal Immobilier",
   "subtitle": "Gérer les avis fiscaux, paiements et rapports des propriétés",
   "records": {
-    "title": "Registres Fiscaux",
-    "subtitle": "Déclarations fiscales et statut des paiements trimestriels pour {year}",
+    "title": "Déclarations fiscales",
+    "subtitle": "Déclarations et statut des paiements trimestriels pour {year}",
     "searchPlaceholder": "Rechercher par propriétaire, propriété ou centre fiscal...",
     "filters": {
       "allStatuses": "Tous les Statuts",
@@ -24,16 +24,19 @@
       "totalPaid": "Total Payé",
       "balance": "Solde"
     },
-    "showingRecords": "Affichage de {count} enregistrements pour {year}",
-    "noRecords": "Aucun enregistrement fiscal trouvé",
+    "showingRecords": "Affichage de {count} déclarations pour {year}",
+    "noRecords": "Aucune déclaration trouvée",
     "noRecordsHint": "Aucune déclaration fiscale ne correspond à vos filtres",
     "statusLegend": "Légende des Statuts",
     "noProperty": "Aucune propriété liée",
     "deleteConfirm": {
-      "title": "Supprimer l'Enregistrement Fiscal",
-      "message": "Êtes-vous sûr de vouloir supprimer l'enregistrement fiscal de {owner} ? Cette action ne peut pas être annulée."
+      "title": "Supprimer la déclaration",
+      "message": "Êtes-vous sûr de vouloir supprimer la déclaration de {owner} ? Cette action ne peut pas être annulée."
     },
-    "sensitiveInfo": "Information sensible - masquée pour la sécurité"
+    "sensitiveInfo": "Information sensible - masquée pour la sécurité",
+    "loadFailed": "Les déclarations n'ont pas pu être chargées. Veuillez réessayer.",
+    "deleteFailed": "La déclaration n'a pas pu être supprimée. Veuillez réessayer.",
+    "ownerPropertyCount": "{count} déclarations pour ce propriétaire"
   },
   "quarter": {
     "mar15": "15 Mars",
@@ -63,8 +66,8 @@
     "legal": "Procédures juridiques en cours"
   },
   "dashboard": {
-    "title": "Gestion de la Taxe Foncière",
-    "subtitle": "Surveiller et gérer les paiements de taxe foncière pour toutes les propriétés",
+    "title": "Vue d'ensemble fiscale",
+    "subtitle": "Déclarations, paiements et échéances de l'année en un coup d'œil",
     "quarterlyStatus": "Statut des Paiements Trimestriels",
     "paid": "payé",
     "partial": "partiel",
@@ -244,8 +247,8 @@
   },
   "amendingDeclarations": "Déclarations Modificatives",
   "reports": {
-    "title": "Rapports Fiscaux",
-    "subtitle": "Consultez les statistiques de recouvrement, les tendances de paiement et les rapports d'impayés",
+    "title": "Rapports fiscaux",
+    "subtitle": "Recouvrement, tendances de paiement, impayés, frais de déclaration et taux",
     "collectionSummary": "Résumé du Recouvrement",
     "paymentTrends": "Tendances de Paiement",
     "delinquency": "Impayés",
@@ -296,7 +299,7 @@
     "pdfGenerationFailed": "Échec de la génération du PDF. Veuillez réessayer."
   },
   "createRecord": {
-    "title": "Créer un Enregistrement Fiscal",
+    "title": "Nouvelle déclaration",
     "subtitle": "Ajouter manuellement une nouvelle déclaration de taxe foncière",
     "owner": "Propriétaire",
     "selectOwner": "Sélectionnez un propriétaire",
@@ -316,13 +319,13 @@
     "totalDueExplanation": "Taxe annuelle + arriérés antérieurs + pénalités",
     "notes": "Notes",
     "notesPlaceholder": "Ajoutez des notes supplémentaires...",
-    "createButton": "Créer l'Enregistrement",
+    "createButton": "Créer la déclaration",
     "errors": {
       "ownerRequired": "Veuillez sélectionner un propriétaire",
       "taxCenterRequired": "Veuillez sélectionner un centre des impôts",
       "taxYearRequired": "Veuillez sélectionner une année fiscale",
       "amountRequired": "Veuillez entrer un montant de taxe annuelle valide",
-      "createFailed": "Échec de la création de l'enregistrement fiscal. Veuillez réessayer."
+      "createFailed": "La déclaration n'a pas pu être créée. Veuillez réessayer."
     }
   }
 }

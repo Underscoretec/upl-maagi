@@ -1,5 +1,7 @@
 # Owner Tax Center – Product & Business Decision
 
+> **Superseded (2026-12-13)** by `docs/proposals/owner/tax/property-tax-management-redesign.md`. Kept as history.
+
 **Audience:** Owner portal (Property Owner role)  
 **Status:** Proposal for product decision  
 **Date:** 2025-01-31

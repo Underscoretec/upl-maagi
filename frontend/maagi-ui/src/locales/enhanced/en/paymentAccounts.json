@@ -1,0 +1,81 @@
+{
+  "history": {
+    "title": "History",
+    "dialogTitle": "Account history",
+    "show": "History",
+    "hide": "Hide history",
+    "loading": "Loading the history…",
+    "loadFailed": "The history could not be loaded.",
+    "empty": "Nothing recorded yet.",
+    "someone": "A team member",
+    "by": "{name} · {date}",
+    "actions": {
+      "created": "Added",
+      "updated": "Edited",
+      "verified": "Verified",
+      "removed": "Removed",
+      "viewed": "Full number shown"
+    },
+    "noValue": "—",
+    "yes": "Yes",
+    "no": "No",
+    "fields": {
+      "label": "Name",
+      "is_primary": "Default account",
+      "purposes": "Used for",
+      "currency": "Currency",
+      "show_on_documents": "Shown on documents",
+      "notes": "Notes",
+      "sort_order": "Order",
+      "verification_method": "Verification",
+      "bank_name": "Bank",
+      "account_number": "Account number",
+      "account_name": "Account holder",
+      "iban": "IBAN",
+      "swift_code": "SWIFT code",
+      "routing_number": "Routing number",
+      "bank_code": "Bank code",
+      "branch_code": "Branch code",
+      "rib_key": "RIB key",
+      "provider": "Operator",
+      "phone": "Phone number",
+      "pickup_location": "Pickup location",
+      "contact_name": "Contact name",
+      "contact_phone": "Contact phone",
+      "payable_to": "Payable to",
+      "mailing_address": "Mailing address",
+      "intermediary_bank": "Intermediary bank",
+      "description": "Description",
+      "other": "Other detail"
+    },
+    "purposes": {
+      "collection": "Receiving rent",
+      "payout": "Payouts"
+    },
+    "verificationMethods": {
+      "manual": "Checked by hand",
+      "manual_review": "Checked by hand",
+      "micro_deposit": "Test deposit",
+      "other": "Verified"
+    },
+    "providers": {
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo",
+      "moov_money": "Moov Money",
+      "wave": "Wave"
+    }
+  },
+  "numberChanged": {
+    "message": "Account number changed on {date}",
+    "seeHistory": "See history"
+  },
+  "reveal": {
+    "show": "Show",
+    "hide": "Hide",
+    "showAria": "Show the full number of {label}",
+    "hideAria": "Hide the full number of {label}",
+    "loading": "Loading…",
+    "failed": "The full number could not be shown.",
+    "notice": "Showing a full number is recorded in the account's history."
+  }
+}

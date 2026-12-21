@@ -5,6 +5,7 @@ import { computed, watchEffect, onMounted } from 'vue'
 import MainLayout from '@/layouts/MainLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import ToastContainer from '@/components/ToastContainer.vue'
+import ConfirmDialogHost from '@/components/common/ConfirmDialogHost.vue'
 import ChangeReasonDialog from '@/components/common/ChangeReasonDialog.vue'
 import { useBulkImportRealtime } from '@/composables/useBulkImportRealtime'
 import { useToast } from '@/composables/useToast'
@@ -178,6 +179,7 @@ const useLayout = computed(() => {
     <!-- Global Toast Notifications -->
     <ToastContainer />
     <ChangeReasonDialog />
+    <ConfirmDialogHost />
   </div>
 </template>
 

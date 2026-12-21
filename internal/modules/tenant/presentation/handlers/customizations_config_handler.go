@@ -557,6 +557,12 @@ type depositCustodyPack interface {
 	GetDepositCustodyForTenant(ctx context.Context, tenantID domain.ID) (string, error)
 }
 
+// partyTitlesPack is the optional country-pack reader for naming people with
+// their title (PostgresCountryPackReader implements it).
+type partyTitlesPack interface {
+	GetPartyTitlesForTenant(ctx context.Context, tenantID domain.ID) (*bool, error)
+}
+
 // countryScalarValues returns the country-pack (L1) values of scalar knobs
 // outside the payment-profile family, keyed by knob key. Best-effort: a read
 // error leaves the knob to fall through to the platform default.
@@ -565,6 +571,11 @@ func (h *CustomizationsHandler) countryScalarValues(ctx context.Context, tenantI
 	if p, ok := h.pack.(depositCustodyPack); ok {
 		if v, err := p.GetDepositCustodyForTenant(ctx, tenantID); err == nil && v != "" {
 			out["leasing.deposit_custody_default"] = v
+		}
+	}
+	if p, ok := h.pack.(partyTitlesPack); ok {
+		if v, err := p.GetPartyTitlesForTenant(ctx, tenantID); err == nil && v != nil {
+			out["localization.party_titles"] = *v
 		}
 	}
 	return out

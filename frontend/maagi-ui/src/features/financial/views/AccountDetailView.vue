@@ -492,6 +492,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useLedgerEntryLabel } from '@/features/financial/composables/useLedgerEntryLabel'
 import { formatCalendarDate, formatDateTime as _formatDateTime } from '@/utils/date'
 import { useAccountStore } from '@/stores/accountStore'
@@ -723,8 +724,8 @@ const account = computed(() =>
 
 const accountName = computed(() =>
   accountType.value === 'renter'
-    ? (account.value as RenterAccount)?.renterName || '-'
-    : (account.value as OwnerAccount)?.ownerName || '-'
+    ? titledName((account.value as RenterAccount)?.renterName, (account.value as RenterAccount)?.renterSalutation, t) || '-'
+    : titledName((account.value as OwnerAccount)?.ownerName, (account.value as OwnerAccount)?.ownerSalutation, t) || '-'
 )
 
 const accountEmail = computed(() =>
@@ -962,7 +963,7 @@ async function resolveCounterpartyNames() {
   for (const id of ownerIds) {
     try {
       const acct = await accountApi.getOwnerAccount(id)
-      counterpartyNames.value[id] = acct.ownerName || acct.ownerEmail || id.substring(0, 8)
+      counterpartyNames.value[id] = titledName(acct.ownerName, acct.ownerSalutation, t) || acct.ownerEmail || id.substring(0, 8)
     } catch {
       counterpartyNames.value[id] = id.substring(0, 8)
     }
@@ -972,7 +973,7 @@ async function resolveCounterpartyNames() {
   for (const id of renterIds) {
     try {
       const acct = await accountApi.getRenterAccount(id)
-      counterpartyNames.value[id] = acct.renterName || acct.renterEmail || id.substring(0, 8)
+      counterpartyNames.value[id] = titledName(acct.renterName, acct.renterSalutation, t) || acct.renterEmail || id.substring(0, 8)
     } catch {
       counterpartyNames.value[id] = id.substring(0, 8)
     }

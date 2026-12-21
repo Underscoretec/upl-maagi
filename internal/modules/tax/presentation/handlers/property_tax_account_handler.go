@@ -10,6 +10,7 @@ import (
 	"github.com/go-playground/validator/v10"
 
 	"maagi/internal/modules/tax/application/services"
+	"maagi/internal/modules/tax/domain"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 )
@@ -190,6 +191,9 @@ func (h *PropertyTaxAccountHandler) CreateAccount(c *gin.Context) {
 			presentation.SendErrorResponse(c, http.StatusConflict, err.Error(), err)
 			return
 		}
+		if sendFiscalError(c, err) {
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to create property tax account", err)
 		return
 	}
@@ -281,6 +285,9 @@ func (h *PropertyTaxAccountHandler) UpdateAccount(c *gin.Context) {
 	if err != nil {
 		if isNotFoundError(err) {
 			presentation.SendErrorResponse(c, http.StatusNotFound, "Property tax account not found", err)
+			return
+		}
+		if sendFiscalError(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to update property tax account", err)
@@ -592,7 +599,6 @@ func (h *PropertyTaxAccountHandler) extractUserAndTenant(c *gin.Context) (shared
 	return userID, tenantID, nil
 }
 
-
 func isDuplicateError(err error) bool {
 	if err == nil {
 		return false
@@ -630,4 +636,15 @@ func containsImpl(s, substr string) bool {
 		}
 	}
 	return false
+}
+
+// sendFiscalError answers a fiscal business-rule failure (classification, sector, fee policy) with its
+// status and code instead of a 500. It reports whether it wrote a response.
+func sendFiscalError(c *gin.Context, err error) bool {
+	var fe *domain.FiscalError
+	if !errors.As(err, &fe) {
+		return false
+	}
+	presentation.SendErrorResponseWithCode(c, fiscalStatus(fe.Code), fe.Code, fe.Code, err)
+	return true
 }

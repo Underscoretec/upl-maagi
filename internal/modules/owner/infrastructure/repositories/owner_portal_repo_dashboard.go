@@ -163,6 +163,7 @@ func (r *OwnerPortalRepository) GetOwnerProperties(ctx context.Context, tenantID
 			p.property_status,
 			po.ownership_percentage,
 			tps.renter_display_name,
+			CASE WHEN COALESCE(rr.renter_type,'individual') = 'individual' THEN NULLIF(rr.salutation,'') END AS renter_salutation,
 			tps.lease_start_date,
 			tps.lease_end_date,
 			tps.monthly_rent_amount,
@@ -182,6 +183,7 @@ func (r *OwnerPortalRepository) GetOwnerProperties(ctx context.Context, tenantID
 				FROM owner.renter_payment_status
 				WHERE property_id = p.id AND owner_id = po.owner_id AND renter_id = po.tenant_id
 			)
+		LEFT JOIN rental.renters rr ON rr.id = tps.renter_id
 		LEFT JOIN owner.management_agreements a ON a.property_ids @> ARRAY[p.id]
 			AND a.owner_id = po.owner_id
 			AND a.tenant_id = po.tenant_id
@@ -227,7 +229,7 @@ func (r *OwnerPortalRepository) GetOwnerProperties(ctx context.Context, tenantID
 			for rows.Next() {
 				var prop domain.OwnerProperty
 				var addressJSON []byte
-				var tenantName, paymentStatus, propertyType, propertyStatus sql.NullString
+				var tenantName, tenantSalutation, paymentStatus, propertyType, propertyStatus sql.NullString
 				var leaseStart, leaseEnd sql.NullTime
 				var monthlyRentAmount sql.NullFloat64
 				var monthlyRentCurrency sql.NullString
@@ -249,6 +251,7 @@ func (r *OwnerPortalRepository) GetOwnerProperties(ctx context.Context, tenantID
 					&propertyStatus,
 					&ownershipPercentage,
 					&tenantName,
+					&tenantSalutation,
 					&leaseStart,
 					&leaseEnd,
 					&monthlyRentAmount,
@@ -294,6 +297,7 @@ func (r *OwnerPortalRepository) GetOwnerProperties(ctx context.Context, tenantID
 				if tenantName.Valid && leaseStart.Valid && leaseEnd.Valid {
 					lease := &domain.CurrentLease{
 						TenantDisplayName: tenantName.String,
+						TenantSalutation:  tenantSalutation.String,
 						LeaseStartDate:    leaseStart.Time,
 						LeaseEndDate:      leaseEnd.Time,
 					}

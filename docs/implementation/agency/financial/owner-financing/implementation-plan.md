@@ -15,6 +15,8 @@ Design: [14-owner-advances-and-loans.md](../../../../proposals/customizations/14
 | 0.5 | 2026-11-21 | Increment 5 built on model B (advance held apart from the owner balance); `owner_advances` bucket; fixes increment 4's agency-funded posting. |
 | 0.6 | 2026-11-21 | All work combined on one branch (reconcile script, ledger money in/out, owner financing). Increment 2 built: review bucket, decisions through normal paths, trust breakdown rows, statement template. |
 | 0.7 | 2026-11-21 | Increment 6 built: statement-line rules (platform, CI, agency), splitter, review and advance imports. Costs funded by an advance are carried on the owner balance for now; posting them to owner_advances is committed next. |
+| 0.9 | 2026-12-12 | Review rework (§2): lines come only from imports and are sorted out from Payment Center › Approvals and exceptions (kind `statement_line`, agency queue, unassigned); outcomes add payment to the owner, settled before go-live and duplicate; move, ask and the manual hold are removed, and the Owner advances review tab is gone. |
+| 0.8 | 2026-12-12 | The splitter reads the export's expense category first (`source_categories` in the platform rules). Owners don't collect rent: rent lines are the owner's own rent paid for them, an advanced rent payout, or the cost they paid for. A payout is dated by its statement, so it never goes to review for naming an earlier date. |
 
 ## Scope for the December 2026 go-live
 
@@ -83,20 +85,18 @@ Until increment 8, settings resolve from platform defaults through the customiza
   - owner cost: an owner-borne expense, approved and paid;
   - agency cost: an agency-borne expense;
   - advance to the owner: `OwnerAdvanceService.RecordPaidAdvance`, a trust-funded advance posting cash into `owner_advances`.
+  - payment to the owner: a completed payout (`owner_period_payout` transaction plus a Paid disbursement, shown in Payment Center History);
+  - settled before go-live, or duplicate: nothing is recorded, only the hold is released.
   - So owner balances, statements and expense reports need no special handling.
-  - Payout and refund outcomes go through the import in increment 6. Lines KCRA deducted from owner statements are owner costs here.
 - **Domain:** `ReviewItem` in `financial.review_items` (FORCE RLS). It records:
-  - the reason (`no_rule`, `purpose_conflict`, `outside_period`, `statement_total_mismatch`, `party_mismatch`, `manual`) and its detail;
-  - the source (`import` with a unique source ref, so an import re-run never holds a line twice, or `manual`);
+  - the reason (`no_rule`, `purpose_conflict`, `outside_period`, `statement_total_mismatch`) and its detail. `party_mismatch` and `manual` remain valid for older rows but nothing produces them;
+  - the source (`import` with a unique source ref, so an import re-run never holds a line twice);
   - the suspected owner, proposed classification, decision, decided by and at, and the hold and release transactions.
-- **Actions:**
-  - decide (owner cost / agency cost / advance);
-  - move to another owner (stays in review);
-  - ask (status `asked`, with the question).
+- **Workflow:** an import holds the lines it cannot place. They appear in Payment Center › Approvals and exceptions as `statement_line` items, in the agency queue with no assignee (anyone with access can take one or add a note). **Sort out** is the only action, and it is final: it names the owner (the suggested one by default) and what the line was. A statement line cannot be resolved or dismissed. Who sorts out: `financial:review_decide`.
 - **API:**
   - `GET /api/v1/financial/review-items` (items, total and the open summary per reason; `financial:read`);
-  - `POST` to hold a line by hand;
-  - `PATCH /:id` with `action: decide | move | ask` (`financial:review_decide`).
+  - `GET /api/v1/payment-exceptions` lists the open lines (kind `statement_line`, with the reason, text and suggested category);
+  - `PATCH /:id` with `action: decide` (`financial:review_decide`).
 - **Permission:** `financial:review_decide`, backed like `financial:advance_approve`:
   - tenant roles (`agency_owner`, `agency_admin`);
   - the DB role-template catalog;
@@ -112,10 +112,10 @@ Until increment 8, settings resolve from platform defaults through the customiza
     - a tag on costs funded by an agency advance, and the channel detail;
     - a note for the owner's lines still under review.
   - The template lives in `documents.templates`. Upload it with `scripts/upload_owner_statement_template.sh` in each environment.
-- **UI:** Ledger › Under review page (summary per reason, filters, decide, move, ask, hold a line) and the two trust breakdown rows.
+- **UI:** the Sort out dialog in Payment Center › Approvals and exceptions (the line, why it is held, the owner, what it was, a category or a payment method, a note) and the two trust breakdown rows. The old Under review tab on Owner advances is removed; its address opens Approvals and exceptions.
 - **Tests:**
   - trust breakdown with lent and under-review amounts, agreeing with the domain identity;
-  - integration: hold → buckets; duplicate source refused; move then decide as an owner cost dated as the line, with the owner now bearing it and the hold released; decide as an advance with cash leaving once; ask; owner required;
+  - integration: hold → buckets; duplicate source refused; decide as an owner cost for a named owner, dated as the line, with the owner now bearing it and the hold released; decide as an advance with cash leaving once; owner required; payment to the owner (a Paid disbursement in History) and lines that record nothing; the queue lists open lines and drops sorted ones;
   - template render with recoveries, the cost tag and the under-review note.
 
 ### 3. Partial payouts
@@ -229,11 +229,12 @@ Decided 2026-11-21: an advance is a **separate amount owed** (model B). Paying i
   - `country/CI.json`: CIE, SODECI, mobile money brands (Orange Money, Wave, MTN MoMo, Moov), Ivorian banks;
   - an agency file, for KCRA `scripts/legacy-migrate/examples/kcra/statement-line-rules.json` (its own wording, e.g. "Remboursement AGIRE", "Commission Agire").
   - Agency, then country, then platform; earlier entries win.
+  - `source_categories` map the export's own expense category to a purpose: Commission → agency charge, Impôt → owner cost (tax), Travaux → owner cost (repair), Facture and Paiement prestataire → owner cost, Procédure → owner cost (legal), Provision → reserve held, Loyer → paid for the owner, Versement → payout, Avance facture → owner cost funded by an agency advance. "autre", blank and unknown categories fall back to the description.
 - **Splitter:** `scripts/legacy-migrate/split_statement_lines.py`. Each line lands in exactly one file:
-  - `expenses.csv`: owner costs, renter refunds, payments made for the owner, reserves held, rent the owner collected. Each has a purpose, category, funding (`agency_advance` for "Avance (…)" costs), channel and recipient. Names never become vendors.
+  - `expenses.csv`: owner costs, renter refunds, payments made for the owner (including the owner's own rent), money kept back for future repairs and charges. Each has a purpose, category, funding (`agency_advance` for "Avance (…)" costs), channel and recipient. Names never become vendors.
   - `owner_payouts.csv`: payouts to the owner or a designated person (Orange Money, Wave, transfers, cash), including cash advances settled on the statement. These go through the existing owner-disbursement import, which now keeps the real channel on the payout and its payment.
   - `advances.csv`: paybacks of loans made outside a statement (`owner_advances` import).
-  - `review_items.csv`: lines held in the review bucket (`review_items` import). Reasons: no rule matches; rules disagree; dated before the import period; the statement's lines don't add up to its total (checked against the payouts file).
+  - `review_items.csv`: lines held in the review bucket (`review_items` import). Reasons: no rule matches; rules disagree; dated before the import period (not for payouts, which are dated by their statement); the statement's lines don't add up to its total (checked against the payouts file).
   - `skipped.csv`: agency charges (MAAGI computes commission) and zero amounts.
 - **Server:**
   - new import types `review_items` (→ `ReviewService.Hold`, idempotent per source line) and `owner_advances` (→ `OwnerAdvanceService.ImportLoanPayback`);

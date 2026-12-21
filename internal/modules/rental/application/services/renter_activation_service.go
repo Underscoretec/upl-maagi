@@ -46,9 +46,9 @@ var (
 	ErrMaxAttemptsExceeded        = fmt.Errorf("maximum activation attempts exceeded")
 	ErrActivationNotDelivered     = fmt.Errorf("activation code not yet delivered")
 	// ErrRenterProfileNotFound is defined in renter_profile_service.go to avoid duplication
-	ErrActivationAlreadyExists    = fmt.Errorf("active activation already exists for this renter")
-	ErrInvalidExpirationPeriod    = fmt.Errorf("invalid expiration period")
-	ErrDeliveryFailed             = fmt.Errorf("failed to deliver activation code")
+	ErrActivationAlreadyExists = fmt.Errorf("active activation already exists for this renter")
+	ErrInvalidExpirationPeriod = fmt.Errorf("invalid expiration period")
+	ErrDeliveryFailed          = fmt.Errorf("failed to deliver activation code")
 )
 
 // Request and Response DTOs
@@ -57,18 +57,18 @@ var (
 type CreateActivationRequest struct {
 	RenterProfileID  domain.ID
 	UserID           domain.ID
-	ExpirationHours  int    // Default 168 (7 days), max 720 (30 days)
-	DeliveryMethod   string // "email" or "sms"
+	ExpirationHours  int                    // Default 168 (7 days), max 720 (30 days)
+	DeliveryMethod   string                 // "email" or "sms"
 	NotificationData map[string]interface{} // Additional data for notification template
 }
 
 // ActivationResponse represents an activation entity response
 type ActivationResponse struct {
-	Activation      *rentalDomain.RenterActivation
-	PlainCode       string // Only returned on creation, never stored
-	RemainingTime   time.Duration
-	CanAttempt      bool
-	RemainingTries  int
+	Activation     *rentalDomain.RenterActivation
+	PlainCode      string // Only returned on creation, never stored
+	RemainingTime  time.Duration
+	CanAttempt     bool
+	RemainingTries int
 }
 
 // ValidateActivationRequest represents a request to validate an activation code

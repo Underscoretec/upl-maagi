@@ -38,7 +38,7 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center space-x-4">
           <div class="flex items-center space-x-2">
-            <span class="font-medium text-primary-900">{{ selectedOwner.name }}</span>
+            <span class="font-medium text-primary-900">{{ titledPartyName(selectedOwner, t) }}</span>
             <button
               @click="clearSelection"
               class="text-primary-600 hover:text-primary-800"
@@ -187,6 +187,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

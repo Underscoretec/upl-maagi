@@ -122,3 +122,70 @@ func TestRecurringGeneratorPgxIntegration(t *testing.T) {
 		in.LeaseID.String(), in.PeriodStart).Scan(&count))
 	require.Equal(t, 1, count, "no duplicate invoice after the idempotent skip")
 }
+
+type fixedWithholding struct{ lines []fservices.RentWithholdingLine }
+
+func (f fixedWithholding) RentWithholdingLines(context.Context, sharedDomain.ID, sharedDomain.ID, time.Time) ([]fservices.RentWithholdingLine, error) {
+	return f.lines, nil
+}
+
+// TestRecurringGeneratorPgx_RentWithholdingIntegration: a rent invoice for a renter who withholds stores
+// the negative rent_withholding line next to the rent and a total net of it (property tax redesign §6.2).
+func TestRecurringGeneratorPgx_RentWithholdingIntegration(t *testing.T) {
+	if testing.Short() {
+		t.Skip("Skipping integration test in short mode")
+	}
+	ctx := context.Background()
+	testDB, err := setupPilotDB(t, ctx)
+	require.NoError(t, err)
+	defer func() { _ = testDB.Container.Terminate(ctx) }()
+	adminDB, err := testDB.DB.DB()
+	require.NoError(t, err)
+	_, err = adminDB.ExecContext(ctx, `DO $$ DECLARE r record; BEGIN
+	  FOR r IN SELECT conname, conrelid::regclass::text AS tbl FROM pg_constraint
+	    WHERE contype = 'f' AND conrelid IN ('financial.invoices'::regclass, 'financial.invoice_items'::regclass)
+	  LOOP EXECUTE 'ALTER TABLE ' || r.tbl || ' DROP CONSTRAINT ' || quote_ident(r.conname); END LOOP;
+	END $$;`)
+	require.NoError(t, err)
+	prevRole := database.GetExecutionRole()
+	database.SetExecutionRole("")
+	defer database.SetExecutionRole(prevRole)
+	pool, err := database.NewPilotPgxPool(ctx, testDB.DSN)
+	require.NoError(t, err)
+	defer pool.Close()
+
+	concreteRepo := frepos.NewInvoiceRepository(nil).(interface {
+		fservices.RecurringInvoiceStore
+		fservices.RecurringInvoicePgxWriter
+	})
+	gen := fservices.NewRecurringInvoiceGenerator(concreteRepo).
+		WithNumberer(fservices.NewInvoiceNumberer()).
+		WithSQLCPilot(database.NewPgxTxManager(pool), concreteRepo).
+		WithRentWithholding(fixedWithholding{lines: []fservices.RentWithholdingLine{{RateBps: 1500, ShareBps: 10000, Description: "Acompte IRL retenu à la source (15 %)"}}})
+
+	in := fservices.GenerateRecurringInvoiceInput{
+		TenantID: sharedDomain.MustParseID(tenantA), By: sharedDomain.MustParseID(actor),
+		LeaseID: sharedDomain.NewID(), ClientID: sharedDomain.NewID(), ClientName: "Acme SARL", Currency: "XOF",
+		MonthlyRent: sharedDomain.Money{Amount: 500000, Currency: "XOF"}, MonthsInPeriod: 1,
+		PeriodStart: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC), PeriodEnd: time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC),
+		DueDate: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC),
+	}
+	inv, err := gen.Generate(ctx, in)
+	require.NoError(t, err)
+	require.NotNil(t, inv)
+
+	var total int64
+	require.NoError(t, adminDB.QueryRowContext(ctx,
+		`SELECT (total_amount_json->>'amount')::bigint FROM financial.invoices WHERE id=$1`, inv.ID.String()).Scan(&total))
+	require.Equal(t, int64(425000), total, "the renter owes the rent net of the withholding")
+
+	var kind string
+	var rate int
+	var line int64
+	require.NoError(t, adminDB.QueryRowContext(ctx,
+		`SELECT kind, rate_bp, (total_price->>'amount')::bigint FROM financial.invoice_items WHERE invoice_id=$1 AND code='rent_withholding'`,
+		inv.ID.String()).Scan(&kind, &rate, &line))
+	require.Equal(t, "rent_withholding", kind)
+	require.Equal(t, 1500, rate)
+	require.Equal(t, int64(-75000), line, "the withholding line is stored negative")
+}

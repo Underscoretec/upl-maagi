@@ -59,7 +59,7 @@ func (r *RecurringScheduleRepository) getByIDSQLC(ctx context.Context, id shared
 				return err
 			}
 			result = recurringScheduleRowToDomain(row)
-			return nil
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), result.TenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewDomainError("recurring_schedule_not_found", "Recurring schedule not found")
@@ -179,7 +179,10 @@ func (r *RecurringScheduleRepository) getByTenantSQLC(ctx context.Context, tenan
 			for _, row := range rows {
 				schedules = append(schedules, recurringScheduleRowToDomain(row))
 			}
-			return nil
+			if len(schedules) == 0 {
+				return nil
+			}
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), schedules[0].TenantID, schedules...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find schedules by tenant: %w", err)
@@ -213,7 +216,10 @@ func (r *RecurringScheduleRepository) getByClientSQLC(ctx context.Context, clien
 			for _, row := range rows {
 				schedules = append(schedules, recurringScheduleRowToDomain(row))
 			}
-			return nil
+			if len(schedules) == 0 {
+				return nil
+			}
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), schedules[0].TenantID, schedules...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find schedules by client: %w", err)
@@ -247,7 +253,10 @@ func (r *RecurringScheduleRepository) getByStatusSQLC(ctx context.Context, statu
 			for _, row := range rows {
 				schedules = append(schedules, recurringScheduleRowToDomain(row))
 			}
-			return nil
+			if len(schedules) == 0 {
+				return nil
+			}
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), schedules[0].TenantID, schedules...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find schedules by status: %w", err)
@@ -270,7 +279,10 @@ func (r *RecurringScheduleRepository) getByPropertySQLC(ctx context.Context, pro
 			for _, row := range rows {
 				schedules = append(schedules, recurringScheduleRowToDomain(row))
 			}
-			return nil
+			if len(schedules) == 0 {
+				return nil
+			}
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), schedules[0].TenantID, schedules...)
 		})
 	if err != nil {
 		return nil, fmt.Errorf("failed to find schedules by property: %w", err)
@@ -293,7 +305,10 @@ func (r *RecurringScheduleRepository) getActiveSchedulesSQLC(ctx context.Context
 			for _, row := range rows {
 				schedules = append(schedules, recurringScheduleRowToDomain(row))
 			}
-			return nil
+			if len(schedules) == 0 {
+				return nil
+			}
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), schedules[0].TenantID, schedules...)
 		})
 	if err != nil {
 		return nil, fmt.Errorf("failed to find active schedules: %w", err)
@@ -337,7 +352,10 @@ func (r *RecurringScheduleRepository) listActiveDueBySQLC(ctx context.Context, t
 			for _, row := range rows {
 				schedules = append(schedules, recurringScheduleRowToDomain(row))
 			}
-			return nil
+			if len(schedules) == 0 {
+				return nil
+			}
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), schedules[0].TenantID, schedules...)
 		})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", errPrefix, err)
@@ -360,7 +378,10 @@ func (r *RecurringScheduleRepository) getSchedulesByFrequencySQLC(ctx context.Co
 			for _, row := range rows {
 				schedules = append(schedules, recurringScheduleRowToDomain(row))
 			}
-			return nil
+			if len(schedules) == 0 {
+				return nil
+			}
+			return fillScheduleClientSalutations(ctx, financialsqlc.NewQuerier(tx), schedules[0].TenantID, schedules...)
 		})
 	if err != nil {
 		return nil, fmt.Errorf("failed to find schedules by frequency: %w", err)

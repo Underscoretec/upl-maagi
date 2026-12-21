@@ -7,6 +7,8 @@
 | 0.1 | 2026-11-21 | First version in the repo. Brings in the design worked out with a client agency (proposal pages v0.1–v0.6): proposal A (advance register) adopted, loans as a second kind of record, the four-attribute statement-line model, partial payouts, the review bucket, and agency settings. Defaults confirmed. Implementation plan: [owner-financing implementation plan](../../implementation/agency/financial/owner-financing/implementation-plan.md). |
 | 0.2 | 2026-11-21 | Recipient names never create vendors. |
 | 0.3 | 2026-11-21 | Advances are held apart from the owner's balance (model B): paying out does not touch it, recovery from rent is an explicit posting. Trust-funded advances sit in an `owner_advances` bucket. |
+| 0.5 | 2026-12-12 | The review bucket is import clean-up: lines are sorted out from the Payment Center's approvals and exceptions queue (agency queue, no assignee), with outcomes for a payment to the owner, a line settled before go-live and a duplicate. Move, ask and day-to-day manual holds are dropped. |
+| 0.4 | 2026-12-12 | Owners don't collect rent: `rent_received_by_owner` is no longer produced. A rent line on a statement is the owner's own rent paid for them, rent the agency advanced, or what the rent paid for. Provisions are money kept back for future repairs and charges. The export's own expense category settles a line's purpose. |
 
 ## Problem
 
@@ -44,7 +46,9 @@ Every line that takes money from an owner's share carries four attributes.
 - Channels come from the payment methods the agency has turned on, which are a customizations dimension (no new table). The mobile money provider is a detail of the channel.
 - A payout to a relative or to a designated account is a `payout` with recipient `third_party`.
 - `agency_charge` lines (commission, fees) are calculated by MAAGI. Imported commission lines are reconciled against MAAGI's own figures, not posted.
-- `rent_received_by_owner` records rent the owner collected directly. It reduces what the agency owes the owner, and no cash enters trust.
+- Owners don't collect rent. A rent line on an owner statement ("Loyer Mars 26 Appartement Zone 4") is the owner's own rent paid for them to their landlord (`paid_on_owner_behalf`), rent the agency advanced to the owner ("Avance (Loyer …)", a `payout`), or, when it names a cost ("Loyer Fév 26 … (Travaux plomberie)"), that cost. `rent_received_by_owner` stays a valid value for old records but is no longer produced.
+- `reserve_held` is money the agency keeps back from the owner's rent for future repairs or charges that fall due (security, cleaning, service charges).
+- When the export carries its own expense category (`categorie_depense`), that category settles the purpose; the description still gives the cost category, channel and recipient.
 - A recipient name never creates a vendor. Imports link a name only to an existing vendor with exactly that name; otherwise the name stays on the line as written. Legacy statements name people, relatives and free text, and vendor records made from them would be fictitious.
 
 ### Partial payouts
@@ -70,14 +74,13 @@ A line goes to the review bucket only when:
 - no rule matches;
 - rules for **different purposes** conflict (a conflict between two owner-cost types is settled by the order above);
 - it is dated outside the import period;
-- the statement's lines don't add up to its total;
-- the party doesn't match (for example, the property isn't the owner's).
+- the statement's lines don't add up to its total.
 
 A line in review is recorded as money out of trust, because it was paid, but is **not yet charged** to an owner, a cost, a deposit or an advance. The owner's balance leaves it out until it is decided, and the owner statement notes the lines still under review. The total under review appears as an "Under review" row in the trust cash breakdown.
 
-A reviewer decides each line: classify it, move it to another owner, or ask the agency. The decision posts a transfer out of the bucket, dated as the original line. Nothing is edited in place, and the history keeps who decided what and when. Staff can also use the bucket day to day for a payment they can't place yet.
+The bucket is for import clean-up only: in the agency's day-to-day work every payment is recorded as what it is, so nothing is held by hand. Held lines appear in the Payment Center's approvals and exceptions queue, in the agency queue with no assignee. Someone sorts each one out, once and for good: which owner it belongs to, and what it was (an expense charged to the owner, an expense the agency pays, an advance to the owner, a payment to the owner, already settled before go-live, or a duplicate). The decision posts a transfer out of the bucket, dated as the original line; the last two record nothing else. Nothing is edited in place, and the history keeps who decided what and when.
 
-Who reviews: **finance manager** and **agency admin**.
+Who sorts lines out: **agency owner**, **agency admin** and **finance manager** (`financial:review_decide`).
 
 Tested on one agency's January–August 2026 file (1,013 lines with an amount, no manual labels), the rules classified 995 lines and left 18 for review, 5 of which genuinely need a person.
 

@@ -47,7 +47,7 @@
             >
               <option value="">Select an owner</option>
               <option v-for="owner in availableOwners" :key="owner.id" :value="owner.id">
-                {{ owner.firstName }} {{ owner.lastName }} ({{ owner.propertiesCount }} properties)
+                {{ titledPartyName(owner, t) }} ({{ owner.propertiesCount }} properties)
               </option>
             </select>
           </div>
@@ -239,12 +239,16 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { titledPartyName } from '@/utils/partyName'
 import { useOwnerFinancialStore } from '@/stores/ownerFinancial'
 import { formatMoney, getDefaultCurrency } from '@/utils/currency'
 import type { 
   GenerateStatementRequest, 
   StatementGenerationResponse 
 } from '@/types/ownerFinancial'
+
+const { t } = useI18n()
 
 interface Props {
   isOpen: boolean

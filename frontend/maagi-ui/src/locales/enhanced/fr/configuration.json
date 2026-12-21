@@ -747,5 +747,14 @@
     "paymentDetails": "Modalités de règlement",
     "paymentDetailsHelp": "Vos comptes d'encaissement affichés sur les documents, avec la référence à indiquer, sur les avis d'échéance, factures et pro formas.",
     "saveError": "Les réglages n'ont pas pu être enregistrés. Réessayez."
+  },
+  "partyTitles": {
+    "title": "Noms",
+    "label": "Afficher la civilité devant les noms",
+    "help": "Les noms des locataires, propriétaires et prospects commencent par leur civilité (M., Mme…) à l'écran, dans les documents et les messages.",
+    "fromCountry": "C'est le choix habituel de votre pays. Vous pouvez le modifier pour votre agence.",
+    "reset": "Revenir au choix du pays",
+    "loadError": "Le réglage n'a pas pu être chargé. Réessayez.",
+    "saveError": "Le réglage n'a pas pu être enregistré. Réessayez."
   }
 }

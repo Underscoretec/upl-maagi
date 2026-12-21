@@ -23,8 +23,8 @@ import (
 type RentalLeafPhase1TestSuite struct {
 	suite.Suite
 	IntegrationTestSuite
-	pool         *pgxpool.Pool
-	amendments   rentalDomain.LeaseAmendmentRepository
+	pool       *pgxpool.Pool
+	amendments rentalDomain.LeaseAmendmentRepository
 }
 
 func (s *RentalLeafPhase1TestSuite) SetupSuite() {
@@ -97,4 +97,3 @@ func (s *RentalLeafPhase1TestSuite) TestLeaseAmendment_RoundTrip() {
 	require.NoError(t, err)
 	require.Equal(t, int64(1), cnt)
 }
-

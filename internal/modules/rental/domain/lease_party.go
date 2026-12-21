@@ -81,6 +81,8 @@ type LeaseParty struct {
 	// Enriched fields (populated via service layer, not persisted)
 	RenterName *string `json:"renter_name,omitempty"`
 	RenterCode *string `json:"renter_code,omitempty"`
+	// RenterSalutation is the renter's title code; none for a company.
+	RenterSalutation *string `json:"renter_salutation,omitempty"`
 }
 
 // TableName returns the database table name

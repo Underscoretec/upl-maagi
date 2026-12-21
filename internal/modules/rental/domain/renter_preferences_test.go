@@ -33,9 +33,9 @@ func TestRentalPreferences_MissingFields(t *testing.T) {
 
 	t.Run("number_of_occupants field exists and can be set", func(t *testing.T) {
 		prefs := RentalPreferences{
-			MaxRent:            500000,
-			Currency:           "XOF",
-			NumberOfOccupants:  3,
+			MaxRent:           500000,
+			Currency:          "XOF",
+			NumberOfOccupants: 3,
 		}
 		assert.Equal(t, 3, prefs.NumberOfOccupants,
 			"Bug #270: number_of_occupants should be stored in RentalPreferences")

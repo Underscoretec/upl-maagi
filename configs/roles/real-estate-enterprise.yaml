@@ -40,6 +40,8 @@ roles:
       - "payment_gateways:*"
       # Complete Access
       - "*:*"
+      - "tax:manage"  # change tax data (explicit; outlives a narrowed *:*)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Bulk import (bug #461 Step C — explicit for grep-ability even though *:* covers it)
       - "tenant:bulk_import"
       # Async payment clearance (Wave 2 — explicit for grep-ability; covered by *:*)
@@ -90,6 +92,8 @@ roles:
       - "payment_gateways:*"
       # Complete Access
       - "*:*"
+      - "tax:manage"  # change tax data (explicit; outlives a narrowed *:*)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Bulk import (bug #461 Step C — explicit for grep-ability even though *:* covers it)
       - "tenant:bulk_import"
       # Async payment clearance — explicit for grep-ability even though *:* covers it
@@ -144,6 +148,7 @@ roles:
       - "disbursements:prepare"
       - "disbursements:approve"
       - "tax:view"
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # User Management (Region/Office)
       - "users:read"
       - "users:write"
@@ -563,6 +568,8 @@ roles:
       - "disbursements:approve"
       - "payment_gateways:read"
       - "tax:view"
+      - "tax:manage"  # change tax data (accounts, declarations, payments, legal)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Complete Financial Access
       - "financial:*"
       - "invoices:*"
@@ -615,6 +622,8 @@ roles:
       - "agency_financials:view"
       - "insights:view"  # Insights menu (finance roles and owner)
       - "tax:view"
+      - "tax:manage"  # change tax data (accounts, declarations, payments, legal)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Financial Operations
       - "financial:read"
       - "financial:write"

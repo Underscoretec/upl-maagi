@@ -204,6 +204,14 @@ func (r *OwnerGroupRepository) GetMembers(ctx context.Context, groupID domain.ID
 				}
 				members = append(members, m)
 			}
+			ids := make([]string, 0, len(members))
+			for _, m := range members {
+				ids = append(ids, m.OwnerID.String())
+			}
+			sal := readSalutations(ctx, tx, ownerSalutationSQL, ids)
+			for i := range members {
+				members[i].OwnerSalutation = sal[members[i].OwnerID.String()]
+			}
 			return nil
 		})
 	return members, err

@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"maagi/internal/shared/infrastructure/database"
 	rentalDomain "maagi/internal/modules/rental/domain"
 	sharedDomain "maagi/internal/shared/domain"
+	"maagi/internal/shared/infrastructure/database"
 )
 
 // LeaseSettlementRepository is the pgx implementation.
@@ -78,16 +78,16 @@ func (r *LeaseSettlementRepository) loadLines(ctx context.Context, tx pgx.Tx, s 
 	defer rows.Close()
 	for rows.Next() {
 		var (
-			l           rentalDomain.SettlementLine
-			id          string
-			tenantID    string
-			settID      string
-			section     string
-			source      string
-			evidence    *string
-			workOrder   *string
-			createdBy   string
-			updatedBy   string
+			l         rentalDomain.SettlementLine
+			id        string
+			tenantID  string
+			settID    string
+			section   string
+			source    string
+			evidence  *string
+			workOrder *string
+			createdBy string
+			updatedBy string
 		)
 		if err := rows.Scan(&id, &tenantID, &settID, &section, &l.Label, &l.Amount, &source, &l.BaremeRef,
 			&evidence, &workOrder, &l.CreatedAt, &l.UpdatedAt, &createdBy, &updatedBy); err != nil {

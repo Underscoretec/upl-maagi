@@ -31,8 +31,8 @@ func TestExpensesByBearerAggregator_Rollup_Totals(t *testing.T) {
 
 	// Hydration for owners.
 	mock.ExpectQuery(`SELECT`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "property_count"}).
-			AddRow(ownerID.String(), "O001", "SCI Immo", 3),
+		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "salutation", "property_count"}).
+			AddRow(ownerID.String(), "O001", "SCI Immo", "", 3),
 		)
 	// hydrateRentersForBearer returns early when len(renterIDs)==0, so no SQL is issued.
 

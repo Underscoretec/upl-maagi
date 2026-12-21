@@ -22,12 +22,34 @@ import (
 // ─── Mock service ─────────────────────────────────────────────────────────────
 
 type mockPartyAccountService struct {
-	createFn     func(ctx context.Context, req services.CreatePartyAccountRequest, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
-	getByIDFn    func(ctx context.Context, id, tenantID sharedDomain.ID) (*domain.PartyAccount, error)
+	createFn      func(ctx context.Context, req services.CreatePartyAccountRequest, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
+	getByIDFn     func(ctx context.Context, id, tenantID sharedDomain.ID) (*domain.PartyAccount, error)
 	listByPayeeFn func(ctx context.Context, payeeType domain.HolderType, payeeID, tenantID sharedDomain.ID) ([]*domain.PartyAccount, error)
-	updateFn     func(ctx context.Context, id sharedDomain.ID, edits services.UpdatePartyAccountRequest, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
-	verifyFn     func(ctx context.Context, id sharedDomain.ID, method string, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
-	softDeleteFn func(ctx context.Context, id, tenantID, userID sharedDomain.ID) error
+	updateFn      func(ctx context.Context, id sharedDomain.ID, edits services.UpdatePartyAccountRequest, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
+	verifyFn      func(ctx context.Context, id sharedDomain.ID, method string, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
+	softDeleteFn  func(ctx context.Context, id, tenantID, userID sharedDomain.ID) error
+	listChangesFn func(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.PartyAccountChange, error)
+	numberChanged map[sharedDomain.ID]time.Time
+	numberErr     error
+	revealFn      func(ctx context.Context, id, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
+}
+
+func (m *mockPartyAccountService) NumberChangedAt(_ context.Context, _ sharedDomain.ID, _ []sharedDomain.ID) (map[sharedDomain.ID]time.Time, error) {
+	if m.numberErr != nil {
+		return nil, m.numberErr
+	}
+	return m.numberChanged, nil
+}
+
+func (m *mockPartyAccountService) RevealDetails(ctx context.Context, id, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error) {
+	return m.revealFn(ctx, id, tenantID, userID)
+}
+
+func (m *mockPartyAccountService) ListChanges(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.PartyAccountChange, error) {
+	if m.listChangesFn == nil {
+		return nil, nil
+	}
+	return m.listChangesFn(ctx, id, tenantID)
 }
 
 func (m *mockPartyAccountService) Create(ctx context.Context, req services.CreatePartyAccountRequest, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error) {
@@ -77,6 +99,8 @@ func setupDestinationRouter(svc PartyAccountServiceInterface, roles ...string) *
 	r.PATCH("/api/v1/payment-destinations/:id", h.Update)
 	r.POST("/api/v1/payment-destinations/:id/verify", h.Verify)
 	r.DELETE("/api/v1/payment-destinations/:id", h.SoftDelete)
+	r.GET("/api/v1/payment-destinations/:id/history", h.History)
+	r.GET("/api/v1/payment-destinations/:id/details", h.Details)
 	return r
 }
 
@@ -684,43 +708,184 @@ func TestPartyAccountHandler_ListPayments_OtherAgencyAccountIsNotFound(t *testin
 	assert.True(t, reader.from.IsZero(), "nothing is read for an account the agency does not own")
 }
 
-// The agency's own account numbers reach agency admins in full; other staff
-// see the last four characters. Owner accounts are not masked (payouts).
-func TestPartyAccountHandler_AgencyAccountsMaskedForNonAdmins(t *testing.T) {
+// Account numbers are masked for every account and every caller, agency
+// admins included; the full values are GET /:id/details.
+func TestPartyAccountHandler_NumbersMaskedForEveryone(t *testing.T) {
 	agency := newAgencyAccount()
-	agency.Details = sharedDomain.JSONRaw(`{"bank_name":"BNI","account_number":"003395090008","rib_key":"74","iban":"CI93 CI09 2010 0900 3395 0900 0874","account_name":"AGENCY"}`)
-	svc := &mockPartyAccountService{
-		listByPayeeFn: func(context.Context, domain.HolderType, sharedDomain.ID, sharedDomain.ID) ([]*domain.PartyAccount, error) {
-			return []*domain.PartyAccount{agency}, nil
-		},
-	}
-	list := func(role string) map[string]interface{} {
+	agency.Details = sharedDomain.JSONRaw(`{"bank_name":"BNI","account_number":"003395090008","rib_key":"74","iban":"CI93 CI09 2010 0900 3395 0900 0874","account_name":"AGENCY","swift_code":"BNICCIAB"}`)
+	owner := newTestDestination()
+	svc := &mockPartyAccountService{}
+	list := func(role, payeeType, payeeID string, pd *domain.PartyAccount) map[string]interface{} {
+		svc.listByPayeeFn = func(context.Context, domain.HolderType, sharedDomain.ID, sharedDomain.ID) ([]*domain.PartyAccount, error) {
+			return []*domain.PartyAccount{pd}, nil
+		}
 		w := httptest.NewRecorder()
 		setupDestinationRouter(svc, role).ServeHTTP(w, httptest.NewRequest(http.MethodGet,
-			"/api/v1/payment-destinations?payee_type=agency&payee_id="+testTenantID().String(), nil))
+			"/api/v1/payment-destinations?payee_type="+payeeType+"&payee_id="+payeeID, nil))
 		require.Equal(t, http.StatusOK, w.Code)
 		items := parseDestinationBody(t, w)["data"].(map[string]interface{})["items"].([]interface{})
 		return items[0].(map[string]interface{})["details"].(map[string]interface{})
 	}
 
-	staff := list("finance_manager")
-	assert.Equal(t, "••••0008", staff["account_number"])
-	assert.Equal(t, "••••0874", staff["iban"])
-	assert.Equal(t, "••", staff["rib_key"])
-	assert.Equal(t, "BNI", staff["bank_name"])
+	for _, role := range []string{"finance_manager", "agency_admin"} {
+		d := list(role, "agency", testTenantID().String(), agency)
+		assert.Equal(t, "••••0008", d["account_number"], role)
+		assert.Equal(t, "••••0874", d["iban"], role)
+		assert.Equal(t, "••", d["rib_key"], role)
+		assert.Equal(t, "BNI", d["bank_name"], role)
+		assert.Equal(t, "BNICCIAB", d["swift_code"], role)
 
-	admin := list("agency_admin")
-	assert.Equal(t, "003395090008", admin["account_number"])
-	assert.Equal(t, "74", admin["rib_key"])
+		d = list(role, "owner", testPayeeID().String(), owner)
+		assert.Equal(t, "••••5678", d["account_number"], role)
+	}
 
-	// Owner accounts are unchanged for the same staff member.
-	owner := newTestDestination()
-	svc.listByPayeeFn = func(context.Context, domain.HolderType, sharedDomain.ID, sharedDomain.ID) ([]*domain.PartyAccount, error) {
-		return []*domain.PartyAccount{owner}, nil
+	// The detail and write responses are masked too.
+	svc.getByIDFn = func(context.Context, sharedDomain.ID, sharedDomain.ID) (*domain.PartyAccount, error) {
+		return owner, nil
 	}
 	w := httptest.NewRecorder()
-	setupDestinationRouter(svc, "finance_manager").ServeHTTP(w, httptest.NewRequest(http.MethodGet,
+	setupDestinationRouter(svc, "agency_admin").ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+owner.ID.String(), nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.NotContains(t, w.Body.String(), "12345678")
+}
+
+// number_changed_at comes from the history; it is absent when the number
+// never changed.
+func TestPartyAccountHandler_NumberChangedAt(t *testing.T) {
+	changedAt := time.Date(2026, 12, 1, 9, 30, 0, 0, time.UTC)
+	svc := &mockPartyAccountService{
+		listByPayeeFn: func(context.Context, domain.HolderType, sharedDomain.ID, sharedDomain.ID) ([]*domain.PartyAccount, error) {
+			other := newTestDestination()
+			other.ID = sharedDomain.NewID()
+			return []*domain.PartyAccount{newTestDestination(), other}, nil
+		},
+		numberChanged: map[sharedDomain.ID]time.Time{testDestinationID(): changedAt},
+	}
+	w := httptest.NewRecorder()
+	setupDestinationRouter(svc).ServeHTTP(w, httptest.NewRequest(http.MethodGet,
 		"/api/v1/payment-destinations?payee_type=owner&payee_id="+testPayeeID().String(), nil))
-	details := parseDestinationBody(t, w)["data"].(map[string]interface{})["items"].([]interface{})[0].(map[string]interface{})["details"].(map[string]interface{})
-	assert.Equal(t, "12345678", details["account_number"])
+	require.Equal(t, http.StatusOK, w.Code)
+	items := parseDestinationBody(t, w)["data"].(map[string]interface{})["items"].([]interface{})
+	require.Len(t, items, 2)
+	assert.Equal(t, "2026-12-01T09:30:00Z", items[0].(map[string]interface{})["number_changed_at"])
+	_, has := items[1].(map[string]interface{})["number_changed_at"]
+	assert.False(t, has)
+
+	// When it cannot be read the list fails rather than hide the warning.
+	svc.numberErr = assert.AnError
+	w = httptest.NewRecorder()
+	setupDestinationRouter(svc).ServeHTTP(w, httptest.NewRequest(http.MethodGet,
+		"/api/v1/payment-destinations?payee_type=owner&payee_id="+testPayeeID().String(), nil))
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+}
+
+// ─── GET /payment-destinations/:id/details ───────────────────────────────────
+
+func TestPartyAccountHandler_Details_ShowsFullNumbersAndRecordsTheView(t *testing.T) {
+	var viewer sharedDomain.ID
+	svc := &mockPartyAccountService{
+		revealFn: func(_ context.Context, _, _, userID sharedDomain.ID) (*domain.PartyAccount, error) {
+			viewer = userID
+			return newTestDestination(), nil
+		},
+	}
+	w := httptest.NewRecorder()
+	setupDestinationRouter(svc).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+testDestinationID().String()+"/details", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	data := parseDestinationBody(t, w)["data"].(map[string]interface{})
+	assert.Equal(t, testDestinationID().String(), data["id"])
+	assert.Equal(t, "12345678", data["details"].(map[string]interface{})["account_number"])
+	assert.Equal(t, testUserID(), viewer, "the view is recorded for the caller")
+}
+
+func TestPartyAccountHandler_Details_FailsWhenTheViewIsNotRecorded(t *testing.T) {
+	svc := &mockPartyAccountService{
+		revealFn: func(context.Context, sharedDomain.ID, sharedDomain.ID, sharedDomain.ID) (*domain.PartyAccount, error) {
+			return nil, assert.AnError
+		},
+	}
+	w := httptest.NewRecorder()
+	setupDestinationRouter(svc).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+testDestinationID().String()+"/details", nil))
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.NotContains(t, w.Body.String(), "12345678")
+}
+
+func TestPartyAccountHandler_Details_AgencyAccountNeedsAdmin(t *testing.T) {
+	revealed := false
+	svc := &mockPartyAccountService{
+		getByIDFn: func(context.Context, sharedDomain.ID, sharedDomain.ID) (*domain.PartyAccount, error) {
+			return newAgencyAccount(), nil
+		},
+		revealFn: func(context.Context, sharedDomain.ID, sharedDomain.ID, sharedDomain.ID) (*domain.PartyAccount, error) {
+			revealed = true
+			return newAgencyAccount(), nil
+		},
+	}
+	w := httptest.NewRecorder()
+	setupDestinationRouter(svc, "finance_manager").ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+testDestinationID().String()+"/details", nil))
+	assert.Equal(t, http.StatusForbidden, w.Code)
+	assert.False(t, revealed)
+
+	w = httptest.NewRecorder()
+	setupDestinationRouter(svc, "agency_admin").ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+testDestinationID().String()+"/details", nil))
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.True(t, revealed)
+}
+
+// ─── GET /payment-destinations/:id/history ───────────────────────────────────
+
+func TestPartyAccountHandler_History_EmptyIsAnEmptyList(t *testing.T) {
+	r := setupDestinationRouter(&mockPartyAccountService{}) // service returns a nil slice
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+testDestinationID().String()+"/history", nil))
+
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), `"data":[]`, "a nil slice must not serialize as null")
+}
+
+func TestPartyAccountHandler_History_ReturnsChangesInSnakeCase(t *testing.T) {
+	by := testUserID()
+	svc := &mockPartyAccountService{
+		listChangesFn: func(_ context.Context, id, _ sharedDomain.ID) ([]*domain.PartyAccountChange, error) {
+			return []*domain.PartyAccountChange{{
+				ID: sharedDomain.NewID(), PartyAccountID: id, Action: domain.PartyAccountChangeUpdated,
+				ChangedBy: &by, ChangedByName: "Awa Koné", ChangedAt: time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC),
+				Changes: map[string]domain.FieldChange{"account_number": {From: "••••0008", To: "••••1234"}},
+			}}, nil
+		},
+	}
+	r := setupDestinationRouter(svc)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+testDestinationID().String()+"/history", nil))
+
+	require.Equal(t, http.StatusOK, w.Code)
+	data := parseDestinationBody(t, w)["data"].([]interface{})
+	require.Len(t, data, 1)
+	item := data[0].(map[string]interface{})
+	assert.Equal(t, "updated", item["action"])
+	assert.Equal(t, by.String(), item["changed_by"])
+	assert.Equal(t, "Awa Koné", item["changed_by_name"])
+	assert.Equal(t, "2026-12-13T10:00:00Z", item["changed_at"])
+	change := item["changes"].(map[string]interface{})["account_number"].(map[string]interface{})
+	assert.Equal(t, "••••0008", change["from"])
+	assert.Equal(t, "••••1234", change["to"])
+}
+
+func TestPartyAccountHandler_History_NotFoundAndBadID(t *testing.T) {
+	svc := &mockPartyAccountService{
+		listChangesFn: func(context.Context, sharedDomain.ID, sharedDomain.ID) ([]*domain.PartyAccountChange, error) {
+			return nil, domain.ErrPartyAccountNotFound
+		},
+	}
+	r := setupDestinationRouter(svc)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/"+testDestinationID().String()+"/history", nil))
+	assert.Equal(t, http.StatusNotFound, w.Code)
+
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/payment-destinations/not-a-uuid/history", nil))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }

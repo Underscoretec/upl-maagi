@@ -8,10 +8,6 @@
           Track and manage tax-related legal proceedings against property owners
         </p>
       </div>
-      <button @click="showNewProceedingModal = true" class="btn-primary">
-        <PlusIcon class="h-4 w-4 mr-2" />
-        New Proceeding
-      </button>
     </div>
 
     <!-- Filters -->
@@ -163,7 +159,7 @@
                 </div>
               </td>
               <td class="px-4 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">{{ proceeding.ownerName }}</div>
+                <div class="text-sm font-medium text-gray-900">{{ titledName(proceeding.ownerName, proceeding.ownerSalutation, t) }}</div>
                 <div class="text-xs text-gray-500">{{ proceeding.ownerCode }}</div>
               </td>
               <td class="px-4 py-4 whitespace-nowrap">
@@ -194,6 +190,7 @@
                     <EyeIcon class="h-4 w-4" />
                   </button>
                   <button
+                    v-if="canManageTax"
                     @click="editProceeding(proceeding)"
                     class="p-1.5 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded"
                     title="Edit"
@@ -255,13 +252,6 @@
         </div>
       </div>
     </div>
-
-    <!-- New Proceeding Modal -->
-    <NewLegalProceedingModal
-      :is-open="showNewProceedingModal"
-      @close="showNewProceedingModal = false"
-      @success="handleProceedingCreated"
-    />
   </div>
 </template>
 
@@ -269,9 +259,9 @@
 import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatCalendarDate } from '@/utils/date'
 import {
-  PlusIcon,
   MagnifyingGlassIcon,
   ScaleIcon,
   ClockIcon,
@@ -280,17 +270,17 @@ import {
   EyeIcon,
   PencilIcon
 } from '@heroicons/vue/24/outline'
-import NewLegalProceedingModal from '../components/NewLegalProceedingModal.vue'
 import { propertyTaxApi, type LegalProceeding as ApiLegalProceeding, type LegalProceedingStats } from '@/services/propertyTaxApi'
 import { formatMoney } from '@/utils/currency'
+import { useTaxPermissions } from '../composables/useTaxPermissions'
 
 const { t } = useI18n()
+const { canManageTax } = useTaxPermissions()
 
 // State
 const loading = ref(false)
 const currentPage = ref(1)
 const pageSize = ref(10)
-const showNewProceedingModal = ref(false)
 const proceedings = ref<LegalProceeding[]>([])
 const apiStats = ref<LegalProceedingStats | null>(null)
 
@@ -298,6 +288,7 @@ interface LegalProceeding {
   id: string
   type: string
   ownerName: string
+  ownerSalutation?: string | null
   ownerCode: string
   propertyName: string
   taxCenter: string
@@ -442,11 +433,6 @@ function viewProceeding(proceeding: LegalProceeding) {
 function editProceeding(proceeding: LegalProceeding) {
   // TODO: Open edit modal
   console.log('Edit proceeding:', proceeding.id)
-}
-
-function handleProceedingCreated() {
-  showNewProceedingModal.value = false
-  fetchProceedings()
 }
 
 async function fetchProceedings() {

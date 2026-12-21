@@ -8,11 +8,12 @@ import (
 	sharedDomain "maagi/internal/shared/domain"
 )
 
-// ReviewItem is a line that was paid but can't be placed with confidence: no
-// rule matched, rules for different purposes conflicted, it falls outside the
-// import period, its statement doesn't add up, or its party doesn't match. It
-// is recorded as money out of trust (a review hold in the under_review bucket)
-// and charged to no one until a reviewer decides it. Table: financial.review_items.
+// ReviewItem is an imported statement line that can't be placed with
+// confidence: no rule matched, rules for different purposes conflicted, it
+// names a date before the import period, or its statement doesn't add up. It is
+// recorded as money out of trust (a review hold in the under_review bucket) and
+// charged to no one until someone sorts it out from the Payment Center's
+// approvals and exceptions queue. Table: financial.review_items.
 type ReviewItem struct {
 	ID           sharedDomain.ID      `json:"id"`
 	TenantID     sharedDomain.ID      `json:"tenant_id"`
@@ -48,7 +49,8 @@ const (
 	ReviewOutsidePeriod          ReviewReason = "outside_period"
 	ReviewStatementTotalMismatch ReviewReason = "statement_total_mismatch"
 	ReviewPartyMismatch          ReviewReason = "party_mismatch"
-	ReviewManual                 ReviewReason = "manual"
+	// ReviewManual: a line held by hand. No longer created; kept for older items.
+	ReviewManual ReviewReason = "manual"
 )
 
 // IsValid reports whether r is a known reason.
@@ -66,7 +68,8 @@ type ReviewStatus string
 
 const (
 	ReviewPending ReviewStatus = "pending"
-	ReviewAsked   ReviewStatus = "asked" // waiting on the agency or the owner
+	// ReviewAsked: an older item that had a question asked. No longer set; still open.
+	ReviewAsked   ReviewStatus = "asked"
 	ReviewDecided ReviewStatus = "decided"
 	// ReviewOpen is a list filter only: every item not decided yet (pending and asked).
 	ReviewOpen ReviewStatus = "open"
@@ -84,12 +87,39 @@ const (
 	// OutcomeOwnerAdvance: the agency advanced it for the owner (trust-funded);
 	// recorded as an advance recovered from later rent.
 	OutcomeOwnerAdvance ReviewOutcome = "owner_advance"
+	// OutcomeOwnerPayout: money paid to the owner; recorded as a completed payout
+	// dated as the line.
+	OutcomeOwnerPayout ReviewOutcome = "owner_payout"
+	// OutcomeSettledBeforeGoLive: already settled before the agency started on
+	// MAAGI (the opening balances include it). Nothing is recorded.
+	OutcomeSettledBeforeGoLive ReviewOutcome = "settled_before_go_live"
+	// OutcomeDuplicate: the same line imported twice. Nothing is recorded.
+	OutcomeDuplicate ReviewOutcome = "duplicate"
 )
 
 // IsValid reports whether o is a known outcome.
 func (o ReviewOutcome) IsValid() bool {
-	return o == OutcomeOwnerCost || o == OutcomeAgencyCost || o == OutcomeOwnerAdvance
+	switch o {
+	case OutcomeOwnerCost, OutcomeAgencyCost, OutcomeOwnerAdvance, OutcomeOwnerPayout,
+		OutcomeSettledBeforeGoLive, OutcomeDuplicate:
+		return true
+	}
+	return false
 }
+
+// RecordsNothing reports whether the outcome only releases the hold.
+func (o ReviewOutcome) RecordsNothing() bool {
+	return o == OutcomeSettledBeforeGoLive || o == OutcomeDuplicate
+}
+
+// NeedsOwner reports whether the outcome is recorded against an owner.
+func (o ReviewOutcome) NeedsOwner() bool {
+	return o == OutcomeOwnerCost || o == OutcomeOwnerAdvance || o == OutcomeOwnerPayout
+}
+
+// ErrInvalidReviewOutcome is returned for an unknown outcome.
+var ErrInvalidReviewOutcome = sharedDomain.NewDomainError("invalid_review_outcome",
+	"outcome must be owner_cost, agency_cost, owner_advance, owner_payout, settled_before_go_live or duplicate")
 
 // NewReviewItem validates and builds a pending review item.
 func NewReviewItem(
@@ -142,48 +172,22 @@ func (r *ReviewItem) open() error {
 	return nil
 }
 
-// MoveTo records that the line belongs to another owner. It stays in review.
-func (r *ReviewItem) MoveTo(ownerID sharedDomain.ID, by sharedDomain.ID, note string) error {
-	if err := r.open(); err != nil {
-		return err
-	}
-	r.OwnerID = &ownerID
-	r.Decision["moved_by"] = by.String()
-	if note = strings.TrimSpace(note); note != "" {
-		r.Decision["move_note"] = note
-	}
-	r.UpdatedAt = time.Now().UTC()
-	return nil
-}
-
-// Ask marks the line as waiting on the agency or the owner, with the question.
-func (r *ReviewItem) Ask(question string, by sharedDomain.ID) error {
-	if err := r.open(); err != nil {
-		return err
-	}
-	if strings.TrimSpace(question) == "" {
-		return sharedDomain.NewDomainError("question_required", "say what needs to be answered")
-	}
-	r.Status = ReviewAsked
-	r.Decision["question"] = strings.TrimSpace(question)
-	r.Decision["asked_by"] = by.String()
-	r.UpdatedAt = time.Now().UTC()
-	return nil
-}
-
 // Decide records the outcome. The caller has already created the decided
-// record and reversed the hold; recordID and releaseTxID link them.
-func (r *ReviewItem) Decide(outcome ReviewOutcome, recordID sharedDomain.ID, releaseTxID *sharedDomain.ID, note string, by sharedDomain.ID) error {
+// record (none for an outcome that records nothing) and reversed the hold;
+// recordID and releaseTxID link them.
+func (r *ReviewItem) Decide(outcome ReviewOutcome, recordID *sharedDomain.ID, releaseTxID *sharedDomain.ID, note string, by sharedDomain.ID) error {
 	if err := r.open(); err != nil {
 		return err
 	}
 	if !outcome.IsValid() {
-		return sharedDomain.NewDomainError("invalid_review_outcome", "outcome must be owner_cost, agency_cost or owner_advance")
+		return ErrInvalidReviewOutcome
 	}
 	now := time.Now().UTC()
 	r.Status = ReviewDecided
 	r.Decision["outcome"] = string(outcome)
-	r.Decision["record_id"] = recordID.String()
+	if recordID != nil {
+		r.Decision["record_id"] = recordID.String()
+	}
 	if note = strings.TrimSpace(note); note != "" {
 		r.Decision["note"] = note
 	}

@@ -267,6 +267,7 @@
                           property_city: {type: string}
                           owner_id: {type: string, format: uuid}
                           owner_name: {type: string}
+                          owner_salutation: {type: [string, 'null'], description: "The person's title code (mr, mrs, miss, dr, me, pr); none for a company."}
                           lease_overrides: {type: integer, description: "Current leases of the property with their own commission rate."}
                           engagements:
                             type: array

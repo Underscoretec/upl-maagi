@@ -19,6 +19,14 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "insights:view"
                     },
                     {
@@ -121,6 +129,14 @@
                 "ui_profile": "agency_dashboard",
                 "description": "Enterprise agency administration with full system access",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "financial:advance_approve"
@@ -362,6 +378,10 @@
                     },
                     {
                         "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "users:manage:region"
                     },
                     {
@@ -403,6 +423,14 @@
                 "ui_profile": "agency_dashboard",
                 "description": "Strategic oversight and full agency control for founding members",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "insights:view"
@@ -716,6 +744,14 @@
                 "ui_profile": "financial_dashboard",
                 "description": "Enterprise financial operations and accounting",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "insights:view"
@@ -1819,6 +1855,14 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "insights:view"
                     },
                     {
@@ -1919,6 +1963,14 @@
                 "ui_profile": "agency_dashboard",
                 "description": "Agency administration and management with full tenant access",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "financial:advance_approve"
@@ -2200,6 +2252,10 @@
                     },
                     {
                         "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "users:read"
                     },
                     {
@@ -2233,6 +2289,14 @@
                 "ui_profile": "agency_dashboard",
                 "description": "Strategic oversight and full agency control for founding members",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "insights:view"
@@ -2533,6 +2597,14 @@
                 "ui_profile": "financial_dashboard",
                 "description": "Financial operations and accounting management",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "insights:view"
@@ -3248,6 +3320,14 @@
                 "permissions": [
                     {
                         "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
+                    {
+                        "denied": false,
                         "permission_slug": "financial:advance_approve"
                     },
                     {
@@ -3419,6 +3499,14 @@
                 "ui_profile": "agency_dashboard",
                 "description": "Strategic oversight and full agency control for founding members",
                 "permissions": [
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:manage"
+                    },
+                    {
+                        "denied": false,
+                        "permission_slug": "tax:plan_propose"
+                    },
                     {
                         "denied": false,
                         "permission_slug": "insights:view"

@@ -152,7 +152,7 @@
             <option value="">{{ $t('property.owner.selectExisting') }}</option>
             <option v-if="isLoadingOwners" disabled>{{ $t('property.owner.loading') }}</option>
             <option v-for="owner in availableOwners" :key="owner.id" :value="owner.id">
-              {{ owner.firstName }} {{ owner.lastName }} - {{ owner.email }}
+              {{ titledPartyName(owner, t) }} - {{ owner.email }}
             </option>
             <option v-if="!isLoadingOwners && availableOwners.length === 0" disabled>{{ $t('property.owner.noOwners') }}</option>
           </select>
@@ -180,7 +180,7 @@
         <div v-if="selectedOwner" class="md:col-span-2 bg-green-50 border border-green-200 rounded-lg p-4">
           <h4 class="font-medium text-green-800 mb-2">{{ $t('property.owner.selected') }}:</h4>
           <div class="text-sm text-green-700">
-            <p><strong>{{ $t('property.owner.name') }}:</strong> {{ selectedOwner.firstName }} {{ selectedOwner.lastName }}</p>
+            <p><strong>{{ $t('property.owner.name') }}:</strong> {{ titledPartyName(selectedOwner, t) }}</p>
             <p><strong>{{ $t('property.owner.email') }}:</strong> {{ selectedOwner.email }}</p>
             <p><strong>{{ $t('property.owner.phone') }}:</strong> {{ selectedOwner.phone || $t('property.owner.notProvided') }}</p>
             <p><strong>{{ $t('property.owner.type') }}:</strong> {{ selectedOwner.ownerType === 'individual' ? $t('property.owner.individual') : $t('property.owner.corporate') }}</p>
@@ -609,6 +609,7 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDefaultCurrency } from '@/utils/currency'

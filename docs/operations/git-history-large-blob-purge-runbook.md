@@ -50,7 +50,7 @@ git rev-list --objects --all \
 
 ## Preconditions
 
-- **Secrets in history are rotated first.** A rewrite does not un-leak anything: anyone with a clone keeps the old commits. Scan with `gitleaks git --log-opts="origin/main" --redact .` and rotate every real credential found, before the purge. The 2026-11-16 scan (4,657 commits) found, besides expired demo tokens in docs: staging's Garage S3 key and Garage `rpc_secret` (rotated; the `rpc_secret` moved out of `docker/garage/garage.toml` into the `GARAGE_RPC_SECRET` secret). The `ENCRYPTION_MASTER_KEY` in docs was never used: staging and production use Vault.
+- **Secrets in history are rotated first.** A rewrite does not un-leak anything: anyone with a clone keeps the old commits. Scan with `gitleaks git --log-opts="origin/main" --redact .` and rotate every real credential found, before the purge. The 2026-11-16 scan (4,657 commits) found, besides expired demo tokens in docs: staging's Garage S3 key and Garage `rpc_secret` (rotated; the `rpc_secret` moved out of `docker/garage/garage.toml` into the `GARAGE_RPC_SECRET` secret). The `ENCRYPTION_MASTER_KEY` in docs was never used: staging and production used Vault at the time (staging has since moved to a key set by its deploy).
 
 - **Freeze merges to `main`** for the maintenance window; announce to all committers.
 - Install `git-filter-repo` (preferred over `filter-branch`): `brew install git-filter-repo` (or `pip install git-filter-repo`). BFG is an acceptable alternative.

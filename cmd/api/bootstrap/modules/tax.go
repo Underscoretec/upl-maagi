@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/gin-gonic/gin"
+
 	"maagi/cmd/api/bootstrap"
 	docServices "maagi/internal/modules/documents/application/services"
 	notifInterfaces "maagi/internal/modules/notifications/application/interfaces"
+	ownerDomain "maagi/internal/modules/owner/domain"
 	realtimeHub "maagi/internal/modules/realtime/hub"
 	taxServices "maagi/internal/modules/tax/application/services"
 	taxDomain "maagi/internal/modules/tax/domain"
@@ -16,6 +19,7 @@ import (
 	taxRepositories "maagi/internal/modules/tax/infrastructure/repositories"
 	taxIntegration "maagi/internal/modules/tax/integration"
 	"maagi/internal/modules/tax/presentation/routes"
+	tenantDomain "maagi/internal/modules/tenant/domain"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/encryption"
@@ -47,6 +51,9 @@ type TaxModule struct {
 	// Reminder System (integrated with Universal Scheduler)
 	reminderService     *taxServices.TaxReminderService
 	notificationHandler *taxEvents.TaxNotificationHandler
+
+	// Renter withholding proofs, credits and official requests (API and daily River check)
+	withholdingProofs *taxServices.WithholdingProofService
 
 	// Reference to app for late initialization
 	app *bootstrap.Application
@@ -86,25 +93,63 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 			sharedDomain.Field{Key: "countries", Value: len(cfgs)})
 	}
 
+	// Property tax redesign P0.1: versioned rule sets from the same L1 pack. Loaded regardless of the
+	// country's _needs_review flag; each rule set carries its own verification status.
+	if sets, skipped, err := taxRepositories.NewCountryTaxConfigL1Reader(app.PilotPgxPool).LoadRuleSets(ctx); err != nil {
+		app.Logger.Warn("tax: L1 rule-set load failed; rule-set endpoints will be empty",
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+	} else {
+		taxDomain.SetCountryRuleSets(sets)
+		for _, s := range skipped {
+			app.Logger.Warn("tax: skipped invalid rule set", sharedDomain.Field{Key: "detail", Value: s})
+		}
+		app.Logger.Info("tax: loaded rule sets from L1", sharedDomain.Field{Key: "countries", Value: len(sets)})
+	}
+
+	// The currency of each country: tax files, notices and imported tax records are in it.
+	if curs, err := taxRepositories.NewCountryTaxConfigL1Reader(app.PilotPgxPool).LoadCountryCurrencies(ctx); err != nil {
+		app.Logger.Warn("tax: L1 currency load failed; tax files cannot be opened until it loads",
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+	} else {
+		taxDomain.SetCountryCurrencies(curs)
+	}
+
+	// The tax authority of each country (name, identifier label, tax centres), from the same pack.
+	if auths, skipped, err := taxRepositories.NewCountryTaxConfigL1Reader(app.PilotPgxPool).LoadTaxAuthorities(ctx); err != nil {
+		app.Logger.Warn("tax: L1 authority load failed; the authority endpoint will be empty",
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+	} else {
+		taxDomain.SetCountryTaxAuthorities(auths)
+		for _, s := range skipped {
+			app.Logger.Warn("tax: skipped invalid tax authority", sharedDomain.Field{Key: "detail", Value: s})
+		}
+		app.Logger.Info("tax: loaded tax authorities from L1", sharedDomain.Field{Key: "countries", Value: len(auths)})
+	}
+
+	// The fiscal rules catalog the rule sets were resolved from (read only, platform-managed).
+	if catalogs, contexts, skipped, err := taxRepositories.NewCountryTaxConfigL1Reader(app.PilotPgxPool).LoadRulesCatalogs(ctx); err != nil {
+		app.Logger.Warn("tax: L1 rules-catalog load failed; the catalog endpoint will be empty",
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+	} else {
+		taxDomain.SetCountryRulesCatalogs(catalogs, contexts)
+		for _, s := range skipped {
+			app.Logger.Warn("tax: skipped invalid rules catalog", sharedDomain.Field{Key: "detail", Value: s})
+		}
+		app.Logger.Info("tax: loaded rules catalogs from L1", sharedDomain.Field{Key: "countries", Value: len(catalogs)})
+	}
+
 	// === Phase 1: Initialize Encryption Infrastructure ===
 	app.Logger.Info("Initializing tax encryption infrastructure...")
 
-	// Check if encryption is enabled (can be disabled for development)
-	encryptionEnabled := os.Getenv("SENSITIVE_DATA_ENCRYPTION_ENABLED") != "false"
-
-	if encryptionEnabled {
-		// Initialize key provider with Vault fallback support
-		// Uses Vault if USE_VAULT_ENCRYPTION=true and Vault is configured, otherwise falls back to local
-		keyProvider, keyErr := encryption.NewKeyProviderWithFallback()
-		if keyErr != nil {
-			app.Logger.Warn("Failed to initialize encryption key provider for tax module, sensitive data encryption disabled",
-				sharedDomain.Field{Key: "error", Value: keyErr.Error()})
-		} else {
-			// Create field encryptor
-			m.fieldEncryptor = encryption.NewFieldEncryptor(keyProvider)
-			app.Logger.Info("Tax field encryptor initialized successfully",
-				sharedDomain.Field{Key: "provider_type", Value: fmt.Sprintf("%T", keyProvider)})
-		}
+	// Encryption is on unless SENSITIVE_DATA_ENCRYPTION_ENABLED=false. Without a
+	// key the module refuses to start: carrying on would store sensitive data in clear.
+	fieldEncryptor, encErr := encryption.NewSensitiveDataEncryptor()
+	if encErr != nil {
+		return fmt.Errorf("tax module: %w", encErr)
+	}
+	if fieldEncryptor != nil {
+		m.fieldEncryptor = fieldEncryptor
+		app.Logger.Info("Tax field encryptor initialized successfully")
 	} else {
 		app.Logger.Info("Tax sensitive data encryption disabled by configuration")
 	}
@@ -123,6 +168,11 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 		nil, // eventBus - not used currently
 		app.OutboxStore,
 	)
+
+	// The taxpayer type of a new profile comes from the owner's type.
+	m.propertyTaxAccountService.SetOwnerTypeReader(taxRepositories.NewSqlcDeclarationFeeReader(app.PilotPgxPool))
+	// An account created without a jurisdiction (forms, imports) is in the agency's country.
+	m.propertyTaxAccountService.SetTenantCountry(tenantCountryResolver(app))
 
 	app.Logger.Info("PropertyTaxAccountService created successfully")
 
@@ -151,6 +201,18 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 		app.Logger.Info("Tax installment-due job registered (River, daily 07:00 UTC, 30-day window)")
 	}
 
+	// Renter withholding: the daily check sends the official request for proof missing after the owner's
+	// instalment date (property tax redesign §6.2 part 6).
+	m.withholdingProofs = buildWithholdingProofService(app)
+	if cfg, cfgErr := taxJobs.WithholdingRequestJobConfig(host.Workers(), m.withholdingProofs, &tasksTenantListerAdapter{pool: app.PilotPgxPool}, os.Getenv("TAX_WITHHOLDING_REQUEST_CRON"), riverJobsLogger()); cfgErr != nil {
+		app.Logger.Warn("Failed to build the renter withholding request job, daily check disabled",
+			sharedDomain.Field{Key: "error", Value: cfgErr.Error()})
+	} else if addErr := host.Add("tax-withholding", cfg); addErr != nil {
+		return addErr
+	} else {
+		app.Logger.Info("Renter withholding request job registered (River, daily 08:00 UTC)")
+	}
+
 	// === Phase 3: Create TaxReminderService ===
 	app.Logger.Info("Creating TaxReminderService...")
 
@@ -166,6 +228,7 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 	app.Logger.Info("Creating TaxReportsService...")
 
 	m.reportsService = taxServices.NewTaxReportsService(taxRepositories.NewTaxReportsReader(app.PilotPgxPool))
+	m.reportsService.SetTenantCountry(tenantCountryResolver(app))
 
 	app.Logger.Info("TaxReportsService created successfully")
 
@@ -193,6 +256,33 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 		m.reportsService,
 		nil, // statementService - initialized later via InitializeDocumentServices
 		authModule.GetAuthMiddleware(),
+		routes.WithAgencyDeclarationSettings(declarationSettingsAdapter{snap: func() configSnapshotReader { return tenantConfigSnapshots(app) }}),
+		routes.WithAgencyFeePolicy(declarationFeePolicyAdapter{snap: func() configSnapshotReader { return tenantConfigSnapshots(app) }}),
+		routes.WithOwnerResolver(func(ctx context.Context, tenantID, userID sharedDomain.ID) (sharedDomain.ID, error) {
+			// The owner portal "me" lookup, resolved per request: the Owner module registers its repository.
+			repo, ok := app.RepositoryRegistry.Get("owner.owner").(ownerDomain.OwnerRepository)
+			if !ok || repo == nil {
+				return sharedDomain.ID{}, fmt.Errorf("owner repository unavailable")
+			}
+			owner, err := repo.GetByUserID(ctx, tenantID, userID)
+			if err != nil {
+				return sharedDomain.ID{}, err
+			}
+			if owner == nil {
+				return sharedDomain.ID{}, fmt.Errorf("no owner profile for this user")
+			}
+			return owner.ID, nil
+		}),
+		routes.WithWithholdingProofs(m.withholdingProofsService(app)),
+		routes.WithTenantCountry(func(c *gin.Context, tenantID sharedDomain.ID) string {
+			// Looked up per request: the tenant repository is registered by the Tenant module.
+			repo, ok := app.RepositoryRegistry.Get("tenant.tenant").(tenantDomain.TenantRepository)
+			if !ok || repo == nil {
+				return ""
+			}
+			country, _ := repo.GetCountry(c.Request.Context(), tenantID)
+			return country
+		}),
 	)
 
 	app.Logger.Info("Tax routes registered successfully")
@@ -258,6 +348,7 @@ func (m *TaxModule) InitializeDocumentServices(
 		documentGenerationService,
 		m.app.Logger,
 	)
+	m.statementService.SetTenantCountry(tenantCountryResolver(m.app))
 
 	// Register statement routes with the now-available statement service
 	stmtAuthModule, ok := m.app.ModuleRegistry.GetModule("Auth").(*AuthModule)
@@ -404,4 +495,35 @@ func (m *TaxModule) RegisterEventHandlers(app *bootstrap.Application) error {
 // shared River client, which the application stops.
 func (m *TaxModule) Shutdown(ctx context.Context) error {
 	return nil
+}
+
+// tenantConfigSnapshots returns the tenant repository as the reader of an agency's settings (nil when the
+// Tenant module has not registered it).
+func tenantConfigSnapshots(app *bootstrap.Application) configSnapshotReader {
+	if r, ok := app.RepositoryRegistry.Get("tenant.tenant").(configSnapshotReader); ok {
+		return r
+	}
+	return nil
+}
+
+// tenantCountryResolver looks the tenant's ISO country up per call: the tenant repository is registered by
+// the Tenant module, which may start after this one.
+func tenantCountryResolver(app *bootstrap.Application) taxServices.TenantCountryResolver {
+	return func(ctx context.Context, tenantID sharedDomain.ID) string {
+		repo, ok := app.RepositoryRegistry.Get("tenant.tenant").(tenantDomain.TenantRepository)
+		if !ok || repo == nil {
+			return ""
+		}
+		country, _ := repo.GetCountry(ctx, tenantID)
+		return country
+	}
+}
+
+// withholdingProofsService returns the module's renter withholding proof service, building it when Startup
+// has not (tests, partial bootstraps).
+func (m *TaxModule) withholdingProofsService(app *bootstrap.Application) *taxServices.WithholdingProofService {
+	if m.withholdingProofs == nil {
+		m.withholdingProofs = buildWithholdingProofService(app)
+	}
+	return m.withholdingProofs
 }

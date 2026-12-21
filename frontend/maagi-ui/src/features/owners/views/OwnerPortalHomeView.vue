@@ -123,7 +123,7 @@
             >
               <div class="flex-1">
                 <p class="text-sm font-medium text-gray-900">{{ payment.property_address }}</p>
-                <p class="text-xs text-gray-500">{{ $t('owner.portal.renter') }}: {{ payment.tenant_display_name }} - {{ payment.month_year }}</p>
+                <p class="text-xs text-gray-500">{{ $t('owner.portal.renter') }}: {{ titledName(payment.renter_display_name ?? payment.tenant_display_name, payment.renter_salutation, t) }} - {{ payment.month_year }}</p>
               </div>
               <div class="text-right">
                 <p class="text-sm font-semibold text-gray-900">{{ formatMoney(payment.monthly_rent.amount) }}</p>
@@ -317,6 +317,7 @@
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   BuildingOfficeIcon,
   DocumentTextIcon,

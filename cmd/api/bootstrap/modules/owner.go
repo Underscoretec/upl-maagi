@@ -3,7 +3,6 @@ package modules
 import (
 	"context"
 	"fmt"
-	"os"
 
 	"maagi/cmd/api/bootstrap"
 	auditservice "maagi/internal/modules/audit/application/services"
@@ -130,22 +129,15 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 	// === Phase 1b: Initialize Encryption Infrastructure ===
 	app.Logger.Info("Initializing encryption infrastructure...")
 
-	// Check if encryption is enabled (can be disabled for development)
-	encryptionEnabled := os.Getenv("SENSITIVE_DATA_ENCRYPTION_ENABLED") != "false"
-
-	if encryptionEnabled {
-		// Initialize key provider with Vault fallback support
-		// Uses Vault if USE_VAULT_ENCRYPTION=true and Vault is configured, otherwise falls back to local
-		keyProvider, keyErr := encryption.NewKeyProviderWithFallback()
-		if keyErr != nil {
-			app.Logger.Warn("Failed to initialize encryption key provider, sensitive data encryption disabled",
-				sharedDomain.Field{Key: "error", Value: keyErr.Error()})
-		} else {
-			// Create field encryptor
-			m.fieldEncryptor = encryption.NewFieldEncryptor(keyProvider)
-			app.Logger.Info("Field encryptor initialized successfully",
-				sharedDomain.Field{Key: "provider_type", Value: fmt.Sprintf("%T", keyProvider)})
-		}
+	// Encryption is on unless SENSITIVE_DATA_ENCRYPTION_ENABLED=false. Without a
+	// key the module refuses to start: carrying on would store sensitive data in clear.
+	fieldEncryptor, encErr := encryption.NewSensitiveDataEncryptor()
+	if encErr != nil {
+		return fmt.Errorf("owner module: %w", encErr)
+	}
+	if fieldEncryptor != nil {
+		m.fieldEncryptor = fieldEncryptor
+		app.Logger.Info("Field encryptor initialized successfully")
 	} else {
 		app.Logger.Info("Sensitive data encryption disabled by configuration")
 	}

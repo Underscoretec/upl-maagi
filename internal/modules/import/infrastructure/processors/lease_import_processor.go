@@ -226,6 +226,22 @@ func (p *LeaseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				Example:     "2024-12-31",
 			},
 			{
+				Name:        "withholds_tax",
+				DisplayName: "Renter Withholds Tax",
+				Required:    false,
+				DataType:    "boolean",
+				Description: "yes when the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself. Only renters the country allows (not individuals); otherwise the lease is created without it, with a warning.",
+				Example:     "no",
+			},
+			{
+				Name:        "withholding_from",
+				DisplayName: "Withholding From",
+				Required:    false,
+				DataType:    "date",
+				Description: "First day the renter withholds (YYYY-MM-DD). Defaults to the lease start date.",
+				Example:     "2026-01-01",
+			},
+			{
 				Name:        "payment_day",
 				DisplayName: "Payment Day",
 				Required:    false,

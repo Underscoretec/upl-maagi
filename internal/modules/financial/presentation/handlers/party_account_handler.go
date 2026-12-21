@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -29,6 +28,9 @@ type PartyAccountServiceInterface interface {
 	Update(ctx context.Context, id sharedDomain.ID, edits services.UpdatePartyAccountRequest, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
 	Verify(ctx context.Context, id sharedDomain.ID, method string, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
 	SoftDelete(ctx context.Context, id, tenantID, userID sharedDomain.ID) error
+	ListChanges(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.PartyAccountChange, error)
+	NumberChangedAt(ctx context.Context, tenantID sharedDomain.ID, ids []sharedDomain.ID) (map[sharedDomain.ID]time.Time, error)
+	RevealDetails(ctx context.Context, id, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error)
 }
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
@@ -128,33 +130,47 @@ func (h *PartyAccountHandler) guardAgencyAccountWrite(c *gin.Context, id, tenant
 	return true
 }
 
-// maskedAgencyDetails are the agency account details only agency admins see
-// in full; others see the last four characters. Documents read the accounts
-// through the service, unmasked.
-var maskedAgencyDetails = []string{"account_number", "iban", "rib_key", "routing_number"}
-
-// accountResponse is the API view of an account. The agency's own collection
-// accounts are masked for anyone but an agency admin.
-func accountResponse(c *gin.Context, pd *domain.PartyAccount) dto.PartyAccountResponse {
+// accountResponse is the API view of an account: its numbers
+// (domain.MaskedDetailKeys) are masked to their last four characters for
+// every account and every caller. The full values are GET /:id/details, a
+// recorded read. Documents read the accounts through the service, unmasked.
+func accountResponse(pd *domain.PartyAccount) dto.PartyAccountResponse {
 	r := dto.PartyAccountToResponse(pd)
-	if pd.HolderType != domain.HolderTypeAgency || middleware.CallerIsAgencyAdmin(c) {
-		return r
-	}
-	for _, key := range maskedAgencyDetails {
-		if v, ok := r.Details[key].(string); ok && v != "" {
-			r.Details[key] = maskTail(v)
-		}
-	}
+	domain.MaskDetails(r.Details)
 	return r
 }
 
-// maskTail keeps the last four characters: "003395090008" → "••••0008".
-func maskTail(v string) string {
-	runes := []rune(strings.ReplaceAll(v, " ", ""))
-	if len(runes) <= 4 {
-		return strings.Repeat("•", len(runes))
+// accountResponses maps accounts to their API view, with number_changed_at
+// (one query for all of them).
+func (h *PartyAccountHandler) accountResponses(c *gin.Context, tenantID sharedDomain.ID, items []*domain.PartyAccount) ([]dto.PartyAccountResponse, error) {
+	ids := make([]sharedDomain.ID, 0, len(items))
+	for _, pd := range items {
+		ids = append(ids, pd.ID)
 	}
-	return "••••" + string(runes[len(runes)-4:])
+	changed, err := h.service.NumberChangedAt(c.Request.Context(), tenantID, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]dto.PartyAccountResponse, 0, len(items))
+	for _, pd := range items {
+		r := accountResponse(pd)
+		if at, ok := changed[pd.ID]; ok {
+			s := at.UTC().Format(time.RFC3339)
+			r.NumberChangedAt = &s
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+// sendAccount answers one account in its API view.
+func (h *PartyAccountHandler) sendAccount(c *gin.Context, status int, message string, tenantID sharedDomain.ID, pd *domain.PartyAccount) {
+	items, err := h.accountResponses(c, tenantID, []*domain.PartyAccount{pd})
+	if err != nil {
+		mapDestinationError(c, err)
+		return
+	}
+	presentation.SendSuccessResponse(c, status, message, items[0])
 }
 
 func parseOptionalID(c *gin.Context, raw *string, field string) (*sharedDomain.ID, bool) {
@@ -230,7 +246,7 @@ func (h *PartyAccountHandler) Create(c *gin.Context) {
 		return
 	}
 
-	presentation.SendSuccessResponse(c, http.StatusCreated, "Payment destination created successfully", dto.PartyAccountToResponse(pd))
+	presentation.SendSuccessResponse(c, http.StatusCreated, "Payment destination created successfully", accountResponse(pd))
 }
 
 // ─── GET /api/v1/payment-destinations ────────────────────────────────────────
@@ -238,7 +254,7 @@ func (h *PartyAccountHandler) Create(c *gin.Context) {
 // List lists all active payment destinations for a payee.
 // Both payee_type and payee_id query parameters are required.
 // @Summary List payment destinations for a payee
-// @Description List all active payment destinations registered for a specific payee
+// @Description List all active payment destinations registered for a specific payee. Account numbers, IBANs, RIB keys and routing numbers are masked to their last 4 characters (GET /payment-destinations/{id}/details shows them, recorded)
 // @Tags PartyAccounts
 // @Produce json
 // @Param payee_type query string true  "Payee type (agency, owner, vendor, renter, tax_authority, other); agency = your agency's collection accounts"
@@ -276,9 +292,10 @@ func (h *PartyAccountHandler) List(c *gin.Context) {
 		return
 	}
 
-	responses := make([]dto.PartyAccountResponse, 0, len(items))
-	for _, pd := range items {
-		responses = append(responses, accountResponse(c, pd))
+	responses, err := h.accountResponses(c, tenantID, items)
+	if err != nil {
+		mapDestinationError(c, err)
+		return
 	}
 
 	presentation.SendSuccessResponse(c, http.StatusOK, "Payment destinations retrieved successfully", dto.PartyAccountListResponse{
@@ -320,7 +337,7 @@ func (h *PartyAccountHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	presentation.SendSuccessResponse(c, http.StatusOK, "Payment destination retrieved successfully", accountResponse(c, pd))
+	h.sendAccount(c, http.StatusOK, "Payment destination retrieved successfully", tenantID, pd)
 }
 
 // ─── PATCH /api/v1/payment-destinations/:id ──────────────────────────────────
@@ -406,7 +423,7 @@ func (h *PartyAccountHandler) Update(c *gin.Context) {
 		return
 	}
 
-	presentation.SendSuccessResponse(c, http.StatusOK, "Payment destination updated successfully", dto.PartyAccountToResponse(pd))
+	h.sendAccount(c, http.StatusOK, "Payment destination updated successfully", tenantID, pd)
 }
 
 // ─── POST /api/v1/payment-destinations/:id/verify ────────────────────────────
@@ -456,7 +473,7 @@ func (h *PartyAccountHandler) Verify(c *gin.Context) {
 		return
 	}
 
-	presentation.SendSuccessResponse(c, http.StatusOK, "Payment destination verified successfully", dto.PartyAccountToResponse(pd))
+	h.sendAccount(c, http.StatusOK, "Payment destination verified successfully", tenantID, pd)
 }
 
 // ─── DELETE /api/v1/payment-destinations/:id ─────────────────────────────────
@@ -584,4 +601,76 @@ func (h *PartyAccountHandler) ListPayments(c *gin.Context) {
 		resp.TotalReceived = append(resp.TotalReceived, sharedDomain.NewMoneyFromMinorUnits(totals[cur], cur))
 	}
 	presentation.SendSuccessResponse(c, http.StatusOK, "Payments retrieved successfully", resp)
+}
+
+// ─── GET /api/v1/payment-destinations/:id/history ────────────────────────────
+
+// History lists the changes made to a payment destination, newest first.
+// @Summary Change history of a payment destination
+// @Description Who created, changed, verified or removed the account, and when, with the fields that changed ({from, to}); account numbers, IBANs and the like are masked to their last 4 characters
+// @Tags PartyAccounts
+// @Produce json
+// @Param id path string true "PartyAccount UUID"
+// @Success 200 {object} presentation.SuccessResponse{data=[]dto.PartyAccountChangeResponse}
+// @Failure 400 {object} presentation.APIErrorResponse
+// @Failure 401 {object} presentation.APIErrorResponse
+// @Failure 404 {object} presentation.APIErrorResponse
+// @Failure 500 {object} presentation.APIErrorResponse
+// @Security BearerAuth
+// @Router /api/v1/payment-destinations/{id}/history [get]
+func (h *PartyAccountHandler) History(c *gin.Context) {
+	tenantID, _, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	id, err := sharedDomain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ID", "id must be a valid UUID", nil)
+		return
+	}
+	items, svcErr := h.service.ListChanges(c.Request.Context(), id, tenantID)
+	if svcErr != nil {
+		mapDestinationError(c, svcErr)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Payment destination history retrieved successfully", dto.PartyAccountChangesToResponse(items))
+}
+
+// ─── GET /api/v1/payment-destinations/:id/details ────────────────────────────
+
+// Details shows an account's full numbers. Every call is recorded in the
+// account's history (action viewed); when it cannot be recorded, nothing is
+// shown. The agency's own collection accounts are shown to agency admins only.
+// @Summary Full details of a payment destination
+// @Description The account's details unmasked (account number, IBAN, RIB key, routing number). Each call adds a "viewed" entry to the account's history.
+// @Tags PartyAccounts
+// @Produce json
+// @Param id path string true "PartyAccount UUID"
+// @Success 200 {object} presentation.SuccessResponse{data=dto.PartyAccountDetailsResponse}
+// @Failure 400 {object} presentation.APIErrorResponse
+// @Failure 401 {object} presentation.APIErrorResponse
+// @Failure 403 {object} presentation.APIErrorResponse
+// @Failure 404 {object} presentation.APIErrorResponse
+// @Failure 500 {object} presentation.APIErrorResponse
+// @Security BearerAuth
+// @Router /api/v1/payment-destinations/{id}/details [get]
+func (h *PartyAccountHandler) Details(c *gin.Context) {
+	tenantID, userID, ok := contextIDs(c)
+	if !ok {
+		return
+	}
+	id, err := sharedDomain.ParseID(c.Param("id"))
+	if err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_ID", "id must be a valid UUID", nil)
+		return
+	}
+	if !h.guardAgencyAccountWrite(c, id, tenantID) {
+		return
+	}
+	pd, svcErr := h.service.RevealDetails(c.Request.Context(), id, tenantID, userID)
+	if svcErr != nil {
+		mapDestinationError(c, svcErr)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Payment destination details retrieved successfully", dto.PartyAccountDetailsToResponse(pd))
 }

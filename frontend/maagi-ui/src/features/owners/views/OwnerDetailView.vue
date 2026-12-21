@@ -139,7 +139,7 @@
             <div class="flex-1">
               <div class="flex items-center gap-3">
                 <h2 class="text-2xl font-bold text-gray-900">
-                  {{ ['corporate', 'company', 'trust', 'partnership', 'joint_tenancy'].includes(owner.ownerType) ? owner.companyName : withSalutation(owner.salutation, `${owner.firstName} ${owner.lastName}`, t) }}
+                  {{ getOwnerDisplayName(owner) }}
                 </h2>
                 <button
                   v-if="owner.ownerCode"
@@ -386,6 +386,11 @@
           <OwnerBankAccounts :owner-id="ownerId" />
         </div>
 
+        <!-- Disbursements Tab -->
+        <div v-if="activeTab === 'disbursements'">
+          <OwnerDisbursementsTab :owner-id="ownerId" />
+        </div>
+
         <!-- Advances Tab -->
         <div v-if="activeTab === 'advances'" class="card p-6">
           <OwnerAdvancesPanel :owner-id="ownerId" />
@@ -402,7 +407,7 @@
     <ConfirmationModal
       v-if="showDeleteConfirmation"
       :title="$t('owner.deleteConfirm')"
-      :message="$t('owner.deleteMessage', { name: ['corporate', 'company', 'trust', 'partnership', 'joint_tenancy'].includes(owner?.ownerType || '') ? owner?.companyName : (owner?.firstName + ' ' + owner?.lastName) })"
+      :message="$t('owner.deleteMessage', { name: owner ? getOwnerDisplayName(owner) : '' })"
       :confirmText="$t('common.delete')"
       :cancelText="$t('common.cancel')"
       :isDestructive="true"
@@ -482,6 +487,7 @@ import { ref, onMounted, computed, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { withSalutation } from '@/utils/salutation'
+import { titledPartyName } from '@/utils/partyName'
 import { useToast } from '@/composables/useToast'
 import {
   ArrowLeftIcon,
@@ -502,12 +508,14 @@ import {
   ChevronDownIcon,
   ClipboardDocumentIcon,
   CreditCardIcon,
-  ArrowsRightLeftIcon
+  ArrowsRightLeftIcon,
+  BanknotesIcon,
 } from '@heroicons/vue/24/outline'
 import { useOwnerStore, type Owner, type OwnerType } from '@/stores/owner'
 import { formatCalendarDate } from '@/utils/date'
 import ConfirmationModal from '@/components/ui/ConfirmationModal.vue'
 import OwnerPropertiesTab from '@/features/owners/components/tabs/OwnerPropertiesTab.vue'
+import OwnerDisbursementsTab from '@/features/owners/components/tabs/OwnerDisbursementsTab.vue'
 import ExpenseListView from '@/features/expenses/views/ExpenseListView.vue'
 import OwnerBankAccounts from '@/features/owners/components/OwnerBankAccounts.vue'
 import OwnerBankAccountsSummary from '@/features/owners/components/OwnerBankAccountsSummary.vue'
@@ -579,6 +587,11 @@ const tabs = computed(() => [
     id: 'payment-destinations',
     label: t('owner.tabs.bankAccounts'),
     icon: CreditCardIcon
+  },
+  {
+    id: 'disbursements',
+    label: t('owner.tabs.disbursements'),
+    icon: BanknotesIcon
   },
   {
     id: 'advances',
@@ -654,15 +667,7 @@ const getOwnerTypeBadgeClass = (ownerType: OwnerType): string => {
 }
 
 const getOwnerDisplayName = (owner: Owner): string => {
-  const nonIndividualTypes = ['corporate', 'company', 'trust', 'partnership', 'joint_tenancy']
-  if (nonIndividualTypes.includes(owner.ownerType)) {
-    return owner.companyName || 'Company Name Not Available'
-  } else {
-    if (owner.firstName || owner.lastName) {
-      return `${owner.firstName || ''} ${owner.lastName || ''}`.trim()
-    }
-    return 'Name Not Available'
-  }
+  return titledPartyName(owner, t) || 'Name Not Available'
 }
 
 // Copy owner code to clipboard

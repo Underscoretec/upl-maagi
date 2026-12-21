@@ -66,17 +66,17 @@ type chargeScheduleStore interface {
 
 // LeaseSettlementService runs the solde-de-tout-compte workspace.
 type LeaseSettlementService struct {
-	repo      domain.LeaseSettlementRepository
-	moveRepo  domain.MoveEventRepository
-	leases    settlementLeaseReader
+	repo        domain.LeaseSettlementRepository
+	moveRepo    domain.MoveEventRepository
+	leases      settlementLeaseReader
 	calc        depositCalculator
 	charges     chargeScheduleResolverPort
 	chargeStore chargeScheduleStore
 	repairs     repairCreator
 	publisher   eventPublisher
-	logger    sharedDomain.Logger
-	newID     func() sharedDomain.ID
-	now       func() time.Time
+	logger      sharedDomain.Logger
+	newID       func() sharedDomain.ID
+	now         func() time.Time
 }
 
 // NewLeaseSettlementService builds the service.
@@ -242,14 +242,14 @@ func (s *LeaseSettlementService) WithLogger(l sharedDomain.Logger) *LeaseSettlem
 // ── DTOs ─────────────────────────────────────────────────────────────────────
 
 type SettlementLineDTO struct {
-	ID             string              `json:"id,omitempty"`
-	Section        string              `json:"section"`
-	Label          string              `json:"label"`
-	Amount         sharedDomain.Money  `json:"amount"`
-	Source         string              `json:"source,omitempty"`
-	BaremeRef      string              `json:"bareme_ref,omitempty"`
-	EvidenceFileID *string             `json:"evidence_file_id,omitempty"`
-	WorkOrderID    *string             `json:"work_order_id,omitempty"`
+	ID             string             `json:"id,omitempty"`
+	Section        string             `json:"section"`
+	Label          string             `json:"label"`
+	Amount         sharedDomain.Money `json:"amount"`
+	Source         string             `json:"source,omitempty"`
+	BaremeRef      string             `json:"bareme_ref,omitempty"`
+	EvidenceFileID *string            `json:"evidence_file_id,omitempty"`
+	WorkOrderID    *string            `json:"work_order_id,omitempty"`
 }
 
 type SaveSettlementRequest struct {
@@ -260,25 +260,25 @@ type SaveSettlementRequest struct {
 }
 
 type LeaseSettlementResponse struct {
-	ID              string              `json:"id"`
-	LeaseID         string              `json:"lease_id"`
-	MoveEventID     *string             `json:"move_event_id,omitempty"`
-	RenterID        string              `json:"renter_id"`
-	PropertyID      string              `json:"property_id"`
-	SecurityDeposit sharedDomain.Money  `json:"security_deposit"`
+	ID              string             `json:"id"`
+	LeaseID         string             `json:"lease_id"`
+	MoveEventID     *string            `json:"move_event_id,omitempty"`
+	RenterID        string             `json:"renter_id"`
+	PropertyID      string             `json:"property_id"`
+	SecurityDeposit sharedDomain.Money `json:"security_deposit"`
 	// DepositCustody says who holds the deposit (held_by_agency | held_by_owner |
 	// previously_satisfied | no_deposit_required), from the lease.
-	DepositCustody string `json:"deposit_custody,omitempty"`
-	Lines           []SettlementLineDTO `json:"lines"`
-	ResourcesTotal  sharedDomain.Money  `json:"resources_total"`
-	ExpensesTotal   sharedDomain.Money  `json:"expenses_total"`
-	Solde           sharedDomain.Money  `json:"solde"`
-	Direction       string              `json:"direction"`
-	Status          string              `json:"status"`
-	RefundDeadline  *string             `json:"refund_deadline,omitempty"`
-	ExitInspectionRef string            `json:"exit_inspection_ref,omitempty"`
-	Notes           string              `json:"notes,omitempty"`
-	Persisted       bool                `json:"persisted"`
+	DepositCustody    string              `json:"deposit_custody,omitempty"`
+	Lines             []SettlementLineDTO `json:"lines"`
+	ResourcesTotal    sharedDomain.Money  `json:"resources_total"`
+	ExpensesTotal     sharedDomain.Money  `json:"expenses_total"`
+	Solde             sharedDomain.Money  `json:"solde"`
+	Direction         string              `json:"direction"`
+	Status            string              `json:"status"`
+	RefundDeadline    *string             `json:"refund_deadline,omitempty"`
+	ExitInspectionRef string              `json:"exit_inspection_ref,omitempty"`
+	Notes             string              `json:"notes,omitempty"`
+	Persisted         bool                `json:"persisted"`
 }
 
 // ── Methods ──────────────────────────────────────────────────────────────────

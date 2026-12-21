@@ -1,6 +1,17 @@
 {
   "version": 1,
-  "description": "Platform rules for classifying owner statement lines by purpose, cost category, funding, payment channel and recipient. Country and agency files add patterns; earlier entries win. agency_charge, advance_recovery, renter_refund and reserve_held settle a line on their own; payout, rent_received_by_owner and paid_on_owner_behalf conflict with each other. Patterns are case-insensitive regular expressions.",
+  "description": "Platform rules for classifying owner statement lines by purpose, cost category, funding, payment channel and recipient. Country and agency files add patterns; earlier entries win. agency_charge, advance_recovery, renter_refund and reserve_held settle a line on their own; payout, rent_line and paid_on_owner_behalf conflict with each other. rent_line is a hint: owners don't collect rent, so a rent line is the owner's own rent paid for them, rent the agency advanced (payout) or, with a cost named, that cost. Patterns are case-insensitive regular expressions. source_categories map the export's own expense category (compared without case or accents) to a purpose; the description still gives the cost category.",
+  "source_categories": [
+    {"labels": ["Commission"], "purpose": "agency_charge"},
+    {"labels": ["Impôt"], "purpose": "owner_cost", "category": "property_tax"},
+    {"labels": ["Travaux"], "purpose": "owner_cost", "category": "repair"},
+    {"labels": ["Facture", "Paiement prestataire"], "purpose": "owner_cost"},
+    {"labels": ["Procédure"], "purpose": "owner_cost", "category": "professional_legal"},
+    {"labels": ["Provision"], "purpose": "reserve_held"},
+    {"labels": ["Loyer"], "purpose": "paid_on_owner_behalf"},
+    {"labels": ["Versement", "Versement Orange money"], "purpose": "payout"},
+    {"labels": ["Avance facture"], "purpose": "owner_cost", "funded_by": "agency_advance"}
+  ],
   "purposes": [
     {
       "purpose": "agency_charge",
@@ -31,12 +42,8 @@
       ]
     },
     {
-      "purpose": "rent_received_by_owner",
+      "purpose": "rent_line",
       "patterns": [
-        "encaiss\\w* par le propri",
-        "re[cç]u par (le |la )?propri",
-        "loyer re[cç]u par",
-        "rent received by (the )?owner",
         "^loyer\\b"
       ]
     },
@@ -62,6 +69,8 @@
     {
       "purpose": "payout",
       "patterns": [
+        "encaiss\\w* par le propri",
+        "re[cç]u par (le |la )?propri",
         "remise de fonds",
         "versement",
         "virement",

@@ -497,7 +497,7 @@
           <th rowspan="2" style="width:3%; vertical-align:bottom">#</th>
           <th rowspan="2" style="width:{{#if ../data.hasSecurityDeposits}}14{{else}}16{{/if}}%; vertical-align:bottom">Nom &amp; Pr&eacute;noms</th>
           <th class="group-header col-group-loyers" colspan="3">Loyers</th>
-          <th class="group-header col-group-recouvrements" colspan="{{#if ../data.hasSecurityDeposits}}6{{else}}5{{/if}}">Recouvrements</th>
+          <th class="group-header col-group-recouvrements" colspan="{{#if ../data.hasSecurityDeposits}}{{#if ../data.hasRentWithholding}}7{{else}}6{{/if}}{{else}}{{#if ../data.hasRentWithholding}}6{{else}}5{{/if}}{{/if}}">Recouvrements</th>
         </tr>
         <!-- Sub-column headers -->
         <tr>
@@ -505,6 +505,9 @@
           <th class="amount" style="width:9%">Arri&eacute;r&eacute; Loyer</th>
           <th class="amount" style="width:9%">Loyer D&ucirc;</th>
           <th class="amount" style="width:10%">Montant Recouvr&eacute;</th>
+          {{#if ../data.hasRentWithholding}}
+          <th class="amount" style="width:8%">Retenue locataire</th>
+          {{/if}}
           <th class="amount" style="width:6%">Mois</th>
           <th class="amount" style="width:9%">Commission</th>
           <th class="amount" style="width:9%">Impay&eacute;s</th>
@@ -529,6 +532,15 @@
           </td>
           <td class="amount">{{formatNumber this.rentDue 0 locale="fr"}}</td>
           <td class="amount">{{formatNumber this.amountRecovered 0 locale="fr"}}</td>
+          {{#if ../../data.hasRentWithholding}}
+          <td class="amount">
+            {{#if this.amountWithheld}}
+              {{formatNumber this.amountWithheld 0 locale="fr"}}
+            {{else}}
+              <span class="dash">&mdash;</span>
+            {{/if}}
+          </td>
+          {{/if}}
           <td class="center">{{this.monthsRecovered}}</td>
           <td class="amount">{{formatNumber this.agencyCommission 0 locale="fr"}}</td>
           <td class="amount">
@@ -564,6 +576,9 @@
           <td class="amount">{{formatNumber this.totalArrears 0 locale="fr"}}</td>
           <td class="amount">{{formatNumber this.totalRentDue 0 locale="fr"}}</td>
           <td class="amount">{{formatNumber this.totalRecovered 0 locale="fr"}}</td>
+          {{#if ../data.hasRentWithholding}}
+          <td class="amount">{{formatNumber this.totalWithheld 0 locale="fr"}}</td>
+          {{/if}}
           <td class="center">&mdash;</td>
           <td class="amount">{{formatNumber this.totalCommission 0 locale="fr"}}</td>
           <td class="amount">
@@ -583,6 +598,9 @@
       </tbody>
     </table>
     {{/each}}
+    {{#if data.hasRentWithholding}}
+    <p class="note" style="font-size:9px; color:#64748b; margin-top:4px;">Retenue locataire : imp&ocirc;t sur le revenu locatif retenu par le locataire sur le loyer et vers&eacute; par lui &agrave; l'administration fiscale pour votre compte ({{formatNumber data.totalWithheld 0 locale="fr"}} au total). Il est imput&eacute; sur votre imp&ocirc;t foncier d&egrave;s r&eacute;ception de ses justificatifs. La commission de l'agence porte sur le loyer entier.</p>
+    {{/if}}
 
     <!-- ═══════════════════════════════════════════════════════
          4. DEPENSES (expenses)

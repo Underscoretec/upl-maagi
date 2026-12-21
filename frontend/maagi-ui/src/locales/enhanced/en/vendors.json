@@ -21,7 +21,8 @@
   "tabs": {
     "overview": "Overview",
     "account": "Account Balance",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "paymentAccounts": "Payment accounts"
   },
   "columns": {
     "name": "Name",
@@ -64,5 +65,19 @@
   },
   "expenses": {
     "empty": "No expenses recorded for this vendor"
+  },
+  "paymentAccounts": {
+    "title": "Payment accounts",
+    "hint": "The bank or mobile money accounts this vendor is paid into. The primary one is used by default.",
+    "add": "Add an account",
+    "loading": "Loading…",
+    "loadFailed": "The accounts could not be loaded.",
+    "empty": "No payment account yet. Add one to pay this vendor's bills by transfer or mobile money.",
+    "makePrimary": "Make primary",
+    "remove": "Remove",
+    "removeTitle": "Remove this account?",
+    "removeConfirm": "{label} will no longer be offered when paying this vendor.",
+    "save": "Save account",
+    "saved": "Account saved"
   }
 }

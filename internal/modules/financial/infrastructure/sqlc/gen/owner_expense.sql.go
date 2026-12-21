@@ -57,6 +57,28 @@ FROM   financial.owner_advance_recoupments r
 JOIN   financial.owner_advances a ON a.id = r.advance_id
 WHERE  a.owner_id = $3
   AND  r.recouped_at BETWEEN $1::timestamptz AND $2::timestamptz
+UNION ALL
+SELECT le.id                                              AS id,
+       le.property_id                                     AS property_id,
+       ''                                                 AS vendor_name,
+       'tax_reserve'                                      AS category,
+       le.description                                     AS description,
+       TO_CHAR(le.occurred_at, 'DD/MM/YYYY')               AS incurred_date,
+       (-(le.amount->>'amount')::BIGINT)::BIGINT          AS total_amount,
+       'paid'                                             AS status,
+       'reserve_held'                                     AS purpose,
+       ''                                                 AS funded_by,
+       ''                                                 AS channel,
+       ''                                                 AS channel_detail,
+       ''                                                 AS recipient_name,
+       le.occurred_at::date                               AS sort_date
+FROM   financial.ledger_entries le
+JOIN   financial.owner_accounts oa ON oa.id = le.account_id AND oa.tenant_id = le.tenant_id
+WHERE  oa.owner_id = $3
+  AND  le.account_type = 'owner'
+  AND  le.owner_bucket IS NULL
+  AND  le.category IN ('owner_tax_reserve', 'owner_tax_reserve_release')
+  AND  le.occurred_at BETWEEN $1::timestamptz AND $2::timestamptz
 ORDER BY sort_date ASC, id ASC
 `
 
@@ -112,6 +134,9 @@ type ListOwnerExpensesInPeriodRow struct {
 // static analyzer.
 // Advance recoveries in the period are taken from the owner's share like a
 // cost, so the statement's payable subtracts them (purpose advance_recovery).
+// Money set aside for (or released from) the owner's property tax, one line per movement: the owner's
+// available-funds leg of the pair (owner_bucket IS NULL). A set-aside is a deduction (positive), a release
+// gives the money back (negative). The description carries the plan version.
 func (q *Queries) ListOwnerExpensesInPeriod(ctx context.Context, arg ListOwnerExpensesInPeriodParams) ([]ListOwnerExpensesInPeriodRow, error) {
 	rows, err := q.db.Query(ctx, listOwnerExpensesInPeriod, arg.PeriodStart, arg.PeriodEnd, arg.OwnerID)
 	if err != nil {

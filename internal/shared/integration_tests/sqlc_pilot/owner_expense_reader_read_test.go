@@ -157,6 +157,33 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 		`ALTER TABLE financial.owner_advance_recoupments FORCE ROW LEVEL SECURITY`,
 		`CREATE POLICY tenant_isolation ON financial.owner_advance_recoupments FOR ALL USING (tenant_id = app.current_tenant())`,
 
+		// Minimal owner accounts and ledger legs — only the columns the statement's tax-reserve branch
+		// reads (money set aside for the owner's property tax). No legs are seeded: the branch must add
+		// nothing to an owner without a tax reserve.
+		`CREATE TABLE financial.owner_accounts (
+		    id         UUID PRIMARY KEY,
+		    tenant_id  UUID NOT NULL,
+		    owner_id   UUID NOT NULL
+		)`,
+		`CREATE TABLE financial.ledger_entries (
+		    id           UUID PRIMARY KEY,
+		    tenant_id    UUID NOT NULL,
+		    account_id   UUID NOT NULL,
+		    account_type VARCHAR(20) NOT NULL,
+		    owner_bucket VARCHAR(32),
+		    category     VARCHAR(50),
+		    description  TEXT,
+		    amount       JSONB,
+		    property_id  UUID,
+		    occurred_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+		)`,
+		`ALTER TABLE financial.owner_accounts ENABLE ROW LEVEL SECURITY`,
+		`ALTER TABLE financial.owner_accounts FORCE ROW LEVEL SECURITY`,
+		`CREATE POLICY tenant_isolation ON financial.owner_accounts FOR ALL USING (tenant_id = app.current_tenant())`,
+		`ALTER TABLE financial.ledger_entries ENABLE ROW LEVEL SECURITY`,
+		`ALTER TABLE financial.ledger_entries FORCE ROW LEVEL SECURITY`,
+		`CREATE POLICY tenant_isolation ON financial.ledger_entries FOR ALL USING (tenant_id = app.current_tenant())`,
+
 		// Minimal property.properties — only the columns the subquery reads —
 		// so the cross-schema join (financial.expenses ⋈ property.properties)
 		// can be exercised end to end under the same tenant GUC.
@@ -192,7 +219,7 @@ func TestOwnerExpenseReaderSQLCReadIntegration(t *testing.T) {
 
 		fmt.Sprintf(`CREATE ROLE %s NOLOGIN NOSUPERUSER`, execRole),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, property TO %s`, execRole),
-		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.expenses, property.properties, financial.owner_advances, financial.owner_advance_recoupments, financial.transactions TO %s`, execRole),
+		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.expenses, property.properties, financial.owner_advances, financial.owner_advance_recoupments, financial.transactions, financial.owner_accounts, financial.ledger_entries TO %s`, execRole),
 		fmt.Sprintf(`GRANT EXECUTE ON FUNCTION app.current_tenant() TO %s`, execRole),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN NOSUPERUSER NOINHERIT PASSWORD '%s'`, loginRole, loginPwd),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial, property TO %s`, loginRole),

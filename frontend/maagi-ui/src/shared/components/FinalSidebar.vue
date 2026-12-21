@@ -192,15 +192,6 @@
           </router-link>
 
           <router-link
-            :to="{ name: 'property-tax-notices' }"
-            class="group flex items-center px-2 py-2 text-sm font-medium rounded-md ml-2"
-            :class="[currentRouteName?.toString().startsWith('property-tax-notices') ? 'bg-primary-100 text-primary-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900']"
-          >
-            <DocumentIcon class="mr-3 h-4 w-4 flex-shrink-0" />
-            {{ isPropertyOwner ? $t('navigation.myTaxNotices') : $t('navigation.taxNotices') }}
-          </router-link>
-          
-          <router-link
             :to="{ name: 'property-tax-payments' }"
             class="group flex items-center px-2 py-2 text-sm font-medium rounded-md ml-2"
             :class="[currentRouteName === 'property-tax-payments' ? 'bg-primary-100 text-primary-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900']"

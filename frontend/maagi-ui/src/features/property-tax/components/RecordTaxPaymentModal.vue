@@ -42,7 +42,7 @@
                 <!-- Property Info -->
                 <div class="mb-6 p-3 bg-gray-50 rounded-lg">
                   <div class="text-sm font-medium text-gray-900">{{ declaration?.propertyName }}</div>
-                  <div class="text-xs text-gray-500">{{ declaration?.ownerName }}</div>
+                  <div class="text-xs text-gray-500">{{ titledName(declaration?.ownerName, declaration?.ownerSalutation, t) }}</div>
                 </div>
 
                 <!-- Warning: Missing Tax Account -->
@@ -111,7 +111,7 @@
                         :placeholder="quarterRemainingAmount.toString()"
                         required
                       >
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">XOF</span>
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">{{ currencySymbol() }}</span>
                     </div>
                     <div class="mt-1 flex gap-2">
                       <button
@@ -236,6 +236,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatCalendarDate } from '@/utils/date'
 import {
   Dialog,
@@ -246,7 +247,7 @@ import {
 } from '@headlessui/vue'
 import { XMarkIcon, CheckCircleIcon } from '@heroicons/vue/24/outline'
 import propertyTaxApi, { type TaxDeclaration } from '@/services/propertyTaxApi'
-import { formatMoney } from '@/utils/currency'
+import { formatMoney, currencySymbol } from '@/utils/currency'
 
 const props = defineProps<{
   isOpen: boolean

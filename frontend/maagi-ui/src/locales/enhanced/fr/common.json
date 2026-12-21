@@ -4,7 +4,7 @@
   "password": "Mot de passe",
   "confirmPassword": "Confirmer le Mot de passe",
   "preferredLanguage": "Langue Préférée",
-  "sending": "Envoi en cours...",
+  "sending": "Envoi en cours",
   "active": "Actif",
   "loading": "Chargement...",
   "noResults": "Aucun résultat trouvé",
@@ -400,7 +400,6 @@
   "read": "Lu",
   "subject": "Sujet",
   "message": "Message",
-  "sending": "Envoi en cours",
   "send": "Envoyer",
   "showing": "Affichage",
   "to": "à",
@@ -435,5 +434,26 @@
   "bulkOperations": "Opérations groupées",
   "verified": "Vérifié",
   "yes": "Oui",
-  "no": "Non"
+  "no": "Non",
+  "confirmDialog": {
+    "title": "Confirmation",
+    "confirm": "Confirmer",
+    "continue": "Continuer",
+    "sign": "Signer",
+    "reset": "Réinitialiser",
+    "cancelTransferOrder": "Annuler l'ordre de virement {number} ?",
+    "cancelTransferOrderConfirm": "Annuler l'ordre",
+    "deleteUser": "Supprimer cet utilisateur ? Il ne pourra plus se connecter.",
+    "deleteNotification": "Supprimer cette notification ?",
+    "deleteSchedule": "Supprimer la planification « {name} » ? Cette action est irréversible."
+  },
+  "notice": {
+    "actionFailed": "L'enregistrement a échoué. Réessayez.",
+    "verificationEmailSent": "E-mail de vérification envoyé. Consultez votre boîte de réception.",
+    "verificationEmailFailed": "L'e-mail n'a pas pu être envoyé. Réessayez.",
+    "locationUnavailable": "Votre position n'est pas disponible. Saisissez un lieu.",
+    "comingSoon": "Cette fonction n'est pas encore disponible.",
+    "noDataToExport": "Il n'y a rien à exporter.",
+    "onlyCsv": "Seuls les fichiers CSV peuvent être importés."
+  }
 }

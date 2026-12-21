@@ -382,6 +382,7 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { ref, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { 
@@ -390,6 +391,8 @@ import {
 } from '@heroicons/vue/24/outline'
 import { SearchService } from '@/services/searchService'
 import type { AdvancedSearchFilters, GeolocationCoordinates } from '@/services/searchService'
+
+const notify = useToast()
 
 interface LocationSuggestion {
   name: string
@@ -483,7 +486,7 @@ async function getCurrentLocation() {
     searchForm.locationQuery = 'Current Location'
   } catch (error) {
     console.error('Geolocation error:', error)
-    alert('Unable to get your location. Please enter a location manually.')
+    notify.warning(t('common.notice.locationUnavailable'))
   } finally {
     gettingLocation.value = false
   }
@@ -574,6 +577,6 @@ function clearFilters() {
 
 function saveSearch() {
   // TODO: Implement save search functionality
-  alert('Save search functionality will be implemented')
+  notify.info(t('common.notice.comingSoon'))
 }
 </script>

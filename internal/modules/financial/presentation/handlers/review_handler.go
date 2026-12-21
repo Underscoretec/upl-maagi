@@ -17,16 +17,15 @@ import (
 
 // ReviewServiceInterface is the subset of ReviewService the handler uses.
 type ReviewServiceInterface interface {
-	Hold(ctx context.Context, in services.HoldInput, tenantID, actorID sharedDomain.ID) (*domain.ReviewItem, error)
 	List(ctx context.Context, tenantID sharedDomain.ID, f domain.ReviewItemFilter) ([]*domain.ReviewItem, int64, error)
 	Get(ctx context.Context, id, tenantID sharedDomain.ID) (*domain.ReviewItem, error)
 	Summary(ctx context.Context, tenantID sharedDomain.ID, currency string) ([]domain.ReviewItemSummary, error)
-	Move(ctx context.Context, id, ownerID sharedDomain.ID, note string, tenantID, actorID sharedDomain.ID) (*domain.ReviewItem, error)
-	Ask(ctx context.Context, id sharedDomain.ID, question string, tenantID, actorID sharedDomain.ID) (*domain.ReviewItem, error)
 	Decide(ctx context.Context, id sharedDomain.ID, in services.DecideInput, tenantID, actorID sharedDomain.ID) (*domain.ReviewItem, error)
 }
 
-// ReviewHandler serves the review bucket: paid lines that can't be placed yet.
+// ReviewHandler serves the review bucket: imported statement lines that can't be
+// placed yet. They are worked from the Payment Center's approvals and exceptions
+// queue; lines come only from imports.
 type ReviewHandler struct {
 	service    ReviewServiceInterface
 	ownerNames OwnerNameLookup
@@ -42,22 +41,23 @@ func (h *ReviewHandler) WithOwnerNames(lookup OwnerNameLookup) *ReviewHandler {
 func NewReviewHandler(s ReviewServiceInterface) *ReviewHandler { return &ReviewHandler{service: s} }
 
 type reviewItemResponse struct {
-	ID           string                 `json:"id"`
-	Reason       string                 `json:"reason"`
-	ReasonDetail string                 `json:"reason_detail,omitempty"`
-	Status       string                 `json:"status"`
-	SourceType   string                 `json:"source_type"`
-	SourceRef    string                 `json:"source_ref,omitempty"`
-	OwnerID      *string                `json:"owner_id,omitempty"`
-	OwnerName    string                 `json:"owner_name,omitempty"`
-	PropertyID   *string                `json:"property_id,omitempty"`
-	Amount       dto.MoneyResponseDTO   `json:"amount"`
-	OccurredOn   string                 `json:"occurred_on"`
-	Description  string                 `json:"description"`
-	Proposed     map[string]interface{} `json:"proposed"`
-	Decision     map[string]interface{} `json:"decision"`
-	DecidedAt    *time.Time             `json:"decided_at,omitempty"`
-	CreatedAt    time.Time              `json:"created_at"`
+	ID              string                 `json:"id"`
+	Reason          string                 `json:"reason"`
+	ReasonDetail    string                 `json:"reason_detail,omitempty"`
+	Status          string                 `json:"status"`
+	SourceType      string                 `json:"source_type"`
+	SourceRef       string                 `json:"source_ref,omitempty"`
+	OwnerID         *string                `json:"owner_id,omitempty"`
+	OwnerName       string                 `json:"owner_name,omitempty"`
+	OwnerSalutation string                 `json:"owner_salutation,omitempty"`
+	PropertyID      *string                `json:"property_id,omitempty"`
+	Amount          dto.MoneyResponseDTO   `json:"amount"`
+	OccurredOn      string                 `json:"occurred_on"`
+	Description     string                 `json:"description"`
+	Proposed        map[string]interface{} `json:"proposed"`
+	Decision        map[string]interface{} `json:"decision"`
+	DecidedAt       *time.Time             `json:"decided_at,omitempty"`
+	CreatedAt       time.Time              `json:"created_at"`
 }
 
 func reviewItemToResponse(it *domain.ReviewItem) reviewItemResponse {
@@ -151,11 +151,13 @@ func (h *ReviewHandler) List(c *gin.Context) {
 		}
 	}
 	names := ownerNamesFor(c.Request.Context(), h.ownerNames, tenantID, ownerIDs)
+	salutations := ownerSalutationsFor(c.Request.Context(), h.ownerNames, tenantID, ownerIDs)
 	out := make([]reviewItemResponse, 0, len(items))
 	for _, it := range items {
 		r := reviewItemToResponse(it)
 		if it.OwnerID != nil {
 			r.OwnerName = names[*it.OwnerID]
+			r.OwnerSalutation = salutations[*it.OwnerID]
 		}
 		out = append(out, r)
 	}
@@ -168,74 +170,18 @@ func (h *ReviewHandler) List(c *gin.Context) {
 	})
 }
 
-type holdReviewItemRequest struct {
-	Reason       string                 `json:"reason"`
-	ReasonDetail string                 `json:"reason_detail,omitempty"`
-	OwnerID      *string                `json:"owner_id,omitempty"`
-	PropertyID   *string                `json:"property_id,omitempty"`
-	Amount       dto.MoneyDTO           `json:"amount" binding:"required"`
-	OccurredOn   string                 `json:"occurred_on" binding:"required"`
-	Description  string                 `json:"description" binding:"required"`
-	Proposed     map[string]interface{} `json:"proposed,omitempty"`
-}
-
-// Create holds a paid line for review (staff, day to day).
-// @Summary Put a paid line into review
-// @Tags Review
-// @Accept json
-// @Produce json
-// @Success 201 {object} presentation.SuccessResponse
-// @Security BearerAuth
-// @Router /api/v1/financial/review-items [post]
-func (h *ReviewHandler) Create(c *gin.Context) {
-	tenantID, userID, ok := contextIDs(c)
-	if !ok {
-		return
-	}
-	var req holdReviewItemRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "VALIDATION_ERROR", err.Error(), nil)
-		return
-	}
-	occurred, err := dto.ParseFlexibleDate(req.OccurredOn)
-	if err != nil {
-		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_occurred_on", "occurred_on must be YYYY-MM-DD", nil)
-		return
-	}
-	in := services.HoldInput{
-		Reason: domain.ReviewManual, ReasonDetail: req.ReasonDetail, SourceType: "manual",
-		Amount: moneyDTOToMoney(req.Amount), OccurredOn: occurred, Description: req.Description, Proposed: req.Proposed,
-	}
-	if req.Reason != "" {
-		in.Reason = domain.ReviewReason(req.Reason)
-	}
-	if in.OwnerID, err = optionalID(req.OwnerID); err != nil {
-		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_owner_id", "owner_id must be a valid UUID", nil)
-		return
-	}
-	if in.PropertyID, err = optionalID(req.PropertyID); err != nil {
-		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_property_id", "property_id must be a valid UUID", nil)
-		return
-	}
-	item, err := h.service.Hold(c.Request.Context(), in, tenantID, userID)
-	if err != nil {
-		handleReviewError(c, err)
-		return
-	}
-	presentation.SendSuccessResponse(c, http.StatusCreated, "Line held for review", reviewItemToResponse(item))
-}
-
 type patchReviewItemRequest struct {
-	Action   string  `json:"action" binding:"required"` // decide | move | ask
-	Outcome  string  `json:"outcome,omitempty"`         // owner_cost | agency_cost | owner_advance
-	OwnerID  *string `json:"owner_id,omitempty"`
+	Action string `json:"action" binding:"required"` // decide
+	// Outcome: owner_cost | agency_cost | owner_advance | owner_payout | settled_before_go_live | duplicate
+	Outcome  string  `json:"outcome,omitempty"`
+	OwnerID  *string `json:"owner_id,omitempty"` // the owner the line belongs to, when not the suggested one
 	Category string  `json:"category,omitempty"` // expense category for cost outcomes
+	Method   string  `json:"method,omitempty"`   // payment method for owner_payout
 	Note     string  `json:"note,omitempty"`
-	Question string  `json:"question,omitempty"`
 }
 
-// Patch decides, moves or queries a line under review.
-// @Summary Decide, move or ask about a line under review
+// Patch sorts out a line under review.
+// @Summary Sort out a line under review
 // @Tags Review
 // @Accept json
 // @Produce json
@@ -269,18 +215,10 @@ func (h *ReviewHandler) Patch(c *gin.Context) {
 	case "decide":
 		item, err = h.service.Decide(ctx, id, services.DecideInput{
 			Outcome: domain.ReviewOutcome(req.Outcome), OwnerID: owner,
-			Category: domain.ExpenseCategory(req.Category), Note: req.Note,
+			Category: domain.ExpenseCategory(req.Category), Method: domain.DisbursementMethod(req.Method), Note: req.Note,
 		}, tenantID, userID)
-	case "move":
-		if owner == nil {
-			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "review_owner_required", "owner_id is required to move a line", nil)
-			return
-		}
-		item, err = h.service.Move(ctx, id, *owner, req.Note, tenantID, userID)
-	case "ask":
-		item, err = h.service.Ask(ctx, id, req.Question, tenantID, userID)
 	default:
-		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_action", "action must be decide, move or ask", nil)
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_action", "action must be decide", nil)
 		return
 	}
 	if err != nil {

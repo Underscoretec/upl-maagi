@@ -1280,6 +1280,22 @@
         "description": "View the tax dashboard, declarations and tax documents"
     },
     {
+        "name": "Manage Tax",
+        "slug": "tax:manage",
+        "scope": "tenant",
+        "category": "tax",
+        "tenant_id": null,
+        "description": "Change tax data: owner tax accounts, declarations, payments and legal proceedings"
+    },
+    {
+        "name": "Propose Tax Funding Plans",
+        "slug": "tax:plan_propose",
+        "scope": "tenant",
+        "category": "tax",
+        "tenant_id": null,
+        "description": "Draft, propose and withdraw owner tax funding plans"
+    },
+    {
         "name": "Tenant Bulk Import",
         "slug": "tenant:bulk_import",
         "scope": "tenant",

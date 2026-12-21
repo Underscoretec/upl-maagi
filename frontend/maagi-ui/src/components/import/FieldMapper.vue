@@ -174,26 +174,6 @@
           </p>
         </div>
 
-        <!-- Default Jurisdiction -->
-        <div>
-          <label for="jurisdiction" class="block text-sm font-medium text-gray-700">
-            {{ t('import.taxOptions.jurisdiction') }}
-          </label>
-          <select
-            id="jurisdiction"
-            v-model="taxOptions.defaultJurisdiction"
-            @change="emitOptionsChange"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
-          >
-            <option value="">{{ t('import.taxOptions.selectJurisdiction') }}</option>
-            <option v-for="j in jurisdictions" :key="j.code" :value="j.code">
-              {{ j.name }} ({{ j.code }})
-            </option>
-          </select>
-          <p class="mt-1 text-xs text-gray-500">
-            {{ t('import.taxOptions.jurisdictionHelp') }}
-          </p>
-        </div>
 
         <!-- Update Existing Option -->
         <div class="flex items-start">
@@ -284,7 +264,6 @@ import {
   type FieldDefinition,
   type FieldMapping
 } from '@/utils/fieldMapping'
-import { TAX_JURISDICTIONS } from '@/types/propertyTaxAccount'
 
 const { t } = useI18n()
 
@@ -306,7 +285,6 @@ const emit = defineEmits<{
 }>()
 
 interface TaxImportOptions {
-  defaultJurisdiction: string
   defaultTaxYear: number | null
   updateExisting: boolean
   skipNotFound: boolean
@@ -316,7 +294,6 @@ interface TaxImportOptions {
 const mapping = ref<Record<string, string>>({})
 const suggestedMappings = ref<FieldMapping[]>([])
 const taxOptions = ref<TaxImportOptions>({
-  defaultJurisdiction: '',
   defaultTaxYear: new Date().getFullYear(),
   updateExisting: false,
   skipNotFound: true
@@ -383,7 +360,6 @@ const fieldGroups = computed(() => {
 
 const showTaxOptions = computed(() => props.entityType === 'tax_records')
 
-const jurisdictions = computed(() => TAX_JURISDICTIONS)
 
 const autoMappedCount = computed(() =>
   suggestedMappings.value.filter((m) => m.autoDetected && m.targetField).length

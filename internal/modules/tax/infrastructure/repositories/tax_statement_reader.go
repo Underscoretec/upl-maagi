@@ -78,6 +78,7 @@ type OwnerInfoRow struct {
 	FirstName   string
 	LastName    string
 	CompanyName string
+	Salutation  string // the title code of an individual owner; empty for a company
 	OwnerType   string
 	Email       string
 	Phone       string
@@ -290,12 +291,13 @@ func (r *TaxStatementReader) OwnerInfo(ctx context.Context, tenantID sharedDomai
 		return tx.QueryRow(ctx, `
 			SELECT
 				COALESCE(first_name, ''), COALESCE(last_name, ''), COALESCE(company_name, ''),
-				owner_type, email, COALESCE(phone, ''), COALESCE(address::text, '')
+				owner_type, email, COALESCE(phone, ''), COALESCE(address::text, ''),
+				COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
 			FROM owner.owners
 			WHERE tenant_id = $1 AND owner_code = $2`,
 			tenantID.String(), ownerCode).Scan(
 			&owner.FirstName, &owner.LastName, &owner.CompanyName, &owner.OwnerType,
-			&owner.Email, &owner.Phone, &owner.Address)
+			&owner.Email, &owner.Phone, &owner.Address, &owner.Salutation)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return owner, err

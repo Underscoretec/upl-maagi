@@ -513,6 +513,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CreateLeaseRequest, LeaseType, DepositCustody } from '@/types/lease'
@@ -776,13 +777,7 @@ async function loadProperties() {
     // Build owner lookup map for efficient name resolution
     const ownerMap = new Map<string, string>()
     for (const owner of ownersResponse.owners || []) {
-      const displayName =
-        owner.company_name ||
-        owner.companyName ||
-        [owner.first_name || owner.firstName, owner.last_name || owner.lastName]
-          .filter(Boolean)
-          .join(' ') ||
-        'Unknown Owner'
+      const displayName = titledPartyName(owner, t) || 'Unknown Owner'
       ownerMap.set(owner.id, displayName)
     }
 

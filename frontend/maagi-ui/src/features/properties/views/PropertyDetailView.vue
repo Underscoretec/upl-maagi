@@ -174,6 +174,9 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
+import { useToast } from '@/composables/useToast'
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -213,6 +216,8 @@ import PropertyTaxEngagementTab from '../components/tabs/PropertyTaxEngagementTa
 import PropertySalesEngagementTab from '../components/tabs/PropertySalesEngagementTab.vue'
 import type { Property } from '@/types/property'
 import type { Engagement, EngagementType } from '@/types/engagement'
+
+const notify = useToast()
 
 const route = useRoute()
 const router = useRouter()
@@ -316,7 +321,7 @@ async function fetchPropertyData() {
       try {
         const owner = await ownerStore.getOwnerById(prop.ownerId)
         if (owner) {
-          ownerName.value = `${owner.firstName || ''} ${owner.lastName || ''}`.trim() || owner.companyName || ''
+          ownerName.value = titledPartyName(owner, t)
         }
       } catch {
         // Owner name is non-critical
@@ -360,9 +365,9 @@ function handleEdit() {
   }
 }
 
-function handleDelete() {
+async function handleDelete() {
   if (property.value) {
-    if (confirm(t('properties.messages.confirmations.delete'))) {
+    if (await confirmDialog({ message: t('properties.messages.confirmations.delete'), tone: 'danger' })) {
       propertyStore.deleteProperty(property.value.id)
         .then(() => {
           router.push({ name: 'properties-list' })
@@ -378,7 +383,7 @@ function handleShare() {
   if (property.value) {
     const url = window.location.href
     navigator.clipboard.writeText(url).then(() => {
-      alert(t('common.linkCopied'))
+      notify.success(t('common.linkCopied'))
     })
   }
 }

@@ -37,7 +37,7 @@ type PartyAccountRepository struct {
 // sqlc pilot pgx pool. enc may be nil when sensitive-data encryption is
 // disabled (SENSITIVE_DATA_ENCRYPTION_ENABLED=false); rows written encrypted
 // then fail to read instead of being returned without their numbers.
-func NewPartyAccountRepository(pool *pgxpool.Pool, enc *encryption.FieldEncryptor) domain.PartyAccountRepository {
+func NewPartyAccountRepository(pool *pgxpool.Pool, enc *encryption.FieldEncryptor) *PartyAccountRepository {
 	r := &PartyAccountRepository{pilotPool: pool}
 	if enc != nil {
 		r.encryptor = enc

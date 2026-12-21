@@ -1146,5 +1146,21 @@
     "loadError": "Impossible de charger ce réglage.",
     "saveError": "Impossible d'enregistrer ce réglage. Réessayez.",
     "changeSummary": "Modifier qui détient le dépôt de garantie des nouveaux baux"
+  },
+  "withholding": {
+    "switch": "Le locataire retient l'impôt sur le revenu locatif sur le loyer",
+    "rateOne": "Retenue de {rate} du loyer, versée à l'administration fiscale par le locataire.",
+    "rateByOwner": "Retenue de {low} ou {high} du loyer selon le propriétaire, versée à l'administration fiscale par le locataire.",
+    "from": "Retenue à partir du",
+    "fromHint": "Vide : dès le début du bail.",
+    "detailTitle": "Retenue à la source du locataire",
+    "detailNone": "Le locataire paie le loyer en entier.",
+    "detailSince": "Le locataire retient l'impôt sur le revenu locatif depuis le {date}.",
+    "detailUntil": "Le locataire retient l'impôt sur le revenu locatif du {from} au {to}.",
+    "edit": "Modifier",
+    "stop": "Arrêter la retenue",
+    "save": "Enregistrer",
+    "saved": "Retenue enregistrée",
+    "notAllowed": "Ce locataire ne peut pas retenir l'impôt sur ce bail."
   }
 }

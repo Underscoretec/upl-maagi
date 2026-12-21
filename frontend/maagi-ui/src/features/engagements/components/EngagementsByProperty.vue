@@ -35,7 +35,7 @@
             <p class="text-sm text-gray-500 truncate" :title="location(row)">{{ location(row) }}</p>
           </div>
 
-          <p class="col-start-2 md:col-start-auto text-sm text-gray-700 truncate" :title="row.owner_name || ''">{{ row.owner_name || '—' }}</p>
+          <p class="col-start-2 md:col-start-auto text-sm text-gray-700 truncate" :title="titledName(row.owner_name, row.owner_salutation, t)">{{ titledName(row.owner_name, row.owner_salutation, t) || '—' }}</p>
 
           <!-- Collapsed: which services the property has; statuses are in the expanded rows -->
           <div class="col-start-2 md:col-start-auto flex flex-wrap items-center gap-1.5" data-testid="row-summary">
@@ -109,6 +109,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import IconAction from './IconAction.vue'
 import RowActionsMenu from './RowActionsMenu.vue'

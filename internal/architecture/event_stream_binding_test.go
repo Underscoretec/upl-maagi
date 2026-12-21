@@ -19,8 +19,9 @@ import (
 var (
 	eventCtorLiteral = regexp.MustCompile(`NewBaseDomainEvent\(\s*"([^"]+)"`)
 	eventCtorIdent   = regexp.MustCompile(`NewBaseDomainEvent\(\s*([A-Za-z_][\w.]*)`)
-	eventConst       = regexp.MustCompile(`(?m)^\s*([A-Za-z_]\w*)\s*(?:[A-Za-z_.]+\s*)?=\s*"([a-z_]+\.[a-z0-9_.\-]+)"`)
-	eventMethod      = regexp.MustCompile(`func \([^)]*\) (?:EventName|GetEventType|EventType)\(\) string \{\s*return "([^"]+)"`)
+	// In a const block or on one line ("const X = ..."), optionally typed.
+	eventConst  = regexp.MustCompile(`(?m)^\s*(?:const\s+)?([A-Za-z_]\w*)\s*(?:[A-Za-z_.]+\s*)?=\s*"([a-z_]+\.[a-z0-9_.\-]+)"`)
+	eventMethod = regexp.MustCompile(`func \([^)]*\) (?:EventName|GetEventType|EventType)\(\) string \{\s*return "([^"]+)"`)
 	// A dotted lowercase type, or a CamelCase one (published as dotted lowercase).
 	eventField = regexp.MustCompile(`\bEventType:\s*"([a-z_]+\.[a-z0-9_.\-]+|[A-Z][a-z]+(?:[A-Z][a-z]+)+)"`)
 )

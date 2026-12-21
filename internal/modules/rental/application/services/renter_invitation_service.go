@@ -226,7 +226,7 @@ func (s *DefaultRenterInvitationService) SendInvitation(ctx context.Context, req
 	// Send invitation email
 	invitationURL := fmt.Sprintf("%s/invitations/accept?token=%s&lang=%s", s.baseURL, token, locale)
 	if s.emailService != nil {
-		if err := s.emailService.SendRenterInvitationEmail(ctx, renter.Email, invitationURL, renter.FullName, agencyName, locale); err != nil {
+		if err := s.emailService.SendRenterInvitationEmail(ctx, renter.Email, invitationURL, renter.AddressedAs(locale, domain.PartyTitlesShown(ctx, req.TenantID)), agencyName, locale); err != nil {
 			s.logger.Warn("Failed to send invitation email, invitation still valid",
 				domain.Field{Key: "renter_id", Value: req.RenterID.String()},
 				domain.Field{Key: "error", Value: err.Error()})
@@ -436,7 +436,7 @@ func (s *DefaultRenterInvitationService) ResendInvitation(ctx context.Context, r
 	// Send invitation email
 	invitationURL := fmt.Sprintf("%s/invitations/accept?token=%s&lang=%s", s.baseURL, token, locale)
 	if s.emailService != nil {
-		if err := s.emailService.SendRenterInvitationEmail(ctx, renter.Email, invitationURL, renter.FullName, agencyName, locale); err != nil {
+		if err := s.emailService.SendRenterInvitationEmail(ctx, renter.Email, invitationURL, renter.AddressedAs(locale, domain.PartyTitlesShown(ctx, tenantID)), agencyName, locale); err != nil {
 			s.logger.Warn("Failed to send invitation email, invitation still valid",
 				domain.Field{Key: "renter_id", Value: renterID.String()},
 				domain.Field{Key: "error", Value: err.Error()})

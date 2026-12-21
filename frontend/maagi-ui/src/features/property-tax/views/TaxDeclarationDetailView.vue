@@ -14,7 +14,7 @@
       <!-- Header -->
       <div class="mb-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div class="flex-1 min-w-0">
-          <h1 class="text-2xl font-bold text-gray-900">{{ declaration.ownerName }}</h1>
+          <h1 class="text-2xl font-bold text-gray-900">{{ titledName(declaration.ownerName, declaration.ownerSalutation, t) }}</h1>
           <p class="mt-1 text-sm text-gray-500 max-w-xl">
             Tax Year {{ declaration.taxYear }} - {{ declaration.taxCenter }}
           </p>
@@ -36,7 +36,7 @@
             <UsersIcon class="h-4 w-4 mr-2" />
             View Owner Summary
           </router-link>
-          <button @click="recordPayment" class="btn-primary whitespace-nowrap">
+          <button v-if="canManageTax" @click="recordPayment" class="btn-primary whitespace-nowrap">
             <CurrencyDollarIcon class="h-4 w-4 mr-2" />
             {{ t('propertyTax.actions.recordPayment') }}
           </button>
@@ -231,9 +231,11 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName, titledName } from '@/utils/partyName'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useTaxPermissions } from '../composables/useTaxPermissions'
 import { formatCalendarDate } from '@/utils/date'
 import {
   ArrowLeftIcon,
@@ -249,6 +251,7 @@ import { ownerService } from '@/services/ownerService'
 import { formatMoney, getDefaultCurrency } from '@/utils/currency'
 
 const { t } = useI18n()
+const { canManageTax } = useTaxPermissions()
 const route = useRoute()
 const router = useRouter()
 const { getAccount } = usePropertyTaxAccount()
@@ -546,7 +549,7 @@ async function fetchPaymentsForAccount(taxAccountId: string, taxYear: number, pr
         paymentDate: p.paymentDate,
         reference: p.paymentReference || p.receiptNumber || '-',
         paymentMethod: p.paymentMethod || 'unknown',
-        amount: { amount: p.amount || 0, currency: p.currency || 'XOF' },
+        amount: { amount: p.amount || 0, currency: p.currency || getDefaultCurrency() },
         status: p.paymentStatus || 'completed'
       }))
 
@@ -574,10 +577,7 @@ async function fetchPropertyTaxAccount(accountId: string) {
     let ownerName = account.owner_code || 'Unknown Owner'
     try {
       const owner = await ownerService.getOwner(account.owner_id)
-      const firstName = owner.first_name || ''
-      const lastName = owner.last_name || ''
-      const companyName = owner.company_name || ''
-      ownerName = companyName || `${lastName} ${firstName}`.trim() || 'Unknown Owner'
+      ownerName = titledPartyName(owner, t) || 'Unknown Owner'
     } catch (ownerError) {
       console.warn('Failed to fetch owner details:', ownerError)
     }

@@ -78,7 +78,7 @@
             >
               <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{{ formatTimestamp(a.requested_at) }}</td>
               <td class="px-4 py-3 text-sm font-medium text-gray-900 whitespace-nowrap" data-testid="advance-owner">
-                {{ a.owner_name || t('owner.advances.table.unknownOwner') }}
+                {{ titledName(a.owner_name, a.owner_salutation, t) || t('owner.advances.table.unknownOwner') }}
               </td>
               <td class="px-4 py-3">
                 <div class="text-sm text-gray-900 truncate max-w-xs" :title="a.reason">{{ a.reason }}</div>
@@ -128,6 +128,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { BanknotesIcon, ExclamationTriangleIcon, EyeIcon } from '@heroicons/vue/24/outline'
 import { formatMoney, fromMinorUnits } from '@/utils/currency'
 import { formatTimestamp } from '@/utils/date'
@@ -135,7 +136,7 @@ import { useRolePermissions } from '@/composables/useRolePermissions'
 import { ownerAdvanceApi, type AdvanceStatistics, type MinorMoney, type MoneyResponse, type OwnerAdvance } from '@/services/ownerAdvanceApi'
 import { advanceErrorMessage } from '@/features/owners/utils/advanceErrors'
 import ListPagination from '@/components/common/ListPagination.vue'
-import OwnerSearchPicker from '@/features/financial/components/review/OwnerSearchPicker.vue'
+import OwnerSearchPicker from '@/features/financial/components/OwnerSearchPicker.vue'
 import AdvanceDetailDrawer from './AdvanceDetailDrawer.vue'
 import { ADVANCE_STATUSES, useAdvanceLabels } from './useAdvanceLabels'
 
@@ -205,6 +206,12 @@ function clearFilters() {
   status.value = ''
   ownerId.value = ''
 }
+
+/** Called by the page after a new advance is recorded. */
+async function reload() {
+  await Promise.all([load(), loadStats()])
+}
+defineExpose({ reload })
 
 async function onChanged() {
   await Promise.all([load(), loadStats()])

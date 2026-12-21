@@ -19,6 +19,7 @@ export interface MoveEvent {
   notes: string
   /** Display-only, populated on the queue list via a join. */
   renter_name?: string
+  renter_salutation?: string
   property_title?: string
   created_at: string
   updated_at: string

@@ -979,6 +979,7 @@ func (s *FinancialIntegrationService) createStatementForPeriod(
 		Period:             period,
 		OwnerID:            owner.ID,
 		OwnerName:          owner.GetFullName(),
+		OwnerSalutation:    owner.PersonSalutation(),
 		OwnerEmail:         owner.Email,
 		GrossRentalIncome:  domain.Money{Amount: 0, Currency: "XOF"},
 		TotalExpenses:      domain.Money{Amount: 0, Currency: "XOF"},

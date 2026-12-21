@@ -348,6 +348,11 @@
   "myTaxPayments": "My Tax Payments",
   "myTaxReports": "My Tax Reports",
   "taxAccounts": "Tax Accounts",
+  "taxOverview": "Overview",
+  "taxDeclarations": "Declarations",
+  "taxFiles": "Tax files",
+  "taxTaxpayers": "Taxpayers",
+  "taxReports": "Reports",
   "maintenanceOverview": "Maintenance Overview",
   "myHomeDashboard": "My Home Dashboard",
   "profileSettings": "Profile Settings",
@@ -440,7 +445,6 @@
   "financialReports": "Financial Reports",
   "paymentCenter": "Payment Center",
   "ownerAdvances": "Owner Advances",
-  "underReview": "Under review",
   "transferManagement": "Transfer Management",
   "byOwner": "By Owner",
   "taxStatus": "Tax Status",
@@ -521,5 +525,6 @@
   "expenses": "Expenses",
   "vendors": "Vendors",
   "comingSoon": "Soon",
-  "insightsReports": "Reports"
+  "insightsReports": "Reports",
+  "taxWithholding": "Renter withholding"
 }

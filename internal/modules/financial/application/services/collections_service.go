@@ -43,6 +43,7 @@ type CollectionsRow struct {
 	ID                sharedDomain.ID
 	Date              time.Time
 	PayerName         string
+	PayerSalutation   string
 	PropertyUnit      string
 	Channel           string
 	Reference         string
@@ -117,6 +118,7 @@ type CollectionsItem struct {
 	ID                sharedDomain.ID `json:"id"`
 	Date              time.Time       `json:"date"`
 	PayerName         string          `json:"payer_name"`
+	PayerSalutation   string          `json:"payer_salutation,omitempty"`
 	PropertyUnit      string          `json:"property_unit"`
 	Channel           string          `json:"channel"`
 	Reference         string          `json:"reference"`
@@ -183,7 +185,7 @@ func (s *CollectionsService) ListCollections(ctx context.Context, tenantID share
 	items := make([]CollectionsItem, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, CollectionsItem{
-			ID: row.ID, Date: row.Date, PayerName: row.PayerName,
+			ID: row.ID, Date: row.Date, PayerName: row.PayerName, PayerSalutation: row.PayerSalutation,
 			PropertyUnit: row.PropertyUnit, Channel: row.Channel, Reference: row.Reference,
 			Amount: row.Amount, Currency: row.Currency,
 			AllocatedAmount: row.AllocatedAmount, UnallocatedAmount: row.UnallocatedAmount,

@@ -38,10 +38,12 @@ type RecurringInvoiceSchedule struct {
 	Description string `json:"description"`
 
 	// Client information
-	ClientID    sharedDomain.ID `json:"client_id"`
-	ClientName  string          `json:"client_name"`
-	ClientEmail string          `json:"client_email"`
-	ClientPhone string          `json:"client_phone,omitempty"`
+	ClientID   sharedDomain.ID `json:"client_id"`
+	ClientName string          `json:"client_name"`
+	// ClientSalutation is the renter's title code, read on load and never stored.
+	ClientSalutation string `json:"client_salutation,omitempty"`
+	ClientEmail      string `json:"client_email"`
+	ClientPhone      string `json:"client_phone,omitempty"`
 
 	// Invoice template details
 	InvoiceTitle       string `json:"invoice_title"`

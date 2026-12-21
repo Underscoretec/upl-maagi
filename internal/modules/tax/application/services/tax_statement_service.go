@@ -18,7 +18,12 @@ type TaxStatementService struct {
 	reader         *repositories.TaxStatementReader
 	documentGenSvc *docServices.DocumentGenerationService
 	logger         sharedDomain.Logger
+	// tenantCountry gives the agency's country, whose currency the statements use.
+	tenantCountry TenantCountryResolver
 }
+
+// SetTenantCountry supplies the lookup of the agency's country (its currency is the statements' currency).
+func (s *TaxStatementService) SetTenantCountry(r TenantCountryResolver) { s.tenantCountry = r }
 
 // NewTaxStatementService creates a new TaxStatementService
 func NewTaxStatementService(
@@ -96,6 +101,7 @@ type OwnerStatementData struct {
 	// Owner Info
 	OwnerCode    string `json:"owner_code"`
 	OwnerName    string `json:"owner_name"`
+	OwnerSalutation string `json:"owner_salutation,omitempty"`
 	OwnerAddress string `json:"owner_address,omitempty"`
 	OwnerEmail   string `json:"owner_email,omitempty"`
 	OwnerPhone   string `json:"owner_phone,omitempty"`
@@ -181,6 +187,8 @@ func (s *TaxStatementService) GenerateOwnerStatement(
 
 	// 2. Convert to map for template rendering
 	data := s.convertStatementToMap(statementData)
+	// The owner with their title ("Mme Néné Balde"; a company's name alone).
+	data["owner_name"] = sharedDomain.PartyDisplayName(statementData.OwnerName, sharedDomain.TitleIfShown(ctx, req.TenantID, statementData.OwnerSalutation), "", req.Language, false)
 
 	// 3. Generate document using document generation service
 	title := fmt.Sprintf("Tax Statement - %s - %d", statementData.OwnerName, req.Year)
@@ -310,7 +318,7 @@ func (s *TaxStatementService) gatherOwnerStatementData(
 	ctx context.Context,
 	req GenerateOwnerStatementRequest,
 ) (*OwnerStatementData, error) {
-	currency := "XOF"
+	currency := tenantCurrency(ctx, s.tenantCountry, req.TenantID)
 	data := &OwnerStatementData{
 		GeneratedDate: time.Now(),
 		TaxYear:       req.Year,
@@ -430,7 +438,7 @@ func (s *TaxStatementService) gatherYearlySummaryData(
 	ctx context.Context,
 	req GenerateYearlySummaryRequest,
 ) (map[string]interface{}, error) {
-	currency := "XOF"
+	currency := tenantCurrency(ctx, s.tenantCountry, req.TenantID)
 
 	// Get collection totals
 	totals := s.reader.YearlyTotals(ctx, req.TenantID, req.Year)
@@ -625,6 +633,7 @@ func (s *TaxStatementService) populateOwnerInfo(
 		data.OwnerName = fmt.Sprintf("%s %s", owner.FirstName, owner.LastName)
 	}
 
+	data.OwnerSalutation = owner.Salutation
 	data.OwnerEmail = owner.Email
 	data.OwnerPhone = owner.Phone
 	data.OwnerAddress = owner.Address
@@ -686,14 +695,8 @@ func (s *TaxStatementService) determineStatus(assessed, paid int64, year int) st
 
 // formatMoney formats a money amount for display
 func (s *TaxStatementService) formatMoney(amount int64, currency string) string {
-	// Amount is stored in smallest currency unit (e.g., cents)
-	// For XOF, 1 unit = 1 XOF (no decimal places)
-	if currency == "XOF" || currency == "XAF" {
-		return fmt.Sprintf("%d %s", amount, currency)
-	}
-
-	// For other currencies, divide by 100 for cents
-	return fmt.Sprintf("%.2f %s", float64(amount)/100, currency)
+	// Amounts are in minor units; the currency says how many decimals it has (none for the CFA francs).
+	return sharedDomain.NewMoneyFromMinorUnits(amount, currency).String()
 }
 
 // convertStatementToMap converts OwnerStatementData to a map for template rendering

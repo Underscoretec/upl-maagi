@@ -51,8 +51,8 @@ func TestNewSettlementCalculation_ValidationErrors(t *testing.T) {
 	termDate := time.Now().AddDate(0, 1, 0)
 
 	tests := []struct {
-		name    string
-		leaseID sharedDomain.ID
+		name     string
+		leaseID  sharedDomain.ID
 		renterID sharedDomain.ID
 		ownerID  sharedDomain.ID
 		propID   sharedDomain.ID

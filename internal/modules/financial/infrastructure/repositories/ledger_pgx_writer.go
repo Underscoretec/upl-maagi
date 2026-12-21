@@ -275,11 +275,12 @@ func ledgerEntryToCreateParams(e *domain.LedgerEntry) (financialdb.CreateLedgerE
 		AccountID:    idToPgUUID(e.AccountID),
 		AccountType:  string(e.AccountType),
 		AgencyBucket: agencyBucketPtrToPgText(e.AgencyBucket),
+		OwnerBucket:  ownerBucketPtrToPgText(e.OwnerBucket),
 		EntryType:    string(e.EntryType),
-		Category:    pgText(e.Category),
-		Description: e.Description,
-		Amount:      e.Amount,
-		Balance:     e.Balance,
+		Category:     pgText(e.Category),
+		Description:  e.Description,
+		Amount:       e.Amount,
+		Balance:      e.Balance,
 
 		CounterpartyAccountID:   optionalPgUUID(e.CounterpartyAccountID),
 		CounterpartyAccountType: accountTypePtrToPgText(e.CounterpartyAccountType),
@@ -299,6 +300,14 @@ func ledgerEntryToCreateParams(e *domain.LedgerEntry) (financialdb.CreateLedgerE
 		LegIndex:     pgInt2FromPtr(e.LegIndex),
 		Metadata:     jsonRawMessageFromBytes(e.Metadata),
 	}, nil
+}
+
+// ownerBucketPtrToPgText maps a nullable *domain.OwnerBucket to pgtype.Text (nil is SQL NULL).
+func ownerBucketPtrToPgText(b *domain.OwnerBucket) pgtype.Text {
+	if b == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: string(*b), Valid: true}
 }
 
 // agencyBucketPtrToPgText maps a nullable *domain.AgencyBucket to pgtype.Text

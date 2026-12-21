@@ -17,7 +17,7 @@
     "inArrears": "In Arrears",
     "outstanding": "outstanding",
     "totalOwner": "Total Owner Accounts",
-    "pendingPayout": "Pending Payout",
+    "pendingPayout": "Pending Disbursement",
     "owed": "owed to owners",
     "netBalance": "Net Balance",
     "mtdIncome": "MTD Income",
@@ -36,8 +36,8 @@
   },
   "ownerAccountState": {
     "active": "In good standing",
-    "pending_payout": "Pending payout",
-    "payout_processing": "Payout processing",
+    "pending_payout": "Pending disbursement",
+    "payout_processing": "Disbursement processing",
     "overpaid": "Overpaid",
     "suspended": "Frozen",
     "closed": "Closed"
@@ -52,8 +52,8 @@
     "settled": "Settled",
     "written_off": "Written Off",
     "active": "Active",
-    "pending_payout": "Pending Payout",
-    "payout_processing": "Payout Processing",
+    "pending_payout": "Pending Disbursement",
+    "payout_processing": "Disbursement Processing",
     "overpaid": "Overpaid",
     "suspended": "Suspended",
     "closed": "Closed",
@@ -69,8 +69,8 @@
     },
     "owner": {
       "active": "Active",
-      "pending_payout": "Pending Payout",
-      "payout_processing": "Payout Processing",
+      "pending_payout": "Pending Disbursement",
+      "payout_processing": "Disbursement Processing",
       "overpaid": "Overpaid",
       "suspended": "Suspended",
       "closed": "Closed"
@@ -84,7 +84,7 @@
     "deposit": "Security Deposit",
     "commission": "Commission",
     "opened": "Opened",
-    "lastPayout": "Last Payout",
+    "lastPayout": "Last Disbursement",
     "actions": "Actions"
   },
   "filter": {
@@ -170,7 +170,7 @@
     "leaseId": "Lease ID",
     "currency": "Currency",
     "commissionRate": "Commission Rate",
-    "lastPayout": "Last Payout",
+    "lastPayout": "Last Disbursement",
     "taxManagement": "Tax Management",
     "notFound": "Account not found"
   },
@@ -194,8 +194,8 @@
       "issue_refund": "Issue Refund",
       "suspend": "Suspend Account",
       "reinstate": "Reinstate Account",
-      "trigger_payout": "Trigger Payout",
-      "complete_payout": "Complete Payout",
+      "trigger_payout": "Trigger Disbursement",
+      "complete_payout": "Complete Disbursement",
       "close_account": "Close Account"
     }
   },
@@ -232,7 +232,7 @@
       "entry_type_options": {
         "rent_payment": "Rent payment",
         "commission": "Commission",
-        "payout": "Payout",
+        "payout": "Disbursement",
         "opening_balance": "Opening balance",
         "adjustment": "Adjustment"
       },
@@ -263,7 +263,7 @@
     "postRefund": "Post Refund",
     "postCredit": "Post Credit",
     "postDebit": "Post Debit",
-    "recordPayout": "Record Payout",
+    "recordPayout": "Record Disbursement",
     "doubleEntryPayment": "Record Payment (Double-Entry)",
     "recordIncome": "Record Income",
     "recordExpense": "Record Expense"
@@ -280,7 +280,7 @@
     "date": "Date",
     "notes": "Notes",
     "notesPlaceholder": "Optional notes...",
-    "payoutReference": "Payout Reference",
+    "payoutReference": "Disbursement Reference",
     "payoutReferencePlaceholder": "Bank transfer reference...",
     "ownerAccount": "Owner Account",
     "ownerAccountPlaceholder": "Select owner account",
@@ -301,7 +301,7 @@
       "maintenance": "Maintenance",
       "deposit": "Deposit",
       "refund": "Refund",
-      "payout": "Payout",
+      "payout": "Disbursement",
       "commission_income": "Commission Income",
       "management_fee": "Management Fee",
       "office_expense": "Office Expense",
@@ -318,7 +318,7 @@
     "debit": "Debit",
     "refund": "Refund",
     "write_off": "Write-Off",
-    "payout": "Payout"
+    "payout": "Disbursement"
   },
   "accountType": {
     "renter": "Renter",
@@ -327,7 +327,7 @@
   },
   "movementCategory": {
     "rent_collection": "Rent collection",
-    "owner_period_payout": "Owner payout",
+    "owner_period_payout": "Owner disbursement",
     "owner_advance_disbursement": "Owner advance",
     "owner_advance_recoupment": "Advance recoupment",
     "agency_commission_earned": "Agency commission",
@@ -396,8 +396,8 @@
         "description": "Post a debit to owner accounts (reduces what agency owes)"
       },
       "payout": {
-        "label": "Payout",
-        "description": "Record payouts to owners (bank transfers)"
+        "label": "Disbursement",
+        "description": "Record disbursements to owners (bank transfers)"
       }
     },
     "selectAll": "Select all",
@@ -439,7 +439,7 @@
     "owner__renter_credit_application": "Owner share of an invoice paid from renter credit",
     "renter__renter_credit_application": "Credit applied to invoice",
     "agency_period_payout": "Paid out to owner",
-    "owner_period_payout": "Payout to owner",
+    "owner_period_payout": "Disbursement to owner",
     "owner_rent_collection": "Owner share of rent collected (after commission)",
     "owner_opening_balance": "Owner opening balance (before import)",
     "invoice": "Invoice",

@@ -64,6 +64,10 @@ type GenerateRecurringInvoiceInput struct {
 	MonthlyRent    sharedDomain.Money
 	MonthsInPeriod int
 
+	// Withholding lists the renter withholding deductions of the period (filled by the generator from
+	// its RentWithholdingSource); empty = none.
+	Withholding []RentWithholdingLine
+
 	PeriodStart time.Time
 	PeriodEnd   time.Time
 	DueDate     time.Time
@@ -91,6 +95,9 @@ type RecurringInvoiceGenerator struct {
 	// the generate tx (#498 Option B). Nil → charge posting stays fully async via
 	// the invoice.created subscriber.
 	chargePoster recurringChargePoster
+
+	// withholding gives the renter withholding deductions of a period (optional).
+	withholding RentWithholdingSource
 
 	// Driver-agnostic WRITE path (Track C — GORM-exit): Generate runs on ONE
 	// TxManager.WithinTenantTx (its own RLS context); the writer, numberer, and
@@ -161,6 +168,13 @@ func (g *RecurringInvoiceGenerator) Generate(ctx context.Context, in GenerateRec
 // (idempotent skip). The client code is resolved BEFORE the tx (cross-module
 // read); the writer, numberer, and outbox enlist in the transaction carried by ctx.
 func (g *RecurringInvoiceGenerator) generateOnTx(ctx context.Context, in GenerateRecurringInvoiceInput) (*domain.Invoice, error) {
+	if g.withholding != nil && len(in.Withholding) == 0 {
+		lines, err := g.withholding.RentWithholdingLines(ctx, in.TenantID, in.LeaseID, in.PeriodStart)
+		if err != nil {
+			return nil, fmt.Errorf("renter withholding for lease %s: %w", in.LeaseID, err)
+		}
+		in.Withholding = lines
+	}
 	clientCode := g.numberer.ResolveClientCode(ctx, in.TenantID, in.ClientID)
 
 	var result *domain.Invoice
@@ -252,6 +266,10 @@ func buildRecurringInvoice(in GenerateRecurringInvoiceInput) (*domain.Invoice, e
 		DisplayOrder: 100, CommissionEligible: true,
 	}); err != nil {
 		return nil, fmt.Errorf("compose rent: %w", err)
+	}
+	rent := sharedDomain.NewMoneyFromMinorUnits(in.MonthlyRent.Amount*int64(months), in.MonthlyRent.Currency)
+	if err := addRentWithholdingLines(inv, rent, in.Withholding); err != nil {
+		return nil, err
 	}
 
 	if err := inv.Send(in.DueDate, in.ClientEmail, in.By); err != nil {

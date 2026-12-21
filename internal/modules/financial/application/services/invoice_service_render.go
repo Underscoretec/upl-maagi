@@ -42,7 +42,7 @@ func (s *InvoiceService) renderInvoiceHTML(ctx context.Context, invoice *domain.
 		req.EntityRef = &ref
 		req.Data = data
 	} else {
-		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID))
+		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID), sharedDomain.PartyTitlesShown(ctx, invoice.TenantID))
 	}
 	return s.documentService.PreviewDocumentHTML(ctx, req)
 }
@@ -82,13 +82,20 @@ func (s *InvoiceService) leaseAvisData(invoice *domain.Invoice) (entityRef strin
 		"language":         invoice.Language,
 	}
 	if len(invoice.Items) > 0 {
-		var curRent, curCharges, curPenalties int64
+		var curRent, curCharges, curPenalties, curWithheld int64
+		withholdingLabel := ""
 		for _, it := range invoice.Items {
 			switch it.Kind {
 			case domain.LineKindRent, domain.LineKindPrepaidRent:
 				curRent += it.TotalPrice.Amount
 			case domain.LineKindPenalty:
 				curPenalties += it.TotalPrice.Amount
+			case domain.LineKindRentWithholding:
+				// Renter withholding: a deduction shown under the rent, not mixed into the charges.
+				curWithheld -= it.TotalPrice.Amount
+				if withholdingLabel == "" {
+					withholdingLabel = it.Description
+				}
 			default:
 				curCharges += it.TotalPrice.Amount
 			}
@@ -96,6 +103,10 @@ func (s *InvoiceService) leaseAvisData(invoice *domain.Invoice) (entityRef strin
 		data["currentRent"] = curRent
 		data["currentCharges"] = curCharges
 		data["currentPenalties"] = curPenalties
+		if curWithheld > 0 {
+			data["currentWithholding"] = curWithheld
+			data["withholdingLabel"] = withholdingLabel
+		}
 	}
 	// Amount already settled on THIS invoice (cash allocations + applied credit).
 	// The avis nets it off the current period so its "to pay now" matches the
@@ -269,7 +280,7 @@ func (s *InvoiceService) renderInvoicePDF(ctx context.Context, invoice *domain.I
 		req.EntityRef = &ref
 		req.Data = data
 	} else {
-		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID))
+		req.Data = s.buildInvoiceTemplateData(invoice, s.resolveInvoiceCountry(ctx, invoice.TenantID), sharedDomain.PartyTitlesShown(ctx, invoice.TenantID))
 	}
 
 	// The notice carries the agency's number: its renter statement's (issued
@@ -360,7 +371,12 @@ type invoiceMetadataUpdater interface {
 }
 
 // buildInvoiceTemplateData builds the data structure for invoice template rendering
-func (s *InvoiceService) buildInvoiceTemplateData(invoice *domain.Invoice, country string) map[string]interface{} {
+// titles is the agency's choice of naming the renter with their title.
+func (s *InvoiceService) buildInvoiceTemplateData(invoice *domain.Invoice, country string, titles bool) map[string]interface{} {
+	clientTitle := invoice.ClientSalutation
+	if !titles {
+		clientTitle = ""
+	}
 	// Build line items array
 	items := make([]map[string]interface{}, len(invoice.Items))
 	for i, item := range invoice.Items {
@@ -390,7 +406,8 @@ func (s *InvoiceService) buildInvoiceTemplateData(invoice *domain.Invoice, count
 			"paidAmount":  invoice.PaidAmount.Amount,
 			"amountDue":   invoice.OutstandingAmount.Amount,
 			"customer": map[string]interface{}{
-				"name":  invoice.ClientName,
+				// The renter with their title ("Mme Awa Koné"; a company's name alone).
+				"name":  sharedDomain.PartyDisplayName(invoice.ClientName, clientTitle, "", invoice.Language, false),
 				"email": invoice.ClientEmail,
 				"phone": invoice.ClientPhone,
 			},

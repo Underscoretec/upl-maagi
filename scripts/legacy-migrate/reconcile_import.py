@@ -69,7 +69,10 @@ def num(value):
     if value is None:
         return 0.0
     s = str(value).strip().replace(",", "")
-    return float(s) if s else 0.0
+    try:
+        return float(s) if s else 0.0
+    except ValueError:
+        return 0.0  # text in an amount column (a shifted row): the agency data report lists it
 
 
 def money(value):

@@ -709,7 +709,24 @@
       "document_renderer_busy": "Le service PDF est occupé. Réessayez dans un instant.",
       "document_preparing": "Le PDF est en cours de préparation. Réessayez dans un instant.",
       "document_render_failed": "Le PDF n'a pas pu être préparé. Réessayez ; en cas de nouvel échec, vérifiez le modèle du document.",
-      "document_regenerate_unavailable": "Ce document a été émis avant l'enregistrement de ses données : il ne peut pas être régénéré ici. Régénérez-le depuis la page où il a été créé."
+      "document_regenerate_unavailable": "Ce document a été émis avant l'enregistrement de ses données : il ne peut pas être régénéré ici. Régénérez-le depuis la page où il a été créé.",
+      "rental": {
+        "lease": {
+          "withholding_not_allowed": "Ce locataire ne peut pas retenir l'impôt sur ce bail : seuls les locataires autorisés par le pays (pas les particuliers) le peuvent.",
+          "withholding_dates_invalid": "Vérifiez les dates de la retenue : la fin ne peut pas précéder le début, et le début ne peut pas suivre la fin du bail."
+        }
+      },
+      "tax": {
+        "withholding_proof": {
+          "not_found": "Ce justificatif n'existe plus.",
+          "unknown_proof_code": "Indiquez de quel document il s'agit.",
+          "incomplete": "Tous les documents demandés sont nécessaires avant de vérifier.",
+          "locked": "Ce justificatif est déjà vérifié : il ne peut plus changer.",
+          "no_instalment_dates": "Le propriétaire n'a pas d'échéance après cette retenue.",
+          "nothing_to_request": "Tous les documents sont là : rien à réclamer.",
+          "request_not_sent": "La réclamation n'a pas pu être envoyée : le locataire n'a ni e-mail ni téléphone, ou l'envoi a échoué."
+        }
+      }
     },
     "invalidInput": "Saisie invalide",
     "required": "Ce champ est requis",

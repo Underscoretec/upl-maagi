@@ -361,6 +361,7 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -445,15 +446,11 @@ async function copyRenterCode() {
 }
 
 function getDisplayName(renter: any): string {
-  if (renter.renter_type === 'individual') {
-    const name = [renter.first_name, renter.last_name].filter(Boolean).join(' ')
-    return name ? withSalutation(renter.salutation, name, t) : 'Unknown'
-  }
-  return renter.company_name || 'Unknown'
+  return titledPartyName(renter, t) || 'Unknown'
 }
 
 function getInitials(renter: any): string {
-  const name = getDisplayName(renter)
+  const name = partyName(renter) || 'Unknown'
   return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
 }
 

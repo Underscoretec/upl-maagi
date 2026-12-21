@@ -44,7 +44,7 @@ func TestBuildInvoiceTemplateData_CountryDrivenDateFormat(t *testing.T) {
 				DueDate:       due,
 			}
 
-			out := s.buildInvoiceTemplateData(inv, tc.country)
+			out := s.buildInvoiceTemplateData(inv, tc.country, true)
 
 			data, ok := out["data"].(map[string]interface{})
 			if !ok {

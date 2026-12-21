@@ -138,3 +138,22 @@ export function parseAmount(value: string): number {
 export function formatPercentage(value: number, decimals: number = 2): string {
   return `${(value * 100).toFixed(decimals)}%`
 }
+
+/** Format an amount without the currency symbol, for dense tables that state the currency once. */
+export function formatAmount(amount: number | null | undefined, currency?: string): string {
+  if (amount == null || isNaN(amount)) return '-'
+  const exp = getCurrencyExponent(currency || getDefaultCurrency())
+  return new Intl.NumberFormat(DEFAULT_LOCALE, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: exp,
+  }).format(amount)
+}
+
+/** The display symbol for a currency (XOF → "F CFA"), as formatMoney would print it. */
+export function currencySymbol(currency?: string): string {
+  const cur = currency || getDefaultCurrency()
+  const part = new Intl.NumberFormat(DEFAULT_LOCALE, { style: 'currency', currency: cur })
+    .formatToParts(0)
+    .find(p => p.type === 'currency')
+  return part?.value ?? cur
+}

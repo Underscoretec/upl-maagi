@@ -27,6 +27,7 @@
           {{ t('common.filter') }}
         </button>
         <button
+          v-if="canManageTax"
           @click="showRecordPaymentModal = true"
           class="btn-primary"
         >
@@ -360,7 +361,7 @@
                   class="input"
                   placeholder="0"
                 >
-                <span class="absolute right-3 top-2 text-gray-500 text-sm">XOF</span>
+                <span class="absolute right-3 top-2 text-gray-500 text-sm">{{ currencySymbol() }}</span>
               </div>
             </div>
 
@@ -550,8 +551,11 @@
 </template>
 
 <script setup lang="ts">
+import { currencySymbol } from '@/utils/currency'
+import { useToast } from '@/composables/useToast'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useTaxPermissions } from '../composables/useTaxPermissions'
 import { formatCalendarDate } from '@/utils/date'
 import {
   PlusIcon,
@@ -566,7 +570,10 @@ import {
 import propertyTaxApi from '@/services/propertyTaxApi'
 import { usePropertyTaxAccount } from '@/composables/usePropertyTaxAccount'
 
+const notify = useToast()
+
 const { t, locale } = useI18n()
+const { canManageTax } = useTaxPermissions()
 
 // Reactive data
 const showFilters = ref(false)
@@ -782,7 +789,7 @@ async function recordPayment(): Promise<void> {
     await fetchPayments()
   } catch (error) {
     console.error('Error recording payment:', error)
-    alert('Error recording payment')
+    notify.error(t('common.notice.actionFailed'))
   } finally {
     isRecordingPayment.value = false
   }

@@ -11,9 +11,9 @@
 // length and then rolled to the configured DueDay (with DueDayOverflow applied
 // when the day does not exist in the target month).
 //
-// - advance: the due date is the DueDay of the FIRST month of the new period.
-// - arrears:  the due date is the DueDay of the month AFTER the LAST month of
-//   the new period (i.e. the payment is due at the end of the period).
+//   - advance: the due date is the DueDay of the FIRST month of the new period.
+//   - arrears:  the due date is the DueDay of the month AFTER the LAST month of
+//     the new period (i.e. the payment is due at the end of the period).
 //
 // # Worked examples (from the locked proposal)
 //

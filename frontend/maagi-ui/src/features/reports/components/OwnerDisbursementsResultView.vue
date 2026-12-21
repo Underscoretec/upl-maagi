@@ -110,7 +110,7 @@
                 <td class="px-4 py-3 font-medium text-gray-900">
                   <div class="flex items-center gap-2 max-w-xs">
                     <span class="text-xs text-gray-400 flex-shrink-0">{{ expandedOwners.has(owner.owner_id) ? '▾' : '▸' }}</span>
-                    <span class="truncate" :title="owner.owner_name">{{ owner.owner_name }}</span>
+                    <span class="truncate" :title="titledName(owner.owner_name, owner.owner_salutation, t)">{{ titledName(owner.owner_name, owner.owner_salutation, t) }}</span>
                     <span class="ml-1 text-xs text-gray-400 flex-shrink-0">{{ owner.owner_code }}</span>
                   </div>
                 </td>
@@ -227,6 +227,7 @@
 import { matchesSearch } from '@/utils/searchKey'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRouter } from 'vue-router'
 import {
   UserIcon,
@@ -274,7 +275,7 @@ const insights = computed(() => {
 
   return {
     avgPerOwner,
-    topOwnerName: topOwner?.owner_name ?? '',
+    topOwnerName: topOwner ? titledName(topOwner.owner_name, topOwner.owner_salutation, t) : '',
     topOwnerAmount: topOwner?.total_disbursed ?? 0,
     totalProperties,
   }

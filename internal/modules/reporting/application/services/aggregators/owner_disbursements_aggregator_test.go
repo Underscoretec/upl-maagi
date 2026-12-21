@@ -31,8 +31,8 @@ func TestOwnerDisbursementsAggregator_Rollup_AdvancesOnly(t *testing.T) {
 
 	// Hydration query.
 	mock.ExpectQuery(`SELECT`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "property_count"}).
-			AddRow(ownerID.String(), "O001", "Jean Dupont", 2),
+		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "salutation", "property_count"}).
+			AddRow(ownerID.String(), "O001", "Jean Dupont", "mr", 2),
 		)
 
 	cmd := rollupCmds.SubmitAgencyRollupCommand{
@@ -64,6 +64,9 @@ func TestOwnerDisbursementsAggregator_Rollup_AdvancesOnly(t *testing.T) {
 	}
 	if o.OwnerName != "Jean Dupont" {
 		t.Errorf("owner_name: got %q, want Jean Dupont", o.OwnerName)
+	}
+	if o.OwnerSalutation != "mr" {
+		t.Errorf("owner_salutation: got %q, want mr (a person carries their title)", o.OwnerSalutation)
 	}
 	// Total disbursed = 200000 + 150000 = 350000 XOF.
 	if o.TotalDisbursed != 350000 {
@@ -119,8 +122,8 @@ func TestOwnerDisbursementsAggregator_Rollup_AllModeMerge(t *testing.T) {
 
 	// Hydration.
 	mock.ExpectQuery(`SELECT`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "property_count"}).
-			AddRow(ownerID.String(), "O002", "Corp SCI", 5),
+		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "salutation", "property_count"}).
+			AddRow(ownerID.String(), "O002", "Corp SCI", "", 5),
 		)
 
 	cmd := rollupCmds.SubmitAgencyRollupCommand{
@@ -145,6 +148,9 @@ func TestOwnerDisbursementsAggregator_Rollup_AllModeMerge(t *testing.T) {
 		t.Fatalf("owner count: got %d, want 1", len(rollup.Owners))
 	}
 	o := rollup.Owners[0]
+	if o.OwnerSalutation != "" {
+		t.Errorf("owner_salutation: got %q, want none for a company", o.OwnerSalutation)
+	}
 	if o.TotalDisbursed != 175000 {
 		t.Errorf("total_disbursed: got %d, want 175000 (merged)", o.TotalDisbursed)
 	}
@@ -187,7 +193,7 @@ func TestOwnerDisbursementsAggregator_Rollup_TenantIsolation(t *testing.T) {
 
 	// hydration — won't fire but set up defensively.
 	mock.ExpectQuery(`SELECT`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "property_count"}))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "display_name", "salutation", "property_count"}))
 
 	cmd := rollupCmds.SubmitAgencyRollupCommand{
 		TenantID:    tenantID,

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 
 	"maagi/cmd/api/bootstrap"
 	auditservice "maagi/internal/modules/audit/application/services"
@@ -147,26 +146,19 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	}
 	m.domainLogger = domainLogger
 
-	// Check if encryption is enabled (can be disabled for development)
-	encryptionEnabled := os.Getenv("SENSITIVE_DATA_ENCRYPTION_ENABLED") != "false"
+	// Encryption is on unless SENSITIVE_DATA_ENCRYPTION_ENABLED=false. Without a
+	// key the module refuses to start: carrying on would store sensitive data in clear.
+	fieldEncryptor, encErr := encryption.NewSensitiveDataEncryptor()
+	if encErr != nil {
+		return fmt.Errorf("rental module: %w", encErr)
+	}
+	if fieldEncryptor != nil {
+		m.fieldEncryptor = fieldEncryptor
+		app.Logger.Info("Renter field encryptor initialized successfully")
 
-	if encryptionEnabled {
-		// Initialize key provider with Vault fallback support
-		// Uses Vault if USE_VAULT_ENCRYPTION=true and Vault is configured, otherwise falls back to local
-		keyProvider, keyErr := encryption.NewKeyProviderWithFallback()
-		if keyErr != nil {
-			app.Logger.Warn("Failed to initialize encryption key provider, renter sensitive data encryption disabled",
-				sharedDomain.Field{Key: "error", Value: keyErr.Error()})
-		} else {
-			// Create field encryptor
-			m.fieldEncryptor = encryption.NewFieldEncryptor(keyProvider)
-			app.Logger.Info("Renter field encryptor initialized successfully",
-				sharedDomain.Field{Key: "provider_type", Value: fmt.Sprintf("%T", keyProvider)})
-
-			// Create renter encryption service
-			m.renterEncryptionService = rentalEncryption.NewRenterEncryptionService(m.fieldEncryptor, domainLogger)
-			app.Logger.Info("Renter encryption service initialized")
-		}
+		// Create renter encryption service
+		m.renterEncryptionService = rentalEncryption.NewRenterEncryptionService(m.fieldEncryptor, domainLogger)
+		app.Logger.Info("Renter encryption service initialized")
 	} else {
 		app.Logger.Info("Renter sensitive data encryption disabled by configuration")
 	}
@@ -355,6 +347,9 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		custody.pack = pr
 	}
 	m.leaseService.WithDepositCustodyDefault(custody)
+
+	// Which renters may withhold the owner's tax from the rent: the agency's country pack (tax rule sets).
+	m.leaseService.WithRentWithholdingPolicy(rentWithholdingPolicyAdapter{country: tenantCountryResolver(app)})
 
 	// C3.5-safe full-ladder resolver, shared by the schedule/payment/import/owner consumers that used to
 	// short-circuit the ladder (nil L1/L2, relying on lease.Settings being tenant-baked). Wired with the

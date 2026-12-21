@@ -412,6 +412,7 @@ func (s *OwnerAccountService) postCreditAltB(ctx context.Context, req PostCredit
 			SourceID:        &sourceID,
 		}
 
+		backdateTransaction(&txReq, req.OccurredAt)
 		createdTx, txErr := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, postedBy)
 		if txErr != nil {
 			return fmt.Errorf("failed to create credit transaction: %w", txErr)
@@ -548,6 +549,7 @@ func (s *OwnerAccountService) postDebitAltB(ctx context.Context, req PostDebitRe
 			SourceID:        &sourceID,
 		}
 
+		backdateTransaction(&txReq, req.OccurredAt)
 		createdTx, txErr := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, postedBy)
 		if txErr != nil {
 			return fmt.Errorf("failed to create debit transaction: %w", txErr)

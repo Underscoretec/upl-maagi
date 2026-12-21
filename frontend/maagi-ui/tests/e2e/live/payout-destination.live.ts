@@ -63,12 +63,9 @@ async function openDestinationStep(page: Page): Promise<void> {
   await page.goto('/financial/payment-center')
   await page.getByTestId('new-disbursement-btn').click()
   await page.getByTestId('payee-type-owner').click()
-  await page.getByTestId('continue-btn').click()
   await page.getByTestId('payee-search').fill(owner.name.split(' ').at(-1) ?? owner.name)
-  await page.getByTestId('payee-search-results').getByRole('button', { name: owner.name }).first().click()
-  await page.getByTestId('continue-btn').click()
-  await page.getByTestId('disbursement-amount').fill('1000')
-  await page.getByTestId('continue-btn').click()
+  await page.getByTestId(`payee-option-${owner.id}`).click()
+  await page.getByTestId('disbursement-continue').click()
   await page.getByTestId('add-destination-toggle').click()
 }
 

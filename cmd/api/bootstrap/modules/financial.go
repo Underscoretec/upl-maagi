@@ -182,8 +182,9 @@ type FinancialModule struct {
 	// Phase 5: recurring expense schedule service
 	recurringExpenseScheduleService *financialServices.RecurringExpenseScheduleService
 	// Phase 8 — Owner Advances: service
-	ownerAdvanceService *financialServices.OwnerAdvanceService
-	reviewService       *financialServices.ReviewService
+	ownerAdvanceService    *financialServices.OwnerAdvanceService
+	ownerTaxReserveService *financialServices.OwnerTaxReserveService
+	reviewService          *financialServices.ReviewService
 
 	// P3 — LedgerProjector instance; shared with OwnerAccountService for sync projection
 	// (P4.4 PostPayout). Must be created before RegisterEventHandlers is called.
@@ -275,6 +276,11 @@ func (m *FinancialModule) Name() string {
 }
 
 // GetPaymentService returns the payment service for use by gRPC server
+// GetOwnerTaxReserveService returns the owner tax reserve posting service (nil when the ledger is not wired).
+func (m *FinancialModule) GetOwnerTaxReserveService() *financialServices.OwnerTaxReserveService {
+	return m.ownerTaxReserveService
+}
+
 func (m *FinancialModule) GetPaymentService() *financialServices.PaymentService {
 	return m.paymentService
 }

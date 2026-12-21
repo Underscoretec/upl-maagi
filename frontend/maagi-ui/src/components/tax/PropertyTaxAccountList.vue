@@ -9,6 +9,7 @@
       <div class="flex gap-3">
         <!-- Add Property Tax Button -->
         <button
+          v-if="canManageTax"
           @click="showCreateModal = true"
           class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
@@ -41,23 +42,6 @@
           </select>
         </div>
 
-        <!-- Jurisdiction Filter -->
-        <div>
-          <label for="jurisdiction-filter" class="block text-sm font-medium text-gray-700">
-            {{ $t('tax.propertyTaxAccount.filter.byJurisdiction') }}
-          </label>
-          <select
-            id="jurisdiction-filter"
-            v-model="filters.jurisdiction_code"
-            @change="applyFilters"
-            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
-          >
-            <option :value="undefined">{{ $t('tax.propertyTaxAccount.filter.allJurisdictions') }}</option>
-            <option v-for="jurisdiction in jurisdictions" :key="jurisdiction.code" :value="jurisdiction.code">
-              {{ jurisdiction.name }}
-            </option>
-          </select>
-        </div>
 
         <!-- Clear Filters -->
         <div class="flex items-end">
@@ -130,13 +114,13 @@
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="account in accounts" :key="account.id" class="hover:bg-gray-50">
+            <tr v-for="account in accounts" :key="account.id" class="hover:bg-gray-50" :data-testid="`tax-account-row-${account.id}`">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex flex-col">
                   <!-- Owner name with status badge -->
                   <div class="flex items-center gap-2">
-                    <span class="text-sm font-medium text-gray-900 truncate max-w-[180px]" :title="getOwnerDisplayName(getOwnerById(account.owner_id))">
-                      {{ getOwnerDisplayName(getOwnerById(account.owner_id)) || '-' }}
+                    <span class="text-sm font-medium text-gray-900 truncate max-w-[180px]" :title="accountOwnerName(account)">
+                      {{ accountOwnerName(account) || '-' }}
                     </span>
                     <!-- Owner status badge (if not active) -->
                     <span
@@ -186,6 +170,7 @@
               <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                 <div class="flex items-center justify-end gap-2">
                   <button
+                    data-testid="tax-account-view"
                     @click="viewAccount(account)"
                     class="text-blue-600 hover:text-blue-900"
                     :title="$t('tax.propertyTaxAccount.actions.view')"
@@ -196,6 +181,7 @@
                     </svg>
                   </button>
                   <button
+                    v-if="canManageTax"
                     @click="editAccount(account)"
                     class="text-gray-600 hover:text-gray-900"
                     :title="$t('tax.propertyTaxAccount.actions.edit')"
@@ -205,6 +191,7 @@
                     </svg>
                   </button>
                   <button
+                    v-if="canManageTax"
                     @click="confirmDelete(account)"
                     class="text-red-600 hover:text-red-900"
                     :title="$t('tax.propertyTaxAccount.actions.delete')"
@@ -220,34 +207,7 @@
         </table>
       </div>
 
-      <!-- Pagination -->
-      <div v-if="total > pageSize" class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
-        <div class="flex items-center justify-between">
-          <div class="text-sm text-gray-700">
-            {{ $t('tax.propertyTaxAccount.pagination.showing', {
-              start: (currentPage - 1) * pageSize + 1,
-              end: Math.min(currentPage * pageSize, total),
-              total: total
-            }) }}
-          </div>
-          <div class="flex gap-2">
-            <button
-              @click="goToPreviousPage"
-              :disabled="!hasPrevPage"
-              class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {{ $t('tax.propertyTaxAccount.pagination.previous') }}
-            </button>
-            <button
-              @click="goToNextPage"
-              :disabled="!hasNextPage"
-              class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {{ $t('tax.propertyTaxAccount.pagination.next') }}
-            </button>
-          </div>
-        </div>
-      </div>
+      <ListPagination :page="currentPage" :total="total" :limit="pageSize" @update:page="goToPage" />
     </div>
 
     <!-- Modals -->
@@ -282,13 +242,15 @@
 </template>
 
 <script setup lang="ts">
+import { useTaxPermissions } from '@/features/property-tax/composables/useTaxPermissions'
+import { titledPartyName, titledName } from '@/utils/partyName'
 import { ref, onMounted, computed } from 'vue'
 import { usePropertyTaxAccount } from '@/composables/usePropertyTaxAccount'
-import { TAX_JURISDICTIONS } from '@/types/propertyTaxAccount'
 import type { PropertyTaxAccountResponse, PropertyTaxAccountFilters } from '@/types/propertyTaxAccount'
 import PropertyTaxAccountForm from './PropertyTaxAccountForm.vue'
 import PropertyTaxAccountDetail from './PropertyTaxAccountDetail.vue'
 import ConfirmationModal from '@/components/common/ConfirmationModal.vue'
+import ListPagination from '@/components/common/ListPagination.vue'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from 'vue-i18n'
 import { ownerService } from '@/services/ownerService'
@@ -296,6 +258,7 @@ import type { Owner } from '@/types/owner'
 
 const { t } = useI18n()
 const toast = useToast()
+const { canManageTax } = useTaxPermissions()
 
 // Owner lookup map
 const ownerMap = ref<Map<string, Owner>>(new Map())
@@ -309,8 +272,6 @@ const {
   currentPage,
   pageSize,
   hasAccounts,
-  hasNextPage,
-  hasPrevPage,
   getAccounts,
   deleteAccount
 } = usePropertyTaxAccount()
@@ -329,7 +290,6 @@ const filters = ref<PropertyTaxAccountFilters>({
   limit: 10
 })
 
-const jurisdictions = computed(() => TAX_JURISDICTIONS)
 
 // Methods
 const fetchOwners = async () => {
@@ -354,13 +314,14 @@ const getOwnerById = (ownerId: string): Owner | undefined => {
 
 const getOwnerDisplayName = (owner: Owner | undefined): string => {
   if (!owner) return ''
-  if (owner.owner_type === 'company' || owner.owner_type === 'partnership' || owner.owner_type === 'trust') {
-    return owner.company_name || 'Unnamed Company'
-  }
-  const firstName = owner.first_name || ''
-  const lastName = owner.last_name || ''
-  const fullName = `${firstName} ${lastName}`.trim()
-  return fullName || owner.email || 'Unnamed Owner'
+  return titledPartyName(owner, t) || owner.email || 'Unnamed Owner'
+}
+
+// The API names the owner on each account (with the title of an individual owner); the loaded owners
+// list is only a fallback for an older response.
+const accountOwnerName = (account: PropertyTaxAccountResponse): string => {
+  if (account.owner_name) return titledName(account.owner_name, account.owner_salutation, t)
+  return getOwnerDisplayName(getOwnerById(account.owner_id))
 }
 
 const copyToClipboard = async (text: string) => {
@@ -394,18 +355,9 @@ const clearFilters = () => {
   loadAccounts()
 }
 
-const goToNextPage = () => {
-  if (hasNextPage.value) {
-    filters.value.page = (filters.value.page || 1) + 1
-    loadAccounts()
-  }
-}
-
-const goToPreviousPage = () => {
-  if (hasPrevPage.value && filters.value.page && filters.value.page > 1) {
-    filters.value.page -= 1
-    loadAccounts()
-  }
+const goToPage = (page: number) => {
+  filters.value.page = page
+  loadAccounts()
 }
 
 const viewAccount = (account: PropertyTaxAccountResponse) => {

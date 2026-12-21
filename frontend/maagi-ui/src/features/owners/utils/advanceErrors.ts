@@ -2,6 +2,7 @@ import { advanceErrorCode } from '@/services/ownerAdvanceApi'
 
 const KNOWN_CODES = [
   'advance_approval_required',
+  'agency_funds_insufficient',
   'trust_funding_not_allowed',
   'invalid_funding_source',
   'invalid_recovery_start',

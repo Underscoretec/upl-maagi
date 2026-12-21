@@ -71,6 +71,16 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 		}
 	}
 
+	// Payout notice: a payout marked Paid (disbursement.paid) is announced to the
+	// owner with the agency's payout_notice template, by email, SMS and WhatsApp.
+	payoutNotice, err := buildPayoutNoticeService(app, repositories.NewDisbursementBatchRepository(app.PilotPgxPool))
+	if err != nil {
+		return fmt.Errorf("payout notice: %w", err)
+	}
+	if err := financialEvents.RegisterDisbursementPaidNoticeHandler(eventBus, payoutNotice, app.Logger, app.InboxStore); err != nil {
+		return fmt.Errorf("failed to register disbursement paid notice handler: %w", err)
+	}
+
 	// Renter statement issuance: mints the official numbered rent notice per
 	// go-forward period invoice. Registered BEFORE the PDF handler because the
 	// shared invoice.created consumer dispatches handlers in registration order

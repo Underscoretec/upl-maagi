@@ -24,6 +24,8 @@ type RenterPaymentStatus struct {
 	// Privacy-Protected Tenant Information
 	// NO contact details (phone, email) are stored - privacy enforced at domain level
 	RenterDisplayName string `json:"renter_display_name"`
+	// RenterSalutation is the renter's title code; empty for a company renter.
+	RenterSalutation string `json:"renter_salutation,omitempty"`
 	UnitNumber        string `json:"unit_number"`
 
 	// Lease Information

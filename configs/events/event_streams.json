@@ -174,6 +174,7 @@
         "vendor.updated",
         "vendor.status_changed",
         "owner_advance.*",
+        "disbursement.*",
         "ledger_adjustment.approved",
         "ledger_adjustment.created",
         "ledger_adjustment.posted",
@@ -533,7 +534,11 @@
         "tax.property.payment.recorded",
         "tax.property_tax_account.number_accessed",
         "tax.reminder.sent",
-        "tax.security.unauthorized.access.attempted"
+        "tax.security.unauthorized.access.attempted",
+        "tax.funding_plan.proposed",
+        "tax.funding_plan.approved",
+        "tax.funding_plan.rejected",
+        "tax.funding_plan.terminated"
       ]
     },
     {
@@ -1227,6 +1232,12 @@
       "category": "financial",
       "stream": "financial-events",
       "description": "Emitted when a vendor is created"
+    },
+    "disbursement.paid": {
+      "version": 1,
+      "category": "financial",
+      "stream": "financial-events",
+      "description": "Emitted when a payout is paid: the payee has the money (an owner gets the agency's payout notice)"
     },
     "owner_advance.requested": {
       "version": 1,
@@ -2076,6 +2087,86 @@
       "category": "messaging",
       "stream": "messaging-events",
       "description": "Emitted when a message is sent in a conversation"
+    },
+    "tax.funding_plan.proposed": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when the agency proposes a tax funding plan version to the owner for sign-off",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "plan_id": { "type": "string", "format": "uuid" },
+          "version_id": { "type": "string", "format": "uuid" },
+          "version_number": { "type": "integer" },
+          "owner_id": { "type": "string", "format": "uuid" },
+          "mandate_id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string" },
+          "effective_from": { "type": "string", "format": "date" },
+          "tenant_id": { "type": "string", "format": "uuid" }
+        },
+        "required": ["plan_id", "version_id", "version_number", "owner_id", "tenant_id"]
+      }
+    },
+    "tax.funding_plan.approved": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when the owner approves a proposed tax funding plan version (portal sign-off)",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "plan_id": { "type": "string", "format": "uuid" },
+          "version_id": { "type": "string", "format": "uuid" },
+          "version_number": { "type": "integer" },
+          "owner_id": { "type": "string", "format": "uuid" },
+          "mandate_id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string" },
+          "effective_from": { "type": "string", "format": "date" },
+          "tenant_id": { "type": "string", "format": "uuid" }
+        },
+        "required": ["plan_id", "version_id", "version_number", "owner_id", "tenant_id"]
+      }
+    },
+    "tax.funding_plan.rejected": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when the owner rejects a proposed tax funding plan version",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "plan_id": { "type": "string", "format": "uuid" },
+          "version_id": { "type": "string", "format": "uuid" },
+          "version_number": { "type": "integer" },
+          "owner_id": { "type": "string", "format": "uuid" },
+          "mandate_id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string" },
+          "effective_from": { "type": "string", "format": "date" },
+          "tenant_id": { "type": "string", "format": "uuid" }
+        },
+        "required": ["plan_id", "version_id", "version_number", "owner_id", "tenant_id"]
+      }
+    },
+    "tax.funding_plan.terminated": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when an approved or active tax funding plan version is terminated",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "plan_id": { "type": "string", "format": "uuid" },
+          "version_id": { "type": "string", "format": "uuid" },
+          "version_number": { "type": "integer" },
+          "owner_id": { "type": "string", "format": "uuid" },
+          "mandate_id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string" },
+          "effective_from": { "type": "string", "format": "date" },
+          "tenant_id": { "type": "string", "format": "uuid" }
+        },
+        "required": ["plan_id", "version_id", "version_number", "owner_id", "tenant_id"]
+      }
     },
     "tax.property_tax_account.created": {
       "version": 1,

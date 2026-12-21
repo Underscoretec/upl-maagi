@@ -109,7 +109,7 @@
                   </div>
                   <div class="ml-4">
                     <div class="text-sm font-medium text-gray-900">
-                      {{ lease.renterName || lease.tenantName || t('leases.unknownRenter') }}
+                      {{ titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t) || t('leases.unknownRenter') }}
                     </div>
                     <div class="text-sm text-gray-500">
                       {{ lease.tenantEmail || '' }}
@@ -179,6 +179,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRouter } from 'vue-router'
 import { formatCalendarDate } from '@/utils/date'
 import {

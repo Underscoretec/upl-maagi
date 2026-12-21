@@ -45,7 +45,7 @@ type MoveComparisonKey struct {
 
 // MoveComparisonSignature is a party's signature rendered on the état.
 type MoveComparisonSignature struct {
-	Role     string `json:"role"`   // renter | agency
+	Role     string `json:"role"` // renter | agency
 	Name     string `json:"name"`
 	Method   string `json:"method"`
 	SignedAt string `json:"signed_at"`
@@ -54,21 +54,22 @@ type MoveComparisonSignature struct {
 // MoveComparisonView is the composed exit report / état des lieux de sortie
 // (header + comparison rows + meters + keys + general comment + signatures).
 type MoveComparisonView struct {
-	LeaseID       string                    `json:"lease_id"`
-	RenterName    string                    `json:"renter_name"`
-	PropertyTitle string                    `json:"property_title"`
-	MoveInDate    string                    `json:"move_in_date"`
-	MoveOutDate   string                    `json:"move_out_date"`
-	HasEntry      bool                      `json:"has_entry"`
-	HasExit       bool                      `json:"has_exit"`
-	EntrySigned   bool                      `json:"entry_signed"`
-	Rows          []MoveComparisonRow       `json:"rows"`
-	Meters        []MoveComparisonMeter     `json:"meters"`
-	Keys          []MoveComparisonKey       `json:"keys"`
-	Signatures    []MoveComparisonSignature `json:"signatures"`
-	CommentGeneral string                   `json:"comment_general"`
-	ChangedCount  int                       `json:"changed_count"`
-	Language      string                    `json:"language"`
+	LeaseID          string                    `json:"lease_id"`
+	RenterName       string                    `json:"renter_name"`
+	RenterSalutation string                    `json:"renter_salutation,omitempty"`
+	PropertyTitle    string                    `json:"property_title"`
+	MoveInDate       string                    `json:"move_in_date"`
+	MoveOutDate      string                    `json:"move_out_date"`
+	HasEntry         bool                      `json:"has_entry"`
+	HasExit          bool                      `json:"has_exit"`
+	EntrySigned      bool                      `json:"entry_signed"`
+	Rows             []MoveComparisonRow       `json:"rows"`
+	Meters           []MoveComparisonMeter     `json:"meters"`
+	Keys             []MoveComparisonKey       `json:"keys"`
+	Signatures       []MoveComparisonSignature `json:"signatures"`
+	CommentGeneral   string                    `json:"comment_general"`
+	ChangedCount     int                       `json:"changed_count"`
+	Language         string                    `json:"language"`
 }
 
 // BuildLeaseComparison composes the comparison for a lease: the most recent
@@ -101,15 +102,16 @@ func (s *MoveEventService) BuildLeaseComparison(ctx context.Context, tenantID, l
 	labels := s.buildLabelResolver(ctx, tenantID, lang)
 
 	view := MoveComparisonView{
-		LeaseID:       leaseID.String(),
-		RenterName:    firstNonEmpty(exitEvent.RenterName, entryEventName(entryEvent)),
-		PropertyTitle: firstNonEmpty(exitEvent.PropertyTitle, entryEventProperty(entryEvent)),
-		MoveInDate:    formatEventDate(entryEvent),
-		MoveOutDate:   formatEventDate(exitEvent),
-		HasEntry:      entryReport != nil,
-		HasExit:       exitReport != nil,
-		EntrySigned:   entryReport != nil && entryReport.SignedAt != nil,
-		Language:      lang,
+		LeaseID:          leaseID.String(),
+		RenterName:       firstNonEmpty(exitEvent.RenterName, entryEventName(entryEvent)),
+		RenterSalutation: firstNonEmpty(exitEvent.RenterSalutation, entryEventSalutation(entryEvent)),
+		PropertyTitle:    firstNonEmpty(exitEvent.PropertyTitle, entryEventProperty(entryEvent)),
+		MoveInDate:       formatEventDate(entryEvent),
+		MoveOutDate:      formatEventDate(exitEvent),
+		HasEntry:         entryReport != nil,
+		HasExit:          exitReport != nil,
+		EntrySigned:      entryReport != nil && entryReport.SignedAt != nil,
+		Language:         lang,
 	}
 
 	view.Rows = buildComparisonRows(entryReport, exitReport, labels)
@@ -263,11 +265,11 @@ func buildMeterComparison(entry, exit []*domain.MeterReading, labels labelResolv
 // ── label resolution ─────────────────────────────────────────────────────────
 
 type labelResolver struct {
-	lang      string
-	areas     map[string]string
-	items     map[string]string
+	lang       string
+	areas      map[string]string
+	items      map[string]string
 	conditions map[string]string
-	utilities map[string]string
+	utilities  map[string]string
 }
 
 func (l labelResolver) area(code string) string      { return l.lookup(l.areas, code) }
@@ -408,6 +410,13 @@ func entryEventName(e *domain.MoveEvent) string {
 		return ""
 	}
 	return e.RenterName
+}
+
+func entryEventSalutation(e *domain.MoveEvent) string {
+	if e == nil {
+		return ""
+	}
+	return e.RenterSalutation
 }
 
 func entryEventProperty(e *domain.MoveEvent) string {

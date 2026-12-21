@@ -21,12 +21,32 @@ type LeaseRenterContact struct {
 	RenterID      sharedDomain.ID // renter profile id
 	FirstName     string
 	LastName      string
+	Salutation    string // the renter's title code; a company's is its contact person's
+	CompanyName   string // set for a company renter
+	ContactPerson string // a company renter's contact person
 	Email         string
 	Phone         string
 	Language      string // "fr" | "en"
 	PropertyLabel string // property title and unit, for the message and the page
 	PropertyID    *sharedDomain.ID
 	Currency      string // the lease's currency (e.g. XOF)
+}
+
+// AddressedAs is who a message to the renter greets: "Mme Awa Koné", a
+// company's contact person ("M. Jean Kouassi"), else the company's name.
+// titles is the agency's choice: false greets without a title.
+func (c LeaseRenterContact) AddressedAs(lang string, titles bool) string {
+	salutation := c.Salutation
+	if !titles {
+		salutation = ""
+	}
+	if c.CompanyName != "" {
+		if c.ContactPerson != "" {
+			return sharedDomain.PartyDisplayName(c.ContactPerson, salutation, "", lang, false)
+		}
+		return c.CompanyName
+	}
+	return sharedDomain.PartyDisplayName(strings.TrimSpace(c.FirstName+" "+c.LastName), salutation, "", lang, false)
 }
 
 // LeaseRenterContactReader resolves a lease's renter (RLS-scoped).

@@ -260,7 +260,7 @@ func (a *RentalInvoiceAssembler) AssembleData(
 			)
 		} else if renter != nil {
 			renterName = a.formatRenterName(renter)
-			renterCiv, renterRepCiv = renterCivility(renter, documentLanguage(options))
+			renterCiv, renterRepCiv = renterCivility(renter, documentLanguage(options), sharedDomain.PartyTitlesShown(ctx, tenantID))
 			renterPhone = renter.Phone
 			if renter.RenterCode != nil {
 				renterCode = *renter.RenterCode
@@ -298,6 +298,25 @@ func (a *RentalInvoiceAssembler) AssembleData(
 
 	// Build line items from the arrears figure + current period rent/charges/penalties
 	items, totalRent, totalCharges, totalPenalties := a.buildLineItems(arrears, billingDate, currentRent, recurringCharges, currentPenalties)
+
+	// Renter withholding at source: the part of the rent the renter pays to the tax authority itself is
+	// a deduction row right under the current period, taken off the rent.
+	totalWithholding, _ := optionInt64(options, "currentWithholding")
+	if totalWithholding > 0 {
+		label, _ := options["withholdingLabel"].(string)
+		if label == "" {
+			label = "Retenue à la source"
+		}
+		items = append(items, map[string]interface{}{
+			"label":     label,
+			"rent":      -totalWithholding,
+			"charges":   int64(0),
+			"penalties": int64(0),
+			"total":     -totalWithholding,
+			"deduction": true,
+		})
+		totalRent -= totalWithholding
+	}
 
 	// Calculate totals
 	total := totalRent + totalCharges + totalPenalties
@@ -454,6 +473,7 @@ func (a *RentalInvoiceAssembler) AssembleData(
 		"totalRent":          totalRent,
 		"totalCharges":       totalCharges,
 		"totalPenalties":     totalPenalties,
+		"totalWithholding":   totalWithholding,
 		"ownerCode":          ownerCode,
 		"contractCode":       lease.LeaseNumber,
 	}

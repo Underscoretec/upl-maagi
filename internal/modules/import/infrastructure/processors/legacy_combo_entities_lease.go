@@ -817,7 +817,16 @@ func (p *LegacyComboImportProcessor) createLease(
 		}
 	}
 
-	response, err := p.leaseService.CreateLease(ctx, createReq, tenantID, userID)
+	withholding, wErr := importedRentWithholding(record, startDate)
+	if wErr != nil {
+		return domain.ID{}, warnings, wErr
+	}
+	createReq.RentWithholding = withholding
+
+	response, withholdingWarning, err := createLeaseWithWithholding(ctx, p.leaseService, createReq, tenantID, userID)
+	if withholdingWarning != "" {
+		warnings[warningRentWithholding] = withholdingWarning
+	}
 	if err != nil {
 		fmt.Printf("[LegacyComboImport] Lease creation failed: %v\n", err)
 		return domain.ID{}, warnings, fmt.Errorf("failed to create lease: %w", err)

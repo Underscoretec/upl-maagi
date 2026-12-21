@@ -1,99 +1,66 @@
 <template>
   <div class="p-6">
     <!-- Page Header -->
-    <div class="mb-6">
-      <h1 class="text-2xl font-bold text-gray-900">{{ t('owner.advances.page.title') }}</h1>
-      <p class="mt-1 text-sm text-gray-500">{{ t('owner.advances.page.subtitle') }}</p>
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ t('owner.advances.page.title') }}</h1>
+        <p class="mt-1 text-sm text-gray-500">{{ t('owner.advances.page.subtitle') }}</p>
+      </div>
+      <button v-if="canCreate" type="button" class="btn btn-primary inline-flex shrink-0 items-center gap-1.5 text-sm" data-testid="new-advance-btn" @click="picking = true">
+        <PlusIcon class="h-4 w-4" aria-hidden="true" />
+        {{ t('owner.advances.new.button') }}
+      </button>
     </div>
 
-    <!-- Tabs -->
-    <div class="mb-6 border-b border-gray-200">
-      <nav class="-mb-px flex gap-6" role="tablist" :aria-label="t('owner.advances.page.title')">
-        <button
-          v-for="tab in tabs"
-          :key="tab.value"
-          type="button"
-          role="tab"
-          :aria-selected="activeTab === tab.value"
-          class="whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium"
-          :class="
-            activeTab === tab.value
-              ? 'border-primary-600 text-primary-600'
-              : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-          "
-          :data-testid="`tab-${tab.value}`"
-          @click="setTab(tab.value)"
-        >
-          {{ tab.label }}
-          <span
-            v-if="tab.count"
-            class="ml-2 rounded-full px-2 py-0.5 text-xs font-semibold"
-            :class="activeTab === tab.value ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-600'"
-            :title="tab.countHint"
-            :data-testid="`tab-${tab.value}-count`"
-          >
-            {{ tab.count }}
-          </span>
-        </button>
-      </nav>
-    </div>
+    <AdvancesTab ref="advancesTab" />
 
-    <AdvancesTab v-if="activeTab === 'advances'" @changed="loadCounts" />
-    <UnderReviewTab v-else @changed="loadCounts" />
+    <NewAdvanceOwnerPicker v-if="picking" @close="picking = false" @chosen="onOwnerChosen" />
+    <RecordAdvanceDialog
+      v-if="chosenOwner"
+      :owner-id="chosenOwner.ownerId"
+      :currency="chosenOwner.currency || undefined"
+      @close="chosenOwner = null"
+      @created="onAdvanceCreated"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 /**
- * Owner advances and lines under review, one page with a tab each. The old
- * /financial/under-review address opens the review tab.
+ * Owner advances: money advanced to owners and what is still to recover. New advance picks the
+ * owner, then opens the same advance dialog as the owner's page. Imported statement lines to sort
+ * out are in Payment Center › Approvals and exceptions; old links to the review tab go there.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeMount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ownerAdvanceApi } from '@/services/ownerAdvanceApi'
-import { reviewItemApi } from '@/services/reviewItemApi'
+import { PlusIcon } from '@heroicons/vue/24/outline'
 import AdvancesTab from '@/features/financial/components/advances/AdvancesTab.vue'
-import UnderReviewTab from '@/features/financial/components/review/UnderReviewTab.vue'
-
-type Tab = 'advances' | 'review'
+import NewAdvanceOwnerPicker from '@/features/financial/components/advances/NewAdvanceOwnerPicker.vue'
+import RecordAdvanceDialog from '@/features/owners/components/RecordAdvanceDialog.vue'
+import { useRolePermissions } from '@/composables/useRolePermissions'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const { hasPermission } = useRolePermissions()
+const canCreate = computed(() => hasPermission('financial', 'create'))
 
-const activeTab = computed<Tab>(() => (route.query.tab === 'review' ? 'review' : 'advances'))
-const requestedCount = ref(0)
-const openReviewCount = ref(0)
+const picking = ref(false)
+const chosenOwner = ref<{ ownerId: string; currency: string } | null>(null)
+const advancesTab = ref<{ reload: () => Promise<void> } | null>(null)
 
-const tabs = computed(() => [
-  {
-    value: 'advances' as Tab,
-    label: t('owner.advances.page.tabs.advances'),
-    count: requestedCount.value,
-    countHint: t('owner.advances.page.tabs.awaitingDecision'),
-  },
-  {
-    value: 'review' as Tab,
-    label: t('owner.advances.page.tabs.review'),
-    count: openReviewCount.value,
-    countHint: t('owner.advances.page.tabs.openLines'),
-  },
-])
-
-function setTab(tab: Tab) {
-  if (tab === activeTab.value) return
-  router.replace({ query: { ...route.query, tab: tab === 'advances' ? undefined : tab } })
+function onOwnerChosen(owner: { ownerId: string; currency: string }) {
+  picking.value = false
+  chosenOwner.value = owner
 }
 
-async function loadCounts() {
-  const [requested, review] = await Promise.allSettled([
-    ownerAdvanceApi.listAll({ status: 'requested', page: 1, limit: 1 }),
-    reviewItemApi.list({ status: 'open', page: 1, limit: 1 }),
-  ])
-  requestedCount.value = requested.status === 'fulfilled' ? requested.value.total : 0
-  openReviewCount.value = review.status === 'fulfilled' ? review.value.total : 0
+async function onAdvanceCreated() {
+  chosenOwner.value = null
+  await advancesTab.value?.reload()
 }
 
-onMounted(loadCounts)
+onBeforeMount(() => {
+  if (route.query.tab === 'review') void router.replace({ name: 'payment-center', query: { tab: 'approvals' } })
+})
 </script>
