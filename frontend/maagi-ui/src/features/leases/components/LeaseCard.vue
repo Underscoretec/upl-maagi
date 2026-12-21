@@ -25,7 +25,7 @@
     <div class="flex items-center gap-2 mb-3">
       <UserIcon class="h-4 w-4 text-gray-400" />
       <span class="text-sm text-gray-600 truncate">
-        {{ lease.renterName || lease.tenantName || t('leases.unknownRenter') }}
+        {{ titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t) || t('leases.unknownRenter') }}
       </span>
     </div>
 
@@ -91,6 +91,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { getDefaultCurrency } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { UserIcon, EyeIcon, ArrowPathIcon } from '@heroicons/vue/24/outline'

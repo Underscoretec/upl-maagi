@@ -58,7 +58,8 @@ const engagementJoinCols = `COALESCE(p.title, '') AS property_title, ` +
 	`COALESCE(p.neighborhood, '') AS property_neighborhood, ` +
 	`COALESCE(p.district, '') AS property_district, ` +
 	`COALESCE(p.city, '') AS property_city, ` +
-	`COALESCE(NULLIF(o.company_name, ''), CONCAT(o.first_name, ' ', o.last_name)) AS owner_name`
+	`COALESCE(NULLIF(o.company_name, ''), CONCAT(o.first_name, ' ', o.last_name)) AS owner_name, ` +
+	`COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual' THEN NULLIF(o.salutation, '') END, '') AS owner_salutation`
 
 const engagementJoins = `LEFT JOIN property.properties p ON p.id = e.property_id ` +
 	`LEFT JOIN owner.owners o ON o.id = e.owner_id`
@@ -89,7 +90,7 @@ func scanEngagement(s rowScanner) (*engagementDomain.Engagement, error) {
 	return &e, nil
 }
 
-// scanEngagementEnriched scans the 16 persisted columns plus the 5 JOIN
+// scanEngagementEnriched scans the 16 persisted columns plus the 6 JOIN
 // projections (engagementColsE + engagementJoinCols order).
 func scanEngagementEnriched(s rowScanner) (*engagementDomain.Engagement, error) {
 	var e engagementDomain.Engagement
@@ -101,7 +102,7 @@ func scanEngagementEnriched(s rowScanner) (*engagementDomain.Engagement, error) 
 		&e.CommissionType, &e.CommissionAmount, &tiersRaw, &e.CommissionTierMode, &e.Reference,
 		&e.Metadata, &e.Notes, &e.CreatedBy, &e.UpdatedBy,
 		&e.CreatedAt, &e.UpdatedAt, &e.Version,
-		&e.PropertyTitle, &e.PropertyNeighborhood, &e.PropertyDistrict, &e.PropertyCity, &e.OwnerName,
+		&e.PropertyTitle, &e.PropertyNeighborhood, &e.PropertyDistrict, &e.PropertyCity, &e.OwnerName, &e.OwnerSalutation,
 	); err != nil {
 		return nil, err
 	}
@@ -543,7 +544,7 @@ func (r *EngagementRepository) ListByProperty(ctx context.Context, tenantID shar
 				}
 				// The owner of the current engagement (the first one listed).
 				if g.OwnerID.IsEmpty() {
-					g.OwnerID, g.OwnerName = eng.OwnerID, eng.OwnerName
+					g.OwnerID, g.OwnerName, g.OwnerSalutation = eng.OwnerID, eng.OwnerName, eng.OwnerSalutation
 				}
 				g.Engagements = append(g.Engagements, eng)
 			}

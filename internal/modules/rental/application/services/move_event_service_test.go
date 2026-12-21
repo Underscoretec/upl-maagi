@@ -27,7 +27,9 @@ func (f *fakeMoveRepo) Summary(context.Context, sharedDomain.ID) (domain.MoveEve
 	return domain.MoveEventSummary{}, nil
 }
 func (f *fakeMoveRepo) Update(context.Context, *domain.MoveEvent) error { return nil }
-func (f *fakeMoveRepo) SaveConditionReport(context.Context, *domain.ConditionReport) error { return nil }
+func (f *fakeMoveRepo) SaveConditionReport(context.Context, *domain.ConditionReport) error {
+	return nil
+}
 func (f *fakeMoveRepo) GetConditionReports(context.Context, sharedDomain.ID, sharedDomain.ID) ([]*domain.ConditionReport, error) {
 	return nil, nil
 }
@@ -190,5 +192,22 @@ func TestUpdate_MoveOutComplete_DoesNotActivate(t *testing.T) {
 	}
 	if act.calls != 0 {
 		t.Fatalf("move-out complete must not trigger activation, got %d calls", act.calls)
+	}
+}
+
+func TestToMoveEventResponse_RenterSalutation(t *testing.T) {
+	person := &domain.MoveEvent{RenterName: "Awa Diop", RenterSalutation: "mrs"}
+	if got := toMoveEventResponse(person).RenterSalutation; got != "mrs" {
+		t.Fatalf("person title = %q, want mrs", got)
+	}
+	company := &domain.MoveEvent{RenterName: "Acme SA"}
+	if got := toMoveEventResponse(company).RenterSalutation; got != "" {
+		t.Fatalf("company title = %q, want empty", got)
+	}
+	if got := entryEventSalutation(person); got != "mrs" {
+		t.Fatalf("entryEventSalutation = %q", got)
+	}
+	if got := entryEventSalutation(nil); got != "" {
+		t.Fatalf("entryEventSalutation(nil) = %q", got)
 	}
 }

@@ -100,10 +100,14 @@ services:
       - OTEL_SERVICE_NAME=maagi-api
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-observability:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
-      # Vault Configuration (for sensitive data encryption)
+      # Vault Configuration. Staging's Vault runs in memory and keeps nothing
+      # across a restart, so data is encrypted with ENCRYPTION_MASTER_KEY from
+      # .env instead of a Vault key.
       - VAULT_ADDR=http://vault:8200
       - VAULT_TOKEN=${VAULT_TOKEN:-staging-root-token}
-      - USE_VAULT_ENCRYPTION=${USE_VAULT_ENCRYPTION:-true}
+      - USE_VAULT_ENCRYPTION=${USE_VAULT_ENCRYPTION:-false}
+      - ENCRYPTION_MASTER_KEY=${ENCRYPTION_MASTER_KEY:-}
+      - ENCRYPTION_KEY_VERSION=${ENCRYPTION_KEY_VERSION:-1}
       # Staging delivers nothing: every email, SMS and WhatsApp message lands
       # in Mailpit (https://<tailnet host>/mail). An SMTP secret in Vault
       # (secret/maagi/smtp) would override these, so staging keeps none.

@@ -110,7 +110,7 @@
               </div>
               <div class="min-w-0 max-w-[12rem]">
                 <p class="text-sm text-gray-900 truncate" :title="lease.renterName || lease.tenantName || t('leases.unknownRenter')">
-                  {{ lease.renterName || lease.tenantName || t('leases.unknownRenter') }}
+                  {{ titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t) || t('leases.unknownRenter') }}
                 </p>
                 <p v-if="lease.renterEmail || lease.tenantEmail" class="text-xs text-gray-500 truncate" :title="lease.renterEmail || lease.tenantEmail">
                   {{ lease.renterEmail || lease.tenantEmail }}
@@ -306,6 +306,7 @@
 <script setup lang="ts">
 import { ref, h, defineComponent, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { getDefaultCurrency } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import {

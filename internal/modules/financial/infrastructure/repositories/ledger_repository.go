@@ -2,12 +2,15 @@ package repositories
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	domain "maagi/internal/modules/financial/domain"
+	financialsqlc "maagi/internal/modules/financial/infrastructure/sqlc"
+	financialdb "maagi/internal/modules/financial/infrastructure/sqlc/gen"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 )
@@ -104,6 +107,27 @@ func (r *LedgerRepository) GetLatestEntry(ctx context.Context, accountID, tenant
 // posted against an owner account during the given period.
 func (r *LedgerRepository) SumOwnerExpensesByPeriod(ctx context.Context, ownerAccountID, tenantID sharedDomain.ID, periodStart, periodEnd time.Time) (sharedDomain.Money, error) {
 	return r.sumOwnerExpensesByPeriodSQLC(ctx, ownerAccountID, tenantID, periodStart, periodEnd)
+}
+
+// SumOwnerTaxReserved returns the owner's tax reserve: the sum of the owner legs in the tax_reserve bucket.
+// There is no stored balance; the reserve is read from the ledger.
+func (r *LedgerRepository) SumOwnerTaxReserved(ctx context.Context, ownerAccountID, tenantID sharedDomain.ID) (sharedDomain.Money, error) {
+	var out sharedDomain.Money
+	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			row, err := financialsqlc.NewQuerier(tx).SumOwnerTaxReserved(ctx, financialdb.SumOwnerTaxReservedParams{
+				TenantID: idToPgUUID(tenantID), AccountID: idToPgUUID(ownerAccountID),
+			})
+			if err != nil {
+				return err
+			}
+			out = sharedDomain.NewMoneyFromMinorUnits(row.Total, row.Currency)
+			return nil
+		})
+	if err != nil {
+		return sharedDomain.Money{}, fmt.Errorf("sum owner tax reserved: %w", err)
+	}
+	return out, nil
 }
 
 // SumOwnerClearedFunds returns the derived "cleared funds" totals for an owner

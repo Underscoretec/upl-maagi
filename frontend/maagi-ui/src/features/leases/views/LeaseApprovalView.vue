@@ -224,6 +224,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { useFeeLineLabel } from '../composables/feeLineLabel'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -270,9 +271,7 @@ const canDecide = computed(() => target.value?.status === 'pending_approval')
 const targetTotal = computed(() => target.value?.snapshot?.total_minor ?? target.value?.total_minor ?? 0)
 const snapshotLines = computed(() => target.value?.snapshot?.lines ?? [])
 
-const prospectName = computed(() =>
-  [prospect.value?.first_name, prospect.value?.last_name].filter(Boolean).join(' ').trim(),
-)
+const prospectName = computed(() => titledPartyName(prospect.value, t))
 const versionLabel = computed(() =>
   target.value?.number || t('leaseApprovals.breadcrumb.proformaVersion', { n: target.value?.version ?? '' }),
 )

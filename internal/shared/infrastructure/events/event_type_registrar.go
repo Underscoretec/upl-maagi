@@ -286,6 +286,13 @@ func RegisterAllEventTypes(registry *EventRegistry) error {
 			StreamName:  "financial-events",
 		},
 		{
+			EventType:   "disbursement.paid",
+			Category:    "financial",
+			Version:     1,
+			Description: "Emitted when a payout is paid: the payee has the money (owners get a payout notice)",
+			StreamName:  "financial-events",
+		},
+		{
 			EventType:   "payment.initiated",
 			Category:    "financial",
 			Version:     1,

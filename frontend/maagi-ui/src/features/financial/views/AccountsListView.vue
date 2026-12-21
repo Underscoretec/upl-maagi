@@ -280,7 +280,7 @@
               @click="goToAccount('renter', account.id)"
             >
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900 truncate max-w-[220px]" :title="account.renterName || '-'">{{ account.renterName || '-' }}</div>
+                <div class="text-sm font-medium text-gray-900 truncate max-w-[220px]" :title="titledName(account.renterName, account.renterSalutation, t) || '-'">{{ titledName(account.renterName, account.renterSalutation, t) || '-' }}</div>
                 <div class="text-xs text-gray-500 truncate max-w-[220px]" :title="account.renterEmail || '-'">{{ account.renterEmail || '-' }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -387,8 +387,8 @@
                 <div class="flex items-center gap-2 min-w-0">
                   <span
                     class="text-sm font-medium text-gray-900 truncate max-w-[200px]"
-                    :title="account.ownerName || '-'"
-                  >{{ account.ownerName || '-' }}</span>
+                    :title="titledName(account.ownerName, account.ownerSalutation, t) || '-'"
+                  >{{ titledName(account.ownerName, account.ownerSalutation, t) || '-' }}</span>
                   <!-- Relationship lifecycle: only flagged when NOT active, so
                        the common case stays clean. active owners show nothing. -->
                   <span
@@ -674,6 +674,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useLedgerEntryLabel } from '@/features/financial/composables/useLedgerEntryLabel'
 import { formatCalendarDate } from '@/utils/date'
 import { useAccountStore } from '@/stores/accountStore'

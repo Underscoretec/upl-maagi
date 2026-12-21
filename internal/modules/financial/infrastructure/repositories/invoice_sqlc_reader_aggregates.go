@@ -224,7 +224,7 @@ const commissionableItemsJoin = `
 	        SUM((ii.total_price->>'amount')::bigint) FILTER (WHERE
 	            CASE
 	                WHEN ii.kind IN ('rent','prepaid_rent') THEN true
-	                WHEN ii.kind IN ('deposit','fee','discount','penalty','credit','tax','commission') THEN false
+	                WHEN ii.kind IN ('deposit','fee','discount','penalty','credit','tax','commission','rent_withholding') THEN false
 	                WHEN lower(coalesce(ii.category,'')) LIKE '%deposit%'
 	                     OR lower(coalesce(ii.category,'')) LIKE '%fee%' THEN false
 	                ELSE true
@@ -271,6 +271,17 @@ func (r *InvoiceRepository) ownerStatementFiguresForLeaseSQLC(ctx context.Contex
 			}
 			out.RentDue = billed.RentDue
 			out.Unpaid = billed.Unpaid
+
+			withheld, err := q.OwnerStatementWithheldForLease(ctx, financialdb.OwnerStatementWithheldForLeaseParams{
+				TenantID:    idToPgUUID(tenantID),
+				LeaseID:     idToPgUUID(leaseID),
+				PeriodStart: pgDateFromTime(periodStart),
+				PeriodEnd:   pgDateFromTime(periodEnd),
+			})
+			if err != nil {
+				return fmt.Errorf("owner-statement withheld for lease %s: %w", leaseID, err)
+			}
+			out.Withheld = withheld
 
 			recovered, err := q.OwnerStatementRecoveredForLease(ctx, financialdb.OwnerStatementRecoveredForLeaseParams{
 				TenantID:    idToPgUUID(tenantID),
@@ -636,6 +647,21 @@ func (r *InvoiceRepository) ownerStatementFiguresForLeaseMonthsSQLC(ctx context.
 			}
 			if err := crRows.Err(); err != nil {
 				return err
+			}
+
+			// Renter withholding per month, on the invoices billed in the month.
+			wRows, err := financialsqlc.NewQuerier(tx).OwnerStatementMonthlyWithheldForLease(ctx, financialdb.OwnerStatementMonthlyWithheldForLeaseParams{
+				TenantID: idToPgUUID(tenantID),
+				LeaseID:  idToPgUUID(leaseID),
+				Year:     int32(year),
+			})
+			if err != nil {
+				return fmt.Errorf("owner-statement monthly withheld for lease %s: %w", leaseID, err)
+			}
+			for _, row := range wRows {
+				if m := int(row.Month); m >= 1 && m <= 12 {
+					out[m-1].Withheld = row.Withheld
+				}
 			}
 
 			// Posted commission per month (§8) — same monthly bucketing on

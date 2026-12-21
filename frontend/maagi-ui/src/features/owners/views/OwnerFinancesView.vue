@@ -224,7 +224,7 @@
                   </div>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {{ payment.renter_display_name }}
+                  {{ titledName(payment.renter_display_name, payment.renter_salutation, t) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {{ formatMonthYear(payment.month_year) }}
@@ -662,6 +662,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatCalendarDate } from '@/utils/date'
 import {
   CurrencyDollarIcon,

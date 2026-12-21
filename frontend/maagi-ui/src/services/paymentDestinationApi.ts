@@ -48,10 +48,13 @@ export interface PaymentDestination {
   isVerified: boolean
   verificationMethod: string | null
   verifiedAt: string | null
+  /** Numbers (account number, IBAN, RIB key, routing number) come masked: "••••0008". */
   details: Record<string, unknown>
   active: boolean
   createdAt: string
   updatedAt: string
+  /** When the account's number was last changed after it was created; null when it never was. */
+  numberChangedAt: string | null
 }
 
 export interface CreatePaymentDestinationInput {
@@ -112,7 +115,23 @@ function toPaymentDestination(raw: Record<string, unknown>): PaymentDestination 
     active: (raw.active as boolean) ?? true,
     createdAt: (raw.created_at as string) ?? '',
     updatedAt: (raw.updated_at as string) ?? '',
+    numberChangedAt: (raw.number_changed_at as string | undefined) ?? null,
   }
+}
+
+/** What happened to an account in one history entry. */
+export type AccountChangeAction = 'created' | 'updated' | 'verified' | 'removed' | 'viewed'
+
+/** One entry of an account's history (GET /payment-destinations/:id/history). */
+export interface AccountChange {
+  id: string
+  action: AccountChangeAction
+  changedBy: string | null
+  /** The user's name; empty when unknown. */
+  changedByName: string
+  changedAt: string
+  /** field → { from, to }; numbers are masked ("••••0008"). Empty for a view or a removal. */
+  changes: Record<string, { from: unknown; to: unknown }>
 }
 
 /** One payment a collection account received (GET /payment-destinations/:id/payments). */
@@ -127,6 +146,8 @@ export interface CollectionAccountPayment {
   invoice_id?: string
   invoice_number?: string
   payer_name?: string
+  /** The payer's title code; none for a company. */
+  payer_salutation?: string
 }
 
 /** What a collection account received over a period. */
@@ -256,6 +277,35 @@ class PaymentDestinationApi {
     )
     const data = handleApiResponse(response)
     return { ...data, items: data.items ?? [], total_received: data.total_received ?? [] }
+  }
+
+  /**
+   * GET /payment-destinations/:id/history — who changed or viewed the account, newest first.
+   */
+  async history(id: string): Promise<AccountChange[]> {
+    const response = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>(
+      `${this.baseUrl}/${id}/history`,
+    )
+    const raw = handleApiResponse(response) ?? []
+    return raw.map((r) => ({
+      id: r.id as string,
+      action: r.action as AccountChangeAction,
+      changedBy: (r.changed_by as string | undefined) ?? null,
+      changedByName: (r.changed_by_name as string | undefined) ?? '',
+      changedAt: (r.changed_at as string) ?? '',
+      changes: (r.changes as AccountChange['changes'] | null) ?? {},
+    }))
+  }
+
+  /**
+   * GET /payment-destinations/:id/details — the account's numbers in full. The
+   * server records the view in the account's history.
+   */
+  async getDetails(id: string): Promise<Record<string, unknown>> {
+    const response = await apiClient.get<ApiResponse<{ id: string; details: Record<string, unknown> | null }>>(
+      `${this.baseUrl}/${id}/details`,
+    )
+    return handleApiResponse(response)?.details ?? {}
   }
 
   /**

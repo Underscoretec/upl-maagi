@@ -223,12 +223,13 @@ func (r *OwnerPortalRepository) GetAnnualStatement(ctx context.Context, tenantID
 	te := pgconv.IDToPgUUID(tenantID)
 
 	// Owner info
-	var firstName, lastName, companyName string
+	var firstName, lastName, companyName, ownerSalutation string
 	var ownerCode *string
 	if err := r.portalScalar(ctx, tenantID,
-		`SELECT COALESCE(first_name,''), COALESCE(last_name,''), COALESCE(company_name,''), owner_code
+		`SELECT COALESCE(first_name,''), COALESCE(last_name,''), COALESCE(company_name,''), owner_code,
+		        COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
 		 FROM owner.owners WHERE id = $1 AND tenant_id = $2`,
-		[]interface{}{ou, te}, &firstName, &lastName, &companyName, &ownerCode); err != nil {
+		[]interface{}{ou, te}, &firstName, &lastName, &companyName, &ownerCode, &ownerSalutation); err != nil {
 		return nil, fmt.Errorf("failed to fetch owner info: %w", err)
 	}
 	ownerName := firstName + " " + lastName
@@ -236,6 +237,7 @@ func (r *OwnerPortalRepository) GetAnnualStatement(ctx context.Context, tenantID
 		ownerName = companyName
 	}
 	stmt.Owner.Name = ownerName
+	stmt.Owner.Salutation = ownerSalutation
 	if ownerCode != nil && *ownerCode != "" {
 		stmt.Owner.Code = *ownerCode
 	}

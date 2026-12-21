@@ -75,6 +75,7 @@ type PropertyEngagements struct {
 	PropertyCity         string
 	OwnerID              sharedDomain.ID
 	OwnerName            string
+	OwnerSalutation      string
 	LeaseOverrides       int
 	Engagements          []*Engagement
 }

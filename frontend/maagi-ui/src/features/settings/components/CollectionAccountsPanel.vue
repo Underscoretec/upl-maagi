@@ -48,8 +48,10 @@
                 </span>
               </div>
               <p class="mt-0.5 text-xs text-gray-500 break-words tabular-nums" :data-testid="`collection-summary-${a.id}`">
-                {{ summary(a, revealed === a.id) }}
+                {{ summary(a) }}
               </p>
+              <p v-if="reveal.failedId.value === a.id" class="mt-0.5 text-xs text-red-700" role="alert">{{ t('paymentAccounts.reveal.failed') }}</p>
+              <AccountNumberChangedChip class="mt-1.5" :account-id="a.id" :number-changed-at="a.numberChangedAt" :title="a.displayLabel" />
             </div>
 
             <div class="flex shrink-0 items-center gap-0.5">
@@ -72,13 +74,23 @@
               <template v-else>
                 <button
                   v-if="canEdit && hasMaskedValue(a)"
-                  type="button" :class="iconButton" :aria-pressed="revealed === a.id"
-                  :aria-label="revealed === a.id ? t('configuration.collectionAccounts.hideNumbers') : t('configuration.collectionAccounts.showNumbers')"
-                  :title="revealed === a.id ? t('configuration.collectionAccounts.hideNumbers') : t('configuration.collectionAccounts.showNumbers')"
-                  :data-testid="`collection-reveal-${a.id}`" @click="revealed = revealed === a.id ? null : a.id"
+                  type="button" :class="iconButton" :aria-pressed="reveal.isRevealed(a.id)"
+                  :disabled="reveal.revealing.value === a.id"
+                  :aria-label="reveal.isRevealed(a.id) ? t('configuration.collectionAccounts.hideNumbers') : t('configuration.collectionAccounts.showNumbers')"
+                  :title="reveal.isRevealed(a.id) ? t('configuration.collectionAccounts.hideNumbers') : t('paymentAccounts.reveal.notice')"
+                  :data-testid="`collection-reveal-${a.id}`" @click="reveal.toggle(a.id)"
                 >
-                  <EyeSlashIcon v-if="revealed === a.id" class="h-4 w-4" aria-hidden="true" />
+                  <EyeSlashIcon v-if="reveal.isRevealed(a.id)" class="h-4 w-4" aria-hidden="true" />
                   <EyeIcon v-else class="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button" :class="[iconButton, openHistory === a.id ? 'bg-gray-100 text-gray-900' : '']"
+                  :aria-expanded="openHistory === a.id"
+                  :aria-label="t('paymentAccounts.history.show')" :title="t('paymentAccounts.history.show')"
+                  :data-testid="`collection-history-toggle-${a.id}`"
+                  @click="openHistory = openHistory === a.id ? null : a.id"
+                >
+                  <ClockIcon class="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button" :class="[iconButton, openPayments === a.id ? 'bg-gray-100 text-gray-900' : '']"
@@ -109,6 +121,10 @@
             </div>
           </div>
           <CollectionAccountPayments v-if="openPayments === a.id" :account-id="a.id" />
+          <div v-if="openHistory === a.id" class="mt-3 rounded-lg bg-gray-50 p-3" :data-testid="`collection-history-${a.id}`">
+            <h4 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ t('paymentAccounts.history.title') }}</h4>
+            <AccountHistoryList :account-id="a.id" />
+          </div>
         </li>
       </ul>
       <p v-else-if="!editor" class="px-5 py-8 text-center text-sm text-gray-500" data-testid="collection-empty">
@@ -203,7 +219,7 @@
         <p v-if="saveError" class="text-sm text-red-600" role="alert">{{ saveError }}</p>
 
         <div class="flex justify-end gap-3">
-          <button type="button" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" @click="editor = null">
+          <button type="button" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" data-testid="collection-cancel" @click="closeEditor">
             {{ t('configuration.collectionAccounts.cancel') }}
           </button>
           <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50" :disabled="saving" data-testid="collection-save">
@@ -233,7 +249,11 @@ import { useAuthStore } from '@/stores/auth'
 import { hasAgencyAdminRole } from '@/utils/agencyAdmin'
 import CountryFormFields from '@/shared/components/CountryFormFields.vue'
 import CollectionAccountPayments from './CollectionAccountPayments.vue'
-import { CheckIcon, EyeIcon, EyeSlashIcon, PencilSquareIcon, QueueListIcon, TrashIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import { CheckIcon, ClockIcon, EyeIcon, EyeSlashIcon, PencilSquareIcon, QueueListIcon, TrashIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import AccountHistoryList from '@/features/financial/components/accounts/AccountHistoryList.vue'
+import AccountNumberChangedChip from '@/features/financial/components/accounts/AccountNumberChangedChip.vue'
+import { maskTail } from '@/features/financial/components/accounts/accountHistory'
+import { useAccountReveal } from '@/features/financial/components/accounts/useAccountReveal'
 import { countryFormPayload, validateCountryForm, type CountryFormErrors } from '@/utils/countryForm'
 
 const emit = defineEmits<{ saved: [] }>()
@@ -271,8 +291,22 @@ const errors = ref<CountryFormErrors>({})
 const confirmingRemove = ref<string | null>(null)
 /** The account whose received payments are shown. */
 const openPayments = ref<string | null>(null)
-/** The account whose numbers are shown in full (admins only; masked otherwise). */
-const revealed = ref<string | null>(null)
+/** The account whose history is open. */
+const openHistory = ref<string | null>(null)
+/**
+ * Numbers come masked for everyone. An admin's "Show" fetches them in full,
+ * which the server records in the account's history; they stay shown until
+ * "Hide" or leaving the page.
+ */
+const reveal = useAccountReveal()
+/** The account shown in full only because it is being edited: masked again when the form closes. */
+const shownForEdit = ref<string | null>(null)
+
+function closeEditor() {
+  editor.value = null
+  if (shownForEdit.value) reveal.hide(shownForEdit.value)
+  shownForEdit.value = null
+}
 const iconButton = 'inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50'
 
 const canEdit = computed(() => hasAgencyAdminRole(authStore.user?.roles))
@@ -325,22 +359,15 @@ function fallbackBankSchema(): UISchema {
   }
 }
 
-/** Keeps the last four characters: "003395090008" → "••••0008". */
-function maskTail(value: string | undefined): string {
-  const v = String(value ?? '').replace(/\s/g, '')
-  if (!v) return ''
-  if (v.startsWith('•')) return v // already masked by the API
-  return v.length <= 4 ? '•'.repeat(v.length) : `••••${v.slice(-4)}`
-}
-
 function hasMaskedValue(a: PaymentDestination): boolean {
   const d = a.details as Record<string, string | undefined>
   return !!(d.account_number || d.iban || d.phone)
 }
 
 /** One line per account; numbers masked unless revealed. */
-function summary(a: PaymentDestination, full = false): string {
-  const d = a.details as Record<string, string | undefined>
+function summary(a: PaymentDestination): string {
+  const full = reveal.isRevealed(a.id)
+  const d = { ...a.details, ...(reveal.revealed[a.id] ?? {}) } as Record<string, string | undefined>
   if (a.destinationKind === 'mobile_money') {
     const provider = providers.value.find((p) => p.code === d.provider)?.label ?? d.provider ?? ''
     return [provider, full ? d.phone : maskTail(d.phone), d.account_name].filter(Boolean).join(' · ')
@@ -378,10 +405,18 @@ function switchKind(kind: CollectionKind) {
   errors.value = {}
 }
 
-function startEdit(a: PaymentDestination) {
+/**
+ * Editing needs the numbers in full: the form loads them through the recorded
+ * read (a "Full number shown" entry in the history). Without them the form
+ * does not open.
+ */
+async function startEdit(a: PaymentDestination) {
   confirmingRemove.value = null
   errors.value = {}
   saveError.value = ''
+  const wasShown = reveal.isRevealed(a.id)
+  if (!wasShown && !(await reveal.show(a.id))) return
+  shownForEdit.value = wasShown ? null : a.id
   editor.value = {
     id: a.id,
     kind: a.destinationKind === 'mobile_money' ? 'mobile_money' : 'bank_transfer',
@@ -389,7 +424,7 @@ function startEdit(a: PaymentDestination) {
     bankId: a.bankId ?? '',
     isPrimary: a.isPrimary,
     showOnDocuments: a.showOnDocuments,
-    details: { ...a.details },
+    details: { ...a.details, ...(reveal.revealed[a.id] ?? {}) },
   }
 }
 
@@ -452,7 +487,7 @@ async function save() {
         sortOrder: accounts.value.length,
       })
     }
-    editor.value = null
+    closeEditor()
     await load()
     emit('saved')
   } catch (err: any) {

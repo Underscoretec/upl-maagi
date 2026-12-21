@@ -199,6 +199,8 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('source_type')::text IS NULL OR source_type = sqlc.narg('source_type'))
   AND (sqlc.narg('source_id')::uuid IS NULL OR source_id = sqlc.narg('source_id'))
   AND (sqlc.narg('incurred_from')::date IS NULL OR incurred_date >= sqlc.narg('incurred_from'))
+  AND (sqlc.narg('paid_from')::date IS NULL OR paid_date >= sqlc.narg('paid_from'))
+  AND (sqlc.narg('paid_to')::date IS NULL OR paid_date <= sqlc.narg('paid_to'))
   AND (sqlc.narg('incurred_to')::date IS NULL OR incurred_date <= sqlc.narg('incurred_to'))
   AND (sqlc.narg('min_amount')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('min_amount'))
   AND (sqlc.narg('max_amount')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('max_amount'))
@@ -222,6 +224,8 @@ WHERE tenant_id = sqlc.arg('tenant_id')
   AND (sqlc.narg('source_type')::text IS NULL OR source_type = sqlc.narg('source_type'))
   AND (sqlc.narg('source_id')::uuid IS NULL OR source_id = sqlc.narg('source_id'))
   AND (sqlc.narg('incurred_from')::date IS NULL OR incurred_date >= sqlc.narg('incurred_from'))
+  AND (sqlc.narg('paid_from')::date IS NULL OR paid_date >= sqlc.narg('paid_from'))
+  AND (sqlc.narg('paid_to')::date IS NULL OR paid_date <= sqlc.narg('paid_to'))
   AND (sqlc.narg('incurred_to')::date IS NULL OR incurred_date <= sqlc.narg('incurred_to'))
   AND (sqlc.narg('min_amount')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('min_amount'))
   AND (sqlc.narg('max_amount')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('max_amount'))
@@ -306,3 +310,30 @@ WHERE id = $1 AND tenant_id = $2;
 -- Mirrors ExpenseRepository.Delete (plain db.Where(...).Delete(&Expense{})).
 DELETE FROM financial.expenses
 WHERE id = $1 AND tenant_id = $2;
+
+-- name: SummarizeExpensesFiltered :one
+-- Count and total (minor units) of every expense matching the same filters as ListExpensesFiltered:
+-- the Payment Center bills card and the History total for paid bills.
+SELECT COUNT(*)::bigint AS n,
+       COALESCE(SUM((total_amount->>'amount')::bigint), 0)::bigint AS total,
+       COALESCE(MAX(total_amount->>'currency'), '')::text AS currency
+FROM financial.expenses
+WHERE tenant_id = sqlc.arg('tenant_id')
+  AND (sqlc.narg('category')::text IS NULL OR category = sqlc.narg('category'))
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
+  AND (sqlc.narg('property_id')::uuid IS NULL OR property_id = sqlc.narg('property_id'))
+  AND (sqlc.narg('vendor_id')::uuid IS NULL OR vendor_id = sqlc.narg('vendor_id'))
+  AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
+  AND (sqlc.narg('source_type')::text IS NULL OR source_type = sqlc.narg('source_type'))
+  AND (sqlc.narg('source_id')::uuid IS NULL OR source_id = sqlc.narg('source_id'))
+  AND (sqlc.narg('incurred_from')::date IS NULL OR incurred_date >= sqlc.narg('incurred_from'))
+  AND (sqlc.narg('paid_from')::date IS NULL OR paid_date >= sqlc.narg('paid_from'))
+  AND (sqlc.narg('paid_to')::date IS NULL OR paid_date <= sqlc.narg('paid_to'))
+  AND (sqlc.narg('incurred_to')::date IS NULL OR incurred_date <= sqlc.narg('incurred_to'))
+  AND (sqlc.narg('min_amount')::bigint IS NULL OR (amount->>'amount')::bigint >= sqlc.narg('min_amount'))
+  AND (sqlc.narg('max_amount')::bigint IS NULL OR (amount->>'amount')::bigint <= sqlc.narg('max_amount'))
+  AND (sqlc.narg('search')::text IS NULL OR (
+        app.search_key(description) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern(sqlc.narg('search')::text) || '%'
+      ));

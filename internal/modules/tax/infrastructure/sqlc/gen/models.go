@@ -8,6 +8,54 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type TaxFundingPlan struct {
+	ID        pgtype.UUID        `json:"id"`
+	TenantID  pgtype.UUID        `json:"tenant_id"`
+	OwnerID   pgtype.UUID        `json:"owner_id"`
+	MandateID pgtype.UUID        `json:"mandate_id"`
+	Currency  string             `json:"currency"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type TaxFundingPlanVersion struct {
+	ID                  pgtype.UUID        `json:"id"`
+	TenantID            pgtype.UUID        `json:"tenant_id"`
+	PlanID              pgtype.UUID        `json:"plan_id"`
+	VersionNumber       int32              `json:"version_number"`
+	Status              string             `json:"status"`
+	Frequency           string             `json:"frequency"`
+	AmountMethod        string             `json:"amount_method"`
+	FixedAmount         pgtype.Int8        `json:"fixed_amount"`
+	PercentBps          pgtype.Int4        `json:"percent_bps"`
+	CoversAllProperties bool               `json:"covers_all_properties"`
+	PropertyIds         []pgtype.UUID      `json:"property_ids"`
+	EffectiveFrom       pgtype.Date        `json:"effective_from"`
+	EffectiveTo         pgtype.Date        `json:"effective_to"`
+	CapPerPeriod        pgtype.Int8        `json:"cap_per_period"`
+	CapPerFiscalYear    pgtype.Int8        `json:"cap_per_fiscal_year"`
+	ReserveCeiling      pgtype.Int8        `json:"reserve_ceiling"`
+	ShortfallRule       string             `json:"shortfall_rule"`
+	TerminationHandling string             `json:"termination_handling"`
+	Notes               string             `json:"notes"`
+	CreatedBy           pgtype.UUID        `json:"created_by"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	ProposedBy          pgtype.UUID        `json:"proposed_by"`
+	ProposedAt          pgtype.Timestamptz `json:"proposed_at"`
+	WithdrawnBy         pgtype.UUID        `json:"withdrawn_by"`
+	WithdrawnAt         pgtype.Timestamptz `json:"withdrawn_at"`
+	DecidedBy           pgtype.UUID        `json:"decided_by"`
+	DecidedAt           pgtype.Timestamptz `json:"decided_at"`
+	DecidedIp           pgtype.Text        `json:"decided_ip"`
+	DecisionReason      string             `json:"decision_reason"`
+	ActivatedAt         pgtype.Timestamptz `json:"activated_at"`
+	SupersededAt        pgtype.Timestamptz `json:"superseded_at"`
+	TerminatedBy        pgtype.UUID        `json:"terminated_by"`
+	TerminatedAt        pgtype.Timestamptz `json:"terminated_at"`
+	TerminationReason   string             `json:"termination_reason"`
+}
+
 type TaxPropertyAssessment struct {
 	ID                       pgtype.UUID        `json:"id"`
 	TenantID                 pgtype.UUID        `json:"tenant_id"`
@@ -68,23 +116,53 @@ type TaxPropertyAssessment struct {
 	PropertyCode             pgtype.Text        `json:"property_code"`
 }
 
+type TaxPropertyFiscalProfile struct {
+	ID                       pgtype.UUID        `json:"id"`
+	TenantID                 pgtype.UUID        `json:"tenant_id"`
+	PropertyID               pgtype.UUID        `json:"property_id"`
+	UnitID                   pgtype.UUID        `json:"unit_id"`
+	EffectiveFrom            pgtype.Date        `json:"effective_from"`
+	EffectiveTo              pgtype.Date        `json:"effective_to"`
+	AuthorityFiscalReference string             `json:"authority_fiscal_reference"`
+	LandTitleNumber          string             `json:"land_title_number"`
+	CadastralReference       string             `json:"cadastral_reference"`
+	LandAreaSqm              pgtype.Float8      `json:"land_area_sqm"`
+	BuiltAreaSqm             pgtype.Float8      `json:"built_area_sqm"`
+	CompletionDate           pgtype.Date        `json:"completion_date"`
+	DevelopmentStatus        string             `json:"development_status"`
+	PropertyUse              string             `json:"property_use"`
+	ExemptionNotes           string             `json:"exemption_notes"`
+	AssetHolding             pgtype.Text        `json:"asset_holding"`
+	ChangeReason             string             `json:"change_reason"`
+	CreatedBy                pgtype.UUID        `json:"created_by"`
+	CreatedAt                pgtype.Timestamptz `json:"created_at"`
+	ClosedBy                 pgtype.UUID        `json:"closed_by"`
+	ClosedAt                 pgtype.Timestamptz `json:"closed_at"`
+}
+
 type TaxPropertyTaxAccount struct {
-	ID                     pgtype.UUID        `json:"id"`
-	TenantID               pgtype.UUID        `json:"tenant_id"`
-	OwnerID                pgtype.UUID        `json:"owner_id"`
-	OwnerCode              pgtype.Text        `json:"owner_code"`
-	AccountNumberEncrypted []byte             `json:"account_number_encrypted"`
-	TaxCenter              pgtype.Text        `json:"tax_center"`
-	AccountingPost         pgtype.Text        `json:"accounting_post"`
-	JurisdictionCode       pgtype.Text        `json:"jurisdiction_code"`
-	Status                 pgtype.Text        `json:"status"`
-	RegistrationDate       pgtype.Date        `json:"registration_date"`
-	CreatedAt              pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
-	CreatedBy              pgtype.UUID        `json:"created_by"`
-	UpdatedBy              pgtype.UUID        `json:"updated_by"`
-	Version                pgtype.Int4        `json:"version"`
-	CurrentManagementType  pgtype.Text        `json:"current_management_type"`
+	ID                            pgtype.UUID        `json:"id"`
+	TenantID                      pgtype.UUID        `json:"tenant_id"`
+	OwnerID                       pgtype.UUID        `json:"owner_id"`
+	OwnerCode                     pgtype.Text        `json:"owner_code"`
+	AccountNumberEncrypted        []byte             `json:"account_number_encrypted"`
+	TaxCenter                     pgtype.Text        `json:"tax_center"`
+	AccountingPost                pgtype.Text        `json:"accounting_post"`
+	JurisdictionCode              pgtype.Text        `json:"jurisdiction_code"`
+	Status                        pgtype.Text        `json:"status"`
+	RegistrationDate              pgtype.Date        `json:"registration_date"`
+	CreatedAt                     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                     pgtype.Timestamptz `json:"updated_at"`
+	CreatedBy                     pgtype.UUID        `json:"created_by"`
+	UpdatedBy                     pgtype.UUID        `json:"updated_by"`
+	Version                       pgtype.Int4        `json:"version"`
+	CurrentManagementType         pgtype.Text        `json:"current_management_type"`
+	TaxpayerType                  pgtype.Text        `json:"taxpayer_type"`
+	TaxRegime                     pgtype.Text        `json:"tax_regime"`
+	TaxpayerSubcategory           pgtype.Text        `json:"taxpayer_subcategory"`
+	Origin                        string             `json:"origin"`
+	DeclarationFeePolicy          pgtype.Text        `json:"declaration_fee_policy"`
+	DeclarationFeeDiscountPercent pgtype.Int2        `json:"declaration_fee_discount_percent"`
 }
 
 type TaxTaxAccount struct {
@@ -120,6 +198,22 @@ type TaxTaxAccount struct {
 	UpdatedBy                 pgtype.UUID        `json:"updated_by"`
 	Version                   pgtype.Int4        `json:"version"`
 	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type TaxTaxCredit struct {
+	ID          pgtype.UUID        `json:"id"`
+	TenantID    pgtype.UUID        `json:"tenant_id"`
+	OwnerID     pgtype.UUID        `json:"owner_id"`
+	PropertyID  pgtype.UUID        `json:"property_id"`
+	FiscalYear  int32              `json:"fiscal_year"`
+	Source      string             `json:"source"`
+	SourceID    pgtype.UUID        `json:"source_id"`
+	Amount      int64              `json:"amount"`
+	Currency    string             `json:"currency"`
+	Components  []string           `json:"components"`
+	Description string             `json:"description"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
 
 type TaxTaxDeclaration struct {
@@ -188,6 +282,7 @@ type TaxTaxDeclaration struct {
 	SubmittedBy                pgtype.UUID        `json:"submitted_by"`
 	ReviewedBy                 pgtype.UUID        `json:"reviewed_by"`
 	ReviewedAt                 pgtype.Timestamptz `json:"reviewed_at"`
+	DossierID                  pgtype.UUID        `json:"dossier_id"`
 }
 
 type TaxTaxInstallment struct {
@@ -227,6 +322,9 @@ type TaxTaxInstallment struct {
 	Amount                 []byte             `json:"amount"`
 	PaidAmount             []byte             `json:"paid_amount"`
 	PenaltyAmount          []byte             `json:"penalty_amount"`
+	DossierID              pgtype.UUID        `json:"dossier_id"`
+	AssessmentID           pgtype.UUID        `json:"assessment_id"`
+	Source                 pgtype.Text        `json:"source"`
 }
 
 type TaxTaxLegalProceeding struct {
@@ -285,6 +383,10 @@ type TaxTaxNotice struct {
 	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
 	CreatedBy        pgtype.UUID        `json:"created_by"`
 	UpdatedBy        pgtype.UUID        `json:"updated_by"`
+	DossierID        pgtype.UUID        `json:"dossier_id"`
+	Currency         string             `json:"currency"`
+	Source           string             `json:"source"`
+	Verification     string             `json:"verification"`
 }
 
 type TaxTaxPayment struct {
@@ -338,4 +440,76 @@ type TaxTaxPayment struct {
 	CreatedBy                    pgtype.UUID        `json:"created_by"`
 	UpdatedBy                    pgtype.UUID        `json:"updated_by"`
 	Version                      pgtype.Int4        `json:"version"`
+}
+
+type TaxTaxableAsset struct {
+	ID                 pgtype.UUID        `json:"id"`
+	TenantID           pgtype.UUID        `json:"tenant_id"`
+	Kind               string             `json:"kind"`
+	Label              string             `json:"label"`
+	AuthorityReference string             `json:"authority_reference"`
+	Status             string             `json:"status"`
+	CreatedBy          pgtype.UUID        `json:"created_by"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedBy          pgtype.UUID        `json:"updated_by"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TaxTaxableAssetProperty struct {
+	ID         pgtype.UUID        `json:"id"`
+	TenantID   pgtype.UUID        `json:"tenant_id"`
+	AssetID    pgtype.UUID        `json:"asset_id"`
+	PropertyID pgtype.UUID        `json:"property_id"`
+	UnitID     pgtype.UUID        `json:"unit_id"`
+	CreatedBy  pgtype.UUID        `json:"created_by"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type TaxWithholdingProof struct {
+	ID           pgtype.UUID        `json:"id"`
+	TenantID     pgtype.UUID        `json:"tenant_id"`
+	LeaseID      pgtype.UUID        `json:"lease_id"`
+	OwnerID      pgtype.UUID        `json:"owner_id"`
+	RenterID     pgtype.UUID        `json:"renter_id"`
+	PropertyID   pgtype.UUID        `json:"property_id"`
+	DueDate      pgtype.Date        `json:"due_date"`
+	PeriodFrom   pgtype.Date        `json:"period_from"`
+	PeriodTo     pgtype.Date        `json:"period_to"`
+	Amount       int64              `json:"amount"`
+	Currency     string             `json:"currency"`
+	InvoiceCount int32              `json:"invoice_count"`
+	Status       string             `json:"status"`
+	VerifiedAt   pgtype.Timestamptz `json:"verified_at"`
+	VerifiedBy   pgtype.UUID        `json:"verified_by"`
+	RequestedAt  pgtype.Timestamptz `json:"requested_at"`
+	Notes        string             `json:"notes"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TaxWithholdingProofDocument struct {
+	ID           pgtype.UUID        `json:"id"`
+	TenantID     pgtype.UUID        `json:"tenant_id"`
+	ProofID      pgtype.UUID        `json:"proof_id"`
+	ProofCode    string             `json:"proof_code"`
+	FileID       pgtype.UUID        `json:"file_id"`
+	Reference    string             `json:"reference"`
+	Amount       pgtype.Int8        `json:"amount"`
+	DocumentDate pgtype.Date        `json:"document_date"`
+	UploadedBy   pgtype.UUID        `json:"uploaded_by"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+}
+
+type TaxWithholdingProofRequest struct {
+	ID        pgtype.UUID        `json:"id"`
+	TenantID  pgtype.UUID        `json:"tenant_id"`
+	ProofID   pgtype.UUID        `json:"proof_id"`
+	Channel   string             `json:"channel"`
+	SentTo    string             `json:"sent_to"`
+	Text      string             `json:"text"`
+	Status    string             `json:"status"`
+	Error     string             `json:"error"`
+	Manual    bool               `json:"manual"`
+	SentBy    pgtype.UUID        `json:"sent_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }

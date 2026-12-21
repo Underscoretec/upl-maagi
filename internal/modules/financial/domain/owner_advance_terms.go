@@ -74,7 +74,9 @@ type AdvancePolicy struct {
 	// funded from trust (minor units of the agency currency).
 	TrustFundingCap int64
 	// ApprovalThreshold: advances above it (minor units) need someone holding
-	// financial:advance_approve. Zero means every advance needs it.
+	// financial:advance_approve (the agency owner). Zero means every advance needs
+	// it, which is the default. It applies alike to advances requested on their
+	// own and to the advance part of a payout or batch.
 	ApprovalThreshold int64
 }
 
@@ -83,7 +85,7 @@ func DefaultAdvancePolicy() AdvancePolicy {
 	return AdvancePolicy{
 		DefaultFundingSource: FundingAgencyFunds,
 		TrustFundingAllowed:  false,
-		ApprovalThreshold:    150000,
+		ApprovalThreshold:    0, // every advance needs the agency owner
 	}
 }
 

@@ -4294,7 +4294,25 @@
 /owners/me/engagements:
   get:
     summary: Get my engagements
+    description: "The signed-in owner's engagements with the agency, from engagement.engagements: rental, sales and tax (drafts are the agency's work in progress and are left out), newest first. Each has id, engagement_type (rental, sales, tax), status, start_date, end_date, fee_type (percent or fixed) and fee_value (the commission rate or amount), property_id, property_title, properties_count and reference. Filters: type and status. Error codes owner.engagements.invalid_type, owner.engagements.invalid_status."
+    parameters:
+    - name: type
+      in: query
+      required: false
+      description: Engagement type
+      schema:
+        type: string
+        enum: [rental, sales, tax]
+    - name: status
+      in: query
+      required: false
+      description: Engagement status
+      schema:
+        type: string
+        enum: [scheduled, active, paused, closed]
     responses:
+      '400':
+        description: Invalid filter (error code in the body)
       '200':
         description: Success
         content:
@@ -4462,3 +4480,97 @@
       '403': {description: Forbidden}
     tags:
     - Owner Financial
+
+/owners/me/tax/funding-plans:
+  get:
+    summary: "List my tax funding plans"
+    description: "Owner portal. The authenticated owner's own tax funding plans with their versions (the owner is resolved from the portal user, never from the request). A proposed version waits for the owner's sign-off (awaiting_owner). Paginated. No tax permission is needed; a user who is not an owner gets tax.funding_plan.owner_not_resolved."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data: {type: object, description: "Paginated: items are TaxFundingPlan", properties: {items: {type: array, items: {$ref: ../components/schemas/tax.yaml#/TaxFundingPlan}}}}
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: page
+      in: query
+      required: false
+      description: Page
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      required: false
+      description: Page size
+      schema:
+        type: integer
+    tags:
+    - Owner Portal
+/owners/me/tax/funding-plans/versions/{id}:
+  patch:
+    summary: "Approve or reject a proposed tax funding plan version"
+    description: "Owner portal sign-off. action approve or reject on a proposed version of the owner's own plan; the portal user, the time, the IP address and the exact version are recorded. Approval makes the version active from its effective_from and supersedes the previous active version on that date (emits tax.funding_plan.approved). Rejection needs a reason (emits tax.funding_plan.rejected); the last approved version keeps running and the agency can revise and resend as a new version. A version of another owner is reported as not found. Error codes: tax.funding_plan.version_not_found, tax.funding_plan.not_proposed, tax.funding_plan.reject_reason_required, tax.funding_plan.invalid_action, tax.funding_plan.owner_not_resolved."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/APIResponse
+              - type: object
+                properties:
+                  data: {$ref: ../components/schemas/tax.yaml#/TaxFundingPlanVersion}
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Version ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [approve, reject]}
+              reason: {type: string, description: "Required with reject"}
+    tags:
+    - Owner Portal

@@ -66,7 +66,7 @@
           <dl class="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-4">
             <div>
               <dt class="text-xs font-medium text-gray-500 uppercase tracking-wide">{{ t('statements.review.header.owner') }}</dt>
-              <dd class="mt-1 text-sm font-semibold text-gray-900">{{ statement.owner_name }}</dd>
+              <dd class="mt-1 text-sm font-semibold text-gray-900">{{ titledName(statement.owner_name, statement.owner_salutation, t) }}</dd>
             </div>
             <div>
               <dt class="text-xs font-medium text-gray-500 uppercase tracking-wide">{{ t('statements.review.header.period') }}</dt>
@@ -348,9 +348,11 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatMoney as sharedFormatMoney } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 
@@ -428,7 +430,7 @@ async function performAction(action: string, body?: Record<string, any>) {
       body: body ? JSON.stringify(body) : undefined
     })
   } catch (e: any) {
-    alert(e.message)
+    notify.error(t('common.notice.actionFailed'))
   } finally {
     actionLoading.value = false
   }
@@ -543,4 +545,6 @@ onMounted(loadStatement)
 
 // defineComponent helper for inline component
 import { defineComponent } from 'vue'
+
+const notify = useToast()
 </script>

@@ -51,7 +51,7 @@
             </div>
           </td>
           <td class="px-3 py-3 text-sm text-gray-500 truncate max-w-[10rem]" :title="engagement.owner_name || ''">
-            {{ engagement.owner_name || engagement.owner_id.slice(-8) }}
+            {{ titledName(engagement.owner_name, engagement.owner_salutation, t) || engagement.owner_id.slice(-8) }}
           </td>
           <td class="px-3 py-3 whitespace-nowrap">
             <EngagementStatusBadge :status="engagement.status" />
@@ -82,6 +82,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/vue/24/outline'
 import RowActionsMenu from './RowActionsMenu.vue'
 import { useEngagementRowActions } from '../composables/useEngagementRowActions'

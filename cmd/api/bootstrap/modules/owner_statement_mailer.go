@@ -42,6 +42,9 @@ func (m ownerStatementMailer) SendStatementEmail(ctx context.Context, msg ownerS
 		}
 	}
 	name := strings.TrimSpace(msg.OwnerName)
+	if msg.Owner != nil {
+		name = msg.Owner.AddressedAs(locale, sharedDomain.PartyTitlesShown(ctx, msg.TenantID))
+	}
 	if name == "" {
 		name = map[string]string{"fr": "Madame, Monsieur", "en": "Dear owner"}[locale]
 	}

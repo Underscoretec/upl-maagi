@@ -112,6 +112,11 @@ func attachInvoiceItemsOnTx(ctx context.Context, q *financialdb.Queries, rows []
 		inv.Items = invoiceItemRowsToDomain(items)
 		result = append(result, inv)
 	}
+	if len(result) > 0 {
+		if err := fillInvoiceClientSalutations(ctx, q, result[0].TenantID, result...); err != nil {
+			return nil, err
+		}
+	}
 	return result, nil
 }
 

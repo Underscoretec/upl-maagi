@@ -13,6 +13,16 @@
 #   --md-out    where to write the report as Markdown (default examples/<tenant>/reconcile-out/report.md)
 #   --diff-csv  where to write the raw-file differences (default examples/<tenant>/reconcile-out/raw-differences.csv)
 #   --keep      keep the database exports (printed path) instead of deleting them
+#   --no-agency-report  skip the agency data report
+#
+# Also writes the agency data report (agency_data_report.py) next to report.md:
+# agency-data-report.fr.html and .en.html, what the agency should correct in its export or
+# confirm, with the files and spreadsheet rows. When the PDF renderer answers
+# (PDF_RENDERER_URL, default http://localhost:8090, token PDF_RENDERER_TOKEN), also as PDF.
+# File paths default to those of the last reimport.sh run (reconcile-out/last-import.env).
+# The raw files are read from the folder of INVOICES_INPUT (else the examples dir);
+# STATEMENT_AGENCY_RULES names the agency's statement-line rules; AGENCY_NAME its name
+# (default: the organization's name).
 #
 # Config (env overrides; defaults target the dev database):
 #   TENANT         examples dir slug                 (default kcra)
@@ -51,7 +61,7 @@ DB_NAME="${DB_NAME:-maagi_db}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EX_DIR="$SCRIPT_DIR/examples/$TENANT"
 
-STRICT=(); JSON_OUT=(); KEEP=false; DIFF_CSV="$EX_DIR/reconcile-out/raw-differences.csv"; MD_OUT="$EX_DIR/reconcile-out/report.md"
+STRICT=(); JSON_OUT=(); KEEP=false; AGENCY_REPORT=true; DIFF_CSV="$EX_DIR/reconcile-out/raw-differences.csv"; MD_OUT="$EX_DIR/reconcile-out/report.md"
 while [ $# -gt 0 ]; do
   case "$1" in
     --strict)   STRICT=(--strict) ;;
@@ -59,6 +69,7 @@ while [ $# -gt 0 ]; do
     --keep)     KEEP=true ;;
     --diff-csv) DIFF_CSV="$2"; shift ;;
     --md-out)   MD_OUT="$2"; shift ;;
+    --no-agency-report) AGENCY_REPORT=false ;;
     -h|--help)  sed -n '2,30p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -66,6 +77,21 @@ while [ $# -gt 0 ]; do
 done
 
 [ -d "$EX_DIR" ] || { echo "no examples dir: $EX_DIR" >&2; exit 1; }
+
+# The files of the last reimport.sh run for this tenant: each fills a variable not set here.
+SAVED="$EX_DIR/reconcile-out/last-import.env"
+if [ -f "$SAVED" ]; then
+  while IFS='=' read -r key value; do
+    case "$key" in
+      COMBO_INPUT|INVOICES_INPUT|INVOICES_CONFIG|PAYMENTS_INPUT|PAYMENTS_CONFIG|PREMIER_INPUT|PREMIER_CONFIG|\
+      RENTER_OPENBAL_INPUT|RENTER_OPENBAL_CONFIG|OWNER_OPENBAL_INPUT|OWNER_OPENBAL_CONFIG|EXPENSES_INPUT|\
+      EXPENSES_CONFIG|DISB_INPUT|DISB_CONFIG|STATEMENT_AGENCY_RULES|RECONCILE_TO)
+        # Values were written with printf %q by reimport.sh.
+        [ -n "${!key:-}" ] || eval "$key=$value" ;;
+    esac
+  done < "$SAVED"
+  echo "files of the last import: $SAVED"
+fi
 
 # These end up in the remote command line with DB_SSH: plain names only.
 for v in DB_CONTAINER DB_USER DB_NAME; do
@@ -157,6 +183,12 @@ csv_out "select j.type,
          from import.import_jobs j,
               jsonb_array_elements_text(case when jsonb_typeof(j.error_details)='array' then j.error_details else '[]' end) e
          where j.tenant_id=$T and j.created_at >= $SINCE group by 1,2 order by 1,3 desc" job_errors
+# The same errors one per rejected row, untouched, for the agency data report.
+csv_out "select j.type, e as error
+         from import.import_jobs j,
+              jsonb_array_elements_text(case when jsonb_typeof(j.error_details)='array' then j.error_details else '[]' end) e
+         where j.tenant_id=$T and j.created_at >= $SINCE order by j.created_at" job_error_rows
+csv_out "select name from tenant.organizations where id=$T" agency
 
 # Raw-file checks: one row per invoice with its lines, what was applied to it, and the
 # ledger legs of those allocations (rent share = owner leg + agency commission; fees =
@@ -228,6 +260,50 @@ add_raw --raw-owner-balances "${OWNER_OPENBAL_INPUT:-}"
 add_raw --raw-owner-balances-config "${OWNER_OPENBAL_CONFIG:-}"
 add_raw --raw-hierarchy "${COMBO_INPUT:-}"
 add_raw --reconcile-to "${RECONCILE_TO:-}"
+
+# The agency data report: before the reconciliation, whose --strict exit would end the script.
+if $AGENCY_REPORT; then
+  REPORT_DIR="$(dirname "$MD_OUT")"
+  RAW_DIR="$EX_DIR"; [ -n "${INVOICES_INPUT:-}" ] && RAW_DIR="$(dirname "$INVOICES_INPUT")"
+  AGENCY="${AGENCY_NAME:-$(tail -n +2 "$OUT/agency.csv" | head -1)}"
+  RULES="${STATEMENT_AGENCY_RULES:-$EX_DIR/statement-line-rules.json}"
+  ARGS=(--raw-dir "$RAW_DIR" --examples-dir "$EX_DIR" --out-dir "$REPORT_DIR" --agency "${AGENCY:-$TENANT}"
+        --job-errors "$OUT/job_error_rows.csv" --db-dir "$OUT")
+  [ -f "$RULES" ] && ARGS+=(--agency-rules "$RULES")
+  [ -n "${RECONCILE_TO:-}" ] && ARGS+=(--reconcile-to "$RECONCILE_TO")
+  for pair in "invoices:${INVOICES_INPUT:-}" "payments:${PAYMENTS_INPUT:-}" "first-payments:${PREMIER_INPUT:-}" \
+              "expenses:${EXPENSES_INPUT:-}" "statements:${DISB_INPUT:-}" "renter-balances:${RENTER_OPENBAL_INPUT:-}" \
+              "owner-balances:${OWNER_OPENBAL_INPUT:-}" "hierarchy:${COMBO_INPUT:-}"; do
+    [ -n "${pair#*:}" ] && ARGS+=("--${pair%%:*}" "${pair#*:}")
+  done
+  AGENCY_SUMMARY="$(python3 -I "$SCRIPT_DIR/agency_data_report.py" "${ARGS[@]}")"
+  AGENCY_FILES=("$REPORT_DIR/agency-data-report.fr.html" "$REPORT_DIR/agency-data-report.en.html")
+  RENDERER="${PDF_RENDERER_URL:-http://localhost:8090}"
+  if curl -sf -o /dev/null --max-time 3 "$RENDERER/health"; then
+    for lang in fr en; do
+      if curl -sf -o "$REPORT_DIR/agency-data-report.$lang.pdf" --max-time 60 \
+           -H "Authorization: Bearer ${PDF_RENDERER_TOKEN:-dev-renderer-token}" \
+           -F "html=@$REPORT_DIR/agency-data-report.$lang.html;type=text/html" \
+           -F 'options={"page_size":"A4"};type=application/json' "$RENDERER/render/html"; then
+        AGENCY_FILES+=("$REPORT_DIR/agency-data-report.$lang.pdf")
+      else
+        echo "agency data report: the PDF renderer refused the $lang report (check PDF_RENDERER_TOKEN)" >&2
+      fi
+    done
+  else
+    AGENCY_NOTE="no PDF renderer at $RENDERER: open the HTML and print it to PDF"
+  fi
+fi
+
+RC=0
 python3 -I "$SCRIPT_DIR/reconcile_import.py" --examples-dir "$EX_DIR" --db-dir "$OUT" --raw-diff-csv "$DIFF_CSV" \
   --md-out "$MD_OUT" --title "Import check: $TENANT${DB_SSH:+ on $DB_SSH} ($TENANT_ID)" \
-  ${STRICT[@]+"${STRICT[@]}"} ${JSON_OUT[@]+"${JSON_OUT[@]}"} ${RAW[@]+"${RAW[@]}"}
+  ${STRICT[@]+"${STRICT[@]}"} ${JSON_OUT[@]+"${JSON_OUT[@]}"} ${RAW[@]+"${RAW[@]}"} || RC=$?
+
+# The agency data report last, so its files are not lost above the import check's output.
+if $AGENCY_REPORT; then
+  echo "Agency data report (${AGENCY_SUMMARY#agency data report: }" | sed 's/ → .*$/):/'
+  for f in "${AGENCY_FILES[@]}"; do echo "  $f"; done
+  [ -n "${AGENCY_NOTE:-}" ] && echo "  $AGENCY_NOTE"
+fi
+exit "$RC"

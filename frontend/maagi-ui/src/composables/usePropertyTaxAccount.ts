@@ -39,23 +39,24 @@ export function usePropertyTaxAccount() {
       error.value = null
 
       const response: AxiosResponse<ApiResponse<PropertyTaxAccountListResponse>> =
-        await apiClient.get('/tax/accounts', { params: filters })
+        await apiClient.get('/tax/accounts', {
+          params: { ...filters, page_size: filters?.limit, limit: undefined }
+        })
 
       const data = handleApiResponse(response)
 
-      // Backend returns { accounts, total, offset, limit, has_more }
-      accounts.value = data.accounts || []
+      // Backend returns the standard paginated shape { items, total, page, page_size, has_next }
+      accounts.value = data.items ?? data.accounts ?? []
       total.value = data.total || 0
-      pageSize.value = data.limit || 10
-      // Calculate page from offset
-      currentPage.value = data.offset ? Math.floor(data.offset / pageSize.value) + 1 : 1
+      pageSize.value = data.page_size || data.limit || 10
+      currentPage.value = data.page || 1
 
       return {
         accounts: accounts.value,
         total: total.value,
         page: currentPage.value,
         limit: pageSize.value,
-        hasMore: data.has_more || false
+        hasMore: data.has_next ?? data.has_more ?? false
       }
     } catch (err: any) {
       error.value = err.message || 'Failed to fetch property tax accounts'

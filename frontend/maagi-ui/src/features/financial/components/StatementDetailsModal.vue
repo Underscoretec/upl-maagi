@@ -121,7 +121,7 @@
                         <div class="text-sm font-medium text-gray-900">{{ rent.propertyAddress }}</div>
                       </td>
                       <td class="px-4 py-3">
-                        <div class="text-sm text-gray-900">{{ rent.tenantName }}</div>
+                        <div class="text-sm text-gray-900">{{ titledName(rent.tenantName, rent.tenantSalutation, t) }}</div>
                       </td>
                       <td class="px-4 py-3 text-sm text-gray-900">
                         {{ formatMoney(rent.monthlyRent) }}
@@ -263,6 +263,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatMoney, getDefaultCurrency } from '@/utils/currency'
 import { formatCalendarDate, formatTimestamp } from '@/utils/date'
 import type { 
@@ -284,7 +285,7 @@ interface Emits {
 defineProps<Props>()
 const emit = defineEmits<Emits>()
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 
 const months = [
   { value: 1, label: 'January' },

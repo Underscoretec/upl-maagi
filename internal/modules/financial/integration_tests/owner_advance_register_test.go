@@ -130,15 +130,27 @@ func TestAdvanceRegister_ApprovalThreshold(t *testing.T) {
 	seedAdvanceOwnerAccount(t, tenantID, ownerID, actorID)
 	svc := buildAdvanceRegisterService(t)
 
+	// By default every advance needs the agency owner, however small.
+	tiny, err := svc.Request(ctx, advanceRequest(ownerID, 1000, financialDomain.AdvanceTerms{}), tenantID, actorID)
+	require.NoError(t, err)
+	_, err = svc.ApproveAndDisburse(ctx, tiny.ID, tenantID, actorID)
+	assert.Equal(t, "advance_approval_required", errCode(err), "by default every advance needs the agency owner")
+
+	// An agency that sets an amount: only advances above it need the agency owner.
+	svc.WithAdvancePolicy(func(context.Context, sharedDomain.ID) financialDomain.AdvancePolicy {
+		p := financialDomain.DefaultAdvancePolicy()
+		p.ApprovalThreshold = 150000
+		return p
+	})
 	big, err := svc.Request(ctx, advanceRequest(ownerID, 700000, financialDomain.AdvanceTerms{}), tenantID, actorID)
 	require.NoError(t, err)
 	_, err = svc.ApproveAndDisburse(ctx, big.ID, tenantID, actorID)
-	assert.Equal(t, "advance_approval_required", errCode(err), "above 150 000 needs an approver")
+	assert.Equal(t, "advance_approval_required", errCode(err), "above the agency amount needs the agency owner")
 
 	small, err := svc.Request(ctx, advanceRequest(ownerID, 150000, financialDomain.AdvanceTerms{}), tenantID, actorID)
 	require.NoError(t, err)
 	paid, err := svc.ApproveAndDisburse(ctx, small.ID, tenantID, actorID)
-	require.NoError(t, err, "up to the threshold anyone allowed to pay out can approve")
+	require.NoError(t, err, "up to the agency amount anyone allowed to pay out can approve")
 	assert.Equal(t, financialDomain.AdvanceDisbursed, paid.Status)
 
 	paid, err = svc.ApproveAndDisburse(approverCtx(), big.ID, tenantID, actorID)

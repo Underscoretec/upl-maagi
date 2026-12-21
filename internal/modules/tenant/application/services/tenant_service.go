@@ -211,6 +211,7 @@ func tablesForReset() []tableRef {
 		{"financial", "owner_advance_recoupments"},
 		{"financial", "owner_advances"},
 		{"financial", "review_items"},
+		{"financial", "disbursement_bills"}, // references expenses
 		{"financial", "expenses"},
 		{"financial", "vendor_accounts"},
 		{"financial", "vendors"},
@@ -223,9 +224,14 @@ func tablesForReset() []tableRef {
 		{"financial", "invoices"},
 		{"financial", "expense_categories"},
 		{"financial", "historical_commission_rates"},
+		{"financial", "owner_recovery_plan_instalments"},
+		{"financial", "owner_recovery_plans"},
+		{"financial", "payment_exception_assignments"},
 		{"financial", "payment_batch_rows"},
 		{"financial", "payment_batches"},
+		{"financial", "payout_notices"},
 		{"financial", "disbursement"},
+		{"financial", "party_account_changes"},
 		{"financial", "party_accounts"},
 		{"financial", "invoice_html_templates"},
 		// Keep the agency default (scope = 'tenant'): tenant configuration.

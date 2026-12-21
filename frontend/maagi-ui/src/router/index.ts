@@ -1546,49 +1546,33 @@ const router = createRouter({
       component: () => import('@/features/property-tax/views/PropertyTaxDashboardView.vue'),
       beforeEnter: requireAuth,
       meta: {
-        title: 'Property Tax',
+        title: 'propertyTax.dashboard.title',
         requiresAuth: true
       }
     },
     {
       path: '/property-tax/notices',
       name: 'property-tax-notices',
-      component: () => import('@/features/property-tax/views/TaxNoticesView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Tax Notices',
-        requiresAuth: true
-      }
+      // Tax notices screen retired (showed invented data); land on the tax dashboard.
+      redirect: { name: 'property-tax-dashboard' }
     },
     {
       path: '/property-tax/notices/create',
       name: 'property-tax-notices-create',
-      component: () => import('@/features/property-tax/views/CreateTaxNoticeView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Create Tax Notice',
-        requiresAuth: true
-      }
+      // Tax notices screen retired (showed invented data); land on the tax dashboard.
+      redirect: { name: 'property-tax-dashboard' }
     },
     {
       path: '/property-tax/notices/:id',
       name: 'property-tax-notices-detail',
-      component: () => import('@/features/property-tax/views/TaxNoticeDetailView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Tax Notice Details',
-        requiresAuth: true
-      }
+      // Tax notices screen retired (showed invented data); land on the tax dashboard.
+      redirect: { name: 'property-tax-dashboard' }
     },
     {
       path: '/property-tax/notices/:id/edit',
       name: 'property-tax-notices-edit',
-      component: () => import('@/features/property-tax/views/EditTaxNoticeView.vue'),
-      beforeEnter: requireAuth,
-      meta: {
-        title: 'Edit Tax Notice',
-        requiresAuth: true
-      }
+      // Tax notices screen retired (showed invented data); land on the tax dashboard.
+      redirect: { name: 'property-tax-dashboard' }
     },
     {
       path: '/property-tax/payments',
@@ -1616,7 +1600,7 @@ const router = createRouter({
       component: () => import('@/features/property-tax/views/TaxReportsView.vue'),
       beforeEnter: requireAuth,
       meta: {
-        title: 'Tax Reports',
+        title: 'propertyTax.reports.title',
         requiresAuth: true
       }
     },
@@ -1636,7 +1620,7 @@ const router = createRouter({
       component: () => import('@/features/property-tax/views/TaxDeclarationsView.vue'),
       beforeEnter: requireAuth,
       meta: {
-        title: 'Property Tax Records',
+        title: 'propertyTax.records.title',
         requiresAuth: true
       }
     },
@@ -1661,12 +1645,42 @@ const router = createRouter({
       }
     },
     {
+      path: '/property-tax/tax-files',
+      name: 'property-tax-files',
+      component: () => import('@/features/property-tax/views/TaxFilesView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.files.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/withholding',
+      name: 'property-tax-withholding',
+      component: () => import('@/features/property-tax/views/TaxWithholdingView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.withholding.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/tax-files/:id',
+      name: 'property-tax-file',
+      component: () => import('@/features/property-tax/views/TaxFileDetailView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.files.title',
+        requiresAuth: true
+      }
+    },
+    {
       path: '/property-tax/accounts',
       name: 'property-tax-accounts',
       component: () => import('@/components/tax/PropertyTaxAccountList.vue'),
       beforeEnter: requireAuth,
       meta: {
-        title: 'Property Tax Accounts',
+        title: 'tax.propertyTaxAccount.title',
         requiresAuth: true
       }
     },
@@ -1813,7 +1827,7 @@ const router = createRouter({
     {
       path: '/financial/under-review',
       name: 'financial-under-review',
-      redirect: { name: 'owner-advances', query: { tab: 'review' } }
+      redirect: { name: 'payment-center', query: { tab: 'approvals' } }
     },
 
     // Customer Experience Routes (Phase 2)

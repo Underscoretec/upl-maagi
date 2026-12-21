@@ -111,6 +111,7 @@
                       <li
                         v-for="owner in filteredOwners"
                         :key="owner.id"
+                        data-testid="account-owner-option"
                         @mousedown.prevent="selectOwner(owner)"
                         class="cursor-pointer select-none relative py-2 pl-3 pr-9 text-gray-900 hover:bg-blue-600 hover:text-white"
                         :class="{ 'bg-blue-100': formData.owner_id === owner.id }"
@@ -148,31 +149,6 @@
                   </p>
                 </div>
 
-                <!-- Jurisdiction -->
-                <div>
-                  <label for="jurisdiction" class="block text-sm font-medium text-gray-700">
-                    {{ $t('tax.propertyTaxAccount.fields.jurisdiction') }}
-                    <span class="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="jurisdiction"
-                    v-model="formData.jurisdiction_code"
-                    required
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                    :class="{ 'border-red-300': errors.jurisdiction_code }"
-                  >
-                    <option value="">{{ $t('tax.propertyTaxAccount.fields.jurisdictionPlaceholder') }}</option>
-                    <option v-for="jurisdiction in jurisdictions" :key="jurisdiction.code" :value="jurisdiction.code">
-                      {{ jurisdiction.name }} ({{ jurisdiction.code }})
-                    </option>
-                  </select>
-                  <p v-if="errors.jurisdiction_code" class="mt-1 text-sm text-red-600">
-                    {{ errors.jurisdiction_code }}
-                  </p>
-                  <p class="mt-1 text-xs text-gray-500">
-                    {{ $t('tax.propertyTaxAccount.help.jurisdiction') }}
-                  </p>
-                </div>
 
                 <!-- Management Type -->
                 <div>
@@ -212,8 +188,8 @@
 
                 <!-- Account Number (required on create) -->
                 <div v-if="!isEditMode">
-                  <label for="account-number" class="block text-sm font-medium text-gray-700">
-                    {{ $t('tax.propertyTaxAccount.fields.accountNumber') }}
+                  <label for="account-number" class="block text-sm font-medium text-gray-700" data-testid="account-number-label">
+                    {{ identifierLabel || $t('tax.propertyTaxAccount.fields.accountNumber') }}
                     <span class="text-red-500">*</span>
                   </label>
                   <input
@@ -221,7 +197,7 @@
                     v-model="formData.account_number"
                     type="text"
                     required
-                    :placeholder="$t('tax.propertyTaxAccount.fields.accountNumberPlaceholder')"
+                    :placeholder="authority?.identifier_example ? $t('tax.propertyTaxAccount.fields.accountNumberPlaceholder', { example: authority.identifier_example }) : ''"
                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                     :class="{ 'border-red-300': errors.account_number }"
                   />
@@ -277,6 +253,7 @@
                   </button>
                   <button
                     type="submit"
+                    data-testid="account-form-submit"
                     :disabled="isSubmitting"
                     class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
@@ -297,10 +274,10 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
 import { usePropertyTaxAccount } from '@/composables/usePropertyTaxAccount'
-import { TAX_JURISDICTIONS } from '@/types/propertyTaxAccount'
 import type {
   PropertyTaxAccountResponse,
   CreatePropertyTaxAccountRequest,
@@ -308,6 +285,7 @@ import type {
 } from '@/types/propertyTaxAccount'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from 'vue-i18n'
+import { useTaxAuthority } from '@/features/property-tax/composables/useTaxAuthority'
 import { ownerService } from '@/services/ownerService'
 import type { Owner } from '@/types/owner'
 
@@ -327,6 +305,8 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const { t } = useI18n()
+// The identifier's name and an example come from the country pack (for Côte d'Ivoire, the NCC).
+const { authority, identifierLabel } = useTaxAuthority()
 const toast = useToast()
 const { createAccount, updateAccount, suspendAccount, activateAccount, closeAccount } = usePropertyTaxAccount()
 
@@ -339,13 +319,7 @@ const showOwnerDropdown = ref(false)
 
 // Helper to compute owner display name
 const getOwnerDisplayName = (owner: Owner): string => {
-  if (owner.owner_type === 'company' || owner.owner_type === 'partnership' || owner.owner_type === 'trust') {
-    return owner.company_name || 'Unnamed Company'
-  }
-  const firstName = owner.first_name || ''
-  const lastName = owner.last_name || ''
-  const fullName = `${firstName} ${lastName}`.trim()
-  return fullName || owner.email || 'Unnamed Owner'
+  return titledPartyName(owner, t) || owner.email || 'Unnamed Owner'
 }
 
 // Filtered owners based on search query
@@ -355,7 +329,7 @@ const filteredOwners = computed(() => {
   }
   const query = ownerSearchQuery.value.toLowerCase()
   return owners.value.filter(owner => {
-    const displayName = getOwnerDisplayName(owner).toLowerCase()
+    const displayName = (partyName(owner) || owner.email || '').toLowerCase()
     const ownerCode = (owner.owner_code || '').toLowerCase()
     return displayName.includes(query) || ownerCode.includes(query)
   })
@@ -418,14 +392,12 @@ const errors = ref<Record<string, string>>({})
 
 const formData = ref<CreatePropertyTaxAccountRequest & UpdatePropertyTaxAccountRequest & { status?: string }>({
   owner_id: props.ownerId || '',
-  jurisdiction_code: '',
   account_number: '',
   registration_date: '',
   current_management_type: 'self',
   status: 'active'
 })
 
-const jurisdictions = computed(() => TAX_JURISDICTIONS)
 const isEditMode = computed(() => !!props.account)
 const ownerIdProp = computed(() => props.ownerId)
 const requireOwnerSelection = computed(() => props.requireOwnerSelection)
@@ -435,7 +407,6 @@ watch(() => props.account, (newAccount) => {
   if (newAccount) {
     formData.value = {
       owner_id: newAccount.owner_id,
-      jurisdiction_code: newAccount.jurisdiction_code,
       registration_date: newAccount.registration_date || '',
       current_management_type: newAccount.current_management_type || 'self',
       status: newAccount.status || 'active'
@@ -457,10 +428,6 @@ const validateForm = (): boolean => {
 
   if (!formData.value.owner_id && !isEditMode.value) {
     errors.value.owner_id = t('tax.propertyTaxAccount.validation.ownerRequired')
-  }
-
-  if (!formData.value.jurisdiction_code) {
-    errors.value.jurisdiction_code = t('tax.propertyTaxAccount.validation.jurisdictionRequired')
   }
 
   // Account number is required on create
@@ -485,7 +452,6 @@ const handleSubmit = async () => {
     if (isEditMode.value && props.account) {
       // Update existing account
       const updateData: UpdatePropertyTaxAccountRequest = {
-        jurisdiction_code: formData.value.jurisdiction_code,
         registration_date: formData.value.registration_date || undefined,
         current_management_type: formData.value.current_management_type || undefined
       }
@@ -511,7 +477,6 @@ const handleSubmit = async () => {
       // Create new account
       const createData: CreatePropertyTaxAccountRequest = {
         owner_id: formData.value.owner_id,
-        jurisdiction_code: formData.value.jurisdiction_code,
         account_number: formData.value.account_number || undefined,
         registration_date: formData.value.registration_date || undefined,
         current_management_type: formData.value.current_management_type || undefined
@@ -537,7 +502,6 @@ const handleClose = () => {
     // Reset form
     formData.value = {
       owner_id: props.ownerId || '',
-      jurisdiction_code: '',
       account_number: '',
       registration_date: '',
       current_management_type: 'self',

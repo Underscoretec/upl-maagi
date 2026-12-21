@@ -485,6 +485,43 @@ amount, database amount, difference, note. `--strict` exits 1 on any of them.
 The whole report, with every difference grouped by renter, is also written as Markdown to
 `examples/<tenant>/reconcile-out/report.md` (`--md-out` to change).
 
+### The agency data report
+
+`reconcile-import.sh` also writes, next to `report.md`, a report the agency can act on:
+`agency-data-report.fr.html` and `agency-data-report.en.html` (and the same as PDF when the
+PDF renderer answers). `agency_data_report.py` reads the raw export files themselves and the
+rows the import refused, and sorts what it finds into:
+
+- **To correct in the export**: rows with shifted columns, invoice numbers used twice, invoices
+  paid by another renter, payments for invoices missing from the export, overlapping leases,
+  rows the import refused (in plain words), opening balances opposite to the first invoice's
+  carry-over, empty owner balances.
+- **To confirm by the agency**: opening balances that differ from the carry-over, months
+  without an invoice, invoice numbers out of sequence, leases without a commission rate, one
+  receipt for several payments, the same dated expense on several statements, statement lines
+  the import could not place, rent paid on the owner's behalf, first payments the owner
+  received directly.
+- **How the import handled it**: line breaks typed inside a cell (exported as a lone carriage
+  return, which would split the row in two; the conversion removes them), lines whose text
+  contradicts their category (corrected by the agency's statement-line rules), invoices without
+  an issue date, empty rows. Expenses are
+  charged to the owner in `idpro`; an `idproprio` naming another owner is listed to confirm.
+
+Each point names the file, the spreadsheet rows (the header and the rows above it are counted)
+and what is expected. `reimport.sh --with-agency-report` writes both reports at the end of
+the import, for the agency it imported into. For an import into a server other than this
+machine, set `DB_SSH=<user>@<host>` so the check reads that server's database; without it
+`reimport.sh` skips the check and prints its command. Every `reimport.sh` run saves the files it used to
+`examples/<tenant>/reconcile-out/last-import.env`, so `TENANT=<tenant> bash
+reconcile-import.sh` run later needs no other variable (any variable you set wins).
+`--no-agency-report` skips the report. On its own:
+
+```
+python3 agency_data_report.py --raw-dir <export folder> --examples-dir examples/<tenant> \
+  --out-dir /tmp/report --agency "Agency name" --reconcile-to 2026-09 \
+  [--job-errors job_error_rows.csv] [--agency-rules statement-line-rules.json]
+```
+
 ## Running Tests
 
 ```bash
@@ -514,3 +551,23 @@ python3 split_statement_lines.py --input examples/kcra/03-Depenses-Proprietaires
 
 It prints the count and amount per output and the review reasons. Names on
 lines never become vendors.
+
+The export's own expense category (`categorie_depense`, `--col-category`)
+decides what a line is; the description only fills in the cost category, the
+channel and the recipient, and decides on its own for "autre" or a blank
+category. The platform mapping is in `source_categories` in
+`configs/reference/statement_line_rules/platform.json`.
+
+When an agency filed lines under the wrong category, fix it in its
+`statement-line-rules.json`, not in the platform file. An entry with
+`when_description` applies only to lines whose description matches, and agency
+entries are checked first. For example, KCRA filed some transfers to an owner's
+bank account under Provision:
+
+```json
+"source_categories": [
+  {"labels": ["Provision"], "when_description": ["montant [àa] virer sur compte"], "purpose": "payout"}
+]
+```
+
+Ask the agency to file such lines under Versement in future exports.

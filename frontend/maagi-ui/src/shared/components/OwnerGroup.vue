@@ -44,7 +44,7 @@
             <div class="flex items-center justify-between">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center space-x-2">
-                  <span class="font-medium text-gray-900 truncate">{{ owner.name }}</span>
+                  <span class="font-medium text-gray-900 truncate">{{ titledPartyName(owner, t) }}</span>
                   <div class="flex items-center space-x-1 text-xs text-gray-500">
                     <span>{{ owner.propertyCount }}🏠</span>
                     <span>${{ formatCurrency(owner.monthlyRevenue) }}</span>
@@ -96,6 +96,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { useI18n } from 'vue-i18n'
 import { ChevronRightIcon, StarIcon } from '@heroicons/vue/24/outline'
 

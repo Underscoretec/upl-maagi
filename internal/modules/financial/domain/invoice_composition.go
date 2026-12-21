@@ -54,6 +54,10 @@ const (
 	LineKindCredit      LineKind = "credit"
 	LineKindTax         LineKind = "tax"
 	LineKindCommission  LineKind = "commission"
+	// LineKindRentWithholding is the part of the rent the renter withholds as an instalment of the
+	// owner's tax and pays to the tax authority itself (negative; property tax redesign §6.2). It is
+	// rent settled for the owner without cash: it lowers what the renter pays, not the commission base.
+	LineKindRentWithholding LineKind = "rent_withholding"
 )
 
 // CalcKind records how a line's amount was derived (its provenance). The set

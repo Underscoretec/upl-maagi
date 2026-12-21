@@ -581,12 +581,10 @@ const showNumberingConfirm = ref(false)
 const csvParseResult = ref<CSVParseResult | null>(null)
 const fieldMapping = ref<Record<string, string>>({})
 const mappingOptions = ref<{
-  defaultJurisdiction: string
   defaultTaxYear: number | null
   updateExisting: boolean
   skipNotFound: boolean
 }>({
-  defaultJurisdiction: '',
   defaultTaxYear: new Date().getFullYear(),
   updateExisting: false,
   skipNotFound: true
@@ -964,7 +962,6 @@ async function doStartImport() {
     // Add field mapping for tax imports
     if (selectedType.value === 'tax_records' && Object.keys(fieldMapping.value).length > 0) {
       options.fieldMapping = formatMappingForBackend(fieldMapping.value)
-      options.defaultJurisdiction = mappingOptions.value.defaultJurisdiction
       options.defaultTaxYear = mappingOptions.value.defaultTaxYear
       options.updateExisting = mappingOptions.value.updateExisting
       options.skipNotFound = mappingOptions.value.skipNotFound
@@ -1120,7 +1117,6 @@ function resetWizard() {
   csvParseResult.value = null
   fieldMapping.value = {}
   mappingOptions.value = {
-    defaultJurisdiction: '',
     defaultTaxYear: new Date().getFullYear(),
     updateExisting: false,
     skipNotFound: true

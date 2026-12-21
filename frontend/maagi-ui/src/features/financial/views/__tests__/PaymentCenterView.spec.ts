@@ -6,12 +6,13 @@
  *  - Type/status chip filter updates store.filters + re-fetches
  *  - Empty state copy renders when items=[]
  *  - Pagination renders + clicking page 2 triggers setFilter({page:2}) + fetchList()
- *  - Sub-tab filter chips (F1 remap): client-side filter over store.items,
- *    no backend fetch; "Batches" tab is disabled (no data source yet)
+ *  - Tabs: Funds is the default (owner funds view); Payables, Approvals and
+ *    exceptions, and History filter store.items client-side; "Batches" is
+ *    disabled; old ?tab= values (owners, vendors, blocked) still land somewhere
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import PaymentCenterView from '../PaymentCenterView.vue'
 import type { Disbursement, DisbursementKPIs, DisbursementPagination } from '@/stores/disbursements'
@@ -26,6 +27,9 @@ const mockTransition = vi.fn().mockResolvedValue(null)
 let mockItems: Disbursement[] = []
 let mockKpis: DisbursementKPIs | null = null
 let mockPagination: DisbursementPagination | null = null
+// Most tests exercise the disbursement list, so they open on ?tab=payables.
+let mockQuery: Record<string, string> = { tab: 'payables' }
+const mockReplace = vi.fn()
 
 const mockStore = {
   items: [] as Disbursement[],
@@ -52,8 +56,39 @@ vi.mock('vue-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-router')>()
   return {
     ...actual,
-    useRoute: () => ({ query: {} }),
-    useRouter: () => ({ replace: vi.fn() }),
+    useRoute: () => ({ query: mockQuery }),
+    useRouter: () => ({ replace: mockReplace }),
+  }
+})
+
+const mockBatchList = vi.fn()
+vi.mock('@/services/disbursementBatchesApi', () => ({
+  disbursementBatchesApi: { list: (...args: unknown[]) => mockBatchList(...args) },
+}))
+
+const mockExceptionList = vi.fn()
+vi.mock('@/services/paymentExceptionsApi', () => ({
+  paymentExceptionsApi: { list: (...args: unknown[]) => mockExceptionList(...args) },
+}))
+
+const mockExpenseList = vi.fn()
+vi.mock('@/features/expenses/services/expenseApi', () => ({
+  expensesApiClient: { listExpenses: (...args: unknown[]) => mockExpenseList(...args) },
+}))
+
+const mockDisbList = vi.fn()
+vi.mock('@/services/disbursementApi', () => ({
+  disbursementApi: { list: (...args: unknown[]) => mockDisbList(...args) },
+}))
+
+let sseHandler: (() => void) | null = null
+vi.mock('@/composables/useSSE', async () => {
+  const { ref } = await import('vue')
+  return {
+    useSSE: (opts: { endpoint: string; onEvent: () => void }) => {
+      if (opts.endpoint === 'financial') sseHandler = opts.onEvent
+      return { isConnected: ref(true) }
+    },
   }
 })
 
@@ -123,8 +158,6 @@ function makeKPIs(overrides: Partial<DisbursementKPIs> = {}): DisbursementKPIs {
     pendingDepositTotal: 200000,
     pendingConfirmationCount: 1,
     pendingConfirmationTotal: 100000,
-    pendingValidationCount: 0,
-    pendingValidationTotal: 0,
     dueWithin7dCount: 4,
     dueWithin7dTotal: 400000,
     currency: 'XOF',
@@ -155,10 +188,31 @@ function mountView() {
           props: ['modelValue', 'disbursementId'],
           emits: ['update:modelValue', 'transitioned'],
         },
-        PrepareWaveDrawer: {
-          template: '<div v-if="modelValue" data-testid="prepare-wave-drawer" />',
-          props: ['modelValue'],
-          emits: ['update:modelValue', 'created'],
+        PaymentCenterFundsTab: {
+          template: '<div data-testid="funds-tab" :data-as-of="asOf" @click="$emit(\'update:asOf\', \'2026-09-30\')"><button data-testid="stub-prepare-batch" @click.stop="$emit(\'prepareBatch\', [{ ownerId: \'kone\' }])" /></div>',
+          props: ['search', 'asOf'],
+          emits: ['disburse', 'update:asOf', 'prepareBatch'],
+          methods: { reload: () => undefined, readyOwners: () => [{ ownerId: 'all-ready' }] },
+        },
+        PaymentCenterBatchesTab: {
+          template: '<div data-testid="batches-tab" />',
+          emits: ['loaded'],
+          methods: { reload: () => undefined, open: () => undefined },
+        },
+        PayablesBillsPanel: {
+          template: '<div data-testid="bills-panel" :data-mode="mode" @click="$emit(\'loaded\', 2)" />',
+          props: ['mode', 'paidFrom', 'paidTo'],
+          emits: ['loaded', 'summary', 'paid'],
+          methods: { reload: () => undefined },
+        },
+        PaymentCenterApprovalsTab: {
+          template: '<div data-testid="approvals-tab"><button data-testid="stub-open-disbursement" @click="$emit(\'openDisbursement\', \'d-pending\')" /></div>',
+          emits: ['loaded', 'openDisbursement', 'viewBatch', 'disburse', 'changed'],
+        },
+        BatchPlanDrawer: {
+          template: '<div v-if="modelValue" data-testid="batch-plan-drawer" :data-owners="owners.map(o => o.ownerId).join(\',\')" />',
+          props: ['modelValue', 'owners'],
+          emits: ['update:modelValue', 'created', 'view'],
         },
       },
     },
@@ -173,9 +227,36 @@ describe('PaymentCenterView', () => {
     mockItems = []
     mockKpis = null
     mockPagination = null
+    mockQuery = { tab: 'payables' }
+    mockReplace.mockReset()
+    mockBatchList.mockReset().mockResolvedValue([])
+    mockExceptionList.mockReset().mockResolvedValue({ items: [], counts: {}, total: 0 })
+    mockDisbList.mockReset().mockImplementation(async (f: { statuses?: string[] }) => ({ items: [], total: f.statuses?.includes('draft') ? 7 : 40, page: 1 }))
+    sseHandler = null
+    mockExpenseList.mockReset().mockResolvedValue({ expenses: [], total: 4, amount_total: 340000, currency: 'XOF' })
     mockFetchList.mockReset().mockResolvedValue(undefined)
     mockFetchKPIs.mockReset().mockResolvedValue(undefined)
     mockSetFilter.mockReset()
+  })
+
+  it('refetches when the financial stream announces a payment change', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = mountView()
+      await flushPromises()
+      expect(wrapper.find('[data-testid="payment-center-live"]').exists()).toBe(true)
+      mockFetchList.mockClear()
+      mockExceptionList.mockClear()
+
+      sseHandler?.()
+      sseHandler?.() // bursts are debounced into one refetch
+      await vi.advanceTimersByTimeAsync(900)
+
+      expect(mockFetchList).toHaveBeenCalledTimes(1)
+      expect(mockExceptionList).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('calls fetchList and fetchKPIs on mount', async () => {
@@ -185,38 +266,41 @@ describe('PaymentCenterView', () => {
     expect(mockFetchKPIs).toHaveBeenCalledOnce()
   })
 
-  it('renders KPI strip when kpis has non-zero values', async () => {
+  it('shows one card per Payables step, with its count and total', async () => {
     mockKpis = makeKPIs()
+    mockQuery = { tab: 'payables' }
     const wrapper = mountView()
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-testid="kpi-strip"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="kpi-pending-signature"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="kpi-pending-deposit"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid^="payables-step-"]').map(c => c.attributes('data-testid')))
+      .toEqual(['payables-step-draft', 'payables-step-pending_signature', 'payables-step-deposited', 'payables-step-bills'])
+    expect(wrapper.find('[data-testid="payables-step-draft"]').text()).toContain('paymentCenter.payables.steps.draft')
+    expect(wrapper.find('[data-testid="kpi-strip"]').exists()).toBe(false)
   })
 
-  it('renders KPI strip with zero-state styling when all counts are zero', async () => {
-    // Updated 2026-05-24 polish: the strip is ALWAYS rendered so operators
-    // see what's being tracked even when there's no backlog. Empty tiles use
-    // muted styling (neutral border + dimmed count text) to read as "no
-    // current backlog" rather than alarming red zeros.
-    mockKpis = makeKPIs({
-      pendingSignatureCount: 0, pendingSignatureTotal: 0,
-      pendingDepositCount: 0, pendingDepositTotal: 0,
-      pendingConfirmationCount: 0, pendingConfirmationTotal: 0,
-      pendingValidationCount: 0, pendingValidationTotal: 0,
-      dueWithin7dCount: 0, dueWithin7dTotal: 0,
-    })
+  it('a step card filters the list to that step, and a second click shows every step again', async () => {
+    mockQuery = { tab: 'payables' }
     const wrapper = mountView()
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-testid="kpi-strip"]').exists()).toBe(true)
-    // All five tiles still mount but with muted styling.
-    expect(wrapper.find('[data-testid="kpi-pending-signature"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="kpi-pending-deposit"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="kpi-pending-confirmation"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="kpi-pending-validation"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="kpi-due-7d"]').exists()).toBe(true)
-    // Muted styling = neutral border + opacity-70 on the tile.
-    expect(wrapper.find('[data-testid="kpi-pending-signature"]').classes()).toContain('opacity-70')
+    mockSetFilter.mockClear()
+
+    await wrapper.find('[data-testid="payables-step-draft"]').trigger('click')
+    await flushPromises()
+    expect(mockSetFilter).toHaveBeenLastCalledWith({ status: 'draft', page: 1 })
+    expect(wrapper.find('[data-testid="payables-step-draft"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[data-testid="bills-panel"]').exists()).toBe(false)
+
+    await wrapper.find('[data-testid="payables-step-draft"]').trigger('click')
+    await flushPromises()
+    expect(mockSetFilter).toHaveBeenLastCalledWith({ status: undefined, statuses: ['draft', 'pending_signature', 'deposited'], page: 1 })
+  })
+
+  it('the bills card shows only the supplier bills', async () => {
+    mockQuery = { tab: 'payables' }
+    const wrapper = mountView()
+    await wrapper.vm.$nextTick()
+    await wrapper.find('[data-testid="payables-step-bills"]').trigger('click')
+    expect(wrapper.find('[data-testid="bills-panel"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid^="disbursement-row-"]')).toHaveLength(0)
   })
 
   it('renders empty state when items is empty', async () => {
@@ -238,37 +322,17 @@ describe('PaymentCenterView', () => {
     expect(rows).toHaveLength(2)
   })
 
-  it('type filter chip click calls setFilter and fetchList', async () => {
+  it('the payee type is a dropdown that filters the list', async () => {
+    mockQuery = { tab: 'payables' }
     const wrapper = mountView()
     await wrapper.vm.$nextTick()
 
-    // Click "owner" filter chip via data-testid
-    await wrapper.find('[data-testid="type-chip-owner"]').trigger('click')
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await wrapper.find('[data-testid="type-filter"]').setValue('owner')
+    await flushPromises()
 
     expect(mockSetFilter).toHaveBeenCalledWith(expect.objectContaining({ payeeType: 'owner', page: 1 }))
     expect(mockFetchList).toHaveBeenCalled()
-  })
-
-  it('status filter chip click calls setFilter and fetchList', async () => {
-    const wrapper = mountView()
-    await wrapper.vm.$nextTick()
-
-    await wrapper.find('[data-testid="status-chip-draft"]').trigger('click')
-    await new Promise(resolve => setTimeout(resolve, 10))
-
-    expect(mockSetFilter).toHaveBeenCalledWith(expect.objectContaining({ status: 'draft', page: 1 }))
-    expect(mockFetchList).toHaveBeenCalled()
-  })
-
-  it('clicking "all" status filter clears status filter', async () => {
-    const wrapper = mountView()
-    await wrapper.vm.$nextTick()
-
-    await wrapper.find('[data-testid="status-chip-all"]').trigger('click')
-    await new Promise(resolve => setTimeout(resolve, 10))
-
-    expect(mockSetFilter).toHaveBeenCalledWith(expect.objectContaining({ status: undefined, page: 1 }))
+    expect(wrapper.find('[data-testid="status-filter"]').exists()).toBe(false) // Payables filters steps with its cards
   })
 
   it('pagination renders and clicking page 2 calls setFilter({page:2}) + fetchList', async () => {
@@ -359,112 +423,262 @@ describe('PaymentCenterView', () => {
 
   // ─── Sub-tabs (F1 remap) ──────────────────────────────────────────────────
 
-  describe('sub-tabs', () => {
+  describe('tabs', () => {
     beforeEach(() => {
       mockItems = [
         makeDisbursement('d-draft', { status: 'draft', payeeType: 'owner' }),
         makeDisbursement('d-pending', { status: 'pending_signature', payeeType: 'owner' }),
         makeDisbursement('d-deposited', { status: 'deposited', payeeType: 'vendor' }),
         makeDisbursement('d-confirmed', { status: 'confirmed', payeeType: 'vendor' }),
-        makeDisbursement('d-validated', { status: 'validated', payeeType: 'owner' }),
+        makeDisbursement('d-paid', { status: 'confirmed', payeeType: 'owner' }),
         makeDisbursement('d-cancelled', { status: 'cancelled', payeeType: 'owner' }),
         makeDisbursement('d-failed', { status: 'failed', payeeType: 'vendor' }),
       ]
     })
 
-    it('defaults to the Payables tab, showing not-yet-paid statuses only', async () => {
+    it('opens on the Funds tab by default, without the disbursement list', async () => {
+      mockQuery = {}
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('[data-testid="payment-center-tab-funds"]').attributes('aria-selected')).toBe('true')
+      expect(wrapper.find('[data-testid="funds-tab"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="kpi-strip"]').exists()).toBe(false)
+      expect(wrapper.findAll('[data-testid^="disbursement-row-"]')).toHaveLength(0)
+    })
+
+    it('Payables shows what has not been sent yet', async () => {
       const wrapper = mountView()
       await wrapper.vm.$nextTick()
 
       expect(wrapper.find('[data-testid="payment-center-tab-payables"]').attributes('aria-selected')).toBe('true')
       const rows = wrapper.findAll('[data-testid^="disbursement-row-"]')
-      // draft, pending_signature, deposited, confirmed = 4 rows
-      expect(rows).toHaveLength(4)
-      expect(wrapper.find('[data-testid="disbursement-row-d-validated"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="disbursement-row-d-failed"]').exists()).toBe(false)
+      // draft, pending_signature, deposited — confirmed has left and is in History.
+      expect(rows).toHaveLength(3)
+      expect(wrapper.find('[data-testid="disbursement-row-d-confirmed"]').exists()).toBe(false)
     })
 
-    it('Owners tab filters to payeeType=owner without calling fetchList', async () => {
+    it('Approvals and exceptions shows the queue, counted before the tab is opened', async () => {
+      mockExceptionList.mockResolvedValue({ items: [], counts: {}, total: 10, actionTotal: 4 })
       const wrapper = mountView()
-      await wrapper.vm.$nextTick()
+      await flushPromises()
+      expect(wrapper.find('[data-testid="payment-center-tab-approvals"]').text()).toContain('4')
       mockFetchList.mockClear()
-
-      await wrapper.find('[data-testid="payment-center-tab-owners"]').trigger('click')
-      await wrapper.vm.$nextTick()
-
-      const rows = wrapper.findAll('[data-testid^="disbursement-row-"]')
-      expect(rows).toHaveLength(4) // d-draft, d-pending, d-validated, d-cancelled -> owner ones
-      expect(wrapper.find('[data-testid="disbursement-row-d-deposited"]').exists()).toBe(false)
-      // Purely client-side — no new backend fetch.
-      expect(mockFetchList).not.toHaveBeenCalled()
-    })
-
-    it('Vendors tab filters to payeeType=vendor', async () => {
-      const wrapper = mountView()
-      await wrapper.vm.$nextTick()
-
-      await wrapper.find('[data-testid="payment-center-tab-vendors"]').trigger('click')
-      await wrapper.vm.$nextTick()
-
-      const rows = wrapper.findAll('[data-testid^="disbursement-row-"]')
-      expect(rows).toHaveLength(3) // d-deposited, d-confirmed, d-failed
-    })
-
-    it('Approvals tab maps to status=pending_signature', async () => {
-      const wrapper = mountView()
-      await wrapper.vm.$nextTick()
 
       await wrapper.find('[data-testid="payment-center-tab-approvals"]').trigger('click')
       await wrapper.vm.$nextTick()
 
-      const rows = wrapper.findAll('[data-testid^="disbursement-row-"]')
-      expect(rows).toHaveLength(1)
-      expect(wrapper.find('[data-testid="disbursement-row-d-pending"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="approvals-tab"]').exists()).toBe(true)
+      expect(wrapper.findAll('[data-testid^="disbursement-row-"]')).toHaveLength(0)
+      expect(mockFetchList).not.toHaveBeenCalled()
+      expect(mockReplace).toHaveBeenLastCalledWith({ query: { tab: 'approvals' } })
+
+      await wrapper.find('[data-testid="stub-open-disbursement"]').trigger('click')
+      expect(mockReplace.mock.lastCall?.[0].query.d).toBe('d-pending')
     })
 
-    it('Blocked tab maps to status=failed', async () => {
+    it('History shows paid, cancelled and failed, asking the server for those steps', async () => {
       const wrapper = mountView()
       await wrapper.vm.$nextTick()
-
-      await wrapper.find('[data-testid="payment-center-tab-blocked"]').trigger('click')
-      await wrapper.vm.$nextTick()
-
-      const rows = wrapper.findAll('[data-testid^="disbursement-row-"]')
-      expect(rows).toHaveLength(1)
-      expect(wrapper.find('[data-testid="disbursement-row-d-failed"]').exists()).toBe(true)
-    })
-
-    it('History tab shows validated/confirmed/cancelled', async () => {
-      const wrapper = mountView()
-      await wrapper.vm.$nextTick()
+      mockSetFilter.mockClear()
 
       await wrapper.find('[data-testid="payment-center-tab-history"]').trigger('click')
       await wrapper.vm.$nextTick()
 
-      const rows = wrapper.findAll('[data-testid^="disbursement-row-"]')
-      expect(rows).toHaveLength(3) // validated, confirmed, cancelled
+      expect(wrapper.findAll('[data-testid^="disbursement-row-"]')).toHaveLength(4)
+      expect(mockSetFilter).toHaveBeenCalledWith({ status: undefined, statuses: ['confirmed', 'cancelled', 'failed'], page: 1 })
+      expect(wrapper.findAll('[data-testid="status-filter"] option').map(o => o.attributes('value')))
+        .toEqual(['all', 'confirmed', 'cancelled', 'failed'])
+      await wrapper.find('[data-testid="status-filter"]').setValue('failed')
+      expect(mockSetFilter).toHaveBeenLastCalledWith({ status: 'failed', page: 1 })
     })
 
-    it('Batches tab is disabled and clicking it does not change the active tab', async () => {
+    it('History filters by the day the money left, and shows that day', async () => {
+      mockQuery = { tab: 'history' }
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[data-testid="paid-on-d-paid"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="kpi-strip"]').exists()).toBe(false) // the step cards belong to Payables
+      mockSetFilter.mockClear()
+
+      await wrapper.find('[data-testid="history-paid-from"]').setValue('2026-09-01')
+      await wrapper.find('[data-testid="history-paid-from"]').trigger('change')
+      await wrapper.find('[data-testid="history-paid-to"]').setValue('2026-09-30')
+      await wrapper.find('[data-testid="history-paid-to"]').trigger('change')
+      expect(mockSetFilter).toHaveBeenLastCalledWith({ paidFrom: '2026-09-01', paidTo: '2026-09-30', page: 1 })
+
+      await wrapper.find('[data-testid="history-period-clear"]').trigger('click')
+      expect(mockSetFilter).toHaveBeenLastCalledWith({ paidFrom: undefined, paidTo: undefined, page: 1 })
+      expect(wrapper.find('[data-testid="history-period"]').exists()).toBe(true)
+
+      await wrapper.find('[data-testid="payment-center-tab-payables"]').trigger('click')
+      expect(wrapper.find('[data-testid="history-period"]').exists()).toBe(false)
+    })
+
+    it('History totals the payments and the supplier bills paid, and can list those bills', async () => {
+      mockQuery = { tab: 'history' }
+      mockPagination = { total: 87, page: 1, pageSize: 25, totalPages: 4, hasNext: true, hasPrevious: false, amountTotal: 24000000, currency: 'XOF' }
+      const wrapper = mountView()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="history-total"]').text()).toMatch(/paymentCenter.history.bills.payments.+24.000.000/)
+      expect(wrapper.find('[data-testid="history-bills-summary"]').text()).toMatch(/340.000/)
+      expect(mockExpenseList).toHaveBeenCalledWith({ status: 'paid' }, 1, 1)
+
+      await wrapper.find('[data-testid="history-bills-show"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-testid="bills-panel"]').attributes('data-mode')).toBe('paid')
+      expect(wrapper.findAll('[data-testid^="disbursement-row-"]')).toHaveLength(0)
+      expect(wrapper.find('[data-testid="status-filter"]').exists()).toBe(false)
+      expect((wrapper.find('[data-testid="type-filter"]').element as HTMLSelectElement).value).toBe('bills')
+
+      await wrapper.find('[data-testid="history-paid-from"]').setValue('2026-09-01')
+      await wrapper.find('[data-testid="history-paid-from"]').trigger('change')
+      await flushPromises()
+      expect(mockExpenseList).toHaveBeenLastCalledWith({ status: 'paid', paid_from: '2026-09-01' }, 1, 1)
+    })
+
+    it('the Payables cards follow the payee type', async () => {
+      mockQuery = { tab: 'payables' }
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+      mockFetchKPIs.mockClear()
+      await wrapper.find('[data-testid="type-filter"]').setValue('vendor')
+      await flushPromises()
+      expect(mockFetchKPIs).toHaveBeenCalledWith('vendor')
+      expect(wrapper.findAll('[data-testid="type-filter"] option').map(o => o.attributes('value'))).not.toContain('bills')
+    })
+
+    it('counts every payable and past payment from the server, bills included', async () => {
+      const wrapper = mountView()
+      await flushPromises()
+      expect(wrapper.find('[data-testid="payment-center-tab-payables"]').text()).toContain('7')
+      expect(wrapper.find('[data-testid="payment-center-tab-history"]').text()).toContain('44') // 40 payments + 4 bills paid
+
+      await wrapper.find('[data-testid="payment-center-tab-payables"]').trigger('click')
+      await wrapper.find('[data-testid="bills-panel"]').trigger('click') // 2 bills to pay
+      expect(wrapper.find('[data-testid="payment-center-tab-payables"]').text()).toContain('9')
+    })
+
+    it('shows each payable\'s funding, with the advance paid with it', async () => {
+      mockItems = [makeDisbursement('d-adv', {
+        status: 'pending_signature', payeeType: 'owner',
+        funding: { source: 'owner_funds', advance: 50000, advanceStatus: 'approved', batchId: 'b3', batchReference: 'B20261207-03' },
+      })]
+      mockQuery = { tab: 'payables' }
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+      const cell = wrapper.find('[data-testid="disbursement-funding-d-adv"]')
+      // This spec renders translation keys.
+      expect(cell.text()).toContain('paymentCenter.funding.owner_funds')
+      expect(cell.text()).toContain('paymentCenter.payables.plusAdvance')
+      expect(cell.text()).toContain('paymentCenter.batches.advanceStatus.approved')
+      expect(cell.text()).toContain('B20261207-03')
+    })
+
+    it('each disbursement is in exactly one of Payables or History', async () => {
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+      const payables = wrapper.findAll('[data-testid^="disbursement-row-"]').map(r => r.attributes('data-testid'))
+
+      await wrapper.find('[data-testid="payment-center-tab-history"]').trigger('click')
+      await wrapper.vm.$nextTick()
+      const history = wrapper.findAll('[data-testid^="disbursement-row-"]').map(r => r.attributes('data-testid'))
+
+      expect(payables.filter(id => history.includes(id))).toEqual([])
+    })
+
+    it.each([
+      ['owners', 'funds'],
+      ['vendors', 'payables'],
+      ['blocked', 'approvals'],
+    ])('an old ?tab=%s link opens %s', async (legacy, expected) => {
+      mockQuery = { tab: legacy }
       const wrapper = mountView()
       await wrapper.vm.$nextTick()
 
+      expect(wrapper.find(`[data-testid="payment-center-tab-${expected}"]`).attributes('aria-selected')).toBe('true')
+    })
+
+    it.each([
+      ['funds', ['prepare-wave-btn', 'new-disbursement-btn', 'funds-search'], ['generate-statement-btn', 'upload-bank-file-btn', 'search-input']],
+      ['payables', ['new-disbursement-btn', 'upload-bank-file-btn', 'search-input'], ['prepare-wave-btn', 'generate-statement-btn', 'funds-search']],
+      ['approvals', [], ['search-input', 'new-disbursement-btn', 'prepare-wave-btn', 'generate-statement-btn', 'upload-bank-file-btn']],
+      ['history', ['generate-statement-btn', 'search-input'], ['new-disbursement-btn', 'prepare-wave-btn', 'upload-bank-file-btn']],
+    ])('on %s, shows only the actions for that tab and one search', async (tab, shown, hidden) => {
+      mockQuery = { tab }
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+
+      for (const id of shown) expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).toBe(true)
+      for (const id of hidden) expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).toBe(false)
+      expect(wrapper.findAll('input[type="search"]')).toHaveLength(tab === 'approvals' ? 0 : 1)
+    })
+
+    it('a past ?as_of= shows the funds as they stood then, without disbursement actions', async () => {
+      mockQuery = { as_of: '2026-09-30' }
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('[data-testid="funds-tab"]').attributes('data-as-of')).toBe('2026-09-30')
+      expect(wrapper.find('[data-testid="prepare-wave-btn"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="new-disbursement-btn"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="funds-search"]').exists()).toBe(true)
+    })
+
+    it('ignores an as-of day that is not in the past', async () => {
+      mockQuery = { as_of: '2999-01-01' }
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('[data-testid="funds-tab"]').attributes('data-as-of')).toBe('')
+      expect(wrapper.find('[data-testid="new-disbursement-btn"]').exists()).toBe(true)
+    })
+
+    it('keeps the chosen as-of day in the URL', async () => {
+      mockQuery = {}
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+
+      await wrapper.find('[data-testid="funds-tab"]').trigger('click')
+      expect(mockReplace).toHaveBeenLastCalledWith({ query: { as_of: '2026-09-30' } })
+      expect(wrapper.find('[data-testid="new-disbursement-btn"]').exists()).toBe(false)
+    })
+
+    it('Batches lists the batches, with their count on the tab', async () => {
+      mockBatchList.mockResolvedValueOnce([{ id: 'b1' }, { id: 'b2' }])
+      const wrapper = mountView()
+      await flushPromises()
+
       const batchesTab = wrapper.find('[data-testid="payment-center-tab-batches"]')
-      expect(batchesTab.attributes('disabled')).toBeDefined()
+      expect(batchesTab.attributes('disabled')).toBeUndefined()
+      expect(batchesTab.text()).toContain('2')
 
       await batchesTab.trigger('click')
       await wrapper.vm.$nextTick()
-
-      // Still on Payables — the click on a disabled tab was a no-op.
-      expect(wrapper.find('[data-testid="payment-center-tab-payables"]').attributes('aria-selected')).toBe('true')
+      expect(wrapper.find('[data-testid="batches-tab"]').exists()).toBe(true)
+      expect(mockReplace).toHaveBeenLastCalledWith({ query: { tab: 'batches' } })
     })
 
-    it('shows the tab-empty-state when disbursements exist but none match the active tab', async () => {
-      mockItems = [makeDisbursement('d-validated-only', { status: 'validated', payeeType: 'owner' })]
+    it('prepares a batch for the owners selected on Funds, or for every ready owner from the toolbar', async () => {
+      mockQuery = {}
       const wrapper = mountView()
       await wrapper.vm.$nextTick()
 
-      // Default Payables tab excludes validated -> no rows, but items exist.
+      await wrapper.find('[data-testid="stub-prepare-batch"]').trigger('click')
+      expect(wrapper.find('[data-testid="batch-plan-drawer"]').attributes('data-owners')).toBe('kone')
+
+      const fromToolbar = mountView()
+      await fromToolbar.vm.$nextTick()
+      await fromToolbar.find('[data-testid="prepare-wave-btn"]').trigger('click')
+      expect(fromToolbar.find('[data-testid="batch-plan-drawer"]').attributes('data-owners')).toBe('all-ready')
+    })
+
+    it('shows the tab-empty-state when disbursements exist but none match the active tab', async () => {
+      mockItems = [makeDisbursement('d-paid-only', { status: 'confirmed', payeeType: 'owner' })]
+      const wrapper = mountView()
+      await wrapper.vm.$nextTick()
+
       expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="tab-empty-state"]').exists()).toBe(true)
     })

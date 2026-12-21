@@ -222,6 +222,27 @@ describe('MyWorkView', () => {
     expect(row.find('button[aria-label="Actions"]').exists()).toBe(false)
   })
 
+  it('titles a Payment Center item in the reader\'s language and opens the approvals queue', async () => {
+    const { reportingApi } = await import('@/services/reportingApi')
+    vi.mocked(reportingApi.getMyWorkItems).mockResolvedValueOnce({
+      ...mockItems,
+      items: [{
+        id: 'signature:d1', source: 'approval', work_type: 'payment_signature', title: 'Sign a disbursement',
+        subtitle: 'Jean-Marc Aney · B20261207-01', status: 'pending_approval', priority: 'high',
+        assignee_user_id: 'user-1', is_unassigned: false, editable: false,
+        link_entity_type: 'payment_exception', link_entity_id: 'signature:d1',
+      }],
+    } as never)
+    const { default: MyWorkView } = await import('../MyWorkView.vue')
+    const wrapper = mount(MyWorkView, mountOptions)
+    await flushPromises()
+
+    const row = wrapper.find('[data-testid="work-item-signature:d1"]')
+    expect(row.find('[data-testid="approval-title-link"]').text()).toBe('Sign a disbursement')
+    expect(row.findComponent({ name: 'RouterLink' }).props('to')).toEqual({ name: 'payment-center', query: { tab: 'approvals' } })
+    expect(row.text()).toContain('Finance')
+  })
+
   it('completes a task through the row action', async () => {
     const { tasksApi } = await import('@/services/tasksApi')
     const { default: MyWorkView } = await import('../MyWorkView.vue')

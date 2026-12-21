@@ -23,9 +23,12 @@ var (
 // StatementEmail is one statement (or preview) PDF emailed to an owner. The
 // mailer adds the agency's name and picks the language.
 type StatementEmail struct {
-	TenantID        domain.ID
-	To              string
-	OwnerName       string
+	TenantID  domain.ID
+	To        string
+	OwnerName string
+	// Owner, when known, is greeted with their title ("Mme Néné Balde", a
+	// company's manager), in the language the mailer picks.
+	Owner           *ownerDomain.Owner
 	PeriodLabel     string
 	StatementNumber string // empty for a preview
 	NetDue          domain.Money
@@ -81,6 +84,7 @@ func (s *OwnerStatementService) DeliverStatement(ctx context.Context, request St
 		TenantID:        statement.TenantID,
 		To:              to,
 		OwnerName:       statement.OwnerName,
+		Owner:           s.statementOwner(ctx, statement.TenantID, statement.OwnerID),
 		PeriodLabel:     statementPeriodLabel(statement.Period.StartDate, statement.Period.EndDate),
 		StatementNumber: statement.StatementNumber,
 		NetDue:          statement.NetAmount,
@@ -139,6 +143,7 @@ func (s *OwnerStatementService) SendStatementPreview(ctx context.Context, tenant
 		TenantID:    tenantID,
 		To:          to,
 		OwnerName:   owner.GetFullName(),
+		Owner:       owner,
 		PeriodLabel: p.Label,
 		NetDue:      domain.Money{Amount: preview.Totals.NetAmount.Amount, Currency: preview.Currency},
 		Preview:     true,
@@ -177,6 +182,16 @@ func (s *OwnerStatementService) ownerEmail(ctx context.Context, tenantID, ownerI
 		return strings.TrimSpace(owner.Email)
 	}
 	return strings.TrimSpace(fallback)
+}
+
+// statementOwner is the statement's owner, nil when it cannot be read (the
+// email then greets the name stored on the statement).
+func (s *OwnerStatementService) statementOwner(ctx context.Context, tenantID, ownerID domain.ID) *ownerDomain.Owner {
+	owner, err := s.ownerRepo.GetByID(ctx, tenantID, ownerID)
+	if err != nil {
+		return nil
+	}
+	return owner
 }
 
 // statementPeriodLabel names a statement's period: the month for a whole

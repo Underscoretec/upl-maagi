@@ -42,3 +42,88 @@ func (q *Queries) GetTenantAdminUserID(ctx context.Context, id pgtype.UUID) (pgt
 	err := row.Scan(&admin_user_id)
 	return admin_user_id, err
 }
+
+const listOwnerPortalEngagements = `-- name: ListOwnerPortalEngagements :many
+SELECT e.id,
+       e.engagement_type,
+       e.status,
+       COALESCE(e.start_date, e.created_at::date)::date AS start_date,
+       e.end_date,
+       COALESCE(NULLIF(e.commission_type, ''), 'percent')::text AS fee_type,
+       COALESCE(CASE WHEN e.commission_type = 'fixed' THEN e.commission_amount ELSE e.commission_rate END, 0)::float8 AS fee_value,
+       e.property_id,
+       COALESCE(p.title, '')::text AS property_title,
+       COALESCE(e.reference, '')::text AS reference,
+       e.created_at,
+       e.updated_at
+FROM engagement.engagements e
+LEFT JOIN property.properties p ON p.id = e.property_id AND p.tenant_id = e.tenant_id
+WHERE e.tenant_id = $1
+  AND e.owner_id = $2
+  AND e.status <> 'draft'
+  AND ($3::text IS NULL OR e.engagement_type = $3::text)
+  AND ($4::text IS NULL OR e.status = $4::text)
+ORDER BY COALESCE(e.start_date, e.created_at::date) DESC, e.created_at DESC
+`
+
+type ListOwnerPortalEngagementsParams struct {
+	TenantID       pgtype.UUID `json:"tenant_id"`
+	OwnerID        pgtype.UUID `json:"owner_id"`
+	EngagementType pgtype.Text `json:"engagement_type"`
+	Status         pgtype.Text `json:"status"`
+}
+
+type ListOwnerPortalEngagementsRow struct {
+	ID             pgtype.UUID        `json:"id"`
+	EngagementType string             `json:"engagement_type"`
+	Status         string             `json:"status"`
+	StartDate      pgtype.Date        `json:"start_date"`
+	EndDate        pgtype.Date        `json:"end_date"`
+	FeeType        string             `json:"fee_type"`
+	FeeValue       float64            `json:"fee_value"`
+	PropertyID     pgtype.UUID        `json:"property_id"`
+	PropertyTitle  string             `json:"property_title"`
+	Reference      string             `json:"reference"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+// The owner's engagements with the agency (rental, sales and tax), newest first, for the owner portal.
+// Drafts are the agency's work in progress and are left out. Optional filters: engagement_type and status.
+func (q *Queries) ListOwnerPortalEngagements(ctx context.Context, arg ListOwnerPortalEngagementsParams) ([]ListOwnerPortalEngagementsRow, error) {
+	rows, err := q.db.Query(ctx, listOwnerPortalEngagements,
+		arg.TenantID,
+		arg.OwnerID,
+		arg.EngagementType,
+		arg.Status,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOwnerPortalEngagementsRow{}
+	for rows.Next() {
+		var i ListOwnerPortalEngagementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EngagementType,
+			&i.Status,
+			&i.StartDate,
+			&i.EndDate,
+			&i.FeeType,
+			&i.FeeValue,
+			&i.PropertyID,
+			&i.PropertyTitle,
+			&i.Reference,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

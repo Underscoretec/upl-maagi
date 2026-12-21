@@ -10,10 +10,10 @@ import (
 // BulkImportJobTestSuite provides basic testing for BulkImportJob domain entity
 type BulkImportJobTestSuite struct {
 	suite.Suite
-	validTenantID    *domain.ID
-	validCreatedBy   *domain.ID
-	validConfig      ImportConfiguration
-	validJob         *BulkImportJob
+	validTenantID  *domain.ID
+	validCreatedBy *domain.ID
+	validConfig    ImportConfiguration
+	validJob       *BulkImportJob
 }
 
 func TestBulkImportJobTestSuite(t *testing.T) {
@@ -27,11 +27,11 @@ func (suite *BulkImportJobTestSuite) SetupTest() {
 	suite.validCreatedBy = &createdBy
 
 	suite.validConfig = ImportConfiguration{
-		FileFormat:             "csv",
-		Delimiter:              ",",
-		HasHeader:              true,
-		Encoding:               "utf-8",
-		FieldMappings:          map[string]string{
+		FileFormat: "csv",
+		Delimiter:  ",",
+		HasHeader:  true,
+		Encoding:   "utf-8",
+		FieldMappings: map[string]string{
 			"first_name": "FirstName",
 			"last_name":  "LastName",
 			"email":      "Email",
@@ -66,7 +66,7 @@ func (suite *BulkImportJobTestSuite) SetupTest() {
 // Test NewBulkImportJob creation
 func (suite *BulkImportJobTestSuite) TestNewBulkImportJob_Success() {
 	// Test successful job creation
-	
+
 	job, err := NewBulkImportJob(
 		JobTypeProspectImport,
 		"Test Job",
@@ -158,7 +158,7 @@ func (suite *BulkImportJobTestSuite) TestNewBulkImportJob_EmptyJobName() {
 // Test job start operations
 func (suite *BulkImportJobTestSuite) TestStart_Success() {
 	totalRecords := 1000
-	
+
 	err := suite.validJob.Start(totalRecords, *suite.validCreatedBy)
 
 	suite.NoError(err)

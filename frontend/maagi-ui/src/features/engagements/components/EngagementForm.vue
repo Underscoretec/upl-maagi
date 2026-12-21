@@ -305,6 +305,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchAllPages } from '@/utils/fetchAllPages'
@@ -402,9 +403,7 @@ async function loadProperties() {
     ])
     const ownerMap = new Map<string, string>()
     for (const owner of owners as unknown as Array<Record<string, string>>) {
-      const name =
-        owner.company_name || owner.companyName ||
-        [owner.first_name || owner.firstName, owner.last_name || owner.lastName].filter(Boolean).join(' ')
+      const name = titledPartyName(owner, t)
       if (name) ownerMap.set(owner.id, name)
     }
     propertyOptions.value = (properties as Array<Record<string, any>>)

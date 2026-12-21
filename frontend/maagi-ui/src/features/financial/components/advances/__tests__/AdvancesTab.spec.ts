@@ -146,7 +146,7 @@ describe('AdvancesTab', () => {
 
   it('has the new wording in French too', () => {
     const fr = frOwner.advances
-    expect(fr.page.tabs.review).toBe('À revoir')
+    expect(fr.page.title).toBeTruthy()
     expect(fr.actions.writeOff).toBeTruthy()
     expect(fr.detail.recoveries).toBeTruthy()
     expect(fr.table.unknownOwner).toBeTruthy()

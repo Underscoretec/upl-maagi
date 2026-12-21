@@ -417,6 +417,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { accountApi } from '@/services/accountApi'
 import type {
   RenterAccount,
@@ -565,14 +566,18 @@ function toggleAccount(id: string) {
 }
 
 function accountName(account: any): string {
-  return account.renterName || account.ownerName || account.id.substring(0, 12)
+  return (
+    titledName(account.renterName, account.renterSalutation, t) ||
+    titledName(account.ownerName, account.ownerSalutation, t) ||
+    account.id.substring(0, 12)
+  )
 }
 
 function accountNameById(id: string): string {
   const renter = props.renterAccounts.find((a) => a.id === id)
-  if (renter) return renter.renterName || id.substring(0, 12)
+  if (renter) return titledName(renter.renterName, renter.renterSalutation, t) || id.substring(0, 12)
   const owner = props.ownerAccounts.find((a) => a.id === id)
-  if (owner) return owner.ownerName || id.substring(0, 12)
+  if (owner) return titledName(owner.ownerName, owner.ownerSalutation, t) || id.substring(0, 12)
   return id.substring(0, 12)
 }
 

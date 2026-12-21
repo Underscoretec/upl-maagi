@@ -15,6 +15,7 @@ import (
 	propertyDomain "maagi/internal/modules/property/domain"
 	rentalServices "maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
+	reportingServices "maagi/internal/modules/reporting/application/services"
 	tenantResolvers "maagi/internal/modules/tenant/application/resolvers"
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	userServices "maagi/internal/modules/user/application/services"
@@ -341,9 +342,12 @@ func (m *FinancialModule) RegisterRoutes(
 	// Surface standing renter credit (overpayments + opening-balance seeds) on the
 	// renter Account Ledger so those movements aren't invisible.
 	accountHandler.WithRenterCreditReader(repositories.NewRenterCreditRepository(app.PilotPgxPool))
+	ownerFundsService := financialServices.NewOwnerFundsService(repositories.NewOwnerFundsRepository(app.PilotPgxPool))
+	accountHandler.WithOwnerFundsService(ownerFundsService)
 
 	// Create expense and vendor handlers
-	m.expenseHandler = financialHandlers.NewExpenseHandler(m.expenseService)
+	m.expenseHandler = financialHandlers.NewExpenseHandler(m.expenseService).
+		WithSummarizer(repositories.NewExpenseRepository(app.PilotPgxPool).(*repositories.ExpenseRepository))
 	m.vendorHandler = financialHandlers.NewVendorHandler(m.vendorService)
 
 	// Phase 2b: Create LedgerAdjustmentHandler
@@ -380,8 +384,13 @@ func (m *FinancialModule) RegisterRoutes(
 	// TODO Phase 3: wire real owner/vendor/rental resolvers here.
 	stubPayeeResolver := &stubPayeeResolverImpl{}
 
+	partyAccountChanges, ok := m.partyAccountRepo.(financialDomain.PartyAccountChangeRepository)
+	if !ok {
+		return fmt.Errorf("financial: party account repository cannot record account changes")
+	}
 	m.partyAccountService = financialServices.NewPartyAccountService(
 		m.partyAccountRepo,
+		partyAccountChanges,
 		database.NewPgxTxManager(app.PilotPgxPool),
 		app.Logger,
 	)
@@ -402,6 +411,11 @@ func (m *FinancialModule) RegisterRoutes(
 		m.disbursementService.WithDisbursementPgxWriter(w).WithTxManager(database.NewPgxTxManager(app.PilotPgxPool)).
 			WithPaymentRepository(repositories.NewDisbursementPaymentRepository(app.PilotPgxPool)).
 			WithChannelValidator(channelValidator)
+		// disbursement.paid → the owner's payout notice; without the outbox no notice would go out.
+		if app.OutboxStore == nil {
+			app.Logger.Fatal("financial: the outbox is not wired — payout notices cannot be sent")
+		}
+		m.disbursementService.WithOutbox(app.OutboxStore)
 	} else {
 		app.Logger.Fatal("financial: disbursementRepo does not implement the pgx tx-writer — DisbursementService.Transition cannot run on pgx")
 	}
@@ -423,6 +437,15 @@ func (m *FinancialModule) RegisterRoutes(
 	// than creating a second instance.
 	if concreteLedger, ok := m.ledgerRepo.(*repositories.LedgerRepository); ok {
 		clearedFundsReader := financialServices.NewOwnerClearedFundsReader(concreteLedger, m.ownerAccountRepo)
+
+		// Owner tax reserve (property tax redesign P0.3 step 2): the posting primitive for set-asides and
+		// releases. No caller yet; the deduction run (step 3) uses it.
+		var lockAcct financialServices.OwnerAccountPgxWriter
+		if w, ok := m.ownerAccountRepo.(*repositories.OwnerAccountRepository); ok {
+			lockAcct = w
+		}
+		m.ownerTaxReserveService = financialServices.NewOwnerTaxReserveService(
+			concreteLedger, m.ownerAccountRepo, database.NewPgxTxManager(app.PilotPgxPool), lockAcct)
 		m.disbursementService.
 			WithFeatureFlags(sharedConfig.GetGlobalFlags()).
 			WithOwnerClearedFundsReader(clearedFundsReader)
@@ -443,8 +466,9 @@ func (m *FinancialModule) RegisterRoutes(
 						return sharedDomain.Money{}, err
 					}
 					reserve := cleared.Available.Amount
-					if acct, aErr := ownerAccounts.GetByOwnerID(ctx, ownerID, tenantID); aErr == nil && acct.Balance.Amount < reserve {
-						reserve = acct.Balance.Amount
+					// The balance includes money set aside for the owner's property tax, which cannot fund a cost.
+					if acct, aErr := ownerAccounts.GetByOwnerID(ctx, ownerID, tenantID); aErr == nil && acct.Balance.Amount-cleared.TaxReserved.Amount < reserve {
+						reserve = acct.Balance.Amount - cleared.TaxReserved.Amount
 					}
 					if pending != nil {
 						if p, pErr := pending.SumPendingOwnerDisbursements(ctx, ownerID, tenantID); pErr == nil {
@@ -490,6 +514,52 @@ func (m *FinancialModule) RegisterRoutes(
 	// Disbursement lifecycle (compat shim). The setter is nil-safe so existing
 	// deployments that have not yet run the disbursement migrations are unaffected.
 	accountHandler.WithDisbursementService(m.disbursementService)
+
+	// Payment Center batches with a funding plan: batch disbursements are checked against the
+	// owner funds read model (locked), and any excess becomes an owner advance request.
+	// Batch advances are approved without being paid and leave with the owner's disbursement when
+	// the batch is sent; every agency-funded advance approval checks the agency funds available.
+	batchStore := repositories.NewDisbursementBatchRepository(app.PilotPgxPool)
+	if m.disbursementHandler != nil {
+		m.disbursementHandler.WithFundingReader(batchStore).
+			WithDetailReader(repositories.NewDisbursementDetailRepository(app.PilotPgxPool)).
+			WithSummarizer(repositories.NewDisbursementRepository(app.PilotPgxPool).(*repositories.DisbursementRepository))
+	}
+	// Vendor payments pay approved bills: sending one marks its bills paid and posts their
+	// payments; a bill being paid can't be paid or voided by hand.
+	billStore := repositories.NewDisbursementBillRepository(app.PilotPgxPool)
+	m.disbursementService.WithBills(billStore, m.expenseService)
+	m.expenseService.WithOpenBillPayments(billStore)
+	if m.expenseHandler != nil {
+		m.expenseHandler.WithOpenBillPayments(billStore)
+	}
+	if m.disbursementHandler != nil {
+		m.disbursementHandler.WithBillsReader(m.disbursementService)
+	}
+	m.disbursementService.WithOwnerAvailableFundsReader(ownerFundsService).WithBatchAdvanceChecker(batchStore).
+		WithSummarizer(repositories.NewDisbursementRepository(app.PilotPgxPool).(*repositories.DisbursementRepository))
+	if m.ownerAdvanceService != nil {
+		m.ownerAdvanceService.WithAgencyFundsGuard(batchStore)
+	}
+	if m.paymentBatchHandler != nil && m.ownerAdvanceService != nil {
+		m.paymentBatchHandler.WithDisbursementBatches(financialServices.NewDisbursementBatchService(
+			batchStore, ownerFundsService, m.disbursementService, m.ownerAdvanceService,
+		).WithTxManager(database.NewPgxTxManager(app.PilotPgxPool)))
+	}
+	// Approvals and exceptions: the Payment Center tab, and the same items in My Work.
+	paymentExceptions := financialServices.NewPaymentExceptionService(
+		repositories.NewPaymentExceptionRepository(app.PilotPgxPool), ownerFundsService)
+	if m.paymentBatchHandler != nil {
+		m.paymentBatchHandler.WithPaymentExceptions(paymentExceptions).
+			WithRecoveryPlans(financialServices.NewOwnerRecoveryPlanService(
+				repositories.NewOwnerRecoveryPlanRepository(app.PilotPgxPool), ownerFundsService,
+			).WithTxManager(database.NewPgxTxManager(app.PilotPgxPool)))
+	}
+	if rm, ok := app.ModuleRegistry.GetModule("Reporting").(*ReportingModule); ok && rm != nil {
+		if kt, ok := rm.GetKPITrackerService().(*reportingServices.KPITrackerService); ok {
+			kt.SetWorkItemApprovalReader(paymentExceptionWorkItems{svc: paymentExceptions})
+		}
+	}
 
 	// Phase 11 — Dashboard: create handler composing expense, vendor, advance services.
 	m.dashboardHandler = financialHandlers.NewDashboardHandler(
@@ -820,7 +890,8 @@ func (m *FinancialModule) RegisterRoutes(
 		m.expenseService,
 		m.ownerAdvanceService,
 		app.Logger,
-	)
+	).WithPayoutMirror(m.disbursementRepo, repositories.NewDisbursementPaymentRepository(app.PilotPgxPool),
+		repositories.NewOwnerNameReader(app.PilotPgxPool))
 	financialRoutes.SetupReviewRoutes(app.Router,
 		financialHandlers.NewReviewHandler(m.reviewService).WithOwnerNames(repositories.NewOwnerNameReader(app.PilotPgxPool)),
 		authService, authzService)

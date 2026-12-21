@@ -34,7 +34,7 @@
               <UserCircleIcon class="h-6 w-6 text-blue-600" />
             </div>
             <div>
-              <h4 class="text-sm font-semibold text-gray-900">{{ lease.renterName || lease.tenantName || t('properties.detail.renterPlaceholder') }}</h4>
+              <h4 class="text-sm font-semibold text-gray-900">{{ titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t) || t('properties.detail.renterPlaceholder') }}</h4>
               <p v-if="lease.unitNumber" class="text-xs text-gray-500">{{ lease.unitNumber }}</p>
             </div>
           </div>
@@ -69,7 +69,7 @@
                 <UserCircleIcon class="h-6 w-6 text-gray-400" />
               </div>
               <div>
-                <h4 class="text-sm font-medium text-gray-700">{{ lease.renterName || lease.tenantName || t('properties.detail.renterPlaceholder') }}</h4>
+                <h4 class="text-sm font-medium text-gray-700">{{ titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t) || t('properties.detail.renterPlaceholder') }}</h4>
                 <p v-if="lease.unitNumber" class="text-xs text-gray-500">{{ lease.unitNumber }}</p>
               </div>
             </div>
@@ -192,6 +192,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatCalendarDate } from '@/utils/date'
 import {
   UserCircleIcon,

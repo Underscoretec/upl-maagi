@@ -46,11 +46,6 @@ func (r *VendorRepository) saveBankDetails(ctx context.Context, v *domain.Vendor
 	if r.accounts == nil {
 		return errors.New("vendor repository: no party account repository for bank details")
 	}
-	raw, err := json.Marshal(vendorBankDetailsMap(v))
-	if err != nil {
-		return fmt.Errorf("vendor bank details: %w", err)
-	}
-	details := sharedDomain.JSONRaw(raw)
 	label := v.BankDetails.BankName
 	if label == "" {
 		label = "Bank"
@@ -58,23 +53,58 @@ func (r *VendorRepository) saveBankDetails(ctx context.Context, v *domain.Vendor
 	label += " – " + firstNonEmpty(v.BankDetails.AccountHolder, v.DisplayName)
 
 	existing, err := r.accounts.FindPrimaryForHolder(ctx, domain.HolderTypeVendor, v.ID, domain.DestinationKindBankTransfer, v.TenantID)
+	if err != nil && !errors.Is(err, domain.ErrPartyAccountNoPrimary) {
+		return fmt.Errorf("vendor bank details: %w", err)
+	}
+	var stored *domain.PartyAccount
+	if err == nil && existing.Kind == domain.DestinationKindBankTransfer {
+		stored = existing
+	}
+	// Vendor responses show numbers masked: a form that sends them back
+	// unchanged keeps the stored numbers (same rule as PartyAccountService.Update).
+	raw, mErr := json.Marshal(stored.KeepStoredNumbers(vendorBankDetailsMap(v)))
+	if mErr != nil {
+		return fmt.Errorf("vendor bank details: %w", mErr)
+	}
+	details := sharedDomain.JSONRaw(raw)
+
 	switch {
-	case err == nil && existing.Kind == domain.DestinationKindBankTransfer:
-		existing.Details = details
-		existing.Label = label
-		existing.HolderName = v.DisplayName
-		existing.UpdatedBy = v.UpdatedBy
-		existing.UpdatedAt = v.UpdatedAt
-		return r.accounts.Update(ctx, existing)
+	case stored != nil:
+		before := *stored
+		stored.Details = details
+		stored.Label = label
+		stored.HolderName = v.DisplayName
+		stored.UpdatedBy = v.UpdatedBy
+		stored.UpdatedAt = v.UpdatedAt
+		if err := r.accounts.Update(ctx, stored); err != nil {
+			return err
+		}
+		return r.recordBankChange(ctx, &before, stored, domain.PartyAccountChangeUpdated, v.UpdatedBy)
 	case err == nil:
 		// The primary account is not a bank account: keep it, and add the bank
 		// account as a non-primary one.
 		return r.createVendorBankAccount(ctx, v, details, label, false)
-	case errors.Is(err, domain.ErrPartyAccountNoPrimary):
-		return r.createVendorBankAccount(ctx, v, details, label, true)
 	default:
-		return fmt.Errorf("vendor bank details: %w", err)
+		return r.createVendorBankAccount(ctx, v, details, label, true)
 	}
+}
+
+// recordBankChange appends the account's history row in the vendor's
+// transaction, as PartyAccountService does for its own writes; an edit that
+// changes nothing records nothing.
+func (r *VendorRepository) recordBankChange(ctx context.Context, before, after *domain.PartyAccount, action domain.PartyAccountChangeAction, by sharedDomain.ID) error {
+	history, ok := r.accounts.(domain.PartyAccountChangeRepository)
+	if !ok {
+		return nil
+	}
+	changes := domain.DiffPartyAccounts(before, after)
+	if action == domain.PartyAccountChangeUpdated && len(changes) == 0 {
+		return nil
+	}
+	if err := history.RecordChange(ctx, domain.NewPartyAccountChange(after, action, by, changes)); err != nil {
+		return fmt.Errorf("vendor bank details history: %w", err)
+	}
+	return nil
 }
 
 func (r *VendorRepository) createVendorBankAccount(ctx context.Context, v *domain.Vendor, details sharedDomain.JSONRaw, label string, primary bool) error {
@@ -87,7 +117,10 @@ func (r *VendorRepository) createVendorBankAccount(ctx context.Context, v *domai
 	if err != nil {
 		return err
 	}
-	return r.accounts.Create(ctx, pa)
+	if err := r.accounts.Create(ctx, pa); err != nil {
+		return err
+	}
+	return r.recordBankChange(ctx, nil, pa, domain.PartyAccountChangeCreated, createdBy)
 }
 
 // attachBankDetails fills BankDetails from each vendor's primary bank

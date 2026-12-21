@@ -9,6 +9,8 @@ import { CustomerExperienceService } from '@/services/customerExperienceService'
 import type { NotificationCenter as NotificationCenterType } from '@/types/customerExperience'
 
 vi.mock('@/services/customerExperienceService')
+const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(), promptDialog: vi.fn() }))
+vi.mock('@/composables/useConfirmDialog', () => dialog)
 
 const service = vi.mocked(CustomerExperienceService)
 
@@ -234,9 +236,10 @@ describe('NotificationCenter', () => {
 
   it('deletes a notification after confirmation', async () => {
     await mountComponent()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    dialog.confirmDialog.mockResolvedValue(true)
 
     await wrapper.find('button[title="Delete"]').trigger('click')
+    await flushPromises()
 
     expect(store.notifications).toHaveLength(2)
     expect(wrapper.text()).not.toContain('Water cut')
@@ -244,9 +247,10 @@ describe('NotificationCenter', () => {
 
   it('keeps the notification when deletion is not confirmed', async () => {
     await mountComponent()
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    dialog.confirmDialog.mockResolvedValue(false)
 
     await wrapper.find('button[title="Delete"]').trigger('click')
+    await flushPromises()
 
     expect(store.notifications).toHaveLength(3)
   })

@@ -336,7 +336,7 @@
                   </td>
                   <td class="px-6 py-4">
                     <div class="text-sm text-gray-900 truncate max-w-xs">{{ request.title }}</div>
-                    <div v-if="request.tenantName" class="text-xs text-gray-500">{{ request.tenantName }}</div>
+                    <div v-if="request.tenantName" class="text-xs text-gray-500">{{ titledName(request.tenantName, request.tenantSalutation, $t) }}</div>
                   </td>
                   <td class="px-6 py-4 whitespace-nowrap">
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 capitalize">
@@ -428,7 +428,7 @@
               </td>
               <td class="px-6 py-4">
                 <div class="text-sm text-gray-900 truncate max-w-xs">{{ request.title }}</div>
-                <div v-if="request.tenantName" class="text-xs text-gray-500">{{ request.tenantName }}</div>
+                <div v-if="request.tenantName" class="text-xs text-gray-500">{{ titledName(request.tenantName, request.tenantSalutation, $t) }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 capitalize">
@@ -607,6 +607,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { formatCalendarDate } from '@/utils/date'
+import { titledName } from '@/utils/partyName'
 import { useSSE } from '@/composables/useSSE'
 import {
   PlusIcon,

@@ -102,6 +102,15 @@ var knobScope = map[string]LayerScope{
 	"billing.go_live_month": {Tenant: true},
 	// who holds a new lease's deposit: a country default, overridable per agency (each lease keeps its own value)
 	"leasing.deposit_custody_default": {Country: true, Tenant: true},
+	// declaration fee policy: agency-level only; the country's fee scale is the cap (no country override)
+	"tax.declaration_fee.policy":           {Tenant: true},
+	"tax.declaration_fee.discount_percent": {Tenant: true},
+	// internal declaration calendar: the pack gives the defaults, the agency may override (statutory dates never change)
+	"tax.declaration.reminder_days":               {Tenant: true},
+	"tax.supplementary_declaration.internal_days": {Tenant: true},
+	"tax.declaration.internal_target_overrides":   {Tenant: true},
+	// whether people are named with their title: a country default, overridable per agency
+	"localization.party_titles": {Country: true, Tenant: true},
 	// presentation order of the first-invoice lines: a country default, overridable per agency
 	"billing.first_payment.line_order": {Country: true, Tenant: true},
 

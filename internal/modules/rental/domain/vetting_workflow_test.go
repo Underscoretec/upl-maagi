@@ -31,11 +31,11 @@ func (suite *VettingWorkflowTestSuite) TestNewVettingWorkflow_Success() {
 	// Arrange
 	workflowType := WorkflowTypeBasic
 	vettingRules := VettingRules{
-		VerifyIdentity:      true,
-		VerifyEmployment:    true,
-		VerifyIncome:        true,
-		CheckCreditHistory:  true,
-		CheckBackground:     false,
+		VerifyIdentity:          true,
+		VerifyEmployment:        true,
+		VerifyIncome:            true,
+		CheckCreditHistory:      true,
+		CheckBackground:         false,
 		MinimumIncomeMultiplier: 3.0,
 	}
 
@@ -82,7 +82,7 @@ func (suite *VettingWorkflowTestSuite) TestNewVettingWorkflow_ZeroProspectID() {
 	assert.NotPanics(suite.T(), func() {
 		NewVettingWorkflow(zeroID, workflowType, vettingRules, suite.tenantID, suite.createdBy)
 	})
-	
+
 	// If it succeeds, make sure the workflow is still valid
 	if err == nil {
 		assert.NotNil(suite.T(), workflow)

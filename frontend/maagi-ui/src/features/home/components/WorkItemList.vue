@@ -39,8 +39,8 @@
                   :to="approvalLink(item)!"
                   class="text-primary-700 hover:underline"
                   data-testid="approval-title-link"
-                >{{ item.title }}</router-link>
-                <template v-else>{{ item.title }}</template>
+                >{{ itemTitle(item) }}</router-link>
+                <template v-else>{{ itemTitle(item) }}</template>
                 <span
                   v-if="!item.editable && item.source !== 'approval'"
                   class="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 bg-indigo-50 rounded px-1.5 py-0.5"
@@ -174,7 +174,7 @@ const emit = defineEmits<{
   (e: 'start' | 'complete' | 'snooze' | 'cancel' | 'reassign', item: WorkItem): void
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 // Kebab menu — one open at a time; a fixed backdrop closes it on outside click.
 const openMenu = ref<string | null>(null)
@@ -200,7 +200,7 @@ const WORK_TYPE: Record<string, { key: string; fallback: string; cls: string; do
 }
 
 const workTypeChip = (wt: string) => {
-  const m = WORK_TYPE[wt] ?? WORK_TYPE.general
+  const m = WORK_TYPE[wt] ?? (wt.startsWith('payment_') ? WORK_TYPE.owner_decision : WORK_TYPE.general)
   return { label: t(`home.myWork.workType.${m.key}`, m.fallback), cls: m.cls, dot: m.dot }
 }
 
@@ -226,11 +226,23 @@ const dueLabel = (due: string): string => {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-// Approval rows (source "approval", linked to a prospect) open the approver screen.
-const approvalLink = (item: WorkItem): RouteLocationRaw | null =>
-  item.source === 'approval' && item.link_entity_type === 'prospect' && item.link_entity_id
-    ? { name: 'lease-approval-prospect', params: { prospectId: item.link_entity_id } }
-    : null
+// Approval rows open where the decision is made: a proforma on the approver screen, a payment
+// exception in the Payment Center's approvals and exceptions queue.
+const approvalLink = (item: WorkItem): RouteLocationRaw | null => {
+  if (item.source !== 'approval' || !item.link_entity_id) return null
+  if (item.link_entity_type === 'prospect') return { name: 'lease-approval-prospect', params: { prospectId: item.link_entity_id } }
+  if (item.link_entity_type === 'payment_exception') return { name: 'payment-center', query: { tab: 'approvals' } }
+  return null
+}
+
+// Payment Center items are titled in the reader's language from their kind.
+const itemTitle = (item: WorkItem): string => {
+  if (item.work_type.startsWith('payment_')) {
+    const key = `home.myWork.payment.${item.work_type.slice('payment_'.length)}`
+    if (te(key)) return t(key)
+  }
+  return item.title
+}
 
 const maintenanceLink = (item: WorkItem): RouteLocationRaw => ({
   name: 'agency-maintenance-request-detail',

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
-	
+
 	"maagi/internal/modules/rental/domain"
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	sharedDomain "maagi/internal/shared/domain"
@@ -40,7 +40,7 @@ type ReminderServiceTestSuite struct {
 	eventBus            *MockEventBus
 	logger              *MockLogger
 	config              ReminderConfig
-	
+
 	testTenantID  sharedDomain.ID
 	testUserID    sharedDomain.ID
 	testLeaseID   sharedDomain.ID
@@ -53,16 +53,16 @@ func (suite *ReminderServiceTestSuite) SetupSuite() {
 	suite.testUserID = sharedDomain.NewID()
 	suite.testLeaseID = sharedDomain.NewID()
 	suite.testPaymentID = sharedDomain.NewID()
-	
+
 	suite.config = ReminderConfig{
-		RentDueReminderDays:       []int{7, 3, 1},
-		LeaseExpiryReminderDays:   []int{60, 30, 14, 7},
+		RentDueReminderDays:         []int{7, 3, 1},
+		LeaseExpiryReminderDays:     []int{60, 30, 14, 7},
 		OverdueReminderIntervalDays: 3,
-		EnableEmailReminders:      true,
-		EnableSMSReminders:        false,
-		EnablePushNotifications:   false,
-		DefaultTimezone:           "UTC",
-		ReminderSendTime:          "09:00",
+		EnableEmailReminders:        true,
+		EnableSMSReminders:          false,
+		EnablePushNotifications:     false,
+		DefaultTimezone:             "UTC",
+		ReminderSendTime:            "09:00",
 	}
 }
 
@@ -74,11 +74,11 @@ func (suite *ReminderServiceTestSuite) SetupTest() {
 	suite.emailService = new(MockEmailService)
 	suite.eventBus = new(MockEventBus)
 	suite.logger = new(MockLogger)
-	
+
 	// Create test time provider with fixed time
 	baseTime := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
 	timeProvider := NewTestTimeProvider(baseTime)
-	
+
 	suite.service = NewReminderServiceWithTimeProvider(
 		suite.leaseRepo,
 		suite.renterRepo,
@@ -90,7 +90,7 @@ func (suite *ReminderServiceTestSuite) SetupTest() {
 		timeProvider,
 		suite.config,
 	)
-	
+
 	// Setup logger expectations
 	suite.logger.On("Info", mock.Anything, mock.Anything).Maybe()
 	suite.logger.On("Error", mock.Anything, mock.Anything).Maybe()
@@ -106,19 +106,19 @@ func (suite *ReminderServiceTestSuite) SetupTest() {
 func (suite *ReminderServiceTestSuite) TestProcessLeaseExpiryReminders() {
 	// Create test data - lease expiring in 30 days using constructors
 	baseTime := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
-	startDate := baseTime.AddDate(-1, 0, 0)  // Started 1 year ago
-	endDate := baseTime.AddDate(0, 0, 30)    // Expires in 30 days from baseTime
+	startDate := baseTime.AddDate(-1, 0, 0) // Started 1 year ago
+	endDate := baseTime.AddDate(0, 0, 30)   // Expires in 30 days from baseTime
 	renterID := suite.testUserID
 	testLease, err := domain.NewLease(
 		context.Background(),
-		sharedDomain.NewID(),              // propertyID
-		&renterID,                         // tenantUserID (as pointer)
-		suite.testTenantID,                // tenantID
-		suite.testUserID,                  // createdBy
-		sharedDomain.Money{Amount: 500000, Currency: "XOF"}, // monthlyRent
+		sharedDomain.NewID(), // propertyID
+		&renterID,            // tenantUserID (as pointer)
+		suite.testTenantID,   // tenantID
+		suite.testUserID,     // createdBy
+		sharedDomain.Money{Amount: 500000, Currency: "XOF"},  // monthlyRent
 		sharedDomain.Money{Amount: 1000000, Currency: "XOF"}, // securityDeposit
-		startDate,                         // startDate
-		endDate,                           // endDate (Expiring in 30 days from baseTime)
+		startDate, // startDate
+		endDate,   // endDate (Expiring in 30 days from baseTime)
 		&domain.LeaseTerms{
 			PaymentDay:   1,
 			MaxOccupants: 2,
@@ -131,17 +131,17 @@ func (suite *ReminderServiceTestSuite) TestProcessLeaseExpiryReminders() {
 	suite.Require().NotNil(testLease)
 	testLease.ID = suite.testLeaseID
 	testLease.Status = domain.LeaseStatusActive
-	
+
 	testTenant, err := domain.NewRenterProfile(
-		suite.testUserID,     // tenantUserID
-		"John",               // firstName
-		"Doe",                // lastName
+		suite.testUserID,       // tenantUserID
+		"John",                 // firstName
+		"Doe",                  // lastName
 		"john.doe@example.com", // email
-		"+221771234567",      // phoneNumber
-		suite.testTenantID,   // tenantID
-		suite.testUserID,     // createdBy
+		"+221771234567",        // phoneNumber
+		suite.testTenantID,     // tenantID
+		suite.testUserID,       // createdBy
 	)
-	
+
 	suite.Run("Should send lease expiry reminder for lease expiring in 30 days", func() {
 		// Setup expectations
 		suite.leaseRepo.On("FindActiveLeases", suite.ctx, suite.testTenantID).
@@ -172,26 +172,26 @@ func (suite *ReminderServiceTestSuite) TestProcessLeaseExpiryReminders() {
 
 func (suite *ReminderServiceTestSuite) TestSendCustomReminder() {
 	testTenant, err := domain.NewRenterProfile(
-		suite.testUserID,     // tenantUserID
-		"John",               // firstName
-		"Doe",                // lastName
+		suite.testUserID,       // tenantUserID
+		"John",                 // firstName
+		"Doe",                  // lastName
 		"john.doe@example.com", // email
-		"+221771234567",      // phoneNumber
-		suite.testTenantID,   // tenantID
-		suite.testUserID,     // createdBy
+		"+221771234567",        // phoneNumber
+		suite.testTenantID,     // tenantID
+		suite.testUserID,       // createdBy
 	)
 	suite.Require().NoError(err)
 	suite.Require().NotNil(testTenant)
 	testTenant.ID = suite.testTenantID
-	
+
 	suite.Run("Should send custom reminder successfully", func() {
 		// Setup expectations
 		suite.renterRepo.On("GetByID", suite.ctx, suite.testTenantID).
 			Return(testTenant, nil)
-		
+
 		suite.notificationService.On("SendNotification", suite.ctx, mock.AnythingOfType("domain.Notification")).
 			Return(nil)
-		
+
 		// Execute
 		err := suite.service.SendCustomReminder(
 			suite.ctx,
@@ -199,7 +199,7 @@ func (suite *ReminderServiceTestSuite) TestSendCustomReminder() {
 			"Important Notice",
 			"Please update your payment information",
 		)
-		
+
 		// Assert
 		assert.NoError(suite.T(), err)
 		suite.notificationService.AssertCalled(suite.T(), "SendNotification", suite.ctx, mock.AnythingOfType("domain.Notification"))

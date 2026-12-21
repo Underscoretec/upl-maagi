@@ -54,8 +54,8 @@ func TestRenterBalancesAggregator_Rollup_Totals(t *testing.T) {
 
 
 	mock.ExpectQuery(`FROM rental\.renters`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "renter_code", "display_name"}).
-			AddRow(renterID.String(), "R001", "Alice Dupont"),
+		WillReturnRows(sqlmock.NewRows([]string{"id", "renter_code", "display_name", "salutation"}).
+			AddRow(renterID.String(), "R001", "Alice Dupont", "mrs"),
 		)
 
 	cmd := rollupCmds.SubmitAgencyRollupCommand{
@@ -88,6 +88,9 @@ func TestRenterBalancesAggregator_Rollup_Totals(t *testing.T) {
 	}
 	if r.RenterName != "Alice Dupont" {
 		t.Errorf("renter_name: got %q, want Alice Dupont", r.RenterName)
+	}
+	if r.RenterSalutation != "mrs" {
+		t.Errorf("renter_salutation: got %q, want mrs (a person carries their title)", r.RenterSalutation)
 	}
 	if len(r.ByYear) != 2 {
 		t.Fatalf("by_year count: got %d, want 2", len(r.ByYear))
@@ -222,13 +225,13 @@ func TestRenterBalancesAggregator_Detail_Pagination(t *testing.T) {
 	mock.ExpectQuery(`FROM financial\.invoices`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"payment_id", "lease_id", "lease_number", "renter_id",
-			"renter_code", "renter_name", "property_id", "unit_id",
+			"renter_code", "renter_name", "renter_salutation", "property_id", "unit_id",
 			"period_start", "period_end", "due_date",
 			"total_amount", "paid_amount", "balance", "late_fee",
 			"status", "source", "import_job_id", "currency",
 		}).AddRow(
 			paymentID.String(), leaseID.String(), "L-001", renterID.String(),
-			"R001", "Alice Dupont", nil, nil,
+			"R001", "Alice Dupont", "mrs", nil, nil,
 			"2025-01-01", "2025-01-31", "2025-02-05",
 			int64(50000), int64(50000), int64(0), int64(0),
 			"paid", "manual", nil, "XOF",
@@ -271,6 +274,9 @@ func TestRenterBalancesAggregator_Detail_Pagination(t *testing.T) {
 	}
 
 	row := detail.Rows[0]
+	if row.RenterSalutation != "mrs" {
+		t.Errorf("renter_salutation: got %q, want mrs", row.RenterSalutation)
+	}
 	if row.Status != "paid" {
 		t.Errorf("status: got %q, want paid", row.Status)
 	}
@@ -309,8 +315,8 @@ func TestRenterBalancesAggregator_Rollup_MinOutstandingFilter(t *testing.T) {
 
 
 	mock.ExpectQuery(`FROM rental\.renters`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "renter_code", "display_name"}).
-			AddRow(renterID2.String(), "R002", "Bob Martin"),
+		WillReturnRows(sqlmock.NewRows([]string{"id", "renter_code", "display_name", "salutation"}).
+			AddRow(renterID2.String(), "R002", "Bob Martin", ""),
 		)
 
 	minOutstanding := int64(20000)

@@ -91,6 +91,7 @@ func (r *CollectionsReader) ListCollections(ctx context.Context, tenantID shared
 					ID:                pgUUIDToID(row.ID),
 					Date:              row.PaymentDate.Time,
 					PayerName:         row.PayerName,
+					PayerSalutation:   row.PayerSalutation,
 					PropertyUnit:      composePropertyUnit(row.PropertyTitle, row.UnitNumber),
 					Channel:           row.Channel,
 					Reference:         row.Reference,

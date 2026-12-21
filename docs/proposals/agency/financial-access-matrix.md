@@ -11,6 +11,7 @@
 | 2026-10-18 | 0.3 (draft) | Approval authority & escalation-to-owner model; `agency_admin` over-privilege flagged for future narrowing; Tax separated onto its own `tax:view`; added `collections_agent` + generic `agent`; app-wide access audit noted as the next phase. |
 | 2026-10-18 | 0.4 (draft) | Increment 4: provisioned all four new agency roles for every existing tenant (migration `20261018204026`) after finding they existed in 0–1 of 87 tenants; flagged the `legal_manager`-cannot-open-Arrears matrix gap. |
 | 2026-11-14 | 0.5 (draft) | Approval-authority policy to be implemented as registry knobs in the `approvals` config group (`approvals.payouts.manager_limit` + flagged types), sharing the mechanism first shipped for proforma lease terms. |
+| 2026-12-13 | 0.6 (draft) | Tax writes split onto `tax:manage` (owner, admin, finance manager, accountant); reads stay `tax:view`. Gate inventory, grants and implementation status updated. |
 | 2026-10-18 | 0.5 (draft) | Increment 5: granted `legal_manager` `collections:view` (migration `20261018221431` + YAML) so it can open the Collections/Arrears queue it is named for. |
 
 ## Problem
@@ -65,7 +66,7 @@ The target state (both options converge on it) is: manager approves ≤ limit, o
 | Vendors (moved to Operations) | `vendorRoutes` (`:358`+) | `financial:read/create/update` (generic) | (Operations group) |
 | Statements workspace | `GET /statements` (`shared/statements/http/routes.go:22`) | `agency_financials:view` | `canViewAgencyStatements` → `agency_financials:view` |
 | Ledger / accounts | `accountRoutes` (`:227`+), `ledger-adjustments` (`:373`+) | `financial:read` / `:create` / `:update` | `canViewGeneralLedger` → `financial_control:view` (fail-open) |
-| Tax (dashboard + documents) | `tax_routes.go:85`+ | **none** (auth + persona only) | Tax group → `canViewFinancial` = `financial:view` |
+| Tax (dashboard + documents) | `tax_routes.go` `taxPermissionGate` | reads (GET) `tax:view`; every write (POST/PUT/PATCH/DELETE) `tax:manage`; statement PDFs (`POST /tax/statements/*`) `tax:view` | Tax group → `canViewTax` = `tax:view` (fail closed); write buttons → `canManageTax` = `tax:manage` |
 
 ### Current role → financial grants (from migrations + YAML templates)
 
@@ -95,7 +96,7 @@ Legend: **F** = full (view + create/manage) · **V** = view-only · **Prep/Appr*
 | agency_owner | F | F | **Approve (escalation)** | F | F | F | F | F | F |
 | agency_admin § | F | F | F | F | F | F | F | F | F |
 | finance_manager | F | F | F (prep + approve ≤ limit) | F | F | F | F | F | F |
-| accountant | V | F | **Prepare only** | F | F | V ‡ | F | V | V |
+| accountant | V | F | **Prepare only** | F | F | V ‡ | F | F | V |
 | agency_manager | V | V | **Approve ≤ limit** ‡ | V (manage, region) | V | V ‡ | V | V | V |
 | office_manager | V | V | — | F (office) | F | V ‡ | V | V | — |
 | collections_agent (new) | V | F | — | V | — | V ‡ | — | — | F |
@@ -141,7 +142,8 @@ Legend: **F** = full (view + create/manage) · **V** = view-only · **Prep/Appr*
 5. ✅ **DONE (increment 3)** — all four roles defined in `configs/roles/real-estate-enterprise.yaml` (`collections_agent`, `agency_staff` [renamed from "agent"], `property_manager`, `legal_manager`) with grants per the matrix + AGIRE mapping; migration grants the existing `property_manager`/`legal_manager` rows. New tenants get all four via `ProvisionRoles`.
 6. ✅ **DONE (increment 4)** — provisioned all four new agency roles (`property_manager`, `legal_manager`, `collections_agent`, `agency_staff`) for **every existing tenant** + granted each its full template permission set (migration `20261018204026`). Found & fixed a latent gap: `collections_agent`/`agency_staff` existed in **0/87** tenants and `property_manager`/`legal_manager` in only **1/87** (the demo tenant), so the increment-3 grants were silent no-ops for ~86 tenants. Verified: all four now in 87/87 tenants with uniform grants (demo `property_manager` keeps its pre-existing extra grants — the migration is additive). No persona-allowlist change needed (the new roles fall through `DataAccessMiddleware` to the route `RequirePermission` gate; `property_manager`'s GET-only restriction is compatible with its view-only grants).
 7. ✅ **DONE (increment 5)** — granted `legal_manager` `collections:view` (migration `20261018221431` + enterprise YAML) so the "arrears case management / service juridique" role can actually open the Collections/Arrears queue it is named for. Verified: 87/87 tenants.
-8. ⏳ **PENDING (backlog)** — professional/starter template parity for the four new roles; per-verb `tax:manage`; Ledger nav-vs-API gate alignment; approval-authority amount limits + owner escalation; property-scoped reads; DB-first role templates; phase-2 app-wide audit.
+8. ✅ **DONE (2026-12-13, migration `20261213180537`)** — per-verb `tax:manage`: every tax write route requires `tax:manage` (method-based gate `taxPermissionGate` in `tax_routes.go`, route-table test `tax_routes_permission_test.go`); reads keep `tax:view`; statement-PDF POSTs stay `tax:view`. Granted to `agency_owner`, `agency_admin` (explicit, so it survives narrowing `*:*`) `finance_manager` and `accountant` — the matrix's Tax **F** roles (accountant moved from V to F by product decision, 2026-12-13) — in every tenant, the role-template catalog, `role_catalog.json` and the plan YAMLs. `agency_manager`, `office_manager` and `legal_manager` keep `tax:view` only (matrix **V**): they could write through the old view-only gate and no longer can. FE: `useTaxPermissions` (`canViewTax` / `canManageTax`, both fail closed) hides write buttons; the Tax nav group no longer shows while permissions load.
+9. ⏳ **PENDING (backlog)** — professional/starter template parity for the four new roles; Ledger nav-vs-API gate alignment; approval-authority amount limits + owner escalation; property-scoped reads; DB-first role templates; phase-2 app-wide audit.
 
 ## Verification
 

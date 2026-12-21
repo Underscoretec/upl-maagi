@@ -41,6 +41,7 @@ type Engagement struct {
 	PropertyDistrict     string `json:"-"`
 	PropertyCity         string `json:"-"`
 	OwnerName            string `json:"-"`
+	OwnerSalutation      string `json:"-"` // the owner's title code; empty for a company
 }
 
 // TableName returns the GORM table name.

@@ -14,10 +14,13 @@ type OwnerAccount struct {
 	sharedDomain.AggregateRoot
 
 	// Owner identity
-	OwnerID    sharedDomain.ID `json:"owner_id"`
-	OwnerName  string          `json:"owner_name,omitempty"`
-	OwnerEmail string          `json:"owner_email,omitempty"`
-	OwnerPhone string          `json:"owner_phone,omitempty"`
+	OwnerID   sharedDomain.ID `json:"owner_id"`
+	OwnerName string          `json:"owner_name,omitempty"`
+	// OwnerSalutation is the owner's title code, read from the owner on
+	// load and never stored here. Empty for a company owner.
+	OwnerSalutation string `json:"owner_salutation,omitempty"`
+	OwnerEmail      string `json:"owner_email,omitempty"`
+	OwnerPhone      string `json:"owner_phone,omitempty"`
 
 	// Account status — LEGACY conflated field (lifecycle + accounting). Being
 	// superseded by the two-axis model (account_state + projected lifecycle);

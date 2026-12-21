@@ -32,7 +32,9 @@ type TaxRecordImportProcessor struct {
 	propertyServiceProvider           PropertyServiceForTaxProvider
 	propertyTaxAccountServiceProvider PropertyTaxAccountServiceProvider
 	consolidatedTaxServiceProvider    ConsolidatedTaxServiceProvider
-	defaultJurisdiction               string // Default jurisdiction code (e.g., "CI" for Ivory Coast)
+	// defaultJurisdiction is the ISO country of the accounts the import creates; empty means the agency's
+	// country (the tax account service resolves it).
+	defaultJurisdiction string
 }
 
 // NewTaxRecordImportProcessor creates a new tax record import processor
@@ -42,7 +44,6 @@ func NewTaxRecordImportProcessor(
 ) *TaxRecordImportProcessor {
 	return &TaxRecordImportProcessor{
 		ownerServiceProvider: ownerServiceProvider,
-		defaultJurisdiction:  "CI", // Default to Ivory Coast
 	}
 }
 
@@ -55,7 +56,6 @@ func NewTaxRecordImportProcessorWithTaxService(
 	return &TaxRecordImportProcessor{
 		ownerServiceProvider:              ownerServiceProvider,
 		propertyTaxAccountServiceProvider: propertyTaxAccountServiceProvider,
-		defaultJurisdiction:               "CI", // Default to Ivory Coast
 	}
 }
 
@@ -70,7 +70,6 @@ func NewTaxRecordImportProcessorWithFullTaxSupport(
 		ownerServiceProvider:              ownerServiceProvider,
 		propertyTaxAccountServiceProvider: propertyTaxAccountServiceProvider,
 		consolidatedTaxServiceProvider:    consolidatedTaxServiceProvider,
-		defaultJurisdiction:               "CI", // Default to Ivory Coast
 	}
 }
 
@@ -79,9 +78,6 @@ func NewTaxRecordImportProcessorWithJurisdiction(
 	ownerServiceProvider OwnerServiceForTaxProvider,
 	defaultJurisdiction string,
 ) *TaxRecordImportProcessor {
-	if defaultJurisdiction == "" {
-		defaultJurisdiction = "CI"
-	}
 	return &TaxRecordImportProcessor{
 		ownerServiceProvider: ownerServiceProvider,
 		defaultJurisdiction:  defaultJurisdiction,
@@ -490,11 +486,13 @@ func cleanNumericValue(value string) string {
 	value = strings.ReplaceAll(value, "\u202F", "") // Narrow no-break space (common in French numbers)
 	value = strings.ReplaceAll(value, "\u2009", "") // Thin space
 	value = strings.ReplaceAll(value, "\u2007", "") // Figure space
-	value = strings.ReplaceAll(value, "CFA", "")
-	value = strings.ReplaceAll(value, "XOF", "")
-	value = strings.ReplaceAll(value, "€", "")
-	value = strings.ReplaceAll(value, "$", "")
-	return strings.TrimSpace(value)
+	// Any currency code or symbol (CFA, XOF, GHS, €, ...) is dropped: only the number is kept.
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if (r >= '0' && r <= '9') || r == '.' || r == '-' {
+			return r
+		}
+		return -1
+	}, value))
 }
 
 // cleanStringValue normalizes whitespace in string values (collapses multiple spaces)

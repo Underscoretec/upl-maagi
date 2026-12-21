@@ -56,8 +56,10 @@ type MoveEvent struct {
 
 	// Display-only, populated by the list reader's join (not persisted) so the
 	// queue can show who/where without an N+1 fetch.
-	RenterName    string `json:"renter_name,omitempty"`
-	PropertyTitle string `json:"property_title,omitempty"`
+	RenterName string `json:"renter_name,omitempty"`
+	// RenterSalutation is the renter's title code; empty for a company.
+	RenterSalutation string `json:"renter_salutation,omitempty"`
+	PropertyTitle    string `json:"property_title,omitempty"`
 }
 
 // NewMoveEvent builds and validates a scheduled handover.

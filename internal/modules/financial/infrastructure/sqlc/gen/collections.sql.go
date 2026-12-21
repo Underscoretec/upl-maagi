@@ -234,6 +234,9 @@ WITH base AS (
             NULLIF(p.payer_email, ''),
             ''
         )::text AS payer_name,
+        COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual'
+                       AND TRIM(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) <> ''
+                      THEN NULLIF(r.salutation, '') END, '')::text AS payer_salutation,
         COALESCE(prop.title, prop.property_code, '')::text AS property_title,
         COALESCE(u.unit_number, '')::text AS unit_number,
         COALESCE(p.payment_method, '')::text AS channel,
@@ -281,7 +284,7 @@ WITH base AS (
     WHERE p.tenant_id = $8
 )
 SELECT
-    id, payment_date, payer_name, property_title, unit_number, channel,
+    id, payment_date, payer_name, payer_salutation, property_title, unit_number, channel,
     reference, amount::bigint AS amount, currency, allocated_amount,
     GREATEST(amount - allocated_amount, 0)::bigint AS unallocated_amount,
     status, clearance_state
@@ -326,6 +329,7 @@ type ListCollectionsPaymentsRow struct {
 	ID                pgtype.UUID        `json:"id"`
 	PaymentDate       pgtype.Timestamptz `json:"payment_date"`
 	PayerName         string             `json:"payer_name"`
+	PayerSalutation   string             `json:"payer_salutation"`
 	PropertyTitle     string             `json:"property_title"`
 	UnitNumber        string             `json:"unit_number"`
 	Channel           string             `json:"channel"`
@@ -415,6 +419,7 @@ func (q *Queries) ListCollectionsPayments(ctx context.Context, arg ListCollectio
 			&i.ID,
 			&i.PaymentDate,
 			&i.PayerName,
+			&i.PayerSalutation,
 			&i.PropertyTitle,
 			&i.UnitNumber,
 			&i.Channel,

@@ -557,7 +557,8 @@
     "statements": "Statements",
     "communications": "Communications",
     "bankAccounts": "Bank Accounts",
-    "advances": "Advances"
+    "advances": "Advances",
+    "disbursements": "Disbursements"
   },
   "advances": {
     "title": "Advances",
@@ -572,15 +573,9 @@
         "bucket_61_90": "61 to 90 days",
         "bucket_90_plus": "Over 90 days"
       },
-      "tabs": {
-        "advances": "Advances",
-        "review": "Under review",
-        "awaitingDecision": "Advances waiting for a decision",
-        "openLines": "Lines still to place"
-      },
       "clearFilters": "Clear filters",
       "emptyTitle": "No advances match",
-      "emptyHint": "Record an advance from the owner's page. Change the filters to see others."
+      "emptyHint": "Record an advance with New advance or from the owner's page. Change the filters to see others."
     },
     "empty": {
       "title": "No advances yet",
@@ -655,7 +650,8 @@
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",
-      "advance_approval_required": "This advance is above the amount the agency allows without special approval. Someone who is allowed to approve advances must approve it.",
+      "agency_funds_insufficient": "The agency does not have enough funds available to pay this advance. Wait for advances to be recovered, or reject it.",
+      "advance_approval_required": "Only the agency owner can approve this advance.",
       "trust_funding_not_allowed": "This agency does not allow advances to be paid from trust funds. Choose agency funds instead.",
       "invalid_funding_source": "The source of funds is not valid.",
       "invalid_recovery_start": "Choose a valid month to start recovering, or use the next settlement.",
@@ -686,6 +682,22 @@
       "paidOut": "Paid out on",
       "fullyRecovered": "Fully recovered on",
       "openOwner": "Open owner"
+    },
+    "new": {
+      "button": "New advance",
+      "title": "New advance",
+      "subtitle": "Choose the owner. You set the amount and how it is recovered next.",
+      "payoutHint": "Paying the owner now? Use New Disbursement: any amount above what they have available becomes an advance.",
+      "paymentCenter": "Go to the Payment Center",
+      "search": "Search owners",
+      "loading": "Loading owners…",
+      "loadFailed": "The owners could not be loaded. Close this window and try again.",
+      "noMatch": "No owner matches.",
+      "noOwners": "No owners yet.",
+      "toRecover": "{amount} still to recover from earlier advances",
+      "available": "available",
+      "owesAgency": "owes the agency",
+      "cancel": "Cancel"
     }
   },
   "bankAccounts": {
@@ -1318,6 +1330,29 @@
       "entityNameRequired": "{name} is required",
       "representativeRequired": "{name} is required",
       "submitFailed": "Failed to create owner"
+    }
+  },
+  "disbursements": {
+    "loading": "Loading disbursements…",
+    "loadFailed": "Disbursements could not be loaded. Please try again.",
+    "empty": "No disbursement to this owner yet.",
+    "cards": {
+      "available": "Available now",
+      "availableSub": "Can be disbursed today",
+      "inProgress": "In progress",
+      "inProgressSub": "Prepared, not yet confirmed",
+      "paid": "Paid",
+      "paidSub": "{count} disbursement | {count} disbursements",
+      "advance": "Advance to recover",
+      "advanceSub": "Recovered from the next collections"
+    },
+    "col": {
+      "date": "Date",
+      "amount": "Amount",
+      "advance": "Of which advance",
+      "method": "Method",
+      "proof": "Payment reference",
+      "status": "Status"
     }
   }
 }

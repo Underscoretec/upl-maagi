@@ -116,21 +116,60 @@
         <router-link
           :to="{ name: 'property-tax-dashboard' }"
           class="nav-item nav-subitem group"
-          :class="{ 'nav-item-active': isActiveRoute('property-tax-dashboard') || isActiveRoute('property-tax-declarations') || isActiveRoute('property-tax-accounts') || isActiveRoute('property-tax-notices') || isActiveRoute('property-tax-payments') || isActiveRoute('property-tax-legal-proceedings') }"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-dashboard') }"
         >
-          <div class="nav-icon"><BuildingLibraryIcon class="h-5 w-5 text-gray-400" /></div>
-          <span class="nav-label">{{ t('navigation.taxCenter') }}</span>
+          <div class="nav-icon"><Squares2X2Icon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxOverview') }}</span>
         </router-link>
 
-        <!-- Tax Documents — moved here from the Documents group (agency-managed
-             owner tax filings belong under the Tax service line). -->
+        <!-- Declarations: the tax records, their payments, legal proceedings and amendments -->
         <router-link
           :to="{ name: 'property-tax-declarations' }"
           class="nav-item nav-subitem group"
-          :class="{ 'nav-item-active': isActiveRoute('agency-tax-documents') }"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-declarations') || isActiveRoute('property-tax-declaration-detail') || isActiveRoute('property-tax-payments') || isActiveRoute('property-tax-legal-proceedings') || isActiveRoute('property-tax-amending-declarations') }"
         >
-          <div class="nav-icon"><BuildingLibraryIcon class="h-5 w-5 text-gray-400" /></div>
-          <span class="nav-label">{{ t('navigation.taxDocuments') }}</span>
+          <div class="nav-icon"><DocumentTextIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxDeclarations') }}</span>
+        </router-link>
+
+        <!-- Tax files: one per property and year, with the DGI notice and its instalments -->
+        <router-link
+          :to="{ name: 'property-tax-files' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-files') || isActiveRoute('property-tax-file') }"
+        >
+          <div class="nav-icon"><FolderOpenIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxFiles') }}</span>
+        </router-link>
+
+        <!-- Renter withholding: proof that renters who withhold paid the tax authority -->
+        <router-link
+          :to="{ name: 'property-tax-withholding' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-withholding') }"
+          data-testid="nav-tax-withholding"
+        >
+          <div class="nav-icon"><ReceiptPercentIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxWithholding') }}</span>
+        </router-link>
+
+        <!-- Taxpayers: one tax account per owner, with the tax profile and registration number -->
+        <router-link
+          :to="{ name: 'property-tax-accounts' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-accounts') }"
+        >
+          <div class="nav-icon"><UserGroupIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxTaxpayers') }}</span>
+        </router-link>
+
+        <router-link
+          :to="{ name: 'property-tax-reports' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-reports') }"
+        >
+          <div class="nav-icon"><DocumentChartBarIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxReports') }}</span>
         </router-link>
       </CollapsibleSection>
 
@@ -175,8 +214,7 @@
           <span class="nav-label">{{ t('navigation.paymentCenter') }}</span>
         </router-link>
 
-        <!-- Owner advances and lines under review (one page, a tab each) — gated on
-             financial:read, matching GET /api/v1/owners/advances and /financial/review-items. -->
+        <!-- Owner advances — gated on financial:read, matching GET /api/v1/owners/advances. -->
         <router-link
           v-if="canViewOwnerAdvances"
           :to="{ name: 'owner-advances' }"
@@ -416,6 +454,7 @@ import { useI18n } from 'vue-i18n'
 import { useBadgeService } from '@/services/badgeService'
 import { useOwnerStore } from '@/stores/owner'
 import { usePropertyStore } from '@/stores/property'
+import { useTaxPermissions } from '@/features/property-tax/composables/useTaxPermissions'
 import { useRolePermissions } from '@/composables/useRolePermissions'
 import { useBillingDocumentCulture } from '@/composables/useBillingDocumentCulture'
 import CollapsibleSection from '@/shared/components/CollapsibleSection.vue'
@@ -514,12 +553,10 @@ const canViewControlCenter = computed(() => {
   return !resolved || hasPermission('financial', 'view')
 })
 // Tax group — matches the tax:view route gate (financial access matrix); Tax is
-// a separate access axis from the Finance group's financial:view. Fail OPEN on
-// the same basis as the other per-item finance gates (empty catalog → show).
-const canViewTax = computed(() => {
-  const resolved = Object.keys(getAllPermissions()).length > 0
-  return !resolved || hasPermission('tax', 'view')
-})
+// a separate access axis from the Finance group's financial:view. Fail CLOSED
+// (like Finance/Insights): hidden until the permission catalog has resolved AND
+// tax:view is granted.
+const { canViewTax } = useTaxPermissions()
 const { badgeService, isConnected } = useBadgeService()
 const ownerStore = useOwnerStore()
 const propertyStore = usePropertyStore()

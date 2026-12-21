@@ -90,6 +90,7 @@ type EngagementResponse struct {
 	PropertyDistrict     string                            `json:"property_district,omitempty"`
 	PropertyCity         string                            `json:"property_city,omitempty"`
 	OwnerName            string                            `json:"owner_name,omitempty"`
+	OwnerSalutation      string                            `json:"owner_salutation,omitempty"`
 	CreatedAt            time.Time                         `json:"created_at"`
 	UpdatedAt            time.Time                         `json:"updated_at"`
 	CreatedBy            sharedDomain.ID                   `json:"created_by"`
@@ -113,6 +114,7 @@ type PropertyEngagementsResponse struct {
 	PropertyCity         string               `json:"property_city,omitempty"`
 	OwnerID              sharedDomain.ID      `json:"owner_id"`
 	OwnerName            string               `json:"owner_name,omitempty"`
+	OwnerSalutation      string               `json:"owner_salutation,omitempty"`
 	LeaseOverrides       int                  `json:"lease_overrides"`
 	Engagements          []EngagementResponse `json:"engagements"`
 }
@@ -232,7 +234,7 @@ func (s *EngagementService) ListPropertiesWithEngagements(ctx context.Context, t
 		items = append(items, PropertyEngagementsResponse{
 			PropertyID: g.PropertyID, PropertyTitle: g.PropertyTitle, PropertyNeighborhood: g.PropertyNeighborhood,
 			PropertyDistrict: g.PropertyDistrict, PropertyCity: g.PropertyCity,
-			OwnerID: g.OwnerID, OwnerName: g.OwnerName, LeaseOverrides: g.LeaseOverrides, Engagements: engs,
+			OwnerID: g.OwnerID, OwnerName: g.OwnerName, OwnerSalutation: g.OwnerSalutation, LeaseOverrides: g.LeaseOverrides, Engagements: engs,
 		})
 	}
 	return &PropertyEngagementsListResponse{Items: items, Total: totals.Properties, MatchingEngagements: totals.Engagements, Page: page, PageSize: pageSize}, nil
@@ -765,6 +767,7 @@ func toResponse(e *engagementDomain.Engagement) *EngagementResponse {
 		PropertyDistrict:     e.PropertyDistrict,
 		PropertyCity:         e.PropertyCity,
 		OwnerName:            e.OwnerName,
+		OwnerSalutation:      e.OwnerSalutation,
 		CreatedAt:            e.CreatedAt,
 		UpdatedAt:            e.UpdatedAt,
 		CreatedBy:            e.CreatedBy,

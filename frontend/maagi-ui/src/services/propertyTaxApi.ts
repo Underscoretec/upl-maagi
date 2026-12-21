@@ -1,6 +1,17 @@
 import { createApiClient, handleApiResponse, buildQueryParams } from './apiClient'
 import { getDefaultCurrency } from '@/utils/currency'
 import type { AxiosInstance } from 'axios'
+import type { DeclarationFeesReport, TaxRate, TaxpayerCategory } from '@/features/property-tax/utils/fiscal'
+import type {
+  FiscalYear,
+  Instalment,
+  OpenFiscalYearResult,
+  Paged,
+  RecordNoticeInput,
+  RecordNoticeResult,
+  TaxFile,
+  TaxFileDetail
+} from '@/features/property-tax/utils/taxFiles'
 import type { ApiResponse, PaginatedResponse } from '@/types/api'
 import type {
   PropertyTax,
@@ -125,6 +136,8 @@ export interface TaxDeclarationWithInstallments {
   ownerCode?: string
   owner_name?: string
   ownerName?: string
+  owner_salutation?: string | null
+  ownerSalutation?: string | null
   tax_center?: string
   taxCenter?: string
   // Property fields
@@ -137,6 +150,44 @@ export interface TaxDeclarationWithInstallments {
   installments: TaxInstallmentDetail[] | null
   created_at?: string
   createdAt?: string
+  declaration_number?: string
+  payment_status?: DeclarationPaymentStatus
+  owner_declaration_count?: number
+  has_legal_proceeding?: boolean
+  legal_proceeding_type?: string
+}
+
+/** Payment status of a declaration, worked out by the API from its installments. */
+export type DeclarationPaymentStatus = 'paid' | 'partial' | 'due' | 'overdue'
+
+/** Filters and page of the Declarations screen (GET /tax/declarations). Empty values are not sent. */
+export interface DeclarationListQuery {
+  year: number
+  page: number
+  pageSize: number
+  search?: string
+  status?: string
+  quarter?: string | number
+  taxCenter?: string
+  legalStatus?: string
+  ownerCode?: string
+}
+
+/** Declarations per payment status over every filter except status. */
+export interface DeclarationStatusCounts {
+  paid: number
+  partial: number
+  due: number
+  overdue: number
+}
+
+export interface DeclarationListPage {
+  declarations: TaxDeclaration[]
+  total: number
+  page: number
+  pageSize: number
+  statusCounts: DeclarationStatusCounts
+  taxCenters: string[]
 }
 
 export interface TaxDeclarationListResponse {
@@ -147,9 +198,29 @@ export interface TaxDeclarationListResponse {
 }
 
 // Request interface for creating a tax declaration
+/** A tax centre or accounting post of the tax authority (country pack). */
+export interface TaxAuthorityOffice {
+  code: string
+  name: string
+  city?: string
+}
+
+/** The tax authority of the tenant's country (country pack); labels are per language. */
+export interface TaxAuthority {
+  country_code: string
+  name: Record<string, string>
+  short_name: Record<string, string>
+  identifier_label: Record<string, string>
+  identifier_example?: string
+  tax_centres: TaxAuthorityOffice[]
+  accounting_posts: TaxAuthorityOffice[]
+}
+
 export interface CreateTaxDeclarationRequest {
   taxAccountId: string
   taxYear: number
+  /** The tax centre the declaration is filed with (a name from the authority's list). */
+  taxCenter?: string
   declaredAmount: { amount: number; currency: string }
   previousArrears?: { amount: number; currency: string }
   penalties?: { amount: number; currency: string }
@@ -166,6 +237,7 @@ export interface TaxDeclaration {
   accountNumberLast4?: string // Last 4 digits for display
   taxYear: number
   ownerName?: string
+  ownerSalutation?: string | null
   ownerCode?: string
   ownerNcc?: string
   propertyId?: string
@@ -180,6 +252,9 @@ export interface TaxDeclaration {
   totalPaid?: number | { amount: number; currency: string }
   balance?: number | { amount: number; currency: string }
   status?: string
+  paymentStatus?: DeclarationPaymentStatus
+  declarationNumber?: string
+  ownerDeclarationCount?: number
   hasLegalProceeding?: boolean
   legalProceedingType?: string
   installments?: Array<{
@@ -298,6 +373,7 @@ export interface CollectionSummaryReport {
 export interface DelinquentAccount {
   owner_code: string
   owner_name: string
+  owner_salutation?: string | null
   property_code?: string
   property_name?: string
   tax_center?: string
@@ -359,6 +435,7 @@ export interface OwnerPaymentStatus {
   owner_id: string
   owner_code: string
   owner_name: string
+  owner_salutation?: string | null
   property_count: number
   total_assessed: { amount: number; currency: string }
   total_paid: { amount: number; currency: string }
@@ -401,6 +478,151 @@ export interface GenerateYearlySummaryResponse {
   pdf_download_url?: string
 }
 
+export type { DeclarationFeesReport } from '@/features/property-tax/utils/fiscal'
+
+export interface TaxRuleSetSummary {
+  id: string
+  fiscal_year: number
+  effective_from?: string
+  effective_to?: string
+  verification_status?: string
+  /** The country's taxpayer categories that year (country pack). */
+  taxpayer_categories?: TaxpayerCategory[] | null
+}
+
+export interface TaxRuleSet extends TaxRuleSetSummary {
+  unverified_rates?: boolean
+  rates?: TaxRate[] | null
+  calendar?: TaxRuleCalendar | null
+  /** The taxes of the year (rate categories), in the pack's order. */
+  categories?: Array<{ code: string; label?: string; labels?: Record<string, string> | null }> | null
+}
+
+export interface TaxRuleCalendar {
+  declaration_windows?: Array<{ taxpayer_category: string; start: string; end: string; annual_required?: boolean }> | null
+  instalment_splits?: Array<{ taxpayer_category: string; percentages?: number[] | null; dates?: string[] | null }> | null
+}
+
+/** Body of GET /tax/declarations: the pagination envelope plus the summary numbers. */
+interface DeclarationListEnvelope {
+  items?: TaxDeclarationWithInstallments[]
+  declarations?: TaxDeclarationWithInstallments[]
+  total: number
+  page?: number
+  page_size?: number
+  status_counts?: Partial<DeclarationStatusCounts>
+  tax_centers?: string[]
+}
+
+/** Query string of GET /tax/declarations for the Declarations screen (empty filters left out). */
+export function declarationListParams(query: DeclarationListQuery): Record<string, string | number | undefined> {
+  return {
+    year: query.year,
+    page: query.page,
+    page_size: query.pageSize,
+    search: query.search?.trim() || undefined,
+    status: query.status || undefined,
+    quarter: query.quarter ? String(query.quarter) : undefined,
+    tax_center: query.taxCenter || undefined,
+    legal_status: query.legalStatus || undefined,
+    owner_code: query.ownerCode || undefined
+  }
+}
+
+/** Turns one API declaration (snake_case) into the list views' TaxDeclaration. */
+export function mapTaxDeclaration(d: TaxDeclarationWithInstallments): TaxDeclaration {
+  const declaredAmount = d.declared_amount || d.declaredAmount
+  const previousArrears = d.previous_arrears || d.previousArrears
+  const ownerCode = d.owner_code || d.ownerCode || ''
+  return {
+    id: d.id,
+    taxAccountId: d.tax_account_id || d.taxAccountId || '',
+    accountNumber: d.account_number || d.accountNumber || '', // Masked account number (****1234)
+    hasAccountNumber: d.has_account_number || d.hasAccountNumber || false,
+    accountNumberLast4: d.account_number_last4 || d.accountNumberLast4 || '',
+    taxYear: d.tax_year || d.taxYear || 0,
+    ownerName: d.owner_name || d.ownerName || '',
+    ownerSalutation: d.owner_salutation || d.ownerSalutation || '',
+    ownerCode,
+    ownerNcc: ownerCode?.slice(-4),
+    ownerDeclarationCount: d.owner_declaration_count ?? 0,
+    propertyId: d.property_id || d.propertyId || '',
+    propertyName: d.property_name || d.propertyName || '',
+    propertyCode: d.property_code || d.propertyCode || '',
+    taxCenter: d.tax_center || d.taxCenter || '',
+    declarationNumber: d.declaration_number || '',
+    annualTax: declaredAmount,
+    previousArrears: previousArrears?.amount || 0,
+    penalties: d.penalties?.amount || 0,
+    quarterlyAmount: declaredAmount ? { amount: Math.round(declaredAmount.amount / 4), currency: declaredAmount.currency } : undefined,
+    totalDue: d.total_due || d.totalDue,
+    totalPaid: d.total_paid || d.totalPaid,
+    balance: d.balance,
+    status: d.status,
+    paymentStatus: d.payment_status,
+    hasLegalProceeding: !!d.has_legal_proceeding,
+    legalProceedingType: d.legal_proceeding_type || undefined,
+    installments: (d.installments || []).map((inst: TaxInstallmentDetail, idx: number) => ({
+      id: inst.id,
+      quarter: idx + 1,
+      due_date: inst.dueDate || inst.due_date,
+      amount: inst.amount,
+      paid_amount: inst.paidAmount || inst.paid_amount,
+      penalty_amount: inst.penaltyAmount || inst.penalty_amount,
+      status: inst.status
+    }))
+  }
+}
+
+
+/** A renter withholding proof request (GET /tax/withholding-proofs). */
+export type WithholdingProofStatus = 'expected' | 'partial' | 'received' | 'verified' | 'requested' | 'credited'
+
+export interface WithholdingProofDocument {
+  id: string
+  proof_code: string
+  file_id: string
+  reference: string
+  amount?: number
+  document_date?: string
+  uploaded_by: string
+  created_at: string
+}
+
+export interface WithholdingProof {
+  id: string
+  lease_id: string
+  lease_number?: string
+  owner_id: string
+  owner_name?: string
+  renter_id?: string
+  renter_name?: string
+  property_id?: string
+  property_name?: string
+  due_date: string
+  period_from: string
+  period_to: string
+  /** Minor units. */
+  amount: number
+  currency: string
+  invoice_count: number
+  status: WithholdingProofStatus
+  overdue: boolean
+  verified_at?: string
+  requested_at?: string
+  required_proofs: string[]
+  documents: WithholdingProofDocument[]
+  invoices?: { invoice_id: string; invoice_number: string; period_start: string; period_end: string; amount: number }[]
+  credits?: { fiscal_year: number; amount: number; currency: string }[]
+  requests?: { channel: 'email' | 'sms' | 'whatsapp'; sent_to: string; status: 'sent' | 'failed'; manual: boolean; created_at: string }[]
+}
+
+export interface WithholdingProofPage {
+  items: WithholdingProof[]
+  total: number
+  unresolved: number
+}
+
 class PropertyTaxApiService {
   private client: AxiosInstance
 
@@ -408,268 +630,6 @@ class PropertyTaxApiService {
     this.client = createApiClient({
       timeout: 15000
     })
-  }
-
-  /**
-   * Get property taxes with filtering and pagination
-   */
-  async getPropertyTaxes(filters?: PropertyTaxFilters): Promise<PropertyTaxListResponse> {
-    const queryParams = buildQueryParams(filters || {})
-    const response = await this.client.get<ApiResponse<PaginatedResponse<PropertyTax>>>(
-      `/property-taxes?${queryParams}`
-    )
-    const data = handleApiResponse(response)
-
-    return {
-      propertyTaxes: data.data,
-      total: data.meta?.total || 0,
-      page: data.meta?.page || 1,
-      limit: data.meta?.limit || 10,
-      hasMore: data.meta?.hasNext || false
-    }
-  }
-
-  /**
-   * Get a single property tax record by ID
-   */
-  async getPropertyTax(id: string): Promise<PropertyTax> {
-    const response = await this.client.get<ApiResponse<PropertyTax>>(`/property-taxes/${id}`)
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Get property tax by property ID and year
-   */
-  async getPropertyTaxByPropertyAndYear(propertyId: string, taxYear: number): Promise<PropertyTax> {
-    const response = await this.client.get<ApiResponse<PropertyTax>>(
-      `/property-taxes/property/${propertyId}/year/${taxYear}`
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Create a new property tax record
-   */
-  async createPropertyTax(taxData: CreatePropertyTaxRequest): Promise<PropertyTax> {
-    const response = await this.client.post<ApiResponse<PropertyTax>>('/property-taxes', taxData)
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Update an existing property tax record
-   */
-  async updatePropertyTax(id: string, updates: UpdatePropertyTaxRequest): Promise<PropertyTax> {
-    const response = await this.client.patch<ApiResponse<PropertyTax>>(`/property-taxes/${id}`, updates)
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Delete a property tax record
-   */
-  async deletePropertyTax(id: string): Promise<void> {
-    try {
-      const response = await this.client.delete<ApiResponse<void>>(`/property-taxes/${id}`)
-      handleApiResponse(response)
-    } catch (error: any) {
-      if (error instanceof Error) {
-        throw error
-      }
-      throw new Error('Failed to delete property tax record')
-    }
-  }
-
-  /**
-   * Add tax exemption
-   */
-  async addTaxExemption(propertyTaxId: string, exemption: Omit<TaxExemption, 'id'>): Promise<TaxExemption> {
-    const response = await this.client.post<ApiResponse<TaxExemption>>(
-      `/property-taxes/${propertyTaxId}/exemptions`,
-      exemption
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Update tax exemption
-   */
-  async updateTaxExemption(
-    propertyTaxId: string,
-    exemptionId: string,
-    updates: Partial<TaxExemption>
-  ): Promise<TaxExemption> {
-    const response = await this.client.patch<ApiResponse<TaxExemption>>(
-      `/property-taxes/${propertyTaxId}/exemptions/${exemptionId}`,
-      updates
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Delete tax exemption
-   */
-  async deleteTaxExemption(propertyTaxId: string, exemptionId: string): Promise<void> {
-    const response = await this.client.delete<ApiResponse<void>>(
-      `/property-taxes/${propertyTaxId}/exemptions/${exemptionId}`
-    )
-    handleApiResponse(response)
-  }
-
-  /**
-   * Process tax payment
-   */
-  async processTaxPayment(paymentData: TaxPaymentRequest): Promise<TaxPaymentHistory> {
-    const response = await this.client.post<ApiResponse<TaxPaymentHistory>>(
-      '/property-taxes/payments',
-      paymentData
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Get tax payment history
-   */
-  async getTaxPaymentHistory(propertyTaxId: string): Promise<TaxPaymentHistory[]> {
-    const response = await this.client.get<ApiResponse<TaxPaymentHistory[]>>(
-      `/property-taxes/${propertyTaxId}/payments`
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Get tax notices
-   */
-  async getTaxNotices(propertyTaxId?: string, filters?: any): Promise<TaxNoticeListResponse> {
-    const endpoint = propertyTaxId ? `/property-taxes/${propertyTaxId}/notices` : '/property-taxes/notices'
-    const queryParams = buildQueryParams(filters || {})
-    const response = await this.client.get<ApiResponse<PaginatedResponse<TaxNotice>>>(
-      `${endpoint}?${queryParams}`
-    )
-    const data = handleApiResponse(response)
-
-    return {
-      notices: data.data,
-      total: data.meta?.total || 0,
-      page: data.meta?.page || 1,
-      limit: data.meta?.limit || 10,
-      hasMore: data.meta?.hasNext || false
-    }
-  }
-
-  /**
-   * Add tax notice
-   */
-  async addTaxNotice(propertyTaxId: string, notice: Omit<TaxNotice, 'id'>): Promise<TaxNotice> {
-    const response = await this.client.post<ApiResponse<TaxNotice>>(
-      `/property-taxes/${propertyTaxId}/notices`,
-      notice
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Update tax notice status
-   */
-  async updateTaxNoticeStatus(
-    propertyTaxId: string,
-    noticeId: string,
-    status: TaxNotice['status']
-  ): Promise<TaxNotice> {
-    const response = await this.client.patch<ApiResponse<TaxNotice>>(
-      `/property-taxes/${propertyTaxId}/notices/${noticeId}`,
-      { status }
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Submit tax assessment appeal
-   */
-  async submitTaxAppeal(appealData: TaxAssessmentAppeal): Promise<TaxAppeal> {
-    const { supportingDocuments, ...data } = appealData
-
-    if (supportingDocuments && supportingDocuments.length > 0) {
-      // Handle file uploads for supporting documents
-      const formData = new FormData()
-      Object.entries(data).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          formData.append(key, value.toString())
-        }
-      })
-
-      supportingDocuments.forEach((file, index) => {
-        formData.append(`documents[${index}]`, file)
-      })
-
-      const response = await this.client.post<ApiResponse<TaxAppeal>>(
-        `/property-taxes/${appealData.propertyTaxId}/appeals`,
-        formData,
-        {
-          headers: { 'Content-Type': 'multipart/form-data' },
-          timeout: 60000
-        }
-      )
-      return handleApiResponse(response)
-    } else {
-      const response = await this.client.post<ApiResponse<TaxAppeal>>(
-        `/property-taxes/${appealData.propertyTaxId}/appeals`,
-        data
-      )
-      return handleApiResponse(response)
-    }
-  }
-
-  /**
-   * Get tax appeals
-   */
-  async getTaxAppeals(propertyTaxId: string): Promise<TaxAppeal[]> {
-    const response = await this.client.get<ApiResponse<TaxAppeal[]>>(
-      `/property-taxes/${propertyTaxId}/appeals`
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Get property tax statistics
-   */
-  async getPropertyTaxStatistics(taxYear?: number): Promise<PropertyTaxStatistics> {
-    const queryParams = buildQueryParams({ taxYear })
-    const response = await this.client.get<ApiResponse<PropertyTaxStatistics>>(
-      `/property-taxes/statistics?${queryParams}`
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Get overdue property taxes
-   */
-  async getOverduePropertyTaxes(): Promise<PropertyTax[]> {
-    const response = await this.client.get<ApiResponse<PropertyTax[]>>('/property-taxes/overdue')
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Calculate property tax
-   */
-  async calculatePropertyTax(
-    assessedValue: number,
-    taxRate: number,
-    exemptions?: { type: string; amount: number }[]
-  ): Promise<{ taxableValue: number; annualTaxAmount: number; exemptionTotal: number }> {
-    const response = await this.client.post<ApiResponse<any>>(
-      '/property-taxes/calculate',
-      { assessedValue, taxRate, exemptions }
-    )
-    return handleApiResponse(response)
-  }
-
-  /**
-   * Generate tax bill PDF
-   */
-  async generateTaxBillPDF(propertyTaxId: string): Promise<Blob> {
-    const response = await this.client.get(`/property-taxes/${propertyTaxId}/bill-pdf`, {
-      responseType: 'blob'
-    })
-    return response.data
   }
 
   // ============================================================================
@@ -714,7 +674,8 @@ class PropertyTaxApiService {
       limit: limit || 20,
       offset: offset || 0
     })
-    const response = await this.client.get<ApiResponse<{ declarations: TaxDeclarationWithInstallments[]; total: number; limit: number; offset: number }>>(
+    // The API answers with the standard pagination envelope (items, page_size); older shapes kept for safety.
+    const response = await this.client.get<ApiResponse<{ declarations?: TaxDeclarationWithInstallments[]; items?: TaxDeclarationWithInstallments[]; total: number; limit?: number; offset?: number; page_size?: number }>>(
       `/tax/declarations?${queryParams}`
     )
     const data = handleApiResponse(response)
@@ -729,70 +690,38 @@ class PropertyTaxApiService {
   /**
    * List tax declarations with installments (simplified interface for list views)
    */
-  async listDeclarations(params: { year?: number; limit?: number; offset?: number }): Promise<{ data: { declarations: TaxDeclaration[] }; total: number }> {
-    const response = await this.getTaxDeclarations(params.year, params.limit, params.offset)
-
-    // Transform to simplified TaxDeclaration format
-    // Handle both snake_case (API) and camelCase (mock data) field names
-    const declarations: TaxDeclaration[] = response.declarations.map(d => {
-      const taxAccountId = d.tax_account_id || d.taxAccountId || ''
-      const accountNumber = d.account_number || d.accountNumber || '' // Masked account number (****1234)
-      const hasAccountNumber = d.has_account_number || d.hasAccountNumber || false
-      const accountNumberLast4 = d.account_number_last4 || d.accountNumberLast4 || ''
-      const taxYear = d.tax_year || d.taxYear || 0
-      const ownerName = d.owner_name || d.ownerName || ''
-      const ownerCode = d.owner_code || d.ownerCode || ''
-      const filingReference = d.filing_reference || d.filingReference || ''
-      const taxCenter = d.tax_center || d.taxCenter || ''
-      const declaredAmount = d.declared_amount || d.declaredAmount
-      const totalDue = d.total_due || d.totalDue
-      const totalPaid = d.total_paid || d.totalPaid
-      const previousArrears = d.previous_arrears || d.previousArrears
-      const penalties = d.penalties
-
-      // Get property info from API response (if available)
-      const propertyId = d.property_id || d.propertyId || ''
-      const propertyCode = d.property_code || d.propertyCode || ''
-      const propertyName = d.property_name || d.propertyName || ''
-
-      return {
-        id: d.id,
-        taxAccountId,
-        accountNumber,
-        hasAccountNumber,
-        accountNumberLast4,
-        taxYear,
-        ownerName,
-        ownerCode,
-        ownerNcc: ownerCode?.slice(-4), // Last 4 digits as NCC
-        propertyId,
-        propertyName,
-        propertyCode,
-        taxCenter,
-        annualTax: declaredAmount,
-        previousArrears: previousArrears?.amount || 0,
-        penalties: penalties?.amount || 0,
-        quarterlyAmount: declaredAmount ? { amount: Math.round(declaredAmount.amount / 4), currency: declaredAmount.currency } : undefined,
-        totalDue,
-        totalPaid,
-        balance: d.balance,
-        status: d.status,
-        hasLegalProceeding: false, // Not tracked in current data
-        installments: (d.installments || []).map((inst, idx) => ({
-          id: inst.id,
-          quarter: idx + 1,
-          due_date: inst.dueDate || inst.due_date,
-          amount: inst.amount,
-          paid_amount: inst.paidAmount || inst.paid_amount,
-          penalty_amount: inst.penaltyAmount || inst.penalty_amount,
-          status: inst.status
-        }))
-      }
+  async listDeclarations(params: { year?: number; limit?: number; offset?: number; ownerCode?: string }): Promise<{ data: { declarations: TaxDeclaration[] }; total: number }> {
+    const pageSize = Math.min(Math.max(params.limit || 20, 1), 100)
+    const page = Math.floor((params.offset || 0) / pageSize) + 1
+    const result = await this.listDeclarationsPage({
+      year: params.year || new Date().getFullYear(),
+      page,
+      pageSize,
+      ownerCode: params.ownerCode
     })
+    return { data: { declarations: result.declarations }, total: result.total }
+  }
 
+  /**
+   * One page of the Declarations screen: the server filters, searches, counts and pages.
+   */
+  async listDeclarationsPage(query: DeclarationListQuery): Promise<DeclarationListPage> {
+    const queryParams = buildQueryParams(declarationListParams(query))
+    const response = await this.client.get<ApiResponse<DeclarationListEnvelope>>(`/tax/declarations?${queryParams}`)
+    const data: DeclarationListEnvelope = handleApiResponse(response) || { total: 0 }
+    const counts: Partial<DeclarationStatusCounts> = data.status_counts || {}
     return {
-      data: { declarations },
-      total: response.total
+      declarations: (data.items ?? data.declarations ?? []).map(mapTaxDeclaration),
+      total: data.total ?? 0,
+      page: data.page ?? query.page,
+      pageSize: data.page_size ?? query.pageSize,
+      statusCounts: {
+        paid: counts.paid ?? 0,
+        partial: counts.partial ?? 0,
+        due: counts.due ?? 0,
+        overdue: counts.overdue ?? 0
+      },
+      taxCenters: data.tax_centers ?? []
     }
   }
 
@@ -919,6 +848,7 @@ class PropertyTaxApiService {
         previous_arrears: request.previousArrears || { amount: 0, currency: request.declaredAmount.currency },
         penalties: request.penalties || { amount: 0, currency: request.declaredAmount.currency },
         filing_deadline: request.filingDeadline,
+        tax_center: request.taxCenter || undefined,
         notes: request.notes
       })
       return handleApiResponse(response)
@@ -1142,6 +1072,193 @@ class PropertyTaxApiService {
   }
 
   /**
+   * Declaration fees report: what the agency charges each owner for declaring
+   * their property taxes, against the legal scale (estimates).
+   */
+  async getDeclarationFeesReport(
+    fiscalYear?: number,
+    options: {
+      page?: number
+      pageSize?: number
+      onlyForgone?: boolean
+      search?: string
+      ownerStatus?: 'active' | 'inactive' | 'all'
+    } = {}
+  ): Promise<DeclarationFeesReport> {
+    const response = await this.client.get<ApiResponse<DeclarationFeesReport>>(
+      '/tax/reports/declaration-fees',
+      {
+        params: {
+          fiscal_year: fiscalYear || new Date().getFullYear(),
+          page: options.page,
+          page_size: options.pageSize,
+          only_forgone: options.onlyForgone || undefined,
+          search: options.search?.trim() || undefined,
+          owner_status: options.ownerStatus
+        }
+      }
+    )
+    return handleApiResponse(response)
+  }
+
+  // --- Yearly tax files (fiscal years, tax files, DGI notices, instalments) --------------------
+
+  /** Fiscal years of the agency's country, newest first. */
+  async listFiscalYears(): Promise<FiscalYear[]> {
+    const response = await this.client.get<ApiResponse<FiscalYear[] | null>>('/tax/fiscal-years')
+    return handleApiResponse(response) ?? []
+  }
+
+  /** Opens a fiscal year, or adds the tax files an open year is missing. */
+  /** Renter withholding proof requests, refreshed from the rent invoices (P1.1 WH-c). */
+  async listWithholdingProofs(options: { status?: string; leaseId?: string; ownerId?: string; dueBefore?: string; page?: number; pageSize?: number } = {}): Promise<WithholdingProofPage> {
+    const response = await this.client.get<ApiResponse<WithholdingProofPage>>('/tax/withholding-proofs', {
+      params: {
+        status: options.status || undefined,
+        lease_id: options.leaseId || undefined,
+        owner_id: options.ownerId || undefined,
+        due_before: options.dueBefore || undefined,
+        page: options.page,
+        page_size: options.pageSize
+      }
+    })
+    const data = handleApiResponse(response)
+    return { items: data?.items ?? [], total: data?.total ?? 0, unresolved: data?.unresolved ?? 0 }
+  }
+
+  async getWithholdingProof(id: string): Promise<WithholdingProof> {
+    const response = await this.client.get<ApiResponse<WithholdingProof>>(`/tax/withholding-proofs/${id}`)
+    return handleApiResponse(response)
+  }
+
+  /** Uploads the file (files module) and attaches it to the proof request under its proof code. */
+  async addWithholdingProofDocument(
+    id: string,
+    file: File,
+    details: { proofCode: string; reference?: string; amount?: number; documentDate?: string }
+  ): Promise<WithholdingProof> {
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('entity_type', 'tax_withholding_proof')
+    fd.append('entity_id', id)
+    fd.append('category', 'financial_document')
+    const uploaded = await this.client.post<ApiResponse<{ file?: { id?: string } }>>('/files', fd)
+    const fileId = handleApiResponse(uploaded)?.file?.id
+    if (!fileId) throw new Error('upload failed')
+    const response = await this.client.post<ApiResponse<WithholdingProof>>(`/tax/withholding-proofs/${id}/documents`, {
+      proof_code: details.proofCode,
+      file_id: fileId,
+      reference: details.reference || '',
+      amount: details.amount,
+      document_date: details.documentDate ? `${details.documentDate}T00:00:00Z` : undefined
+    })
+    return handleApiResponse(response)
+  }
+
+  async removeWithholdingProofDocument(id: string, documentId: string): Promise<WithholdingProof> {
+    const response = await this.client.delete<ApiResponse<WithholdingProof>>(`/tax/withholding-proofs/${id}/documents/${documentId}`)
+    return handleApiResponse(response)
+  }
+
+  /** Sends the renter the official request for the missing documents now. */
+  async requestWithholdingProof(id: string): Promise<WithholdingProof> {
+    const response = await this.client.patch<ApiResponse<WithholdingProof>>(`/tax/withholding-proofs/${id}`, { action: 'request' })
+    return handleApiResponse(response)
+  }
+
+  async verifyWithholdingProof(id: string): Promise<WithholdingProof> {
+    const response = await this.client.patch<ApiResponse<WithholdingProof>>(`/tax/withholding-proofs/${id}`, { action: 'verify' })
+    return handleApiResponse(response)
+  }
+
+  /** A display URL for a stored file. */
+  async fileUrl(fileId: string): Promise<string> {
+    const response = await this.client.get<ApiResponse<{ url?: string } | string>>(`/files/${fileId}/url`)
+    const data = handleApiResponse(response)
+    return typeof data === 'string' ? data : data?.url || ''
+  }
+
+  async openFiscalYear(fiscalYear: number): Promise<OpenFiscalYearResult> {
+    const response = await this.client.post<ApiResponse<OpenFiscalYearResult>>('/tax/fiscal-years', { fiscal_year: fiscalYear })
+    return handleApiResponse(response)
+  }
+
+  /** One page of the tax files of a fiscal year. */
+  async listTaxFiles(
+    fiscalYear: number,
+    options: { page?: number; pageSize?: number; search?: string; noticeState?: 'missing' | 'recorded' | ''; ownerId?: string } = {}
+  ): Promise<Paged<TaxFile>> {
+    const response = await this.client.get<ApiResponse<Paged<TaxFile>>>('/tax/dossiers', {
+      params: {
+        fiscal_year: fiscalYear,
+        page: options.page,
+        page_size: options.pageSize,
+        search: options.search?.trim() || undefined,
+        notice_state: options.noticeState || undefined,
+        owner_id: options.ownerId || undefined
+      }
+    })
+    const data = handleApiResponse(response)
+    return { ...data, items: data?.items ?? [] }
+  }
+
+  /** A tax file with its DGI notices and instalments. */
+  async getTaxFile(id: string): Promise<TaxFileDetail> {
+    const response = await this.client.get<ApiResponse<TaxFileDetail>>(`/tax/dossiers/${id}`)
+    const data = handleApiResponse(response)
+    return { ...data, properties: data.properties ?? [], notices: data.notices ?? [], obligations: data.obligations ?? [] }
+  }
+
+  /** Records a DGI notice on a tax file; the instalments come from the country calendar. */
+  async recordNotice(input: RecordNoticeInput): Promise<RecordNoticeResult> {
+    const response = await this.client.post<ApiResponse<RecordNoticeResult>>('/tax/notices', input)
+    const data = handleApiResponse(response)
+    return { ...data, obligations: data.obligations ?? [], warnings: data.warnings ?? [] }
+  }
+
+  /** Cancels a DGI notice with its unpaid instalments. */
+  async cancelNotice(id: string): Promise<{ cancelled_instalments: number }> {
+    const response = await this.client.patch<ApiResponse<{ cancelled_instalments: number }>>(`/tax/notices/${id}`, { action: 'cancel' })
+    return handleApiResponse(response)
+  }
+
+  /** One page of instalments of a fiscal year, earliest due first. */
+  async listInstalments(
+    fiscalYear: number,
+    options: { page?: number; pageSize?: number; status?: string; dueBefore?: string } = {}
+  ): Promise<Paged<Instalment>> {
+    const response = await this.client.get<ApiResponse<Paged<Instalment>>>('/tax/obligations', {
+      params: {
+        fiscal_year: fiscalYear,
+        page: options.page,
+        page_size: options.pageSize,
+        status: options.status || undefined,
+        due_before: options.dueBefore || undefined
+      }
+    })
+    const data = handleApiResponse(response)
+    return { ...data, items: data?.items ?? [] }
+  }
+
+  /** Tax rate sets, one per fiscal year (newest first). */
+  async listTaxRuleSets(): Promise<TaxRuleSetSummary[]> {
+    const response = await this.client.get<ApiResponse<TaxRuleSetSummary[] | null>>('/tax/rule-sets')
+    return handleApiResponse(response) ?? []
+  }
+
+  /** The tax authority of the tenant's country: name, identifier label, tax centres (country pack). */
+  async getTaxAuthority(): Promise<TaxAuthority> {
+    const response = await this.client.get<ApiResponse<TaxAuthority>>('/tax/authority')
+    return handleApiResponse(response)
+  }
+
+  /** One rate set with its rates, calendar and fee scale. */
+  async getTaxRuleSet(id: string): Promise<TaxRuleSet> {
+    const response = await this.client.get<ApiResponse<TaxRuleSet>>(`/tax/rule-sets/${encodeURIComponent(id)}`)
+    return handleApiResponse(response)
+  }
+
+  /**
    * Generate owner tax statement PDF
    */
   async generateOwnerStatement(request: GenerateOwnerStatementRequest): Promise<GenerateOwnerStatementResponse> {
@@ -1173,67 +1290,20 @@ class PropertyTaxApiService {
     }
   }
 
-  /**
-   * Export property taxes
-   */
-  async exportPropertyTaxes(format: 'csv' | 'excel' | 'pdf', filters?: PropertyTaxFilters): Promise<void> {
-    const queryParams = buildQueryParams({ format, ...filters })
-    const response = await this.client.get(`/property-taxes/export?${queryParams}`, {
-      responseType: 'blob'
-    })
-
-    const blob = response.data
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `property-taxes-${Date.now()}.${format}`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-  }
-
 }
 
 export const propertyTaxApi = new PropertyTaxApiService()
 
 // Legacy compatibility - keep static interface for backward compatibility
 export const PropertyTaxService = {
-  getPropertyTaxes: (filters?: PropertyTaxFilters) => propertyTaxApi.getPropertyTaxes(filters),
-  getPropertyTax: (id: string) => propertyTaxApi.getPropertyTax(id),
-  getPropertyTaxByPropertyAndYear: (propertyId: string, taxYear: number) =>
-    propertyTaxApi.getPropertyTaxByPropertyAndYear(propertyId, taxYear),
-  createPropertyTax: (data: CreatePropertyTaxRequest) => propertyTaxApi.createPropertyTax(data),
-  updatePropertyTax: (id: string, updates: UpdatePropertyTaxRequest) =>
-    propertyTaxApi.updatePropertyTax(id, updates),
-  deletePropertyTax: (id: string) => propertyTaxApi.deletePropertyTax(id),
-  addTaxExemption: (propertyTaxId: string, exemption: Omit<TaxExemption, 'id'>) =>
-    propertyTaxApi.addTaxExemption(propertyTaxId, exemption),
-  updateTaxExemption: (propertyTaxId: string, exemptionId: string, updates: Partial<TaxExemption>) =>
-    propertyTaxApi.updateTaxExemption(propertyTaxId, exemptionId, updates),
-  processTaxPayment: (paymentData: TaxPaymentRequest) => propertyTaxApi.processTaxPayment(paymentData),
-  getTaxPaymentHistory: (propertyTaxId: string) => propertyTaxApi.getTaxPaymentHistory(propertyTaxId),
-  getTaxNotices: (propertyTaxId?: string, filters?: any) => propertyTaxApi.getTaxNotices(propertyTaxId, filters),
-  addTaxNotice: (propertyTaxId: string, notice: Omit<TaxNotice, 'id'>) =>
-    propertyTaxApi.addTaxNotice(propertyTaxId, notice),
-  updateTaxNoticeStatus: (propertyTaxId: string, noticeId: string, status: TaxNotice['status']) =>
-    propertyTaxApi.updateTaxNoticeStatus(propertyTaxId, noticeId, status),
-  submitTaxAppeal: (appealData: TaxAssessmentAppeal) => propertyTaxApi.submitTaxAppeal(appealData),
-  getTaxAppeals: (propertyTaxId: string) => propertyTaxApi.getTaxAppeals(propertyTaxId),
-  getPropertyTaxStatistics: (taxYear?: number) => propertyTaxApi.getPropertyTaxStatistics(taxYear),
-  getOverduePropertyTaxes: () => propertyTaxApi.getOverduePropertyTaxes(),
-  calculatePropertyTax: (assessedValue: number, taxRate: number, exemptions?: any[]) =>
-    propertyTaxApi.calculatePropertyTax(assessedValue, taxRate, exemptions),
-  generateTaxBillPDF: (propertyTaxId: string) => propertyTaxApi.generateTaxBillPDF(propertyTaxId),
-  exportPropertyTaxes: (format: 'csv' | 'excel' | 'pdf', filters?: PropertyTaxFilters) =>
-    propertyTaxApi.exportPropertyTaxes(format, filters),
   // New dashboard and declarations methods
   getTaxDashboardSummary: (year?: number) => propertyTaxApi.getTaxDashboardSummary(year),
   getTaxDeclarations: (year?: number, limit?: number, offset?: number) =>
     propertyTaxApi.getTaxDeclarations(year, limit, offset),
   getTaxDeclaration: (id: string) => propertyTaxApi.getTaxDeclaration(id),
-  listDeclarations: (params: { year?: number; limit?: number; offset?: number }) =>
+  listDeclarations: (params: { year?: number; limit?: number; offset?: number; ownerCode?: string }) =>
     propertyTaxApi.listDeclarations(params),
+  listDeclarationsPage: (query: DeclarationListQuery) => propertyTaxApi.listDeclarationsPage(query),
   createTaxDeclaration: (request: CreateTaxDeclarationRequest) =>
     propertyTaxApi.createTaxDeclaration(request),
   deleteTaxDeclaration: (id: string) => propertyTaxApi.deleteTaxDeclaration(id),

@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -50,6 +51,6 @@ function syncQuery(range: PreviewRange) {
 
 onMounted(async () => {
   const owner = await ownerStore.getOwnerById(ownerId.value)
-  if (owner) ownerName.value = owner.companyName || `${owner.firstName} ${owner.lastName}`.trim()
+  if (owner) ownerName.value = titledPartyName(owner, t)
 })
 </script>

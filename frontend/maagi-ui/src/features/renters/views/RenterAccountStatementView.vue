@@ -205,7 +205,7 @@ async function viewPdf() {
   if (!view.value) return
   preparingPdf.value = true
   try {
-    const { documentId } = await renterAccountStatementService.generatePdf(renterId.value, view.value.renter.name, {
+    const { documentId } = await renterAccountStatementService.generatePdf(renterId.value, view.value.renter.display_name || view.value.renter.name, {
       lease_id: leaseId || undefined,
       from: filters.value.from || undefined,
       to: filters.value.to || undefined,

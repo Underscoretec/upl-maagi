@@ -241,6 +241,14 @@
       "allWorkTypes": "All work types",
       "allPriorities": "All priorities",
       "search": "Search work…"
+    },
+    "payment": {
+      "advance_approval": "Approve an owner advance",
+      "signature": "Sign a disbursement",
+      "missing_bank": "Add bank details for a disbursement",
+      "failed_payment": "Handle a failed payment",
+      "waiting_clearance": "Owner funds waiting to clear",
+      "owes_agency": "Owner owes the agency"
     }
   }
 }

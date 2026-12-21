@@ -1,5 +1,6 @@
 /**
- * Review bucket API: paid lines that cannot be placed yet.
+ * Review bucket API: imported statement lines that cannot be placed yet. They are listed in the
+ * Payment Center's approvals and exceptions queue and sorted out with PATCH.
  * All JSON is snake_case, as returned by the backend.
  */
 import { apiClient } from '@/services/apiClient'
@@ -18,7 +19,13 @@ export type ReviewReason =
   | 'statement_total_mismatch'
   | 'party_mismatch'
   | 'manual'
-export type ReviewOutcome = 'owner_cost' | 'agency_cost' | 'owner_advance'
+export type ReviewOutcome =
+  | 'owner_cost'
+  | 'agency_cost'
+  | 'owner_advance'
+  | 'owner_payout'
+  | 'settled_before_go_live'
+  | 'duplicate'
 
 export interface ReviewItem {
   id: string
@@ -30,6 +37,8 @@ export interface ReviewItem {
   owner_id?: string | null
   /** The owner's display name; empty when the line has no owner or the owner has no account. */
   owner_name?: string
+  /** The owner's title code; none for a company. */
+  owner_salutation?: string
   property_id?: string | null
   amount: ReviewMoney
   occurred_on: string
@@ -61,19 +70,16 @@ export interface ReviewListParams {
   limit?: number
 }
 
-export interface HoldLinePayload {
-  amount: { amount: number; currency: string }
-  occurred_on: string
-  description: string
-  reason_detail?: string
+export interface ReviewPatch {
+  action: 'decide'
+  outcome: ReviewOutcome
   owner_id?: string
-  property_id?: string
+  /** Expense category, for owner_cost and agency_cost. */
+  category?: string
+  /** How the owner was paid, for owner_payout. */
+  method?: string
+  note?: string
 }
-
-export type ReviewPatch =
-  | { action: 'decide'; outcome: ReviewOutcome; owner_id?: string; category?: string; note?: string }
-  | { action: 'move'; owner_id: string; note?: string }
-  | { action: 'ask'; question: string }
 
 /** Extracts the backend error code from a thrown API error, if any. */
 export function reviewErrorCode(err: unknown): string | undefined {
@@ -95,10 +101,6 @@ export const reviewItemApi = {
       total: typeof d?.total === 'number' ? d.total : (d?.items ?? []).length,
       summary: d?.summary ?? [],
     }
-  },
-  async hold(payload: HoldLinePayload): Promise<ReviewItem | undefined> {
-    const res = await apiClient.post('/financial/review-items', payload)
-    return unwrap<ReviewItem>(res.data)
   },
   async patch(id: string, body: ReviewPatch): Promise<ReviewItem | undefined> {
     const res = await apiClient.patch(`/financial/review-items/${id}`, body)

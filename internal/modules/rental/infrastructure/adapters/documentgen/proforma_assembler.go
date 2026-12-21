@@ -180,7 +180,7 @@ func (a *ProformaAssembler) AssembleData(
 	// A prospect is always a person: its salutation is its own civility (no
 	// representative), printed in the document language.
 	civility := ""
-	if prospect.Salutation != nil {
+	if prospect.Salutation != nil && sharedDomain.PartyTitlesShown(ctx, tenantID) {
 		civility = sharedDomain.SalutationLabel(*prospect.Salutation, documentLanguage(options))
 	}
 
@@ -236,7 +236,7 @@ func (a *ProformaAssembler) AssembleData(
 		"proposalNumber": proformaNumber,
 		"status":         "draft",
 		"client": map[string]interface{}{
-			"name":  prospectName,
+			"name":  strings.TrimSpace(civility + " " + prospectName), // a prospect is a person: with the title
 			"email": prospect.Email,
 			"phone": prospect.PhoneNumber,
 		},

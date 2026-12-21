@@ -103,6 +103,8 @@ type WorkApprovalItem struct {
 	LinkEntity string     // entity to open (e.g. "prospect")
 	LinkID     string     // its id
 	DueAt      *time.Time // decide before (e.g. the proforma's validity)
+	// AssigneeUserID is set when someone was given the item; otherwise it sits in the agency queue.
+	AssigneeUserID string
 }
 
 // WorkItemApprovalReader lists the tenant's pending approvals as normalized items.
@@ -181,25 +183,28 @@ func (s *KPITrackerService) GetMyWorkItems(ctx context.Context, tenantID, userID
 		}
 	}
 
-	if s.workItemApprovalReader != nil {
-		if approvals, err := s.workItemApprovalReader.ListPendingApprovals(ctx, tenantID, myWorkItemsFetchLimit); err == nil {
-			for _, a := range approvals {
-				// Addressed to the approver role, not a person: an agency-queue (unassigned) item.
-				all = append(all, WorkItem{
-					ID:             a.ID,
-					Source:         "approval",
-					WorkType:       a.Kind,
-					Title:          a.Title,
-					Subtitle:       a.Subtitle,
-					Status:         "pending_approval",
-					Priority:       "high",
-					DueAt:          a.DueAt,
-					IsUnassigned:   true,
-					Editable:       false,
-					LinkEntityType: a.LinkEntity,
-					LinkEntityID:   a.LinkID,
-				})
-			}
+	for _, reader := range s.workItemApprovalReaders {
+		approvals, err := reader.ListPendingApprovals(ctx, tenantID, myWorkItemsFetchLimit)
+		if err != nil {
+			continue
+		}
+		for _, a := range approvals {
+			// Addressed to the approver role unless someone was given it: then it is theirs.
+			all = append(all, WorkItem{
+				ID:             a.ID,
+				Source:         "approval",
+				WorkType:       a.Kind,
+				Title:          a.Title,
+				Subtitle:       a.Subtitle,
+				Status:         "pending_approval",
+				Priority:       "high",
+				DueAt:          a.DueAt,
+				AssigneeUserID: a.AssigneeUserID,
+				IsUnassigned:   a.AssigneeUserID == "",
+				Editable:       false,
+				LinkEntityType: a.LinkEntity,
+				LinkEntityID:   a.LinkID,
+			})
 		}
 	}
 

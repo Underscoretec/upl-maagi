@@ -73,18 +73,20 @@ func TestSeedDocumentTemplates_RealFile(t *testing.T) {
 	s := NewReferenceSeeder(db, filepath.Join(repoRoot(t), "configs", "reference"))
 	n, err := s.seedDocumentTemplates(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 18, n)
-	assert.Equal(t, 18, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
+	assert.Equal(t, 24, n)
+	assert.Equal(t, 24, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
 	// 8 templates carry a fix as version 2 (PDF PoC fixes, agency legal line and payment details),
 	// 3 of them a version 3 (payment reference); the lease, rent notice and receipt
 	// templates carry one more version printing the party's civility (salutation).
-	assert.Equal(t, 32, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	// The three payout notice templates and the three withholding proof request templates (email, SMS,
+	// WhatsApp) have one version each.
+	assert.Equal(t, 40, count(t, db, "SELECT count(*) FROM documents.template_versions"))
 	// Every template can render: each has a published version.
 	assert.Equal(t, 0, count(t, db, `SELECT count(*) FROM documents.templates t WHERE NOT EXISTS
 	    (SELECT 1 FROM documents.template_versions v WHERE v.template_id=t.id AND v.status='published')`))
 	assert.Equal(t, 2, count(t, db, "SELECT count(*) FROM documents.templates WHERE tenant_id IS NULL AND is_system_template"))
-	assert.Equal(t, 16, count(t, db, "SELECT count(*) FROM documents.templates WHERE tenant_id='"+systemSentinelID+"'"))
-	assert.Equal(t, 15, count(t, db, "SELECT count(*) FROM documents.templates WHERE current_version_id IS NOT NULL"))
+	assert.Equal(t, 22, count(t, db, "SELECT count(*) FROM documents.templates WHERE tenant_id='"+systemSentinelID+"'"))
+	assert.Equal(t, 21, count(t, db, "SELECT count(*) FROM documents.templates WHERE current_version_id IS NOT NULL"))
 
 	// current_version_id resolves to one of the template's own versions.
 	var mismatched int
@@ -99,8 +101,8 @@ func TestSeedDocumentTemplates_RealFile(t *testing.T) {
 	// Idempotent: reseed inserts nothing.
 	_, err = s.seedDocumentTemplates(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 18, count(t, db, "SELECT count(*) FROM documents.templates"))
-	assert.Equal(t, 32, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 24, count(t, db, "SELECT count(*) FROM documents.templates"))
+	assert.Equal(t, 40, count(t, db, "SELECT count(*) FROM documents.template_versions"))
 
 	// A template seeded without versions (older environments: the rent notice and
 	// renter account statement defaults) gets the file's versions on the next seed;
@@ -108,10 +110,10 @@ func TestSeedDocumentTemplates_RealFile(t *testing.T) {
 	_, err = db.ExecContext(ctx, `DELETE FROM documents.template_versions v USING documents.templates t
 	    WHERE v.template_id=t.id AND t.document_type='rent_notice' AND t.is_system_template`)
 	require.NoError(t, err)
-	assert.Equal(t, 28, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 36, count(t, db, "SELECT count(*) FROM documents.template_versions"))
 	_, err = s.seedDocumentTemplates(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 32, count(t, db, "SELECT count(*) FROM documents.template_versions"))
+	assert.Equal(t, 40, count(t, db, "SELECT count(*) FROM documents.template_versions"))
 	assert.Equal(t, 4, count(t, db, `SELECT count(*) FROM documents.template_versions v JOIN documents.templates t ON t.id=v.template_id
 	    WHERE t.document_type='rent_notice' AND v.status='published'`))
 }

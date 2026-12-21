@@ -261,6 +261,7 @@
 import { ref, computed, onMounted, watch, shallowRef } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   CheckIcon,
   ChevronLeftIcon,
@@ -461,10 +462,11 @@ function handleFormUpdate(data: Partial<CreateLeaseRequest> | LeaseTerms | Renta
     formData.value.fees = data as RentalFees
   } else {
     // Extract display name metadata from child forms before merging
-    const { _propertyName, _unitName, _renterName, ...formFields } = data as any
+    const { _propertyName, _unitName, _renterName, _renterType, ...formFields } = data as any
     if (_propertyName !== undefined) selectedPropertyName.value = _propertyName
     if (_unitName !== undefined) selectedUnitName.value = _unitName
     if (_renterName !== undefined) selectedRenterName.value = _renterName
+    void _renterType
     formData.value = { ...formData.value, ...formFields }
   }
 
@@ -617,7 +619,7 @@ async function loadLeaseForEdit() {
       selectedPropertyName.value =
         lease.propertyName || lease.propertyAddress || t('leases.unknownProperty')
       selectedUnitName.value = lease.unitNumber || t('leases.unit')
-      selectedRenterName.value = lease.renterName || lease.tenantName || t('leases.unknownRenter')
+      selectedRenterName.value = titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t) || t('leases.unknownRenter')
 
       // Mark steps as valid since we loaded existing data
       stepValidation.value.basicInfo = true

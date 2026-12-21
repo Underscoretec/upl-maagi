@@ -1,5 +1,247 @@
 # MAAGI API Changelog
 
+## 1.62.0 — 2026-12-20 — Withholding requests and credits on the owner's tax
+
+### Added
+
+- **Official request** — `PATCH /tax/withholding-proofs/{id}` `{"action":"request"}` sends the renter the official request for the missing withholding documents (email, then WhatsApp or else SMS, from the agency's `withholding_proof_request` templates). A daily job (`TAX_WITHHOLDING_REQUEST_CRON`, default 08:00 UTC) sends it once for every request whose owner instalment date has passed with documents missing; there are no reminders. Each message is logged and listed in `requests` on `GET /tax/withholding-proofs/{id}` (channel, sent_to, status, manual). New error codes `tax.withholding_proof.nothing_to_request` (409), `tax.withholding_proof.request_not_sent` (422).
+- **Credits** — verifying a proof request turns its withholding into credits on the owner's tax, one per fiscal year of the rent it covers, and the request becomes `credited`; `GET /tax/withholding-proofs/{id}` lists them in `credits`. Tax files: `totals.credits` on `GET /tax/dossiers` and `GET /tax/dossiers/{id}`, `credits` on the detail; `totals.outstanding` is net of credits.
+
+## 1.61.0 — 2026-12-20 — Renter withholding proofs
+
+### Added
+
+- **Withholding proofs** — `GET /tax/withholding-proofs` lists one proof request per lease, owner and owner instalment date, derived from the rent invoices with a `rent_withholding` line: due date, rent months covered, amount withheld, status (`expected`, `partial`, `received`, `verified`, `requested`, `credited`), `overdue`, `required_proofs` and `documents`; `unresolved` counts withheld invoices whose owner has no taxpayer category. `GET /tax/withholding-proofs/{id}` adds the invoices. `POST /tax/withholding-proofs/{id}/documents` attaches a file uploaded with `POST /files` under a proof code; `DELETE …/documents/{document_id}` removes one; `PATCH /tax/withholding-proofs/{id}` `{"action":"verify"}` verifies a request with every document. Error codes `tax.withholding_proof.not_found`, `.unknown_proof_code`, `.incomplete`, `.locked`, `.no_instalment_dates`.
+
+### Changed
+
+- **Owner statement data** — each renter row carries `amountWithheld` and each site `totalWithheld` (the rent the renter withheld for the owner's tax). The statement's fallback commission (no commission posted) is on the full rent, renter withholding included.
+
+## 1.60.0 — 2026-12-20 — Renter withholding at source on leases
+
+### Added
+
+- **Renter withholding** — a lease records `rent_withholding` (`from`, optional `to`): the period during which the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself. Set it with `rent_withholding` on `POST /leases` or `PATCH /leases/{id}` (`{"from": null}` clears it). Only the renter types the country's rule allows (Côte d'Ivoire: company, association, government; not individuals), and the lease types when the rule limits them: otherwise 400 `rental.lease.withholding_not_allowed`; bad dates give 400 `rental.lease.withholding_dates_invalid`. Changing a lease's renter or lease type re-checks it.
+- **Withholding rule** — `GET /leases/withholding-rule?date=YYYY-MM-DD` returns `available` and the country's rule for that fiscal year: `renter_types`, `lease_types`, `rates` (basis points by owner rate category: 12% for an individual owner, 15% for a company in Côte d'Ivoire), `labels`, `proofs`.
+- **Rule sets** — `GET /tax/rule-sets/{id}` adds `rent_withholding` (catalog entry `withholding.rent_at_source`).
+- **Rent invoices** — for a period the renter withholds, the recurring rent invoice carries an item of kind `rent_withholding` (negative, the owner's rate on the rent alone, `calc_kind` `percent_of_base`, `rate_bp`), right after the rent; the invoice total, and so what the renter owes, is the net. The rent notice shows it as a deduction row under the rent (`totalWithholding`). Agency commission stays on the full rent: the owner is credited the cash received less the commission on the gross rent.
+- **Lease imports** — the lease, onboarding and combined imports read `withholds_tax` (yes/no) and `withholding_from` (YYYY-MM-DD, default the lease start; `lease_` prefix in the combined import). A row the country's rule refuses creates its lease without withholding and reports `warning_rent_withholding`.
+
+### Changed
+
+- **Lease type** — a lease created without `lease_type` takes it from the unit's type (the property's for a whole-property unit): commercial, office, retail and warehouse space gives `commercial`, anything else `residential`. The imports, which have no lease type column, now create commercial leases on commercial units.
+
+## 1.59.0 — 2026-12-19 — Tax and trigger names per language from the country pack (country abstraction)
+
+### Added
+
+- **Rule sets** — each tax in `categories` adds `labels` (its full name per language, from the pack's rules context `tax_labels`); `label` stays the short name. Each of the `supplementary_triggers` has `labels` per language; the single-language `label` is only kept for entries recorded before.
+- **Tax files** — `GET /tax/dossiers/{id}` `components` add `labels` (the tax's full name per language; none for penalties).
+
+## 1.58.0 — 2026-12-19 — Country and currency from the agency's country (country abstraction)
+
+### Changed
+
+- **Tax accounts** — `jurisdiction_code` is optional on `POST /tax/accounts` and on the import lookup: the account is in the agency's country. Nothing defaults to Côte d'Ivoire any more; an agency without a country gets `tax.country_unknown` (422).
+- **Tax files** — `POST /tax/fiscal-years` creates tax files in the currency of the country from its pack (`config.country_profiles.currency`), not the fee scale's; a country without one answers `tax.country_currency_unknown` (422).
+- **Tax record import** — imported accounts are in the agency's country and their declarations and payments in its currency; amounts written with any currency code or symbol are read as the number.
+- **Tax reports and statements** — totals with no rows are in the agency's currency instead of XOF.
+
+## 1.57.0 — 2026-12-19 — Tax authority from the country pack (country abstraction)
+
+### Added
+
+- **Tax authority** — `GET /tax/authority` (`tax:view`) returns the tenant country's tax authority from its pack: `name` and `short_name` per language, `identifier_label` (the taxpayer identifier, for Côte d'Ivoire the NCC), `identifier_example`, `tax_centres` and `accounting_posts` (`code`, `name`, `city`) and `source`. `tax.authority.not_found` (404) when the pack has none, `tax.country_unknown` (422) without a country.
+
+### Changed
+
+- **Neutral field names** — `dgi_fiscal_reference` on fiscal profiles is now `authority_fiscal_reference`, and `dgi_reference` on taxable assets and on a tax file's `taxable_asset` is now `authority_reference`, in requests and responses.
+- **Estimates** — the note code every estimate carries is `tax.estimate.authority_notice_final` (was `tax.estimate.dgi_authoritative`).
+- **Notices** — a notice recorded on a tax file is titled with its notice number (was "DGI notice" and the number); existing ones were renamed.
+
+## 1.56.0 — 2026-12-19 — Taxpayer categories from the country pack (country abstraction)
+
+### Changed
+
+- **Taxpayer categories** — the categories a taxpayer profile can have, and what each one means, come from the country pack (new catalog entry `taxpayer.categories`, resolved per fiscal year like the rates) instead of a fixed list. Rule sets (`GET /tax/rule-sets`, `GET /tax/rule-sets/{id}`) add `taxpayer_categories`: `code`, `labels`, `legal_identities`, `default_for`, `subcategories`, `declaration_category`, `instalment_category`, `rate_categories` and `default_asset_holding`. Côte d'Ivoire keeps its five categories with the same rules.
+- **Tax accounts** — `dge_dme_sector` is renamed `taxpayer_subcategory` in requests and responses; it must be one of the category's subcategories in the pack, else `tax.taxpayer.invalid_subcategory` (was `tax.taxpayer.invalid_dge_dme_sector`), and an empty value clears it. `taxpayer_type` is checked against the pack of the account's country: a code the pack does not have is refused with `tax.taxpayer.invalid_type`, and a country whose pack has no categories accepts none and pre-fills none.
+- **Rule sets** — `combined_irf_ipf_bps` is replaced by `combined_rental_value_bps` (per rate category, the rates on the annual rental value that apply to every estimate). The calendar no longer has `dge_dme_without_sector`: a category without its subcategory follows the category's own declaration window.
+
+## 1.55.0 — 2026-12-19 — DGI notices as one line per tax of the year (country abstraction)
+
+### Changed
+
+- **DGI notices** — the taxes of a notice are the year's rule set categories from the country pack, not fixed fields. `POST /tax/notices` takes `lines: [{component, amount}]` instead of `irf`, `ipf`, `tvha` and `penalties`; `component` is a tax of the year or `penalties`, a component appears once, zero amounts make no line. A tax the year's rules do not have is refused with `tax.assessment.unknown_component`; a repeated one with `tax.assessment.duplicate_component`. Notices in responses carry `lines` (`component`, `amount`) and `total` instead of the four fixed amounts. `GET /tax/dossiers/{id}` adds `components`: the taxes a notice of the year may carry (`code` and the pack's `label`), then `penalties`. Existing notices keep their amounts as lines.
+
+## 1.54.0 — 2026-12-19 — Owner-approved tax funding plans and the owner tax reserve
+
+### Added
+
+- **Tax funding plans** — `GET /tax/funding-plans` (`tax:view`, paged, `owner_id`), `GET /tax/funding-plans/{id}`, `POST /tax/funding-plans` (drafts a version on the owner's plan for a tax engagement, `mandate_id`; the plan is created on first use) and `PATCH /tax/funding-plans/versions/{id}` (revise a draft, or `action` `propose`, `withdraw`, `terminate` with a `reason`). Writes need the new permission `tax:plan_propose` (agency owner, agency admin, finance manager, accountant, agency manager). A version holds frequency, amount method, covered properties, effective dates, caps, shortfall rule and termination handling; versions are never edited once proposed. On approval a version becomes active from its `effective_from` and supersedes the previous active one.
+- **Owner portal** — `GET /owners/me/tax/funding-plans` and `PATCH /owners/me/tax/funding-plans/versions/{id}` with `action` `approve` or `reject` (`reason` required to reject); the portal user, time, IP and version are recorded.
+- **Events** — `tax.funding_plan.proposed`, `tax.funding_plan.approved`, `tax.funding_plan.rejected`, `tax.funding_plan.terminated`.
+- **Owner tax reserve** — `GET /accounts/owners/funds` and `GET /accounts/owners/funds/{owner_id}` return `tax_reserved` (and `totals.tax_reserved`); `available = balance + deferred − in_progress − tax_reserved`. Funds sheet lines can have `kind` `tax_reserve`. Money in the reserve cannot fund an owner payout or an advance. Nothing sets money aside automatically yet.
+- **Error codes** — `tax.funding_plan.not_found`, `tax.funding_plan.not_draft`, `tax.funding_plan.not_proposed`, `tax.funding_plan.version_in_negotiation`, `tax.funding_plan.mandate_invalid`, `tax.funding_plan.owner_not_resolved` and the other `tax.funding_plan.*` validation codes.
+## 1.53.1 — 2026-12-19 — Owner portal lists the owner's engagements
+
+### Fixed
+
+- **Owner portal engagements** — `GET /owners/me/engagements` read the legacy management agreements table, so owners saw none of their engagements. It now lists the owner's engagements from `engagement.engagements` (rental, sales and tax; drafts left out), newest first, with `property_id`, `property_title` and `reference` added and `engagement_type` `rental`, `sales` or `tax`. New optional filters `type` and `status` (400 with `owner.engagements.invalid_type` or `owner.engagements.invalid_status`). Management agreements stay under `GET /owners/me/agreements`.
+
+## 1.53.0 — 2026-12-19 — Fiscal years, yearly tax files, DGI notices and instalments
+
+### Added
+
+- **Fiscal years** — `GET /tax/fiscal-years` (`tax:view`) lists the tenant country's fiscal years with the rule set each uses, status (`open`, `closing`, `closed`), `dossier_count` and `unverified_rates`. `POST /tax/fiscal-years` (`tax:manage`, body `fiscal_year`) opens a year with that year's rule set and creates a yearly tax file for every active tax engagement; calling it again adds only what is missing (201 when the year was created, 200 otherwise). A missing taxpayer profile is created with the classification pre-filled from the owner, and a property without a taxable asset gets a parcel named after it. `skipped` lists engagements that got no tax file, with a reason code.
+- **Yearly tax files** — `GET /tax/dossiers` (`tax:view`; `fiscal_year`, `status`, `owner_id`, `notice_state` `missing` or `recorded`, `search`, paged) and `GET /tax/dossiers/{id}`. One tax file per taxable asset and taxpayer of 1 January; the taxpayer never changes during the year, and current owner, registered taxpayer and funding party are kept apart. Totals: `assessed`, `obligations`, `paid`, `carried_forward` (what the same taxpayer still owed on the asset at the end of the previous year) and `outstanding`, with `next_due_date` and `overdue_count`.
+- **DGI notices** — `POST /tax/notices` (`tax:manage`) records the official amounts (`irf`, `ipf`, `tvha`, `penalties` in minor units) on a tax file and creates its instalments from the country calendar: 4 × 25% for an individual, 2 × 50% for an individual enterprise or a legal entity, the last instalment taking the rounding remainder. One notice per tax file at a time; `PATCH /tax/notices/{id}` with `action` `cancel` cancels it with its unpaid instalments. `GET /tax/notices/{id}` (`tax:view`). When the taxpayer type is unknown the notice is kept and `warnings` holds `tax.obligations.taxpayer_type_required`.
+- **No automatic owner expense for tax file instalments** — the daily installment-due sweep leaves instalments that belong to a yearly tax file alone: they raise no `tax.installment.due` and draft no owner property-tax expense. They show on the tax file and are paid when the agency pays them. Instalments without a tax file keep the previous behaviour.
+- **Instalments** — `GET /tax/obligations` (`tax:view`; `fiscal_year` or `dossier_id`, `status`, `due_before`, paged), earliest due first, with the taxpayer and the asset.
+## 1.52.0 — 2026-12-19 — Declarations list paged, filtered and counted on the server
+
+### Changed
+
+- **Declarations list** — `GET /tax/declarations` filters, counts and pages on the server. New query parameters: `search` (accent-insensitive; owner name or code, property title or code, declaration number, filing reference, tax centre), `status` (`paid`, `partial`, `due`, `overdue`), `quarter` (1–4), `tax_center`, `legal_status` (`none` or an active proceeding's case type) and `owner_code`. Paging uses `page`/`page_size` (at most 100); `limit`/`offset` are deprecated but still read when `page`/`page_size` are absent. The response is the standard pagination envelope plus `status_counts` (paid, partial, due and overdue over every filter except status) and `tax_centers`. Items add `payment_status`, `owner_declaration_count`, `has_legal_proceeding`, `legal_proceeding_type` and `declaration_number`; `owner_name` and `owner_salutation` are always present (salutation empty for a company). Rows are ordered by owner. `year` defaults to the current year. Invalid parameters return 400 with `tax.declarations.invalid_pagination`, `tax.declarations.invalid_status`, `tax.declarations.invalid_quarter` or `tax.declarations.invalid_legal_status`.
+
+## 1.51.0 — 2026-12-18 — Owner names with their title in tax accounts; declaration fees report pages, search and owner status
+
+### Added
+
+- **Declaration fees report** — each owner of `GET /tax/reports/declaration-fees` carries `owner_salutation`, the title code of an individual owner (`mr`, `mrs`, `miss`, `dr`, `me`, `pr`; empty for a company), so the screen names owners with their title like everywhere else.
+- **Tax accounts** — `GET /tax/accounts`, `GET /tax/accounts/{id}` and `GET /tax/accounts/owner/{owner_id}` carry `owner_name`, `owner_salutation` (empty for a company) and `owner_type`, so the taxpayer list names every owner without loading the owners separately.
+
+### Changed
+
+- **Declaration fees report** — `GET /tax/reports/declaration-fees` returns its owners one page at a time (`page`, `page_size`, default 20, at most 100), most forgone first then by name, with `total`, `page`, `page_size` and `has_next`; `only_forgone=true` keeps the owners with a forgone fee. `search` (owner name or code, property title or code; accent- and case-insensitive) narrows the list. Deleted owners are no longer included, and inactive owners are left out by default: `owner_status` (`active`, `inactive`, `all`) sets which owners the report covers, each owner carries `owner_status`, and `inactive_owner_count` counts the inactive owners with rent in the year. `totals` and the new `owner_count`, `property_count` and `owners_with_forgone` cover every owner of the status filter, whatever the search. A caller that read every owner from one response now pages with `page_size`.
+
+## 1.50.0 — 2026-12-14 — Property fiscal profiles, taxable assets, tax rule sets and declaration fees
+
+### Added
+
+- **Property fiscal profiles** — `GET /tax/fiscal-profiles?property_id=` (`tax:view`) lists every version of a property's fiscal profile (units included), newest first; `GET /tax/fiscal-profiles/{id}` (`tax:view`); `POST /tax/fiscal-profiles` (`tax:manage`) adds a version. Versions are effective-dated (`effective_from`, `effective_to`, `is_current`): a change adds a version and closes the current one the day before, and the facts of an existing version are never edited. Every version after the first needs `change_reason` (error code `tax.fiscal_profile.change_reason_required`); each version keeps `change_reason`, `created_by` and `created_at`. Facts: `dgi_fiscal_reference`, `land_title_number`, `cadastral_reference`, `land_area_sqm`, `built_area_sqm`, `completion_date`, `development_status` (`built`, `undeveloped`), `use` (`residential`, `commercial`, `mixed`), `exemption_notes`.
+- **Taxable assets** — `GET /tax/taxable-assets` (`tax:view`; filters `property_id`, `status`), `GET /tax/taxable-assets/{id}`, `POST /tax/taxable-assets`, `PATCH /tax/taxable-assets/{id}`, `DELETE /tax/taxable-assets/{id}`, `POST /tax/taxable-assets/{id}/properties` and `DELETE /tax/taxable-assets/{id}/properties/{link_id}` (`tax:manage`). An asset (`parcel`, `building` or `unit`) can cover several properties or units, and a unit can belong to a larger asset.
+- **Fiscal rules catalog** — `GET /tax/rules-catalog` (`tax:view`; filters `rule_key`, `fiscal_year`) lists the country's individually versioned, fiscal-year-effective rule entries (`rate.irf`, `rate.ipf`, `rate.tvha`, `fee_scale.declaration`, `calendar.declaration`, `calendar.instalments`, `withholding.remittance`, `supplementary.triggers`) with `applies_to`, `value`, `effective_from_fiscal_year`, `effective_to_fiscal_year`, `version`, `supersedes`, `superseded_by`, `source` and the verification status. A change is a new entry that supersedes the old one; the catalog is read only and platform-managed. Example: TVHA was 2% on the rental value in 2025 (`ci.rate.tvha.v1`) and is 0.2% on the market value from 2026 (`ci.rate.tvha.v2`, 2026 fiscal annex).
+- **Tax rule sets** — rule sets are now the resolved snapshots of the catalog, one per fiscal year (2025, 2026, 2027 for Côte d'Ivoire); each rate carries `catalog_entry_id` and `catalog_version`, `basis` lists every entry the rule set rests on, and it is `verified` only if every one is. `GET /tax/rule-sets` and `GET /tax/rule-sets/{id}` (`tax:view`) return the versioned rules of the tenant's country: categories, rates, calendar, declaration fee scale and supplementary declaration triggers, with `verification_status` (`unverified`, `verified`), `can_drive_automation` and `unverified_rates`. All Côte d'Ivoire rule sets (2026, 2027) are `unverified`: they support estimates labelled "Unverified rates" and nothing automatic.
+- **Rates** — `rates` lists `rate_bps` (basis points) per `category` (`irf`, `ipf`, `tvha`) and `taxpayer_type`, with the `base` (`annual_rental_value` or `market_value`), `applies_when` (`where_applicable` for TVHA, which is never added to every estimate) and the `condition` the rate assumes (income-producing property under the ordinary regime). `combined_irf_ipf_bps` gives IRF plus IPF, derived. Rates are listed for `individual`, `individual_enterprise` and `legal_entity` (2026 matrix, income-producing property, base the fiscal rental value: individual 3% + 9% = 12%; individual enterprise and company 4% + 11% = 15%); DGE and DME use the legal entity rates. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality.
+- **Calendar** — `calendar` is the statutory calendar of the fiscal year with concrete ISO dates (generated from the country's yearly template): declaration windows (`annual_required` false means an unchanged property needs only an annual review, no filing), instalments with their dates, `supplementary` (`statutory_days` is null: no rolling deadline; `statutory_rule` `next_ordinary_campaign` is unconfirmed and never makes a task legally overdue) and `withholding_remittance_day_of_month`. `internal_calendar` is the agency's own working calendar, kept apart and never a legal deadline: `reminder_days`, `supplementary_internal_days` and `targets` (review, preparation, approval, filing). Rule sets also carry `country_code`, `rule_version`, `legal_references` and `official_extensions`.
+- **Fee preview** — `GET /tax/rule-sets/{id}/fee-preview?annual_rental_value=` (`tax:view`; amount in minor units, optional `currency` and `owner_id`) returns the scale fee (excluding VAT, VAT, total, slices) and, after the agency's policy or the owner's override, `charged_fee`, `forgone` and `policy` (`kind`, `discount_percent`, `source`: `owner`, `agency` or `default`). A projection, never an invoice; `basis` names the fee scale's catalog entry and `note` is `tax.estimate.dgi_authoritative` (every amount MAAGI computes is an estimate: the DGI assessment is final).
+- **Declaration fee policy** — the agency settings `tax.declaration_fee.policy` (`scale` default, `discount`, `waived`) and `tax.declaration_fee.discount_percent` (0 to 100) lower what the agency charges; the legal scale is a cap, so a policy can never raise the fee. An owner can override it on their taxpayer profile.
+- **Internal calendar settings** — `tax.declaration.reminder_days` (default 30, 15, 7, 1), `tax.supplementary_declaration.internal_days` (default 30) and `tax.declaration.internal_target_overrides` (for example `{"individual.review": "08-15", "legal_entity.approval": 12}`: a month-day, or days before the legal deadline) tune the agency's own targets. They never change a statutory date.
+- **Forgone fees report** — `GET /tax/reports/declaration-fees?fiscal_year=` (`tax:view`): per owner and per property, `annual_rental_value`, `scale_fee`, `charged_fee` and `forgone` (each excluding VAT, VAT and including VAT), the policy that applied, and totals. `rental_value_source` states the base: `lease_monthly_rent_x_months_in_force`, the monthly rent of the property's leases in force that year (active, renewed, expired or terminated) times the calendar months of the year each lease touches.
+- **Property fiscal classification** — fiscal profile versions carry `asset_holding` (`personal` or `enterprise`), versioned like the other facts. It defaults from the owner's taxpayer classification (enterprise for legal entities and DGE/DME, personal for individuals; unset for an individual enterprise, who chooses per property). Nothing about it blocks saving: classification and holding only feed estimates, so a missing or inconsistent holding is reported by the estimate, not at save. The pair (taxpayer classification, asset holding) resolves the rate category: individual + personal → individual rates; individual enterprise + enterprise → individual enterprise rates; individual enterprise + personal → individual rates; legal entity, DGE and DME → company rates. An estimate that cannot resolve a rate category answers with an error code and never guesses: `tax.fiscal_profile.asset_holding_required` (an individual enterprise with no holding), `tax.classification.personal_asset_requires_individual_taxpayer` (a company with a personal asset), `tax.classification.enterprise_asset_requires_enterprise_taxpayer` (an individual with an enterprise asset), `tax.estimate.taxpayer_type_required`.
+- **Error codes** — the new endpoints answer with a stable `code` and no translated text, for example `tax.fiscal_profile.effective_from_not_after_current`, `tax.asset.link_exists`, `tax.rule_set.not_found`, `tax.country_unknown`, `tax.declaration_fee.policy_not_allowed`, `tax.taxpayer.dge_dme_sector_required`.
+
+### Changed
+
+- **Tax accounts** are now the taxpayer profile: responses and `POST /tax/accounts`, `PATCH /tax/accounts/{id}` carry `taxpayer_type` (`individual`, `individual_enterprise`, `legal_entity`, `large_enterprise`, `medium_enterprise`; `null` while unknown), `dge_dme_sector` (`industrial`, `commercial`, `services`; optional for a large or medium enterprise: without it the general company deadline applies, as the rule set's `calendar.dge_dme_without_sector` says), `tax_regime` (optional text), `origin` (`manual` default, `import` for accounts created by imports; read-only), and the owner's fee override `declaration_fee_policy` and `declaration_fee_discount_percent` (`null` = agency setting; `"inherit"` clears it). A new profile's `taxpayer_type` is pre-filled from the owner's legal identity (individual; company, trust, partnership and joint tenancy are legal entities; `null` only for an owner with no type), and existing profiles were set from the owner record in the migration. The agency can change it (for example to `individual_enterprise`, or to a large or medium enterprise); it only feeds estimates, the DGI notice is final, and nothing here needs a confirmation. A legal entity, joint tenancy included, cannot be classified `individual` or `individual_enterprise` (`tax.classification.incompatible_with_legal_identity`); a natural person can be any classification.
+
+## 1.49.0 — 2026-12-13 — Changing tax data needs `tax:manage`
+
+### Changed
+
+- **Tax writes** — every `POST`, `PUT`, `PATCH` and `DELETE` under `/tax/*` (tax accounts incl. `/tax/accounts/lookup`, `/tax/accounts/{id}/account-number`, suspend/activate; `/tax/assessments`; `/tax/declarations` incl. `bulk-delete`; `/tax/payments`; `/tax/legal-proceedings`) now requires the new `tax:manage` permission; a caller with only `tax:view` gets `403`. Reads keep `tax:view`. `tax:manage` is granted to the agency owner, agency administrator, finance manager and accountant.
+- **`POST /tax/statements/owner`** and **`POST /tax/statements/yearly-summary`** stay on `tax:view` — they render a PDF from existing data and change nothing.
+
+## 1.48.0 — 2026-12-13 — Account numbers masked; showing one is recorded
+
+### Changed
+
+- **Payment destinations** — `GET /payment-destinations` and `GET /payment-destinations/{id}` (and the create, update and verify responses) mask `account_number`, `iban`, `rib_key` and `routing_number` in `details` to their last 4 characters (`••••0008`) for every account and every caller; agency administrators no longer see the agency's collection accounts in full there. Documents (statements, invoices) still print the full collection account.
+- **`PATCH /payment-destinations/{id}`** — a masked value of those keys sent back in `details` keeps the stored value; it is never saved.
+- **Vendors** — `bank_details.account_number`, `iban` and `routing_code` are masked the same way in every vendor response (list, get, create, update). On `POST /vendors` and `PATCH /vendors/{id}`, a masked value sent back keeps the stored number (dropped when none is stored); a new value replaces it. Changes to a vendor's bank details now appear in its payout account's history (`created`, `updated`).
+
+### Added
+
+- **`GET /payment-destinations/{id}/details`** (`financial:update`; the agency's own accounts need an agency administrator) — `{id, details}` unmasked. Each call adds a `viewed` entry to the account's history; when it cannot be recorded, nothing is returned.
+- **`number_changed_at`** on payment destinations — when the account's number (account number, IBAN, SWIFT, routing number, RIB key or Mobile Money phone) was last changed after creation; absent when it never was.
+- **History** — new action `viewed`, and `changed_by_name` (the user's name; absent when unknown) on each entry.
+
+## 1.47.0 — 2026-12-13 — Change history of payout accounts
+
+### Added
+
+- **`GET /payment-destinations/{id}/history`** (`financial:read`) — every create, update, verification and removal of a bank or Mobile Money account: `{id, action, changed_by, changed_at, changes}`, newest first, `changes` as `{field: {from, to}}`. Account numbers, IBANs, SWIFT codes, routing numbers and RIB keys appear only as their last 4 characters (`••••0008`). The history is append-only.
+- **Disbursement `destination_snapshot.number_tail`** — the last 4 characters of the account number (IBAN, or the phone for Mobile Money) the payout went to, as `••••1234`; absent when the account has no number (cash, cheque, other). Payouts made before this change do not have it.
+
+## 1.46.0 — 2026-12-13 — Titles beside party names
+
+### Added
+
+- **Party titles** — wherever a response gives a name the server put together for a renter, owner or payer, it now also gives that person's title code beside it (`mr`, `mrs`, `miss`, `dr`, `me`, `pr`), named after the name field: `owner_name` → `owner_salutation`, `renter_name` → `renter_salutation`, `payer_name` → `payer_salutation`, `payee_name` → `payee_salutation`, `client_name` → `client_salutation`, `tenant_name` → `tenant_salutation`. Disbursements, whose payee name is in `payee_snapshot`, get `payee_salutation`, read from the owner or renter when the payout is read. A company, trust or other non-person has none (its stored title is its contact person's). The name itself is unchanged. This covers leases and lease parties, move events and comparisons, the monthly invoice preview, invoices, recurring schedules, renter statements, renter and owner accounts, arrears, collections, Payment Center funds, batches, exceptions and recovery plans, owner advances and statement-line reviews, engagements, owner statements, owner groups, the owner portal, tax reports and declarations, and the agency reports.
+
+- **`localization.party_titles`** — a new agency setting (`/settings/config`, boolean, default on; a country pack can set its default under `defaults.party_titles`). Off, screens, documents and messages name people without their title; the `*_salutation` fields are still sent.
+
+### Changed
+
+- **Documents and messages** name a person with their title ("Mme Awa Koné"; a company by its name, or through its contact person in a greeting): invoices, proposals, renter account statements, move-out reports, termination notices, renewal offer letters and tax statements, and the payout notice, owner statement, rent reminder, renter portal invitation, rent notice, pay-online link and receipt emails. New versions of the platform's lease agreement (the owner's title) and renewal offer letter (formal French greeting) templates; an agency's own copies are unchanged.
+
+## 1.45.0 — 2026-12-12 — Payouts end at Paid; owner payout notice; statement lines in the approvals queue
+
+### Changed
+
+- **Disbursements** — the `validate` step is removed: `confirmed` (Paid, the payee has the money) is the end of a payout, and `validated` is no longer a status (existing validated payouts are now `confirmed`). `PATCH /disbursements/{id}` no longer takes `{"action":"validate"}`; cancel is refused once sent and fail once paid. A `mobile_money` disbursement is Paid as soon as it is sent: `mark_deposited` also confirms it. Imported payouts are created `confirmed`.
+- **`GET /disbursements/kpis`** — `pending_validation_count` and `pending_validation_total` are removed; a paid payout is no longer counted as pending.
+- **`GET /payment-exceptions`** — new kind `statement_line` (group `exception`): an imported statement line to sort out, with its review reason as `detail`, its text as `description` and the suggested cost `category`. It is closed by sorting it out, not by `resolve`/`dismiss` (`400 statement_line_needs_sorting`).
+- **`PATCH /financial/review-items/{id}`** — `action` is only `decide`; new outcomes `owner_payout` (a completed payout to the owner, dated as the line, with an optional `method`), `settled_before_go_live` and `duplicate` (nothing recorded). `owner_id` names the owner in the same call (the `move` action is removed); the `ask` action is removed.
+
+### Removed
+
+- **`POST /financial/review-items`** — lines are no longer held by hand; they come only from imports.
+
+### Added
+
+- **Payout notice** — reaching Paid raises `disbursement.paid` (financial-events). An owner then gets the agency's `payout_notice` template by email, SMS and WhatsApp (each when the owner has the address and the sender is configured), each recorded in `financial.payout_notices`. `payout_notice` is a new document template type with `email`, `sms` and `whatsapp` variants (English and French); an agency rewords it by cloning the platform's (`POST /templates/{id}/clone`). The email's `<title>` is its subject.
+
+## 1.44.1 — 2026-12-11 — Every owner advance needs the agency owner
+
+### Changed
+
+- **Owner advances** — approving any advance now needs `financial:advance_approve` (the agency owner), whatever its amount, whether it was requested on its own (`PATCH /owners/{id}/advances/{advance_id}` approve) or is the advance part of a payment batch. Before, advances up to 150,000 could be approved without it. Without the permission the approval is refused with `advance_approval_required`.
+
+## 1.44.0 — 2026-12-07 — Disbursement batches with a funding plan
+
+### Added
+
+- **`POST /payment-batches`** — prepare a batch: `rows` of `owner_id`, `amount` (minor units), `advance` (the part of `amount` agreed as an agency advance, 0 when none) and `method` (`bank_transfer`, `mobile_money`, `cash`, `check`), optional `notes`. Per owner, the part covered by the owner's available funds (owner funds `available`) becomes a draft disbursement, checked and reserved under a per-owner lock; the part above it, sent as `advance`, becomes an owner advance request (agency funds) for the agency owner to approve. The server never decides an advance: when the owner's funds changed since the plan was made, the batch is refused with `batch_funds_changed`. Owners who owe the agency are refused (`batch_owner_owes_agency`); other `400` codes: `batch_empty`, `batch_too_many_rows` (200), `batch_duplicate_owner`, `batch_invalid_amount`, `batch_invalid_method`, `batch_owner_not_found`. A row that cannot be prepared is kept with `state: failed` and an `error_code` (for example `insufficient_funds`); the others go ahead. Returns the `DisbursementBatch` with a `reference` such as `B20261207-01`.
+- **`GET /payment-batches`** — Payment Center batches, newest first: totals (`from_funds_total`, `advance_total`, `total`), row counts and `status` (`awaiting_approval`, `ready`, `sending`, `completed`, `cancelled` when every row was stopped before paying, `failed`) worked out from the rows' disbursements and advances, plus `has_issues`. `GET /payment-batches/{id}` returns the same with `rows` for these batches.
+- **`GET /accounts/agency/funds`** — agency funds available for advances: `agency_funds` (commission earned and kept), `advances_outstanding`, `approved_unpaid`, `available`, and `awaiting_approval` (not deducted).
+- **`PATCH /payment-batches/{id}`** — `{"action":"retry_failed"}` or `{"action":"complete"}` (with optional `payment_method`, `external_reference`), replacing the action-verb routes. For batches with a funding plan: `{"action":"request_signature"}` sends the draft disbursements for signature, and `{"action":"mark_sent","reference":"..."}` records the signed payments as sent, paying each owner's approved advance at the same moment as the part from their funds (one payment). Both take optional `row_ids` and return `DisbursementBatchActionResult` (`batch`, `done`, `not_done` with a `code` per row: `signature_needed`, `advance_awaiting_approval`, …). `mark_sent` without a reference: `400 batch_reference_required`.
+
+- **`GET /payment-exceptions`** — the Payment Center's approvals and exceptions queue: advances waiting for approval, disbursements waiting for a signature, bank transfers with no bank details, payments failed in the last 60 days, owners whose collections are not cleared, owners who owe the agency. Each item has a `key` (`<kind>:<entity_id>`), payee, amount, `since`, batch `reference`, and `assignee_id`/`assignee_name`; `counts` per kind and `total` cover the whole queue. Filters: `assignee=me`, `kind`.
+- **Approvals and exceptions groups** — each item has a `group`: `approval` (advance_approval, signature), `exception` (missing_bank, failed_payment) or `monitoring` (owes_agency, waiting_clearance). The list adds `group_counts`, `action_total` (approvals + exceptions), `owed_total`, `currency` and `closed_total`, and takes `group` and `state=closed`. Items carry `note`, `note_by`, `note_at`, and on closed items `resolution`, `resolved_by`, `resolved_at`. Monitoring items reach My Work only when assigned.
+- **`PATCH /payment-exceptions/{key}`** — `{"action":"assign","assignee_id":"..."}`, `{"action":"unassign"}`, `{"action":"note","note":"..."}`, `{"action":"resolve"}` / `{"action":"dismiss"}` (closed at the item's current amount; it opens again by itself when the amount changes) and `{"action":"reopen"}`. Assigned items appear in the assignee's My Work (`GET /reporting/my-work/items`, `work_type` `payment_<kind>`, `link_entity_type` `payment_exception`); unassigned ones sit in the agency queue.
+
+### Changed
+
+- **`GET /disbursements`** — `status` takes several statuses separated by commas (Payables: `draft,pending_signature,deposited`; History: `confirmed,validated,cancelled,failed`), so counts and pages cover the whole tab. Each item carries `funding` (`DisbursementFunding`: `source` — `owner_funds`, `agency_funds`, `deposit`, `tax_withheld` — plus the `advance` paid with it, `advance_status`, `batch_id`, `batch_reference`).
+- **`GET /disbursements`** — `paid_from` / `paid_to` (YYYY-MM-DD) filter on the day the money left (deposited, else confirmed or validated) or the payment was stopped: the Payment Center History period.
+- **`GET /disbursements/{id}`** — adds `funding`, `ledger_entries` (the legs it and its partial payments posted) and `owner_statement` (the owner's statement whose period contains the day the money left).
+- **`GET /disbursements`** — adds `amount_total` and `currency`: the total of every row matching the filters (History period total). **`GET /disbursements/kpis`** — exact counts and totals (one aggregate query; previously the first 100 rows of each step) and optional `payee_type`.
+- **`GET /expenses`** — `paid_from` / `paid_to` (YYYY-MM-DD) filter on the day a bill was paid; the response adds `amount_total` and `currency` for every matching expense. The Payment Center pays approved supplier bills with the existing `PATCH /expenses/{id}` `{"action":"mark-paid"}` and lists paid ones in History.
+- **Disbursement destination** — a bank transfer or mobile money disbursement created without a destination gets the payee's default account of that kind; one created before the payee had an account gets it when it is sent for signature or recorded as sent. The approvals queue lists missing bank details only while the payee has no bank account for payouts; owner funds `has_primary_bank` reads the payee's bank accounts.
+- **Live updates** — every successful write on a payment path (disbursements, payment batches, approvals and exceptions, payment destinations, expenses, payments, invoices, accounts, owner advances) is announced on the financial SSE stream (`GET /sse/financial`, event `financial_update`, `event_type` `payment_center.changed`, no data) so open Payment Center screens refetch.
+- **`POST /disbursements`** for an owner — checked against the owner funds read model (`available`, under the per-owner lock), as batches are: more than available is refused with `409 INSUFFICIENT_CLEARED_FUNDS`. The Payment Center then offers to pay what is available, to add an agency advance (prepared as a one-owner batch, approved by the agency owner and sent with the payment), or to defer.
+- **Owner recovery plans** — `GET/POST /owner-recovery-plans`, `GET/PATCH /owner-recovery-plans/{id}` (`approve` / `reject` by the agency owner, `cancel`). An owner who owes the agency repays on the instalments of an agreement; once approved, the owner funds `deferred` figure (instalments not yet due) is added back: `available = balance + deferred − in_progress`, and `owes_agency` only counts what has fallen due. Plans waiting for approval appear in `GET /payment-exceptions` as kind `recovery_plan`.
+- **`GET /payment-batches/{id}`** rows add `destination_label` (the account each payment goes to, as a label) for the sending instructions.
+- **Owner advance approval** (`PATCH /owners/{id}/advances/{advance_id}` with `approve`): an agency-funded advance is refused with `400 agency_funds_insufficient` when it would take the agency funds available below zero (checked under a per-agency lock). An advance prepared in a batch is approved without being paid (`status: approved`); it is paid when its batch is recorded as sent.
+- **`PATCH /disbursements/{id}`** with `mark_deposited`: a disbursement prepared in a batch whose advance is not paid yet is refused with `400 disbursement_sent_with_batch`; it is sent from its batch.
+- **Vendor payments pay approved bills** — `POST /disbursements` for payee_type `vendor` requires `bill_ids` (approved bills of that vendor, in the payment's currency, not already in a payment under way) and `amount` equal to their total (`400 VENDOR_BILLS_REQUIRED`, `BILLS_ONLY_FOR_VENDORS`, `BILL_NOT_FOUND`, `BILL_VENDOR_MISMATCH`, `BILL_CURRENCY_MISMATCH`, `BILL_AMOUNT_MISMATCH`; `409 BILL_NOT_APPROVED`, `BILL_PAYMENT_IN_PROGRESS`). Sending it (`mark_deposited`) marks each bill paid and posts the bill's payment (it previously posted the payment as a new cost); cancelling or failing it releases the bills; it is paid in one go (`409 DISBURSEMENT_PAYS_BILLS_IN_FULL` on partial payments). Disbursements carry `bills`; expenses carry `payment_in_progress` (`disbursement_id`, `disbursement_status`), and such a bill is refused `mark-paid` and `void` with `expense_payment_in_progress`.
+
+### Removed
+
+- **`POST /payments/vendor`** — answers `410 ENDPOINT_REMOVED`; pay a vendor with `POST /disbursements` (payee_type `vendor`, `bill_ids`).
+
+### Deprecated
+
+- `POST /payment-batches/{id}/retry-failed` and `POST /payment-batches/{id}/complete` — use `PATCH /payment-batches/{id}` with the matching `action`. They answer with `Deprecation` and `Link` headers.
+
+## 1.43.0 — 2026-12-07 — Owner funds before disbursement
+
+### Added
+
+- **`GET /accounts/owners/funds`** — the Payment Center Funds tab: per open owner account, `owner_name`, `owner_code`, `property_count`, `brought_forward` (an imported opening balance always counts here), `collected` (gross, including rent paid from renter credit), `commission`, `deductions`, `adjustments` (other credits), `balance`, `in_progress` (disbursements created but not yet sent, net of partial payments); `brought_forward + collected − deductions + adjustments = balance`, `not_cleared` (renter payments recorded but not yet cleared; they are not in the balance), `available` (`balance − in_progress`) and `status` (`ready`, `in_progress`, `waiting_clearance`, `owes_agency`, `nothing_to_pay`), plus `totals`. Amounts are minor units of `currency`. Optional `as_of=YYYY-MM-DD` shows every figure as it stood at the end of that day, `in_progress` and `not_cleared` included (disbursements created by then and not yet sent; renter payments received by then and cleared later or not at all); the sheet takes the same parameter.
+- **`GET /accounts/owners/funds/{owner_id}`** — the owner funds sheet: the same summary, every movement in the period (`kind`: collection, expense, advance_recovery, disbursement, adjustment; collections carry the rent month paid, renter, unit, method, date received, gross and commission), `open_disbursements`, `uncleared_payments` and `unexplained` (0 when the sheet adds up). The period starts just after the owner's last disbursement posted to the ledger, or at the start of the as-of month. `404` with `owner_account_not_found` when the owner has no open account.
+
 ## 1.42.0 — 2026-12-06 — Title (civilité) on renters and owners
 
 ### Added

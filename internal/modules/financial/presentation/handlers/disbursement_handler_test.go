@@ -23,11 +23,11 @@ import (
 // ─── Mock service ─────────────────────────────────────────────────────────────
 
 type mockDisbursementService struct {
-	createFn     func(ctx context.Context, req services.CreateDisbursementRequest, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
-	getByIDFn    func(ctx context.Context, id, tenantID sharedDomain.ID) (*domain.Disbursement, error)
-	listFn       func(ctx context.Context, filters domain.DisbursementFilters, tenantID sharedDomain.ID) ([]*domain.Disbursement, int64, error)
-	transitionFn func(ctx context.Context, id sharedDomain.ID, action services.TransitionAction, payload services.TransitionPayload, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
-	updateDraftFn func(ctx context.Context, id sharedDomain.ID, edits services.UpdateDraftFields, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
+	createFn        func(ctx context.Context, req services.CreateDisbursementRequest, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
+	getByIDFn       func(ctx context.Context, id, tenantID sharedDomain.ID) (*domain.Disbursement, error)
+	listFn          func(ctx context.Context, filters domain.DisbursementFilters, tenantID sharedDomain.ID) ([]*domain.Disbursement, int64, error)
+	transitionFn    func(ctx context.Context, id sharedDomain.ID, action services.TransitionAction, payload services.TransitionPayload, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
+	updateDraftFn   func(ctx context.Context, id sharedDomain.ID, edits services.UpdateDraftFields, tenantID, userID sharedDomain.ID) (*domain.Disbursement, error)
 	recordPaymentFn func(ctx context.Context, id sharedDomain.ID, in domain.PaymentInput, tenantID, userID sharedDomain.ID) (*domain.Disbursement, *domain.DisbursementPayment, error)
 	listPaymentsFn  func(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.DisbursementPayment, error)
 }
@@ -157,6 +157,30 @@ func TestDisbursementHandler_Create_Success(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, w.Code)
 	m := parseBody(t, w)
 	assert.Equal(t, true, m["success"])
+}
+
+func TestDisbursementHandler_Create_OwnersArePaidFromTheirAvailableFunds(t *testing.T) {
+	var got []services.CreateDisbursementRequest
+	svc := &mockDisbursementService{
+		createFn: func(_ context.Context, req services.CreateDisbursementRequest, _, _ sharedDomain.ID) (*domain.Disbursement, error) {
+			got = append(got, req)
+			return newTestDisbursement(), nil
+		},
+	}
+	r := setupDisbursementRouter(svc)
+	for _, payee := range []string{"owner", "vendor"} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/disbursements", bodyJSON(map[string]interface{}{
+			"payee_type": payee, "payee_id": testPayeeID().String(),
+			"amount": map[string]interface{}{"amount": 500.0, "currency": "XOF"}, "method": "bank_transfer",
+		}))
+		req.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, req)
+		require.Equal(t, http.StatusCreated, w.Code)
+	}
+	require.Len(t, got, 2)
+	assert.True(t, got[0].EnforceAvailable, "an owner is checked against the funds read model")
+	assert.False(t, got[1].EnforceAvailable, "a supplier is not an owner with funds")
 }
 
 func TestDisbursementHandler_Create_InvalidPayload(t *testing.T) {
@@ -295,6 +319,73 @@ func TestDisbursementHandler_List_FilterByStatus(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	require.NotNil(t, capturedFilters.Status)
 	assert.Equal(t, domain.DisbursementStatusPendingSignature, *capturedFilters.Status)
+}
+
+func TestDisbursementHandler_List_SeveralStatuses(t *testing.T) {
+	var capturedFilters domain.DisbursementFilters
+	svc := &mockDisbursementService{
+		listFn: func(_ context.Context, f domain.DisbursementFilters, _ sharedDomain.ID) ([]*domain.Disbursement, int64, error) {
+			capturedFilters = f
+			return []*domain.Disbursement{}, 0, nil
+		},
+	}
+	r := setupDisbursementRouter(svc)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/disbursements?status=draft,pending_signature,%20deposited", nil))
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Nil(t, capturedFilters.Status)
+	assert.Equal(t, []domain.DisbursementStatus{"draft", "pending_signature", "deposited"}, capturedFilters.Statuses)
+}
+
+type fakeFundingReader struct {
+	funding map[string]services.DisbursementFunding
+}
+
+func (f fakeFundingReader) ForDisbursements(context.Context, sharedDomain.ID, []sharedDomain.ID) (map[string]services.DisbursementFunding, error) {
+	return f.funding, nil
+}
+
+func TestDisbursementHandler_List_ShowsFunding(t *testing.T) {
+	withAdvance, plain := newTestDisbursement(), newTestDisbursement()
+	plain.ID = sharedDomain.NewID() // the fixture always uses the same id
+	svc := &mockDisbursementService{
+		listFn: func(context.Context, domain.DisbursementFilters, sharedDomain.ID) ([]*domain.Disbursement, int64, error) {
+			return []*domain.Disbursement{withAdvance, plain}, 2, nil
+		},
+	}
+	batchID := "batch-3"
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	h := NewDisbursementHandler(svc).WithFundingReader(fakeFundingReader{funding: map[string]services.DisbursementFunding{
+		withAdvance.ID.String(): {Source: "owner_funds", Advance: 50_000, AdvanceStatus: "approved", BatchID: &batchID, BatchReference: "B20261207-03"},
+	}})
+	r.Use(func(c *gin.Context) {
+		c.Set("tenant_id", testTenantID())
+		c.Set("user_id", testUserID())
+		c.Next()
+	})
+	r.GET("/api/v1/disbursements", h.List)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/disbursements", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	items := parseBody(t, w)["data"].(map[string]interface{})["items"].([]interface{})
+	first := items[0].(map[string]interface{})["funding"].(map[string]interface{})
+	assert.Equal(t, "owner_funds", first["source"])
+	assert.Equal(t, float64(50_000), first["advance"])
+	assert.Equal(t, "B20261207-03", first["batch_reference"])
+	second := items[1].(map[string]interface{})["funding"].(map[string]interface{})
+	assert.Equal(t, "owner_funds", second["source"], "worked out from the payee type when not in a batch")
+	assert.Equal(t, float64(0), second["advance"])
+}
+
+func TestDisbursementFundingSource(t *testing.T) {
+	assert.Equal(t, "owner_funds", services.DisbursementFundingSource("owner"))
+	assert.Equal(t, "deposit", services.DisbursementFundingSource("renter"))
+	assert.Equal(t, "tax_withheld", services.DisbursementFundingSource("tax_authority"))
+	assert.Equal(t, "agency_funds", services.DisbursementFundingSource("vendor"))
 }
 
 // ─── GET /disbursements/:id ───────────────────────────────────────────────────

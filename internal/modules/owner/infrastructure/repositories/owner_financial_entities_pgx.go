@@ -108,6 +108,7 @@ func (r *OwnerFinancialRepository) GetRentalIncomes(ctx context.Context, tenantI
 			for _, row := range rows {
 				out = append(out, *riFromRow(row))
 			}
+			enrichIncomeRenterSalutations(ctx, tx, out)
 			return nil
 		})
 	if err != nil {
@@ -132,6 +133,7 @@ func (r *OwnerFinancialRepository) GetRentalIncomesByPeriod(ctx context.Context,
 			for _, row := range rows {
 				out = append(out, *riFromRow(ownerdb.GetRentalIncomesRow(row)))
 			}
+			enrichIncomeRenterSalutations(ctx, tx, out)
 			return nil
 		})
 	if err != nil {

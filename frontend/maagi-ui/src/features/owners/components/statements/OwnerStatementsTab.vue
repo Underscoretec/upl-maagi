@@ -8,7 +8,7 @@
     <section class="card p-6">
       <h2 class="text-lg font-semibold text-gray-900">{{ t('ownerStatements.tab.previewTitle') }}</h2>
       <p class="mb-4 mt-1 text-sm text-gray-600">{{ t('ownerStatements.tab.previewHint') }}</p>
-      <OwnerStatementPreview :owner-id="ownerId" @saved="load" />
+      <OwnerStatementPreview :key="period || 'current'" :owner-id="ownerId" :initial-start="periodBounds?.start" :initial-end="periodBounds?.end" @saved="load" />
     </section>
 
     <section class="card overflow-x-auto">
@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowDownTrayIcon,
@@ -106,8 +106,15 @@ import {
   statementStatusLabel,
 } from '@/features/owners/utils/ownerStatementLabels'
 
-const props = defineProps<{ ownerId: string }>()
+const props = defineProps<{ ownerId: string; /** Optional month (YYYY-MM) the preview opens on; defaults to the current month. */ period?: string | null }>()
 const { t } = useI18n()
+
+const periodBounds = computed(() => {
+  const m = /^(\d{4})-(\d{2})$/.exec(props.period ?? '')
+  if (!m) return undefined
+  const last = new Date(Number(m[1]), Number(m[2]), 0).getDate()
+  return { start: `${m[1]}-${m[2]}-01`, end: `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}` }
+})
 
 const statements = ref<OwnerStatementRecord[]>([])
 const loading = ref(false)

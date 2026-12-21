@@ -88,7 +88,7 @@
                 class="mt-2 flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg"
               >
                 <div>
-                  <p class="font-medium text-gray-900">{{ selectedRenter.full_name || `${selectedRenter.first_name} ${selectedRenter.last_name}` }}</p>
+                  <p class="font-medium text-gray-900">{{ renterLabel(selectedRenter) }}</p>
                   <p class="text-sm text-gray-600">{{ selectedRenter.email }}</p>
                 </div>
                 <button type="button" @click="clearRenter" class="text-red-600 hover:text-red-800">
@@ -107,7 +107,7 @@
                     @click="selectRenter(renter)"
                     class="px-4 py-2 hover:bg-gray-100 cursor-pointer"
                   >
-                    <p class="font-medium text-gray-900">{{ renter.full_name || `${renter.first_name} ${renter.last_name}` }}</p>
+                    <p class="font-medium text-gray-900">{{ renterLabel(renter) }}</p>
                     <p class="text-sm text-gray-500">{{ renter.email }}</p>
                   </li>
                   <li v-if="filteredRenters.length === 0" class="px-4 py-2 text-gray-500">
@@ -278,7 +278,7 @@
                         :key="renter.id"
                         :value="renter.id"
                       >
-                        {{ renter.full_name || `${renter.first_name} ${renter.last_name}` }}
+                        {{ renterLabel(renter) }}
                       </option>
                     </select>
                   </div>
@@ -315,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import PhoneInput from '@/shared/components/PhoneInput.vue'
 import SalutationSelect from '@/components/common/SalutationSelect.vue'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -414,8 +415,13 @@ const filteredRenters = computed(() => {
   }).slice(0, 10)
 })
 
+// Renter as shown: a person with their title, a company by its name.
+function renterLabel(r: any): string {
+  return titledPartyName(r, t) || r.full_name || ''
+}
+
 function prospectLabel(p: Prospect): string {
-  const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || p.email
+  const name = titledPartyName(p, t) || p.email
   return p.email && p.email !== name ? `${name} · ${p.email}` : name
 }
 
@@ -501,18 +507,19 @@ function syncParty() {
   delete base.newRenter
   delete base.prospectId
   let renterDisplayName = ''
+  let renterType = ''
 
   if (createAsDraft.value) {
     base.status = 'draft'
   } else if (partyMode.value === 'existing') {
     base.renterId = localData.value.renterId || undefined
     const r = renters.value.find(x => x.id === localData.value.renterId)
-    renterDisplayName = r ? (r.full_name || `${r.first_name} ${r.last_name}`) : ''
+    renterDisplayName = r ? renterLabel(r) : ''
+    renterType = r?.renter_type || r?.renterType || ''
   } else if (partyMode.value === 'new') {
     base.newRenter = { ...newRenter.value }
-    renterDisplayName = newRenter.value.renterType === 'individual'
-      ? `${newRenter.value.firstName ?? ''} ${newRenter.value.lastName ?? ''}`.trim()
-      : (newRenter.value.companyName ?? '')
+    renterDisplayName = titledPartyName(newRenter.value, t)
+    renterType = newRenter.value.renterType
   } else if (partyMode.value === 'prospect') {
     base.prospectId = selectedProspectId.value || undefined
     const p = approvedProspects.value.find(x => x.id === selectedProspectId.value)
@@ -520,7 +527,7 @@ function syncParty() {
   }
 
   localData.value = base
-  emit('update:modelValue', { ...base, parties: additionalParties.value.filter(p => p.renterId), _renterName: renterDisplayName } as any)
+  emit('update:modelValue', { ...base, parties: additionalParties.value.filter(p => p.renterId), _renterName: renterDisplayName, _renterType: renterType } as any)
   validate()
 }
 

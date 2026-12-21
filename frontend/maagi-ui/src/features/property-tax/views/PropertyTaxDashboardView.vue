@@ -305,7 +305,7 @@
                     @click="navigateToRecord(record.id)"
                   >
                     <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-sm font-medium text-gray-900">{{ record.ownerName }}</div>
+                      <div class="text-sm font-medium text-gray-900">{{ titledName(record.ownerName, record.ownerSalutation, t) }}</div>
                       <div class="text-xs text-gray-500">{{ record.filingReference }}</div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-900">
@@ -333,6 +333,7 @@
                           <EyeIcon class="h-4 w-4" />
                         </button>
                         <button
+                          v-if="canManageTax"
                           @click="editRecord(record.id)"
                           class="p-1.5 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded"
                           :title="t('common.edit')"
@@ -340,6 +341,7 @@
                           <PencilSquareIcon class="h-4 w-4" />
                         </button>
                         <button
+                          v-if="canManageTax"
                           @click="confirmDeleteRecord(record)"
                           class="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded"
                           :title="t('common.delete')"
@@ -557,6 +559,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useTaxPermissions } from '../composables/useTaxPermissions'
+import { titledName } from '@/utils/partyName'
 import { useRouter } from 'vue-router'
 import { getDefaultCurrency } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
@@ -578,6 +582,7 @@ import InstallmentStatusBadge from '@/components/tax/InstallmentStatusBadge.vue'
 import BulkImportWizard from '@/features/import/components/BulkImportWizard.vue'
 
 const { t, locale } = useI18n()
+const { canManageTax } = useTaxPermissions()
 const router = useRouter()
 
 // State
@@ -797,6 +802,7 @@ const recentRecords = computed(() => {
     return {
       id: decl.id,
       ownerName: decl.ownerName || decl.owner_name || 'Unknown Owner',
+      ownerSalutation: decl.ownerSalutation || decl.owner_salutation || '',
       filingReference: decl.filingReference || decl.filing_reference,
       totalDue: (decl.totalDue || decl.total_due)?.amount || 0,
       q1Status: getQuarterStatus(1),

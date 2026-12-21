@@ -41,6 +41,12 @@
 #                      ids missing from COMBO_INPUT, thin months, same-name owners, 0%
 #                      commission leases); errors stop the run before anything is changed.
 #                      Findings: <examples dir>/preflight-out/findings.csv.
+#   --with-agency-report  After the import, run reconcile-import.sh: the import check
+#                      (report.md) and the agency data report in French and English
+#                      (agency-data-report.{fr,en}.html, and PDF), in <examples dir>/reconcile-out/.
+#                      Reads the local database; for a remote one set DB_SSH (see reconcile-import.sh).
+#                      Every run also saves the files it used to reconcile-out/last-import.env,
+#                      so reconcile-import.sh run on its own finds them without any variable.
 #   --skip-combo       Skip the legacy-combo import (assume entities already exist)
 #   --payments-only    Only transform + import payments (implies --skip-clean --skip-combo; adds --with-bundle's bundle refresh only if that flag is also set)
 #   --with-disbursements  Also TRANSFORM + import owner disbursements
@@ -95,6 +101,9 @@
 #   EMAIL         login email         (default admin@kcra.com — agency_admin; required for the reconcile step)
 #   PASSWORD      login password      (default password123)
 #   TENANT_ID     tenant UUID         (default: decoded from the JWT)
+#   DB_SSH        user@host of the server whose database the import check reads, for an import
+#                 into a server other than this machine (staging: user@rpi5-01). Without it the
+#                 check runs only for a local import; otherwise its command is printed.
 #   COMBO_INPUT   legacy combo CSV    (REQUIRED for step 3 — the file you import as "Migrate from another system")
 #   INVOICE_ID_MODE  preserve|regenerate for inline invoices (default regenerate)
 #   PAYMENTS_INPUT   raw renter-payments CSV (default the tenant's 02-Paiements_Locataires_Jan01_Aout31.csv)
@@ -146,6 +155,7 @@ PREMIER_OUT="$EX_DIR/premier-out/renter-payments.csv"
 DRY_RUN=false; SKIP_CLEAN=false; SKIP_COMBO=false; WITH_DISB=false; INVOICE_FIRST=true
 WITH_RENTER_OPENBAL=false; WITH_PREMIER=false; WITH_EXPENSES=false; SKIP_RECONCILE=false; STATEMENT_LINES=false; SKIP_PREFLIGHT=false
 WITH_OWNER_OPENBAL=false
+WITH_AGENCY_REPORT=false
 # Legacy-id resolution mode. Default = SERVER-SIDE: the transform emits legacy ids and the importer
 # resolves them to MAAGI entities via entity metadata (no export/bundle round-trip — see
 # internal-legacy-id-resolution.md). --with-bundle restores the legacy export+bundle flow as a rollback.
@@ -153,6 +163,7 @@ WITH_BUNDLE=false
 for arg in "$@"; do
   case "$arg" in
     --dry-run)          DRY_RUN=true ;;
+    --with-agency-report) WITH_AGENCY_REPORT=true ;;
     --skip-clean)       SKIP_CLEAN=true ;;
     --skip-combo)       SKIP_COMBO=true ;;
     --payments-only)    SKIP_CLEAN=true; SKIP_COMBO=true ;;
@@ -613,5 +624,35 @@ print(json.dumps(body))')"
   done
 fi
 
+# Remember the files of this import: reconcile-import.sh reads them when run on its own.
+if ! $DRY_RUN; then
+  mkdir -p "$EX_DIR/reconcile-out"
+  {
+    echo "# Files of the last reimport.sh run ($(date '+%Y-%m-%d %H:%M')), read by reconcile-import.sh"
+    for v in COMBO_INPUT INVOICES_INPUT INVOICES_CONFIG PAYMENTS_INPUT PAYMENTS_CONFIG PREMIER_INPUT PREMIER_CONFIG \
+             RENTER_OPENBAL_INPUT RENTER_OPENBAL_CONFIG OWNER_OPENBAL_INPUT OWNER_OPENBAL_CONFIG \
+             EXPENSES_INPUT EXPENSES_CONFIG DISB_INPUT DISB_CONFIG STATEMENT_AGENCY_RULES; do
+      val="${!v:-}"
+      [[ -n "$val" && -e "$val" ]] && printf '%s=%q\n' "$v" "$val"
+    done
+    [[ -n "$RECONCILE_TO" ]] && printf 'RECONCILE_TO=%q\n' "$RECONCILE_TO"
+  } > "$EX_DIR/reconcile-out/last-import.env"
+fi
+
 log "Done. Verify: GET $BASE_URL/invoices  (expect > 0) and check the Import history tab."
-log "Compare with the input files: TENANT=$TENANT bash scripts/legacy-migrate/reconcile-import.sh"
+# The check reads the database the import went to: this machine's, or with DB_SSH a
+# server's. It checks the agency imported into (TENANT_ID), never one found by name.
+CHECK_CMD="TENANT=$TENANT TENANT_ID=$TENANT_ID${DB_SSH:+ DB_SSH=$DB_SSH} bash scripts/legacy-migrate/reconcile-import.sh"
+IMPORT_IS_LOCAL=false
+case "$BASE_URL" in http://localhost[:/]*|http://127.0.0.1[:/]*) IMPORT_IS_LOCAL=true ;; esac
+if $WITH_AGENCY_REPORT && ! $DRY_RUN && { $IMPORT_IS_LOCAL || [[ -n "${DB_SSH:-}" ]]; }; then
+  log "Checking the import against its files and writing the agency data report"
+  TENANT="$TENANT" TENANT_ID="$TENANT_ID" DB_SSH="${DB_SSH:-}" \
+    bash "$REPO_ROOT/scripts/legacy-migrate/reconcile-import.sh" \
+    || echo "⚠ the import check or the agency data report failed: run reconcile-import.sh to see why" >&2
+elif $WITH_AGENCY_REPORT && ! $DRY_RUN; then
+  log "Not checking the import: it went to $BASE_URL and the check reads this machine's database unless DB_SSH names the server"
+  echo "  Run it against that server: DB_SSH=<user>@<host> $CHECK_CMD"
+else
+  log "Compare with the input files (and write the agency data report): $CHECK_CMD"
+fi

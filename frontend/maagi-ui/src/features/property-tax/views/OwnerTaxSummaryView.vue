@@ -18,7 +18,7 @@
             <UsersIcon class="h-8 w-8 text-blue-600" />
           </div>
           <div>
-            <h1 class="text-2xl font-bold text-gray-900">{{ ownerName }}</h1>
+            <h1 class="text-2xl font-bold text-gray-900">{{ titledName(ownerName, ownerSalutation, t) }}</h1>
             <p class="text-sm text-gray-500">
               Owner Code: {{ ownerCode }} | Tax Year {{ taxYear }}
             </p>
@@ -175,6 +175,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { formatCalendarDate } from '@/utils/date'
 import {
   ArrowLeftIcon,
@@ -193,6 +194,7 @@ const router = useRouter()
 const loading = ref(true)
 const ownerCode = ref('')
 const ownerName = ref('')
+const ownerSalutation = ref('')
 const taxYear = ref(new Date().getFullYear())
 const properties = ref<any[]>([])
 const expandedProperties = ref<Set<string>>(new Set())
@@ -247,10 +249,11 @@ async function fetchOwnerData() {
     ownerCode.value = route.params.ownerCode as string
     taxYear.value = route.query.year ? parseInt(route.query.year as string) : new Date().getFullYear()
 
-    // Fetch all declarations for this year
+    // Fetch this owner's declarations for the year (filtered by the server)
     const response = await propertyTaxApi.listDeclarations({
       year: taxYear.value,
-      limit: 1000
+      limit: 100,
+      ownerCode: ownerCode.value
     })
 
     // Filter declarations for this owner
@@ -260,6 +263,7 @@ async function fetchOwnerData() {
 
     if (ownerDeclarations.length > 0) {
       ownerName.value = ownerDeclarations[0].ownerName || 'Unknown Owner'
+      ownerSalutation.value = ownerDeclarations[0].ownerSalutation || ''
     }
 
     // Fetch all payments for this year

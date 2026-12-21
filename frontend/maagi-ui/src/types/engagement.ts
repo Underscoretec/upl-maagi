@@ -39,6 +39,7 @@ export interface Engagement extends CommissionTerms {
   property_district?: string
   property_city?: string
   owner_name?: string
+  owner_salutation?: string | null
   created_at: string
   updated_at: string
   created_by: string
@@ -74,6 +75,7 @@ export interface PropertyEngagements {
   property_city?: string
   owner_id?: string
   owner_name?: string
+  owner_salutation?: string | null
   /** Current leases with their own commission rate (wins over the engagement's). */
   lease_overrides: number
   engagements: Engagement[]

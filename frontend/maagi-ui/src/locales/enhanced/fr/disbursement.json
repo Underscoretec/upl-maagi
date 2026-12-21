@@ -2,9 +2,8 @@
   "status": {
     "draft": "Brouillon",
     "pending_signature": "À signer",
-    "deposited": "Déposé",
-    "confirmed": "Confirmé",
-    "validated": "Validé",
+    "deposited": "Envoyé",
+    "confirmed": "Payé",
     "cancelled": "Annulé",
     "failed": "Échoué"
   },
@@ -123,12 +122,19 @@
     }
   },
   "transitions": {
-    "noActionsAvailable": "Aucune action possible — ce versement est finalisé",
+    "errors": {
+      "generic": "Cette action n'a pas pu aboutir. Réessayez, et contactez le support si le problème persiste.",
+      "disbursement_sent_with_batch": "Ce versement part avec son lot, avec l'avance du propriétaire. Enregistrez l'envoi depuis l'onglet Lots.",
+      "disbursement_has_payments": "Des paiements sont déjà enregistrés sur ce versement : il ne peut plus être annulé ni marqué en échec.",
+      "invalid_disbursement_transition": "Ce versement ne peut plus passer à cette étape.",
+      "missing_deposit_reference": "Saisissez la référence du paiement.",
+      "missing_confirmation_reference": "Saisissez la référence de confirmation."
+    },
+    "noActionsAvailable": "Aucune action disponible — ce versement est terminé",
     "requestSignature": "Demander signature",
-    "markDeposited": "Marquer déposé",
-    "markDepositedRemaining": "Règle le montant restant et marque le versement comme déposé",
-    "confirm": "Confirmer",
-    "validate": "Valider",
+    "markDeposited": "Marquer comme envoyé",
+    "markDepositedRemaining": "Paie le reste et marque le versement comme envoyé",
+    "confirm": "Marquer comme payé",
     "cancel": "Annuler",
     "fail": "Marquer échoué",
     "depositDocumentId": "Référence du document de dépôt (UUID)",
@@ -139,16 +145,108 @@
     "referenceHint": "Optionnel. Utilisez l'identifiant fourni par votre banque ou votre workflow — aucun format imposé.",
     "reason": "Motif",
     "reasonPlaceholder": "Indiquez un motif",
-    "depositDialogTitle": "Confirmer le dépôt",
-    "confirmDialogTitle": "Confirmer la réception",
+    "depositDialogTitle": "Enregistrer l'envoi",
+    "confirmDialogTitle": "Enregistrer le paiement",
     "cancelDialogTitle": "Annuler le versement",
     "failDialogTitle": "Marquer comme échoué",
     "confirmAction": "Confirmer",
-    "cancelAction": "Annuler"
+    "cancelAction": "Annuler",
+    "mobileMoneyPaidWhenSent": "Le mobile money est reçu dès son envoi : ce versement est donc marqué payé et le propriétaire est prévenu."
   },
   "bulk": {
     "selected": "{count} sélectionnés",
     "requestSignature": "Demander signature ({count})",
     "noEligibleRows": "Aucune ligne éligible pour cette action"
+  },
+  "dialog": {
+    "steps": {
+      "payee": "Bénéficiaire",
+      "amount": "Montant et compte",
+      "review": "Vérification"
+    },
+    "payTo": "Payer à",
+    "hint": {
+      "owner": "Verse ce que le propriétaire a de disponible. Pour payer plusieurs propriétaires à la fois, utilisez Préparer un lot.",
+      "vendor": "Paie des factures approuvées. Un fournisseur sans facture approuvée doit d'abord en avoir une, enregistrée et approuvée.",
+      "renter": "Rembourse un locataire, sur le dépôt de garantie détenu pour lui.",
+      "tax_authority": "Reverse à l'administration fiscale l'impôt retenu aux propriétaires.",
+      "other": "Pour tout autre paiement, sur les fonds propres de l'agence. Un motif est obligatoire."
+    },
+    "searchPlaceholder": "Rechercher par nom ou référence",
+    "loading": "Chargement…",
+    "loadFailed": "La liste n'a pas pu être chargée. Fermez cette fenêtre et réessayez.",
+    "empty": {
+      "owner": "Aucun propriétaire pour l'instant.",
+      "vendor": "Aucun fournisseur pour l'instant.",
+      "renter": "Aucun locataire trouvé."
+    },
+    "properties": "aucun bien | 1 bien | {n} biens",
+    "available": "disponible",
+    "owesAgency": "doit à l'agence",
+    "toPay": "à payer",
+    "approvedBills": "aucune facture approuvée | 1 facture approuvée | {n} factures approuvées",
+    "facts": {
+      "balance": "Solde",
+      "inProgress": "En cours",
+      "notCleared": "Non encaissé",
+      "available": "Disponible"
+    },
+    "billsToPay": "Factures à payer",
+    "billsSelected": "{n} sur {total} sélectionnées",
+    "total": "Total {amount}",
+    "due": "échéance {date}",
+    "overdue": "En retard",
+    "chargedToOwner": "À la charge du propriétaire",
+    "chargedToAgency": "À la charge de l'agence",
+    "allAvailable": "Tout le disponible : {amount}",
+    "funding": {
+      "renter": "Payé sur le dépôt de garantie détenu pour le locataire.",
+      "tax_authority": "Payé sur l'impôt retenu aux propriétaires.",
+      "other": "Payé sur les fonds propres de l'agence."
+    },
+    "reason": "Motif",
+    "reasonPlaceholder": "À quoi correspond ce paiement ?",
+    "payInto": "Payer sur",
+    "noAccount": "Sans compte : payé en main propre",
+    "vendorNoAccount": "{name} n'a pas encore de compte de paiement.",
+    "addOnVendorPage": "En ajouter un sur la fiche fournisseur",
+    "review": {
+      "payTo": "Payer à",
+      "for": "Pour",
+      "into": "Sur",
+      "charged": "À la charge de",
+      "advance": "Avance de l'agence",
+      "bills": "aucune facture | 1 facture : {refs} | {n} factures : {refs}",
+      "owner": "Versement au propriétaire",
+      "ownerWithAdvance": "Versement au propriétaire avec une avance de l'agence",
+      "renter": "Remboursement au locataire",
+      "tax_authority": "Impôt retenu"
+    },
+    "charged": {
+      "owner": "Le compte du propriétaire",
+      "vendor": "Selon chaque facture",
+      "renter": "Le dépôt de garantie du locataire",
+      "tax_authority": "L'impôt retenu, détenu par l'agence",
+      "other": "Les fonds de l'agence"
+    },
+    "next": "Étapes suivantes",
+    "flow": {
+      "approval": "Approbation",
+      "draft": "Brouillon",
+      "signature": "En attente de signature",
+      "sent": "Envoyé",
+      "confirmed": "Payé"
+    },
+    "after": {
+      "default": "Il apparaît dans À payer comme brouillon. Envoyez-le seul ou ajoutez-le à un lot.",
+      "vendor": "Les factures affichent Paiement en cours et ne peuvent pas être payées deux fois. Elles sont marquées payées à l'envoi du paiement.",
+      "advance": "L'avance est soumise au dirigeant de l'agence. Le paiement part avec elle une fois approuvée."
+    },
+    "back": "Retour",
+    "submit": "Créer le brouillon",
+    "submitForApproval": "Envoyer pour approbation",
+    "noApprovedBill": "Aucune facture approuvée",
+    "recordBill": "Enregistrer une facture",
+    "addVendor": "Ajouter un fournisseur"
   }
 }

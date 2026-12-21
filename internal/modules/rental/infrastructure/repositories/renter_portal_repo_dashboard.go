@@ -362,4 +362,3 @@ func (r *RenterPortalRepository) GetRenterLeases(ctx context.Context, renterID, 
 		HasPrevious: page > 1,
 	}, nil
 }
-

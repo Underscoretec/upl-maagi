@@ -249,7 +249,7 @@ func (s *DocumentService) GenerateTerminationNotice(ctx context.Context, leaseID
 		Language:     lang,
 		Data: map[string]interface{}{
 			"title":               i18n.T(lang, "TerminationNoticeTitle", map[string]interface{}{"ID": lease.ID.String()[:8]}),
-			"tenantName":          renter.FullName,
+			"tenantName":          renter.TitledName(lang, sharedDomain.PartyTitlesShown(ctx, tenantID)),
 			"propertyAddress":     leasePropertyLabel(lease),
 			"terminationDate":     terminationDate.Format(time.RFC3339),
 			"reason":              reason,
@@ -301,8 +301,10 @@ func (s *DocumentService) GenerateRenewalOffer(ctx context.Context, leaseID, ten
 			"subject":    i18n.T(lang, "RenewalOfferSubject", nil),
 			"body":       body,
 			"recipient": map[string]interface{}{
-				"name":    renter.FullName,
+				"name":    renter.TitledName(lang, sharedDomain.PartyTitlesShown(ctx, tenantID)),
 				"address": leasePropertyLabel(lease),
+				// Who the letter greets: the titled person, or a company's contact.
+				"addressedAs": renter.AddressedAs(lang, sharedDomain.PartyTitlesShown(ctx, tenantID)),
 			},
 		},
 		RelatedEntity: fmt.Sprintf("lease:%s", lease.ID.String()),

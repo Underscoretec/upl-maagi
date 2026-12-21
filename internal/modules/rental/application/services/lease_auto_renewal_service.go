@@ -17,10 +17,10 @@ const (
 )
 
 var (
-	ErrAutoRenewalNotEnabled   = fmt.Errorf("auto-renewal is not enabled for this lease")
-	ErrLeaseAlreadyRenewed     = fmt.Errorf("lease has already been renewed")
-	ErrAutoRenewalOptedOut     = fmt.Errorf("auto-renewal has been opted out")
-	ErrLeaseNotExpiringSoon    = fmt.Errorf("lease is not expiring within the renewal notice period")
+	ErrAutoRenewalNotEnabled = fmt.Errorf("auto-renewal is not enabled for this lease")
+	ErrLeaseAlreadyRenewed   = fmt.Errorf("lease has already been renewed")
+	ErrAutoRenewalOptedOut   = fmt.Errorf("auto-renewal has been opted out")
+	ErrLeaseNotExpiringSoon  = fmt.Errorf("lease is not expiring within the renewal notice period")
 )
 
 // AutoRenewalConfig contains configuration for the auto-renewal service
@@ -33,8 +33,8 @@ type AutoRenewalConfig struct {
 // AutoRenewalResult contains the result of an auto-renewal operation
 type AutoRenewalResult struct {
 	OldLeaseID   domain.ID    `json:"old_lease_id"`
-	NewLeaseID   *domain.ID   `json:"new_lease_id,omitempty"`   // set for new_lease mode
-	AmendmentID  *domain.ID   `json:"amendment_id,omitempty"`   // set for extend_in_place mode
+	NewLeaseID   *domain.ID   `json:"new_lease_id,omitempty"` // set for new_lease mode
+	AmendmentID  *domain.ID   `json:"amendment_id,omitempty"` // set for extend_in_place mode
 	Mode         string       `json:"mode"`
 	PreviousRent domain.Money `json:"previous_rent"`
 	NewRent      domain.Money `json:"new_rent"`

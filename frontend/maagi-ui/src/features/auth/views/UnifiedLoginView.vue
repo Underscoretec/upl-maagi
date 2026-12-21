@@ -19,21 +19,34 @@
               <!-- A phone number: its country, guessed and one tap to change. -->
               <template v-if="isPhoneEntry">
                 <label for="sign-in-phone-country" class="sr-only">{{ t('phoneInput.countryLabel') }}</label>
-                <select
-                  id="sign-in-phone-country"
-                  v-model="phoneCountry"
-                  class="rounded-md border border-gray-300 px-2 py-2 text-sm text-gray-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                  data-testid="sign-in-phone-country"
-                  @change="countryChosen = true; clearError()"
+                <!-- As in the forms' phone field: the closed picker shows only the flag
+                     and dial code; the list underneath keeps the full country names. -->
+                <div
+                  class="relative flex flex-none items-center gap-1 whitespace-nowrap rounded-md border border-gray-300 bg-white pl-3 pr-2 text-sm text-gray-900 focus-within:border-primary-500 focus-within:ring-1 focus-within:ring-primary-500"
+                  :title="phoneCountryInfo ? displayName(phoneCountryInfo) : t('phoneInput.international')"
                 >
-                  <option value="">🌐 +</option>
-                  <optgroup v-if="preferredCountries.length" :label="t('phoneInput.preferred')">
-                    <option v-for="c in preferredCountries" :key="`p-${c.iso2}`" :value="c.iso2">{{ c.flag }} {{ c.dialCode }}</option>
-                  </optgroup>
-                  <optgroup :label="t('phoneInput.allCountries')">
-                    <option v-for="c in sortedCountries" :key="c.iso2" :value="c.iso2">{{ c.flag }} {{ displayName(c) }} {{ c.dialCode }}</option>
-                  </optgroup>
-                </select>
+                  <span aria-hidden="true" data-testid="sign-in-phone-country-display">
+                    {{ phoneCountryInfo ? `${phoneCountryInfo.flag} ${phoneCountryInfo.dialCode}` : '🌐 +' }}
+                  </span>
+                  <svg class="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                  </svg>
+                  <select
+                    id="sign-in-phone-country"
+                    v-model="phoneCountry"
+                    class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    data-testid="sign-in-phone-country"
+                    @change="countryChosen = true; clearError()"
+                  >
+                    <option value="">🌐 {{ t('phoneInput.international') }}</option>
+                    <optgroup v-if="preferredCountries.length" :label="t('phoneInput.preferred')">
+                      <option v-for="c in preferredCountries" :key="`p-${c.iso2}`" :value="c.iso2">{{ c.flag }} {{ displayName(c) }} ({{ c.dialCode }})</option>
+                    </optgroup>
+                    <optgroup :label="t('phoneInput.allCountries')">
+                      <option v-for="c in sortedCountries" :key="c.iso2" :value="c.iso2">{{ c.flag }} {{ displayName(c) }} ({{ c.dialCode }})</option>
+                    </optgroup>
+                  </select>
+                </div>
               </template>
               <label for="identifier" class="sr-only">
                 {{ t('auth.unifiedLogin.identifierLabel') }}
@@ -338,7 +351,7 @@ import {
   lastSignInPhoneCountry,
   rememberSignInPhoneCountry,
 } from '@/composables/usePhoneDefaults'
-import { countryOfNumber, looksLikePhone, toE164 } from '@/utils/phone'
+import { countryOfNumber, looksLikePhone, phoneProblem, toE164 } from '@/utils/phone'
 
 type LoginStep = 'identifier' | 'password' | 'otp' | 'magic-link-sent'
 
@@ -375,6 +388,23 @@ const isPhoneEntry = computed(() => looksLikePhone(identifier.value))
 const preferredCountries = computed<Country[]>(() =>
   platformPhone.defaults.value.preferred_countries.map((iso) => getByIso(iso)).filter((c): c is Country => !!c),
 )
+const phoneCountryInfo = computed(() => (phoneCountry.value ? getByIso(phoneCountry.value) : undefined))
+
+// The same messages as the forms' phone field.
+function phoneErrorMessage(): string {
+  const country = phoneCountryInfo.value ? displayName(phoneCountryInfo.value) : ''
+  switch (phoneProblem(identifier.value, phoneCountry.value || undefined)) {
+    case 'country_required':
+      return t('phoneInput.errors.countryRequired')
+    case 'too_short':
+      return t('phoneInput.errors.tooShort')
+    case 'too_long':
+      return t('phoneInput.errors.tooLong')
+    default:
+      return country ? t('phoneInput.errors.invalidForCountry', { country }) : t('phoneInput.errors.invalid')
+  }
+}
+
 function guessPhoneCountry(): string {
   const last = lastSignInPhoneCountry()
   if (last && getByIso(last)) return last.toUpperCase()
@@ -441,7 +471,7 @@ async function handleIdentifierSubmit() {
   if (isPhoneEntry.value) {
     const e164 = toE164(identifier.value, phoneCountry.value || undefined)
     if (!e164) {
-      errorMessage.value = phoneCountry.value ? t('auth.unifiedLogin.invalidPhone') : t('auth.unifiedLogin.chooseCountry')
+      errorMessage.value = phoneErrorMessage()
       return
     }
     phoneE164.value = e164

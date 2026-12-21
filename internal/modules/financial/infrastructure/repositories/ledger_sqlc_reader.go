@@ -129,6 +129,15 @@ func (r *LedgerRepository) GetEntriesByTransactionIDOnTx(ctx context.Context, tx
 // producing the same shape the GORM path returns. Version is intentionally not
 // mapped onto AggregateRoot.Version — the domain carries it gorm:"-" (in-memory
 // only), so the GORM read never populates it either.
+// pgTextToOwnerBucketPtr maps the nullable owner_bucket column to a *domain.OwnerBucket (NULL or "" is nil).
+func pgTextToOwnerBucketPtr(t pgtype.Text) *domain.OwnerBucket {
+	if !t.Valid || t.String == "" {
+		return nil
+	}
+	b := domain.OwnerBucket(t.String)
+	return &b
+}
+
 // pgTextToAgencyBucketPtr maps the nullable agency_bucket column to a
 // *domain.AgencyBucket (SQL NULL / "" ⇒ nil), the read twin of
 // agencyBucketPtrToPgText in ledger_pgx_writer.go. Only agency legs carry it.
@@ -145,11 +154,12 @@ func ledgerEntryRowToDomain(row financialdb.FinancialLedgerEntry) *domain.Ledger
 		AccountID:    pgUUIDToID(row.AccountID),
 		AccountType:  domain.AccountType(row.AccountType),
 		AgencyBucket: pgTextToAgencyBucketPtr(row.AgencyBucket),
+		OwnerBucket:  pgTextToOwnerBucketPtr(row.OwnerBucket),
 		EntryType:    domain.LedgerEntryType(row.EntryType),
-		Category:    row.Category.String, // NULL ⇒ "", matching the GORM read
-		Description: row.Description,
-		Amount:      row.Amount,
-		Balance:     row.Balance,
+		Category:     row.Category.String, // NULL ⇒ "", matching the GORM read
+		Description:  row.Description,
+		Amount:       row.Amount,
+		Balance:      row.Balance,
 
 		CounterpartyAccountID: pgUUIDToIDPtr(row.CounterpartyAccountID),
 

@@ -227,6 +227,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCalendarDate } from '@/utils/date'
@@ -460,7 +461,7 @@ async function handleDocumentUpdate(updatedDocument: PropertyDocument) {
 }
 
 async function deleteDocument(document: PropertyDocument) {
-  if (confirm(t('property.documents.confirmDelete', { name: document.name }))) {
+  if (await confirmDialog({ message: t('property.documents.confirmDelete', { name: document.name }), tone: 'danger' })) {
     try {
       await DocumentService.deleteDocument(document.id, props.propertyId)
       documents.value = documents.value.filter(d => d.id !== document.id)

@@ -195,8 +195,12 @@ func SetupFinancialRoutes(
 
 		// P6c / P0a: payment center endpoints (nil-safe — skipped if handler not wired)
 		if paymentCenterHandler != nil {
-			// Record a vendor payment: POST /api/v1/payments/vendor
-			paymentRoutes.POST("/vendor", authMiddle.RequirePermission("disbursements", "prepare"), paymentCenterHandler.RecordVendorPayment)
+			// Removed: a vendor is paid through a disbursement naming the approved bills it pays
+			// (POST /api/v1/disbursements with bill_ids); this route posted a payment with no bill.
+			paymentRoutes.POST("/vendor", presentation.Removed(presentation.DeprecationInfo{
+				Successor: "/api/v1/disbursements",
+				Message:   "Pay a vendor with POST /api/v1/disbursements (payee_type vendor, bill_ids).",
+			}))
 
 			// Record a renter refund: POST /api/v1/payments/renter-refund
 			paymentRoutes.POST("/renter-refund", authMiddle.RequirePermission("disbursements", "prepare"), paymentCenterHandler.RecordRenterRefund)
@@ -276,6 +280,9 @@ func SetupFinancialRoutes(
 			ownerRoutes.GET("/stats", authMiddle.RequirePermission("financial", "read"), accountHandler.GetOwnerAccountStats)
 			ownerRoutes.GET("/pending-payout", authMiddle.RequirePermission("financial", "read"), accountHandler.GetPendingPayout)
 			ownerRoutes.POST("/ledger/batch", authMiddle.RequirePermission("financial", "create"), accountHandler.PostBatchOwnerLedgerEntries)
+			// Owner funds before disbursement: the Payment Center Funds tab and the per-owner funds sheet.
+			ownerRoutes.GET("/funds", authMiddle.RequirePermission("financial", "read"), accountHandler.ListOwnerFunds)
+			ownerRoutes.GET("/funds/:owner_id", authMiddle.RequirePermission("financial", "read"), accountHandler.GetOwnerFunds)
 			ownerRoutes.GET("/:id", authMiddle.RequirePermission("financial", "read"), accountHandler.GetOwnerAccount)
 			// P10: unified filter contract on owner ledger
 			ownerRoutes.GET("/:id/ledger", authMiddle.RequirePermission("financial", "read"), accountHandler.GetOwnerLedgerFiltered)
@@ -491,9 +498,14 @@ func SetupFinancialRoutes(
 
 // SetupPaymentBatchRoutes wires the P6/P7 batch-payout endpoints.
 //
-//	GET  /api/v1/payment-batches/{id}             — PaymentBatchHandler.GetBatchDetail
-//	POST /api/v1/payment-batches/{id}/retry-failed — PaymentBatchHandler.RetryFailedBatchRows
-//	POST /api/v1/payment-batches/{id}/complete     — PaymentBatchHandler.MarkBatchCompleted (P7)
+//	GET  /api/v1/payment-batches                   — PaymentBatchHandler.ListDisbursementBatches
+//	POST /api/v1/payment-batches                   — PaymentBatchHandler.CreateDisbursementBatch
+//	GET   /api/v1/payment-batches/{id}             — PaymentBatchHandler.GetBatchDetail
+//	PATCH /api/v1/payment-batches/{id}             — PaymentBatchHandler.PatchBatch ({"action":"retry_failed"|"complete"})
+//	GET   /api/v1/accounts/agency/funds             — PaymentBatchHandler.GetAgencyAdvanceFunds
+//	GET   /api/v1/payment-exceptions                — PaymentBatchHandler.ListPaymentExceptions
+//	PATCH /api/v1/payment-exceptions/{key}          — PaymentBatchHandler.PatchPaymentException ({"action":"assign"|"unassign"})
+//	(deprecated: POST /{id}/retry-failed, POST /{id}/complete — successor PATCH /{id})
 //
 // Called by FinancialModule.RegisterRoutes after SetupFinancialRoutes.
 func SetupPaymentBatchRoutes(
@@ -516,10 +528,30 @@ func SetupPaymentBatchRoutes(
 	// the plain /:id GET to satisfy Gin's static-before-dynamic rule for nested paths.
 	batchRoutes := api.Group("/payment-batches")
 	{
+		batchRoutes.GET("", authMiddle.RequirePermission("financial", "read"), batchHandler.ListDisbursementBatches)
+		batchRoutes.POST("", authMiddle.RequirePermission("disbursements", "prepare"), batchHandler.CreateDisbursementBatch)
 		batchRoutes.GET("/:id", authMiddle.RequirePermission("financial", "read"), batchHandler.GetBatchDetail)
-		batchRoutes.POST("/:id/retry-failed", authMiddle.RequirePermission("financial", "create"), batchHandler.RetryFailedBatchRows)
-		// P7: complete a batch and trigger auto-statement generation.
-		batchRoutes.POST("/:id/complete", authMiddle.RequirePermission("financial", "create"), batchHandler.MarkBatchCompleted)
+		// State changes: PATCH with {"action":"retry_failed"|"complete"} (complete also triggers
+		// auto-statement generation, P7).
+		batchRoutes.PATCH("/:id", authMiddle.RequirePermission("financial", "create"), batchHandler.PatchBatch)
+		// Deprecated action-verb POSTs — successor PATCH /payment-batches/:id.
+		batchRoutes.POST("/:id/retry-failed", authMiddle.RequirePermission("financial", "create"), financialActionDeprecation("payment-batches", "retry_failed"), batchHandler.RetryFailedBatchRows)
+		batchRoutes.POST("/:id/complete", authMiddle.RequirePermission("financial", "create"), financialActionDeprecation("payment-batches", "complete"), batchHandler.MarkBatchCompleted)
+	}
+	// Agency funds available for advances (shown when preparing a batch with advances).
+	api.GET("/accounts/agency/funds", authMiddle.RequirePermission("financial", "read"), batchHandler.GetAgencyAdvanceFunds)
+	// Approvals and exceptions queue; PATCH {"action":"assign"|"unassign"} sets who handles an item.
+	api.GET("/payment-exceptions", authMiddle.RequirePermission("financial", "read"), batchHandler.ListPaymentExceptions)
+	api.PATCH("/payment-exceptions/:key", authMiddle.RequirePermission("financial", "update"), batchHandler.PatchPaymentException)
+	// Owner recovery plans: proposed by whoever prepares disbursements; PATCH {"action":"approve"|
+	// "reject"|"cancel"} — approving needs financial:advance_approve, checked per request.
+	batchHandler.WithPermissionChecker(authMiddle.HasPermission)
+	planRoutes := api.Group("/owner-recovery-plans")
+	{
+		planRoutes.GET("", authMiddle.RequirePermission("financial", "read"), batchHandler.ListRecoveryPlans)
+		planRoutes.POST("", authMiddle.RequirePermission("disbursements", "prepare"), batchHandler.CreateRecoveryPlan)
+		planRoutes.GET("/:id", authMiddle.RequirePermission("financial", "read"), batchHandler.GetRecoveryPlan)
+		planRoutes.PATCH("/:id", authMiddle.RequirePermission("financial", "update"), batchHandler.PatchRecoveryPlan)
 	}
 }
 

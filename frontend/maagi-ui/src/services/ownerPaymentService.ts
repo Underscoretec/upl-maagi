@@ -181,9 +181,9 @@ export class OwnerPaymentService {
   // ========== Payment Wave Operations ==========
   // NOTE: The statement-wave "process" flow (POST /payment-waves/process) is
   // DEPRECATED (HTTP 410, code PAYMENT_WAVE_PROCESS_DEPRECATED). The canonical
-  // owner-payout path is the Payment Center "Prepare Wave" drawer, which calls
-  // disbursementApi.create() per owner (see PrepareWaveDrawer.vue). Only the
-  // read-only schedule lookup below remains.
+  // owner-payout path is the Payment Center "Prepare a batch" drawer, which
+  // posts a funding plan to POST /payment-batches (see BatchPlanDrawer.vue).
+  // Only the read-only schedule lookup below remains.
 
   /**
    * Get payment wave schedule for a specific month

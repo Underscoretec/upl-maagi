@@ -12,6 +12,8 @@ const svc = vi.hoisted(() => ({
 }))
 vi.mock('@/services/moveEventService', () => ({ moveEventService: svc }))
 vi.mock('@/services/documentTemplatesApi', () => ({ documentTemplatesApi: {} }))
+const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(), promptDialog: vi.fn() }))
+vi.mock('@/composables/useConfirmDialog', () => dialog)
 
 const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: { moveEvents: en, common: { loading: 'Loading', save: 'Save' } } } })
 const stubs = { PermissionGuard: { template: '<div><slot /></div>' } }
@@ -41,12 +43,12 @@ describe('MoveSettlementPanel', () => {
 
   it('says when the owner holds the deposit, and asks before charging the owner', async () => {
     svc.getSettlement.mockResolvedValue(settlement('held_by_owner'))
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = dialog.confirmDialog.mockResolvedValue(true)
     const w = await mountPanel()
     expect(w.find('[data-testid="settlement-owner-held"]').exists()).toBe(true)
     await w.findAll('button').find((b) => b.text() === en.settlement.finalize)!.trigger('click')
     await flushPromises()
-    expect(confirm).toHaveBeenCalledWith(en.settlement.finalizeConfirmOwnerHeld)
+    expect(confirm).toHaveBeenCalledWith({ message: en.settlement.finalizeConfirmOwnerHeld })
     expect(svc.finalizeSettlement).toHaveBeenCalledWith('m1')
   })
 

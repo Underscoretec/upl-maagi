@@ -56,7 +56,9 @@ func (a *MoveSettlementAssembler) AssembleData(ctx context.Context, ref services
 	var renterName, propertyTitle, moveInDate, moveOutDate string
 	if leaseID, perr := sharedDomain.ParseID(sett.LeaseID); perr == nil {
 		if view, verr := a.moveSvc.BuildLeaseComparison(ctx, tenantID, leaseID, lang); verr == nil {
-			renterName, propertyTitle = view.RenterName, view.PropertyTitle
+			// The renter with their title (a company's name alone).
+			renterName = sharedDomain.PartyDisplayName(view.RenterName, sharedDomain.TitleIfShown(ctx, tenantID, view.RenterSalutation), "", lang, false)
+			propertyTitle = view.PropertyTitle
 			moveInDate, moveOutDate = view.MoveInDate, view.MoveOutDate
 		}
 	}

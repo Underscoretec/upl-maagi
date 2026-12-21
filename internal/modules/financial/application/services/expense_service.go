@@ -143,6 +143,36 @@ type ExpenseService struct {
 	// costAdvances records the advance behind an owner cost funded by the
 	// agency (funded_by = agency_advance) when the expense is approved.
 	costAdvances costAdvanceRecorder
+	// openPayments finds bills a vendor disbursement is paying; such a bill can't be marked paid
+	// or voided by hand. Nil-safe.
+	openPayments billOpenPaymentReader
+}
+
+// billOpenPaymentReader finds the disbursement under way that pays each bill. Implemented by
+// *repositories.DisbursementBillRepository.
+type billOpenPaymentReader interface {
+	OpenPayments(ctx context.Context, tenantID sharedDomain.ID, expenseIDs []sharedDomain.ID) (map[string]OpenBillPayment, error)
+}
+
+// WithOpenBillPayments stops a bill being paid or voided by hand while a vendor disbursement pays it.
+func (s *ExpenseService) WithOpenBillPayments(r billOpenPaymentReader) *ExpenseService {
+	s.openPayments = r
+	return s
+}
+
+// refuseIfBeingPaid refuses a change to a bill a vendor disbursement is paying.
+func (s *ExpenseService) refuseIfBeingPaid(ctx context.Context, tenantID, id sharedDomain.ID) error {
+	if s.openPayments == nil {
+		return nil
+	}
+	open, err := s.openPayments.OpenPayments(ctx, tenantID, []sharedDomain.ID{id})
+	if err != nil {
+		return err
+	}
+	if _, ok := open[id.String()]; ok {
+		return sharedDomain.NewDomainError("expense_payment_in_progress", "a payment of this bill is under way")
+	}
+	return nil
 }
 
 type costAdvanceRecorder interface {
@@ -536,6 +566,28 @@ func (s *ExpenseService) Reject(ctx context.Context, id sharedDomain.ID, req Rej
 // should never occur for a properly-approved expense) is rejected before the
 // ledger is called so we don't produce an orphaned payment entry.
 func (s *ExpenseService) MarkPaid(ctx context.Context, id sharedDomain.ID, req MarkExpensePaidRequest, tenantID, actorID sharedDomain.ID) (*domain.Expense, error) {
+	if err := s.refuseIfBeingPaid(ctx, tenantID, id); err != nil {
+		return nil, err
+	}
+	return s.markPaid(ctx, id, req, tenantID, actorID)
+}
+
+// PayFromDisbursement marks a bill paid when the vendor disbursement that pays it is sent, and posts
+// its payment in the caller's transaction. The disbursement's method is kept as the bill's channel
+// when it is one of the agency's payment methods. Returns the payment's ledger transaction.
+func (s *ExpenseService) PayFromDisbursement(ctx context.Context, id sharedDomain.ID, req BillPaymentByDisbursement, tenantID, actorID sharedDomain.ID) (*sharedDomain.ID, error) {
+	in := MarkExpensePaidRequest{PaidAt: req.PaidAt, PaymentReference: req.Reference}
+	if req.Channel != "" && s.channelValidator != nil && s.channelValidator(ctx, tenantID, req.Channel) {
+		in.Channel = req.Channel
+	}
+	expense, err := s.markPaid(ctx, id, in, tenantID, actorID)
+	if err != nil {
+		return nil, err
+	}
+	return expense.PaymentTransactionID, nil
+}
+
+func (s *ExpenseService) markPaid(ctx context.Context, id sharedDomain.ID, req MarkExpensePaidRequest, tenantID, actorID sharedDomain.ID) (*domain.Expense, error) {
 	s.logger.Info("Marking expense as paid",
 		sharedDomain.Field{Key: "expense_id", Value: id},
 		sharedDomain.Field{Key: "tenant_id", Value: tenantID},
@@ -629,6 +681,10 @@ func (s *ExpenseService) Void(ctx context.Context, id sharedDomain.ID, req VoidE
 
 	if len(req.Reason) < 5 {
 		return nil, sharedDomain.NewDomainError("invalid_void_reason", "void reason must be at least 5 characters")
+	}
+
+	if err := s.refuseIfBeingPaid(ctx, tenantID, id); err != nil {
+		return nil, err
 	}
 
 	expense, err := s.expenseRepo.GetByID(ctx, id, tenantID)

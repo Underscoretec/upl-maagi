@@ -58,6 +58,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { ownerService } from '@/services/ownerService'
+import { titledPartyName } from '@/utils/partyName'
 
 defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ (e: 'update:modelValue', id: string): void }>()
@@ -86,7 +87,7 @@ function onInput() {
       if (mine !== seq) return
       results.value = (res?.owners ?? []).map(o => ({
         id: o.id,
-        name: ownerService.computeOwnerName(o) || o.email || o.id
+        name: titledPartyName(o, t) || o.email || o.id
       }))
     } catch {
       results.value = []

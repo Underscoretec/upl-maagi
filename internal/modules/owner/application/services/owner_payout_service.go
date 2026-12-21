@@ -128,6 +128,7 @@ type PayoutError struct {
 type PaymentScheduleInfo struct {
 	OwnerID         domain.ID     `json:"owner_id"`
 	OwnerName       string        `json:"owner_name"`
+	OwnerSalutation string        `json:"owner_salutation,omitempty"`
 	WaveNumber      int           `json:"wave_number"`
 	NextPaymentDate time.Time     `json:"next_payment_date"`
 	PaymentDay      int           `json:"payment_day"`
@@ -320,6 +321,7 @@ func (s *OwnerPayoutService) GetOwnerPaymentSchedule(
 	info := &PaymentScheduleInfo{
 		OwnerID:         ownerID,
 		OwnerName:       fmt.Sprintf("%s %s", owner.FirstName, owner.LastName),
+		OwnerSalutation: owner.PersonSalutation(),
 		WaveNumber:      waveNumber,
 		NextPaymentDate: schedule.NextExecution,
 		PaymentDay:      paymentDay,

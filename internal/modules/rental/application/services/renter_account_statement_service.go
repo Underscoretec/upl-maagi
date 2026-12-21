@@ -177,7 +177,7 @@ func (s *RenterAccountStatementService) GetStatement(
 	}
 
 	view := &RenterAccountStatementView{
-		Renter:          buildRenterBlock(renter, statementLanguage(ctx)),
+		Renter:          buildRenterBlock(renter, statementLanguage(ctx), domain.PartyTitlesShown(ctx, tenantID)),
 		Lease:           buildLeaseBlock(lease, property),
 		OpeningBalance:  ledger.OpeningBalance,
 		TotalCharged:    ledger.TotalCharged,
@@ -251,7 +251,8 @@ func (s *RenterAccountStatementService) resolveLease(
 }
 
 // buildRenterBlock projects the renter header.
-func buildRenterBlock(renter *rentalDomain.Renter, lang string) RenterAccountStatementRenter {
+// titles is the agency's choice of naming people with their title.
+func buildRenterBlock(renter *rentalDomain.Renter, lang string, titles bool) RenterAccountStatementRenter {
 	name := renter.GetFullName()
 	representative := ""
 	if renter.ContactPersonName != nil {
@@ -267,7 +268,7 @@ func buildRenterBlock(renter *rentalDomain.Renter, lang string) RenterAccountSta
 	}
 	return RenterAccountStatementRenter{
 		Name:        name,
-		DisplayName: domain.PartyDisplayName(name, salutation, representative, lang, renter.RenterType.IsCompanyType()),
+		DisplayName: domain.PartyDisplayName(name, titleWhenShown(salutation, titles), representative, lang, renter.RenterType.IsCompanyType()),
 		Salutation:  domain.SalutationPtr(salutation),
 		Code:        code,
 		Phone:       renter.Phone,
@@ -321,4 +322,12 @@ func formatStatementPeriod(from *time.Time, to, leaseStart time.Time) string {
 		return fmt.Sprintf("Depuis le début du bail (%s) au %s", leaseStart.Format(layout), to.Format(layout))
 	}
 	return fmt.Sprintf("Du %s au %s", from.Format(layout), to.Format(layout))
+}
+
+// titleWhenShown is the title code when the agency shows titles, else "".
+func titleWhenShown(code string, titles bool) string {
+	if !titles {
+		return ""
+	}
+	return code
 }

@@ -41,9 +41,11 @@ func (h *OwnerAdvanceHandler) advancesWithOwnerNames(c *gin.Context, tenantID sh
 		ids = append(ids, a.OwnerID)
 	}
 	names := ownerNamesFor(c.Request.Context(), h.ownerNames, tenantID, ids)
+	salutations := ownerSalutationsFor(c.Request.Context(), h.ownerNames, tenantID, ids)
 	out := advancesToResponse(list)
 	for i, a := range list {
 		out[i].OwnerName = names[a.OwnerID]
+		out[i].OwnerSalutation = salutations[a.OwnerID]
 	}
 	return out
 }
@@ -95,6 +97,7 @@ type ownerAdvanceResponse struct {
 	TenantID                  string                `json:"tenant_id"`
 	OwnerID                   string                `json:"owner_id"`
 	OwnerName                 string                `json:"owner_name,omitempty"`
+	OwnerSalutation           string                `json:"owner_salutation,omitempty"`
 	PropertyID                *string               `json:"property_id,omitempty"`
 	PrincipalAmount           dto.MoneyResponseDTO  `json:"principal_amount"`
 	FeeAmount                 *dto.MoneyResponseDTO `json:"fee_amount,omitempty"`

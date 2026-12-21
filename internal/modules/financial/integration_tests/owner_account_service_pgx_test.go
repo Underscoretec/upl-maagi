@@ -287,3 +287,44 @@ func TestOwnerAccount_CreditAndDebitPostTheRightDirection(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(511_700), stored.Balance.Amount, "stored balance matches the latest entry")
 }
+
+// An opening balance is dated on its as-of date, not the day it was imported.
+// The projector dates every leg from the transaction, so the as-of date must
+// reach it; otherwise history lands in the import day's period.
+func TestOwnerAccount_OpeningBalanceKeepsItsAsOfDate(t *testing.T) {
+	ctx := context.Background()
+	db := openTransactionTestDB(t)
+	tenantID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	ensureAgencyAccount(t, tenantID)
+	acct := seedOwnerAccountWithBalance(t, tenantID, ownerID, actorID, 0, "XOF")
+	t.Cleanup(func() {
+		dbExec(db, "DELETE FROM financial.ledger_entries WHERE tenant_id = ?", tenantID.String())
+		dbExec(db, "DELETE FROM financial.transactions WHERE tenant_id = ?", tenantID.String())
+		dbExec(db, "DELETE FROM financial.owner_accounts WHERE id = ?", acct.GetID().String())
+	})
+
+	svc, repo := buildOwnerAccountService(t, db)
+	ledgerRepo := financialRepos.NewLedgerRepository(sharedPilotPool)
+	projector := financialEvents.NewLedgerProjector(ledgerRepo, inbox.NewInboxStorePgx(sharedPilotPool), &noopLogger{})
+	projector.WithAccountRepositories(repo, financialRepos.NewRenterAccountRepository(sharedPilotPool), financialRepos.NewAgencyAccountRepository(sharedPilotPool))
+	projector.WithPgxTxWriters(
+		ledgerRepo.(*financialRepos.LedgerRepository),
+		repo.(*financialRepos.OwnerAccountRepository),
+		financialRepos.NewRenterAccountRepository(sharedPilotPool).(*financialRepos.RenterAccountRepository),
+		financialRepos.NewAgencyAccountRepository(sharedPilotPool).(*financialRepos.AgencyAccountRepository),
+		financialRepos.NewVendorAccountRepository(sharedPilotPool).(*financialRepos.VendorAccountRepository),
+	)
+	svc.WithAltBCreditDebitPipeline(buildTransactionService(t, db), projector)
+
+	asOf := time.Date(2025, 12, 31, 0, 0, 0, 0, time.UTC)
+	_, err := svc.PostCredit(ctx, financialSvc.PostCreditRequest{
+		AccountID: acct.GetID(), Amount: sharedDomain.NewMoneyFromMinorUnits(810_000, "XOF"),
+		Category: "opening_balance", Description: "Opening balance", OccurredAt: asOf, SourceType: "owner_opening_balance",
+	}, tenantID, actorID)
+	require.NoError(t, err)
+
+	var occurredAt time.Time
+	require.NoError(t, db.QueryRow(`SELECT occurred_at FROM financial.ledger_entries
+		WHERE tenant_id = $1 AND account_id = $2`, tenantID.String(), acct.GetID().String()).Scan(&occurredAt))
+	assert.True(t, occurredAt.Equal(asOf), "opening balance dated %s, want %s", occurredAt.UTC(), asOf)
+}

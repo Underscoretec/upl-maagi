@@ -747,5 +747,14 @@
     "paymentDetails": "How to pay",
     "paymentDetailsHelp": "Your collection accounts shown on documents, with the reference to quote, on rent notices, invoices and pro formas.",
     "saveError": "The settings couldn't be saved. Try again."
+  },
+  "partyTitles": {
+    "title": "Names",
+    "label": "Show titles before names",
+    "help": "Names of renters, owners and prospects start with their title (Mr, Mrs…) on screens, documents and messages.",
+    "fromCountry": "This is the usual choice for your country. You can change it for your agency.",
+    "reset": "Reset to the country's choice",
+    "loadError": "The setting couldn't be loaded. Try again.",
+    "saveError": "The setting couldn't be saved. Try again."
   }
 }

@@ -75,6 +75,8 @@ func SetupDisbursementRoutes(
 //	GET    /api/v1/payment-destinations              — PartyAccountHandler.List
 //	GET    /api/v1/payment-destinations/:id          — PartyAccountHandler.GetByID
 //	PATCH  /api/v1/payment-destinations/:id          — PartyAccountHandler.Update
+//	GET    /api/v1/payment-destinations/:id/history  — PartyAccountHandler.History
+//	GET    /api/v1/payment-destinations/:id/details  — PartyAccountHandler.Details
 //	POST   /api/v1/payment-destinations/:id/verify   — PartyAccountHandler.Verify
 //	DELETE /api/v1/payment-destinations/:id          — PartyAccountHandler.SoftDelete
 //
@@ -108,6 +110,11 @@ func SetupPartyAccountRoutes(
 		destRoutes.GET("/:id", authMiddle.RequirePermission("financial", "read"), destinationHandler.GetByID)
 		// What a collection account received (to reconcile with its statement).
 		destRoutes.GET("/:id/payments", authMiddle.RequirePermission("financial", "read"), destinationHandler.ListPayments)
+		// Who changed the account, when, and what.
+		destRoutes.GET("/:id/history", authMiddle.RequirePermission("financial", "read"), destinationHandler.History)
+		// The full account numbers (masked everywhere else); each read is
+		// recorded in the history. Same permission as editing the account.
+		destRoutes.GET("/:id/details", authMiddle.RequirePermission("financial", "update"), destinationHandler.Details)
 		// Canonical: partial update + verify transition via {"action":...}.
 		destRoutes.PATCH("/:id", authMiddle.RequirePermission("financial", "update"), destinationHandler.Patch)
 		destRoutes.DELETE("/:id", authMiddle.RequirePermission("financial", "delete"), destinationHandler.SoftDelete)
@@ -117,14 +124,13 @@ func SetupPartyAccountRoutes(
 	}
 }
 
-// SetupReviewRoutes wires the review bucket: paid lines that can't be placed
-// yet. Reading needs financial:read; holding, deciding, moving and asking need
+// SetupReviewRoutes wires the review bucket: imported statement lines that
+// can't be placed yet. Reading needs financial:read; sorting a line out needs
 // financial:review_decide (finance_manager via financial:*, agency_owner and
-// agency_admin explicitly).
+// agency_admin explicitly). Lines come only from imports.
 //
 //	GET   /api/v1/financial/review-items
-//	POST  /api/v1/financial/review-items
-//	PATCH /api/v1/financial/review-items/:id   { action: decide | move | ask }
+//	PATCH /api/v1/financial/review-items/:id   { action: decide }
 func SetupReviewRoutes(
 	r *gin.Engine,
 	reviewHandler *handlers.ReviewHandler,
@@ -142,6 +148,5 @@ func SetupReviewRoutes(
 
 	review := api.Group("/financial/review-items")
 	review.GET("", authMiddle.RequirePermission("financial", "read"), reviewHandler.List)
-	review.POST("", authMiddle.RequirePermission("financial", "review_decide"), reviewHandler.Create)
 	review.PATCH("/:id", authMiddle.RequirePermission("financial", "review_decide"), reviewHandler.Patch)
 }

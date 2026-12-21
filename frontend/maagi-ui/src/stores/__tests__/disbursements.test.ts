@@ -68,8 +68,6 @@ function makeKPIs(overrides: Partial<DisbursementKPIs> = {}): DisbursementKPIs {
     pendingDepositTotal: 800000,
     pendingConfirmationCount: 1,
     pendingConfirmationTotal: 400000,
-    pendingValidationCount: 5,
-    pendingValidationTotal: 2000000,
     dueWithin7dCount: 4,
     dueWithin7dTotal: 1200000,
     currency: 'XOF',

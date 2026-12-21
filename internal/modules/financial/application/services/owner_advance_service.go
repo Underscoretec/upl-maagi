@@ -156,8 +156,12 @@ type OwnerAdvanceService struct {
 	// the payout's ledger legs inline, in the same unit of work. Whether the
 	// actor may approve above the threshold arrives on the context
 	// (WithAdvanceApprover), decided by the HTTP layer's permission check.
-	policy          func(ctx context.Context, tenantID sharedDomain.ID) domain.AdvancePolicy
-	reserve         OwnerReserveReader
+	policy  func(ctx context.Context, tenantID sharedDomain.ID) domain.AdvancePolicy
+	reserve OwnerReserveReader
+
+	// agencyFunds checks agency funds before an agency-funded advance is approved
+	// and tells batch advances apart (those are paid when their batch is sent).
+	agencyFunds     AdvanceAgencyFundsGuard
 	ledgerProjector disbursementLedgerProjector
 }
 
@@ -278,6 +282,24 @@ func (s *OwnerAdvanceService) WithTransactionService(svc *TransactionService) *O
 	}
 	if svc != nil {
 		s.transactionService = svc
+	}
+	return s
+}
+
+// AdvanceAgencyFundsGuard is what advance approval needs from the batches store:
+// a lock on the tenant's agency funds, the funds figures, and whether an advance
+// belongs to a batch. Implemented by *repositories.DisbursementBatchRepository;
+// every call joins the caller's transaction.
+type AdvanceAgencyFundsGuard interface {
+	LockAgencyFunds(ctx context.Context, tenantID sharedDomain.ID) error
+	AgencyAdvanceFunds(ctx context.Context, tenantID sharedDomain.ID) (AgencyAdvanceFundsRaw, error)
+	IsBatchAdvance(ctx context.Context, tenantID, advanceID sharedDomain.ID) (bool, error)
+}
+
+// WithAgencyFundsGuard wires the agency funds check on approval.
+func (s *OwnerAdvanceService) WithAgencyFundsGuard(g AdvanceAgencyFundsGuard) *OwnerAdvanceService {
+	if s != nil {
+		s.agencyFunds = g
 	}
 	return s
 }
@@ -460,99 +482,37 @@ func (s *OwnerAdvanceService) approveAndDisburseAltB(
 				"this agency does not pay advances from trust cash")
 		}
 
+		if err := s.checkAgencyFunds(txCtx, tenantID, advance); err != nil {
+			return err
+		}
 		if err := advance.Approve(actorID); err != nil {
 			return err
 		}
 
-		// Validate accounts are not closed — same guards as legacy path (read only).
-		ownerAccount, err := s.ownerAccountRepo.GetByOwnerID(txCtx, advance.OwnerID, tenantID)
-		if err != nil {
-			return fmt.Errorf("failed to load owner account for advance disbursement: %w", err)
-		}
-		if ownerAccount.IsClosed() {
-			return sharedDomain.NewDomainError("owner_account_closed", "Cannot disburse to a closed owner account")
-		}
-
-		// Ensure the agency account exists (create-on-first-use). This is a write
-		// that must join the pgx tx; the returned account is discarded like the
-		// GORM code did — no balance is touched (async legs).
-		_, err = s.agencyPgxWriter.GetOrCreateCtx(txCtx, tenantID, actorID, advance.Currency)
-		if err != nil {
-			return fmt.Errorf("failed to load agency account for advance disbursement: %w", err)
-		}
-
-		// Paid from the agency's own money: trust cash does not move, so nothing
-		// posts now; recovery from rent is what posts (and repays the agency).
-		if advance.FundingSource == domain.FundingAgencyFunds {
-			if err := advance.DisburseFromAgencyFunds(time.Now().UTC()); err != nil {
+		// An advance prepared in a batch is paid with the owner's disbursement when
+		// the batch is sent, as one payment: approval only commits the agency funds.
+		if s.agencyFunds != nil {
+			inBatch, err := s.agencyFunds.IsBatchAdvance(txCtx, tenantID, advance.ID)
+			if err != nil {
 				return err
 			}
-			advance.UpdatedBy = actorID
-			if err := s.pgxWriter.UpdateCtx(txCtx, advance); err != nil {
-				return fmt.Errorf("failed to update advance after agency-funded disbursement: %w", err)
-			}
-			for _, event := range advance.GetEvents() {
-				if err := s.outboxStore.SaveEventCtx(txCtx, event); err != nil {
-					return fmt.Errorf("failed to save advance event to outbox: %w", err)
+			if inBatch {
+				advance.UpdatedBy = actorID
+				advance.UpdatedAt = time.Now().UTC()
+				if err := s.pgxWriter.UpdateCtx(txCtx, advance); err != nil {
+					return fmt.Errorf("failed to update owner advance after approval: %w", err)
 				}
-			}
-			result = advance
-			return nil
-		}
-
-		description := fmt.Sprintf("Owner advance disbursement — %s", advance.Reason[:min(len(advance.Reason), 60)])
-
-		req := CreateTransactionRequest{
-			TransactionType: "owner_advance",
-			Category:        domain.CategoryOwnerAdvanceDisburse,
-			Description:     description,
-			Amount:          advance.PrincipalAmount,
-			ClientID:        advance.OwnerID,
-			ClientName:      advance.OwnerID.String(),
-			AgentID:         actorID,
-			AgentName:       actorID.String(),
-			PropertyID:      tenantID, // no dedicated property field on OwnerAdvance
-			PropertyTitle:   "owner_advance",
-			SourceType:      "owner_advance",
-			SourceID:        &advance.ID,
-			Notes:           description,
-			// Trust-funded: cash moves into the owner_advances bucket; the
-			// owner's balance is untouched until rent recovers the advance.
-			Metadata: map[string]interface{}{"funding_source": string(advance.FundingSource)},
-		}
-		if advance.PropertyID != nil {
-			req.PropertyID = *advance.PropertyID
-		}
-
-		createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, req, tenantID, actorID)
-		if err != nil {
-			return fmt.Errorf("failed to create transaction for advance disbursement: %w", err)
-		}
-		// Project inline so the payout reaches the ledger with the advance; the
-		// async path drops events while its consumer is down.
-		if s.ledgerProjector != nil {
-			if err := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); err != nil {
-				return fmt.Errorf("failed to project advance disbursement: %w", err)
+				if err := s.saveEventsTx(txCtx, advance); err != nil {
+					return err
+				}
+				result = advance
+				return nil
 			}
 		}
 
-		now := time.Now().UTC()
-		// P4.5 semantic fix: DisbursementTransactionID now stores the real Transaction.ID.
-		if err := advance.Disburse(createdTx.ID, now); err != nil {
+		if err := s.disburseApprovedTx(txCtx, advance, tenantID, actorID); err != nil {
 			return err
 		}
-		advance.UpdatedBy = actorID
-
-		if err := s.pgxWriter.UpdateCtx(txCtx, advance); err != nil {
-			return fmt.Errorf("failed to update advance after event-driven-ledger disbursement: %w", err)
-		}
-
-		for _, event := range advance.GetEvents() {
-			if err := s.outboxStore.SaveEventCtx(txCtx, event); err != nil {
-				return fmt.Errorf("failed to save advance event to outbox: %w", err)
-			}
-		}
-
 		result = advance
 		return nil
 	})
@@ -564,6 +524,142 @@ func (s *OwnerAdvanceService) approveAndDisburseAltB(
 		sharedDomain.Field{Key: "advance_id", Value: result.ID},
 		sharedDomain.Field{Key: "transaction_id", Value: result.DisbursementTransactionID},
 	)
+	return result, nil
+}
+
+// disburseApprovedTx pays an approved advance inside the caller's transaction:
+// an agency-funded advance posts nothing (recovery from rent posts), a
+// trust-funded one posts the payout transaction and projects it inline.
+func (s *OwnerAdvanceService) disburseApprovedTx(txCtx context.Context, advance *domain.OwnerAdvance, tenantID, actorID sharedDomain.ID) error {
+	// Validate accounts are not closed — same guards as legacy path (read only).
+	ownerAccount, err := s.ownerAccountRepo.GetByOwnerID(txCtx, advance.OwnerID, tenantID)
+	if err != nil {
+		return fmt.Errorf("failed to load owner account for advance disbursement: %w", err)
+	}
+	if ownerAccount.IsClosed() {
+		return sharedDomain.NewDomainError("owner_account_closed", "Cannot disburse to a closed owner account")
+	}
+
+	// Ensure the agency account exists (create-on-first-use). This is a write
+	// that must join the pgx tx; the returned account is discarded like the
+	// GORM code did — no balance is touched (async legs).
+	_, err = s.agencyPgxWriter.GetOrCreateCtx(txCtx, tenantID, actorID, advance.Currency)
+	if err != nil {
+		return fmt.Errorf("failed to load agency account for advance disbursement: %w", err)
+	}
+
+	// Paid from the agency's own money: trust cash does not move, so nothing
+	// posts now; recovery from rent is what posts (and repays the agency).
+	if advance.FundingSource == domain.FundingAgencyFunds {
+		if err := advance.DisburseFromAgencyFunds(time.Now().UTC()); err != nil {
+			return err
+		}
+		advance.UpdatedBy = actorID
+		if err := s.pgxWriter.UpdateCtx(txCtx, advance); err != nil {
+			return fmt.Errorf("failed to update advance after agency-funded disbursement: %w", err)
+		}
+		return s.saveEventsTx(txCtx, advance)
+	}
+
+	description := fmt.Sprintf("Owner advance disbursement — %s", advance.Reason[:min(len(advance.Reason), 60)])
+
+	req := CreateTransactionRequest{
+		TransactionType: "owner_advance",
+		Category:        domain.CategoryOwnerAdvanceDisburse,
+		Description:     description,
+		Amount:          advance.PrincipalAmount,
+		ClientID:        advance.OwnerID,
+		ClientName:      advance.OwnerID.String(),
+		AgentID:         actorID,
+		AgentName:       actorID.String(),
+		PropertyID:      tenantID, // no dedicated property field on OwnerAdvance
+		PropertyTitle:   "owner_advance",
+		SourceType:      "owner_advance",
+		SourceID:        &advance.ID,
+		Notes:           description,
+		// Trust-funded: cash moves into the owner_advances bucket; the
+		// owner's balance is untouched until rent recovers the advance.
+		Metadata: map[string]interface{}{"funding_source": string(advance.FundingSource)},
+	}
+	if advance.PropertyID != nil {
+		req.PropertyID = *advance.PropertyID
+	}
+
+	createdTx, err := s.transactionService.CreateTransactionCtx(txCtx, req, tenantID, actorID)
+	if err != nil {
+		return fmt.Errorf("failed to create transaction for advance disbursement: %w", err)
+	}
+	// Project inline so the payout reaches the ledger with the advance; the
+	// async path drops events while its consumer is down.
+	if s.ledgerProjector != nil {
+		if err := s.ledgerProjector.ProjectInlineCtx(txCtx, createdTx); err != nil {
+			return fmt.Errorf("failed to project advance disbursement: %w", err)
+		}
+	}
+
+	now := time.Now().UTC()
+	// P4.5 semantic fix: DisbursementTransactionID now stores the real Transaction.ID.
+	if err := advance.Disburse(createdTx.ID, now); err != nil {
+		return err
+	}
+	advance.UpdatedBy = actorID
+
+	if err := s.pgxWriter.UpdateCtx(txCtx, advance); err != nil {
+		return fmt.Errorf("failed to update advance after event-driven-ledger disbursement: %w", err)
+	}
+
+	return s.saveEventsTx(txCtx, advance)
+}
+
+func (s *OwnerAdvanceService) saveEventsTx(txCtx context.Context, advance *domain.OwnerAdvance) error {
+	for _, event := range advance.GetEvents() {
+		if err := s.outboxStore.SaveEventCtx(txCtx, event); err != nil {
+			return fmt.Errorf("failed to save advance event to outbox: %w", err)
+		}
+	}
+	return nil
+}
+
+// checkAgencyFunds refuses to approve an agency-funded advance that would take
+// the agency funds available below zero. The lock holds until the approval
+// commits, so two approvals cannot both use the same money.
+func (s *OwnerAdvanceService) checkAgencyFunds(txCtx context.Context, tenantID sharedDomain.ID, advance *domain.OwnerAdvance) error {
+	if s.agencyFunds == nil || advance.FundingSource != domain.FundingAgencyFunds {
+		return nil
+	}
+	if err := s.agencyFunds.LockAgencyFunds(txCtx, tenantID); err != nil {
+		return err
+	}
+	raw, err := s.agencyFunds.AgencyAdvanceFunds(txCtx, tenantID)
+	if err != nil {
+		return err
+	}
+	available := raw.Commission - raw.Outstanding - raw.ApprovedUnpaid
+	if advance.PrincipalAmount.Amount > available {
+		return sharedDomain.NewDomainError("agency_funds_insufficient",
+			fmt.Sprintf("the agency has %d available for advances", available))
+	}
+	return nil
+}
+
+// SendApproved pays an advance that was approved without being paid (a batch
+// advance), inside the caller's transaction when there is one.
+func (s *OwnerAdvanceService) SendApproved(ctx context.Context, id, tenantID, actorID sharedDomain.ID) (*domain.OwnerAdvance, error) {
+	var result *domain.OwnerAdvance
+	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		advance, err := s.advanceRepo.GetByID(txCtx, id, tenantID)
+		if err != nil {
+			return err
+		}
+		if err := s.disburseApprovedTx(txCtx, advance, tenantID, actorID); err != nil {
+			return err
+		}
+		result = advance
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 

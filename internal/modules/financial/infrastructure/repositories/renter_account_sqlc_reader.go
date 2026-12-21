@@ -49,7 +49,7 @@ func (r *RenterAccountRepository) getByIDSQLC(ctx context.Context, id, tenantID 
 				return err
 			}
 			result = renterAccountRowToDomain(row)
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewNotFoundError("RenterAccount", id.String())
@@ -75,7 +75,7 @@ func (r *RenterAccountRepository) getByRenterIDSQLC(ctx context.Context, renterI
 				return err
 			}
 			result = renterAccountRowToDomain(row)
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewNotFoundError("RenterAccount", renterID.String())
@@ -100,7 +100,7 @@ func (r *RenterAccountRepository) getByLeaseIDSQLC(ctx context.Context, leaseID,
 				return err
 			}
 			result = renterAccountRowToDomain(row)
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewNotFoundError("RenterAccount", leaseID.String())
@@ -126,7 +126,7 @@ func (r *RenterAccountRepository) getActiveByRenterSQLC(ctx context.Context, ren
 				return err
 			}
 			result = renterAccountRowToDomain(row)
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewNotFoundError("RenterAccount", renterID.String())
@@ -240,7 +240,7 @@ func (r *RenterAccountRepository) findAllSQLC(ctx context.Context, tenantID shar
 			for _, row := range rows {
 				accounts = append(accounts, renterAccountRowToDomain(row))
 			}
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find renter accounts: %w", err)
@@ -277,7 +277,7 @@ func (r *RenterAccountRepository) findByStatusSQLC(ctx context.Context, status d
 			for _, row := range rows {
 				accounts = append(accounts, renterAccountRowToDomain(row))
 			}
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find renter accounts by status: %w", err)
@@ -312,7 +312,7 @@ func (r *RenterAccountRepository) findByPropertySQLC(ctx context.Context, proper
 			for _, row := range rows {
 				accounts = append(accounts, renterAccountRowToDomain(row))
 			}
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find renter accounts by property: %w", err)
@@ -350,7 +350,7 @@ func (r *RenterAccountRepository) findOverdueRefundsSQLC(ctx context.Context, te
 			for _, row := range rows {
 				accounts = append(accounts, renterAccountRowToDomain(row))
 			}
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find overdue refunds: %w", err)
@@ -409,7 +409,7 @@ func (r *RenterAccountRepository) findFilteredSQLC(ctx context.Context, tenantID
 			for _, row := range rows {
 				accounts = append(accounts, renterAccountRowToDomain(row))
 			}
-			return nil
+			return fillRenterSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find filtered renter accounts: %w", err)

@@ -94,6 +94,11 @@ export function draftLeaseToForm(lease: Raw, currency: string): DraftLeaseHydrat
   if (graceDays != null) form.graceDays = graceDays
   const custody = str(lease.deposit_custody)
   if (custody) form.depositCustody = custody as DepositCustody
+  const withholding = lease.rent_withholding as { from?: string } | null | undefined
+  if (withholding?.from) {
+    form.withholds = true
+    form.withholdingFrom = withholding.from.slice(0, 10)
+  }
 
   const pages = num(quantities[STAMP_DUTY_CODE])
   if (pages != null) form.stampPages = pages

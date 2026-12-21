@@ -311,6 +311,8 @@ func (s *RenterCreditApplicationService) postOneApplication(
 		} else {
 			ownerAccountID = ownerAcct.GetID().String()
 			if commissionable, has := inv.CommissionablePortion(applied, inv.PaidAmount); has && commissionable.Amount > 0 {
+				// Commission is on the full rent, renter withholding included (RentCommissionBase).
+				commissionable = inv.RentCommissionBase(commissionable)
 				commissionMinor = int64(math.Round(float64(commissionable.Amount) * ownerAcct.CommissionRate / 100))
 				// Authored commission rule (if any) wins over the owner-account rate —
 				// brings per-unit/per-lease overrides and fixed amounts online (§14).
@@ -362,6 +364,7 @@ func (s *RenterCreditApplicationService) postOneApplication(
 		SourceType:      "renter_credit_application",
 		SourceID:        &invoiceID,
 	}
+	backdateTransaction(&txReq, applyAt)
 	createdTx, txErr := s.transactionService.CreateTransactionCtx(txCtx, txReq, tenantID, by)
 	if txErr != nil {
 		return fmt.Errorf("create credit application transaction: %w", txErr)

@@ -107,6 +107,10 @@ type Lease struct {
 	// Added in migration 20260607224020_add_lease_grandfather_column.sql.
 	ImportGrandfatheredAt *time.Time `json:"import_grandfathered_at,omitempty"`
 
+	// RentWithholding is the period during which the renter withholds the owner's tax instalment from the
+	// rent (lease_rent_withholding.go); nil = no withholding.
+	RentWithholding *RentWithholding `json:"rent_withholding,omitempty"`
+
 	// Lease Type and Status
 	LeaseType string      `json:"lease_type"`
 	Status    LeaseStatus `json:"status"`
@@ -179,6 +183,8 @@ type Lease struct {
 	RenterCode   *string `json:"renter_code,omitempty"`
 	RenterEmail  *string `json:"renter_email,omitempty"`
 	RenterPhone  *string `json:"renter_phone,omitempty"`
+	// RenterSalutation is the renter's title code; none for a company.
+	RenterSalutation *string `json:"renter_salutation,omitempty"`
 }
 
 // RecomputeTotals populates computed fields (TotalMonthlyCharges) from the

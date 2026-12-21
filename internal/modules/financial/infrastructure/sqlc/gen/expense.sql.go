@@ -97,12 +97,14 @@ WHERE tenant_id = $1
   AND ($8::text IS NULL OR source_type = $8)
   AND ($9::uuid IS NULL OR source_id = $9)
   AND ($10::date IS NULL OR incurred_date >= $10)
-  AND ($11::date IS NULL OR incurred_date <= $11)
-  AND ($12::bigint IS NULL OR (amount->>'amount')::bigint >= $12)
-  AND ($13::bigint IS NULL OR (amount->>'amount')::bigint <= $13)
-  AND ($14::text IS NULL OR (
-        app.search_key(description) LIKE '%' || app.search_pattern($14::text) || '%'
-        OR app.search_key(reference) LIKE '%' || app.search_pattern($14::text) || '%'
+  AND ($11::date IS NULL OR paid_date >= $11)
+  AND ($12::date IS NULL OR paid_date <= $12)
+  AND ($13::date IS NULL OR incurred_date <= $13)
+  AND ($14::bigint IS NULL OR (amount->>'amount')::bigint >= $14)
+  AND ($15::bigint IS NULL OR (amount->>'amount')::bigint <= $15)
+  AND ($16::text IS NULL OR (
+        app.search_key(description) LIKE '%' || app.search_pattern($16::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($16::text) || '%'
       ))
 `
 
@@ -117,6 +119,8 @@ type CountExpensesFilteredParams struct {
 	SourceType   pgtype.Text `json:"source_type"`
 	SourceID     pgtype.UUID `json:"source_id"`
 	IncurredFrom pgtype.Date `json:"incurred_from"`
+	PaidFrom     pgtype.Date `json:"paid_from"`
+	PaidTo       pgtype.Date `json:"paid_to"`
 	IncurredTo   pgtype.Date `json:"incurred_to"`
 	MinAmount    pgtype.Int8 `json:"min_amount"`
 	MaxAmount    pgtype.Int8 `json:"max_amount"`
@@ -136,6 +140,8 @@ func (q *Queries) CountExpensesFiltered(ctx context.Context, arg CountExpensesFi
 		arg.SourceType,
 		arg.SourceID,
 		arg.IncurredFrom,
+		arg.PaidFrom,
+		arg.PaidTo,
 		arg.IncurredTo,
 		arg.MinAmount,
 		arg.MaxAmount,
@@ -866,15 +872,17 @@ WHERE tenant_id = $1
   AND ($8::text IS NULL OR source_type = $8)
   AND ($9::uuid IS NULL OR source_id = $9)
   AND ($10::date IS NULL OR incurred_date >= $10)
-  AND ($11::date IS NULL OR incurred_date <= $11)
-  AND ($12::bigint IS NULL OR (amount->>'amount')::bigint >= $12)
-  AND ($13::bigint IS NULL OR (amount->>'amount')::bigint <= $13)
-  AND ($14::text IS NULL OR (
-        app.search_key(description) LIKE '%' || app.search_pattern($14::text) || '%'
-        OR app.search_key(reference) LIKE '%' || app.search_pattern($14::text) || '%'
+  AND ($11::date IS NULL OR paid_date >= $11)
+  AND ($12::date IS NULL OR paid_date <= $12)
+  AND ($13::date IS NULL OR incurred_date <= $13)
+  AND ($14::bigint IS NULL OR (amount->>'amount')::bigint >= $14)
+  AND ($15::bigint IS NULL OR (amount->>'amount')::bigint <= $15)
+  AND ($16::text IS NULL OR (
+        app.search_key(description) LIKE '%' || app.search_pattern($16::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($16::text) || '%'
       ))
 ORDER BY incurred_date DESC, created_at DESC
-LIMIT $16 OFFSET $15
+LIMIT $18 OFFSET $17
 `
 
 type ListExpensesFilteredParams struct {
@@ -888,6 +896,8 @@ type ListExpensesFilteredParams struct {
 	SourceType   pgtype.Text `json:"source_type"`
 	SourceID     pgtype.UUID `json:"source_id"`
 	IncurredFrom pgtype.Date `json:"incurred_from"`
+	PaidFrom     pgtype.Date `json:"paid_from"`
+	PaidTo       pgtype.Date `json:"paid_to"`
 	IncurredTo   pgtype.Date `json:"incurred_to"`
 	MinAmount    pgtype.Int8 `json:"min_amount"`
 	MaxAmount    pgtype.Int8 `json:"max_amount"`
@@ -917,6 +927,8 @@ func (q *Queries) ListExpensesFiltered(ctx context.Context, arg ListExpensesFilt
 		arg.SourceType,
 		arg.SourceID,
 		arg.IncurredFrom,
+		arg.PaidFrom,
+		arg.PaidTo,
 		arg.IncurredTo,
 		arg.MinAmount,
 		arg.MaxAmount,
@@ -1118,6 +1130,83 @@ func (q *Queries) SumExpensesByStatus(ctx context.Context, arg SumExpensesByStat
 		return nil, err
 	}
 	return items, nil
+}
+
+const summarizeExpensesFiltered = `-- name: SummarizeExpensesFiltered :one
+SELECT COUNT(*)::bigint AS n,
+       COALESCE(SUM((total_amount->>'amount')::bigint), 0)::bigint AS total,
+       COALESCE(MAX(total_amount->>'currency'), '')::text AS currency
+FROM financial.expenses
+WHERE tenant_id = $1
+  AND ($2::text IS NULL OR category = $2)
+  AND ($3::text IS NULL OR bearer_type = $3)
+  AND ($4::uuid IS NULL OR bearer_id = $4)
+  AND ($5::uuid IS NULL OR property_id = $5)
+  AND ($6::uuid IS NULL OR vendor_id = $6)
+  AND ($7::text IS NULL OR status = $7)
+  AND ($8::text IS NULL OR source_type = $8)
+  AND ($9::uuid IS NULL OR source_id = $9)
+  AND ($10::date IS NULL OR incurred_date >= $10)
+  AND ($11::date IS NULL OR paid_date >= $11)
+  AND ($12::date IS NULL OR paid_date <= $12)
+  AND ($13::date IS NULL OR incurred_date <= $13)
+  AND ($14::bigint IS NULL OR (amount->>'amount')::bigint >= $14)
+  AND ($15::bigint IS NULL OR (amount->>'amount')::bigint <= $15)
+  AND ($16::text IS NULL OR (
+        app.search_key(description) LIKE '%' || app.search_pattern($16::text) || '%'
+        OR app.search_key(reference) LIKE '%' || app.search_pattern($16::text) || '%'
+      ))
+`
+
+type SummarizeExpensesFilteredParams struct {
+	TenantID     pgtype.UUID `json:"tenant_id"`
+	Category     pgtype.Text `json:"category"`
+	BearerType   pgtype.Text `json:"bearer_type"`
+	BearerID     pgtype.UUID `json:"bearer_id"`
+	PropertyID   pgtype.UUID `json:"property_id"`
+	VendorID     pgtype.UUID `json:"vendor_id"`
+	Status       pgtype.Text `json:"status"`
+	SourceType   pgtype.Text `json:"source_type"`
+	SourceID     pgtype.UUID `json:"source_id"`
+	IncurredFrom pgtype.Date `json:"incurred_from"`
+	PaidFrom     pgtype.Date `json:"paid_from"`
+	PaidTo       pgtype.Date `json:"paid_to"`
+	IncurredTo   pgtype.Date `json:"incurred_to"`
+	MinAmount    pgtype.Int8 `json:"min_amount"`
+	MaxAmount    pgtype.Int8 `json:"max_amount"`
+	Search       pgtype.Text `json:"search"`
+}
+
+type SummarizeExpensesFilteredRow struct {
+	N        int64  `json:"n"`
+	Total    int64  `json:"total"`
+	Currency string `json:"currency"`
+}
+
+// Count and total (minor units) of every expense matching the same filters as ListExpensesFiltered:
+// the Payment Center bills card and the History total for paid bills.
+func (q *Queries) SummarizeExpensesFiltered(ctx context.Context, arg SummarizeExpensesFilteredParams) (SummarizeExpensesFilteredRow, error) {
+	row := q.db.QueryRow(ctx, summarizeExpensesFiltered,
+		arg.TenantID,
+		arg.Category,
+		arg.BearerType,
+		arg.BearerID,
+		arg.PropertyID,
+		arg.VendorID,
+		arg.Status,
+		arg.SourceType,
+		arg.SourceID,
+		arg.IncurredFrom,
+		arg.PaidFrom,
+		arg.PaidTo,
+		arg.IncurredTo,
+		arg.MinAmount,
+		arg.MaxAmount,
+		arg.Search,
+	)
+	var i SummarizeExpensesFilteredRow
+	err := row.Scan(&i.N, &i.Total, &i.Currency)
+	return i, err
 }
 
 const updateExpense = `-- name: UpdateExpense :execrows

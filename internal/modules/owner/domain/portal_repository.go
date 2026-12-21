@@ -60,9 +60,9 @@ type OwnerPortalRepository interface {
 	GetOwnerAgreementByID(ctx context.Context, tenantID, ownerID, agreementID domain.ID) (*OwnerAgreementDetail, error)
 
 	// Engagement Operations
-	// GetEngagementsByOwner returns a lightweight list of engagements (derived from management
-	// agreements) for the given owner. The list is ordered by start_date DESC.
-	GetEngagementsByOwner(ctx context.Context, tenantID, ownerID domain.ID) ([]OwnerEngagement, error)
+	// GetEngagementsByOwner returns the owner's engagements with the agency (rental, sales and tax;
+	// drafts left out), newest first, optionally narrowed by type and status.
+	GetEngagementsByOwner(ctx context.Context, tenantID, ownerID domain.ID, filter OwnerEngagementFilter) ([]OwnerEngagement, error)
 
 	// Analytics Operations
 	GetOwnerAnalytics(ctx context.Context, tenantID, ownerID domain.ID) (*OwnerAnalytics, error)
@@ -228,11 +228,13 @@ type PropertyAddress struct {
 
 // CurrentLease contains current tenant and lease information
 type CurrentLease struct {
-	TenantDisplayName string      `json:"tenant_display_name"`
-	LeaseStartDate    time.Time   `json:"lease_start_date"`
-	LeaseEndDate      time.Time   `json:"lease_end_date"`
-	MonthlyRent       MoneyAmount `json:"monthly_rent"`
-	PaymentStatus     string      `json:"payment_status"`
+	TenantDisplayName string `json:"tenant_display_name"`
+	// TenantSalutation is the renter's title code; empty for a company.
+	TenantSalutation string      `json:"tenant_salutation,omitempty"`
+	LeaseStartDate   time.Time   `json:"lease_start_date"`
+	LeaseEndDate     time.Time   `json:"lease_end_date"`
+	MonthlyRent      MoneyAmount `json:"monthly_rent"`
+	PaymentStatus    string      `json:"payment_status"`
 }
 
 // AgreementSummary contains summary of management agreement
@@ -446,11 +448,13 @@ type AnnualOwnerStatement struct {
 	Currency    string    `json:"currency"`
 
 	Owner struct {
-		Code    string `json:"code"`
-		Name    string `json:"name"`
-		City    string `json:"city"`
-		Commune string `json:"commune"`
-		Quarter string `json:"quarter"`
+		Code string `json:"code"`
+		Name string `json:"name"`
+		// Salutation is the owner's title code; empty for a company.
+		Salutation string `json:"salutation,omitempty"`
+		City       string `json:"city"`
+		Commune    string `json:"commune"`
+		Quarter    string `json:"quarter"`
 	} `json:"owner"`
 
 	Properties []PropertyStatement `json:"properties"`
@@ -480,21 +484,25 @@ type PropertyStatement struct {
 // The Months array has exactly 12 entries (Jan=0 ... Dec=11).
 // A nil entry means no payment was due (e.g. lease started later in the year or unit vacant).
 type TenantRow struct {
-	TenantName  string       `json:"tenantName"`
-	MonthlyRent float64      `json:"monthlyRent"`
-	Deposit     float64      `json:"deposit"`
-	Arrears     float64      `json:"arrears"` // Carried forward from the prior year
-	Months      [12]*float64 `json:"months"`  // Pointer allows null vs zero distinction
-	Total       float64      `json:"total"`
-	IsVacant    bool         `json:"isVacant"`
+	TenantName string `json:"tenantName"`
+	// TenantSalutation is the renter's title code; empty for a company.
+	TenantSalutation string       `json:"tenantSalutation,omitempty"`
+	MonthlyRent      float64      `json:"monthlyRent"`
+	Deposit          float64      `json:"deposit"`
+	Arrears          float64      `json:"arrears"` // Carried forward from the prior year
+	Months           [12]*float64 `json:"months"`  // Pointer allows null vs zero distinction
+	Total            float64      `json:"total"`
+	IsVacant         bool         `json:"isVacant"`
 }
 
 // ArrearsRecoveredRow represents a recovered arrears payment in a specific month.
 type ArrearsRecoveredRow struct {
-	TenantName     string  `json:"tenantName"`
-	OriginPeriod   string  `json:"originPeriod"`   // e.g. "2024"
-	RecoveredMonth int     `json:"recoveredMonth"` // 1-12
-	Amount         float64 `json:"amount"`
+	TenantName string `json:"tenantName"`
+	// TenantSalutation is the renter's title code; empty for a company.
+	TenantSalutation string  `json:"tenantSalutation,omitempty"`
+	OriginPeriod     string  `json:"originPeriod"`   // e.g. "2024"
+	RecoveredMonth   int     `json:"recoveredMonth"` // 1-12
+	Amount           float64 `json:"amount"`
 }
 
 // MonthlyTotals holds an array of 12 monthly values and an annual total.
@@ -537,11 +545,19 @@ const (
 	OwnerEngagementTypeManagement OwnerEngagementType = "management" // Full property management agreement
 	OwnerEngagementTypeRental     OwnerEngagementType = "rental"     // Rental-only agreement
 	OwnerEngagementTypeAdvisory   OwnerEngagementType = "advisory"   // Advisory / consulting agreement
+	OwnerEngagementTypeSales      OwnerEngagementType = "sales"      // Sale of a property
+	OwnerEngagementTypeTax        OwnerEngagementType = "tax"        // Property tax management
 )
 
 // OwnerEngagement is a lightweight view of an owner's business engagement with the agency.
 // It is derived from management agreement data and surfaces the fields most relevant
 // to the owner portal home and engagement list screens.
+// OwnerEngagementFilter narrows the owner's engagements; empty fields do not filter.
+type OwnerEngagementFilter struct {
+	Type   string // rental, sales or tax
+	Status string // scheduled, active, paused or closed
+}
+
 type OwnerEngagement struct {
 	ID              domain.ID           `json:"id"`
 	EngagementType  OwnerEngagementType `json:"engagement_type"`
@@ -551,6 +567,9 @@ type OwnerEngagement struct {
 	FeeType         string              `json:"fee_type"`
 	FeeValue        float64             `json:"fee_value"`
 	PropertiesCount int                 `json:"properties_count"`
+	PropertyID      *domain.ID          `json:"property_id,omitempty"`
+	PropertyTitle   string              `json:"property_title,omitempty"`
+	Reference       string              `json:"reference,omitempty"`
 	CreatedAt       time.Time           `json:"created_at"`
 	UpdatedAt       time.Time           `json:"updated_at"`
 }

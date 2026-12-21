@@ -7,7 +7,7 @@ import EngagementTable from '../components/EngagementTable.vue'
 import type { Engagement } from '@/types/engagement'
 
 vi.mock('@/composables/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
-const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, messages: { en: { engagements: en } } })
+const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, messages: { en: { engagements: en, salutation: { short: { mrs: 'Mrs' } } } } })
 
 const row = (o: Partial<Engagement>) =>
   ({ id: 'x', reference: 'ENG-1', property_id: 'p', owner_id: 'o', engagement_type: 'rental', status: 'active', property_title: 'A very long property name that must be cut', ...o }) as Engagement
@@ -39,5 +39,13 @@ describe('EngagementTable row menu', () => {
     const w = mount(EngagementTable, { props: { engagements: [row({})] }, global: { plugins: [createPinia(), i18n] } })
     const cell = w.get('div.truncate')
     expect(cell.attributes('title')).toBe('A very long property name that must be cut')
+  })
+
+  it('names the owner with their title when a person, by name alone when a company', () => {
+    const person = mount(EngagementTable, { props: { engagements: [row({ owner_name: 'Affoue Kouame', owner_salutation: 'mrs' })] }, global: { plugins: [createPinia(), i18n] } })
+    expect(person.text()).toContain('Mrs Affoue Kouame')
+    const company = mount(EngagementTable, { props: { engagements: [row({ owner_name: 'SCI Konan' })] }, global: { plugins: [createPinia(), i18n] } })
+    expect(company.text()).toContain('SCI Konan')
+    expect(company.text()).not.toContain('Mrs SCI Konan')
   })
 })

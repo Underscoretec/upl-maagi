@@ -148,7 +148,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                   <tr v-for="owner in group.owners" :key="owner.id" class="hover:bg-gray-50">
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ owner.name }}</td>
+                    <td class="px-4 py-3 text-sm text-gray-900">{{ titledPartyName(owner, t) }}</td>
                     <td class="px-4 py-3 text-sm text-gray-600 font-mono">{{ owner.accountNumber }}</td>
                     <td class="px-4 py-3 text-sm text-gray-900 text-right font-medium">
                       {{ formatCurrency(owner.amount) }}
@@ -307,6 +307,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ownerPaymentService } from '@/services/ownerPaymentService'

@@ -1,8 +1,8 @@
 package documentgen
 
 import (
-	"fmt"
 	"context"
+	"fmt"
 	"testing"
 	"time"
 

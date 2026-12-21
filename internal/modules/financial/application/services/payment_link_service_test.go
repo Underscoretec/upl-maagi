@@ -424,3 +424,18 @@ func TestPaymentLinkService_SendReceiptOnTheLinksChannel(t *testing.T) {
 		t.Fatalf("not a link payment: %v", err)
 	}
 }
+
+func TestLeaseRenterContactAddressedAs(t *testing.T) {
+	person := services.LeaseRenterContact{FirstName: "Awa", LastName: "Koné", Salutation: "mrs"}
+	if got := person.AddressedAs("fr", true); got != "Mme Awa Koné" {
+		t.Fatalf("person = %q", got)
+	}
+	company := services.LeaseRenterContact{CompanyName: "INFOPIP", ContactPerson: "Jean Kouassi", Salutation: "mr"}
+	if got := company.AddressedAs("en", true); got != "Mr Jean Kouassi" {
+		t.Fatalf("company contact = %q", got)
+	}
+	company.ContactPerson = ""
+	if got := company.AddressedAs("fr", true); got != "INFOPIP" {
+		t.Fatalf("company = %q", got)
+	}
+}

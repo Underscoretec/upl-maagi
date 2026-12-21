@@ -41,6 +41,8 @@ roles:
       # Complete Access: owner and admin have every permission in every plan;
       # the plan limits features (plan_modules), not the admin's rights
       - "*:*"
+      - "tax:manage"  # change tax data (explicit; outlives a narrowed *:*)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Full User Management
       - 'users:*'
       - 'roles:*'
@@ -106,6 +108,8 @@ roles:
       # Complete Access: owner and admin have every permission in every plan;
       # the plan limits features (plan_modules), not the admin's rights
       - "*:*"
+      - "tax:manage"  # change tax data (explicit; outlives a narrowed *:*)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # User Management
       - 'users:read'
       - 'users:write'

@@ -240,7 +240,7 @@ INSERT INTO financial.ledger_entries (
     source_type, source_id,
     transaction_id, property_id,
     occurred_at, posted_at, posted_by,
-    notes, engagement_id, leg_index, metadata, agency_bucket
+    notes, engagement_id, leg_index, metadata, agency_bucket, owner_bucket
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12, $13,
@@ -248,7 +248,7 @@ INSERT INTO financial.ledger_entries (
     $16, $17,
     $18, $19,
     $20, $21, $22,
-    $23, $24, $25, $26, $27
+    $23, $24, $25, $26, $27, $28
 )
 `
 
@@ -280,6 +280,7 @@ type CreateLedgerEntryParams struct {
 	LegIndex                pgtype.Int2        `json:"leg_index"`
 	Metadata                json.RawMessage    `json:"metadata"`
 	AgencyBucket            pgtype.Text        `json:"agency_bucket"`
+	OwnerBucket             pgtype.Text        `json:"owner_bucket"`
 }
 
 // Phase B (Bundle 5a-1) — additive pgx WRITE primitive for LedgerRepository
@@ -319,6 +320,7 @@ func (q *Queries) CreateLedgerEntry(ctx context.Context, arg CreateLedgerEntryPa
 		arg.LegIndex,
 		arg.Metadata,
 		arg.AgencyBucket,
+		arg.OwnerBucket,
 	)
 	return err
 }
@@ -339,7 +341,7 @@ func (q *Queries) DeleteProjectionLegsByTenant(ctx context.Context, tenantID pgt
 
 const getLatestLedgerEntry = `-- name: GetLatestLedgerEntry :one
 
-SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket FROM financial.ledger_entries
+SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket, owner_bucket FROM financial.ledger_entries
 WHERE account_id = $1 AND tenant_id = $2
 ORDER BY posted_at DESC
 LIMIT 1
@@ -402,6 +404,7 @@ func (q *Queries) GetLatestLedgerEntry(ctx context.Context, arg GetLatestLedgerE
 		&i.LegIndex,
 		&i.Metadata,
 		&i.AgencyBucket,
+		&i.OwnerBucket,
 	)
 	return i, err
 }
@@ -455,7 +458,7 @@ func (q *Queries) LedgerEntryExistsBySource(ctx context.Context, arg LedgerEntry
 
 const listLedgerEntriesByAccount = `-- name: ListLedgerEntriesByAccount :many
 
-SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket FROM financial.ledger_entries
+SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket, owner_bucket FROM financial.ledger_entries
 WHERE account_id = $1 AND tenant_id = $2
 ORDER BY occurred_at DESC, posted_at DESC
 LIMIT $3 OFFSET $4
@@ -519,6 +522,7 @@ func (q *Queries) ListLedgerEntriesByAccount(ctx context.Context, arg ListLedger
 			&i.LegIndex,
 			&i.Metadata,
 			&i.AgencyBucket,
+			&i.OwnerBucket,
 		); err != nil {
 			return nil, err
 		}
@@ -531,7 +535,7 @@ func (q *Queries) ListLedgerEntriesByAccount(ctx context.Context, arg ListLedger
 }
 
 const listLedgerEntriesByCategoryFilter = `-- name: ListLedgerEntriesByCategoryFilter :many
-SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket FROM financial.ledger_entries
+SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket, owner_bucket FROM financial.ledger_entries
 WHERE account_id = $1 AND tenant_id = $2 AND category = $3
 ORDER BY occurred_at DESC
 LIMIT $4 OFFSET $5
@@ -590,6 +594,7 @@ func (q *Queries) ListLedgerEntriesByCategoryFilter(ctx context.Context, arg Lis
 			&i.LegIndex,
 			&i.Metadata,
 			&i.AgencyBucket,
+			&i.OwnerBucket,
 		); err != nil {
 			return nil, err
 		}
@@ -602,7 +607,7 @@ func (q *Queries) ListLedgerEntriesByCategoryFilter(ctx context.Context, arg Lis
 }
 
 const listLedgerEntriesByDateRange = `-- name: ListLedgerEntriesByDateRange :many
-SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket FROM financial.ledger_entries
+SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket, owner_bucket FROM financial.ledger_entries
 WHERE account_id = $1 AND tenant_id = $2
   AND occurred_at >= $3 AND occurred_at <= $4
 ORDER BY occurred_at DESC
@@ -664,6 +669,7 @@ func (q *Queries) ListLedgerEntriesByDateRange(ctx context.Context, arg ListLedg
 			&i.LegIndex,
 			&i.Metadata,
 			&i.AgencyBucket,
+			&i.OwnerBucket,
 		); err != nil {
 			return nil, err
 		}
@@ -676,7 +682,7 @@ func (q *Queries) ListLedgerEntriesByDateRange(ctx context.Context, arg ListLedg
 }
 
 const listLedgerEntriesByPropertyRange = `-- name: ListLedgerEntriesByPropertyRange :many
-SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket FROM financial.ledger_entries
+SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket, owner_bucket FROM financial.ledger_entries
 WHERE account_id = $1 AND tenant_id = $2 AND property_id = $3
   AND occurred_at >= $4 AND occurred_at <= $5
 ORDER BY occurred_at DESC
@@ -740,6 +746,7 @@ func (q *Queries) ListLedgerEntriesByPropertyRange(ctx context.Context, arg List
 			&i.LegIndex,
 			&i.Metadata,
 			&i.AgencyBucket,
+			&i.OwnerBucket,
 		); err != nil {
 			return nil, err
 		}
@@ -752,7 +759,7 @@ func (q *Queries) ListLedgerEntriesByPropertyRange(ctx context.Context, arg List
 }
 
 const listLedgerEntriesByTransactionID = `-- name: ListLedgerEntriesByTransactionID :many
-SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket FROM financial.ledger_entries
+SELECT id, tenant_id, created_at, updated_at, created_by, updated_by, account_id, account_type, entry_type, category, description, amount, balance, counterparty_account_id, counterparty_account_type, source_type, source_id, transaction_id, property_id, occurred_at, posted_at, posted_by, notes, version, engagement_id, leg_index, metadata, agency_bucket, owner_bucket FROM financial.ledger_entries
 WHERE transaction_id = $1 AND tenant_id = $2
 ORDER BY leg_index ASC NULLS LAST, posted_at ASC
 `
@@ -803,6 +810,7 @@ func (q *Queries) ListLedgerEntriesByTransactionID(ctx context.Context, arg List
 			&i.LegIndex,
 			&i.Metadata,
 			&i.AgencyBucket,
+			&i.OwnerBucket,
 		); err != nil {
 			return nil, err
 		}
@@ -820,7 +828,7 @@ SELECT le.id, le.tenant_id, le.created_at, le.updated_at, le.created_by, le.upda
        le.amount, le.balance, le.counterparty_account_id, le.counterparty_account_type,
        le.source_type, le.source_id, le.transaction_id, le.property_id, le.occurred_at,
        le.posted_at, le.posted_by, le.notes, le.version, le.engagement_id, le.leg_index,
-       le.metadata, le.agency_bucket
+       le.metadata, le.agency_bucket, le.owner_bucket
 FROM financial.ledger_entries le
 LEFT JOIN property.properties pp ON pp.id = le.property_id AND pp.tenant_id = le.tenant_id
 LEFT JOIN rental.leases rl ON rl.id = le.source_id AND rl.tenant_id = le.tenant_id
@@ -956,6 +964,7 @@ func (q *Queries) ListLedgerEntriesFiltered(ctx context.Context, arg ListLedgerE
 			&i.LegIndex,
 			&i.Metadata,
 			&i.AgencyBucket,
+			&i.OwnerBucket,
 		); err != nil {
 			return nil, err
 		}
@@ -1194,6 +1203,36 @@ type SumOwnerLedgerBalanceRow struct {
 func (q *Queries) SumOwnerLedgerBalance(ctx context.Context, arg SumOwnerLedgerBalanceParams) (SumOwnerLedgerBalanceRow, error) {
 	row := q.db.QueryRow(ctx, sumOwnerLedgerBalance, arg.TenantID, arg.AccountID)
 	var i SumOwnerLedgerBalanceRow
+	err := row.Scan(&i.Total, &i.Currency)
+	return i, err
+}
+
+const sumOwnerTaxReserved = `-- name: SumOwnerTaxReserved :one
+SELECT
+  COALESCE(SUM((amount->>'amount')::bigint), 0)::bigint AS total,
+  COALESCE(NULLIF(MAX(amount->>'currency'), ''), 'XOF')::text AS currency
+FROM financial.ledger_entries
+WHERE tenant_id = $1
+  AND account_id = $2
+  AND account_type = 'owner'
+  AND owner_bucket = 'tax_reserve'
+`
+
+type SumOwnerTaxReservedParams struct {
+	TenantID  pgtype.UUID `json:"tenant_id"`
+	AccountID pgtype.UUID `json:"account_id"`
+}
+
+type SumOwnerTaxReservedRow struct {
+	Total    int64  `json:"total"`
+	Currency string `json:"currency"`
+}
+
+// The owner's tax reserve: the sum of the legs in the tax_reserve owner bucket. There is no stored
+// balance; set-asides add to it, releases and payments of the tax take from it.
+func (q *Queries) SumOwnerTaxReserved(ctx context.Context, arg SumOwnerTaxReservedParams) (SumOwnerTaxReservedRow, error) {
+	row := q.db.QueryRow(ctx, sumOwnerTaxReserved, arg.TenantID, arg.AccountID)
+	var i SumOwnerTaxReservedRow
 	err := row.Scan(&i.Total, &i.Currency)
 	return i, err
 }

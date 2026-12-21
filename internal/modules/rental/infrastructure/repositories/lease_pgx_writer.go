@@ -63,6 +63,7 @@ func (r *LeaseRepositoryImpl) CreateOnTx(ctx context.Context, tx pgx.Tx, l *rent
 		updatedBy = l.CreatedBy
 	}
 
+	withholdingFrom, withholdingTo := leaseWithholdingDates(l)
 	const q = `
 		INSERT INTO rental.leases
 			(id, tenant_id, lease_number, property_id, engagement_id, unit_id, renter_id,
@@ -71,9 +72,10 @@ func (r *LeaseRepositoryImpl) CreateOnTx(ctx context.Context, tx pgx.Tx, l *rent
 			 import_grandfathered_at, lease_type, status, billing_mode,
 			 first_payment_composition_choice, billing_anchor_date, contract_url,
 			 send_portal_invite, special_conditions, termination_date,
-			 created_by, updated_by, created_at, updated_at, deposit_custody)
+			 created_by, updated_by, created_at, updated_at, deposit_custody,
+			 withholding_from, withholding_to)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
-			$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32)`
+			$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34)`
 	if _, err := tx.Exec(ctx, q,
 		l.ID.String(), l.TenantID.String(), l.LeaseNumber, l.PropertyID.String(),
 		leaseIDPtr(l.EngagementID), leaseIDPtr(l.UnitID), leaseIDPtr(l.RenterID),
@@ -84,6 +86,7 @@ func (r *LeaseRepositoryImpl) CreateOnTx(ctx context.Context, tx pgx.Tx, l *rent
 		l.SendPortalInvite, l.TerminationReason, l.TerminationDate,
 		l.CreatedBy.String(), updatedBy.String(), l.CreatedAt, l.UpdatedAt,
 		leaseOrDefault(string(l.DepositCustody), string(rentalDomain.DepositHeldByAgency)),
+		withholdingFrom, withholdingTo,
 	); err != nil {
 		return fmt.Errorf("create lease (pgx): %w", err)
 	}
@@ -121,6 +124,7 @@ func (r *LeaseRepositoryImpl) UpdateOnTx(ctx context.Context, tx pgx.Tx, l *rent
 		updatedBy = l.CreatedBy
 	}
 
+	withholdingFrom, withholdingTo := leaseWithholdingDates(l)
 	const q = `
 		UPDATE rental.leases SET
 			lease_number = $2, property_id = $3, engagement_id = $4, unit_id = $5,
@@ -131,7 +135,8 @@ func (r *LeaseRepositoryImpl) UpdateOnTx(ctx context.Context, tx pgx.Tx, l *rent
 			billing_mode = $20, first_payment_composition_choice = $21,
 			billing_anchor_date = $22, contract_url = $23, send_portal_invite = $24,
 			special_conditions = $25, termination_date = $26, updated_by = $27,
-			updated_at = $28, deposit_custody = $30
+			updated_at = $28, deposit_custody = $30,
+			withholding_from = $31, withholding_to = $32
 		WHERE id = $1 AND tenant_id = $29`
 	ct, err := tx.Exec(ctx, q,
 		l.ID.String(), l.LeaseNumber, l.PropertyID.String(), leaseIDPtr(l.EngagementID),
@@ -143,6 +148,7 @@ func (r *LeaseRepositoryImpl) UpdateOnTx(ctx context.Context, tx pgx.Tx, l *rent
 		l.SendPortalInvite, l.TerminationReason, l.TerminationDate,
 		updatedBy.String(), l.UpdatedAt, l.TenantID.String(),
 		leaseOrDefault(string(l.DepositCustody), string(rentalDomain.DepositHeldByAgency)),
+		withholdingFrom, withholdingTo,
 	)
 	if err != nil {
 		return fmt.Errorf("update lease (pgx): %w", err)
@@ -226,4 +232,13 @@ func marshalLeaseJSONBPtr(v interface{}) (interface{}, error) {
 	default:
 		return nil, fmt.Errorf("marshalLeaseJSONBPtr: unsupported type %T", v)
 	}
+}
+
+// leaseWithholdingDates returns the withholding period's columns (both nil without withholding).
+func leaseWithholdingDates(l *rentalDomain.Lease) (from, to *time.Time) {
+	if l.RentWithholding == nil {
+		return nil, nil
+	}
+	f := l.RentWithholding.From
+	return &f, l.RentWithholding.To
 }

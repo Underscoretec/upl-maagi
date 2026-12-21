@@ -94,6 +94,11 @@ func (s *LeaseService) GetLeaseParties(ctx context.Context, leaseID, tenantID do
 		name := renter.DisplayName()
 		parties[i].RenterName = &name
 		parties[i].RenterCode = renter.RenterCode
+		if renter.RenterType == rentalDomain.RenterTypeIndividual || renter.RenterType == "" {
+			if renter.Salutation != nil && *renter.Salutation != "" {
+				parties[i].RenterSalutation = renter.Salutation
+			}
+		}
 	}
 
 	return &LeasePartiesResponse{

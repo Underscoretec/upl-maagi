@@ -97,6 +97,7 @@ export interface AgencyMaintenanceRequest extends MaintenanceRequest {
   propertyName: string
   propertyAddress: string
   tenantName?: string
+  tenantSalutation?: string
   tenantEmail?: string
   tenantPhone?: string
   assignedContractorId?: string

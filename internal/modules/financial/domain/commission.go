@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"math/big"
 	"strings"
 
 	sharedDomain "maagi/internal/shared/domain"
@@ -41,7 +42,7 @@ func IsCommissionEligibleItem(item InvoiceItem) bool {
 	case LineKindRent, LineKindPrepaidRent, LineKindKeyMoney:
 		return true
 	case LineKindDeposit, LineKindFee, LineKindDiscount,
-		LineKindPenalty, LineKindCredit, LineKindTax, LineKindCommission:
+		LineKindPenalty, LineKindCredit, LineKindTax, LineKindCommission, LineKindRentWithholding:
 		return false
 	}
 	cat := strings.ToLower(item.Category)
@@ -88,7 +89,8 @@ func (i *Invoice) SplitPayment(amount, applied sharedDomain.Money) PaymentSplit 
 		v := item.TotalPrice.Amount
 		all += v
 		switch {
-		case IsCommissionEligibleItem(item):
+		case IsCommissionEligibleItem(item), item.Kind == LineKindRentWithholding:
+			// The renter's withholding is rent paid without cash: it shrinks the rent the cash covers.
 			rent += v
 		case item.Kind == LineKindDeposit:
 			deposit += v
@@ -138,6 +140,52 @@ func (i *Invoice) SplitPayment(amount, applied sharedDomain.Money) PaymentSplit 
 		split.Other += left
 	}
 	return split
+}
+
+// RentCommissionBase returns the rent a commission applies to for `portion`, the rent part of a cash
+// amount (see CommissionablePortion). Commission is on the full rent: when the renter withholds part of
+// it for the owner's tax (rent_withholding lines), the cash covers the rent net of the withholding, so
+// the portion is grossed up by gross rent / net rent. Without withholding it is the portion itself.
+func (i *Invoice) RentCommissionBase(portion sharedDomain.Money) sharedDomain.Money {
+	if i == nil {
+		return portion
+	}
+	var gross, withheld int64
+	for _, item := range i.Items {
+		switch {
+		case item.Kind == LineKindRentWithholding:
+			withheld -= item.TotalPrice.Amount
+		case IsCommissionEligibleItem(item):
+			gross += item.TotalPrice.Amount
+		}
+	}
+	net := gross - withheld
+	if withheld <= 0 || net <= 0 || portion.Amount <= 0 {
+		return portion
+	}
+	if portion.Amount >= net {
+		// The whole net rent (or more): the whole gross rent, plus any excess as is.
+		return sharedDomain.NewMoneyFromMinorUnits(gross+(portion.Amount-net), portion.Currency)
+	}
+	// portion × gross / net, rounded half up, in integers (big, so large amounts cannot overflow).
+	num := new(big.Int).Mul(big.NewInt(portion.Amount), big.NewInt(gross))
+	num.Mul(num, big.NewInt(2)).Add(num, big.NewInt(net))
+	base := num.Quo(num, big.NewInt(2*net)).Int64()
+	return sharedDomain.NewMoneyFromMinorUnits(base, portion.Currency)
+}
+
+// RentWithheld returns the total the renter withholds on the invoice (a positive amount).
+func (i *Invoice) RentWithheld() int64 {
+	if i == nil {
+		return 0
+	}
+	var w int64
+	for _, item := range i.Items {
+		if item.Kind == LineKindRentWithholding {
+			w -= item.TotalPrice.Amount
+		}
+	}
+	return w
 }
 
 // CommissionablePortion returns the commission-eligible share of `amount` (a

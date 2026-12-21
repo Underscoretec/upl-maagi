@@ -10,12 +10,12 @@ import (
 
 func TestLeaseMonthlyInvoicePreview_JSONTags(t *testing.T) {
 	preview := &LeaseMonthlyInvoicePreview{
-		LeaseID:  domain.NewID(),
-		Month:    "2025-06",
-		Title:    "Test",
-		DueDate:  time.Now(),
-		Currency: "XOF",
-		Items:    []InvoiceLineItem{},
+		LeaseID:         domain.NewID(),
+		Month:           "2025-06",
+		Title:           "Test",
+		DueDate:         time.Now(),
+		Currency:        "XOF",
+		Items:           []InvoiceLineItem{},
 		SubtotalAmount:  domain.Money{Amount: 100, Currency: "XOF"},
 		TotalAmount:     domain.Money{Amount: 100, Currency: "XOF"},
 		ArrearsAmount:   domain.Money{Amount: 0, Currency: "XOF"},
@@ -55,7 +55,9 @@ func TestLeaseMonthlyInvoicePreview_JSONTags(t *testing.T) {
 
 	t.Logf("JSON keys: %v", func() []string {
 		keys := make([]string, 0, len(m))
-		for k := range m { keys = append(keys, k) }
+		for k := range m {
+			keys = append(keys, k)
+		}
 		return keys
 	}())
 }

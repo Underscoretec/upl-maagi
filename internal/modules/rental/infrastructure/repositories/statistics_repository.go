@@ -207,4 +207,3 @@ func (r *StatisticsRepositoryImpl) trend(ctx context.Context, tenantID domain.ID
 	})
 	return trends, err
 }
-

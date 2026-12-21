@@ -16,9 +16,10 @@ import (
 // aggregates. The primary-account uniqueness invariant is enforced at the
 // application layer inside a single database transaction so the swap is atomic.
 type PartyAccountService struct {
-	repo   domain.PartyAccountRepository
-	tx     persistence.TxManager
-	logger sharedDomain.Logger
+	repo    domain.PartyAccountRepository
+	changes domain.PartyAccountChangeRepository
+	tx      persistence.TxManager
+	logger  sharedDomain.Logger
 }
 
 // NewPartyAccountService creates a new PartyAccountService. It
@@ -26,13 +27,15 @@ type PartyAccountService struct {
 // runs as a driver-agnostic unit-of-work over ctx-only repositories.
 func NewPartyAccountService(
 	repo domain.PartyAccountRepository,
+	changes domain.PartyAccountChangeRepository,
 	tx persistence.TxManager,
 	logger sharedDomain.Logger,
 ) *PartyAccountService {
 	return &PartyAccountService{
-		repo:   repo,
-		tx:     tx,
-		logger: logger,
+		repo:    repo,
+		changes: changes,
+		tx:      tx,
+		logger:  logger,
 	}
 }
 
@@ -136,36 +139,92 @@ func (s *PartyAccountService) Create(
 	pd.SortOrder = req.SortOrder
 	pd.Notes = req.Notes
 
-	if !req.IsPrimary {
-		// Simple path: no primary-swap needed.
-		if createErr := s.repo.Create(ctx, pd); createErr != nil {
-			return nil, createErr
-		}
-		return pd, nil
-	}
-
-	// IsPrimary == true: atomically clear the old primary and create the new one.
+	// One unit of work: the account, its demoted predecessor (when it is the
+	// new default) and the history rows commit together.
 	err = s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
-		// Check for existing primary.
-		existing, findErr := s.repo.FindPrimaryForHolder(txCtx, holderType, req.HolderID, kind, tenantID)
-		if findErr == nil {
-			// Found an existing primary — clear its flag first.
-			existing.IsPrimary = false
-			if updateErr := s.repo.Update(txCtx, existing); updateErr != nil {
-				return fmt.Errorf("failed to clear existing primary destination: %w", updateErr)
+		if req.IsPrimary {
+			existing, findErr := s.repo.FindPrimaryForHolder(txCtx, holderType, req.HolderID, kind, tenantID)
+			if findErr == nil {
+				// Found an existing primary — clear its flag first.
+				before := *existing
+				existing.IsPrimary = false
+				if updateErr := s.repo.Update(txCtx, existing); updateErr != nil {
+					return fmt.Errorf("failed to clear existing primary destination: %w", updateErr)
+				}
+				if recErr := s.recordUpdate(txCtx, &before, existing, userID); recErr != nil {
+					return recErr
+				}
 			}
+			// findErr == ErrPartyAccountNoPrimary means no existing primary — that's fine.
 		}
-		// findErr == ErrPartyAccountNoPrimary means no existing primary — that's fine.
 
 		if createErr := s.repo.Create(txCtx, pd); createErr != nil {
 			return createErr
 		}
-		return nil
+		return s.record(txCtx, pd, domain.PartyAccountChangeCreated, userID, domain.DiffPartyAccounts(nil, pd))
 	})
 	if err != nil {
 		return nil, err
 	}
 
+	return pd, nil
+}
+
+// record appends one history row on the caller's transaction.
+func (s *PartyAccountService) record(
+	ctx context.Context,
+	pd *domain.PartyAccount,
+	action domain.PartyAccountChangeAction,
+	by sharedDomain.ID,
+	changes map[string]domain.FieldChange,
+) error {
+	if err := s.changes.RecordChange(ctx, domain.NewPartyAccountChange(pd, action, by, changes)); err != nil {
+		return fmt.Errorf("failed to record payment destination change: %w", err)
+	}
+	return nil
+}
+
+// recordUpdate records an "updated" row for the difference between two states,
+// and nothing when they do not differ.
+func (s *PartyAccountService) recordUpdate(ctx context.Context, before, after *domain.PartyAccount, by sharedDomain.ID) error {
+	changes := domain.DiffPartyAccounts(before, after)
+	if len(changes) == 0 {
+		return nil
+	}
+	return s.record(ctx, after, domain.PartyAccountChangeUpdated, by, changes)
+}
+
+// ListChanges returns an account's change history, newest first. It is 404 for
+// an account of another agency.
+func (s *PartyAccountService) ListChanges(ctx context.Context, id, tenantID sharedDomain.ID) ([]*domain.PartyAccountChange, error) {
+	if _, err := s.repo.FindByID(ctx, id, tenantID); err != nil {
+		return nil, err
+	}
+	return s.changes.ListChanges(ctx, id, tenantID)
+}
+
+// NumberChangedAt returns when each account's number last changed after its
+// creation (see PartyAccountChangeRepository.LatestNumberChanges).
+func (s *PartyAccountService) NumberChangedAt(ctx context.Context, tenantID sharedDomain.ID, ids []sharedDomain.ID) (map[sharedDomain.ID]time.Time, error) {
+	return s.changes.LatestNumberChanges(ctx, tenantID, ids)
+}
+
+// RevealDetails returns the account with its full details and records, in the
+// same transaction, that userID viewed them: when the view cannot be
+// recorded, nothing is returned.
+func (s *PartyAccountService) RevealDetails(ctx context.Context, id, tenantID, userID sharedDomain.ID) (*domain.PartyAccount, error) {
+	var pd *domain.PartyAccount
+	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		var findErr error
+		pd, findErr = s.repo.FindByID(txCtx, id, tenantID)
+		if findErr != nil {
+			return findErr
+		}
+		return s.record(txCtx, pd, domain.PartyAccountChangeViewed, userID, nil)
+	})
+	if err != nil {
+		return nil, err
+	}
 	return pd, nil
 }
 
@@ -212,82 +271,84 @@ func (s *PartyAccountService) Update(
 	edits UpdatePartyAccountRequest,
 	tenantID, userID sharedDomain.ID,
 ) (*domain.PartyAccount, error) {
-	pd, err := s.repo.FindByID(ctx, id, tenantID)
-	if err != nil {
-		return nil, err
-	}
-
-	if edits.DisplayLabel != nil {
-		pd.Label = *edits.DisplayLabel
-	}
-	if edits.Purposes != nil {
-		purposes, perr := parsePurposes(edits.Purposes)
-		if perr != nil {
-			return nil, perr
+	var pd *domain.PartyAccount
+	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		var findErr error
+		pd, findErr = s.repo.FindByID(txCtx, id, tenantID)
+		if findErr != nil {
+			return findErr
 		}
-		if len(purposes) == 0 {
-			return nil, sharedDomain.NewDomainError("invalid_purposes", "an account needs at least one purpose")
+		before := *pd
+
+		if edits.DisplayLabel != nil {
+			pd.Label = *edits.DisplayLabel
 		}
-		pd.Purposes = purposes
-	}
-	if edits.BankID != nil {
-		pd.BankID = edits.BankID
-	}
-	if edits.ShowOnDocuments != nil {
-		pd.ShowOnDocuments = *edits.ShowOnDocuments
-	}
-	if edits.SortOrder != nil {
-		pd.SortOrder = *edits.SortOrder
-	}
-	if edits.Notes != nil {
-		pd.Notes = *edits.Notes
-	}
-	if edits.Currency != nil && *edits.Currency != "" {
-		pd.Currency = *edits.Currency
-	}
-	pd.UpdatedBy = userID
-	pd.UpdatedAt = time.Now().UTC()
-
-	if edits.Details != nil {
-		// Re-build details via the same kind-specific constructor to re-validate.
-		rebuilt, buildErr := s.buildDestination(pd.TenantID, userID, pd.HolderType, pd.HolderID, pd.HolderName, pd.Kind, pd.IsPrimary, pd.Currency, edits.Details)
-		if buildErr != nil {
-			return nil, buildErr
+		if edits.Purposes != nil {
+			purposes, perr := parsePurposes(edits.Purposes)
+			if perr != nil {
+				return perr
+			}
+			if len(purposes) == 0 {
+				return sharedDomain.NewDomainError("invalid_purposes", "an account needs at least one purpose")
+			}
+			pd.Purposes = purposes
 		}
-		pd.Details = rebuilt.Details
-	}
+		if edits.BankID != nil {
+			pd.BankID = edits.BankID
+		}
+		if edits.ShowOnDocuments != nil {
+			pd.ShowOnDocuments = *edits.ShowOnDocuments
+		}
+		if edits.SortOrder != nil {
+			pd.SortOrder = *edits.SortOrder
+		}
+		if edits.Notes != nil {
+			pd.Notes = *edits.Notes
+		}
+		if edits.Currency != nil && *edits.Currency != "" {
+			pd.Currency = *edits.Currency
+		}
+		pd.UpdatedBy = userID
+		pd.UpdatedAt = time.Now().UTC()
 
-	settingPrimary := edits.IsPrimary != nil && *edits.IsPrimary && !pd.IsPrimary
+		if edits.Details != nil {
+			// Responses show numbers masked: a form that sends them back
+			// unchanged keeps the stored numbers.
+			details := before.KeepStoredNumbers(edits.Details)
+			// Re-build details via the same kind-specific constructor to re-validate.
+			rebuilt, buildErr := s.buildDestination(pd.TenantID, userID, pd.HolderType, pd.HolderID, pd.HolderName, pd.Kind, pd.IsPrimary, pd.Currency, details)
+			if buildErr != nil {
+				return buildErr
+			}
+			pd.Details = rebuilt.Details
+		}
 
-	if !settingPrimary {
-		if edits.IsPrimary != nil {
+		if edits.IsPrimary != nil && *edits.IsPrimary && !pd.IsPrimary {
+			// New primary: atomic swap.
+			existing, findErr := s.repo.FindPrimaryForHolder(txCtx, pd.HolderType, pd.HolderID, pd.Kind, tenantID)
+			if findErr == nil && existing.ID != pd.ID {
+				demotedBefore := *existing
+				existing.IsPrimary = false
+				if updateErr := s.repo.Update(txCtx, existing); updateErr != nil {
+					return fmt.Errorf("failed to clear existing primary: %w", updateErr)
+				}
+				if recErr := s.recordUpdate(txCtx, &demotedBefore, existing, userID); recErr != nil {
+					return recErr
+				}
+			}
+			pd.IsPrimary = true
+		} else if edits.IsPrimary != nil {
 			pd.IsPrimary = *edits.IsPrimary
 		}
-		if updateErr := s.repo.Update(ctx, pd); updateErr != nil {
-			return nil, fmt.Errorf("failed to update payment destination: %w", updateErr)
-		}
-		return pd, nil
-	}
 
-	// New primary: atomic swap.
-	err = s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
-		existing, findErr := s.repo.FindPrimaryForHolder(txCtx, pd.HolderType, pd.HolderID, pd.Kind, tenantID)
-		if findErr == nil && existing.ID != pd.ID {
-			existing.IsPrimary = false
-			if updateErr := s.repo.Update(txCtx, existing); updateErr != nil {
-				return fmt.Errorf("failed to clear existing primary: %w", updateErr)
-			}
-		}
-		pd.IsPrimary = true
 		if updateErr := s.repo.Update(txCtx, pd); updateErr != nil {
-			return fmt.Errorf("failed to update destination as primary: %w", updateErr)
+			return fmt.Errorf("failed to update payment destination: %w", updateErr)
 		}
-		return nil
+		return s.recordUpdate(txCtx, &before, pd, userID)
 	})
 	if err != nil {
 		return nil, err
 	}
-
 	return pd, nil
 }
 
@@ -302,21 +363,34 @@ func (s *PartyAccountService) Verify(
 	method string,
 	tenantID, userID sharedDomain.ID,
 ) (*domain.PartyAccount, error) {
-	pd, err := s.repo.FindByID(ctx, id, tenantID)
-	if err != nil {
-		return nil, err
-	}
-
 	if method == "" {
 		method = "manual"
 	}
 
-	pd.MarkVerified(method, time.Now().UTC(), userID)
+	var pd *domain.PartyAccount
+	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		var findErr error
+		pd, findErr = s.repo.FindByID(txCtx, id, tenantID)
+		if findErr != nil {
+			return findErr
+		}
+		var previous interface{}
+		if pd.VerificationMethod != "" {
+			previous = pd.VerificationMethod
+		}
 
-	if updateErr := s.repo.Update(ctx, pd); updateErr != nil {
-		return nil, fmt.Errorf("failed to persist verification: %w", updateErr)
+		pd.MarkVerified(method, time.Now().UTC(), userID)
+
+		if updateErr := s.repo.Update(txCtx, pd); updateErr != nil {
+			return fmt.Errorf("failed to persist verification: %w", updateErr)
+		}
+		return s.record(txCtx, pd, domain.PartyAccountChangeVerified, userID, map[string]domain.FieldChange{
+			"verification_method": {From: previous, To: method},
+		})
+	})
+	if err != nil {
+		return nil, err
 	}
-
 	return pd, nil
 }
 
@@ -328,7 +402,17 @@ func (s *PartyAccountService) SoftDelete(
 	ctx context.Context,
 	id, tenantID, userID sharedDomain.ID,
 ) error {
-	return s.repo.SoftDelete(ctx, id, tenantID, userID)
+	return s.tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		pd, err := s.repo.FindByID(txCtx, id, tenantID)
+		if err != nil {
+			return err
+		}
+		pd.SoftDelete(userID)
+		if err := s.repo.Update(txCtx, pd); err != nil {
+			return fmt.Errorf("failed to remove payment destination: %w", err)
+		}
+		return s.record(txCtx, pd, domain.PartyAccountChangeRemoved, userID, nil)
+	})
 }
 
 // ─── Internal builder ─────────────────────────────────────────────────────────

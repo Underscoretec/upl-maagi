@@ -14,9 +14,10 @@ import (
 
 // renterCivility returns (civility, representative_civility) for a renter. A
 // company renter's salutation belongs to its contact person, so it is the
-// representative's civility and the company itself has none.
-func renterCivility(renter *rentalDomain.Renter, lang string) (civility, representativeCivility string) {
-	if renter == nil || renter.Salutation == nil {
+// representative's civility and the company itself has none. An agency that
+// does not name people with their title (localization.party_titles) gets none.
+func renterCivility(renter *rentalDomain.Renter, lang string, titles bool) (civility, representativeCivility string) {
+	if renter == nil || renter.Salutation == nil || !titles {
 		return "", ""
 	}
 	label := sharedDomain.SalutationLabel(*renter.Salutation, lang)
@@ -27,9 +28,9 @@ func renterCivility(renter *rentalDomain.Renter, lang string) (civility, represe
 }
 
 // ownerCivility returns (civility, representative_civility) for an owner: the
-// owner's own title, and its manager's.
-func ownerCivility(owner *ownerDomain.Owner, lang string) (civility, representativeCivility string) {
-	if owner == nil {
+// owner's own title, and its manager's (none when the agency shows no titles).
+func ownerCivility(owner *ownerDomain.Owner, lang string, titles bool) (civility, representativeCivility string) {
+	if owner == nil || !titles {
 		return "", ""
 	}
 	return sharedDomain.SalutationLabel(owner.Salutation, lang),

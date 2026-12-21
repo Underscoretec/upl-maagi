@@ -13,7 +13,7 @@
         <select
           v-model="selectedYear"
           class="input w-32"
-          @change="fetchDeclarations"
+          data-testid="year-select"
         >
           <option v-for="year in availableYears" :key="year" :value="year">
             {{ year }}
@@ -61,7 +61,7 @@
           </div>
         </div>
 
-        <button @click="showCreateModal = true" class="btn-primary">
+        <button v-if="canManageTax" data-testid="create-tax-record" @click="showCreateModal = true" class="btn-primary">
           <PlusIcon class="h-4 w-4 mr-2" />
           {{ t('propertyTax.createRecord.title') }}
         </button>
@@ -124,6 +124,7 @@
               type="text"
               :placeholder="t('propertyTax.records.searchPlaceholder')"
               class="input pl-10 w-full"
+              data-testid="declarations-search"
               @input="debouncedSearch"
             >
             <MagnifyingGlassIcon class="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -131,7 +132,7 @@
         </div>
 
         <!-- Status Filter -->
-        <select v-model="filters.status" class="input w-40" @change="fetchDeclarations">
+        <select v-model="filters.status" class="input w-40" data-testid="status-filter" @change="applyFilters">
           <option value="">{{ t('propertyTax.records.filters.allStatuses') }}</option>
           <option value="paid">{{ t('propertyTax.status.paid') }}</option>
           <option value="partial">{{ t('propertyTax.status.partial') }}</option>
@@ -140,7 +141,7 @@
         </select>
 
         <!-- Tax Center Filter -->
-        <select v-model="filters.taxCenter" class="input w-44" @change="fetchDeclarations">
+        <select v-model="filters.taxCenter" class="input w-44" data-testid="tax-center-filter" @change="applyFilters">
           <option value="">{{ t('propertyTax.records.filters.allTaxCenters') }}</option>
           <option v-for="center in taxCenters" :key="center" :value="center">
             {{ center }}
@@ -148,7 +149,7 @@
         </select>
 
         <!-- Quarter Filter -->
-        <select v-model="filters.quarter" class="input w-40" @change="fetchDeclarations">
+        <select v-model="filters.quarter" class="input w-40" data-testid="quarter-filter" @change="applyFilters">
           <option value="">{{ t('propertyTax.records.filters.allQuarters') }}</option>
           <option value="1">Q1 - {{ t('propertyTax.quarter.mar15') }}</option>
           <option value="2">Q2 - {{ t('propertyTax.quarter.jun15') }}</option>
@@ -157,7 +158,7 @@
         </select>
 
         <!-- Legal Status Filter -->
-        <select v-model="filters.legalStatus" class="input w-44" @change="fetchDeclarations">
+        <select v-model="filters.legalStatus" class="input w-44" data-testid="legal-status-filter" @change="applyFilters">
           <option value="">{{ t('propertyTax.records.filters.allLegalStatus') }}</option>
           <option value="none">{{ t('propertyTax.legalStatus.none') }}</option>
           <option value="summons">{{ t('propertyTax.legalStatus.summons') }}</option>
@@ -174,7 +175,7 @@
           class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
         >
           {{ t(`propertyTax.status.${filters.status}`) }}
-          <button @click="filters.status = ''; fetchDeclarations()" class="ml-1">
+          <button @click="filters.status = ''; applyFilters()" class="ml-1">
             <XMarkIcon class="h-3 w-3" />
           </button>
         </span>
@@ -183,7 +184,7 @@
           class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
         >
           {{ filters.taxCenter }}
-          <button @click="filters.taxCenter = ''; fetchDeclarations()" class="ml-1">
+          <button @click="filters.taxCenter = ''; applyFilters()" class="ml-1">
             <XMarkIcon class="h-3 w-3" />
           </button>
         </span>
@@ -192,7 +193,7 @@
           class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
         >
           Q{{ filters.quarter }}
-          <button @click="filters.quarter = ''; fetchDeclarations()" class="ml-1">
+          <button @click="filters.quarter = ''; applyFilters()" class="ml-1">
             <XMarkIcon class="h-3 w-3" />
           </button>
         </span>
@@ -204,21 +205,21 @@
 
     <!-- Results Summary -->
     <div class="mb-4 flex items-center justify-between">
-      <p class="text-sm text-gray-600">
-        {{ t('propertyTax.records.showingRecords', { count: filteredDeclarations.length, year: selectedYear }) }}
+      <p class="text-sm text-gray-600" data-testid="declarations-total">
+        {{ t('propertyTax.records.showingRecords', { count: total, year: selectedYear }) }}
       </p>
       <div class="flex items-center gap-4 text-sm font-medium">
         <span class="inline-flex items-center text-green-700">
           <span class="w-3 h-3 rounded-full bg-green-500 mr-2"></span>
-          {{ t('propertyTax.status.paid') }}: {{ statusCounts.paid }}
+          {{ t('propertyTax.status.paid') }}: <span data-testid="count-paid">{{ statusCounts.paid }}</span>
         </span>
         <span class="inline-flex items-center text-yellow-700">
           <span class="w-3 h-3 rounded-full bg-yellow-500 mr-2"></span>
-          {{ t('propertyTax.status.partial') }}: {{ statusCounts.partial }}
+          {{ t('propertyTax.status.partial') }}: <span data-testid="count-partial">{{ statusCounts.partial }}</span>
         </span>
         <span class="inline-flex items-center text-red-700">
           <span class="w-3 h-3 rounded-full bg-red-500 mr-2"></span>
-          {{ t('propertyTax.status.overdue') }}: {{ statusCounts.overdue }}
+          {{ t('propertyTax.status.overdue') }}: <span data-testid="count-overdue">{{ statusCounts.overdue }}</span>
         </span>
       </div>
     </div>
@@ -271,24 +272,25 @@
           </thead>
           <tbody class="divide-y divide-gray-200">
             <tr
-              v-for="(declaration, index) in paginatedDeclarations"
+              v-for="(declaration, index) in declarations"
               :key="declaration.id"
+              :data-testid="`declaration-row-${declaration.id}`"
               :class="[getOwnerGroupClass(declaration), 'hover:bg-gray-100 cursor-pointer', { 'border-t-2 border-t-gray-300': isFirstInOwnerGroup(declaration, index) && index > 0 }]"
               @click="viewDeclaration(declaration)"
             >
               <td class="px-4 py-4 max-w-[220px]">
                 <div>
                   <div class="flex items-center">
-                    <span class="text-sm font-medium text-gray-900 truncate" :title="declaration.ownerName">
-                      {{ truncateText(declaration.ownerName, 25) }}
+                    <span class="text-sm font-medium text-gray-900 truncate" :title="titledName(declaration.ownerName, declaration.ownerSalutation, t)">
+                      {{ truncateText(titledName(declaration.ownerName, declaration.ownerSalutation, t), 25) }}
                     </span>
                     <!-- Property count badge shown on first row of group -->
                     <span
-                      v-if="isFirstInOwnerGroup(declaration, index) && getOwnerPropertyCount(declaration.ownerName || declaration.ownerCode || '') > 1"
+                      v-if="isFirstInOwnerGroup(declaration, index) && (declaration.ownerDeclarationCount ?? 0) > 1"
                       class="ml-2 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-medium bg-blue-100 text-blue-700 rounded-full"
-                      :title="`${getOwnerPropertyCount(declaration.ownerName || declaration.ownerCode || '')} properties for this owner`"
+                      :title="t('propertyTax.records.ownerPropertyCount', { count: declaration.ownerDeclarationCount })"
                     >
-                      {{ getOwnerPropertyCount(declaration.ownerName || declaration.ownerCode || '') }}
+                      {{ declaration.ownerDeclarationCount }}
                     </span>
                   </div>
                   <!-- Owner code - clickable to copy -->
@@ -344,8 +346,8 @@
                 <span v-else class="text-gray-400">—</span>
               </td>
               <td class="px-4 py-4 whitespace-nowrap text-sm text-right"
-                  :class="declaration.previousArrears > 0 ? 'text-orange-600 font-medium' : 'text-gray-500'">
-                {{ declaration.previousArrears > 0 ? formatMoney(declaration.previousArrears) : '—' }}
+                  :class="(declaration.previousArrears ?? 0) > 0 ? 'text-orange-600 font-medium' : 'text-gray-500'">
+                {{ (declaration.previousArrears ?? 0) > 0 ? formatMoney(declaration.previousArrears ?? 0) : '—' }}
               </td>
               <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-medium">
                 {{ formatMoney(declaration.annualTax) }}
@@ -399,6 +401,7 @@
                     <ScaleIcon class="h-4 w-4" />
                   </button>
                   <button
+                    v-if="canManageTax"
                     @click="confirmDelete(declaration)"
                     class="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded"
                     :title="t('common.delete')"
@@ -410,7 +413,7 @@
             </tr>
 
             <!-- Empty State -->
-            <tr v-if="filteredDeclarations.length === 0">
+            <tr v-if="!loading && declarations.length === 0">
               <td colspan="11" class="px-6 py-12 text-center">
                 <DocumentTextIcon class="mx-auto h-12 w-12 text-gray-400" />
                 <h3 class="mt-2 text-sm font-medium text-gray-900">{{ t('propertyTax.records.noRecords') }}</h3>
@@ -422,38 +425,12 @@
       </div>
 
       <!-- Pagination -->
-      <div v-if="filteredDeclarations.length > 0" class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
-        <div class="flex items-center justify-between">
-          <div class="text-sm text-gray-700">
-            {{ t('common.showing') }}
-            <span class="font-medium">{{ (currentPage - 1) * pageSize + 1 }}</span>
-            {{ t('common.to') }}
-            <span class="font-medium">{{ Math.min(currentPage * pageSize, filteredDeclarations.length) }}</span>
-            {{ t('common.of') }}
-            <span class="font-medium">{{ filteredDeclarations.length }}</span>
-            {{ t('common.records') }}
-          </div>
-          <div class="flex items-center space-x-2">
-            <span class="text-sm text-gray-700 mr-2">
-              {{ t('common.page') }} {{ currentPage }} {{ t('common.of') }} {{ totalPages }}
-            </span>
-            <button
-              @click="currentPage--"
-              :disabled="currentPage === 1"
-              class="btn-outline px-3 py-1.5 text-sm"
-            >
-              {{ t('common.previous') }}
-            </button>
-            <button
-              @click="currentPage++"
-              :disabled="currentPage >= totalPages"
-              class="btn-outline px-3 py-1.5 text-sm"
-            >
-              {{ t('common.next') }}
-            </button>
-          </div>
-        </div>
-      </div>
+      <ListPagination
+        :page="currentPage"
+        :total="total"
+        :limit="pageSize"
+        @update:page="goToPage"
+      />
     </div>
 
     <!-- Status Legend -->
@@ -490,10 +467,11 @@
 </template>
 
 <script setup lang="ts">
-import { matchesSearch } from '@/utils/searchKey'
+import { titledName } from '@/utils/partyName'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useTaxPermissions } from '../composables/useTaxPermissions'
 import {
   MagnifyingGlassIcon,
   ArrowDownTrayIcon,
@@ -513,25 +491,32 @@ import {
 import InstallmentStatusCell from '../components/InstallmentStatusCell.vue'
 import CreateTaxRecordModal from '../components/CreateTaxRecordModal.vue'
 import BulkImportWizard from '@/features/import/components/BulkImportWizard.vue'
-import propertyTaxApi, { type TaxDeclaration } from '@/services/propertyTaxApi'
-import { ownerService } from '@/services/ownerService'
+import ListPagination from '@/components/common/ListPagination.vue'
+import propertyTaxApi, { type TaxDeclaration, type DeclarationStatusCounts } from '@/services/propertyTaxApi'
 import { useToast } from '@/composables/useToast'
 import { formatMoney } from '@/utils/currency'
 
 const { t } = useI18n()
+const { canManageTax } = useTaxPermissions()
 const router = useRouter()
 const route = useRoute()
 const toast = useToast()
 
-// Owner name lookup map
-const ownerNameMap = ref<Map<string, string>>(new Map())
+const SEARCH_DEBOUNCE_MS = 300
 
-// State
+function initialYear(): number {
+  const parsed = parseInt(String(route.query.year ?? ''))
+  return !isNaN(parsed) && parsed >= 2020 && parsed <= 2050 ? parsed : new Date().getFullYear()
+}
+
+// State: one page of declarations, filtered, counted and paged by the server
 const loading = ref(false)
-const selectedYear = ref(new Date().getFullYear())
+const selectedYear = ref(initialYear())
 const currentPage = ref(1)
 const pageSize = ref(20)
 const declarations = ref<TaxDeclaration[]>([])
+const total = ref(0)
+const statusCounts = ref<DeclarationStatusCounts>({ paid: 0, partial: 0, due: 0, overdue: 0 })
 const taxCenters = ref<string[]>([])
 const showCreateModal = ref(false)
 const showImportWizard = ref(false)
@@ -561,70 +546,17 @@ const hasActiveFilters = computed(() => {
   return filters.value.status || filters.value.taxCenter || filters.value.quarter || filters.value.legalStatus
 })
 
-const filteredDeclarations = computed(() => {
-  let result = declarations.value
-
-  // Search filter
-  if (filters.value.search) {
-    const search = filters.value.search.toLowerCase()
-    result = result.filter(d =>
-      matchesSearch(d.ownerName, search) ||
-      matchesSearch(d.propertyName, search) ||
-      matchesSearch(d.propertyCode, search) ||
-      matchesSearch(d.taxCenter, search) ||
-      matchesSearch(d.accountNumber, search)
-    )
-  }
-
-  // Status filter
-  if (filters.value.status) {
-    result = result.filter(d => getOverallStatus(d) === filters.value.status)
-  }
-
-  // Tax center filter
-  if (filters.value.taxCenter) {
-    result = result.filter(d => d.taxCenter === filters.value.taxCenter)
-  }
-
-  // Quarter filter - show records where the selected quarter has a specific status
-  if (filters.value.quarter) {
-    const quarterIndex = parseInt(filters.value.quarter) - 1
-    result = result.filter(d => {
-      const installment = d.installments?.[quarterIndex]
-      return installment && getInstallmentStatus(installment) !== 'future'
-    })
-  }
-
-  // Legal status filter
-  if (filters.value.legalStatus) {
-    if (filters.value.legalStatus === 'none') {
-      result = result.filter(d => !d.hasLegalProceeding)
-    } else {
-      result = result.filter(d => d.hasLegalProceeding && d.legalProceedingType === filters.value.legalStatus)
-    }
-  }
-
-  // Sort alphabetically by owner name to group properties by owner
-  result = [...result].sort((a, b) => {
-    const nameA = (a.ownerName || a.ownerCode || '').toLowerCase()
-    const nameB = (b.ownerName || b.ownerCode || '').toLowerCase()
-    return nameA.localeCompare(nameB)
-  })
-
-  return result
-})
-
-// Map to track owner group colors for visual grouping
+// Owner groups on the page, for the alternating row background (the server sorts by owner)
 const ownerGroupMap = computed(() => {
   const map = new Map<string, number>()
   let currentGroup = 0
-  let lastOwnerName = ''
+  let lastOwner = ''
 
-  for (const d of filteredDeclarations.value) {
-    const ownerName = d.ownerName || d.ownerCode || d.id
-    if (ownerName !== lastOwnerName) {
+  for (const d of declarations.value) {
+    const owner = d.ownerName || d.ownerCode || d.id
+    if (owner !== lastOwner) {
       currentGroup++
-      lastOwnerName = ownerName
+      lastOwner = owner
     }
     map.set(d.id, currentGroup)
   }
@@ -638,45 +570,15 @@ function getOwnerGroupClass(declaration: TaxDeclaration): string {
   return groupNum % 2 === 0 ? 'bg-white' : 'bg-blue-50/40'
 }
 
-// Check if this row is the first in its owner group
+// Check if this row is the first of its owner group on the page
 function isFirstInOwnerGroup(declaration: TaxDeclaration, index: number): boolean {
   if (index === 0) return true
-  const prevDeclaration = paginatedDeclarations.value[index - 1]
+  const prevDeclaration = declarations.value[index - 1]
   if (!prevDeclaration) return true
   const currentOwner = declaration.ownerName || declaration.ownerCode
   const prevOwner = prevDeclaration.ownerName || prevDeclaration.ownerCode
   return currentOwner !== prevOwner
 }
-
-// Count properties for an owner by name
-function getOwnerPropertyCount(ownerName: string): number {
-  return filteredDeclarations.value.filter(d =>
-    (d.ownerName || d.ownerCode) === ownerName
-  ).length
-}
-
-const paginatedDeclarations = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  const end = start + pageSize.value
-  return filteredDeclarations.value.slice(start, end)
-})
-
-const totalPages = computed(() => {
-  return Math.ceil(filteredDeclarations.value.length / pageSize.value)
-})
-
-const statusCounts = computed(() => {
-  return filteredDeclarations.value.reduce(
-    (acc, d) => {
-      const status = getOverallStatus(d)
-      if (status === 'paid') acc.paid++
-      else if (status === 'partial') acc.partial++
-      else if (status === 'overdue') acc.overdue++
-      return acc
-    },
-    { paid: 0, partial: 0, overdue: 0 }
-  )
-})
 
 // Methods
 function truncateText(text: string | undefined, maxLength: number): string {
@@ -742,155 +644,62 @@ async function copyToClipboard(text: string) {
   }
 }
 
-// formatMoney imported from @/utils/currency
-
-function getOverallStatus(declaration: TaxDeclaration): string {
-  if (!declaration.installments || declaration.installments.length === 0) {
-    return 'due'
-  }
-
-  const now = new Date()
-  let hasPaid = false
-  let hasOverdue = false
-  let hasDue = false
-
-  for (const inst of declaration.installments) {
-    const status = getInstallmentStatus(inst)
-    if (status === 'paid') hasPaid = true
-    else if (status === 'overdue') hasOverdue = true
-    else if (status === 'due') hasDue = true
-  }
-
-  if (hasOverdue) return 'overdue'
-  if (hasDue) return hasPaid ? 'partial' : 'due'
-  if (hasPaid) return 'paid'
-  return 'due'
-}
-
-function getInstallmentStatus(installment: any): string {
-  if (!installment) return 'future'
-
-  const now = new Date()
-  const dueDate = new Date(installment.due_date)
-  const paidAmount = installment.paid_amount?.amount || installment.paid || 0
-  const targetAmount = installment.amount?.amount || installment.target || 0
-
-  if (paidAmount >= targetAmount) return 'paid'
-  if (dueDate < now) return 'overdue'
-  if (paidAmount > 0) return 'partial'
-
-  // Check if due date is within next 30 days
-  const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-  if (daysUntilDue <= 30) return 'due'
-
-  return 'future'
-}
+// Only the latest request may update the screen (filters can change while one is in flight).
+let requestSeq = 0
 
 async function fetchDeclarations() {
+  const seq = ++requestSeq
   loading.value = true
   try {
-    // Fetch declarations and owners in parallel
-    const [declarationsResponse, ownersResponse] = await Promise.all([
-      propertyTaxApi.listDeclarations({
-        year: selectedYear.value,
-        limit: 1000,
-        offset: 0
-      }),
-      ownerService.getOwners({ page: 1, limit: 500 })
-    ])
-
-    // Build owner lookup map
-    ownerNameMap.value.clear()
-    for (const owner of ownersResponse.owners || []) {
-      const firstName = owner.first_name || ''
-      const lastName = owner.last_name || ''
-      const companyName = owner.company_name || ''
-      const displayName = companyName || `${lastName} ${firstName}`.trim() || 'Unknown Owner'
-      ownerNameMap.value.set(owner.id, displayName)
-      // Also map by owner_code if available
-      if (owner.owner_code) {
-        ownerNameMap.value.set(owner.owner_code, displayName)
-      }
-    }
-
-    let allDeclarations: TaxDeclaration[] = []
-
-    if (declarationsResponse.data?.declarations) {
-      allDeclarations = [...declarationsResponse.data.declarations]
-    }
-
-    // Note: PropertyTaxAccounts are NOT included here as they are account registrations,
-    // not imported tax records. They should be viewed in the Tax Accounts section.
-    // Only actual tax declarations from imports or manual creation are shown here.
-    // Enrich declarations with owner names from lookup map
-    declarations.value = allDeclarations.map(d => {
-      const enriched = { ...d }
-
-      // Use backend-provided owner_name first, then fallback to lookup
-      if (d.owner_name) {
-        enriched.ownerName = d.owner_name
-      } else if (d.ownerCode && ownerNameMap.value.has(d.ownerCode)) {
-        enriched.ownerName = ownerNameMap.value.get(d.ownerCode) || d.ownerName
-      } else if (d.owner_code && ownerNameMap.value.has(d.owner_code)) {
-        enriched.ownerName = ownerNameMap.value.get(d.owner_code) || d.ownerName
-        enriched.ownerCode = d.owner_code
-      }
-
-      // Ensure ownerCode is set for display
-      if (!enriched.ownerCode && d.owner_code) {
-        enriched.ownerCode = d.owner_code
-      }
-
-      // Set property info from backend if available
-      if (d.property_id) {
-        enriched.propertyId = d.property_id
-      }
-      if (d.property_code && !enriched.propertyCode) {
-        enriched.propertyCode = d.property_code
-      }
-      if (d.property_name && !enriched.propertyName) {
-        enriched.propertyName = d.property_name
-      }
-
-      // Ensure taxCenter is set (handle both snake_case and camelCase)
-      if (!enriched.taxCenter) {
-        enriched.taxCenter = (d as any).tax_center || (d as any).taxCenter || ''
-      }
-
-      // Ensure account number fields are set (handle both snake_case and camelCase)
-      if (!enriched.accountNumber) {
-        enriched.accountNumber = (d as any).account_number || (d as any).accountNumber || ''
-      }
-      if (enriched.hasAccountNumber === undefined) {
-        enriched.hasAccountNumber = (d as any).has_account_number || (d as any).hasAccountNumber || false
-      }
-      if (!enriched.accountNumberLast4) {
-        enriched.accountNumberLast4 = (d as any).account_number_last4 || (d as any).accountNumberLast4 || ''
-      }
-
-      return enriched
+    const result = await propertyTaxApi.listDeclarationsPage({
+      year: selectedYear.value,
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      search: filters.value.search,
+      status: filters.value.status,
+      quarter: filters.value.quarter,
+      taxCenter: filters.value.taxCenter,
+      legalStatus: filters.value.legalStatus
     })
-
-    // Extract unique tax centers for filter dropdown
-    const centers = new Set<string>()
-    declarations.value.forEach(d => {
-      if (d.taxCenter) centers.add(d.taxCenter)
-    })
-    taxCenters.value = Array.from(centers).sort()
+    if (seq !== requestSeq) return
+    declarations.value = result.declarations ?? []
+    total.value = result.total
+    statusCounts.value = result.statusCounts
+    taxCenters.value = result.taxCenters ?? []
   } catch (error) {
+    if (seq !== requestSeq) return
     console.error('Failed to fetch declarations:', error)
     declarations.value = []
+    total.value = 0
+    statusCounts.value = { paid: 0, partial: 0, due: 0, overdue: 0 }
+    toast.error(t('propertyTax.records.loadFailed'))
   } finally {
-    loading.value = false
+    if (seq === requestSeq) loading.value = false
   }
+}
+
+// A filter changed: back to the first page and ask the server again.
+function applyFilters() {
+  if (searchTimeout) {
+    clearTimeout(searchTimeout)
+    searchTimeout = null
+  }
+  currentPage.value = 1
+  fetchDeclarations()
+}
+
+function goToPage(page: number) {
+  currentPage.value = page
+  fetchDeclarations()
 }
 
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
 function debouncedSearch() {
   if (searchTimeout) clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => {
-    currentPage.value = 1
-  }, 300)
+    searchTimeout = null
+    applyFilters()
+  }, SEARCH_DEBOUNCE_MS)
 }
 
 function clearFilters() {
@@ -901,7 +710,7 @@ function clearFilters() {
     quarter: '',
     legalStatus: ''
   }
-  currentPage.value = 1
+  applyFilters()
 }
 
 function viewDeclaration(declaration: TaxDeclaration) {
@@ -963,15 +772,18 @@ async function deleteDeclaration() {
 
     await propertyTaxApi.deleteTaxDeclaration(actualId)
 
-    // Remove from local list
-    declarations.value = declarations.value.filter(d => d.id !== declarationToDelete.value?.id)
-
     // Close modal
     showDeleteModal.value = false
     declarationToDelete.value = null
+
+    // Reload the page so totals and counts stay right; step back when it was the last row
+    if (declarations.value.length === 1 && currentPage.value > 1) {
+      currentPage.value--
+    }
+    await fetchDeclarations()
   } catch (error) {
     console.error('Failed to delete declaration:', error)
-    // Could add toast notification here
+    toast.error(t('propertyTax.records.deleteFailed'))
   } finally {
     deleting.value = false
   }
@@ -979,8 +791,7 @@ async function deleteDeclaration() {
 
 // Watchers
 watch(selectedYear, () => {
-  currentPage.value = 1
-  fetchDeclarations()
+  applyFilters()
 })
 
 // Close bulk menu when clicking outside
@@ -992,19 +803,12 @@ function handleClickOutside(event: MouseEvent) {
 
 // Lifecycle
 onMounted(() => {
-  // Restore year from query param if present
-  const yearParam = route.query.year
-  if (yearParam) {
-    const parsedYear = parseInt(yearParam as string)
-    if (!isNaN(parsedYear) && parsedYear >= 2020 && parsedYear <= 2030) {
-      selectedYear.value = parsedYear
-    }
-  }
   fetchDeclarations()
   document.addEventListener('click', handleClickOutside)
 })
 
 onUnmounted(() => {
+  if (searchTimeout) clearTimeout(searchTimeout)
   document.removeEventListener('click', handleClickOutside)
 })
 </script>

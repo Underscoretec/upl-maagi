@@ -184,7 +184,7 @@
 
               <!-- Renter Display Name (Privacy-compliant) -->
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ payment.renter_display_name }}</div>
+                <div class="text-sm text-gray-900">{{ titledName(payment.renter_display_name, payment.renter_salutation, t) }}</div>
               </td>
 
               <!-- Payment Period -->
@@ -269,6 +269,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   CurrencyDollarIcon,
   BuildingOfficeIcon,

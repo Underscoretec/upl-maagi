@@ -806,6 +806,7 @@ type fakeOwnerStatementInvoiceReader struct {
 	commissionableRecovered             int64 // 0 ⇒ defaults to recovered (fully commissionable)
 	postedCommission                    int64 // §8 posted agency commission
 	hasPostedCommission                 bool  // false ⇒ statement falls back to commissionFor
+	withheld                            int64 // renter withholding on the period's invoices
 	called                              bool
 	err                                 error // when set, every read fails
 }
@@ -823,6 +824,7 @@ func (r *fakeOwnerStatementInvoiceReader) OwnerStatementFiguresForLease(_ contex
 		Arrears: r.arrears, RentDue: r.rentDue, Recovered: r.recovered,
 		CommissionableRecovered: cr, Unpaid: r.unpaid,
 		PostedCommission: r.postedCommission, HasPostedCommission: r.hasPostedCommission,
+		Withheld: r.withheld,
 	}, nil
 }
 
@@ -865,7 +867,7 @@ func TestAggregation_InvoiceModeLease_SourcesFromInvoiceLedger(t *testing.T) {
 		nil,
 		&mockAggLogger{},
 	)
-	reader := &fakeOwnerStatementInvoiceReader{arrears: 300_000, rentDue: 200_000, recovered: 150_000, unpaid: 50_000}
+	reader := &fakeOwnerStatementInvoiceReader{arrears: 300_000, rentDue: 200_000, recovered: 150_000, unpaid: 50_000, withheld: 30_000}
 	agg.(OwnerStatementInvoiceReaderSetter).WithInvoiceReader(reader)
 
 	period, err := ParsePeriod("2026-08")
@@ -874,6 +876,9 @@ func TestAggregation_InvoiceModeLease_SourcesFromInvoiceLedger(t *testing.T) {
 	require.NoError(t, err)
 	tenant := firstTenantSnap(t, snap)
 
+	assert.Equal(t, int64(30_000), tenant.AmountWithheld, "the renter's withholding for the owner's tax")
+	assert.Equal(t, int64(30_000), snap.Properties[0].TotalWithheld)
+	assert.Equal(t, int64(30_000), snap.Totals.TotalWithheld)
 	assert.True(t, reader.called, "invoice-mode lease must read from the invoice ledger")
 	assert.Equal(t, int64(300_000), tenant.Arrears)
 	assert.Equal(t, int64(200_000), tenant.RentDue)

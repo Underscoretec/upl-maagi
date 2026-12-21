@@ -334,7 +334,7 @@ func (p *LeaseImportProcessor) ProcessRecord(
 	}
 
 	// Create the lease using the service
-	response, err := p.leaseService.CreateLease(ctx, createReq, tenantID, userID)
+	response, withholdingWarning, err := createLeaseWithWithholding(ctx, p.leaseService, createReq, tenantID, userID)
 	if err != nil {
 		// Check if it's a duplicate error
 		if options.SkipDuplicates && (strings.Contains(err.Error(), "already exists") || strings.Contains(err.Error(), "already leased")) {
@@ -360,6 +360,12 @@ func (p *LeaseImportProcessor) ProcessRecord(
 	result.Success = true
 	result.Action = importDomain.ImportActionCreated
 	result.EntityID = &response.Lease.ID
+	if withholdingWarning != "" {
+		if result.Metadata == nil {
+			result.Metadata = map[string]interface{}{}
+		}
+		result.Metadata[warningRentWithholding] = withholdingWarning
+	}
 
 	return result, nil
 }
@@ -667,6 +673,12 @@ func (p *LeaseImportProcessor) convertToCreateRequest(record map[string]string, 
 	dateFormat := "2006-01-02"
 	req.StartDate, _ = time.Parse(dateFormat, strings.TrimSpace(record["start_date"]))
 	req.EndDate, _ = time.Parse(dateFormat, strings.TrimSpace(record["end_date"]))
+
+	withholding, err := importedRentWithholding(record, req.StartDate)
+	if err != nil {
+		return req, err
+	}
+	req.RentWithholding = withholding
 
 	// Parse optional fields
 	paymentDay := 1

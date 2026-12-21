@@ -50,6 +50,8 @@ export interface InvoiceDTO {
   invoice_number: string
   client_id: string
   client_name: string
+  /** The client's title code; none for a company. */
+  client_salutation?: string
   client_email?: string
   title: string
   description?: string
@@ -146,6 +148,7 @@ export interface RenterStatementDTO {
   lease_id: string
   client_id: string
   client_name?: string
+  client_salutation?: string
   lease_number?: string
   property_name?: string
   /** Calendar date (YYYY-MM-DD) — format with formatCalendarDate/formatMonthYear (UTC). */

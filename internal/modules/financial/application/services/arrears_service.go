@@ -26,6 +26,7 @@ import (
 type ArrearsCase struct {
 	RenterID            string    `json:"renter_id"`
 	RenterName          string    `json:"renter_name"`
+	RenterSalutation    string    `json:"renter_salutation,omitempty"`
 	PropertyTitle       string    `json:"property_title"`  // representative property
 	PropertyCount       int       `json:"property_count"`  // distinct properties in arrears for this renter
 	OutstandingAmount   int64     `json:"outstanding_amount"` // minor units

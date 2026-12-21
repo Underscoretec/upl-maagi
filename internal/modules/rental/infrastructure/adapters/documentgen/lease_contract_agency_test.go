@@ -24,7 +24,7 @@ func TestBuildLeaseContractData_AgencyFromItsDetails(t *testing.T) {
 		CapitalCurrency: "FCFA",
 	}
 
-	agency := buildLeaseContractData(lease, nil, nil, nil, details)["agency"].(map[string]interface{})
+	agency := buildLeaseContractData(lease, nil, nil, nil, details, true)["agency"].(map[string]interface{})
 
 	assert.Equal(t, "Agence Test SARL", agency["name"])
 	assert.Equal(t, "SARL au capital de 5 000 000 FCFA", agency["legalInfo"])
@@ -36,7 +36,7 @@ func TestBuildLeaseContractData_AgencyFromItsDetails(t *testing.T) {
 
 	details.Legal["licence_number"] = "N°1800044/MCLU/CAB/CAPPI/DK"
 	details.Legal["licence_date"] = "2018-11-12"
-	licensed := buildLeaseContractData(lease, nil, nil, nil, details)["agency"].(map[string]interface{})
+	licensed := buildLeaseContractData(lease, nil, nil, nil, details, true)["agency"].(map[string]interface{})
 	assert.Equal(t, "N°1800044/MCLU/CAB/CAPPI/DK du 12/11/2018", licensed["agrement"])
 	assert.Equal(t, "N°1800044/MCLU/CAB/CAPPI/DK", licensed["agrementNumber"])
 	assert.Equal(t, "12/11/2018", licensed["agrementDate"])

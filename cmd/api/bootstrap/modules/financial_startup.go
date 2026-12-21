@@ -6,7 +6,6 @@ import (
 
 	"maagi/cmd/api/bootstrap"
 	financialServices "maagi/internal/modules/financial/application/services"
-	financialDomain "maagi/internal/modules/financial/domain"
 	gateways "maagi/internal/modules/financial/infrastructure/gateways"
 	stripeGateway "maagi/internal/modules/financial/infrastructure/gateways/stripe"
 	financialJobs "maagi/internal/modules/financial/infrastructure/jobs"
@@ -128,7 +127,11 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 
 	// Expense / Vendor repositories
 	m.expenseRepo = repositories.NewExpenseRepository(app.PilotPgxPool)
-	m.partyAccountRepo = newPartyAccountRepository(app)
+	partyAccountRepo, err := newPartyAccountRepository(app)
+	if err != nil {
+		return err
+	}
+	m.partyAccountRepo = partyAccountRepo
 	if m.invoicePaymentService != nil {
 		m.invoicePaymentService.WithCollectionAccounts(m.partyAccountRepo)
 	}
@@ -1002,15 +1005,10 @@ func (g clearanceGateAdapter) IsSynchronousMethod(code string) bool {
 // SENSITIVE_DATA_ENCRYPTION_ENABLED=false. Every repository that reads these
 // accounts (financial, and maintenance's vendor sync) is built here so they
 // can all decrypt them.
-func newPartyAccountRepository(app *bootstrap.Application) financialDomain.PartyAccountRepository {
-	var enc *encryption.FieldEncryptor
-	if os.Getenv("SENSITIVE_DATA_ENCRYPTION_ENABLED") != "false" {
-		if keyProvider, keyErr := encryption.NewKeyProviderWithFallback(); keyErr != nil {
-			app.Logger.Warn("Party account encryption unavailable — account numbers will be stored in clear",
-				sharedDomain.Field{Key: "error", Value: keyErr.Error()})
-		} else {
-			enc = encryption.NewFieldEncryptor(keyProvider)
-		}
+func newPartyAccountRepository(app *bootstrap.Application) (*repositories.PartyAccountRepository, error) {
+	enc, err := encryption.NewSensitiveDataEncryptor()
+	if err != nil {
+		return nil, fmt.Errorf("party account encryption: %w", err)
 	}
-	return repositories.NewPartyAccountRepository(app.PilotPgxPool, enc)
+	return repositories.NewPartyAccountRepository(app.PilotPgxPool, enc), nil
 }

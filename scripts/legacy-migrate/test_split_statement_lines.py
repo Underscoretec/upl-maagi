@@ -25,8 +25,8 @@ class ClassifyTest(unittest.TestCase):
     def setUpClass(cls):
         cls.rules = s.load_rules(country="CI", agency_path=AGENCY)
 
-    def c(self, text):
-        return s.classify(text, self.rules)
+    def c(self, text, category=""):
+        return s.classify(text, self.rules, category)
 
     def test_costs_by_category_with_precedence(self):
         self.assertEqual(self.c("Règlement Facture CIE Période du 04/01/26")["category"], "utilities")
@@ -65,16 +65,42 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(self.c("Remboursement AGIRE GROUP (Loyer Déc 25 - Janv 26)")["purpose"], "advance_recovery",
                          "agency wording comes from the agency rules file")
 
-    def test_refunds_reserves_and_owner_collected_rent(self):
+    def test_refunds_reserves_and_rent_lines(self):
         self.assertEqual(self.c("Remboursement Caution Mme IRIE LOU")["purpose"], "renter_refund")
         self.assertEqual(self.c("Remboursement Location Appartement M. KAMAGATE Issouf")["purpose"], "renter_refund")
         self.assertEqual(self.c("Provision travaux")["purpose"], "reserve_held")
-        self.assertEqual(self.c("Loyer Avril 26 OPEN GATES")["purpose"], "rent_received_by_owner")
+        self.assertEqual(self.c("Loyer Avril 26 OPEN GATES")["purpose"], "paid_on_owner_behalf",
+                         "owners don't collect rent: a rent line is their own rent, paid for them")
+        works = self.c("Loyer Fév 26 M. OUEDRAOGO Chamsedine ( Travaux plomberie)")
+        self.assertEqual((works["purpose"], works["category"]), ("owner_cost", "repair"), "the rent paid for the works")
+        got = self.c("Le montant a été encaissé par le propriétaire le 01 novembre 2025.")
+        self.assertEqual(got["purpose"], "payout", "money the owner received is a payout")
         self.assertEqual(self.c("Frais VISA CANADA")["purpose"], "paid_on_owner_behalf")
+
+    def test_the_export_category_settles_the_purpose(self):
+        cases = [
+            ("Commission Agire Group", "Commission", "agency_charge", ""),
+            ("Acompte Impôt 2026", "Impôt", "owner_cost", "property_tax"),
+            ("Loyer Fév 26 M. OUEDRAOGO Chamsedine ( Travaux plomberie)", "Travaux", "owner_cost", "repair"),
+            ("Provision Sécurité Mai 2026", "Provision", "reserve_held", "security"),
+            ("Loyer Mars 26 Appartement Zone 4 (Mme BALDE)", "Loyer", "paid_on_owner_behalf", ""),
+            ("Envoi au propriétaire", "versement orange money", "payout", ""),
+        ]
+        for text, category, purpose, cost in cases:
+            c = self.c(text, category)
+            self.assertEqual((c["purpose"], c["category"]), (purpose, cost), text)
+        bill = self.c("Règlement facture plombier", "Avance facture")
+        self.assertEqual((bill["purpose"], bill["funded_by"]), ("owner_cost", "agency_advance"))
+        self.assertEqual(self.c("Complément frais de location Studio", "autre")["reason"], "no_rule",
+                         "'autre' falls back to the description")
+        nsia = self.c("Provision ( Montant à virer sur compte NSIA Mme N'ZI)", "Provision")
+        self.assertEqual((nsia["purpose"], nsia["channel"]), ("payout", "bank_transfer"),
+                         "the agency file turns its transfers filed under Provision into payouts")
+        self.assertEqual(self.c("Provision Ramassage ordures Juin 26", "Provision")["purpose"], "reserve_held")
 
     def test_what_goes_to_review(self):
         self.assertEqual(self.c("Complément frais de location Studio")["reason"], "no_rule")
-        c = self.c("Loyer Fév 26 M. OUEDRAOGO Chamsedine ( Travaux plomberie)")
+        c = self.c("Loyer Fév 26 virement au propriétaire")
         self.assertEqual((c["purpose"], c["reason"]), ("review", "purpose_conflict"))
 
 
@@ -106,12 +132,20 @@ class SplitTest(unittest.TestCase):
 
     def test_outside_period_and_statement_totals(self):
         rows = [row("Le montant a été encaissé par le propriétaire le 01 novembre 2025.", "2200000", sid="4411", ref="1"),
+                row("Facture CIE du 15 décembre 2025", "40000", sid="4411", ref="4"),
                 row("Orange Money à M. TRAORE", "180000", sid="9", ref="2"),
                 row("Commission Agire Group", "20000", sid="9", ref="3")]
         out, _ = s.split(rows, self.rules, COLS, period_start="2026-01-01", statement_totals={"9": 20000})
         reasons = sorted(r["reason"] for r in out["review_items"])
         self.assertEqual(reasons, ["outside_period", "statement_total_mismatch"])
+        self.assertEqual(out["owner_payouts"][0]["statement_line_ref"], "legacy:1",
+                         "a payout is dated by its statement, whatever date its text names")
         self.assertEqual(len(out["skipped"]), 1, "commission is skipped even on a statement that doesn't add up")
+
+    def test_reads_the_category_column(self):
+        rows = [dict(row("Loyer Mars 26 Appartement Zone 4 (Mme BALDE)", "660000", ref="1"), categorie_depense="Loyer")]
+        out, _ = s.split(rows, self.rules, dict(COLS, category="categorie_depense"))
+        self.assertEqual(out["expenses"][0]["purpose"], "paid_on_owner_behalf")
 
 
 class ReadRowsTest(unittest.TestCase):

@@ -15,6 +15,7 @@ export interface TenantPaymentStatus {
   property_id: string
   property_address?: string
   renter_display_name: string  // Privacy: "First L." format
+  renter_salutation?: string | null  // the renter's title code; none for a company
   unit_number?: string
   lease_start_date: string
   lease_end_date: string
@@ -219,6 +220,7 @@ export interface PropertyAddress {
 
 export interface CurrentLease {
   tenant_display_name: string
+  tenant_salutation?: string | null
   lease_start_date: string
   lease_end_date: string
   monthly_rent: MoneyAmount
@@ -349,6 +351,7 @@ export interface AnnualOwnerStatement {
   owner: {
     code: string
     name: string
+    salutation?: string | null  // the owner's title code; none for a company
     city: string
     commune: string
     quarter: string
@@ -358,6 +361,7 @@ export interface AnnualOwnerStatement {
 
   arrearsRecovered: {
     tenantName: string
+    tenantSalutation?: string | null
     originPeriod: string       // e.g., "2024"
     recoveredMonth: number     // 1-12
     amount: number
@@ -383,6 +387,7 @@ export interface PropertyStatement {
 
 export interface TenantRow {
   tenantName: string
+  tenantSalutation?: string | null  // the renter's title code; none for a company
   monthlyRent: number
   deposit: number
   arrears: number              // carried from previous year

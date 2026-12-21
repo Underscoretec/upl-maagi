@@ -216,9 +216,16 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 	// (residential, config-resolved).
 	if req.LeaseType != "" {
 		lease.LeaseType = req.LeaseType
+	} else if lt := s.derivedLeaseType(ctx, unit); lt != "" {
+		lease.LeaseType = lt
 	}
 	if req.CompositionChoice != "" {
 		lease.FirstPaymentCompositionChoice = req.CompositionChoice
+	}
+	if req.RentWithholding != nil && req.RentWithholding.From != nil {
+		if err := s.applyRentWithholding(ctx, lease, *req.RentWithholding, tenantID); err != nil {
+			return nil, err
+		}
 	}
 
 	// Stamp the grandfather marker for lease imports (legacy data that
@@ -478,6 +485,18 @@ func (s *LeaseService) PatchLease(ctx context.Context, leaseID domain.ID, req Pa
 			lease.StartDate.Format("2006-01-02"), lease.EndDate.Format("2006-01-02"))
 	}
 
+	// Renter withholding: set or clear it, and re-check an existing one when the renter or the lease type
+	// changed.
+	if req.RentWithholding != nil {
+		if err := s.applyRentWithholding(ctx, lease, *req.RentWithholding, tenantID); err != nil {
+			return nil, err
+		}
+	} else if req.RenterID != nil || req.LeaseType != nil {
+		if err := s.checkRentWithholding(ctx, lease, tenantID); err != nil {
+			return nil, err
+		}
+	}
+
 	lease.UpdatedBy = updatedBy
 	lease.UpdatedAt = time.Now()
 
@@ -567,6 +586,7 @@ func (s *LeaseService) UpdateDraftLeaseTerms(ctx context.Context, leaseID domain
 		cc := req.CompositionChoice
 		patch.CompositionChoice = &cc
 	}
+	patch.RentWithholding = req.RentWithholding
 	resp, err := s.PatchLease(ctx, leaseID, patch, tenantID, updatedBy)
 	if err != nil {
 		return nil, err
@@ -601,4 +621,18 @@ func (s *LeaseService) leaseNumberContext(ctx context.Context, tenantID, propert
 		}
 	}
 	return nc
+}
+
+// derivedLeaseType is leaseTypeForSpace for a unit, reading its property's type when needed.
+func (s *LeaseService) derivedLeaseType(ctx context.Context, unit *propertyDomain.Unit) string {
+	if unit == nil {
+		return ""
+	}
+	propertyType := ""
+	if (unit.UnitType == "" || unit.UnitType == propertyDomain.UnitTypeWholeProperty) && s.propertyRepo != nil {
+		if p, err := s.propertyRepo.FindByID(ctx, unit.PropertyID); err == nil && p != nil {
+			propertyType = string(p.PropertyType)
+		}
+	}
+	return leaseTypeForSpace(string(unit.UnitType), propertyType)
 }

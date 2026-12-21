@@ -46,6 +46,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   resetPhoneDefaultsCache()
   vi.clearAllMocks()
+  vi.mocked(window.localStorage.getItem).mockImplementation(() => null) // no last sign-in country
   h.publicDefaults.mockResolvedValue({ dial_code: '+225', preferred_countries: ['CI', 'SN'] })
   h.discover.mockResolvedValue({ identifierType: 'phone', availableMethods: [] })
 })
@@ -87,7 +88,24 @@ describe('UnifiedLoginView — phone sign-in', () => {
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(h.discover).not.toHaveBeenCalled()
-    expect(w.find('[data-testid="error"]').exists()).toBe(true)
+    expect(w.find('[data-testid="error"]').text()).toBe('phoneInput.errors.tooShort')
+  })
+
+  it("names the country when the number is not one of the country's", async () => {
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="sign-in-identifier"]').setValue('+225 03 01 01 01 01')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(h.discover).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="error"]').text()).toBe('phoneInput.errors.invalidForCountry')
+  })
+
+  it('shows only the flag and dial code of the chosen country, as the forms do', async () => {
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="sign-in-identifier"]').setValue('07 07 08 00 21')
+    expect(w.find('[data-testid="sign-in-phone-country-display"]').text()).toBe('🇨🇮 +225')
   })
 
   it('shows no country picker for an email address', async () => {

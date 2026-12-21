@@ -79,7 +79,8 @@ func (a *InvoiceAssembler) AssembleData(
 
 		// Client information
 		"customer": map[string]interface{}{
-			"name":  invoice.ClientName,
+			// The renter with their title ("Mme Awa Koné"; a company's name alone).
+			"name":  sharedDomain.PartyDisplayName(invoice.ClientName, sharedDomain.TitleIfShown(ctx, tenantID, invoice.ClientSalutation), "", invoiceLanguage(invoice.Language, options), false),
 			"email": invoice.ClientEmail,
 			"phone": invoice.ClientPhone,
 		},
@@ -141,4 +142,16 @@ func formatMoneyAmount(money sharedDomain.Money) string {
 		divisor *= 10
 	}
 	return fmt.Sprintf("%.2f", float64(money.Amount)/divisor)
+}
+
+// invoiceLanguage is the document's language: the invoice's own, else the
+// requested one, else French.
+func invoiceLanguage(invoiceLang string, options map[string]interface{}) string {
+	if invoiceLang != "" {
+		return invoiceLang
+	}
+	if l, ok := options["language"].(string); ok && l != "" {
+		return l
+	}
+	return "fr"
 }

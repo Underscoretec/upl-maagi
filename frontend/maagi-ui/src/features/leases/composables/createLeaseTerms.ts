@@ -93,6 +93,10 @@ export interface CreateLeaseFormState {
   rent: number
   depositMonths: number
   depositCustody: DepositCustody
+  /** The renter withholds the owner's tax from the rent (country rule permitting), from withholdingFrom. */
+  withholds: boolean
+  /** YYYY-MM-DD; empty = from the lease start. */
+  withholdingFrom: string
   advanceMonths: number
   commissionType: CommissionType
   commissionValue: number
@@ -407,6 +411,7 @@ export function buildCreateLeaseRequest(input: BuildRequestInput): CreateLeaseRe
     rentAmount: Number(state.rent) || 0,
     securityDeposit: Math.max(0, Math.round((Number(state.depositMonths) || 0) * state.rent)),
     depositCustody: state.depositCustody,
+    rentWithholdingFrom: state.withholds ? state.withholdingFrom || state.startDate || undefined : undefined,
     paymentDay: state.dueDay || 1,
     paymentFrequency: state.frequency,
     settings: {
@@ -459,6 +464,8 @@ export function defaultFormState(): CreateLeaseFormState {
     rent: 0,
     depositMonths: 2,
     depositCustody: 'held_by_agency',
+    withholds: false,
+    withholdingFrom: '',
     advanceMonths: 1,
     commissionType: 'percent',
     commissionValue: 0,

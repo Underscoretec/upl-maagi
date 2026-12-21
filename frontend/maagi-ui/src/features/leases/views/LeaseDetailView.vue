@@ -270,7 +270,7 @@
             <div class="flex-1 min-w-0">
               <p class="text-xs text-gray-500">{{ t('leases.renterLabel') }}</p>
               <p class="font-medium text-gray-900 truncate">
-                {{ currentLease.renterName || currentLease.tenantName }}
+                {{ titledName(currentLease.renterName || currentLease.tenantName, currentLease.renterSalutation, t) }}
               </p>
             </div>
             <ChevronRightIcon class="h-5 w-5 text-gray-400" />
@@ -374,6 +374,9 @@
 
             <!-- Auto-Renewal Card -->
             <LeaseAutoRenewalCard :lease="currentLease" @opted-out="loadLease" />
+
+            <!-- Renter withholding at source (country rule) -->
+            <LeaseRentWithholdingCard :lease="currentLease" @saved="loadLease" />
 
             <!-- Agency commission: effective rate, its source, and this lease's own rate -->
             <CommissionRateCard
@@ -963,6 +966,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRoute, useRouter } from 'vue-router'
 import { formatCalendarDate } from '@/utils/date'
 import {
@@ -994,6 +998,7 @@ import BulkActionBar from '@/features/documents/components/BulkActionBar.vue'
 import LeaseAmendmentsTab from '../components/LeaseAmendmentsTab.vue'
 import LeaseTransfersTab from '../components/LeaseTransfersTab.vue'
 import LeaseAutoRenewalCard from '../components/LeaseAutoRenewalCard.vue'
+import LeaseRentWithholdingCard from '../components/LeaseRentWithholdingCard.vue'
 import CommissionRateCard from '@/features/commissions/components/CommissionRateCard.vue'
 import LeaseActivationPanel from '../components/LeaseActivationPanel.vue'
 import { leaseApi, isFirstPaymentRequiredError } from '@/services/leaseApi'

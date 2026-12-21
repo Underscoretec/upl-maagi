@@ -156,10 +156,11 @@ type MoveEventResponse struct {
 	AssigneeID  *string `json:"assignee_id,omitempty"`
 	Notes       string  `json:"notes"`
 	// Display-only (populated on the list/queue via a join).
-	RenterName    string `json:"renter_name,omitempty"`
-	PropertyTitle string `json:"property_title,omitempty"`
-	CreatedAt     string `json:"created_at"`
-	UpdatedAt     string `json:"updated_at"`
+	RenterName       string `json:"renter_name,omitempty"`
+	RenterSalutation string `json:"renter_salutation,omitempty"`
+	PropertyTitle    string `json:"property_title,omitempty"`
+	CreatedAt        string `json:"created_at"`
+	UpdatedAt        string `json:"updated_at"`
 }
 
 type ListMoveEventsResponse struct {
@@ -199,10 +200,10 @@ type ConditionReportResponse struct {
 
 // SignConditionReportRequest records one party's signature on a report.
 type SignConditionReportRequest struct {
-	Kind          string  `json:"kind"`                         // entry | exit
-	Role          string  `json:"role"`                         // renter | agency
-	Method        string  `json:"method,omitempty"`             // typed (default) | drawn | uploaded_pdf | esign
-	SignatoryName string  `json:"signatory_name,omitempty"`     // required for typed
+	Kind            string  `json:"kind"`                        // entry | exit
+	Role            string  `json:"role"`                        // renter | agency
+	Method          string  `json:"method,omitempty"`            // typed (default) | drawn | uploaded_pdf | esign
+	SignatoryName   string  `json:"signatory_name,omitempty"`    // required for typed
 	SignatureFileID *string `json:"signature_file_id,omitempty"` // drawn image / uploaded signed PDF
 }
 
@@ -217,20 +218,20 @@ type ConditionSignatureResponse struct {
 }
 
 type MeterReadingRequest struct {
-	Utility     string   `json:"utility"`
-	Value       float64  `json:"value"`
-	Unit        string   `json:"unit,omitempty"`
-	ReadAt      *string  `json:"read_at,omitempty"`
-	PhotoFileID *string  `json:"photo_file_id,omitempty"`
+	Utility     string  `json:"utility"`
+	Value       float64 `json:"value"`
+	Unit        string  `json:"unit,omitempty"`
+	ReadAt      *string `json:"read_at,omitempty"`
+	PhotoFileID *string `json:"photo_file_id,omitempty"`
 }
 
 type MeterReadingResponse struct {
-	ID       string  `json:"id"`
-	Utility  string  `json:"utility"`
-	Value    float64 `json:"value"`
-	Unit     string  `json:"unit"`
-	ReadAt   *string `json:"read_at,omitempty"`
-	PhotoID  *string `json:"photo_file_id,omitempty"`
+	ID      string  `json:"id"`
+	Utility string  `json:"utility"`
+	Value   float64 `json:"value"`
+	Unit    string  `json:"unit"`
+	ReadAt  *string `json:"read_at,omitempty"`
+	PhotoID *string `json:"photo_file_id,omitempty"`
 }
 
 type KeyCustodyRequest struct {
@@ -995,19 +996,20 @@ func idListStrings(ids []sharedDomain.ID) []string {
 
 func toMoveEventResponse(m *domain.MoveEvent) MoveEventResponse {
 	return MoveEventResponse{
-		ID:          m.ID.String(),
-		LeaseID:     m.LeaseID.String(),
-		Direction:   string(m.Direction),
-		Status:      string(m.Status),
-		ScheduledAt: fmtOptTime(m.ScheduledAt),
-		StartedAt:   fmtOptTime(m.StartedAt),
-		CompletedAt: fmtOptTime(m.CompletedAt),
-		AssigneeID:    optIDString(m.AssigneeID),
-		Notes:         m.Notes,
-		RenterName:    m.RenterName,
-		PropertyTitle: m.PropertyTitle,
-		CreatedAt:     m.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:     m.UpdatedAt.UTC().Format(time.RFC3339),
+		ID:               m.ID.String(),
+		LeaseID:          m.LeaseID.String(),
+		Direction:        string(m.Direction),
+		Status:           string(m.Status),
+		ScheduledAt:      fmtOptTime(m.ScheduledAt),
+		StartedAt:        fmtOptTime(m.StartedAt),
+		CompletedAt:      fmtOptTime(m.CompletedAt),
+		AssigneeID:       optIDString(m.AssigneeID),
+		Notes:            m.Notes,
+		RenterName:       m.RenterName,
+		RenterSalutation: m.RenterSalutation,
+		PropertyTitle:    m.PropertyTitle,
+		CreatedAt:        m.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:        m.UpdatedAt.UTC().Format(time.RFC3339),
 	}
 }
 

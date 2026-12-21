@@ -142,7 +142,7 @@ func (a *LeaseContractAssembler) AssembleData(
 		return nil, fmt.Errorf("lease contract: read agency details: %w", err)
 	}
 
-	data := buildLeaseContractData(lease, property, owner, renter, agency)
+	data := buildLeaseContractData(lease, property, owner, renter, agency, sharedDomain.PartyTitlesShown(ctx, tenantID))
 
 	// Entity context for document naming (extracted by DocumentGenerationService
 	// before template rendering).
@@ -181,6 +181,7 @@ func buildLeaseContractData(
 	owner *ownerDomain.Owner,
 	renter *rentalDomain.Renter,
 	agencyDetails *services.AgencyDocumentDetails,
+	titles bool, // the agency names people with their title
 ) map[string]interface{} {
 	currency := lease.MonthlyRent.Currency
 
@@ -218,7 +219,7 @@ func buildLeaseContractData(
 	if owner != nil {
 		ownerName = owner.GetFullName()
 	}
-	ownerCiv, ownerRepCiv := ownerCivility(owner, "fr")
+	ownerCiv, ownerRepCiv := ownerCivility(owner, "fr", titles)
 	ownerData := map[string]interface{}{
 		"name":                    ownerName,
 		"capacity":                "propriétaire",
@@ -243,7 +244,7 @@ func buildLeaseContractData(
 	}
 	// The contract is in French: the renter's salutation prints as "M.", "Mme"...
 	// For a company, the salutation is its contact person's (representative_civility).
-	tenantCiv, tenantRepCiv := renterCivility(renter, "fr")
+	tenantCiv, tenantRepCiv := renterCivility(renter, "fr", titles)
 	tenant := map[string]interface{}{
 		"isCompany":               isCompany,
 		"civility":                tenantCiv,

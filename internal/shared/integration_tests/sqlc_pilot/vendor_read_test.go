@@ -118,6 +118,17 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 		`ALTER TABLE financial.party_accounts FORCE ROW LEVEL SECURITY`,
 		`CREATE POLICY tenant_isolation ON financial.party_accounts
 		    FOR ALL USING (tenant_id = app.current_tenant())`,
+		// Bank detail changes are recorded in the account's history.
+		`CREATE TABLE financial.party_account_changes (
+		    id UUID PRIMARY KEY, tenant_id UUID NOT NULL,
+		    party_account_id UUID NOT NULL REFERENCES financial.party_accounts (id) ON DELETE CASCADE,
+		    action TEXT NOT NULL, changed_by UUID,
+		    changed_at TIMESTAMPTZ NOT NULL DEFAULT now(), changes JSONB NOT NULL DEFAULT '{}'::jsonb
+		)`,
+		`ALTER TABLE financial.party_account_changes ENABLE ROW LEVEL SECURITY`,
+		`ALTER TABLE financial.party_account_changes FORCE ROW LEVEL SECURITY`,
+		`CREATE POLICY tenant_isolation ON financial.party_account_changes
+		    FOR ALL USING (tenant_id = app.current_tenant())`,
 
 		// Tenant A: two contractors (Acme sorts before Caterpillar) + one utility.
 		// Caterpillar has a bank account + address; the utility has neither
@@ -145,6 +156,7 @@ func TestVendorSQLCReadIntegration(t *testing.T) {
 		fmt.Sprintf(`CREATE ROLE %s NOLOGIN NOSUPERUSER`, execRole),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial TO %s`, execRole),
 		fmt.Sprintf(`GRANT SELECT, INSERT, UPDATE, DELETE ON financial.vendors, financial.party_accounts TO %s`, execRole),
+		fmt.Sprintf(`GRANT SELECT, INSERT ON financial.party_account_changes TO %s`, execRole),
 		fmt.Sprintf(`GRANT EXECUTE ON FUNCTION app.current_tenant() TO %s`, execRole),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN NOSUPERUSER NOINHERIT PASSWORD '%s'`, loginRole, loginPwd),
 		fmt.Sprintf(`GRANT USAGE ON SCHEMA app, financial TO %s`, loginRole),

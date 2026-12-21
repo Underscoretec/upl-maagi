@@ -78,7 +78,9 @@ type ProformaView struct {
 }
 
 // SetProformaValidityResolver wires the leasing.proforma_validity_days lookup (nil-safe).
-func (s *ProspectService) SetProformaValidityResolver(r ProformaValidityResolver) { s.proformaValidity = r }
+func (s *ProspectService) SetProformaValidityResolver(r ProformaValidityResolver) {
+	s.proformaValidity = r
+}
 
 func (s *ProspectService) proformaValidityDays(ctx context.Context, tenantID domain.ID) int {
 	if s.proformaValidity != nil {

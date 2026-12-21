@@ -87,3 +87,11 @@ ORDER BY due_date ASC;
 SELECT * FROM tax.tax_installments
 WHERE tenant_id = $1 AND payment_status = ANY($2::text[]) AND due_date < $3
 ORDER BY due_date ASC;
+
+-- name: FindTaxInstallmentsByAccountsAndYear :many
+-- The installments of a set of tax accounts for one year (one page of the Declarations screen),
+-- in the order the screen shows them: by quarter, then installment number and due date.
+SELECT * FROM tax.tax_installments
+WHERE tenant_id = sqlc.arg('tenant_id') AND tax_year = sqlc.arg('tax_year')::int
+  AND tax_account_id = ANY(sqlc.arg('tax_account_ids')::uuid[])
+ORDER BY tax_account_id, quarter NULLS LAST, installment_number, due_date, id;

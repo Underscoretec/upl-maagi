@@ -281,6 +281,7 @@
           <!-- Vendor -->
           <VendorAutocomplete
             v-model="form.vendor_id"
+            :initial-name="selectedVendorName"
             @vendor-selected="selectedVendorName = $event.display_name"
             @create-vendor="handleCreateVendor"
           />
@@ -356,7 +357,7 @@
                             {{ [prop.neighborhood, prop.city || prop.address?.city].filter(Boolean).join(', ') }}
                           </span>
                           <span v-if="prop.owner_name || prop.ownerName">
-                            {{ prop.owner_name || prop.ownerName }}
+                            {{ titledName(prop.owner_name || prop.ownerName, prop.owner_salutation || prop.ownerSalutation, t) }}
                           </span>
                         </div>
                       </div>
@@ -503,8 +504,9 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { ArrowLeftIcon, CheckIcon } from '@heroicons/vue/24/outline'
 import { useExpensesStore } from '../stores/expensesStore'
 import ExpenseCategoryPicker from '../components/ExpenseCategoryPicker.vue'
@@ -523,6 +525,7 @@ import { createApiClient, handleApiResponse } from '@/services/apiClient'
 import type { ExpenseCategory, ExpenseBearerType } from '../types/expense'
 
 const router = useRouter()
+const route = useRoute()
 const { t, locale } = useI18n()
 const store = useExpensesStore()
 
@@ -565,6 +568,13 @@ const form = ref<FormState>({
 })
 
 const selectedVendorName = ref('')
+
+// Opened for a vendor (Record a bill, from New Disbursement): the vendor is already chosen.
+if (typeof route.query.vendor_id === 'string' && route.query.vendor_id) {
+  form.value.vendor_id = route.query.vendor_id
+  selectedVendorName.value = typeof route.query.vendor_name === 'string' ? route.query.vendor_name : ''
+}
+
 const statementLine = ref(emptyStatementLineForm())
 const pendingReceipts = ref<string[]>([])
 const submitError = ref('')

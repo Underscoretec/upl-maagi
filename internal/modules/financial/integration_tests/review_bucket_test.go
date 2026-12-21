@@ -17,9 +17,10 @@ import (
 	"maagi/internal/shared/infrastructure/database"
 )
 
-// The review bucket: a paid line that can't be placed is held (trust cash into
-// under_review, charged to no one); deciding it creates the real record dated
-// as the line and releases the hold.
+// The review bucket: an imported line that can't be placed is held (trust cash
+// into under_review, charged to no one); sorting it out creates the real record
+// dated as the line and releases the hold. Open lines are items of the Payment
+// Center's approvals and exceptions queue.
 
 func buildReviewService(t *testing.T) *financialSvc.ReviewService {
 	t.Helper()
@@ -30,7 +31,8 @@ func buildReviewService(t *testing.T) *financialSvc.ReviewService {
 		financialRepos.NewReviewItemRepository(sharedPilotPool),
 		database.NewPgxTxManager(sharedPilotPool),
 		txSvc, projector, buildExpenseService(t), advances, &noopLogger{},
-	)
+	).WithPayoutMirror(financialRepos.NewDisbursementRepository(sharedPilotPool),
+		financialRepos.NewDisbursementPaymentRepository(sharedPilotPool), financialRepos.NewOwnerNameReader(sharedPilotPool))
 }
 
 // agencyBuckets sums the tenant's agency legs per bucket (signed, as the trust
@@ -96,13 +98,13 @@ func TestReviewBucket_HoldAndDecide(t *testing.T) {
 	}, tenantID, actorID)
 	assert.Equal(t, "review_item_exists", errCode(err))
 
-	// Move it to the right owner, then decide it as an owner cost.
-	_, err = svc.Move(ctx, held.ID, ownerID, "Rosiers villa 44 belongs to this owner", tenantID, actorID)
-	require.NoError(t, err)
-	decided, err := svc.Decide(ctx, held.ID, financialSvc.DecideInput{Outcome: financialDomain.OutcomeOwnerCost, Category: financialDomain.CategoryRepair}, tenantID, actorID)
+	// Sort it out as an owner cost, naming the owner it belongs to.
+	decided, err := svc.Decide(ctx, held.ID, financialSvc.DecideInput{Outcome: financialDomain.OutcomeOwnerCost,
+		OwnerID: &ownerID, Category: financialDomain.CategoryRepair}, tenantID, actorID)
 	require.NoError(t, err)
 	assert.Equal(t, financialDomain.ReviewDecided, decided.Status)
 	assert.Equal(t, "owner_cost", decided.Decision["outcome"])
+	assert.Equal(t, ownerID, *decided.OwnerID)
 	require.NotNil(t, decided.ReleaseTransactionID)
 	b = agencyBuckets(t, tenantID)
 	assert.Equal(t, int64(0), b["under_review"], "the hold is released")
@@ -117,7 +119,7 @@ func TestReviewBucket_HoldAndDecide(t *testing.T) {
 	assert.Equal(t, "review_item_decided", errCode(err))
 }
 
-func TestReviewBucket_DecideAsAdvanceAndAsk(t *testing.T) {
+func TestReviewBucket_DecideAsAdvance(t *testing.T) {
 	ctx := context.Background()
 	tenantID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
 	seedAdvanceOwnerAccount(t, tenantID, ownerID, actorID)
@@ -138,21 +140,85 @@ func TestReviewBucket_DecideAsAdvanceAndAsk(t *testing.T) {
 	assert.Equal(t, int64(-840000), b["cash"], "the cash left once, not twice")
 	assert.Equal(t, int64(0), ownerBalance(t, tenantID, ownerID), "advances are held apart from the owner balance")
 
-	asked := holdLine(t, svc, tenantID, actorID, "kcra:18981", 50000, nil)
-	_, err = svc.Ask(ctx, asked.ID, "Which renter received this refund?", tenantID, actorID)
-	require.NoError(t, err)
-	_, err = svc.Decide(ctx, asked.ID, financialSvc.DecideInput{Outcome: financialDomain.OutcomeOwnerCost}, tenantID, actorID)
-	assert.Equal(t, "review_owner_required", errCode(err), "an owner cost needs an owner")
-
-	open := financialDomain.ReviewAsked
-	items, total, err := svc.List(ctx, tenantID, financialDomain.ReviewItemFilter{Status: &open})
-	require.NoError(t, err)
-	assert.Equal(t, int64(1), total)
-	assert.Equal(t, "Which renter received this refund?", items[0].Decision["question"])
+	noOwner := holdLine(t, svc, tenantID, actorID, "kcra:18981", 50000, nil)
+	for _, outcome := range []financialDomain.ReviewOutcome{financialDomain.OutcomeOwnerCost, financialDomain.OutcomeOwnerPayout} {
+		_, err = svc.Decide(ctx, noOwner.ID, financialSvc.DecideInput{Outcome: outcome}, tenantID, actorID)
+		assert.Equal(t, "review_owner_required", errCode(err), "%s needs an owner", outcome)
+	}
+	_, err = svc.Decide(ctx, noOwner.ID, financialSvc.DecideInput{Outcome: "lost"}, tenantID, actorID)
+	assert.Equal(t, "invalid_review_outcome", errCode(err))
 }
 
-// The review list's "open" filter returns every line not decided yet, so one page
-// request covers pending and asked lines; the owner-name reader names their owners.
+// A line that was money paid to the owner becomes a completed payout dated as
+// the line, shown in the Payment Center; a line settled before go-live or
+// imported twice records nothing and gives the cash back.
+func TestReviewBucket_PayoutAndLinesThatRecordNothing(t *testing.T) {
+	ctx := context.Background()
+	tenantID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	seedAdvanceOwnerAccount(t, tenantID, ownerID, actorID)
+	db := openTransactionTestDB(t)
+	t.Cleanup(func() {
+		dbExec(db, `DELETE FROM financial.disbursement_payments WHERE tenant_id = ?`, tenantID)
+		dbExec(db, `DELETE FROM financial.disbursement WHERE tenant_id = ?`, tenantID)
+		dbExec(db, `DELETE FROM financial.ledger_entries WHERE tenant_id = ?`, tenantID)
+		dbExec(db, `DELETE FROM financial.transactions WHERE tenant_id = ?`, tenantID)
+		dbExec(db, `DELETE FROM financial.review_items WHERE tenant_id = ?`, tenantID)
+	})
+	svc := buildReviewService(t)
+
+	paid := holdLine(t, svc, tenantID, actorID, "kcra:18196", 2200000, &ownerID)
+	dup := holdLine(t, svc, tenantID, actorID, "kcra:9999", 280000, &ownerID)
+	before := holdLine(t, svc, tenantID, actorID, "kcra:17001", 90000, nil)
+
+	// The queue shows the three lines to sort out.
+	records, err := financialRepos.NewPaymentExceptionRepository(sharedPilotPool).ListRecords(ctx, tenantID, time.Now().Add(-time.Hour))
+	require.NoError(t, err)
+	lines := 0
+	for _, r := range records {
+		if r.Kind == financialSvc.PaymentExceptionStatementLine {
+			lines++
+			assert.Equal(t, "no_rule", r.Detail)
+			assert.Equal(t, "Provision Remboursement (44) ROSIER", r.Description)
+		}
+	}
+	assert.Equal(t, 3, lines)
+
+	decided, err := svc.Decide(ctx, paid.ID, financialSvc.DecideInput{Outcome: financialDomain.OutcomeOwnerPayout,
+		Method: financialDomain.DisbursementMethodMobileMoney}, tenantID, actorID)
+	require.NoError(t, err)
+	assert.Equal(t, "owner_payout", decided.Decision["outcome"])
+	assert.NotEmpty(t, decided.Decision["record_id"])
+	assert.Equal(t, int64(-2200000), ownerBalance(t, tenantID, ownerID), "the payout leaves the owner's balance")
+
+	var status, method, paidOn string
+	require.NoError(t, dbQueryRow(db, `SELECT status, method, confirmed_at::date::text FROM financial.disbursement
+		WHERE tenant_id = ? AND source_type = 'review_item' AND source_id = ?`, tenantID, paid.ID).Scan(&status, &method, &paidOn))
+	assert.Equal(t, []string{"confirmed", "mobile_money", "2026-05-31"}, []string{status, method, paidOn},
+		"shown in the Payment Center as a completed payout dated as the line")
+
+	for _, item := range []*financialDomain.ReviewItem{dup, before} {
+		outcome := financialDomain.OutcomeDuplicate
+		if item == before {
+			outcome = financialDomain.OutcomeSettledBeforeGoLive
+		}
+		d, err := svc.Decide(ctx, item.ID, financialSvc.DecideInput{Outcome: outcome}, tenantID, actorID)
+		require.NoError(t, err, outcome)
+		assert.Nil(t, d.Decision["record_id"], "%s records nothing", outcome)
+	}
+	b := agencyBuckets(t, tenantID)
+	assert.Equal(t, int64(0), b["under_review"], "every hold is released")
+	assert.Equal(t, int64(-2200000), b["cash"], "only the payout left the agency's cash")
+	assert.Equal(t, int64(-2200000), ownerBalance(t, tenantID, ownerID), "nothing more charged to the owner")
+
+	records, err = financialRepos.NewPaymentExceptionRepository(sharedPilotPool).ListRecords(ctx, tenantID, time.Now().Add(-time.Hour))
+	require.NoError(t, err)
+	for _, r := range records {
+		assert.NotEqual(t, financialSvc.PaymentExceptionStatementLine, r.Kind, "sorted-out lines leave the queue")
+	}
+}
+
+// The review list's "open" filter returns every line not decided yet, including
+// older lines that had a question asked; the owner-name reader names their owners.
 func TestReviewBucket_OpenFilterAndOwnerNames(t *testing.T) {
 	ctx := context.Background()
 	tenantID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
@@ -167,10 +233,9 @@ func TestReviewBucket_OpenFilterAndOwnerNames(t *testing.T) {
 
 	holdLine(t, svc, tenantID, actorID, "kcra:1", 10000, &ownerID)
 	asked := holdLine(t, svc, tenantID, actorID, "kcra:2", 20000, &ownerID)
-	_, err := svc.Ask(ctx, asked.ID, "Which unit?", tenantID, actorID)
-	require.NoError(t, err)
+	dbExec(db, `UPDATE financial.review_items SET status = 'asked' WHERE id = ?`, asked.ID)
 	decided := holdLine(t, svc, tenantID, actorID, "kcra:3", 30000, &ownerID)
-	_, err = svc.Decide(ctx, decided.ID, financialSvc.DecideInput{Outcome: financialDomain.OutcomeOwnerCost}, tenantID, actorID)
+	_, err := svc.Decide(ctx, decided.ID, financialSvc.DecideInput{Outcome: financialDomain.OutcomeOwnerCost}, tenantID, actorID)
 	require.NoError(t, err)
 
 	open := financialDomain.ReviewOpen

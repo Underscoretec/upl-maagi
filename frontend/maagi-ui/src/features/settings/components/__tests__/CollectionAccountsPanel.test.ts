@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   softDelete: vi.fn(),
   listPayments: vi.fn(),
+  getDetails: vi.fn(),
+  history: vi.fn(),
   banks: vi.fn(),
   catalog: vi.fn(),
   schema: vi.fn(),
@@ -15,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/services/paymentDestinationApi', () => ({
-  paymentDestinationApi: { listForPayee: mocks.list, create: mocks.create, update: mocks.update, softDelete: mocks.softDelete, listPayments: mocks.listPayments },
+  paymentDestinationApi: { listForPayee: mocks.list, create: mocks.create, update: mocks.update, softDelete: mocks.softDelete, listPayments: mocks.listPayments, getDetails: mocks.getDetails, history: mocks.history },
 }))
 vi.mock('@/services/bankCatalogApi', () => ({ bankCatalogApi: { listBanks: mocks.banks } }))
 vi.mock('@/services/paymentMethodCatalogApi', () => ({ paymentMethodCatalogApi: { get: mocks.catalog } }))
@@ -48,7 +50,9 @@ function account(overrides: Record<string, unknown> = {}) {
     destinationKind: 'bank_transfer', displayLabel: 'Compte BNI', isPrimary: true,
     purposes: ['collection'], bankId: 'bank-bni', showOnDocuments: true, sortOrder: 0, notes: '',
     isVerified: false, verificationMethod: null, verifiedAt: null, active: true, createdAt: '', updatedAt: '',
-    details: { bank_name: 'BNI', account_name: 'AGIRE GROUP', bank_code: 'CI092', branch_code: '01009', account_number: '003395090008', rib_key: '74' },
+    // As the API sends them: numbers masked.
+    details: { bank_name: 'BNI', account_name: 'AGIRE GROUP', bank_code: 'CI092', branch_code: '01009', account_number: '••••0008', rib_key: '••' },
+    numberChangedAt: null,
     ...overrides,
   }
 }
@@ -72,6 +76,8 @@ beforeEach(() => {
   mocks.schema.mockResolvedValue(bankSchema)
   mocks.create.mockResolvedValue(account({ id: 'acc-2' }))
   mocks.softDelete.mockResolvedValue(undefined)
+  mocks.getDetails.mockResolvedValue({ bank_name: 'BNI', account_name: 'AGIRE GROUP', bank_code: 'CI092', branch_code: '01009', account_number: '003395090008', rib_key: '74' })
+  mocks.history.mockResolvedValue([])
 })
 
 describe('CollectionAccountsPanel', () => {
@@ -86,7 +92,46 @@ describe('CollectionAccountsPanel', () => {
     expect(summary()).not.toContain('003395090008')
 
     await wrapper.get('[data-testid="collection-reveal-acc-1"]').trigger('click')
+    await flushPromises()
+    expect(mocks.getDetails).toHaveBeenCalledWith('acc-1')
     expect(summary()).toContain('CI092 01009 003395090008 74')
+
+    // Hidden again without asking the server.
+    await wrapper.get('[data-testid="collection-reveal-acc-1"]').trigger('click')
+    expect(summary()).toContain('••••0008')
+    expect(mocks.getDetails).toHaveBeenCalledTimes(1)
+  })
+
+  it('says when the full number cannot be shown', async () => {
+    mocks.getDetails.mockRejectedValue(new Error('500'))
+    const wrapper = await mountPanel()
+    await wrapper.get('[data-testid="collection-reveal-acc-1"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('paymentAccounts.reveal.failed')
+    expect(wrapper.get('[data-testid="collection-summary-acc-1"]').text()).toContain('••••0008')
+  })
+
+  it('edits with the full numbers, loaded through the recorded read, and masks them again on cancel', async () => {
+    const wrapper = await mountPanel()
+    await wrapper.get('[data-testid="collection-edit-acc-1"]').trigger('click')
+    await flushPromises()
+    expect(mocks.getDetails).toHaveBeenCalledWith('acc-1')
+    const numberInput = wrapper.findAll('[data-testid="collection-editor"] input').find(i => (i.element as HTMLInputElement).value === '003395090008')
+    expect(numberInput).toBeTruthy()
+
+    await wrapper.get('[data-testid="collection-cancel"]').trigger('click')
+    expect(wrapper.get('[data-testid="collection-summary-acc-1"]').text()).toContain('••••0008')
+  })
+
+  it('shows the history of an account and warns of a recent number change', async () => {
+    mocks.list.mockResolvedValue([account({ numberChangedAt: new Date(Date.now() - 2 * 86400000).toISOString() })])
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-testid="account-number-changed"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="collection-history-toggle-acc-1"]').trigger('click')
+    await flushPromises()
+    expect(mocks.history).toHaveBeenCalledWith('acc-1')
+    expect(wrapper.find('[data-testid="collection-history-acc-1"]').exists()).toBe(true)
   })
 
   it('adds a bank account as a collection account of the agency', async () => {

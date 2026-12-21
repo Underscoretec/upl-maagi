@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"maagi/internal/shared/domain"
 )
 
 const createPartyAccount = `-- name: CreatePartyAccount :exec
@@ -95,6 +96,39 @@ func (q *Queries) CreatePartyAccount(ctx context.Context, arg CreatePartyAccount
 		arg.VerificationMethod,
 		arg.DeletedBy,
 		arg.DeletedAt,
+	)
+	return err
+}
+
+const createPartyAccountChange = `-- name: CreatePartyAccountChange :exec
+INSERT INTO financial.party_account_changes (
+    id, tenant_id, party_account_id, action, changed_by, changed_at, changes
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7
+)
+`
+
+type CreatePartyAccountChangeParams struct {
+	ID             pgtype.UUID        `json:"id"`
+	TenantID       pgtype.UUID        `json:"tenant_id"`
+	PartyAccountID pgtype.UUID        `json:"party_account_id"`
+	Action         string             `json:"action"`
+	ChangedBy      pgtype.UUID        `json:"changed_by"`
+	ChangedAt      pgtype.Timestamptz `json:"changed_at"`
+	Changes        domain.JSONMap     `json:"changes"`
+}
+
+// One row of an account's change history (append-only). tenant_id is checked
+// by RLS (WITH CHECK) on top of the caller passing it.
+func (q *Queries) CreatePartyAccountChange(ctx context.Context, arg CreatePartyAccountChangeParams) error {
+	_, err := q.db.Exec(ctx, createPartyAccountChange,
+		arg.ID,
+		arg.TenantID,
+		arg.PartyAccountID,
+		arg.Action,
+		arg.ChangedBy,
+		arg.ChangedAt,
+		arg.Changes,
 	)
 	return err
 }
@@ -306,6 +340,100 @@ func (q *Queries) ListActivePartyAccountsByHolders(ctx context.Context, arg List
 			&i.SortOrder,
 			&i.Notes,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartyAccountChanges = `-- name: ListPartyAccountChanges :many
+SELECT c.id, c.tenant_id, c.party_account_id, c.action, c.changed_by, c.changed_at, c.changes,
+       COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), '')::text AS changed_by_name
+FROM financial.party_account_changes c
+LEFT JOIN identity.users u ON u.id = c.changed_by
+WHERE c.party_account_id = $1
+ORDER BY c.changed_at DESC, c.id DESC
+`
+
+type ListPartyAccountChangesRow struct {
+	ID             pgtype.UUID        `json:"id"`
+	TenantID       pgtype.UUID        `json:"tenant_id"`
+	PartyAccountID pgtype.UUID        `json:"party_account_id"`
+	Action         string             `json:"action"`
+	ChangedBy      pgtype.UUID        `json:"changed_by"`
+	ChangedAt      pgtype.Timestamptz `json:"changed_at"`
+	Changes        domain.JSONMap     `json:"changes"`
+	ChangedByName  string             `json:"changed_by_name"`
+}
+
+// An account's change history, newest first, with the name of who made each
+// change (” when unknown, e.g. the system user).
+func (q *Queries) ListPartyAccountChanges(ctx context.Context, partyAccountID pgtype.UUID) ([]ListPartyAccountChangesRow, error) {
+	rows, err := q.db.Query(ctx, listPartyAccountChanges, partyAccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPartyAccountChangesRow{}
+	for rows.Next() {
+		var i ListPartyAccountChangesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.PartyAccountID,
+			&i.Action,
+			&i.ChangedBy,
+			&i.ChangedAt,
+			&i.Changes,
+			&i.ChangedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartyAccountNumberChanges = `-- name: ListPartyAccountNumberChanges :many
+SELECT party_account_id, MAX(changed_at)::timestamptz AS number_changed_at
+FROM financial.party_account_changes
+WHERE party_account_id = ANY($1::uuid[])
+  AND action = 'updated'
+  AND changes ?| $2::text[]
+GROUP BY party_account_id
+`
+
+type ListPartyAccountNumberChangesParams struct {
+	AccountIds []pgtype.UUID `json:"account_ids"`
+	NumberKeys []string      `json:"number_keys"`
+}
+
+type ListPartyAccountNumberChangesRow struct {
+	PartyAccountID  pgtype.UUID        `json:"party_account_id"`
+	NumberChangedAt pgtype.Timestamptz `json:"number_changed_at"`
+}
+
+// When each account's number last changed after it was created: the latest
+// 'updated' row whose changes touch a number field (account number, IBAN,
+// SWIFT, routing number, RIB key, mobile money phone). Accounts whose number
+// never changed have no row.
+func (q *Queries) ListPartyAccountNumberChanges(ctx context.Context, arg ListPartyAccountNumberChangesParams) ([]ListPartyAccountNumberChangesRow, error) {
+	rows, err := q.db.Query(ctx, listPartyAccountNumberChanges, arg.AccountIds, arg.NumberKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPartyAccountNumberChangesRow{}
+	for rows.Next() {
+		var i ListPartyAccountNumberChangesRow
+		if err := rows.Scan(&i.PartyAccountID, &i.NumberChangedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

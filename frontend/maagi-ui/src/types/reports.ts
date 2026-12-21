@@ -159,6 +159,7 @@ export interface RenterRollupEntry {
   renter_id: string
   renter_code: string
   renter_name: string
+  renter_salutation?: string | null
   lease_count: number
   leases: LeaseRollupEntry[]
   total_due: number
@@ -194,6 +195,7 @@ export interface OwnerRollupEntry {
   owner_id: string
   owner_code: string
   owner_name: string
+  owner_salutation?: string | null
   property_count: number
   total_disbursed: number
   by_year: OwnerYearRow[]

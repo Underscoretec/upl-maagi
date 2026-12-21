@@ -1,9 +1,30 @@
 {
   "version": 1,
   "agency": "KCRA (Agire Group)",
-  "description": "KCRA's own wording, checked before the country and platform rules. A payback to the agency names it (Agire Group).",
+  "description": "KCRA's own wording, checked before the country and platform rules. A payback to the agency names it (Agire Group). Transfers to an owner's bank account were sometimes filed under Provision: those are payouts.",
   "purposes": [
-    {"purpose": "advance_recovery", "patterns": ["rembours\\w* agire"]},
-    {"purpose": "agency_charge", "patterns": ["commission agire"]}
+    {
+      "purpose": "advance_recovery",
+      "patterns": [
+        "rembours\\w* agire"
+      ]
+    },
+    {
+      "purpose": "agency_charge",
+      "patterns": [
+        "commission agire"
+      ]
+    }
+  ],
+  "source_categories": [
+    {
+      "labels": [
+        "Provision"
+      ],
+      "when_description": [
+        "montant [àa] virer sur compte"
+      ],
+      "purpose": "payout"
+    }
   ]
 }

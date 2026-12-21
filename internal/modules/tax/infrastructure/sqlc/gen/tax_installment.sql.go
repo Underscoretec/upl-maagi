@@ -89,7 +89,7 @@ func (q *Queries) DeleteTaxInstallment(ctx context.Context, id pgtype.UUID) (int
 }
 
 const findInstallmentsForReminders = `-- name: FindInstallmentsForReminders :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.list_installments_for_reminders($1::text[], $2, $3)
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.list_installments_for_reminders($1::text[], $2, $3)
 `
 
 type FindInstallmentsForRemindersParams struct {
@@ -146,6 +146,9 @@ func (q *Queries) FindInstallmentsForReminders(ctx context.Context, arg FindInst
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -158,7 +161,7 @@ func (q *Queries) FindInstallmentsForReminders(ctx context.Context, arg FindInst
 }
 
 const findOverdueTaxInstallments = `-- name: FindOverdueTaxInstallments :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tenant_id = $1
   AND (payment_status = 'overdue' OR (payment_status = 'pending' AND due_date < NOW()))
 ORDER BY due_date ASC
@@ -210,6 +213,9 @@ func (q *Queries) FindOverdueTaxInstallments(ctx context.Context, tenantID pgtyp
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -222,7 +228,7 @@ func (q *Queries) FindOverdueTaxInstallments(ctx context.Context, tenantID pgtyp
 }
 
 const findPendingInstallmentsDueWithin = `-- name: FindPendingInstallmentsDueWithin :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.list_pending_installments_due_within($1)
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.list_pending_installments_due_within($1)
 `
 
 // Cross-tenant: routed through the SECURITY DEFINER function (app_user is NOBYPASSRLS, and
@@ -273,6 +279,84 @@ func (q *Queries) FindPendingInstallmentsDueWithin(ctx context.Context, pCutoff 
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findTaxInstallmentsByAccountsAndYear = `-- name: FindTaxInstallmentsByAccountsAndYear :many
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
+WHERE tenant_id = $1 AND tax_year = $2::int
+  AND tax_account_id = ANY($3::uuid[])
+ORDER BY tax_account_id, quarter NULLS LAST, installment_number, due_date, id
+`
+
+type FindTaxInstallmentsByAccountsAndYearParams struct {
+	TenantID      pgtype.UUID   `json:"tenant_id"`
+	TaxYear       int32         `json:"tax_year"`
+	TaxAccountIds []pgtype.UUID `json:"tax_account_ids"`
+}
+
+// The installments of a set of tax accounts for one year (one page of the Declarations screen),
+// in the order the screen shows them: by quarter, then installment number and due date.
+func (q *Queries) FindTaxInstallmentsByAccountsAndYear(ctx context.Context, arg FindTaxInstallmentsByAccountsAndYearParams) ([]TaxTaxInstallment, error) {
+	rows, err := q.db.Query(ctx, findTaxInstallmentsByAccountsAndYear, arg.TenantID, arg.TaxYear, arg.TaxAccountIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaxTaxInstallment{}
+	for rows.Next() {
+		var i TaxTaxInstallment
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.TaxAccountID,
+			&i.ScheduleID,
+			&i.InstallmentNumber,
+			&i.DueDate,
+			&i.AmountAmount,
+			&i.AmountCurrency,
+			&i.TaxYear,
+			&i.Quarter,
+			&i.PaymentStatus,
+			&i.PaidAmountAmount,
+			&i.PaidAmountCurrency,
+			&i.PaymentDate,
+			&i.PaymentID,
+			&i.IsOverdue,
+			&i.DaysOverdue,
+			&i.PenaltyRate,
+			&i.PenaltyAmountAmount,
+			&i.PenaltyAmountCurrency,
+			&i.LateFeeAppliedAmount,
+			&i.LateFeeAppliedCurrency,
+			&i.LateFeePaidAmount,
+			&i.LateFeePaidCurrency,
+			&i.ReminderSentCount,
+			&i.LastReminderDate,
+			&i.Notes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.PaymentReference,
+			&i.MarkedDueAt,
+			&i.Amount,
+			&i.PaidAmount,
+			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -285,7 +369,7 @@ func (q *Queries) FindPendingInstallmentsDueWithin(ctx context.Context, pCutoff 
 }
 
 const findTaxInstallmentsByStatus = `-- name: FindTaxInstallmentsByStatus :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tenant_id = $1 AND payment_status = $2 ORDER BY due_date ASC
 `
 
@@ -340,6 +424,9 @@ func (q *Queries) FindTaxInstallmentsByStatus(ctx context.Context, arg FindTaxIn
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -352,7 +439,7 @@ func (q *Queries) FindTaxInstallmentsByStatus(ctx context.Context, arg FindTaxIn
 }
 
 const findTaxInstallmentsByTaxAccountID = `-- name: FindTaxInstallmentsByTaxAccountID :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tax_account_id = $1 ORDER BY tax_year DESC, quarter ASC
 `
 
@@ -402,6 +489,9 @@ func (q *Queries) FindTaxInstallmentsByTaxAccountID(ctx context.Context, taxAcco
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -414,7 +504,7 @@ func (q *Queries) FindTaxInstallmentsByTaxAccountID(ctx context.Context, taxAcco
 }
 
 const findTaxInstallmentsByTaxYear = `-- name: FindTaxInstallmentsByTaxYear :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tenant_id = $1 AND tax_year = $2 ORDER BY due_date ASC
 `
 
@@ -469,6 +559,9 @@ func (q *Queries) FindTaxInstallmentsByTaxYear(ctx context.Context, arg FindTaxI
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -481,7 +574,7 @@ func (q *Queries) FindTaxInstallmentsByTaxYear(ctx context.Context, arg FindTaxI
 }
 
 const findTaxInstallmentsDueSoon = `-- name: FindTaxInstallmentsDueSoon :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tenant_id = $1 AND payment_status = 'pending'
   AND due_date <= $2 AND due_date >= $3
 ORDER BY due_date ASC
@@ -539,6 +632,9 @@ func (q *Queries) FindTaxInstallmentsDueSoon(ctx context.Context, arg FindTaxIns
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -551,7 +647,7 @@ func (q *Queries) FindTaxInstallmentsDueSoon(ctx context.Context, arg FindTaxIns
 }
 
 const findTaxInstallmentsNeedingReminders = `-- name: FindTaxInstallmentsNeedingReminders :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tenant_id = $1
   AND payment_status IN ('pending', 'overdue')
   AND due_date <= $2
@@ -611,6 +707,9 @@ func (q *Queries) FindTaxInstallmentsNeedingReminders(ctx context.Context, arg F
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -623,7 +722,7 @@ func (q *Queries) FindTaxInstallmentsNeedingReminders(ctx context.Context, arg F
 }
 
 const findTenantInstallmentsDueInRange = `-- name: FindTenantInstallmentsDueInRange :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tenant_id = $1 AND payment_status = ANY($2::text[])
   AND due_date >= $3 AND due_date < $4
 ORDER BY due_date ASC
@@ -687,6 +786,9 @@ func (q *Queries) FindTenantInstallmentsDueInRange(ctx context.Context, arg Find
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -699,7 +801,7 @@ func (q *Queries) FindTenantInstallmentsDueInRange(ctx context.Context, arg Find
 }
 
 const findTenantInstallmentsOverdue = `-- name: FindTenantInstallmentsOverdue :many
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments
 WHERE tenant_id = $1 AND payment_status = ANY($2::text[]) AND due_date < $3
 ORDER BY due_date ASC
 `
@@ -756,6 +858,9 @@ func (q *Queries) FindTenantInstallmentsOverdue(ctx context.Context, arg FindTen
 			&i.Amount,
 			&i.PaidAmount,
 			&i.PenaltyAmount,
+			&i.DossierID,
+			&i.AssessmentID,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -768,7 +873,7 @@ func (q *Queries) FindTenantInstallmentsOverdue(ctx context.Context, arg FindTen
 }
 
 const getTaxInstallmentByID = `-- name: GetTaxInstallmentByID :one
-SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount FROM tax.tax_installments WHERE id = $1
+SELECT id, tenant_id, tax_account_id, schedule_id, installment_number, due_date, amount_amount, amount_currency, tax_year, quarter, payment_status, paid_amount_amount, paid_amount_currency, payment_date, payment_id, is_overdue, days_overdue, penalty_rate, penalty_amount_amount, penalty_amount_currency, late_fee_applied_amount, late_fee_applied_currency, late_fee_paid_amount, late_fee_paid_currency, reminder_sent_count, last_reminder_date, notes, created_at, updated_at, created_by, updated_by, payment_reference, marked_due_at, amount, paid_amount, penalty_amount, dossier_id, assessment_id, source FROM tax.tax_installments WHERE id = $1
 `
 
 func (q *Queries) GetTaxInstallmentByID(ctx context.Context, id pgtype.UUID) (TaxTaxInstallment, error) {
@@ -811,12 +916,15 @@ func (q *Queries) GetTaxInstallmentByID(ctx context.Context, id pgtype.UUID) (Ta
 		&i.Amount,
 		&i.PaidAmount,
 		&i.PenaltyAmount,
+		&i.DossierID,
+		&i.AssessmentID,
+		&i.Source,
 	)
 	return i, err
 }
 
 const listPropertyTaxAccountsByIDs = `-- name: ListPropertyTaxAccountsByIDs :many
-SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type FROM tax.list_property_tax_accounts_by_ids($1::uuid[])
+SELECT id, tenant_id, owner_id, owner_code, account_number_encrypted, tax_center, accounting_post, jurisdiction_code, status, registration_date, created_at, updated_at, created_by, updated_by, version, current_management_type, taxpayer_type, tax_regime, taxpayer_subcategory, origin, declaration_fee_policy, declaration_fee_discount_percent FROM tax.list_property_tax_accounts_by_ids($1::uuid[])
 `
 
 // Cross-tenant account resolution for a batch of ids (SECURITY DEFINER); the reader reads owner_id.
@@ -846,6 +954,12 @@ func (q *Queries) ListPropertyTaxAccountsByIDs(ctx context.Context, dollar_1 []p
 			&i.UpdatedBy,
 			&i.Version,
 			&i.CurrentManagementType,
+			&i.TaxpayerType,
+			&i.TaxRegime,
+			&i.TaxpayerSubcategory,
+			&i.Origin,
+			&i.DeclarationFeePolicy,
+			&i.DeclarationFeeDiscountPercent,
 		); err != nil {
 			return nil, err
 		}

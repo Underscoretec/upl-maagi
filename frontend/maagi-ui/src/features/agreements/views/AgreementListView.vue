@@ -162,7 +162,7 @@
                   <span v-if="agreement.endDate">•</span>
                   <span v-if="agreement.endDate">{{ $t('agreement.endDate') }}: {{ formatDate(agreement.endDate) }}</span>
                   <span v-if="agreement.owner">•</span>
-                  <span v-if="agreement.owner">{{ agreement.owner.firstName }} {{ agreement.owner.lastName }}</span>
+                  <span v-if="agreement.owner">{{ titledPartyName(agreement.owner, t) }}</span>
                 </div>
               </div>
             </div>
@@ -275,6 +275,7 @@
 </template>
 
 <script setup lang="ts">
+import { titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

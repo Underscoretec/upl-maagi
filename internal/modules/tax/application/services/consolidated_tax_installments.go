@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"strings"
 	"time"
 
 	"maagi/internal/modules/tax/domain"
@@ -121,20 +123,44 @@ func (s *ConsolidatedTaxService) GetOrCreateQuarterlyInstallments(ctx context.Co
 	return created, true, nil
 }
 
+// installmentDueStore is the persistence port the daily installment-due sweep needs. The
+// production implementation is *repositories.ConsolidatedTaxStore; unit tests supply a fake.
+type installmentDueStore interface {
+	FindPendingInstallmentsDueWithin(ctx context.Context, withinDays int) ([]*domain.TaxInstallment, error)
+	FindPropertyTaxAccountsByIDsCrossTenant(ctx context.Context, ids []sharedDomain.ID) (map[sharedDomain.ID]*domain.PropertyTaxAccount, error)
+	MarkInstallmentsDue(ctx context.Context, transitioned []*domain.TaxInstallment, events []sharedDomain.DomainEvent) error
+}
+
+// defaultTaxAuthorityLabel is used when the owner's tax registration names no tax centre.
+const defaultTaxAuthorityLabel = "Tax Authority"
+
 // MarkInstallmentsDue is the core of the Phase 6 daily cron job.
 // It queries all pending installments whose due_date falls within the next
 // withinDays days (default 30), transitions each one to 'due', persists the
-// batch in a single transaction, and saves TaxInstallmentDueEvent entries to
-// the outbox so the financial module can auto-create property_tax expenses.
+// batch, and saves TaxInstallmentDueEvent entries to the outbox so the
+// financial module can auto-create property_tax expenses.
+//
+// Each installment's tax_account_id references tax.property_tax_accounts (the
+// owner's tax registration), which supplies the tenant, the owner and the tax
+// centre for the event. An installment whose registration cannot be resolved
+// (or whose tenant disagrees with it) is skipped with a warning and left
+// pending — an event with an empty tenant or owner is never emitted.
+//
+// The event carries no property: neither the installment nor its registration
+// is linked to a property (tax_installments.schedule_id is never populated, and
+// the installment is not linked to a declaration), so the resulting expense is
+// an owner-level property-tax expense.
 //
 // Returns the number of installments transitioned and any error.
 func (s *ConsolidatedTaxService) MarkInstallmentsDue(ctx context.Context, withinDays int) (int, error) {
 	if withinDays <= 0 {
 		withinDays = 30
 	}
+	store := s.dueStore
+	logger := slog.Default()
 
 	// 1. Fetch all pending installments due within the window (cross-tenant).
-	installments, err := s.store.Installment.FindPendingDueWithin(ctx, withinDays)
+	installments, err := store.FindPendingInstallmentsDueWithin(ctx, withinDays)
 	if err != nil {
 		return 0, fmt.Errorf("failed to query pending installments: %w", err)
 	}
@@ -145,7 +171,7 @@ func (s *ConsolidatedTaxService) MarkInstallmentsDue(ctx context.Context, within
 	// systemActorID is used as the actorID for system-initiated transitions.
 	systemActorID := sharedDomain.ID{}
 
-	// 2. Collect the account IDs we need to look up so we can populate the event payload.
+	// 2. Resolve every referenced owner tax registration in one cross-tenant read.
 	accountIDs := make([]sharedDomain.ID, 0, len(installments))
 	seen := make(map[sharedDomain.ID]bool)
 	for _, inst := range installments {
@@ -154,54 +180,37 @@ func (s *ConsolidatedTaxService) MarkInstallmentsDue(ctx context.Context, within
 			seen[inst.TaxAccountID] = true
 		}
 	}
-
-	// 3. Fetch all required tax accounts in a single query.
-	accountMap := make(map[sharedDomain.ID]*domain.TaxAccount, len(accountIDs))
-	for _, aid := range accountIDs {
-		// GetTaxAccountByID requires tenant scoping; for cron we load by ID
-		// directly (no tenant filtering) via the store.
-		acct, err := s.store.FindTaxAccountByID(ctx, aid)
-		if err != nil {
-			// Skip installments whose account can't be loaded rather than aborting.
-			continue
-		}
-		acct.LoadMoneyFields()
-		accountMap[aid] = acct
+	accounts, err := store.FindPropertyTaxAccountsByIDsCrossTenant(ctx, accountIDs)
+	if err != nil {
+		return 0, fmt.Errorf("failed to load property tax accounts: %w", err)
 	}
 
-	// 4. Transition each installment and collect events.
-	type pendingEvent struct {
-		event domain.TaxInstallmentDueEvent
-	}
+	// 3. Transition each resolvable installment and build its event.
 	transitioned := make([]*domain.TaxInstallment, 0, len(installments))
-	events := make([]pendingEvent, 0, len(installments))
+	dueEvents := make([]sharedDomain.DomainEvent, 0, len(installments))
 
 	for _, inst := range installments {
+		acct := accounts[inst.TaxAccountID]
+		if reason := unresolvableInstallmentReason(inst, acct); reason != "" {
+			logger.Warn("tax installment-due sweep: skipping installment",
+				"installment_id", inst.ID.String(),
+				"tax_account_id", inst.TaxAccountID.String(),
+				"tenant_id", inst.TenantID.String(),
+				"reason", reason)
+			continue
+		}
+
 		if err := inst.MarkDue(systemActorID); err != nil {
 			// Already non-pending (race condition); skip silently.
 			continue
 		}
 
-		acct := accountMap[inst.TaxAccountID]
-		var (
-			propertyID   *sharedDomain.ID
-			ownerID      *sharedDomain.ID
-			taxAuthority string
-			tenantID     sharedDomain.ID
-			description  string
-		)
-		if acct != nil {
-			pid := acct.PropertyID
-			propertyID = &pid
-			oid := acct.OwnerID
-			ownerID = &oid
-			taxAuthority = acct.TaxJurisdiction
-			tenantID = acct.TenantID
+		ownerID := acct.OwnerID
+		taxAuthority := defaultTaxAuthorityLabel
+		if acct.TaxCenter != nil && strings.TrimSpace(*acct.TaxCenter) != "" {
+			taxAuthority = strings.TrimSpace(*acct.TaxCenter)
 		}
-		if taxAuthority == "" {
-			taxAuthority = "Tax Authority"
-		}
-		description = fmt.Sprintf(
+		description := fmt.Sprintf(
 			"Tax installment #%d for year %d",
 			inst.InstallmentNumber, inst.TaxYear,
 		)
@@ -209,10 +218,10 @@ func (s *ConsolidatedTaxService) MarkInstallmentsDue(ctx context.Context, within
 		evt := domain.NewTaxInstallmentDueEvent(
 			inst.ID,
 			inst.TaxAccountID,
-			tenantID,
+			acct.TenantID,
 			systemActorID,
-			propertyID,
-			ownerID,
+			nil, // no property link on installments — owner-level expense
+			&ownerID,
 			inst.Amount,
 			inst.DueDate,
 			inst.TaxYear,
@@ -222,21 +231,33 @@ func (s *ConsolidatedTaxService) MarkInstallmentsDue(ctx context.Context, within
 		)
 
 		transitioned = append(transitioned, inst)
-		events = append(events, pendingEvent{event: evt})
+		dueEvents = append(dueEvents, evt)
 	}
 
 	if len(transitioned) == 0 {
 		return 0, nil
 	}
 
-	// 5. Persist everything in a single transaction.
-	dueEvents := make([]sharedDomain.DomainEvent, 0, len(events))
-	for _, pe := range events {
-		dueEvents = append(dueEvents, pe.event)
-	}
-	if err = s.store.MarkInstallmentsDue(ctx, transitioned, dueEvents); err != nil {
+	// 4. Persist (per-tenant transactions inside the store).
+	if err = store.MarkInstallmentsDue(ctx, transitioned, dueEvents); err != nil {
 		return 0, fmt.Errorf("MarkInstallmentsDue transaction failed: %w", err)
 	}
 
 	return len(transitioned), nil
+}
+
+// unresolvableInstallmentReason returns why an installment cannot produce a due event, or "" when
+// it can.
+func unresolvableInstallmentReason(inst *domain.TaxInstallment, acct *domain.PropertyTaxAccount) string {
+	switch {
+	case acct == nil:
+		return "tax account not found"
+	case acct.TenantID.IsEmpty():
+		return "tax account has no tenant"
+	case acct.OwnerID.IsEmpty():
+		return "tax account has no owner"
+	case inst.TenantID != acct.TenantID:
+		return "installment tenant does not match tax account tenant"
+	}
+	return ""
 }

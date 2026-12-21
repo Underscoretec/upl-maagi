@@ -34,6 +34,8 @@ export interface RenterAccount {
   tenantId: string
   renterId: string
   renterName?: string
+  /** The renter's title code; none for a company. */
+  renterSalutation?: string
   renterEmail?: string
   renterPhone?: string
   leaseId: string
@@ -75,6 +77,8 @@ export interface OwnerAccount {
   tenantId: string
   ownerId: string
   ownerName?: string
+  /** The owner's title code; none for a company. */
+  ownerSalutation?: string
   ownerEmail?: string
   ownerPhone?: string
   status: OwnerAccountStatus

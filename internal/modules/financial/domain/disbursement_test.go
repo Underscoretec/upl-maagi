@@ -134,7 +134,6 @@ func TestCanEditFields(t *testing.T) {
 		{domain.DisbursementStatusPendingSignature, false},
 		{domain.DisbursementStatusDeposited, false},
 		{domain.DisbursementStatusConfirmed, false},
-		{domain.DisbursementStatusValidated, false},
 		{domain.DisbursementStatusCancelled, false},
 		{domain.DisbursementStatusFailed, false},
 	}
@@ -212,23 +211,6 @@ func buildTransitionTests() []disbursementTransitionTest {
 			wantStatus: domain.DisbursementStatusConfirmed,
 		},
 		{
-			name:       "confirmed → validated",
-			fromStatus: domain.DisbursementStatusConfirmed,
-			setupFn: func(d *domain.Disbursement) error {
-				if err := d.RequestSignature(someID()); err != nil {
-					return err
-				}
-				if err := d.MarkDeposited(someTime(), someDocIDPtr(), "", someID()); err != nil {
-					return err
-				}
-				return d.Confirm(someTime(), someDocIDPtr(), "", someID())
-			},
-			triggerFn: func(d *domain.Disbursement) error {
-				return d.Validate(someID())
-			},
-			wantStatus: domain.DisbursementStatusValidated,
-		},
-		{
 			name:       "draft → cancelled",
 			fromStatus: domain.DisbursementStatusDraft,
 			setupFn:    func(d *domain.Disbursement) error { return nil },
@@ -259,23 +241,6 @@ func buildTransitionTests() []disbursementTransitionTest {
 			},
 			triggerFn: func(d *domain.Disbursement) error {
 				return d.Cancel("deposit rejected", someID())
-			},
-			wantStatus: domain.DisbursementStatusCancelled,
-		},
-		{
-			name:       "confirmed → cancelled",
-			fromStatus: domain.DisbursementStatusConfirmed,
-			setupFn: func(d *domain.Disbursement) error {
-				if err := d.RequestSignature(someID()); err != nil {
-					return err
-				}
-				if err := d.MarkDeposited(someTime(), someDocIDPtr(), "", someID()); err != nil {
-					return err
-				}
-				return d.Confirm(someTime(), someDocIDPtr(), "", someID())
-			},
-			triggerFn: func(d *domain.Disbursement) error {
-				return d.Cancel("confirmation failed", someID())
 			},
 			wantStatus: domain.DisbursementStatusCancelled,
 		},
@@ -335,18 +300,8 @@ func buildTransitionTests() []disbursementTransitionTest {
 			wantErrCode: "invalid_disbursement_transition",
 		},
 		{
-			name:       "draft → Validate (skips all steps)",
-			fromStatus: domain.DisbursementStatusDraft,
-			setupFn:    func(d *domain.Disbursement) error { return nil },
-			triggerFn: func(d *domain.Disbursement) error {
-				return d.Validate(someID())
-			},
-			wantStatus:  domain.DisbursementStatusDraft,
-			wantErrCode: "invalid_disbursement_transition",
-		},
-		{
-			name:       "validated → Cancel (terminal — cannot cancel)",
-			fromStatus: domain.DisbursementStatusValidated,
+			name:       "confirmed → Cancel (paid — terminal)",
+			fromStatus: domain.DisbursementStatusConfirmed,
 			setupFn: func(d *domain.Disbursement) error {
 				if err := d.RequestSignature(someID()); err != nil {
 					return err
@@ -354,20 +309,17 @@ func buildTransitionTests() []disbursementTransitionTest {
 				if err := d.MarkDeposited(someTime(), someDocIDPtr(), "", someID()); err != nil {
 					return err
 				}
-				if err := d.Confirm(someTime(), someDocIDPtr(), "", someID()); err != nil {
-					return err
-				}
-				return d.Validate(someID())
+				return d.Confirm(someTime(), someDocIDPtr(), "", someID())
 			},
 			triggerFn: func(d *domain.Disbursement) error {
 				return d.Cancel("too late", someID())
 			},
-			wantStatus:  domain.DisbursementStatusValidated,
+			wantStatus:  domain.DisbursementStatusConfirmed,
 			wantErrCode: "invalid_disbursement_transition",
 		},
 		{
-			name:       "validated → Fail (terminal — cannot fail)",
-			fromStatus: domain.DisbursementStatusValidated,
+			name:       "confirmed → Fail (paid — terminal)",
+			fromStatus: domain.DisbursementStatusConfirmed,
 			setupFn: func(d *domain.Disbursement) error {
 				if err := d.RequestSignature(someID()); err != nil {
 					return err
@@ -375,15 +327,12 @@ func buildTransitionTests() []disbursementTransitionTest {
 				if err := d.MarkDeposited(someTime(), someDocIDPtr(), "", someID()); err != nil {
 					return err
 				}
-				if err := d.Confirm(someTime(), someDocIDPtr(), "", someID()); err != nil {
-					return err
-				}
-				return d.Validate(someID())
+				return d.Confirm(someTime(), someDocIDPtr(), "", someID())
 			},
 			triggerFn: func(d *domain.Disbursement) error {
 				return d.Fail("too late", someID())
 			},
-			wantStatus:  domain.DisbursementStatusValidated,
+			wantStatus:  domain.DisbursementStatusConfirmed,
 			wantErrCode: "invalid_disbursement_transition",
 		},
 		{
@@ -499,19 +448,50 @@ func TestConfirm_SetsAuditFields(t *testing.T) {
 	assert.Equal(t, docID, *d.ConfirmationDocumentID)
 }
 
-func TestValidate_SetsAuditFields(t *testing.T) {
+func TestMarkDeposited_MobileMoneyIsPaidWhenSent(t *testing.T) {
 	d := newDisbursementFixture(t)
+	d.Method = domain.DisbursementMethodMobileMoney
 	require.NoError(t, d.RequestSignature(someID()))
-	require.NoError(t, d.MarkDeposited(someTime(), someDocIDPtr(), "", someID()))
-	require.NoError(t, d.Confirm(someTime(), someDocIDPtr(), "", someID()))
 
 	by := someID()
-	before := time.Now().UTC()
-	err := d.Validate(by)
+	at := time.Now().UTC().Add(-5 * time.Minute)
+	require.NoError(t, d.MarkDeposited(at, nil, "OM-77812", by))
+	assert.Equal(t, domain.DisbursementStatusConfirmed, d.Status, "mobile money clears when it is sent")
+	require.NotNil(t, d.DepositedAt)
+	require.NotNil(t, d.ConfirmedAt)
+	assert.Equal(t, at.UTC(), d.ConfirmedAt.UTC())
+	assert.Equal(t, by, *d.ConfirmedBy)
+	assert.Equal(t, "OM-77812", d.ConfirmationReference, "the send reference is the proof")
+	assert.Error(t, d.Confirm(someTime(), nil, "again", by), "already paid")
+
+	events := d.GetEvents()
+	require.Len(t, events, 1, "paid once")
+	paid, ok := events[0].(domain.DisbursementPaidEvent)
+	require.True(t, ok)
+	assert.Equal(t, domain.DisbursementPaidEventType, paid.GetEventType())
+	assert.Equal(t, "OM-77812", paid.Reference)
+	assert.Equal(t, d.PayeeID, paid.PayeeID)
+}
+
+func TestMarkDeposited_BankTransferWaitsForConfirmation(t *testing.T) {
+	d := newDisbursementFixture(t)
+	d.Method = domain.DisbursementMethodBankTransfer
+	require.NoError(t, d.RequestSignature(someID()))
+	require.NoError(t, d.MarkDeposited(someTime(), nil, "VIR-1", someID()))
+	assert.Equal(t, domain.DisbursementStatusDeposited, d.Status)
+	assert.Nil(t, d.ConfirmedAt)
+	assert.Empty(t, d.GetEvents(), "not paid yet")
+
+	require.NoError(t, d.Confirm(someTime(), nil, "BANK-OK", someID()))
+	require.Len(t, d.GetEvents(), 1, "paid when the money arrives")
+}
+
+func TestNewImportedDisbursement_IsPaidWithoutNotice(t *testing.T) {
+	d, err := domain.NewImportedDisbursement(sharedDomain.NewID(), someID(), domain.PayeeTypeOwner, sharedDomain.NewID(),
+		[]byte(`{}`), sharedDomain.NewMoneyFromMinorUnits(1000, "XOF"), domain.DisbursementMethodMobileMoney, someTime())
 	require.NoError(t, err)
-	require.NotNil(t, d.ValidatedAt)
-	assert.Equal(t, by, *d.ValidatedBy)
-	assert.False(t, d.ValidatedAt.Before(before))
+	assert.Equal(t, domain.DisbursementStatusConfirmed, d.Status)
+	assert.Empty(t, d.GetEvents(), "history is not announced to owners")
 }
 
 func TestCancel_SetsAuditFields(t *testing.T) {

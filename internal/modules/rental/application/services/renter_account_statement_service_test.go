@@ -131,16 +131,16 @@ func TestBuildRenterBlock_DisplayNameWithSalutation(t *testing.T) {
 	mrs := "mrs"
 	person.Salutation = &mrs
 
-	fr := buildRenterBlock(person, "fr")
+	fr := buildRenterBlock(person, "fr", true)
 	if fr.DisplayName != "Mme Awa Diallo" || fr.Salutation == nil || *fr.Salutation != "mrs" {
 		t.Errorf("person fr: got %q / %v", fr.DisplayName, fr.Salutation)
 	}
-	if en := buildRenterBlock(person, "en"); en.DisplayName != "Mrs Awa Diallo" {
+	if en := buildRenterBlock(person, "en", true); en.DisplayName != "Mrs Awa Diallo" {
 		t.Errorf("person en: got %q", en.DisplayName)
 	}
 
 	person.Salutation = nil
-	if bare := buildRenterBlock(person, "fr"); bare.DisplayName != "Awa Diallo" || bare.Salutation != nil {
+	if bare := buildRenterBlock(person, "fr", true); bare.DisplayName != "Awa Diallo" || bare.Salutation != nil {
 		t.Errorf("no salutation: got %q / %v", bare.DisplayName, bare.Salutation)
 	}
 
@@ -148,10 +148,10 @@ func TestBuildRenterBlock_DisplayNameWithSalutation(t *testing.T) {
 	name, contact, mr := "SCI Kncig", "Kouassi", "mr"
 	company.RenterType = rentalDomain.RenterTypeCompany
 	company.CompanyName, company.ContactPersonName, company.Salutation = &name, &contact, &mr
-	if got := buildRenterBlock(company, "fr").DisplayName; got != "SCI Kncig, représentée par M. Kouassi" {
+	if got := buildRenterBlock(company, "fr", true).DisplayName; got != "SCI Kncig, représentée par M. Kouassi" {
 		t.Errorf("company fr: got %q", got)
 	}
-	if got := buildRenterBlock(company, "en").DisplayName; got != "SCI Kncig, represented by Mr Kouassi" {
+	if got := buildRenterBlock(company, "en", true).DisplayName; got != "SCI Kncig, represented by Mr Kouassi" {
 		t.Errorf("company en: got %q", got)
 	}
 }

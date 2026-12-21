@@ -526,6 +526,8 @@ Lease:
   type: object
   description: Lease agreement between landlord and renter
   properties:
+    rent_withholding:
+      $ref: ./rental.yaml#/RentWithholding
     id:
       type: string
       format: uuid
@@ -669,6 +671,8 @@ CreateLeaseRequest:
       $ref: ./rental.yaml#/LeaseTerms
     rental_conditions:
       $ref: ./rental.yaml#/RentalConditions
+    rent_withholding:
+      $ref: ./rental.yaml#/RentWithholdingInput
 UpdateLeaseRequest:
   type: object
   properties:
@@ -1683,6 +1687,9 @@ LeaseMonthlyInvoicePreview:
       type: [string, "null"]
     renter_name:
       type: [string, "null"]
+    renter_salutation:
+      type: [string, "null"]
+      description: "The person's title code (mr, mrs, miss, dr, me, pr); none for a company."
     month:
       type: string
       example: '2025-06'
@@ -3009,3 +3016,79 @@ PatchPaymentRequest:
       $ref: ./common.yaml#/Money
   required:
   - action
+RentWithholding:
+  type: object
+  description: >-
+    Period during which the renter withholds the owner's tax instalment from the rent and pays the tax
+    authority itself (renter withholding at source). Absent when the renter pays the full rent.
+  properties:
+    from:
+      type: string
+      format: date-time
+      description: First day of withholding (a calendar day, time 00:00 UTC).
+    to:
+      type: string
+      format: date-time
+      description: Last day of withholding; absent when open-ended.
+RentWithholdingInput:
+  type: object
+  description: >-
+    Sets the renter's withholding period, or clears it with `from: null`. Allowed only for the renter
+    types (and, when the country limits them, lease types) of the country's rule;
+    otherwise 400 `rental.lease.withholding_not_allowed`. Dates out of order or a start after the lease end
+    give 400 `rental.lease.withholding_dates_invalid`.
+  properties:
+    from:
+      type: [string, "null"]
+      format: date-time
+    to:
+      type: [string, "null"]
+      format: date-time
+RentWithholdingRuleResponse:
+  type: object
+  properties:
+    available:
+      type: boolean
+      description: False when the agency's country has no renter withholding that fiscal year.
+    rule:
+      type: object
+      properties:
+        fiscal_year:
+          type: integer
+        renter_types:
+          type: array
+          items:
+            type: string
+            enum: [individual, company, association, government]
+        lease_types:
+          type: array
+          description: Empty when every lease type may carry withholding.
+          items:
+            type: string
+        rates:
+          type: array
+          description: Rate by the owner's rate category (from the taxpayer categories of the country pack).
+          items:
+            type: object
+            properties:
+              rate_category:
+                type: string
+              rate_bps:
+                type: integer
+                description: Basis points (1200 = 12%).
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+          description: Rent notice line label per language; "{rate}" stands for the rate.
+        proofs:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              labels:
+                type: object
+                additionalProperties:
+                  type: string

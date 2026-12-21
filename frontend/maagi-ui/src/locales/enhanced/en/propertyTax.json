@@ -2,8 +2,8 @@
   "title": "Property Tax Center",
   "subtitle": "Manage property tax notices, payments, and reports",
   "records": {
-    "title": "Property Tax Records",
-    "subtitle": "Tax declarations and quarterly payment status for {year}",
+    "title": "Tax declarations",
+    "subtitle": "Declarations and quarterly payment status for {year}",
     "searchPlaceholder": "Search by owner, property, or tax center...",
     "filters": {
       "allStatuses": "All Statuses",
@@ -24,16 +24,19 @@
       "totalPaid": "Total Paid",
       "balance": "Balance"
     },
-    "showingRecords": "Showing {count} records for {year}",
-    "noRecords": "No tax records found",
+    "showingRecords": "Showing {count} declarations for {year}",
+    "noRecords": "No declarations found",
     "noRecordsHint": "No property tax declarations match your filters",
     "statusLegend": "Status Legend",
     "noProperty": "No property linked",
     "deleteConfirm": {
-      "title": "Delete Tax Record",
-      "message": "Are you sure you want to delete the tax record for {owner}? This action cannot be undone."
+      "title": "Delete declaration",
+      "message": "Are you sure you want to delete the declaration for {owner}? This action cannot be undone."
     },
-    "sensitiveInfo": "Sensitive information - masked for security"
+    "sensitiveInfo": "Sensitive information - masked for security",
+    "loadFailed": "Declarations could not be loaded. Please try again.",
+    "deleteFailed": "The declaration could not be deleted. Please try again.",
+    "ownerPropertyCount": "{count} declarations for this owner"
   },
   "quarter": {
     "mar15": "Mar 15",
@@ -63,8 +66,8 @@
     "legal": "Legal proceedings active"
   },
   "dashboard": {
-    "title": "Property Tax Management",
-    "subtitle": "Monitor and manage property tax payments across all properties",
+    "title": "Tax overview",
+    "subtitle": "Declarations, payments and deadlines for the year at a glance",
     "quarterlyStatus": "Quarterly Payment Status",
     "paid": "paid",
     "partial": "partial",
@@ -244,8 +247,8 @@
   },
   "amendingDeclarations": "Amending Declarations",
   "reports": {
-    "title": "Tax Reports",
-    "subtitle": "View collection statistics, payment trends, and delinquency reports",
+    "title": "Tax reports",
+    "subtitle": "Collections, payment trends, arrears, declaration fees and tax rates",
     "collectionSummary": "Collection Summary",
     "paymentTrends": "Payment Trends",
     "delinquency": "Delinquency",
@@ -296,7 +299,7 @@
     "pdfGenerationFailed": "Failed to generate PDF. Please try again."
   },
   "createRecord": {
-    "title": "Create Tax Record",
+    "title": "New declaration",
     "subtitle": "Manually add a new property tax declaration",
     "owner": "Property Owner",
     "selectOwner": "Select an owner",
@@ -316,13 +319,13 @@
     "totalDueExplanation": "Annual tax + previous arrears + penalties",
     "notes": "Notes",
     "notesPlaceholder": "Add any additional notes...",
-    "createButton": "Create Tax Record",
+    "createButton": "Create declaration",
     "errors": {
       "ownerRequired": "Please select an owner",
       "taxCenterRequired": "Please select a tax center",
       "taxYearRequired": "Please select a tax year",
       "amountRequired": "Please enter a valid annual tax amount",
-      "createFailed": "Failed to create tax record. Please try again."
+      "createFailed": "The declaration could not be created. Please try again."
     }
   }
 }

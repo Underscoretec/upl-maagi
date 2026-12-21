@@ -275,8 +275,10 @@
 </template>
 
 <script setup lang="ts">
+import { promptDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { useRoute, useRouter } from 'vue-router'
 import {
   PlusIcon,
@@ -478,7 +480,7 @@ async function handleAction(action: string, lease: Lease) {
 // Sign a lease: prompt for the signed-contract URL (signature happens
 // out-of-band — DocuSign, paper, etc.) then PATCH-on-action sign.
 async function handleSignLease(lease: Lease) {
-  const url = window.prompt(t('leases.actions.signLeasePrompt'))
+  const url = await promptDialog({ message: t('leases.actions.signLeasePrompt'), placeholder: 'https://', confirmLabel: t('common.confirmDialog.continue') })
   if (!url) return
   try {
     await leaseStore.signLease(lease.id, url)
@@ -494,7 +496,7 @@ async function handleSignLease(lease: Lease) {
 // Handle document generation for a lease
 async function handleGenerateDocument(lease: Lease, docType: 'invoice' | 'receipt') {
   const leaseLabel = lease.leaseNumber || lease.id.slice(-8).toUpperCase()
-  const renterName = lease.renterName || lease.tenantName || ''
+  const renterName = titledName(lease.renterName || lease.tenantName, lease.renterSalutation, t)
   const entityRef = docType === 'invoice'
     ? `rental_invoice:${lease.id}`
     : `lease:${lease.id}`

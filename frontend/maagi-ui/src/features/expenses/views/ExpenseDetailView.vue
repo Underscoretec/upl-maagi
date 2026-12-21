@@ -195,75 +195,7 @@
     </div>
 
     <!-- Mark Paid dialog -->
-    <div
-      v-if="showPaidDialog"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      role="dialog"
-      :aria-label="t('expenses.dialogs.paidTitle')"
-      aria-modal="true"
-    >
-      <div class="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full mx-4">
-        <h3 class="text-base font-semibold text-gray-900 mb-3">{{ t('expenses.dialogs.paidTitle') }}</h3>
-        <label for="paid-at" class="block text-sm text-gray-700 mb-1">
-          {{ t('expenses.dialogs.paidAt') }}
-          <span class="text-red-500">*</span>
-        </label>
-        <input
-          id="paid-at"
-          v-model="paidAt"
-          type="date"
-          class="block w-full rounded-md border border-gray-300 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-        />
-        <div class="mt-3 space-y-3">
-          <div>
-            <label for="paid-channel" class="block text-sm text-gray-700 mb-1">{{ t('expenses.payment.channel') }}</label>
-            <select
-              id="paid-channel"
-              v-model="paidChannel"
-              class="block w-full rounded-md border border-gray-300 text-sm py-2 pl-2 pr-8 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              data-testid="paid-channel"
-            >
-              <option value="">{{ t('expenses.payment.channelNone') }}</option>
-              <option v-for="m in channelOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
-            </select>
-          </div>
-          <div>
-            <label for="paid-channel-detail" class="block text-sm text-gray-700 mb-1">{{ t('expenses.payment.channelDetail') }}</label>
-            <input
-              id="paid-channel-detail"
-              v-model="paidChannelDetail"
-              type="text"
-              maxlength="200"
-              :placeholder="t('expenses.payment.channelDetailPlaceholder')"
-              class="block w-full rounded-md border border-gray-300 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-          <div>
-            <label for="paid-reference" class="block text-sm text-gray-700 mb-1">{{ t('expenses.payment.paymentReference') }}</label>
-            <input
-              id="paid-reference"
-              v-model="paidReference"
-              type="text"
-              maxlength="200"
-              class="block w-full rounded-md border border-gray-300 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-        </div>
-        <p v-if="paidError" class="mt-3 text-sm text-red-600" role="alert">{{ paidError }}</p>
-        <div class="mt-4 flex justify-end gap-2">
-          <button class="btn-secondary text-sm" @click="showPaidDialog = false">
-            {{ t('common.cancel') }}
-          </button>
-          <button
-            :disabled="!paidAt"
-            class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm disabled:opacity-50"
-            @click="handleMarkPaid"
-          >
-            {{ t('expenses.actions.markPaid') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ExpensePayDialog v-model="showPaidDialog" :submit="payExpense" />
 
     <!-- Void dialog -->
     <div
@@ -314,7 +246,7 @@ import ExpenseTimeline from '../components/ExpenseTimeline.vue'
 import ReceiptDropzone from '../components/ReceiptDropzone.vue'
 import ReceiptThumbnailGrid from '../components/ReceiptThumbnailGrid.vue'
 import { usePaymentMethodsStore } from '@/stores/paymentMethods'
-import { statementLineErrorMessage } from '../utils/statementLine'
+import ExpensePayDialog, { type ExpensePayDetails } from '../components/ExpensePayDialog.vue'
 import { formatMoney } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { apiClient, handleApiResponse } from '@/services/apiClient'
@@ -336,12 +268,7 @@ const showRejectDialog = ref(false)
 const showPaidDialog = ref(false)
 const showVoidDialog = ref(false)
 const rejectReason = ref('')
-const paidAt = ref(new Date().toISOString().split('T')[0])
 const voidReason = ref('')
-const paidChannel = ref('')
-const paidChannelDetail = ref('')
-const paidReference = ref('')
-const paidError = ref('')
 
 const paymentMethodsStore = usePaymentMethodsStore()
 const channelOptions = computed(() => paymentMethodsStore.options(locale.value.startsWith('fr') ? 'fr' : 'en'))
@@ -403,23 +330,10 @@ async function handleReject() {
   rejectReason.value = ''
 }
 
-async function handleMarkPaid() {
-  if (!expense.value || !paidAt.value) return
-  paidError.value = ''
-  const details: { channel?: string; channel_detail?: string; payment_reference?: string } = {}
-  if (paidChannel.value) details.channel = paidChannel.value
-  if (paidChannelDetail.value.trim()) details.channel_detail = paidChannelDetail.value.trim()
-  if (paidReference.value.trim()) details.payment_reference = paidReference.value.trim()
-  try {
-    await store.markPaid(expense.value.id, `${paidAt.value}T00:00:00Z`, details)
-  } catch (err: unknown) {
-    paidError.value = statementLineErrorMessage(err, t) ?? store.error ?? t('expenses.errors.generic')
-    return
-  }
-  showPaidDialog.value = false
-  paidChannel.value = ''
-  paidChannelDetail.value = ''
-  paidReference.value = ''
+async function payExpense(paidAt: string, details: ExpensePayDetails): Promise<void> {
+  if (!expense.value) return
+  // The store rethrows; the dialog turns the error into a sentence.
+  await store.markPaid(expense.value.id, paidAt, details)
 }
 
 async function handleVoid() {

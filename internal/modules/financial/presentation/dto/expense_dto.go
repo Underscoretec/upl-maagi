@@ -173,6 +173,8 @@ type ExpenseResponse struct {
 	UpdatedAt           string                 `json:"updated_at"`
 	CreatedBy           string                 `json:"created_by"`
 	Version             int                    `json:"version"`
+	// PaymentInProgress is the vendor payment under way that pays this bill, if any.
+	PaymentInProgress *services.OpenBillPayment `json:"payment_in_progress,omitempty"`
 }
 
 // ExpenseMonthlyPointResponse is the per-month data point in the statistics trend.

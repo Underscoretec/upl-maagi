@@ -133,7 +133,6 @@ func TestGetControlCenter_BlockAssembly(t *testing.T) {
 			PendingSignatureCount: 1, PendingSignatureTotal: 10000,
 			PendingDepositCount: 2, PendingDepositTotal: 20000,
 			PendingConfirmationCount: 1, PendingConfirmationTotal: 5000,
-			PendingValidationCount: 0, PendingValidationTotal: 0,
 			BlockedCount: 1, BlockedTotal: 7000,
 			Currency: "XOF",
 			OwnersReadyCount: 3, SuppliersReadyCount: 1, BatchesAwaitingApprovalCount: 2,

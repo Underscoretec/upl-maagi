@@ -23,6 +23,14 @@ MAAGI supports multiple key providers through the `KeyProvider` interface:
 | `VaultKeyProvider` | Production with HashiCorp Vault | 🔄 Planned |
 | `AWSKMSKeyProvider` | Production with AWS Key Management Service | 🔄 Planned |
 
+### Which key each environment uses
+
+| Environment | Key source |
+|-------------|------------|
+| Development | Local key (`ENCRYPTION_MASTER_KEY` in `.env.local`) |
+| Staging | Local key. The deploy writes `ENCRYPTION_MASTER_KEY` into `.env`: the `ENCRYPTION_MASTER_KEY` secret, else a key derived from `ENCRYPTION_KEY`. Staging's Vault runs in memory and keeps nothing across a restart, so it holds no keys. |
+| Production | Vault (`USE_VAULT_ENCRYPTION=true`), key versions under `secret/maagi/encryption/keys` |
+
 ## Local Key Provider Setup
 
 The `LocalKeyProvider` uses environment variables for key storage. This is suitable for:

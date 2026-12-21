@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.42.0
+  version: 1.62.0
   description: 'Comprehensive REST API for the MAAGI Real Estate Management System.
 
 
@@ -790,6 +790,10 @@ paths:
     $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}
   /payment-destinations/{id}/payments:
     $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}~1payments
+  /payment-destinations/{id}/history:
+    $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}~1history
+  /payment-destinations/{id}/details:
+    $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}~1details
   /payment-destinations/{id}/verify:
     $ref: ./paths/disbursements.yaml#/~1payment-destinations~1{id}~1verify
   /documents:
@@ -872,6 +876,10 @@ paths:
     $ref: ./paths/financial.yaml#/~1accounts~1owners~1ledger~1batch
   /accounts/owners/pending-payout:
     $ref: ./paths/financial.yaml#/~1accounts~1owners~1pending-payout
+  /accounts/owners/funds:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1funds
+  /accounts/owners/funds/{owner_id}:
+    $ref: ./paths/financial.yaml#/~1accounts~1owners~1funds~1{owner_id}
   /accounts/owners/stats:
     $ref: ./paths/financial.yaml#/~1accounts~1owners~1stats
   /accounts/owners/{id}:
@@ -1208,6 +1216,10 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners~1me~1activities~1recent
   /owners/me/activities/urgent:
     $ref: ./paths/owners.yaml#/~1owners~1me~1activities~1urgent
+  /owners/me/tax/funding-plans:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1funding-plans
+  /owners/me/tax/funding-plans/versions/{id}:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1funding-plans~1versions~1{id}
   /owners/me/agreements:
     $ref: ./paths/owners.yaml#/~1owners~1me~1agreements
   /owners/me/agreements/{id}:
@@ -1919,6 +1931,56 @@ paths:
     $ref: ./paths/roles.yaml#/~1role-assignments~1bulk
   /role-assignments/users/{user_id}/roles/{role_id}:
     $ref: ./paths/roles.yaml#/~1role-assignments~1users~1{user_id}~1roles~1{role_id}
+  /tax/fiscal-profiles:
+    $ref: ./paths/tax.yaml#/~1tax~1fiscal-profiles
+  /tax/fiscal-profiles/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1fiscal-profiles~1{id}
+  /tax/funding-plans:
+    $ref: ./paths/tax.yaml#/~1tax~1funding-plans
+  /tax/funding-plans/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1funding-plans~1{id}
+  /tax/funding-plans/versions/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1funding-plans~1versions~1{id}
+  /tax/taxable-assets:
+    $ref: ./paths/tax.yaml#/~1tax~1taxable-assets
+  /tax/taxable-assets/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1taxable-assets~1{id}
+  /tax/taxable-assets/{id}/properties:
+    $ref: ./paths/tax.yaml#/~1tax~1taxable-assets~1{id}~1properties
+  /tax/taxable-assets/{id}/properties/{link_id}:
+    $ref: ./paths/tax.yaml#/~1tax~1taxable-assets~1{id}~1properties~1{link_id}
+  /tax/rule-sets:
+    $ref: ./paths/tax.yaml#/~1tax~1rule-sets
+  /tax/rule-sets/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1rule-sets~1{id}
+  /tax/rule-sets/{id}/fee-preview:
+    $ref: ./paths/tax.yaml#/~1tax~1rule-sets~1{id}~1fee-preview
+  /tax/reports/declaration-fees:
+    $ref: ./paths/tax.yaml#/~1tax~1reports~1declaration-fees
+  /tax/rules-catalog:
+    $ref: ./paths/tax.yaml#/~1tax~1rules-catalog
+  /tax/authority:
+    $ref: ./paths/tax.yaml#/~1tax~1authority
+  /tax/withholding-proofs:
+    $ref: ./paths/tax.yaml#/~1tax~1withholding-proofs
+  /tax/withholding-proofs/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1withholding-proofs~1{id}
+  /tax/withholding-proofs/{id}/documents:
+    $ref: ./paths/tax.yaml#/~1tax~1withholding-proofs~1{id}~1documents
+  /tax/withholding-proofs/{id}/documents/{document_id}:
+    $ref: ./paths/tax.yaml#/~1tax~1withholding-proofs~1{id}~1documents~1{document_id}
+  /tax/fiscal-years:
+    $ref: ./paths/tax.yaml#/~1tax~1fiscal-years
+  /tax/dossiers:
+    $ref: ./paths/tax.yaml#/~1tax~1dossiers
+  /tax/dossiers/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1dossiers~1{id}
+  /tax/notices:
+    $ref: ./paths/tax.yaml#/~1tax~1notices
+  /tax/notices/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1notices~1{id}
+  /tax/obligations:
+    $ref: ./paths/tax.yaml#/~1tax~1obligations
   /tax/accounts/lookup:
     $ref: ./paths/tax.yaml#/~1tax~1accounts~1lookup
   /tax/accounts/{id}/full:
@@ -2093,6 +2155,8 @@ paths:
     $ref: ./paths/rental.yaml#/~1leases~1export
   /leases/stats:
     $ref: ./paths/rental.yaml#/~1leases~1stats
+  /leases/withholding-rule:
+    $ref: ./paths/rental.yaml#/~1leases~1withholding-rule
   /maintenance/activity:
     $ref: ./paths/maintenance.yaml#/~1maintenance~1activity
   /maintenance/requests/{id}/attachments:
@@ -2149,12 +2213,24 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners~1me~1statements~1{statement_id}~1pdf
   /owners/me/statements/preview:
     $ref: ./paths/owners.yaml#/~1owners~1me~1statements~1preview
+  /payment-batches:
+    $ref: ./paths/financial.yaml#/~1payment-batches
   /payment-batches/{id}:
     $ref: ./paths/financial.yaml#/~1payment-batches~1{id}
   /payment-batches/{id}/complete:
     $ref: ./paths/financial.yaml#/~1payment-batches~1{id}~1complete
   /payment-batches/{id}/retry-failed:
     $ref: ./paths/financial.yaml#/~1payment-batches~1{id}~1retry-failed
+  /accounts/agency/funds:
+    $ref: ./paths/financial.yaml#/~1accounts~1agency~1funds
+  /payment-exceptions:
+    $ref: ./paths/financial.yaml#/~1payment-exceptions
+  /payment-exceptions/{key}:
+    $ref: ./paths/financial.yaml#/~1payment-exceptions~1{key}
+  /owner-recovery-plans:
+    $ref: ./paths/financial.yaml#/~1owner-recovery-plans
+  /owner-recovery-plans/{id}:
+    $ref: ./paths/financial.yaml#/~1owner-recovery-plans~1{id}
   /payment-links:
     $ref: ./paths/financial.yaml#/~1payment-links
   /payment-links/{id}:
@@ -2508,6 +2584,13 @@ tags:
 - name: Analytics
 - name: Tax Management
 - name: Tax Accounts
+- name: Tax Fiscal Profiles
+- name: Tax Taxable Assets
+- name: Tax Funding Plans
+- name: Tax Rule Sets
+- name: Tax Reports
+- name: Tax Files
+  description: Fiscal years, yearly tax files, DGI notices and instalments
 - name: Tax Assessments
 - name: Property Manager Dashboard
 - name: Document Template Setup

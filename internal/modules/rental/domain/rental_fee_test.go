@@ -91,11 +91,11 @@ func (suite *RentalFeeTestSuite) TestRentalFees_AddOneTimeFee() {
 	fees := &RentalFees{}
 
 	fee := RentalFee{
-		ID:          "fee-1",
-		Name:        "Application Fee",
-		Amount:      domain.Money{Amount: 50000, Currency: "XOF"},
-		Mandatory:   true,
-		Refundable:  false,
+		ID:         "fee-1",
+		Name:       "Application Fee",
+		Amount:     domain.Money{Amount: 50000, Currency: "XOF"},
+		Mandatory:  true,
+		Refundable: false,
 	}
 
 	err := fees.AddOneTimeFee(fee)

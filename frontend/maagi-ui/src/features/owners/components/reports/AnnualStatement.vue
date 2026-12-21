@@ -103,7 +103,7 @@
               {{ $t('owner.reports.annualStatement.owner.mandant') }}
             </p>
             <p class="mt-0.5 text-base font-semibold text-gray-900">
-              {{ statement.owner.name }}<template v-if="statement.owner.code"> — {{ statement.owner.code }}</template>
+              {{ titledName(statement.owner.name, statement.owner.salutation, t) }}<template v-if="statement.owner.code"> — {{ statement.owner.code }}</template>
             </p>
           </div>
           <div>
@@ -174,7 +174,7 @@
               class="flex items-center justify-between text-sm"
             >
               <div>
-                <span class="font-medium text-gray-900">{{ arrear.tenantName }}</span>
+                <span class="font-medium text-gray-900">{{ titledName(arrear.tenantName, arrear.tenantSalutation, t) }}</span>
                 <span class="ml-2 text-gray-500">
                   ({{ $t('owner.reports.annualStatement.arrearsOrigin') }}: {{ arrear.originPeriod }})
                 </span>
@@ -359,6 +359,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import { ArrowDownTrayIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 import type { AnnualOwnerStatement } from '@/types/ownerPortal'
 import { ownerPortalService } from '@/services/ownerPortalService'

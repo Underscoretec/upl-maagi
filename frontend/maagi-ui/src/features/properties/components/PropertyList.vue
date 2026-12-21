@@ -590,6 +590,7 @@
 </template>
 
 <script setup lang="ts">
+import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -713,18 +714,12 @@ const quickFilters = computed(() => [
 
 // Owner options for filter dropdown
 const ownerOptions = computed(() => {
-  return ownerStore.owners.map(owner => {
-    let label: string
-    // Check for all non-individual types that use companyName
-    if ((owner.ownerType === 'company' || owner.ownerType === 'corporate' ||
-         owner.ownerType === 'trust' || owner.ownerType === 'partnership' ||
-         owner.ownerType === 'joint_tenancy') && owner.companyName) {
-      label = owner.companyName
-    } else {
-      label = `${owner.firstName} ${owner.lastName}`.trim()
-    }
-    return { value: owner.id, label: label || owner.email }
-  }).sort((a, b) => a.label.localeCompare(b.label))
+  return ownerStore.owners.map(owner => ({
+    value: owner.id,
+    label: titledPartyName(owner, t) || owner.email,
+    sortKey: partyName(owner) || owner.email || ''
+  })).sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+    .map(({ value, label }) => ({ value, label }))
 })
 
 // Computed - Stats
@@ -909,15 +904,7 @@ function handleCodeCopied(code: string) {
 const ownerNamesMap = computed(() => {
   const map = new Map<string, string>()
   for (const owner of ownerStore.owners) {
-    let displayName: string
-    // Check for all non-individual types that use companyName
-    if ((owner.ownerType === 'company' || owner.ownerType === 'corporate' ||
-         owner.ownerType === 'trust' || owner.ownerType === 'partnership' ||
-         owner.ownerType === 'joint_tenancy') && owner.companyName) {
-      displayName = owner.companyName
-    } else {
-      displayName = `${owner.firstName} ${owner.lastName}`.trim()
-    }
+    const displayName = titledPartyName(owner, t)
     if (displayName) {
       map.set(owner.id, displayName)
     }

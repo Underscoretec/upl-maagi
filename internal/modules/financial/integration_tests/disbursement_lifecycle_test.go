@@ -77,7 +77,6 @@ func buildDisbursementService(t *testing.T) *financialSvc.DisbursementService {
 	ownerAcctRepo := financialRepos.NewOwnerAccountRepository(sharedPilotPool)
 	renterAcctRepo := financialRepos.NewRenterAccountRepository(sharedPilotPool)
 	agencyAcctRepo := financialRepos.NewAgencyAccountRepository(sharedPilotPool)
-	_ = outboxStore
 	projector.WithAccountRepositories(ownerAcctRepo, renterAcctRepo, agencyAcctRepo)
 	// Transition now projects on the caller's pgx tx (ProjectInlineOnTx).
 	projector.WithPgxTxWriters(
@@ -97,6 +96,7 @@ func buildDisbursementService(t *testing.T) *financialSvc.DisbursementService {
 		&integrationStubPayeeResolver{},
 	)
 	svc.WithDisbursementPgxWriter(disbursementRepo.(*financialRepos.DisbursementRepository)).
+		WithOutbox(outboxStore).
 		WithTxManager(database.NewPgxTxManager(sharedPilotPool)).
 		WithPaymentRepository(financialRepos.NewDisbursementPaymentRepository(sharedPilotPool)).
 		WithChannelValidator(func(_ context.Context, _ sharedDomain.ID, code string) bool { return code != "carrier_pigeon" })
@@ -106,7 +106,7 @@ func buildDisbursementService(t *testing.T) *financialSvc.DisbursementService {
 func buildPartyAccountService(t *testing.T) *financialSvc.PartyAccountService {
 	t.Helper()
 	destinationRepo := financialRepos.NewPartyAccountRepository(sharedPilotPool, nil)
-	return financialSvc.NewPartyAccountService(destinationRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
+	return financialSvc.NewPartyAccountService(destinationRepo, destinationRepo, database.NewPgxTxManager(sharedPilotPool), &noopLogger{})
 }
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -246,7 +246,7 @@ func cleanupDestination(t *testing.T, tenantID, destID sharedDomain.ID) {
 // ─── Happy-path lifecycle ─────────────────────────────────────────────────────
 
 // TestDisbursementLifecycle_HappyPath exercises the complete lifecycle:
-// draft → pending_signature → deposited → confirmed → validated.
+// draft → pending_signature → deposited (Sent) → confirmed (Paid).
 //
 // It asserts:
 //   - Status progresses correctly at each step.
@@ -254,7 +254,7 @@ func cleanupDestination(t *testing.T, tenantID, destID sharedDomain.ID) {
 //   - The transaction category is owner_period_payout (for payee_type=owner).
 //   - The transaction's idempotency_key contains the disbursement ID.
 //   - At least one ledger entry is projected synchronously (visible before return).
-//   - validated_at and validated_by are populated after validate.
+//   - confirmed (Paid) is final: nothing more can be done to it.
 func TestDisbursementLifecycle_HappyPath(t *testing.T) {
 	ctx := context.Background()
 	tenantID := sharedDomain.NewID()
@@ -340,23 +340,18 @@ func TestDisbursementLifecycle_HappyPath(t *testing.T) {
 	assert.NotNil(t, disb.ConfirmedAt, "confirmed_at must be set")
 	assert.NotNil(t, disb.ConfirmationDocumentID, "confirmation_document_id must be set")
 
-	// ── Step 5: validate ──────────────────────────────────────────────────────
-	disb, err = svc.Transition(ctx, disb.ID, financialSvc.ActionValidate,
-		financialSvc.TransitionPayload{}, tenantID, actorID)
-	require.NoError(t, err, "validate transition must succeed")
-	assert.Equal(t, financialDomain.DisbursementStatusValidated, disb.Status,
-		"final status must be validated")
-	assert.NotNil(t, disb.ValidatedAt, "validated_at must be populated")
-	assert.NotNil(t, disb.ValidatedBy, "validated_by must be populated")
-	assert.Equal(t, actorID, *disb.ValidatedBy)
+	// Paid is final.
+	_, err = svc.Transition(ctx, disb.ID, financialSvc.ActionCancel,
+		financialSvc.TransitionPayload{Reason: "too late"}, tenantID, actorID)
+	require.Error(t, err, "a paid disbursement cannot be cancelled")
 }
 
 // ─── Error path: invalid transition from draft ────────────────────────────────
 
-// TestDisbursementLifecycle_InvalidTransition_DraftToValidate asserts that
-// attempting to validate a draft disbursement (skipping required steps) returns
+// TestDisbursementLifecycle_InvalidTransition_DraftToConfirm asserts that
+// attempting to confirm a draft disbursement (skipping required steps) returns
 // the domain error invalid_disbursement_transition and does NOT modify the row.
-func TestDisbursementLifecycle_InvalidTransition_DraftToValidate(t *testing.T) {
+func TestDisbursementLifecycle_InvalidTransition_DraftToConfirm(t *testing.T) {
 	ctx := context.Background()
 	tenantID := sharedDomain.NewID()
 	ownerID := sharedDomain.NewID()
@@ -377,10 +372,10 @@ func TestDisbursementLifecycle_InvalidTransition_DraftToValidate(t *testing.T) {
 	require.NoError(t, err)
 	defer cleanupDisbursement(t, tenantID, disb.ID)
 
-	// Attempt direct validate from draft — must fail.
-	_, err = svc.Transition(ctx, disb.ID, financialSvc.ActionValidate,
-		financialSvc.TransitionPayload{}, tenantID, actorID)
-	require.Error(t, err, "validate from draft must return an error")
+	// Attempt direct confirm from draft — must fail.
+	_, err = svc.Transition(ctx, disb.ID, financialSvc.ActionConfirm,
+		financialSvc.TransitionPayload{ConfirmationReference: "REF-1"}, tenantID, actorID)
+	require.Error(t, err, "confirm from draft must return an error")
 
 	domainErr, ok := err.(*sharedDomain.DomainError)
 	require.True(t, ok, "error must be a *sharedDomain.DomainError")
@@ -493,7 +488,18 @@ func TestDisbursementLifecycle_MobileMoneyDestination(t *testing.T) {
 		financialSvc.TransitionPayload{DepositDocumentID: &depositDocID},
 		tenantID, actorID)
 	require.NoError(t, err, "mark_deposited must succeed for mobile_money destination")
-	assert.Equal(t, financialDomain.DisbursementStatusDeposited, disb.Status)
+	assert.Equal(t, financialDomain.DisbursementStatusConfirmed, disb.Status, "mobile money is paid when it is sent")
+	assert.NotNil(t, disb.ConfirmedAt)
+
+	// disbursement.paid is in the outbox, committed with the status: the owner's payout notice goes out.
+	var paidEvents int
+	require.NoError(t, dbQueryRow(openTransactionTestDB(t),
+		`SELECT count(*) FROM messaging.event_outbox WHERE tenant_id = ? AND aggregate_id = ? AND event_type = 'disbursement.paid'`,
+		tenantID, disb.ID).Scan(&paidEvents))
+	assert.Equal(t, 1, paidEvents)
+	t.Cleanup(func() {
+		dbExec(openTransactionTestDB(t), `DELETE FROM messaging.event_outbox WHERE tenant_id = ?`, tenantID)
+	})
 
 	// Exactly one transactions row.
 	txCount := countTransactionsByDisbursementSource(t, tenantID, disb.ID)
@@ -599,7 +605,7 @@ func TestDisbursementLifecycle_Cancel_FromPendingSignature(t *testing.T) {
 	svc := buildDisbursementService(t)
 
 	disb, err := svc.Create(ctx, financialSvc.CreateDisbursementRequest{
-		PayeeType: "vendor",
+		PayeeType: "other",
 		PayeeID:   ownerID,
 		Amount:    sharedDomain.Money{Amount: 120000, Currency: "XOF"},
 		Method:    "cash",
@@ -645,7 +651,7 @@ func TestDisbursementLifecycle_Fail_FromPendingSignature(t *testing.T) {
 	svc := buildDisbursementService(t)
 
 	disb, err := svc.Create(ctx, financialSvc.CreateDisbursementRequest{
-		PayeeType: "vendor",
+		PayeeType: "other",
 		PayeeID:   ownerID,
 		Amount:    sharedDomain.Money{Amount: 90000, Currency: "XOF"},
 		Method:    "mobile_money",

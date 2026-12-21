@@ -245,7 +245,7 @@ func (r *minimalPortalRepo) GetOwnerAgreements(_ context.Context, _, _ domain.ID
 func (r *minimalPortalRepo) GetOwnerAgreementByID(_ context.Context, _, _, _ domain.ID) (*ownerDomain.OwnerAgreementDetail, error) {
 	return nil, domain.NewDomainError("not_found", "not found")
 }
-func (r *minimalPortalRepo) GetEngagementsByOwner(_ context.Context, _, _ domain.ID) ([]ownerDomain.OwnerEngagement, error) {
+func (r *minimalPortalRepo) GetEngagementsByOwner(_ context.Context, _, _ domain.ID, _ ownerDomain.OwnerEngagementFilter) ([]ownerDomain.OwnerEngagement, error) {
 	return nil, nil
 }
 func (r *minimalPortalRepo) GetOwnerAnalytics(_ context.Context, _, _ domain.ID) (*ownerDomain.OwnerAnalytics, error) {

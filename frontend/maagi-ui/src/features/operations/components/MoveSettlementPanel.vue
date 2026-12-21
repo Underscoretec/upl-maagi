@@ -85,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TrashIcon, DocumentArrowDownIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
@@ -174,7 +175,7 @@ async function save(): Promise<void> {
 async function finalize(): Promise<void> {
   if (busy.value) return
   const confirmKey = ownerHeld.value ? 'moveEvents.settlement.finalizeConfirmOwnerHeld' : 'moveEvents.settlement.finalizeConfirm'
-  if (!window.confirm(t(confirmKey))) return
+  if (!(await confirmDialog({ message: t(confirmKey) }))) return
   busy.value = true
   error.value = ''
   try {

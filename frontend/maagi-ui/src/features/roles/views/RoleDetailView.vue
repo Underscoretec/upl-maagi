@@ -352,6 +352,7 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from '@/composables/useToast'
 import { matchesSearch } from '@/utils/searchKey'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -372,6 +373,8 @@ import { RoleService } from '@/services/roleService'
 import type { Role, Permission, ExtendedUser } from '@/types/user'
 import { usePermissionLabels } from '@/composables/usePermissionLabels'
 import RoleDeleteModal from '../components/RoleDeleteModal.vue'
+
+const notify = useToast()
 
 const router = useRouter()
 const route = useRoute()
@@ -549,7 +552,7 @@ const handleDeleteConfirm = async () => {
     router.push({ name: 'roles-list' })
   } catch (error) {
     console.error('Failed to delete role:', error)
-    alert(t('roles.common.deleteFailed'))
+    notify.error(t('roles.common.deleteFailed'))
   } finally {
     isDeleting.value = false
   }

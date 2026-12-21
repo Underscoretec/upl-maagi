@@ -294,6 +294,25 @@ func (r *TaxReportsReader) LookupOwnerNameByCode(ctx context.Context, tenantID s
 	return name
 }
 
+// LookupOwnerSalutationByCode returns the owner's title code when the owner is an
+// individual; empty for a company or any other non-individual, or when not found.
+func (r *TaxReportsReader) LookupOwnerSalutationByCode(ctx context.Context, tenantID sharedDomain.ID, ownerCode string) string {
+	if ownerCode == "" {
+		return ""
+	}
+	var salutation string
+	err := database.InTenantTx(ctx, r.pool, tenantID.String(), role(ctx), func(ctx context.Context, tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
+			FROM owner.owners WHERE tenant_id = $1 AND owner_code = $2`,
+			tenantID.String(), ownerCode).Scan(&salutation)
+	})
+	if err != nil {
+		return ""
+	}
+	return salutation
+}
+
 // OwnerPropertyRows returns per-property tax detail rows for an owner + year.
 func (r *TaxReportsReader) OwnerPropertyRows(ctx context.Context, tenantID sharedDomain.ID, ownerCode string, year int) ([]OwnerPropertyRow, error) {
 	var out []OwnerPropertyRow

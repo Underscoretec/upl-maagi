@@ -60,6 +60,7 @@
         </p>
       </div>
     </div>
+    <RentWithholdingField />
   </FormSection>
 </template>
 
@@ -70,6 +71,7 @@ import FormSection from './FormSection.vue'
 import SegmentedControl, { type SegmentOption } from './SegmentedControl.vue'
 import { useCreateLeaseForm } from './createLeaseFormContext'
 import DateField from './DateField.vue'
+import RentWithholdingField from './RentWithholdingField.vue'
 import { rowRulesLg, labelCls, requiredMark } from './formStyles'
 
 const { form, endDate, endDateInvalid, formatIso } = useCreateLeaseForm()

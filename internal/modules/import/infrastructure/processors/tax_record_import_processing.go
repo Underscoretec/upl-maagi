@@ -11,6 +11,7 @@ import (
 	ownerServices "maagi/internal/modules/owner/application/services"
 	ownerDomain "maagi/internal/modules/owner/domain"
 	taxServices "maagi/internal/modules/tax/application/services"
+	taxDomain "maagi/internal/modules/tax/domain"
 	"maagi/internal/shared/domain"
 )
 
@@ -222,6 +223,8 @@ func (p *TaxRecordImportProcessor) ProcessRecord(
 	// Create or get PropertyTaxAccount entity
 	var propertyTaxAccountID *domain.ID
 	var propertyTaxAccountCreated bool
+	// The account's country (the agency's unless the processor names one) gives the records' currency.
+	jurisdiction := p.defaultJurisdiction
 
 	taxAccountService := p.getPropertyTaxAccountService()
 	if taxAccountService != nil {
@@ -242,6 +245,7 @@ func (p *TaxRecordImportProcessor) ProcessRecord(
 		} else {
 			propertyTaxAccountID = &accountResponse.ID
 			propertyTaxAccountCreated = created
+			jurisdiction = accountResponse.JurisdictionCode
 
 			// Set account number (NCC) if provided
 			if taxAccountNumber != "" {
@@ -323,7 +327,7 @@ func (p *TaxRecordImportProcessor) ProcessRecord(
 		"tax_account_number": taxAccountNumber,
 		"tax_center":         taxCenter,
 		"accounting_post":    accountingPost,
-		"jurisdiction":       p.defaultJurisdiction,
+		"jurisdiction":       jurisdiction,
 		"tax_year":           taxYear,
 		"annual_tax":         annualTax,
 		"previous_arrears":   previousArrears,
@@ -350,8 +354,15 @@ func (p *TaxRecordImportProcessor) ProcessRecord(
 	consolidatedTaxService := p.getConsolidatedTaxService()
 	fmt.Printf("[TaxImport] Tax entity creation check: consolidatedTaxService=%v, propertyTaxAccountID=%v, monthlyPayments=%d items\n",
 		consolidatedTaxService != nil, propertyTaxAccountID != nil, len(monthlyPayments))
-	if consolidatedTaxService != nil && propertyTaxAccountID != nil {
-		currency := "XOF" // Default currency for Ivory Coast
+	currency, hasCurrency := taxDomain.CountryCurrency(jurisdiction)
+	if consolidatedTaxService != nil && propertyTaxAccountID != nil && !hasCurrency {
+		// No currency is assumed: the country's pack must give one.
+		result.ProcessingErrors = append(result.ProcessingErrors, importDomain.ProcessingError{
+			Code:    importDomain.ProcessingErrorUnknown,
+			Message: fmt.Sprintf("no currency for country %q: tax declaration and payments not created", jurisdiction),
+		})
+	}
+	if consolidatedTaxService != nil && propertyTaxAccountID != nil && hasCurrency {
 
 		// Step 1: Create or get TaxDeclaration for this tax year
 		declReq := taxServices.CreateTaxDeclarationRequest{

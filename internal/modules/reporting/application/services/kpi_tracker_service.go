@@ -71,9 +71,9 @@ type KPITrackerService struct {
 	// workItemTasksReader / workItemCaseReader are the unified work-queue
 	// item-list ports (my_work_items_service.go). Set via setters, each nil-safe
 	// so GetMyWorkItems degrades gracefully (that source contributes nothing).
-	workItemTasksReader    WorkItemTasksReader
-	workItemCaseReader     WorkItemCaseReader
-	workItemApprovalReader WorkItemApprovalReader
+	workItemTasksReader     WorkItemTasksReader
+	workItemCaseReader      WorkItemCaseReader
+	workItemApprovalReaders []WorkItemApprovalReader
 
 	// kpiSnapshotStore persists/reads daily KPI snapshots for Overview trend
 	// markers (set via setter, nil-safe so GetAgencyOverview omits trends
@@ -208,10 +208,13 @@ func (s *KPITrackerService) SetWorkItemCaseReader(reader WorkItemCaseReader) {
 	s.workItemCaseReader = reader
 }
 
-// SetWorkItemApprovalReader sets the pending-approvals item source for GetMyWorkItems' unified queue.
+// SetWorkItemApprovalReader adds a pending-approvals item source for GetMyWorkItems' unified queue
+// (each module that has decisions waiting adds its own: proformas, Payment Center exceptions).
 // Optional — if nil, approvals contribute no rows.
 func (s *KPITrackerService) SetWorkItemApprovalReader(reader WorkItemApprovalReader) {
-	s.workItemApprovalReader = reader
+	if reader != nil {
+		s.workItemApprovalReaders = append(s.workItemApprovalReaders, reader)
+	}
 }
 
 // SetKPISnapshotStore sets the daily-snapshot store that powers the Overview

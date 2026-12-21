@@ -557,7 +557,8 @@
     "statements": "Relevés",
     "communications": "Communications",
     "bankAccounts": "Comptes bancaires",
-    "advances": "Avances"
+    "advances": "Avances",
+    "disbursements": "Versements"
   },
   "advances": {
     "title": "Avances",
@@ -572,15 +573,9 @@
         "bucket_61_90": "61 à 90 jours",
         "bucket_90_plus": "Plus de 90 jours"
       },
-      "tabs": {
-        "advances": "Avances",
-        "review": "À revoir",
-        "awaitingDecision": "Avances en attente de décision",
-        "openLines": "Lignes encore à classer"
-      },
       "clearFilters": "Effacer les filtres",
       "emptyTitle": "Aucune avance ne correspond",
-      "emptyHint": "Enregistrez une avance depuis la fiche du propriétaire. Modifiez les filtres pour en voir d'autres."
+      "emptyHint": "Enregistrez une avance avec Nouvelle avance ou depuis la fiche du propriétaire. Modifiez les filtres pour en voir d'autres."
     },
     "empty": {
       "title": "Aucune avance",
@@ -655,7 +650,8 @@
     },
     "errors": {
       "generic": "Une erreur est survenue. Veuillez réessayer.",
-      "advance_approval_required": "Cette avance dépasse le montant que l'agence autorise sans accord particulier. Une personne autorisée à approuver les avances doit l'approuver.",
+      "agency_funds_insufficient": "L'agence n'a pas assez de fonds disponibles pour payer cette avance. Attendez le remboursement d'avances en cours, ou refusez-la.",
+      "advance_approval_required": "Seul le dirigeant de l'agence peut approuver cette avance.",
       "trust_funding_not_allowed": "Cette agence n'autorise pas le paiement des avances depuis les fonds de séquestre. Choisissez les fonds de l'agence.",
       "invalid_funding_source": "L'origine des fonds n'est pas valide.",
       "invalid_recovery_start": "Choisissez un mois valide pour commencer le remboursement, ou le prochain règlement.",
@@ -686,6 +682,22 @@
       "paidOut": "Versée le",
       "fullyRecovered": "Entièrement récupérée le",
       "openOwner": "Ouvrir le propriétaire"
+    },
+    "new": {
+      "button": "Nouvelle avance",
+      "title": "Nouvelle avance",
+      "subtitle": "Choisissez le propriétaire. Vous fixerez ensuite le montant et le mode de recouvrement.",
+      "payoutHint": "Vous payez le propriétaire maintenant ? Utilisez Nouveau versement : ce qui dépasse son disponible devient une avance.",
+      "paymentCenter": "Aller au Centre de Paiement",
+      "search": "Rechercher un propriétaire",
+      "loading": "Chargement des propriétaires…",
+      "loadFailed": "Les propriétaires n'ont pas pu être chargés. Fermez cette fenêtre et réessayez.",
+      "noMatch": "Aucun propriétaire ne correspond.",
+      "noOwners": "Aucun propriétaire pour l'instant.",
+      "toRecover": "{amount} restant à recouvrer sur des avances précédentes",
+      "available": "disponible",
+      "owesAgency": "doit à l'agence",
+      "cancel": "Annuler"
     }
   },
   "bankAccounts": {
@@ -1318,6 +1330,29 @@
       "entityNameRequired": "{name} est requis",
       "representativeRequired": "{name} est requis",
       "submitFailed": "Échec de la création du propriétaire"
+    }
+  },
+  "disbursements": {
+    "loading": "Chargement des versements…",
+    "loadFailed": "Les versements n'ont pas pu être chargés. Réessayez.",
+    "empty": "Aucun versement à ce propriétaire pour l'instant.",
+    "cards": {
+      "available": "Disponible",
+      "availableSub": "Peut être versé aujourd'hui",
+      "inProgress": "En cours",
+      "inProgressSub": "Préparés, pas encore confirmés",
+      "paid": "Payé",
+      "paidSub": "{count} versement | {count} versements",
+      "advance": "Avance à récupérer",
+      "advanceSub": "Récupérée sur les prochains encaissements"
+    },
+    "col": {
+      "date": "Date",
+      "amount": "Montant",
+      "advance": "Dont avance",
+      "method": "Moyen",
+      "proof": "Référence du paiement",
+      "status": "Statut"
     }
   }
 }

@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"maagi/internal/shared/domain"
@@ -24,6 +25,28 @@ const (
 	ManagementTypeSelf   ManagementType = "self"   // Owner manages directly
 	ManagementTypeOther  ManagementType = "other"  // Managed by another party/agency
 )
+
+// TaxpayerType is the taxpayer category of a taxpayer profile: a code of the country's taxpayer categories
+// (catalog entry taxpayer.categories), which select the declaration calendar, the instalment split and the
+// rates of a rule set.
+type TaxpayerType string
+
+// TaxpayerTypeUnknown is a profile whose taxpayer type is not known yet (stored as NULL). It is never
+// guessed: an owner type that does not map cleanly stays unknown until the agency sets it.
+const TaxpayerTypeUnknown TaxpayerType = ""
+
+// ProfileOrigin records how a taxpayer profile was created.
+type ProfileOrigin string
+
+const (
+	ProfileOriginManual ProfileOrigin = "manual"
+	ProfileOriginImport ProfileOrigin = "import"
+)
+
+// IsValid reports whether the origin is one of the known values.
+func (o ProfileOrigin) IsValid() bool {
+	return o == ProfileOriginManual || o == ProfileOriginImport
+}
 
 // PropertyTaxAccount represents an owner-level property tax registration account
 // One owner can have multiple accounts for different jurisdictions (CI, SN, etc.)
@@ -51,6 +74,19 @@ type PropertyTaxAccount struct {
 	// Agency management
 	CurrentManagementType ManagementType `json:"current_management_type"`
 
+	// Taxpayer profile (property tax redesign P0.1): the account is the taxpayer profile of the owner
+	// in this jurisdiction.
+	TaxpayerType TaxpayerType `json:"taxpayer_type"` // empty = unknown
+	TaxRegime    *string      `json:"tax_regime,omitempty"`
+	// TaxpayerSubcategory is optional: it refines the category's declaration deadline (for Côte d'Ivoire,
+	// the sector of a large or medium enterprise). Without it the category's own deadline applies.
+	TaxpayerSubcategory string        `json:"taxpayer_subcategory,omitempty"`
+	Origin              ProfileOrigin `json:"origin"`
+
+	// Declaration fee override for this owner (nil = use the agency setting).
+	DeclarationFeePolicy          *FeePolicyKind `json:"declaration_fee_policy,omitempty"`
+	DeclarationFeeDiscountPercent *int           `json:"declaration_fee_discount_percent,omitempty"`
+
 	// Decrypted value (not stored in DB, populated at runtime)
 	AccountNumber string `json:"account_number,omitempty"` // Only populated for /full endpoint
 }
@@ -72,16 +108,18 @@ func NewPropertyTaxAccount(
 	if ownerID.IsEmpty() {
 		return nil, errors.New("owner ID is required")
 	}
-	if jurisdictionCode == "" {
-		jurisdictionCode = "CI" // Default to Côte d'Ivoire
+	if strings.TrimSpace(jurisdictionCode) == "" {
+		return nil, errors.New("jurisdiction code is required")
 	}
 
 	account := &PropertyTaxAccount{
-		AggregateRoot:    domain.NewAggregateRoot(domain.NewID(), tenantID, createdBy),
-		OwnerID:          ownerID,
-		OwnerCode:        ownerCode,
-		JurisdictionCode: jurisdictionCode,
-		Status:           PropertyTaxAccountStatusActive,
+		AggregateRoot:        domain.NewAggregateRoot(domain.NewID(), tenantID, createdBy),
+		OwnerID:              ownerID,
+		OwnerCode:            ownerCode,
+		JurisdictionCode:     jurisdictionCode,
+		Status:               PropertyTaxAccountStatusActive,
+		TaxpayerType:         TaxpayerTypeUnknown,
+		Origin:               ProfileOriginManual,
 	}
 
 	if err := account.Validate(); err != nil {
@@ -109,6 +147,15 @@ func (pta *PropertyTaxAccount) Validate() error {
 	}
 	if len(pta.JurisdictionCode) > 10 {
 		return errors.New("jurisdiction code must be 10 characters or less")
+	}
+
+	// The country's categories are checked when the profile is set (SetTaxpayerProfile); here only the
+	// shape of the code.
+	if pta.TaxpayerType != TaxpayerTypeUnknown && !categoryCode.MatchString(string(pta.TaxpayerType)) {
+		return NewFiscalError(ErrCodeInvalidTaxpayerType, "invalid taxpayer type")
+	}
+	if pta.Origin != "" && !pta.Origin.IsValid() {
+		return errors.New("invalid origin")
 	}
 
 	// Validate status
@@ -244,6 +291,89 @@ func (pta *PropertyTaxAccount) Update(
 	))
 
 	return pta.Validate()
+}
+
+// SetTaxpayerProfile sets the taxpayer type, regime and subcategory, checked against the country's taxpayer
+// categories and the owner's type. A nil taxpayerType leaves the type unchanged; an empty regime clears it;
+// a nil subcategory leaves it unchanged, and it is cleared when the new type does not have it. The
+// subcategory is always optional.
+func (pta *PropertyTaxAccount) SetTaxpayerProfile(categories TaxpayerCategories, ownerType string, taxpayerType *TaxpayerType, taxRegime *string, subcategory *string, updatedBy domain.ID) error {
+	newType := pta.TaxpayerType
+	if taxpayerType != nil {
+		newType = *taxpayerType
+	}
+	newSub := pta.TaxpayerSubcategory
+	if subcategory != nil {
+		newSub = strings.TrimSpace(*subcategory)
+	} else if c, ok := categories.Find(newType); !ok {
+		newSub = ""
+	} else if _, ok := c.Subcategory(newSub); !ok {
+		newSub = "" // the old subcategory does not belong to the new type
+	}
+	if err := categories.ValidateProfile(newType, newSub, ownerType); err != nil {
+		return err
+	}
+	pta.TaxpayerType, pta.TaxpayerSubcategory = newType, newSub
+	if taxRegime != nil {
+		if *taxRegime == "" {
+			pta.TaxRegime = nil
+		} else {
+			regime := *taxRegime
+			pta.TaxRegime = &regime
+		}
+	}
+	pta.UpdatedBy = updatedBy
+	pta.UpdatedAt = time.Now()
+	return nil
+}
+
+// PrefillClassification sets the taxpayer classification the country's categories give the owner's legal
+// identity (TaxpayerCategories.DefaultFor) when the profile is created. It is a starting value, not a
+// claim: the agency can change it freely.
+func (pta *PropertyTaxAccount) PrefillClassification(t TaxpayerType) {
+	if t == TaxpayerTypeUnknown {
+		return
+	}
+	pta.TaxpayerType = t
+}
+
+// DeclarationFeeOverride returns the owner's fee policy override, or nil to use the agency setting.
+func (pta *PropertyTaxAccount) DeclarationFeeOverride() *FeePolicy {
+	if pta.DeclarationFeePolicy == nil {
+		return nil
+	}
+	p := FeePolicy{Kind: *pta.DeclarationFeePolicy}
+	if pta.DeclarationFeeDiscountPercent != nil {
+		p.DiscountPercent = *pta.DeclarationFeeDiscountPercent
+	}
+	return &p
+}
+
+// SetDeclarationFeeOverride sets (or, with a nil policy, clears) the owner's fee policy override. The
+// policy must be allowed by the country's fee scale when one is given.
+func (pta *PropertyTaxAccount) SetDeclarationFeeOverride(policy *FeePolicy, scale *FeeScale, updatedBy domain.ID) error {
+	if policy == nil {
+		pta.DeclarationFeePolicy, pta.DeclarationFeeDiscountPercent = nil, nil
+	} else {
+		validated, err := NewFeePolicy(policy.Kind, policy.DiscountPercent)
+		if err != nil {
+			return err
+		}
+		if !scale.Allows(validated.Kind) {
+			return NewFiscalError(ErrCodeFeePolicyNotAllowed, "the country's fee scale does not allow this policy")
+		}
+		kind := validated.Kind
+		pta.DeclarationFeePolicy = &kind
+		if kind == FeePolicyDiscount {
+			pct := validated.DiscountPercent
+			pta.DeclarationFeeDiscountPercent = &pct
+		} else {
+			pta.DeclarationFeeDiscountPercent = nil
+		}
+	}
+	pta.UpdatedBy = updatedBy
+	pta.UpdatedAt = time.Now()
+	return nil
 }
 
 // IsActive returns true if the account is active

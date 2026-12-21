@@ -1,7 +1,6 @@
 {
   "title": "Payment Center",
-  "subtitle": "Owner payout batches, expenses, and refunds",
-  "newDisbursement": "New Disbursement",
+  "subtitle": "Money owners can receive, payments under way, and their history",
   "kpi": {
     "lastMonth": "Last month",
     "monthToDate": "Month to date",
@@ -30,15 +29,15 @@
       "vendor": "Vendor",
       "renter": "Renter",
       "tax_authority": "Tax Authority",
-      "other": "Other"
+      "other": "Other",
+      "bills": "Supplier bills"
     },
     "status": {
       "all": "All",
       "draft": "Draft",
       "pending_signature": "Awaiting Signature",
-      "deposited": "Deposited",
-      "confirmed": "Confirmed",
-      "validated": "Validated",
+      "deposited": "Sent",
+      "confirmed": "Paid",
       "cancelled": "Cancelled",
       "failed": "Failed"
     }
@@ -52,18 +51,22 @@
     "status": "Status",
     "age": "Age",
     "noDestination": "No destination",
+    "accountNotRecorded": "Account not recorded",
     "selectAll": "Select all",
-    "actions": "Actions"
+    "actions": "Actions",
+    "ageToday": "< 1 day",
+    "ageDays": "{count} day | {count} days"
   },
   "tabs": {
     "payables": "Payables",
     "owners": "Owners",
     "vendors": "Vendors",
     "batches": "Batches",
-    "approvals": "Approvals",
+    "approvals": "Approvals and exceptions",
     "blocked": "Blocked",
     "history": "History",
-    "comingSoon": "Soon"
+    "comingSoon": "Soon",
+    "funds": "Funds"
   },
   "empty": "No disbursements to display",
   "emptyTab": "No disbursements match this view.",
@@ -85,7 +88,7 @@
     "clear": "Clear search"
   },
   "wave": {
-    "title": "Prepare a wave",
+    "title": "Prepare a batch",
     "subtitle": "Select owners with payable balances to create draft disbursements in bulk. Drafts can be refined and routed to signature afterwards.",
     "close": "Close",
     "minAmountLabel": "Minimum amount",
@@ -124,6 +127,8 @@
     "cancelReasonLabel": "Cancel reason",
     "destination": "Destination",
     "noDestination": "No destination on file",
+    "accountNotRecorded": "The account it was paid into was not recorded",
+    "noAccountForMethod": "No account for this payment method",
     "source": "Source",
     "sourceType": "Type",
     "linkedArtefact": "Linked artefact",
@@ -166,25 +171,59 @@
     "events": {
       "created": "Created",
       "signatureRequested": "Signature requested",
-      "deposited": "Deposited",
-      "confirmed": "Confirmed",
-      "validated": "Validated",
+      "deposited": "Sent",
+      "confirmed": "Paid",
       "cancelled": "Cancelled",
       "failed": "Failed"
+    },
+    "batch": "Batch {reference}",
+    "proof": "Proof of payment",
+    "sentReference": "Payment reference",
+    "confirmationReference": "Confirmation reference",
+    "ownerStatement": "Owner statement",
+    "paidOn": "Paid on",
+    "ledger": {
+      "title": "Ledger entries",
+      "date": "Date",
+      "account": "Account",
+      "out": "Money out",
+      "in": "Money in",
+      "accounts": {
+        "owner": "Owner's account",
+        "agency": "Agency account",
+        "renter": "Renter's account",
+        "vendor": "Supplier's account",
+        "other": "Account"
+      },
+      "buckets": {
+        "cash": "cash held",
+        "commission": "commission",
+        "owner_advances": "owner advances",
+        "deposits": "deposits held"
+      },
+      "categories": {
+        "owner_period_payout": "Disbursement to the owner",
+        "owner_advance_disbursement": "Owner advance paid",
+        "vendor_payment": "Supplier payment",
+        "renter_refund": "Refund to the renter",
+        "tax_payment": "Tax paid",
+        "deposit_application": "Deposit applied",
+        "other": "Payment"
+      }
     }
   },
   "actions": {
-    "recordOwnerPayout": "Record Owner Payout",
+    "recordOwnerPayout": "Record Owner Disbursement",
     "recordVendorPayment": "Record Vendor Payment",
     "recordRenterRefund": "Record Renter Refund",
     "generateStatement": "Generate statement",
-    "prepareWave": "Prepare a wave",
+    "prepareWave": "Prepare a batch",
     "uploadBankFile": "Upload bank file",
     "uploadBankFileComingSoon": "Coming soon — automated bank reconciliation (Phase 4)"
   },
   "ownerPayout": {
-    "title": "Record Owner Payout",
-    "subtitle": "Record a manual payout to a property owner",
+    "title": "Record Owner Disbursement",
+    "subtitle": "Record a manual disbursement to a property owner",
     "fields": {
       "owner": "Owner",
       "ownerPlaceholder": "Select an owner",
@@ -192,18 +231,18 @@
       "amountPlaceholder": "0",
       "currency": "Currency",
       "notes": "Notes",
-      "notesPlaceholder": "Optional notes about this payout"
+      "notesPlaceholder": "Optional notes about this disbursement"
     },
     "errors": {
       "owner_required": "Please select an owner",
       "invalid_amount": "Amount must be greater than zero",
       "owner_not_found": "Owner account not found",
       "account_not_found": "Owner account not found",
-      "recording_failed": "Failed to record the payout — please try again"
+      "recording_failed": "Failed to record the disbursement — please try again"
     },
-    "success": "Payout recorded successfully",
+    "success": "Disbursement recorded successfully",
     "cancel": "Cancel",
-    "submit": "Record Payout"
+    "submit": "Record Disbursement"
   },
   "vendorPayment": {
     "title": "Record Vendor Payment",
@@ -241,7 +280,7 @@
   },
   "batch": {
     "previewTitle": "Batch Preview",
-    "previewSubtitle": "Review the planned payouts before confirming",
+    "previewSubtitle": "Review the planned disbursements before confirming",
     "previewConfirm": "Confirm & run",
     "previewCancel": "Cancel",
     "columnOwner": "Owner",
@@ -251,8 +290,8 @@
     "runStatus": "Batch status",
     "runStatusProgress": "{done} of {total} processed",
     "retryFailed": "Retry failed rows",
-    "retryFailedConfirm": "Retry failed payouts",
-    "retryFailedTooltip": "Re-run only the failed rows — successful payouts are not repeated",
+    "retryFailedConfirm": "Retry failed disbursements",
+    "retryFailedTooltip": "Re-run only the failed rows — successful disbursements are not repeated",
     "statusQueued": "Queued",
     "statusRunning": "Running",
     "statusSucceeded": "Succeeded",
@@ -311,18 +350,632 @@
     "MISSING_CONFIRMATION_DOCUMENT": "A confirmation document reference is required",
     "BODY_MIXES_TRANSITION_AND_EDIT": "Cannot combine a transition action with field edits",
     "DISBURSEMENT_NOT_FOUND": "Disbursement not found",
-    "INSUFFICIENT_CLEARED_FUNDS": "Insufficient cleared funds for this payout",
-    "DISBURSEMENT_NOT_PAYABLE": "Payments can only be added once the payout is signed and while it is not fully paid.",
-    "DISBURSEMENT_HAS_PAYMENTS": "This payout already has payments, so it can no longer be cancelled or marked as failed.",
+    "INSUFFICIENT_CLEARED_FUNDS": "Insufficient cleared funds for this disbursement",
+    "DISBURSEMENT_NOT_PAYABLE": "Payments can only be added once the disbursement is signed and while it is not fully paid.",
+    "DISBURSEMENT_HAS_PAYMENTS": "This disbursement already has payments, so it can no longer be cancelled or marked as failed.",
     "PAYMENT_EXCEEDS_REMAINING": "This payment is more than the amount still to pay.",
     "INVALID_PAYMENT_AMOUNT": "Enter an amount greater than zero.",
-    "PAYMENT_CURRENCY_MISMATCH": "The payment currency does not match the payout currency.",
+    "PAYMENT_CURRENCY_MISMATCH": "The payment currency does not match the disbursement currency.",
     "PAYMENT_CHANNEL_REQUIRED": "Select how the payment was made.",
     "INVALID_RECIPIENT_TYPE": "The selected recipient type is not valid.",
     "INVALID_CHANNEL": "The selected payment method is not available for your agency.",
     "CHANNEL_VALIDATION_UNAVAILABLE": "Payment methods could not be checked right now. Please try again.",
     "INVALID_PAID_AT": "The payment date is not valid.",
-    "disbursement_cleared_funds_currency_mismatch": "Cleared funds currency does not match the payout currency",
-    "unknown": "An error occurred. Please try again."
+    "disbursement_cleared_funds_currency_mismatch": "Cleared funds currency does not match the disbursement currency",
+    "unknown": "An error occurred. Please try again.",
+    "VENDOR_BILLS_REQUIRED": "Choose the approved bills this payment pays.",
+    "BILLS_ONLY_FOR_VENDORS": "Only a vendor payment can pay bills.",
+    "BILL_NOT_FOUND": "A bill could not be found. Refresh and try again.",
+    "BILL_NOT_APPROVED": "Only approved bills can be paid.",
+    "BILL_PAYMENT_IN_PROGRESS": "A payment of one of these bills is already under way.",
+    "BILL_VENDOR_MISMATCH": "Every bill must be from this vendor.",
+    "BILL_CURRENCY_MISMATCH": "Every bill must be in the payment's currency.",
+    "BILL_AMOUNT_MISMATCH": "The amount must be the total of the bills.",
+    "BILL_PAYMENT_UNAVAILABLE": "Bills cannot be paid right now. Please try again.",
+    "DISBURSEMENT_PAYS_BILLS_IN_FULL": "A payment of bills is sent in one go."
+  },
+  "funds": {
+    "kpi": {
+      "available": "Available to disburse",
+      "availableHint": "Owners' cleared collections not yet disbursed or set aside for a disbursement in progress.",
+      "owners": "{count} owner(s)",
+      "inProgress": "Disbursements in progress",
+      "inProgressHint": "Disbursements created but not yet sent. The money is set aside for them.",
+      "notCleared": "Not yet cleared",
+      "notClearedHint": "Renter payments recorded but not yet cleared, such as a cheque waiting for settlement. They count once cleared.",
+      "notClearedSub": "Cheques waiting for settlement",
+      "owed": "Owed by owners",
+      "owedHint": "Owners whose expenses exceed their collections. Recovered from their next collections."
+    },
+    "search": "Search an owner",
+    "asOf": "As of {date}",
+    "loading": "Loading owner funds…",
+    "loadFailed": "Owner funds could not be loaded. Please try again.",
+    "empty": "No owner accounts yet",
+    "col": {
+      "owner": "Owner",
+      "broughtForward": "Brought forward",
+      "collected": "Collected",
+      "deductions": "Deductions",
+      "inProgress": "In progress",
+      "notCleared": "Not cleared",
+      "available": "Available",
+      "status": "Status",
+      "actions": "Actions",
+      "debit": "Debit balance",
+      "adjustments": "Adjustments",
+      "balance": "Balance",
+      "properties": "{count} property | {count} properties"
+    },
+    "status": {
+      "ready": "Ready to disburse",
+      "in_progress": "Disbursement in progress",
+      "waiting_clearance": "Waiting for clearance",
+      "owes_agency": "Owes the agency",
+      "nothing_to_pay": "Nothing to disburse"
+    },
+    "disburse": "Disburse",
+    "lineKind": {
+      "collection": "Rent collected",
+      "expense": "Expense charged to the owner",
+      "advance_recovery": "Advance recovered",
+      "disbursement": "Disbursement",
+      "adjustment": "Other movement"
+    },
+    "sheet": {
+      "ariaLabel": "Owner funds",
+      "title": "Owner funds",
+      "period": "From {from} to {to}",
+      "broughtForward": "Brought forward",
+      "collected": "Collected this period (incl. rent paid from renter credit)",
+      "commission": "− Agency commission",
+      "otherDeductions": "− Expenses, advances recovered and disbursements",
+      "balance": "= Owner balance",
+      "inProgress": "− Disbursements in progress",
+      "available": "= Available to disburse",
+      "notClearedNote": "{amount} received from renters is not yet cleared. It will count once cleared.",
+      "unexplained": "{amount} on this account is not explained by the movements listed. Check the owner ledger.",
+      "collections": "Rent collected, by rent month",
+      "col": {
+        "rentMonth": "Rent month",
+        "renter": "Renter · unit",
+        "received": "Received",
+        "gross": "Paid",
+        "commission": "Commission",
+        "ownerShare": "Owner share"
+      },
+      "otherMovements": "Other movements",
+      "openDisbursements": "Disbursements in progress",
+      "uncleared": "Renter payments not yet cleared",
+      "disburse": "Disburse {amount}",
+      "adjustments": "+ Adjustments"
+    },
+    "clearFilter": "Clear filter",
+    "count": "{count} owner(s)",
+    "emptyHint": "Owner accounts appear here once owners are set up.",
+    "emptyFiltered": "No owner matches",
+    "emptyFilteredHint": "Try another search or clear the filter.",
+    "plusNotCleared": "+ {amount} not yet cleared",
+    "viewFunds": "View funds",
+    "viewFundsOf": "View the funds of {name}",
+    "disburseTo": "Disburse to {name}",
+    "chips": {
+      "all": "All",
+      "with_funds": "With funds",
+      "debit": "Debit",
+      "zero": "Zero"
+    },
+    "showBreakdown": "Show breakdown",
+    "hideBreakdown": "Hide breakdown",
+    "breakdownHint": "Brought forward + collected − deductions + adjustments = balance; balance − in progress = available.",
+    "filters": "Filter owners",
+    "asOfLabel": "As of",
+    "amountsIn": "Amounts in {currency}",
+    "past": {
+      "banner": "Showing funds as of {date}. Disbursements are made from today's figures.",
+      "backToToday": "Back to today"
+    },
+    "statusShort": {
+      "ready": "Ready",
+      "in_progress": "In progress",
+      "waiting_clearance": "Clearing",
+      "owes_agency": "Owes",
+      "nothing_to_pay": "Zero"
+    },
+    "select": {
+      "all": "Select every owner with funds",
+      "one": "Select {name}",
+      "count": "{count} owner selected | {count} owners selected",
+      "total": "Total to disburse",
+      "clear": "Clear selection",
+      "prepare": "Prepare batch ({amount})",
+      "owesAgency": "This owner owes the agency and cannot be paid."
+    }
+  },
+  "plan": {
+    "title": "Prepare a batch",
+    "subtitle": "Each owner starts at what they have available. Raise an amount to add an agency advance, or defer an owner to a later batch.",
+    "col": {
+      "amount": "To pay",
+      "method": "Method"
+    },
+    "noBank": "No bank details on file",
+    "notCleared": "{amount} not yet cleared, not included",
+    "advance": "Includes an agency advance of {amount}",
+    "advanceHint": "Needs the agency owner's approval; recovered from the owner's next collections.",
+    "payAvailable": "Pay what is available",
+    "defer": "Defer to a later batch",
+    "deferOwner": "Defer {name} to a later batch",
+    "fromFunds": "From owners' funds",
+    "advances": "Agency advances",
+    "total": "Total",
+    "agencyFunds": "Agency funds available",
+    "agencyShort": "These advances are more than the agency funds available. They can be requested, but not approved until there are enough agency funds.",
+    "notes": "Note (optional)",
+    "cancel": "Cancel",
+    "preparing": "Preparing…",
+    "submit": "Prepare batch: {count} owner, {amount} | Prepare batch: {count} owners, {amount}",
+    "empty": "No owner in this batch. Select owners with money to disburse on the Funds tab.",
+    "done": {
+      "title": "Batch {reference} prepared",
+      "prepared": "{count} disbursement drafted. | {count} disbursements drafted.",
+      "awaiting": "{count} advance waits for the agency owner. | {count} advances wait for the agency owner.",
+      "failed": "{count} owner could not be added | {count} owners could not be added",
+      "view": "View the batch"
+    },
+    "errors": {
+      "generic": "This could not be prepared. Please try again.",
+      "insufficient_funds": "The owner's available funds changed in the meantime.",
+      "batch_owner_owes_agency": "An owner in the batch owes the agency.",
+      "batch_owner_not_found": "An owner in the batch has no open account.",
+      "batch_invalid_amount": "Every amount must be greater than zero.",
+      "batch_duplicate_owner": "An owner appears twice.",
+      "batch_empty": "Add at least one owner.",
+      "batch_too_many_rows": "A batch takes at most 200 owners.",
+      "batch_invalid_method": "Choose a payment method for every owner.",
+      "trust_funding_not_allowed": "This agency does not pay advances from collected funds.",
+      "disbursement_failed": "The disbursement could not be drafted.",
+      "advance_request_failed": "The advance could not be requested.",
+      "batch_funds_changed": "An owner's funds changed since this batch was opened. Close it and prepare the batch again."
+    },
+    "nothingAvailable": "Nothing available: enter an amount to pay it as an agency advance."
+  },
+  "batches": {
+    "loading": "Loading batches…",
+    "loadFailed": "Batches could not be loaded. Please try again.",
+    "empty": "No batch yet",
+    "emptyHint": "Select owners on the Funds tab, then prepare a batch.",
+    "col": {
+      "batch": "Batch",
+      "owners": "Owners"
+    },
+    "status": {
+      "awaiting_approval": "Waiting for approval",
+      "ready": "Ready to send",
+      "sending": "Sending",
+      "completed": "Completed",
+      "failed": "Not prepared",
+      "cancelled": "Cancelled"
+    },
+    "issues": "Needs attention",
+    "detailTitle": "Disbursement batch",
+    "awaitingNote": "{count} advance waits for the agency owner. | {count} advances wait for the agency owner.",
+    "openAdvances": "Open owner advances",
+    "advanceStatus": {
+      "requested": "Advance waiting for approval",
+      "approved": "Advance approved",
+      "rejected": "Advance rejected",
+      "disbursed": "Advance paid",
+      "partially_recouped": "Advance paid, being recovered",
+      "fully_recouped": "Advance recovered",
+      "written_off": "Advance written off"
+    },
+    "payment": "Payment",
+    "onePayment": "One payment, advance included",
+    "actions": {
+      "requestSignature": "Send for signature ({count})",
+      "markSent": "Record as sent ({count})",
+      "working": "Saving…"
+    },
+    "sendTitle": "Record the payments as sent",
+    "sendHint": "Each owner receives one payment: the part from their funds and any advance leave together.",
+    "referenceLabel": "Payment reference",
+    "referencePlaceholder": "Transfer, mobile money or cheque reference",
+    "signatureHint": "Signed disbursements can be recorded as sent.",
+    "result": {
+      "signature": "{count} disbursement sent for signature. | {count} disbursements sent for signature.",
+      "sent": "{count} payment recorded as sent. | {count} payments recorded as sent.",
+      "nothing": "Nothing to update."
+    },
+    "notDoneTitle": "Not updated",
+    "notDone": {
+      "advance_awaiting_approval": "The advance is waiting for approval.",
+      "signature_needed": "Send it for signature first.",
+      "owner_account_closed": "The owner's account is closed.",
+      "agency_funds_insufficient": "The agency does not have enough funds for the advance.",
+      "generic": "Could not be updated."
+    },
+    "errors": {
+      "batch_reference_required": "Enter the payment reference.",
+      "generic": "The batch could not be updated. Please try again."
+    },
+    "instructions": {
+      "title": "Sending instructions",
+      "hint": "What to do to send the payments still to go, by method. Each owner receives one amount: their funds and any advance together.",
+      "method": {
+        "bank_transfer": "Bank transfers",
+        "mobile_money": "Mobile money",
+        "check": "Cheques",
+        "cash": "Cash"
+      },
+      "how": {
+        "bank_transfer": "Make one transfer per line from the agency account, quoting the batch reference.",
+        "mobile_money": "Send one payment per line from the agency wallet, quoting the batch reference.",
+        "check": "Write one cheque per line to the owner's name; the cheque number is the payment reference.",
+        "cash": "Hand over the amount against a signed receipt."
+      },
+      "count": "{count} payment | {count} payments",
+      "download": "Download the list (CSV)",
+      "noAccount": "No account on file: add one on the owner's page",
+      "csv": {
+        "owner": "Owner",
+        "account": "Account",
+        "amount": "Amount",
+        "currency": "Currency",
+        "reference": "Reference"
+      }
+    }
+  },
+  "approvals": {
+    "filterLabel": "Filter the queue",
+    "all": "All",
+    "mine": "Assigned to me",
+    "loading": "Loading approvals and exceptions…",
+    "loadFailed": "Approvals and exceptions could not be loaded. Please try again.",
+    "empty": "Nothing needs attention",
+    "emptyMine": "Nothing is assigned to you",
+    "unknownPayee": "Unknown payee",
+    "agencyQueue": "Agency queue",
+    "me": "Me",
+    "col": {
+      "item": "Needs attention",
+      "amount": "Amount",
+      "since": "Since",
+      "assignee": "Handled by",
+      "actions": "Actions",
+      "status": "Status"
+    },
+    "kind": {
+      "advance_approval": "Advance to approve",
+      "signature": "Signature needed",
+      "missing_bank": "Bank details missing",
+      "failed_payment": "Payment failed",
+      "waiting_clearance": "Waiting for clearance",
+      "owes_agency": "Owes the agency",
+      "recovery_plan": "Recovery plan to approve",
+      "statement_line": "Statement line to sort out"
+    },
+    "hint": {
+      "advance_approval": "The agency owner approves or rejects it",
+      "signature": "Sign the disbursement before it is sent",
+      "missing_bank": "Bank transfer with no bank account to send to",
+      "failed_payment": "Check the reason and pay again",
+      "waiting_clearance": "Collections recorded but not cleared yet",
+      "owes_agency": "Recovered from the next collections",
+      "recovery_plan": "Owner debt over {count} instalment | Owner debt over {count} instalments",
+      "statement_line": ""
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "confirmReject": "Reject the advance",
+      "cancel": "Cancel",
+      "open": "Open"
+    },
+    "errors": {
+      "assignFailed": "The item could not be assigned. Please try again.",
+      "noteFailed": "The note could not be saved. Please try again.",
+      "resolveFailed": "The item could not be updated. Please try again."
+    },
+    "cards": {
+      "approvals": "Approvals",
+      "approvalsSub": "Advances, recovery plans and signatures waiting",
+      "exceptions": "Exceptions",
+      "exceptionsSub": "Missing bank details, failed payments",
+      "mine": "Assigned to me",
+      "mineSub": "Items you are handling",
+      "receivables": "Owner receivables",
+      "receivablesSub": "{count} item to monitor | {count} items to monitor"
+    },
+    "sections": {
+      "label": "Sections",
+      "queue": "To handle",
+      "monitoring": "Monitoring",
+      "closed": "Resolved"
+    },
+    "filters": {
+      "type": "Type",
+      "handler": "Handled by",
+      "anyone": "Anyone"
+    },
+    "monitoringHint": "Owners who owe the agency are recovered from their next collections, and uncleared money clears on its own. They need no action unless something goes wrong; assign one to someone if it does.",
+    "emptyMonitoring": "No owner owes the agency and no money is waiting to clear.",
+    "emptyClosed": "Nothing was resolved or dismissed.",
+    "selectAll": "Select every item",
+    "selectOne": "Select {name}",
+    "primary": {
+      "advance_approval": "Approve",
+      "signature": "Review & sign",
+      "missing_bank": "Add bank details",
+      "failed_payment": "Open",
+      "waiting_clearance": "Open funds",
+      "owes_agency": "Open funds",
+      "recovery_plan": "Review",
+      "statement_line": "Sort out"
+    },
+    "status": {
+      "advance_approval": "Waiting for approval",
+      "signature": "Awaiting signature",
+      "missing_bank": "Bank details missing",
+      "failed_payment": "Payment failed",
+      "waiting_clearance": "Not cleared yet",
+      "owes_agency": "Recovery pending",
+      "recovery_plan": "Waiting for approval",
+      "statement_line": "To sort out"
+    },
+    "resolution": {
+      "resolved": "Resolved",
+      "dismissed": "Dismissed"
+    },
+    "menu": {
+      "label": "More actions for {name}",
+      "view": "View details",
+      "assignMe": "Assign to me",
+      "reassign": "Reassign…",
+      "addNote": "Add a note",
+      "editNote": "Edit the note",
+      "resolve": "Mark as resolved",
+      "dismiss": "Dismiss",
+      "reopen": "Reopen"
+    },
+    "bulk": {
+      "selected": "{count} item selected | {count} items selected"
+    },
+    "noteDialog": {
+      "title": "Note",
+      "placeholder": "What was done, who was called, what is expected…",
+      "save": "Save the note"
+    },
+    "reassignDialog": {
+      "title": "Reassign {count} item | Reassign {count} items",
+      "save": "Reassign"
+    },
+    "rejectDialog": {
+      "title": "Reject the advance",
+      "message": "Reject the advance requested for {name}? Say why; it is kept with the advance."
+    },
+    "dismissDialog": {
+      "title": "Dismiss",
+      "message": "Dismiss this item? It leaves the queue until its amount changes. | Dismiss these {count} items? They leave the queue until their amount changes."
+    }
+  },
+  "live": {
+    "label": "Live",
+    "hint": "Updates as soon as anyone in the agency records a payment change."
+  },
+  "funding": {
+    "owner_funds": "Owner's funds",
+    "agency_funds": "Agency funds",
+    "deposit": "Deposit held",
+    "tax_withheld": "Tax withheld",
+    "advance": "Agency advance",
+    "renter": "Charged to the renter",
+    "passthrough": "Paid on behalf"
+  },
+  "payables": {
+    "funding": "Funding",
+    "plusAdvance": "+ {amount} advance",
+    "bills": {
+      "title": "Supplier bills to pay",
+      "hint": "Approved bills with no payment yet, soonest due first.",
+      "total": "{count} bill | {count} bills",
+      "loadFailed": "Supplier bills could not be loaded.",
+      "noSupplier": "Supplier not named",
+      "pay": "Pay",
+      "col": {
+        "supplier": "Supplier",
+        "due": "Due"
+      },
+      "view": "View",
+      "paid": "Bill recorded as paid.",
+      "inProgress": "Payment in progress · {status}",
+      "closeMenu": "Close",
+      "prepare": "Prepare payment",
+      "prepareHint": "Pay into the vendor's account. Goes through signature and appears in Payables.",
+      "alreadyPaid": "Already paid",
+      "alreadyPaidHint": "Cash or paid outside the app. Enter the date, method and reference."
+    },
+    "steps": {
+      "draft": "To send for signature",
+      "pending_signature": "Awaiting signature",
+      "deposited": "Sent, to mark paid",
+      "bills": "Supplier bills to pay",
+      "count": "{count} payment | {count} payments"
+    }
+  },
+  "history": {
+    "period": "Paid between",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear",
+    "date": "Date",
+    "bills": {
+      "title": "Supplier bills paid",
+      "hint": "Bills paid in the period, most recent first.",
+      "empty": "No supplier bill was paid in this period.",
+      "more": "Show more ({shown} of {total})",
+      "summary": "{count} supplier bill paid | {count} supplier bills paid",
+      "show": "Show",
+      "payments": "{count} payment | {count} payments"
+    }
+  },
+  "ownerFundsCheck": {
+    "available": "Available to disburse:",
+    "owes": "This owner owes the agency {amount}; it is recovered from their next collections. Nothing can be disbursed now.",
+    "shortfallLegend": "What to do with the amount above what is available",
+    "shortfall": "{amount} more than the owner has available. Choose:",
+    "payAvailable": "Pay what is available ({amount})",
+    "addAdvance": "Add an agency advance of {amount}, approved by the agency owner and sent with the payment",
+    "agencyFunds": "Agency funds available: {amount}",
+    "agencyShort": "not enough",
+    "defer": "Defer: pay later",
+    "reviewAdvance": "Of which agency advance {amount} — prepared as a batch, sent once approved"
+  },
+  "newDisbursement": "New Disbursement",
+  "recovery": {
+    "dueOn": "Due on",
+    "amount": "Amount",
+    "status": {
+      "requested": "Waiting for approval",
+      "approved": "Running",
+      "completed": "Completed",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "cancel": "Cancel the plan"
+    },
+    "create": {
+      "menu": "Create recovery plan",
+      "title": "Set up a recovery plan",
+      "subtitle": "{name} owes the agency {owed}. Enter the instalments set in the agreement; the debt is recovered from the owner's collections as each one falls due.",
+      "total": "Amount to spread",
+      "count": "Instalments",
+      "every": "Every",
+      "monthly": "Month",
+      "quarterly": "Quarter",
+      "firstDue": "First instalment due",
+      "agreementRef": "Agreement reference",
+      "agreementRefPlaceholder": "e.g. signed letter of 12 December",
+      "restDueNow": "The remaining {amount} stays due now and is recovered from the next collections.",
+      "schedule": "Instalments",
+      "scheduleHint": "Change any date or amount to match the agreement.",
+      "spreadEvenly": "Spread evenly again",
+      "scheduleTotal": "Total of the instalments",
+      "notes": "Notes",
+      "approvalHint": "The agency owner approves the plan. Until then, the whole debt stays due.",
+      "submit": "Send for approval"
+    },
+    "problems": {
+      "incomplete": "Every instalment needs a date and an amount.",
+      "past": "Instalments cannot fall due before today.",
+      "order": "Each instalment falls due after the previous one.",
+      "exceeds": "The instalments add up to more than the {owed} owed."
+    },
+    "panel": {
+      "title": "{amount} over {count} instalment | {amount} over {count} instalments",
+      "agreement": "Agreement {ref}",
+      "proposed": "Proposed by {name} on {date}",
+      "dueSoFar": "{amount} due so far ({done} of {count})",
+      "next": "Next on {date}",
+      "restDueNow": "The owner owes {owed}; the remaining {amount} stays due now.",
+      "reason": "Reason: {reason}",
+      "fallenDue": "due",
+      "showAll": "Show all {count}",
+      "showLess": "Show less",
+      "dialogTitle": "Recovery plan",
+      "onPlan": "On a recovery plan",
+      "none": "No recovery plan.",
+      "sectionTitle": "Recovery plan",
+      "sectionHint": "Debt repaid over several disbursements, on instalments set in an agreement and approved by the agency owner.",
+      "history": "Earlier plans"
+    },
+    "dialogs": {
+      "reason": "Reason (optional)",
+      "approve": {
+        "title": "Approve the recovery plan?",
+        "message": "{name} repays {amount} over {count} instalments. Instalments not yet due no longer stop the owner from being paid."
+      },
+      "reject": {
+        "title": "Reject the recovery plan?",
+        "message": "The whole debt of {name} stays due now."
+      },
+      "cancel": {
+        "title": "Withdraw the recovery plan?",
+        "message": "The plan for {name} will not be sent for approval.",
+        "messageApproved": "The whole remaining debt of {name} becomes due now and is recovered from the next collections."
+      }
+    },
+    "errors": {
+      "generic": "The recovery plan could not be saved. Try again.",
+      "recovery_plan_exists": "This owner already has a recovery plan.",
+      "recovery_plan_nothing_owed": "This owner no longer owes the agency.",
+      "recovery_plan_exceeds_debt": "The owner now owes less than the plan. Reject it and set up a new one.",
+      "recovery_plan_approver_required": "Only the agency owner can do this.",
+      "recovery_plan_not_pending": "This plan has already been decided.",
+      "recovery_plan_closed": "This plan is already closed.",
+      "recovery_plan_instalments_invalid": "Every instalment needs a date and an amount.",
+      "recovery_plan_instalment_in_past": "Instalments cannot fall due before today.",
+      "recovery_plan_instalments_order": "Each instalment falls due after the previous one."
+    }
+  },
+  "sortOut": {
+    "title": "Sort out a statement line",
+    "question": "What was this line?",
+    "outcome": {
+      "owner_cost": "An expense charged to the owner",
+      "agency_cost": "An expense the agency pays",
+      "owner_advance": "An advance to the owner",
+      "owner_payout": "A payment to the owner",
+      "settled_before_go_live": "Already settled before go-live",
+      "duplicate": "A duplicate of another line"
+    },
+    "outcomeHint": {
+      "owner_cost": "Deducted from what the owner is owed, dated as the line.",
+      "agency_cost": "The agency bears it; the owner is not charged.",
+      "owner_advance": "Recovered from the owner's next rent collections.",
+      "owner_payout": "Recorded as money paid to the owner, dated as the line.",
+      "settled_before_go_live": "The opening balances already include it. Nothing is recorded.",
+      "duplicate": "The same line was imported twice. Nothing is recorded."
+    },
+    "owner": "Owner",
+    "category": "Expense category",
+    "method": "How the owner was paid",
+    "note": "Note (optional)",
+    "final": "This is final: the line leaves the queue and its record is created.",
+    "submit": "Sort out",
+    "reason": {
+      "no_rule": "No import rule matched this line.",
+      "purpose_conflict": "The import found more than one meaning for this line.",
+      "outside_period": "The line names a date before the import period.",
+      "statement_total_mismatch": "Its statement's lines don't add up to the statement total.",
+      "party_mismatch": "The owner or property on the line doesn't match.",
+      "manual": "Held by staff before this queue existed.",
+      "other": "The import could not place this line."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "review_owner_required": "Choose the owner this line belongs to.",
+      "review_item_decided": "This line has already been sorted out.",
+      "review_item_not_found": "This line no longer exists.",
+      "invalid_review_outcome": "Choose what this line was.",
+      "invalid_disbursement_method": "Choose how the owner was paid."
+    }
+  },
+  "statementPanel": {
+    "ariaLabel": "Owner statements",
+    "title": "Statements",
+    "close": "Close",
+    "rowAction": "Statement",
+    "partyType": "Statements for",
+    "owner": "Owner",
+    "searchLabel": "Find an owner",
+    "searchPlaceholder": "Search by name or code",
+    "noResults": "No owner found.",
+    "searchError": "Owners could not be loaded. Please try again.",
+    "change": "Change owner",
+    "selected": "Owner"
   }
 }

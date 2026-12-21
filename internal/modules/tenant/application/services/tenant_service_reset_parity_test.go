@@ -14,11 +14,11 @@ import (
 
 // scriptTableRE matches lines like:
 //
-//	DELETE FROM financial.ledger_entries WHERE ...
+//	SELECT pg_temp.tenant_delete('financial.ledger_entries', '$TENANT_ID');
 //	DELETE FROM financial.budget_items WHERE budget_id IN (
 //
 // It captures schema and table name.
-var scriptTableRE = regexp.MustCompile(`(?i)DELETE\s+FROM\s+([a-z_]+)\.([a-z_]+)`)
+var scriptTableRE = regexp.MustCompile(`(?i)(?:DELETE\s+FROM\s+|tenant_delete\(')([a-z_]+)\.([a-z_]+)`)
 
 // intentionallyPreservedRE matches comment lines that list tables the script
 // deliberately does NOT delete.  The script uses a multi-line comment block

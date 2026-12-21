@@ -55,11 +55,17 @@ func IsValidDisbursementMethod(s string) bool {
 
 // DisbursementStatus represents the lifecycle state of a Disbursement.
 //
-// State machine:
+// State machine (UI: Draft → Awaiting signature → Sent → Paid):
 //
-//	draft → pending_signature → deposited → confirmed → validated
-//	Any pre-validated state → cancelled (terminal)
-//	Any pre-validated state → failed    (terminal)
+//	draft → pending_signature → deposited → confirmed
+//	Any state before confirmed → cancelled (terminal)
+//	Any state before confirmed → failed    (terminal)
+//
+// confirmed (Paid) is the end of a successful payout: the payee has the money.
+// Mobile money clears when it is sent, so sending it pays it at once; a bank
+// transfer or a cheque stays deposited (Sent) until someone records that the
+// money arrived. The old final 'validated' step is gone: its rows were moved
+// to confirmed.
 type DisbursementStatus string
 
 const (
@@ -67,7 +73,6 @@ const (
 	DisbursementStatusPendingSignature DisbursementStatus = "pending_signature"
 	DisbursementStatusDeposited        DisbursementStatus = "deposited"
 	DisbursementStatusConfirmed        DisbursementStatus = "confirmed"
-	DisbursementStatusValidated        DisbursementStatus = "validated"
 	DisbursementStatusCancelled        DisbursementStatus = "cancelled"
 	DisbursementStatusFailed           DisbursementStatus = "failed"
 )
@@ -77,8 +82,7 @@ func IsValidDisbursementStatus(s string) bool {
 	switch DisbursementStatus(s) {
 	case DisbursementStatusDraft, DisbursementStatusPendingSignature,
 		DisbursementStatusDeposited, DisbursementStatusConfirmed,
-		DisbursementStatusValidated, DisbursementStatusCancelled,
-		DisbursementStatusFailed:
+		DisbursementStatusCancelled, DisbursementStatusFailed:
 		return true
 	}
 	return false
@@ -86,7 +90,7 @@ func IsValidDisbursementStatus(s string) bool {
 
 // isTerminalDisbursementStatus reports whether status is an end state.
 func isTerminalDisbursementStatus(s DisbursementStatus) bool {
-	return s == DisbursementStatusValidated ||
+	return s == DisbursementStatusConfirmed ||
 		s == DisbursementStatusCancelled ||
 		s == DisbursementStatusFailed
 }
@@ -112,6 +116,9 @@ type Disbursement struct {
 	PayeeType     PayeeType            `json:"payee_type"`
 	PayeeID       sharedDomain.ID      `json:"payee_id"`
 	PayeeSnapshot sharedDomain.JSONRaw `json:"payee_snapshot"`
+	// PayeeSalutation is the payee's title code, read live from the owner or
+	// renter (not part of the snapshot); empty for a company or another payee.
+	PayeeSalutation string `json:"payee_salutation,omitempty" gorm:"-"`
 
 	// ── Amount ────────────────────────────────────────────────────────────
 	Amount sharedDomain.Money `json:"amount"`
@@ -141,6 +148,7 @@ type Disbursement struct {
 	ConfirmationDocumentID *sharedDomain.ID `json:"confirmation_document_id,omitempty"`
 	ConfirmationReference  string           `json:"confirmation_reference,omitempty"`
 
+	// ValidatedAt/By are kept on payouts validated before that step was removed.
 	ValidatedAt *time.Time       `json:"validated_at,omitempty"`
 	ValidatedBy *sharedDomain.ID `json:"validated_by,omitempty"`
 
@@ -227,7 +235,7 @@ func NewDisbursement(
 
 // NewImportedDisbursement creates a Disbursement that represents a historical
 // payout already completed before the Payment Center existed. The aggregate is
-// constructed directly in 'validated' status with all lifecycle audit fields
+// constructed directly in 'confirmed' (Paid) status with all lifecycle audit fields
 // stamped to the historical disbursement date — this is what the importer needs
 // so the row surfaces in the Payment Center alongside live disbursements.
 //
@@ -254,15 +262,13 @@ func NewImportedDisbursement(
 		return nil, err
 	}
 	disbDate := disbursementDate.UTC()
-	d.Status = DisbursementStatusValidated
+	d.Status = DisbursementStatusConfirmed
 	d.SignatureRequestedAt = &disbDate
 	d.SignatureRequestedBy = &importedBy
 	d.DepositedAt = &disbDate
 	d.DepositedBy = &importedBy
 	d.ConfirmedAt = &disbDate
 	d.ConfirmedBy = &importedBy
-	d.ValidatedAt = &disbDate
-	d.ValidatedBy = &importedBy
 	d.UpdatedAt = disbDate
 	d.CreatedAt = disbDate
 	return d, nil
@@ -307,7 +313,9 @@ func (d *Disbursement) RequestSignature(by sharedDomain.ID) error {
 }
 
 // MarkDeposited transitions the disbursement from pending_signature to
-// deposited. docID is optional (pass nil when no scanned document is
+// deposited (Sent). Mobile money clears when it is sent, so a mobile money
+// disbursement goes straight on to confirmed (Paid), its send reference
+// standing as the proof. docID is optional (pass nil when no scanned document is
 // uploaded); reference is a free-text identifier the agency uses
 // (bank slip number, transfer ref, etc.) and is also optional. At least
 // one of the two should be provided by the caller, but the domain does
@@ -323,40 +331,40 @@ func (d *Disbursement) MarkDeposited(at time.Time, docID *sharedDomain.ID, refer
 	d.DepositedBy = &by
 	d.DepositDocumentID = docID
 	d.DepositReference = reference
+	if d.ClearsWhenSent() {
+		d.markPaid(at, docID, reference, by)
+	}
 	d.UpdatedBy = by
 	d.UpdatedAt = now
 	d.IncrementVersion()
 	return nil
 }
 
-// Confirm transitions the disbursement from deposited to confirmed.
+// markPaid records that the payee has the money and raises disbursement.paid.
+func (d *Disbursement) markPaid(at time.Time, docID *sharedDomain.ID, reference string, by sharedDomain.ID) {
+	d.Status = DisbursementStatusConfirmed
+	d.ConfirmedAt = &at
+	d.ConfirmedBy = &by
+	d.ConfirmationDocumentID = docID
+	d.ConfirmationReference = reference
+	d.AddEvent(NewDisbursementPaidEvent(d, by))
+}
+
+// ClearsWhenSent reports whether the method pays the payee as soon as it is
+// sent (mobile money), with no separate confirmation.
+func (d *Disbursement) ClearsWhenSent() bool {
+	return d.Method == DisbursementMethodMobileMoney
+}
+
+// Confirm transitions the disbursement from deposited (Sent) to confirmed
+// (Paid): the payee has the money. It is the end of a successful payout.
 // Both docID and reference are optional — same rationale as MarkDeposited.
 func (d *Disbursement) Confirm(at time.Time, docID *sharedDomain.ID, reference string, by sharedDomain.ID) error {
 	if err := d.requireStatus(DisbursementStatusDeposited); err != nil {
 		return err
 	}
 	now := time.Now().UTC()
-	d.Status = DisbursementStatusConfirmed
-	d.ConfirmedAt = &at
-	d.ConfirmedBy = &by
-	d.ConfirmationDocumentID = docID
-	d.ConfirmationReference = reference
-	d.UpdatedBy = by
-	d.UpdatedAt = now
-	d.IncrementVersion()
-	return nil
-}
-
-// Validate transitions the disbursement from confirmed to validated (terminal success).
-// Only valid from DisbursementStatusConfirmed.
-func (d *Disbursement) Validate(by sharedDomain.ID) error {
-	if err := d.requireStatus(DisbursementStatusConfirmed); err != nil {
-		return err
-	}
-	now := time.Now().UTC()
-	d.Status = DisbursementStatusValidated
-	d.ValidatedAt = &now
-	d.ValidatedBy = &by
+	d.markPaid(at, docID, reference, by)
 	d.UpdatedBy = by
 	d.UpdatedAt = now
 	d.IncrementVersion()
@@ -364,7 +372,7 @@ func (d *Disbursement) Validate(by sharedDomain.ID) error {
 }
 
 // Cancel transitions the disbursement to cancelled (terminal) from any
-// non-terminal, pre-validated state.
+// state before confirmed.
 func (d *Disbursement) Cancel(reason string, by sharedDomain.ID) error {
 	if isTerminalDisbursementStatus(d.Status) {
 		return sharedDomain.NewDomainError("invalid_disbursement_transition",
@@ -442,11 +450,17 @@ type DisbursementFilters struct {
 	PayeeType *PayeeType       // exact match on payee_type
 	PayeeID   *sharedDomain.ID // exact match on payee_id
 	Status    *DisbursementStatus
+	Statuses  []DisbursementStatus // any of these (a Payment Center tab's steps)
 	Method    *DisbursementMethod
 	WaveID    *sharedDomain.ID // reserved for future wave grouping; ignored for now
 
 	DateFrom *time.Time // created_at >=
 	DateTo   *time.Time // created_at <=
+
+	// LeftFrom/LeftTo filter on the day the money left (deposited, else confirmed or validated) or
+	// the payment was stopped (cancelled, failed): the History tab's period.
+	LeftFrom *time.Time
+	LeftTo   *time.Time
 
 	AmountMin *int64 // amount->>'amount' >= (minor units)
 	AmountMax *int64 // amount->>'amount' <=

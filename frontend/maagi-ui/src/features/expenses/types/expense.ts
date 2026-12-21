@@ -106,6 +106,8 @@ export interface ExpenseResponse {
   amount: MoneyResponseDTO
   tax_amount?: MoneyResponseDTO
   total_amount: MoneyResponseDTO
+  /** The vendor payment under way that pays this bill, if any. */
+  payment_in_progress?: { disbursement_id: string; disbursement_status: string }
   bearer_type: ExpenseBearerType
   bearer_id?: string
   property_id?: string
@@ -280,6 +282,9 @@ export interface ExpenseFilter {
   bearer_id?: string
   date_from?: string
   date_to?: string
+  /** YYYY-MM-DD: the day a bill was paid. */
+  paid_from?: string
+  paid_to?: string
   amount_min?: number
   amount_max?: number
   search?: string
@@ -299,4 +304,7 @@ export interface ExpenseListResponse {
   page: number
   limit: number
   has_more: boolean
+  /** Total of every matching expense (minor units), when the server sends it. */
+  amount_total?: number
+  currency?: string
 }

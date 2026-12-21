@@ -1,16 +1,17 @@
 package handlers
 
-// PaymentBatchHandler exposes the P6/P7 batch-payout endpoints:
+// PaymentBatchHandler exposes the batch endpoints:
 //
-//   GET  /api/v1/payment-batches/{id}            GetBatchDetail
-//   POST /api/v1/payment-batches/{id}/retry-failed RetryFailedBatchRows
-//   POST /api/v1/payment-batches/{id}/complete     MarkBatchCompleted (P7)
+//   GET   /api/v1/payment-batches/{id}  GetBatchDetail
+//   PATCH /api/v1/payment-batches/{id}  PatchBatch: {"action":"retry_failed"} or {"action":"complete"}
+//   (deprecated: POST /{id}/retry-failed, POST /{id}/complete)
 
 import (
 	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"maagi/internal/modules/financial/application/services"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
@@ -18,8 +19,13 @@ import (
 
 // PaymentBatchHandler handles batch-payout status and retry endpoints.
 type PaymentBatchHandler struct {
-	svc    *services.PaymentBatchService
-	logger sharedDomain.Logger
+	svc        *services.PaymentBatchService
+	plans      DisbursementBatchServiceInterface
+	exceptions PaymentExceptionServiceInterface
+	recovery   RecoveryPlanServiceInterface
+	// hasPermission checks a grant for the caller (approving a recovery plan is the agency owner's).
+	hasPermission func(c *gin.Context, resource, action string) (bool, error)
+	logger        sharedDomain.Logger
 }
 
 // NewPaymentBatchHandler creates a new PaymentBatchHandler.
@@ -56,6 +62,10 @@ func (h *PaymentBatchHandler) GetBatchDetail(c *gin.Context) {
 	batchID := c.Param("id")
 	if batchID == "" {
 		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "Batch ID is required", nil)
+		return
+	}
+	// A Payment Center batch with a funding plan answers here; other ids are statement runs.
+	if h.planDetail(c, tid, batchID) {
 		return
 	}
 
@@ -177,7 +187,8 @@ func (h *PaymentBatchHandler) MarkBatchCompleted(c *gin.Context) {
 
 	var body markBatchCompletedBody
 	// Body is optional — silently ignore parse errors and use zero values.
-	_ = c.ShouldBindJSON(&body)
+	// Body-cached bind: PATCH /payment-batches/{id} peeks the action from the same body first.
+	_ = c.ShouldBindBodyWith(&body, binding.JSON)
 
 	req := services.MarkBatchCompletedRequest{
 		PaymentMethod:     body.PaymentMethod,
@@ -204,4 +215,37 @@ func (h *PaymentBatchHandler) MarkBatchCompleted(c *gin.Context) {
 	}
 
 	presentation.SendSuccessResponse(c, http.StatusOK, "Batch completed and statements generated", result)
+}
+
+// PatchBatch changes a batch's state with an action (API convention: no action verbs in URLs).
+//
+// @Summary      Change a payment batch's state
+// @Description  {"action":"retry_failed"} re-queues the failed rows; {"action":"complete"} marks the batch completed (optional payment_method, external_reference) and generates the owner statements when the batch asks for it.
+// @Tags         PaymentBatch
+// @Accept       json
+// @Produce      json
+// @Param        id path string true "Batch UUID"
+// @Success      200 {object} presentation.SuccessResponse
+// @Failure      400 {object} presentation.APIErrorResponse
+// @Failure      404 {object} presentation.APIErrorResponse
+// @Security     BearerAuth
+// @Router       /payment-batches/{id} [patch]
+func (h *PaymentBatchHandler) PatchBatch(c *gin.Context) {
+	var peek struct {
+		Action string `json:"action"`
+	}
+	if err := c.ShouldBindBodyWith(&peek, binding.JSON); err != nil {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_request", "a JSON body with an action is required", nil)
+		return
+	}
+	switch peek.Action {
+	case "retry_failed":
+		h.RetryFailedBatchRows(c)
+	case "complete":
+		h.MarkBatchCompleted(c)
+	case "request_signature", "mark_sent":
+		h.planAction(c)
+	default:
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_action", "action must be retry_failed, complete, request_signature or mark_sent", nil)
+	}
 }

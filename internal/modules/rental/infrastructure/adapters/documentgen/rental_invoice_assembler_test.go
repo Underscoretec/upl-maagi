@@ -537,3 +537,31 @@ func TestRentalInvoiceAssembler_AssembleData_ArrearsFromLedger(t *testing.T) {
 	assert.Equal(t, int64(800000), data["totalRent"])
 	assert.True(t, reader.called)
 }
+
+// TestRentalInvoiceAssembler_RentWithholdingRow: a renter who withholds sees the withholding as a deduction
+// row under the rent, and the notice total is the net (property tax redesign §6.2).
+func TestRentalInvoiceAssembler_RentWithholdingRow(t *testing.T) {
+	lease := createTestLease()
+	renter := createTestRenter()
+	property := createTestProperty()
+	owner := createTestOwner()
+	assembler := NewRentalInvoiceAssembler(
+		&leaseReceiptMockLeaseRepo{leases: map[string]*rentalDomain.Lease{lease.ID.String(): lease}},
+		&leaseReceiptMockRenterRepo{renters: map[string]*rentalDomain.Renter{lease.RenterID.String(): renter}},
+		&leaseReceiptMockPropertyRepo{properties: map[string]*propertyDomain.Property{lease.PropertyID.String(): property}},
+		&rentalInvoiceMockOwnerRepo{owners: map[string]*ownerDomain.Owner{property.OwnerID.String(): owner}},
+		&leaseReceiptMockLogger{},
+	)
+	data, err := assembler.AssembleData(context.Background(), services.EntityRef{EntityType: "rental_invoice", EntityID: lease.ID}, lease.TenantID, map[string]interface{}{
+		"billingMonth": "2025-10", "currentRent": int64(200000), "currentCharges": int64(0), "currentPenalties": int64(0),
+		"currentWithholding": int64(30000), "withholdingLabel": "Acompte IRL retenu à la source (15 %)",
+	})
+	require.NoError(t, err)
+	items := data["items"].([]map[string]interface{})
+	require.Len(t, items, 2)
+	assert.Equal(t, "Acompte IRL retenu à la source (15 %)", items[1]["label"])
+	assert.Equal(t, int64(-30000), items[1]["rent"])
+	assert.Equal(t, true, items[1]["deduction"])
+	assert.Equal(t, int64(170000), data["total"], "the notice total is the rent net of the withholding")
+	assert.Equal(t, int64(30000), data["totalWithholding"])
+}

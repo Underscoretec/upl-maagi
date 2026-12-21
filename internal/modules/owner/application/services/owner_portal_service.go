@@ -286,6 +286,7 @@ type StatementPreviewMoneyDTO struct {
 type StatementPreviewTenantDTO struct {
 	TenantID        string                   `json:"tenant_id"`
 	Name            string                   `json:"name"`
+	Salutation      string                   `json:"salutation,omitempty"` // the renter's title code; none for a company
 	MonthlyRent     StatementPreviewMoneyDTO `json:"monthly_rent"`
 	AmountRecovered StatementPreviewMoneyDTO `json:"amount_recovered"`
 	Arrears         StatementPreviewMoneyDTO `json:"arrears"`
@@ -391,6 +392,7 @@ func projectSnapshotToPreview(snap *aggregator.OwnerStatementSnapshot, period ag
 			tenants = append(tenants, StatementPreviewTenantDTO{
 				TenantID:        "",
 				Name:            t.Name,
+				Salutation:      t.Salutation,
 				MonthlyRent:     money(t.MonthlyRent),
 				AmountRecovered: money(t.AmountRecovered),
 				Arrears:         money(t.Arrears),
@@ -491,6 +493,7 @@ func (s *OwnerPortalService) populateRecoveryFromAggregator(
 		rent    float64     // first non-zero monthly rent encountered
 		deposit float64     // deposit (best-effort — aggregator doesn't surface this; keep legacy value if any)
 		arrears float64     // prior-year arrears (best-effort — aggregator surfaces Arrears, but it's period-bounded)
+		salutation string   // renter's title code; empty for a company
 	}
 	type propertyBucket struct {
 		propertyID   domain.ID
@@ -585,7 +588,7 @@ func (s *OwnerPortalService) populateRecoveryFromAggregator(
 			for _, tenant := range propSnap.Tenants {
 				tb, ok := pb.tenants[tenant.Name]
 				if !ok {
-					tb = &tenantBucket{}
+					tb = &tenantBucket{salutation: tenant.Salutation}
 					pb.tenants[tenant.Name] = tb
 					pb.tenantOrder = append(pb.tenantOrder, tenant.Name)
 				}
@@ -689,7 +692,8 @@ func (s *OwnerPortalService) populateRecoveryFromAggregator(
 			propSubtotal.Total += rowTotal
 
 			tenantRows = append(tenantRows, ownerDomain.TenantRow{
-				TenantName:  name,
+				TenantName:       name,
+				TenantSalutation: tb.salutation,
 				MonthlyRent: tb.rent,
 				Deposit:     deposit,
 				Arrears:     tb.arrears,

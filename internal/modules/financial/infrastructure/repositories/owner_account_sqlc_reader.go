@@ -41,7 +41,7 @@ func (r *OwnerAccountRepository) getByIDSQLC(ctx context.Context, id, tenantID s
 				return err
 			}
 			result = ownerAccountRowToDomain(row)
-			return nil
+			return fillOwnerSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewNotFoundError("OwnerAccount", id.String())
@@ -65,7 +65,7 @@ func (r *OwnerAccountRepository) getByOwnerIDSQLC(ctx context.Context, ownerID, 
 				return err
 			}
 			result = ownerAccountRowToDomain(row)
-			return nil
+			return fillOwnerSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewNotFoundError("OwnerAccount", ownerID.String())
@@ -89,7 +89,7 @@ func (r *OwnerAccountRepository) getActiveByOwnerSQLC(ctx context.Context, owner
 				return err
 			}
 			result = ownerAccountRowToDomain(row)
-			return nil
+			return fillOwnerSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, result)
 		})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, sharedDomain.NewNotFoundError("OwnerAccount", ownerID.String())
@@ -214,7 +214,7 @@ func (r *OwnerAccountRepository) findAllSQLC(ctx context.Context, tenantID share
 			for _, row := range rows {
 				accounts = append(accounts, ownerAccountRowToDomain(row))
 			}
-			return nil
+			return fillOwnerSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find owner accounts: %w", err)
@@ -251,7 +251,7 @@ func (r *OwnerAccountRepository) findByStatusSQLC(ctx context.Context, status do
 			for _, row := range rows {
 				accounts = append(accounts, ownerAccountRowToDomain(row))
 			}
-			return nil
+			return fillOwnerSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find owner accounts by status: %w", err)
@@ -307,7 +307,7 @@ func (r *OwnerAccountRepository) findFilteredSQLC(ctx context.Context, tenantID 
 			for _, row := range rows {
 				accounts = append(accounts, ownerAccountRowToDomain(row))
 			}
-			return nil
+			return fillOwnerSalutations(ctx, financialsqlc.NewQuerier(tx), tenantID, accounts...)
 		})
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to find filtered owner accounts: %w", err)

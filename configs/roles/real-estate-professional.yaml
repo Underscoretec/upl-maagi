@@ -41,6 +41,8 @@ roles:
       # Complete Access: owner and admin have every permission in every plan;
       # the plan limits features (plan_modules), not the admin's rights
       - "*:*"
+      - "tax:manage"  # change tax data (explicit; outlives a narrowed *:*)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Full User Management
       - "users:*"
       - "roles:*"
@@ -110,6 +112,8 @@ roles:
       # Complete Access: owner and admin have every permission in every plan;
       # the plan limits features (plan_modules), not the admin's rights
       - "*:*"
+      - "tax:manage"  # change tax data (explicit; outlives a narrowed *:*)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Full User Management
       - "users:*"
       - "roles:*"
@@ -177,6 +181,7 @@ roles:
       - "disbursements:prepare"
       - "disbursements:approve"
       - "tax:view"
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # User Management (Limited)
       - "users:read"
       - "users:write"
@@ -358,6 +363,8 @@ roles:
       - "disbursements:approve"
       - "payment_gateways:read"
       - "tax:view"
+      - "tax:manage"  # change tax data (accounts, declarations, payments, legal)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
       # Full Financial Access
       - "financial:*"
       - "invoices:*"
@@ -587,6 +594,8 @@ roles:
       - "reconciliation:manage"
       - "reports:*:finance"
       - "tax:view"
+      - "tax:manage"  # change tax data (accounts, declarations, payments, legal)
+      - "tax:plan_propose"  # draft, propose and withdraw owner tax funding plans
     metadata:
       features:
         - "invoice_management"

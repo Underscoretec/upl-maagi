@@ -922,3 +922,30 @@ WHERE id = ANY(sqlc.arg('ids')::uuid[]) AND status = 'draft';
 SELECT COALESCE(SUM((outstanding_amount->>'amount')::bigint), 0)::bigint AS total
 FROM financial.invoices
 WHERE tenant_id = sqlc.arg('tenant_id') AND (outstanding_amount->>'amount')::numeric > 0;
+
+-- name: OwnerStatementWithheldForLease :one
+-- Renter withholding (property tax redesign §6.2): the rent the renter withheld for the owner's tax on the
+-- lease's invoices billed in the period (rent_withholding lines, as a positive amount).
+SELECT COALESCE(-SUM((ii.total_price->>'amount')::bigint), 0)::bigint AS withheld
+FROM financial.invoice_items ii
+JOIN financial.invoices i ON i.id = ii.invoice_id
+WHERE i.tenant_id = sqlc.arg(tenant_id)
+  AND (i.lease_id = sqlc.arg(lease_id) OR i.contract_id = sqlc.arg(lease_id))
+  AND i.status NOT IN ('draft', 'cancelled')
+  AND ii.kind = 'rent_withholding'
+  AND i.period_start >= sqlc.arg(period_start)
+  AND i.period_start <= sqlc.arg(period_end);
+
+-- name: OwnerStatementMonthlyWithheldForLease :many
+-- The monthly equivalent of OwnerStatementWithheldForLease for a year (months with withholding only).
+SELECT EXTRACT(MONTH FROM i.period_start)::int AS month,
+       COALESCE(-SUM((ii.total_price->>'amount')::bigint), 0)::bigint AS withheld
+FROM financial.invoice_items ii
+JOIN financial.invoices i ON i.id = ii.invoice_id
+WHERE i.tenant_id = sqlc.arg(tenant_id)
+  AND (i.lease_id = sqlc.arg(lease_id) OR i.contract_id = sqlc.arg(lease_id))
+  AND i.status NOT IN ('draft', 'cancelled')
+  AND ii.kind = 'rent_withholding'
+  AND i.period_start >= make_date(sqlc.arg(year)::int, 1, 1)
+  AND i.period_start < make_date(sqlc.arg(year)::int + 1, 1, 1)
+GROUP BY 1;

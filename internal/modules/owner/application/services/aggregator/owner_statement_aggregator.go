@@ -131,6 +131,7 @@ type OwnerHeader struct {
 type TenantSnapshot struct {
 	Number           int    // 1-based display index within the site
 	Name             string // renter full name or "Locataire inconnu"
+	Salutation       string // renter's title code; empty for a company renter
 	MonthlyRent      int64  // lease.MonthlyRent.Amount
 	Arrears          int64  // sum of remaining balances for pre-period unpaid rows
 	RentDue          int64  // sum of AmountDue for in-period payments
@@ -138,6 +139,9 @@ type TenantSnapshot struct {
 	MonthsRecovered  string // French month labels, e.g. "Juil-2026" or "Acpte Juil-2026"
 	AgencyCommission int64  // AmountRecovered * commissionRate / 100
 	UnpaidAmount     int64  // sum of clamped remaining balances for in-period payments
+	// AmountWithheld is the rent the renter withheld and paid to the tax authority for the owner
+	// (renter withholding); it becomes a credit on the owner's tax once the proof is verified.
+	AmountWithheld int64
 }
 
 // PropertySnapshot captures the per-property (site) aggregated data.
@@ -154,6 +158,7 @@ type PropertySnapshot struct {
 	TotalRecovered   int64
 	TotalCommission  int64
 	TotalUnpaid      int64
+	TotalWithheld    int64
 }
 
 // ExpenseReader is the read-only port the aggregator uses to query
@@ -184,6 +189,7 @@ type SnapshotTotals struct {
 	TotalDeposit      int64
 	TotalUnpaid       int64
 	TotalCommission   int64
+	TotalWithheld     int64
 	TotalExpenses     int64
 	PreviousBalance   int64
 	BalanceToRemit    int64
@@ -355,6 +361,8 @@ func NewOwnerStatementAggregator(
 type leaseData struct {
 	lease      *rentalDomain.Lease
 	renterName string
+	// renterSalutation is the renter's title code; empty for a company renter.
+	renterSalutation string
 }
 
 // propertyLeases bundles a rental property with its pre-fetched active/expired
@@ -382,6 +390,8 @@ type MonthlyLeaseFigures struct {
 	Recovered               int64
 	CommissionableRecovered int64 // commission-eligible share of Recovered (2c)
 	Unpaid                  int64
+	// Withheld is the rent the renter withheld for the owner's tax (renter withholding); RentDue is net.
+	Withheld int64
 	// PostedCommission is the agency commission actually booked to the ledger for
 	// this period's settlement allocations; the owner statement sums THIS rather
 	// than re-computing (§8). HasPostedCommission is false when no commission leg
@@ -550,7 +560,8 @@ func (a *ownerStatementAggregatorImpl) loadOwnerLeases(
 			if lease.Status != rentalDomain.LeaseStatusActive && lease.Status != rentalDomain.LeaseStatusExpired {
 				continue
 			}
-			ld := leaseData{lease: lease, renterName: a.renterName(ctx, tenantID, lease)}
+			name, sal := a.renterNameAndSalutation(ctx, tenantID, lease)
+			ld := leaseData{lease: lease, renterName: name, renterSalutation: sal}
 			lds = append(lds, ld)
 		}
 		// Resolve this property's commission: the approved rental-engagement
@@ -575,14 +586,25 @@ func (a *ownerStatementAggregatorImpl) loadOwnerLeases(
 
 // renterName resolves a lease's renter display name (period-independent).
 func (a *ownerStatementAggregatorImpl) renterName(ctx context.Context, tenantID sharedDomain.ID, lease *rentalDomain.Lease) string {
+	name, _ := a.renterNameAndSalutation(ctx, tenantID, lease)
+	return name
+}
+
+// renterNameAndSalutation resolves a lease's renter display name and the person's
+// title code (empty for a company renter or when none is set).
+func (a *ownerStatementAggregatorImpl) renterNameAndSalutation(ctx context.Context, tenantID sharedDomain.ID, lease *rentalDomain.Lease) (string, string) {
 	name := "Locataire inconnu"
+	salutation := ""
 	if lease.RenterID != nil && !lease.RenterID.IsEmpty() {
 		renter, err := a.renterRepo.GetByIDWithTenant(ctx, *lease.RenterID, tenantID)
 		if err == nil && renter != nil {
 			name = renter.GetFullName()
+			if (renter.RenterType == "" || renter.RenterType == rentalDomain.RenterTypeIndividual) && renter.Salutation != nil {
+				salutation = *renter.Salutation
+			}
 		}
 	}
-	return name
+	return name, salutation
 }
 
 // singlePeriodInvoiceResolver returns a resolver that reads invoice-ledger figures
@@ -669,7 +691,7 @@ func (a *ownerStatementAggregatorImpl) assembleForPeriod(
 ) *OwnerStatementSnapshot {
 	var snapProps []PropertySnapshot
 	var scheduledRecovery []ScheduledRecoveryLine
-	var grandTotalMonthlyRents, grandTotalRecovered, grandTotalDeposit, grandTotalUnpaid, grandTotalCommission int64
+	var grandTotalMonthlyRents, grandTotalRecovered, grandTotalDeposit, grandTotalUnpaid, grandTotalCommission, grandTotalWithheld int64
 
 	for _, pl := range props {
 		propSnap, pending := a.computeProperty(pl.property, pl.leases, period, pl.commissionValue, pl.commissionType, opts, resolveInvoice)
@@ -685,6 +707,7 @@ func (a *ownerStatementAggregatorImpl) assembleForPeriod(
 		grandTotalRecovered += propSnap.TotalRecovered
 		grandTotalUnpaid += propSnap.TotalUnpaid
 		grandTotalCommission += propSnap.TotalCommission
+		grandTotalWithheld += propSnap.TotalWithheld
 	}
 
 	expenseLines, grandTotalExpenses := a.expensesForPeriod(ctx, tenantID, ownerID, period)
@@ -695,6 +718,7 @@ func (a *ownerStatementAggregatorImpl) assembleForPeriod(
 		TotalDeposit:      grandTotalDeposit,
 		TotalUnpaid:       grandTotalUnpaid,
 		TotalCommission:   grandTotalCommission,
+		TotalWithheld:     grandTotalWithheld,
 		TotalExpenses:     grandTotalExpenses,
 		// PreviousBalance, BalanceToRemit populated by the assembler's projection layer.
 	}
@@ -772,6 +796,7 @@ func (a *ownerStatementAggregatorImpl) computeProperty(
 	var siteRecovered int64
 	var siteCommission int64
 	var siteUnpaid int64
+	var siteWithheld int64
 
 	tenantNumber := 1
 	for _, ld := range leases {
@@ -803,15 +828,18 @@ func (a *ownerStatementAggregatorImpl) computeProperty(
 		siteRecovered += figs.Recovered
 		siteCommission += commission
 		siteUnpaid += figs.Unpaid
+		siteWithheld += figs.Withheld
 		tenants = append(tenants, TenantSnapshot{
 			Number:           tenantNumber,
 			Name:             renterName,
+			Salutation:       ld.renterSalutation,
 			MonthlyRent:      monthlyRent,
 			Arrears:          figs.Arrears,
 			RentDue:          figs.RentDue,
 			AmountRecovered:  figs.Recovered,
 			AgencyCommission: commission,
 			UnpaidAmount:     figs.Unpaid,
+			AmountWithheld:   figs.Withheld,
 		})
 		tenantNumber++
 	}
@@ -834,6 +862,7 @@ func (a *ownerStatementAggregatorImpl) computeProperty(
 		TotalRecovered:   siteRecovered,
 		TotalCommission:  siteCommission,
 		TotalUnpaid:      siteUnpaid,
+		TotalWithheld:    siteWithheld,
 	}
 	return snap, pendingLines
 }

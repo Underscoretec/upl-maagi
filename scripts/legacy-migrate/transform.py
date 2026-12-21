@@ -15,6 +15,7 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 import time
 import zipfile
@@ -326,6 +327,20 @@ def _apply_disbursement_date_fallback(output, warnings=None, row_label=None):
         output["disbursement_date"] = ps
 
 
+def _apply_invoice_issue_date_fallback(output, warnings=None, row_label=None):
+    """Invoice safety net: an invoice whose issue date is empty (some exports leave
+    datedb blank) takes its due date, so the invoice is imported instead of being
+    rejected for "issue_date is required". The row is named in the warnings, and the
+    agency data report lists the invoices whose issue date was empty."""
+    if "legacy_invoice_id" not in output or (output.get("issue_date") or "").strip():
+        return
+    due = (output.get("due_date") or "").strip()
+    if due and is_valid_date(due, "YYYY-MM-DD"):
+        if warnings is not None:
+            warnings.append("%s: issue_date is empty; using due_date %s" % (row_label or "(row)", due))
+        output["issue_date"] = due
+
+
 # ---------------------------------------------------------------------------
 # Row transformation
 # ---------------------------------------------------------------------------
@@ -538,6 +553,9 @@ def transform_row(legacy_row, column_config, entity_map, value_maps, defaults,
     # prior_balance line. Absent from config → no-op. Runs after line-items so it
     # authoritatively sets line_items/total_amount for invoice-mode facture rows.
     _apply_invoice_decomposition(legacy_row, output, invoice_decomposition)
+
+    # --- Invoice issue date safety net (post-processing) ---
+    _apply_invoice_issue_date_fallback(output, warnings=warnings, row_label=row_label)
 
     return output, None
 
@@ -1856,6 +1874,30 @@ def generate_report(source_file, total_rows, output_rows, warnings,
 # CSV I/O
 # ---------------------------------------------------------------------------
 
+# A line break typed inside a cell: spreadsheets export it as a lone carriage
+# return, which CSV readers take for the end of the row.
+STRAY_CR = re.compile(r"\r(?!\n)")
+
+
+def read_text(path, encoding="utf-8-sig"):
+    """The text of a CSV export, without the line breaks typed inside its cells
+    (lone carriage returns in a file whose rows end with CR LF). Read as is, a row
+    holding one is split in two: its end lands on a row of its own."""
+    with open(path, encoding=encoding, newline="") as f:
+        text = f.read()
+    return STRAY_CR.sub("", text) if "\r\n" in text else text
+
+
+def stray_line_breaks(path, encoding="utf-8-sig"):
+    """The rows (1-based, as the spreadsheet counts them) holding a line break typed
+    inside a cell, which read_text removes."""
+    with open(path, encoding=encoding, newline="") as f:
+        text = f.read()
+    if "\r\n" not in text:
+        return []
+    return [i for i, line in enumerate(text.split("\r\n"), start=1) if "\r" in line]
+
+
 def read_csv(path, encoding="utf-8", delimiter=",", skip_rows=0, dialect=None,
              expected_columns=None):
     """Read a CSV file and return (list of OrderedDict rows, fieldnames).
@@ -1900,8 +1942,7 @@ def read_csv(path, encoding="utf-8", delimiter=",", skip_rows=0, dialect=None,
     else:
         reader_kwargs["delimiter"] = delimiter
 
-    with open(path, encoding=encoding, newline="") as f:
-        rows = list(csv.reader(f, **reader_kwargs))
+    rows = list(csv.reader(io.StringIO(read_text(path, encoding)), **reader_kwargs))
 
     # 1. legacy skip_rows (count-based), then 2. drop leading '#' comment rows.
     rows = rows[max(0, int(skip_rows or 0)):]
@@ -2230,6 +2271,9 @@ def _transform_payment_fields(legacy_row, column_config, value_maps, defaults,
     # Same as transform_row: splits the legacy running balance into a
     # current-period charge + prior_balance. Absent from config → no-op.
     _apply_invoice_decomposition(legacy_row, output, invoice_decomposition)
+
+    # Same as transform_row: an empty issue date takes the due date.
+    _apply_invoice_issue_date_fallback(output, warnings=warnings, row_label=row_label)
 
     return output
 

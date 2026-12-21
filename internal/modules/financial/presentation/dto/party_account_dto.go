@@ -85,6 +85,18 @@ type PartyAccountResponse struct {
 
 	DeletedBy *string `json:"deleted_by,omitempty"`
 	DeletedAt *string `json:"deleted_at,omitempty"`
+
+	// NumberChangedAt is when the account's number (account number, IBAN,
+	// SWIFT, routing number, RIB key or phone) last changed after the account
+	// was created; omitted when it never did.
+	NumberChangedAt *string `json:"number_changed_at,omitempty"`
+}
+
+// PartyAccountDetailsResponse is an account's full, unmasked details
+// (GET /payment-destinations/:id/details).
+type PartyAccountDetailsResponse struct {
+	ID      string                 `json:"id"`
+	Details map[string]interface{} `json:"details"`
 }
 
 // PartyAccountListResponse wraps a slice of PartyAccountResponse
@@ -139,4 +151,45 @@ func PartyAccountToResponse(pd *domain.PartyAccount) PartyAccountResponse {
 	r.DeletedAt = fmtTimePtr(pd.DeletedAt)
 
 	return r
+}
+
+// PartyAccountChangeResponse is one entry of an account's change history.
+// Changes maps a field to {"from": x, "to": y} (empty for a view); account
+// numbers, IBANs and the like are masked to their last 4 characters.
+type PartyAccountChangeResponse struct {
+	ID            string                        `json:"id"`
+	Action        string                        `json:"action"`
+	ChangedBy     *string                       `json:"changed_by,omitempty"`
+	ChangedByName string                        `json:"changed_by_name,omitempty"` // display name of changed_by; omitted when unknown
+	ChangedAt     string                        `json:"changed_at"`
+	Changes       map[string]domain.FieldChange `json:"changes"`
+}
+
+// PartyAccountChangesToResponse maps a history to its API shape; an empty
+// history is an empty list, never null.
+func PartyAccountChangesToResponse(items []*domain.PartyAccountChange) []PartyAccountChangeResponse {
+	out := make([]PartyAccountChangeResponse, 0, len(items))
+	for _, c := range items {
+		r := PartyAccountChangeResponse{
+			ID:            c.ID.String(),
+			Action:        string(c.Action),
+			ChangedAt:     c.ChangedAt.UTC().Format(time.RFC3339),
+			Changes:       c.Changes,
+			ChangedByName: c.ChangedByName,
+		}
+		if r.Changes == nil {
+			r.Changes = map[string]domain.FieldChange{}
+		}
+		if c.ChangedBy != nil {
+			s := c.ChangedBy.String()
+			r.ChangedBy = &s
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// PartyAccountDetailsToResponse is the account's full details, unmasked.
+func PartyAccountDetailsToResponse(pd *domain.PartyAccount) PartyAccountDetailsResponse {
+	return PartyAccountDetailsResponse{ID: pd.ID.String(), Details: convertJSONToMap(pd.Details)}
 }

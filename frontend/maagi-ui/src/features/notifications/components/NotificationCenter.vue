@@ -219,11 +219,15 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { ref, computed, onMounted } from 'vue'
 import { formatTimestamp } from '@/utils/date'
 import { useCustomerExperienceStore } from '@/stores/customerExperience'
+import { useI18n } from 'vue-i18n'
 import NotificationPreferencesModal from './NotificationPreferencesModal.vue'
 import type { Notification, NotificationCategory, NotificationType } from '@/types/customerExperience'
+
+const { t } = useI18n()
 
 const customerExperienceStore = useCustomerExperienceStore()
 
@@ -318,7 +322,7 @@ const markAllAsRead = async () => {
 }
 
 const deleteNotification = async (notificationId: string) => {
-  if (confirm('Are you sure you want to delete this notification?')) {
+  if (await confirmDialog({ message: t('common.confirmDialog.deleteNotification'), tone: 'danger' })) {
     try {
       // Remove from state
       const index = notifications.value.findIndex(n => n.id === notificationId)

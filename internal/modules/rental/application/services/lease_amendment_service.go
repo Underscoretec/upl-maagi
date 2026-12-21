@@ -11,9 +11,9 @@ import (
 )
 
 var (
-	ErrAmendmentNotFound        = fmt.Errorf("amendment not found")
-	ErrAmendmentLeaseNotActive  = fmt.Errorf("lease must be active to create an amendment")
-	ErrAmendmentNotEditable     = fmt.Errorf("amendment is not in an editable status")
+	ErrAmendmentNotFound       = fmt.Errorf("amendment not found")
+	ErrAmendmentLeaseNotActive = fmt.Errorf("lease must be active to create an amendment")
+	ErrAmendmentNotEditable    = fmt.Errorf("amendment is not in an editable status")
 )
 
 // LeaseAmendmentService handles CRUD and workflow for lease amendments
@@ -37,23 +37,23 @@ func NewLeaseAmendmentService(
 
 // CreateAmendmentRequest contains the data needed to create a new amendment
 type CreateAmendmentRequest struct {
-	LeaseID       domain.ID                   `json:"lease_id" binding:"required"`
-	AmendmentType rentalDomain.AmendmentType  `json:"amendment_type" binding:"required"`
-	EffectiveDate time.Time                   `json:"effective_date" binding:"required"`
-	Description   string                      `json:"description" binding:"required"`
-	NewRent       *domain.Money               `json:"new_rent,omitempty"`
-	NewEndDate    *time.Time                  `json:"new_end_date,omitempty"`
-	TermChanges   domain.JSONMap              `json:"term_changes,omitempty"`
+	LeaseID       domain.ID                  `json:"lease_id" binding:"required"`
+	AmendmentType rentalDomain.AmendmentType `json:"amendment_type" binding:"required"`
+	EffectiveDate time.Time                  `json:"effective_date" binding:"required"`
+	Description   string                     `json:"description" binding:"required"`
+	NewRent       *domain.Money              `json:"new_rent,omitempty"`
+	NewEndDate    *time.Time                 `json:"new_end_date,omitempty"`
+	TermChanges   domain.JSONMap             `json:"term_changes,omitempty"`
 }
 
 // UpdateAmendmentRequest contains the data that can be updated on a draft amendment
 type UpdateAmendmentRequest struct {
-	Description       *string                     `json:"description,omitempty"`
-	EffectiveDate     *time.Time                  `json:"effective_date,omitempty"`
-	NewRent           *domain.Money               `json:"new_rent,omitempty"`
-	NewEndDate        *time.Time                  `json:"new_end_date,omitempty"`
-	TermChanges       domain.JSONMap              `json:"term_changes,omitempty"`
-	SignedContractURL *string                     `json:"signed_contract_url,omitempty"`
+	Description       *string        `json:"description,omitempty"`
+	EffectiveDate     *time.Time     `json:"effective_date,omitempty"`
+	NewRent           *domain.Money  `json:"new_rent,omitempty"`
+	NewEndDate        *time.Time     `json:"new_end_date,omitempty"`
+	TermChanges       domain.JSONMap `json:"term_changes,omitempty"`
+	SignedContractURL *string        `json:"signed_contract_url,omitempty"`
 }
 
 // ApproveAmendmentRequest contains the approval data

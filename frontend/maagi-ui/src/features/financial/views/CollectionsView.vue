@@ -192,7 +192,7 @@
                       >
                         <td class="whitespace-nowrap px-4 py-3 align-top text-sm text-gray-900">{{ formatCalendarDate(item.date) }}</td>
                         <td class="px-4 py-3 align-top text-sm">
-                          <div class="font-medium text-gray-900">{{ item.payer_name || '—' }}</div>
+                          <div class="font-medium text-gray-900">{{ titledName(item.payer_name, item.payer_salutation, t) || '—' }}</div>
                           <div v-if="item.property_unit" class="text-gray-500">{{ item.property_unit }}</div>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-right align-top text-sm">
@@ -342,6 +342,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { titledName } from '@/utils/partyName'
 import {
   ExclamationTriangleIcon,
   BanknotesIcon,
